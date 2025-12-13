@@ -5,10 +5,9 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:helpers="clr-namespace:FastExplorer.Helpers"
     xmlns:local="clr-namespace:FastExplorer.Views.Windows"
-    xmlns:localization="clr-namespace:FastExplorer.Helpers"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    Title="{localization:LocalizationHelperExtension Settings}"
+    Title="{helpers:LocalizationHelperExtension Settings}"
     Width="800"
     Height="600"
     d:DataContext="{d:DesignInstance local:SettingsWindow,
@@ -48,7 +47,7 @@
 
         <ui:TitleBar
             x:Name="TitleBar"
-            Title="{localization:LocalizationHelperExtension Settings}"
+            Title="{helpers:LocalizationHelperExtension Settings}"
             Grid.Row="0"
             Panel.ZIndex="1000"
             CloseWindowByDoubleClickOnIcon="True"
@@ -75,7 +74,7 @@
                 <ui:NavigationView.MenuItems>
                     <ui:NavigationViewItem
                         x:Name="GeneralNavItem"
-                        Content="{localization:LocalizationHelperExtension General}"
+                        Content="{helpers:LocalizationHelperExtension General}"
                         Tag="General">
                         <ui:NavigationViewItem.Icon>
                             <ui:SymbolIcon Symbol="Settings24" />
@@ -83,7 +82,7 @@
                     </ui:NavigationViewItem>
                     <ui:NavigationViewItem
                         x:Name="AppearanceNavItem"
-                        Content="{localization:LocalizationHelperExtension Appearance}"
+                        Content="{helpers:LocalizationHelperExtension Appearance}"
                         Tag="Appearance">
                         <ui:NavigationViewItem.Icon>
                             <ui:SymbolIcon Symbol="PaintBrush24" />
@@ -91,7 +90,7 @@
                     </ui:NavigationViewItem>
                     <ui:NavigationViewItem
                         x:Name="AboutNavItem"
-                        Content="{localization:LocalizationHelperExtension AboutApplication}"
+                        Content="{helpers:LocalizationHelperExtension AboutApplication}"
                         Tag="About">
                         <ui:NavigationViewItem.Icon>
                             <ui:SymbolIcon Symbol="Info24" />
