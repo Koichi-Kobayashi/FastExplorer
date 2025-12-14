@@ -199,7 +199,7 @@ namespace FastExplorer.Views.Windows
                 }
                 SettingsContentFrame.Navigate(page);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // エラー時はデフォルトページにフォールバック
                 if (pageType != typeof(GeneralSettingsPage))
