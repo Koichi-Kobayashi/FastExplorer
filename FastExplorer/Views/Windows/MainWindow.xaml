@@ -48,14 +48,15 @@
             x:Name="RootNavigation"
             Grid.Row="1"
             Padding="0"
-            Panel.ZIndex="1"
             FooterMenuItemsSource="{Binding ViewModel.FooterMenuItems, Mode=OneWay}"
             FrameMargin="0"
             IsBackButtonVisible="Visible"
+            IsGridSplitterEnabled="True"
             IsPaneToggleVisible="True"
             ItemInvoked="RootNavigation_ItemInvoked"
             MenuItemsSource="{Binding ViewModel.MenuItems, Mode=OneWay}"
-            PaneDisplayMode="LeftFluent">
+            OpenPaneLength="250"
+            PaneDisplayMode="Left">
             <ui:NavigationView.ContentOverlay>
                 <Grid>
                     <ui:SnackbarPresenter x:Name="SnackbarPresenter" />
