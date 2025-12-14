@@ -29,6 +29,9 @@ namespace FastExplorer.Views.Windows
             { "Appearance", typeof(AppearanceSettingsPage) },
             { "About", typeof(AboutSettingsPage) }
         };
+        
+        // ページ作成用のデリゲートキャッシュ（リフレクションを避けるため）
+        private readonly Dictionary<Type, Func<UserControl>> _pageFactories = new();
 
         /// <summary>
         /// <see cref="SettingsWindow"/>クラスの新しいインスタンスを初期化します
@@ -41,76 +44,90 @@ namespace FastExplorer.Views.Windows
 
             InitializeComponent();
             
+            // ページファクトリーを事前に初期化（リフレクションを避けるため）
+            InitializePageFactories();
+            
             // TitleBarの×ボタンイベントを処理
             TitleBar.CloseClicked += TitleBar_CloseClicked;
             
             // ウィンドウ読み込み時にViewModelを初期化
-            Loaded += async (s, e) =>
-            {
-                try
-                {
-                    await ViewModel.OnNavigatedToAsync();
-                    
-                    // システムテーマの監視を設定
-                    SystemThemeWatcher.Watch(this);
-                    
-                    // NavigationViewのイベントを明示的に接続（XAMLで指定されているが、念のため）
-                    SettingsNavigationView.ItemInvoked += NavigationView_ItemInvoked;
-                    
-                    // NavigationViewItemにクリックイベントを追加（フォールバック）
-                    // これにより、NavigationViewのItemInvokedイベントが発生しない場合でもページを切り替えられる
-                    GeneralNavItem.PreviewMouseLeftButtonDown += (s, e) =>
-                    {
-#if DEBUG
-                        System.Diagnostics.Debug.WriteLine("GeneralNavItem PreviewMouseLeftButtonDown");
-#endif
-                        NavigateToPage(typeof(GeneralSettingsPage));
-                    };
-                    AppearanceNavItem.PreviewMouseLeftButtonDown += (s, e) =>
-                    {
-#if DEBUG
-                        System.Diagnostics.Debug.WriteLine("AppearanceNavItem PreviewMouseLeftButtonDown");
-#endif
-                        NavigateToPage(typeof(AppearanceSettingsPage));
-                    };
-                    AboutNavItem.PreviewMouseLeftButtonDown += (s, e) =>
-                    {
-#if DEBUG
-                        System.Diagnostics.Debug.WriteLine("AboutNavItem PreviewMouseLeftButtonDown");
-#endif
-                        NavigateToPage(typeof(AboutSettingsPage));
-                    };
-                    
-                    // デフォルトで全般ページを表示
-                    NavigateToPage(typeof(GeneralSettingsPage));
-                }
-                catch (Exception ex)
-                {
-                    // エラーが発生してもウィンドウは表示する
-#if DEBUG
-                    System.Diagnostics.Debug.WriteLine($"Error in SettingsWindow Loaded event: {ex.Message}");
-                    System.Diagnostics.Debug.WriteLine($"Stack trace: {ex.StackTrace}");
-#endif
-                }
-            };
+            Loaded += OnWindowLoaded;
             
             // ウィンドウを閉じる時にViewModelのクリーンアップ
-            Closing += (s, e) =>
-            {
-                // 非同期処理はfire-and-forgetで実行（ウィンドウを閉じる処理をブロックしない）
-                _ = ViewModel.OnNavigatedFromAsync();
-            };
+            Closing += OnWindowClosing;
 
             // ウィンドウが閉じられた後にクリーンアップ
-            Closed += (s, e) =>
+            Closed += OnWindowClosed;
+        }
+
+        /// <summary>
+        /// ページファクトリーを初期化します（リフレクションを避けるため）
+        /// </summary>
+        private void InitializePageFactories()
+        {
+            _pageFactories[typeof(GeneralSettingsPage)] = () => new GeneralSettingsPage(ViewModel);
+            _pageFactories[typeof(AppearanceSettingsPage)] = () => new AppearanceSettingsPage(ViewModel);
+            _pageFactories[typeof(AboutSettingsPage)] = () => new AboutSettingsPage(ViewModel);
+        }
+
+        /// <summary>
+        /// ウィンドウが読み込まれたときに呼び出されます
+        /// </summary>
+        private async void OnWindowLoaded(object sender, RoutedEventArgs e)
+        {
+            // イベントハンドラーを一度だけ登録するため、即座に解除
+            Loaded -= OnWindowLoaded;
+            
+            try
             {
-                // イベントハンドラーを解除してメモリリークを防ぐ
-                TitleBar.CloseClicked -= TitleBar_CloseClicked;
-                SettingsNavigationView.ItemInvoked -= NavigationView_ItemInvoked;
+                await ViewModel.OnNavigatedToAsync();
                 
-                // ページキャッシュをクリア
-                _pageCache.Clear();
-            };
+                // システムテーマの監視を設定
+                SystemThemeWatcher.Watch(this);
+                
+                // NavigationViewのイベントを明示的に接続（XAMLで指定されているが、念のため）
+                SettingsNavigationView.ItemInvoked += NavigationView_ItemInvoked;
+                
+                // NavigationViewItemにクリックイベントを追加（フォールバック）
+                // これにより、NavigationViewのItemInvokedイベントが発生しない場合でもページを切り替えられる
+                GeneralNavItem.PreviewMouseLeftButtonDown += (s, args) => NavigateToPage(typeof(GeneralSettingsPage));
+                AppearanceNavItem.PreviewMouseLeftButtonDown += (s, args) => NavigateToPage(typeof(AppearanceSettingsPage));
+                AboutNavItem.PreviewMouseLeftButtonDown += (s, args) => NavigateToPage(typeof(AboutSettingsPage));
+                
+                // デフォルトで全般ページを表示
+                NavigateToPage(typeof(GeneralSettingsPage));
+            }
+            catch (Exception ex)
+            {
+                // エラーが発生してもウィンドウは表示する
+#if DEBUG
+                System.Diagnostics.Debug.WriteLine($"Error in SettingsWindow Loaded event: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"Stack trace: {ex.StackTrace}");
+#endif
+            }
+        }
+
+        /// <summary>
+        /// ウィンドウを閉じる時に呼び出されます
+        /// </summary>
+        private void OnWindowClosing(object? sender, System.ComponentModel.CancelEventArgs e)
+        {
+            // 非同期処理はfire-and-forgetで実行（ウィンドウを閉じる処理をブロックしない）
+            _ = ViewModel.OnNavigatedFromAsync();
+        }
+
+        /// <summary>
+        /// ウィンドウが閉じられた後に呼び出されます
+        /// </summary>
+        private void OnWindowClosed(object? sender, EventArgs e)
+        {
+            // イベントハンドラーを解除してメモリリークを防ぐ
+            TitleBar.CloseClicked -= TitleBar_CloseClicked;
+            SettingsNavigationView.ItemInvoked -= NavigationView_ItemInvoked;
+            
+            // ページキャッシュをクリア
+            _pageCache.Clear();
+            _pageFactories.Clear();
         }
 
         /// <summary>
@@ -133,50 +150,29 @@ namespace FastExplorer.Views.Windows
         /// <param name="args">ナビゲーション選択変更イベント引数</param>
         private void NavigationView_ItemInvoked(object sender, object args)
         {
-#if DEBUG
-            System.Diagnostics.Debug.WriteLine($"NavigationView_ItemInvoked called. Args type: {args?.GetType().Name}");
-#endif
-            
             // リフレクションを使用してInvokedItemContainerプロパティにアクセス
             var argsType = args?.GetType();
             if (argsType == null)
             {
-#if DEBUG
-                System.Diagnostics.Debug.WriteLine("Args is null");
-#endif
                 return;
             }
             
             // キャッシュされた型と一致しない場合は、プロパティを再取得
-            if (!ReferenceEquals(_cachedArgsType, argsType))
+            if (_cachedArgsType != argsType)
             {
                 _cachedArgsType = argsType;
                 _cachedInvokedItemContainerProperty = argsType.GetProperty("InvokedItemContainer", BindingFlags.Public | BindingFlags.Instance);
-                
-#if DEBUG
-                System.Diagnostics.Debug.WriteLine($"Cached property: {_cachedInvokedItemContainerProperty?.Name}");
-#endif
             }
             
             if (_cachedInvokedItemContainerProperty == null)
             {
-#if DEBUG
-                System.Diagnostics.Debug.WriteLine("InvokedItemContainer property not found");
-#endif
                 return;
             }
             
             var invokedItem = _cachedInvokedItemContainerProperty.GetValue(args) as NavigationViewItem;
             
-#if DEBUG
-            System.Diagnostics.Debug.WriteLine($"InvokedItem: {invokedItem?.GetType().Name}, Tag: {invokedItem?.Tag}");
-#endif
-            
             if (invokedItem?.Tag is not string tag || !_tagToPageTypeMap.TryGetValue(tag, out var pageType))
             {
-#if DEBUG
-                System.Diagnostics.Debug.WriteLine($"Tag '{invokedItem?.Tag}' not found in map, using default");
-#endif
                 // デフォルトページにナビゲート
                 pageType = typeof(GeneralSettingsPage);
             }
@@ -192,43 +188,26 @@ namespace FastExplorer.Views.Windows
         {
             try
             {
-#if DEBUG
-                System.Diagnostics.Debug.WriteLine($"NavigateToPage called with type: {pageType.Name}");
-#endif
-                
                 // ページインスタンスをキャッシュから取得、または新規作成
                 if (!_pageCache.TryGetValue(pageType, out var page))
                 {
-                    page = pageType switch
+                    // ファクトリーを使用してページを作成（リフレクションを避ける）
+                    if (_pageFactories.TryGetValue(pageType, out var factory))
                     {
-                        var t when t == typeof(GeneralSettingsPage) => new GeneralSettingsPage(ViewModel),
-                        var t when t == typeof(AppearanceSettingsPage) => new AppearanceSettingsPage(ViewModel),
-                        var t when t == typeof(AboutSettingsPage) => new AboutSettingsPage(ViewModel),
-                        _ => new GeneralSettingsPage(ViewModel) // フォールバック
-                    };
+                        page = factory();
+                    }
+                    else
+                    {
+                        // フォールバック: デフォルトページを作成
+                        page = new GeneralSettingsPage(ViewModel);
+                    }
                     _pageCache[pageType] = page;
-#if DEBUG
-                    System.Diagnostics.Debug.WriteLine($"Created new page instance: {pageType.Name}");
-#endif
-                }
-                else
-                {
-#if DEBUG
-                    System.Diagnostics.Debug.WriteLine($"Using cached page instance: {pageType.Name}");
-#endif
                 }
                 
                 SettingsContentFrame.Navigate(page);
-#if DEBUG
-                System.Diagnostics.Debug.WriteLine($"Navigation completed to: {pageType.Name}");
-#endif
             }
             catch (Exception ex)
             {
-#if DEBUG
-                System.Diagnostics.Debug.WriteLine($"SettingsWindow: Error during navigation: {ex.Message}");
-                System.Diagnostics.Debug.WriteLine($"SettingsWindow: Stack trace: {ex.StackTrace}");
-#endif
                 // エラー時はデフォルトページにフォールバック
                 if (pageType != typeof(GeneralSettingsPage))
                 {
