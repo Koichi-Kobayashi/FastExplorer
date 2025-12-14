@@ -177,7 +177,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <returns>完了を表すタスク</returns>
         public Task OnNavigatedFromAsync()
         {
-            // FileSystemWatcherをクリーンアップ
+            // FileSystemWatcherをクリーンナップ
             CleanupFileSystemWatcher();
             return Task.CompletedTask;
         }
@@ -1251,7 +1251,7 @@ namespace FastExplorer.ViewModels.Pages
         }
 
         /// <summary>
-        /// FileSystemWatcherをクリーンアップします
+        /// FileSystemWatcherをクリーンナップします
         /// </summary>
         private void CleanupFileSystemWatcher()
         {

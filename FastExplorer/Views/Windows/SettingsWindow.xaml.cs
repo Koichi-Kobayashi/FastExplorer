@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Reflection;
-using System.Windows;
 using System.Windows.Controls;
 using FastExplorer.ViewModels.Pages;
 using FastExplorer.Views.Pages.SettingsPage;
@@ -53,10 +50,10 @@ namespace FastExplorer.Views.Windows
             // ウィンドウ読み込み時にViewModelを初期化
             Loaded += OnWindowLoaded;
             
-            // ウィンドウを閉じる時にViewModelのクリーンアップ
+            // ウィンドウを閉じる時にViewModelのクリーンナップ
             Closing += OnWindowClosing;
 
-            // ウィンドウが閉じられた後にクリーンアップ
+            // ウィンドウが閉じられた後にクリーンナップ
             Closed += OnWindowClosed;
         }
 
@@ -85,16 +82,26 @@ namespace FastExplorer.Views.Windows
                 // システムテーマの監視を設定
                 SystemThemeWatcher.Watch(this);
                 
-                // NavigationViewのイベントを明示的に接続（XAMLで指定されているが、念のため）
-                SettingsNavigationView.ItemInvoked += NavigationView_ItemInvoked;
-                
                 // NavigationViewItemにクリックイベントを追加（フォールバック）
                 // これにより、NavigationViewのItemInvokedイベントが発生しない場合でもページを切り替えられる
-                GeneralNavItem.PreviewMouseLeftButtonDown += (s, args) => NavigateToPage(typeof(GeneralSettingsPage));
-                AppearanceNavItem.PreviewMouseLeftButtonDown += (s, args) => NavigateToPage(typeof(AppearanceSettingsPage));
-                AboutNavItem.PreviewMouseLeftButtonDown += (s, args) => NavigateToPage(typeof(AboutSettingsPage));
-                
-                // デフォルトで全般ページを表示
+                GeneralNavItem.PreviewMouseLeftButtonDown += (s, args) =>
+                {
+                    SetActiveNavigationItem(GeneralNavItem);
+                    NavigateToPage(typeof(GeneralSettingsPage));
+                };
+                AppearanceNavItem.PreviewMouseLeftButtonDown += (s, args) =>
+                {
+                    SetActiveNavigationItem(AppearanceNavItem);
+                    NavigateToPage(typeof(AppearanceSettingsPage));
+                };
+                AboutNavItem.PreviewMouseLeftButtonDown += (s, args) =>
+                {
+                    SetActiveNavigationItem(AboutNavItem);
+                    NavigateToPage(typeof(AboutSettingsPage));
+                };
+
+                // デフォルトで全般ページを表示し、GeneralNavItemのIsActiveをtrueに設定
+                SetActiveNavigationItem(GeneralNavItem);
                 NavigateToPage(typeof(GeneralSettingsPage));
             }
             catch (Exception ex)
@@ -123,7 +130,6 @@ namespace FastExplorer.Views.Windows
         {
             // イベントハンドラーを解除してメモリリークを防ぐ
             TitleBar.CloseClicked -= TitleBar_CloseClicked;
-            SettingsNavigationView.ItemInvoked -= NavigationView_ItemInvoked;
             
             // ページキャッシュをクリア
             _pageCache.Clear();
@@ -144,40 +150,28 @@ namespace FastExplorer.Views.Windows
         }
 
         /// <summary>
-        /// NavigationViewのアイテムが選択されたときに呼び出されます
+        /// アクティブなNavigationViewItemを設定します
         /// </summary>
-        /// <param name="sender">イベントの送信元</param>
-        /// <param name="args">ナビゲーション選択変更イベント引数</param>
-        private void NavigationView_ItemInvoked(object sender, object args)
+        /// <param name="activeItem">アクティブにするNavigationViewItem</param>
+        private void SetActiveNavigationItem(NavigationViewItem activeItem)
         {
-            // リフレクションを使用してInvokedItemContainerプロパティにアクセス
-            var argsType = args?.GetType();
-            if (argsType == null)
+            // すべてのNavigationViewItemのIsActiveをfalseに設定
+            if (SettingsNavigationView != null)
             {
-                return;
-            }
-            
-            // キャッシュされた型と一致しない場合は、プロパティを再取得
-            if (_cachedArgsType != argsType)
-            {
-                _cachedArgsType = argsType;
-                _cachedInvokedItemContainerProperty = argsType.GetProperty("InvokedItemContainer", BindingFlags.Public | BindingFlags.Instance);
-            }
-            
-            if (_cachedInvokedItemContainerProperty == null)
-            {
-                return;
-            }
-            
-            var invokedItem = _cachedInvokedItemContainerProperty.GetValue(args) as NavigationViewItem;
-            
-            if (invokedItem?.Tag is not string tag || !_tagToPageTypeMap.TryGetValue(tag, out var pageType))
-            {
-                // デフォルトページにナビゲート
-                pageType = typeof(GeneralSettingsPage);
+                foreach (var item in SettingsNavigationView.MenuItems)
+                {
+                    if (item is NavigationViewItem navItem)
+                    {
+                        navItem.IsActive = false;
+                    }
+                }
             }
 
-            NavigateToPage(pageType);
+            // 指定されたNavigationViewItemのIsActiveをtrueに設定
+            if (activeItem != null)
+            {
+                activeItem.IsActive = true;
+            }
         }
 
         /// <summary>
@@ -203,7 +197,6 @@ namespace FastExplorer.Views.Windows
                     }
                     _pageCache[pageType] = page;
                 }
-                
                 SettingsContentFrame.Navigate(page);
             }
             catch (Exception ex)

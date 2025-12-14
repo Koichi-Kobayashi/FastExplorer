@@ -69,12 +69,12 @@
                 Grid.Column="0"
                 IsBackButtonVisible="Collapsed"
                 IsPaneToggleVisible="False"
-                ItemInvoked="NavigationView_ItemInvoked"
                 PaneDisplayMode="Left">
                 <ui:NavigationView.MenuItems>
                     <ui:NavigationViewItem
                         x:Name="GeneralNavItem"
                         Content="{helpers:LocalizationHelperExtension General}"
+                        IsActive="True"
                         Tag="General">
                         <ui:NavigationViewItem.Icon>
                             <ui:SymbolIcon Symbol="Settings24" />
