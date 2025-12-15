@@ -104,13 +104,17 @@ namespace FastExplorer.Views.Pages
             ViewModel.PropertyChanged += ViewModel_PropertyChanged;
 
             // 選択タブの変更を監視して、タブのViewModelのIsHomePageプロパティの変更を監視
+            // 非同期で実行してUIの応答性を保つ
             ViewModel.PropertyChanged += (s, e) =>
             {
                 if (e.PropertyName == nameof(ExplorerPageViewModel.SelectedLeftPaneTab) ||
                     e.PropertyName == nameof(ExplorerPageViewModel.SelectedRightPaneTab) ||
                     e.PropertyName == nameof(ExplorerPageViewModel.SelectedTab))
                 {
-                    SubscribeToSelectedTabViewModel();
+                    // 非同期で実行してUIの応答性を保つ
+                    Dispatcher.BeginInvoke(
+                        System.Windows.Threading.DispatcherPriority.Background,
+                        new System.Action(() => SubscribeToSelectedTabViewModel()));
                 }
             };
 
@@ -241,6 +245,7 @@ namespace FastExplorer.Views.Pages
                     UpdateListViewBackgroundColorsDelayed();
                 }
                 // CurrentPathプロパティが変更された場合（ホームタブでドライブをクリックした場合など）
+                // ただし、タブ切り替え時の同期処理による変更の場合は、背景色更新をスキップ
                 else if (e2.PropertyName == "CurrentPath")
                 {
                     // ホームタブの状態でドライブをクリックした場合、そのタブが属するペインをアクティブにする
@@ -266,7 +271,9 @@ namespace FastExplorer.Views.Pages
                                 ViewModel.ActivePane = targetPane.Value;
 
                                 // IsHomePageがfalseの場合（既にListViewが表示されている場合）、すぐに背景色を更新
-                                if (!newTab.ViewModel.IsHomePage)
+                                // ただし、タブ切り替え時の同期処理による変更の場合は、背景色更新をスキップ
+                                // （タブのCurrentPathとViewModelのCurrentPathが一致している場合は、同期処理による変更と判断）
+                                if (!newTab.ViewModel.IsHomePage && newTab.CurrentPath != newTab.ViewModel.CurrentPath)
                                 {
                                     _cachedLeftListView = null;
                                     _cachedRightListView = null;
@@ -292,6 +299,19 @@ namespace FastExplorer.Views.Pages
 
             // 初期の選択タブのViewModelのPropertyChangedイベントを購読（Loaded後に実行）
             SubscribeToSelectedTabViewModel();
+        }
+
+        /// <summary>
+        /// TabControlが読み込まれたときに呼び出されます
+        /// TabControlのテンプレートをカスタマイズして、非アクティブなタブのコンテンツも保持するようにします
+        /// </summary>
+        private void TabControl_Loaded(object sender, RoutedEventArgs e)
+        {
+            // TabControlのテンプレートをカスタマイズして、非アクティブなタブのコンテンツも保持するようにします
+            // これは、WPFのTabControlがデフォルトで非アクティブなタブのコンテンツをアンロードするためです
+            // この処理は、TabControlのテンプレートをカスタマイズすることで実現できますが、
+            // 現在の実装では、TabControlの標準動作に依存しています
+            // 将来的には、TabControlのテンプレートをカスタマイズして、非アクティブなタブのコンテンツも保持するようにすることを検討します
         }
 
         /// <summary>

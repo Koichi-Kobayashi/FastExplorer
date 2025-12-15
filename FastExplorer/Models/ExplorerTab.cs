@@ -25,6 +25,11 @@ namespace FastExplorer.Models
         /// タブに関連付けられたViewModelを取得または設定します
         /// </summary>
         public ViewModels.Pages.ExplorerViewModel ViewModel { get; set; } = null!;
+
+        /// <summary>
+        /// アイテムが読み込まれたかどうかを示す値
+        /// </summary>
+        public bool IsItemsLoaded { get; set; } = false;
     }
 }
 

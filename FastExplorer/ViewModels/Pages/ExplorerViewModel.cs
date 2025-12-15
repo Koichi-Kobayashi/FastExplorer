@@ -371,6 +371,17 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="addToHistory">履歴に追加するかどうか</param>
         public async Task NavigateToDirectoryAsync(string path, bool addToHistory = true)
         {
+            System.Diagnostics.Debug.WriteLine($"[NavigateToDirectoryAsync] 呼び出されました: path='{path}', CurrentPath='{CurrentPath}', Items.Count={Items.Count}");
+            
+            // 既に同じパスにいる場合は、何もしない（ListViewを再構築しない）
+            if (CurrentPath == path && Items.Count > 0)
+            {
+                System.Diagnostics.Debug.WriteLine($"[NavigateToDirectoryAsync] 既に同じパスにいるため、スキップします: path='{path}'");
+                return;
+            }
+
+            System.Diagnostics.Debug.WriteLine($"[NavigateToDirectoryAsync] ナビゲーションを開始します: path='{path}'");
+
             // shell:で始まる特殊なパス（ごみ箱、ネットワークなど）の場合は、パス検証をスキップ
             bool isShellPath = path.StartsWith(ShellPrefix, StringComparison.OrdinalIgnoreCase);
             
@@ -418,6 +429,7 @@ namespace FastExplorer.ViewModels.Pages
             
             // UIを即座に更新してプログレスリングを表示
             // IsLoadingとItems.Clear()を直接設定（UIスレッドで実行されることを前提）
+            System.Diagnostics.Debug.WriteLine($"[NavigateToDirectoryAsync] Items.Clear()を実行します: Items.Count={Items.Count}");
             Items.Clear();
             IsLoading = true;
             
@@ -621,6 +633,7 @@ namespace FastExplorer.ViewModels.Pages
                     var dispatcher2 = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
                     dispatcher2?.Invoke(() =>
                     {
+                        System.Diagnostics.Debug.WriteLine($"[NavigateToDirectoryAsync] ナビゲーション完了: path='{path}', Items.Count={Items.Count}");
                         IsLoading = false;
                         _isNavigating = false;
                     }, System.Windows.Threading.DispatcherPriority.Normal);
@@ -1464,14 +1477,19 @@ namespace FastExplorer.ViewModels.Pages
                     
                     // UIスレッドでリフレッシュを実行
                     var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
-                    dispatcher?.BeginInvoke(() =>
-                    {
-                        // 現在のパスがまだ有効な場合のみリフレッシュ
-                        if (!string.IsNullOrEmpty(CurrentPath) && Directory.Exists(CurrentPath))
-                        {
-                            Refresh();
-                        }
-                    }, System.Windows.Threading.DispatcherPriority.Background);
+                    // タブのListViewは起動時に非同期で取得したあとは更新しない
+                    // ファイルシステムの変更時にはリフレッシュしない
+                    // dispatcher?.BeginInvoke(() =>
+                    // {
+                    //     // キャッシュを無効化（ファイルシステムが変更されたため）
+                    //     InvalidateCache();
+                    //     
+                    //     // 現在のパスがまだ有効な場合のみリフレッシュ
+                    //     if (!string.IsNullOrEmpty(CurrentPath) && Directory.Exists(CurrentPath))
+                    //     {
+                    //         Refresh();
+                    //     }
+                    // }, System.Windows.Threading.DispatcherPriority.Background);
                 };
             }
 

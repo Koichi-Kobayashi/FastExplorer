@@ -778,7 +778,8 @@
                 DragOver="TabControl_DragOver"
                 Drop="TabControl_Drop"
                 ItemsSource="{Binding ViewModel.LeftPaneTabs, Mode=OneWay}"
-                SelectedItem="{Binding ViewModel.SelectedLeftPaneTab, Mode=TwoWay}">
+                SelectedItem="{Binding ViewModel.SelectedLeftPaneTab, Mode=TwoWay}"
+                Loaded="TabControl_Loaded">
                 <TabControl.ItemContainerStyle>
                     <Style BasedOn="{StaticResource {x:Type TabItem}}" TargetType="TabItem">
                         <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="True" />
@@ -806,7 +807,10 @@
                 </TabControl.ItemTemplate>
                 <TabControl.ContentTemplate>
                     <DataTemplate DataType="{x:Type models:ExplorerTab}">
-                        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ExplorerTabContentTemplate}" />
+                        <ContentControl
+                            Content="{Binding}"
+                            ContentTemplate="{StaticResource ExplorerTabContentTemplate}"
+                            IsTabStop="False" />
                     </DataTemplate>
                 </TabControl.ContentTemplate>
             </TabControl>
@@ -861,7 +865,10 @@
                 </TabControl.ItemTemplate>
                 <TabControl.ContentTemplate>
                     <DataTemplate DataType="{x:Type models:ExplorerTab}">
-                        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ExplorerTabContentTemplate}" />
+                        <ContentControl
+                            Content="{Binding}"
+                            ContentTemplate="{StaticResource ExplorerTabContentTemplate}"
+                            IsTabStop="False" />
                     </DataTemplate>
                 </TabControl.ContentTemplate>
             </TabControl>
