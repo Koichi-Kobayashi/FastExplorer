@@ -1074,6 +1074,25 @@ namespace FastExplorer.ViewModels.Pages
 
             if (value != null)
             {
+                // タブのCurrentPathとViewModelのCurrentPathが一致していない場合、ナビゲーションを実行
+                var tabPath = value.CurrentPath;
+                var viewModelPath = value.ViewModel.CurrentPath;
+                if (!string.IsNullOrEmpty(tabPath) && tabPath != viewModelPath)
+                {
+                    // 非同期でナビゲーション（UIをブロックしない）
+                    _ = dispatcher.InvokeAsync(async () =>
+                    {
+                        if (value.ViewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
+                        {
+                            await asyncCommand.ExecuteAsync(tabPath);
+                        }
+                        else
+                        {
+                            value.ViewModel.NavigateToPathCommand.Execute(tabPath);
+                        }
+                    }, System.Windows.Threading.DispatcherPriority.Loaded);
+                }
+
                 // タイトル更新を非同期で遅延実行（UIスレッドをブロックしない）
                 dispatcher.BeginInvoke(
                     System.Windows.Threading.DispatcherPriority.Background,
@@ -1134,6 +1153,25 @@ namespace FastExplorer.ViewModels.Pages
 
             if (value != null)
             {
+                // タブのCurrentPathとViewModelのCurrentPathが一致していない場合、ナビゲーションを実行
+                var tabPath = value.CurrentPath;
+                var viewModelPath = value.ViewModel.CurrentPath;
+                if (!string.IsNullOrEmpty(tabPath) && tabPath != viewModelPath)
+                {
+                    // 非同期でナビゲーション（UIをブロックしない）
+                    _ = dispatcher.InvokeAsync(async () =>
+                    {
+                        if (value.ViewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
+                        {
+                            await asyncCommand.ExecuteAsync(tabPath);
+                        }
+                        else
+                        {
+                            value.ViewModel.NavigateToPathCommand.Execute(tabPath);
+                        }
+                    }, System.Windows.Threading.DispatcherPriority.Loaded);
+                }
+
                 // タイトル更新を非同期で遅延実行（UIスレッドをブロックしない）
                 dispatcher.BeginInvoke(
                     System.Windows.Threading.DispatcherPriority.Background,
