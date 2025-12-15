@@ -210,12 +210,10 @@ namespace FastExplorer.ViewModels.Pages
         [RelayCommand]
         private async Task NavigateToPath(string? path)
         {
-            System.Diagnostics.Debug.WriteLine($"[ExplorerViewModel.NavigateToPath] 呼び出されました: path='{path}'");
             
             // IsNullOrWhiteSpaceでIsNullOrEmptyもカバーされるため、1回のチェックで十分
             if (string.IsNullOrWhiteSpace(path))
             {
-                System.Diagnostics.Debug.WriteLine($"[ExplorerViewModel.NavigateToPath] パスが空のため、NavigateToHome()を呼び出します");
                 NavigateToHome();
                 return;
             }
@@ -371,16 +369,12 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="addToHistory">履歴に追加するかどうか</param>
         public async Task NavigateToDirectoryAsync(string path, bool addToHistory = true)
         {
-            System.Diagnostics.Debug.WriteLine($"[NavigateToDirectoryAsync] 呼び出されました: path='{path}', CurrentPath='{CurrentPath}', Items.Count={Items.Count}");
-            
             // 既に同じパスにいる場合は、何もしない（ListViewを再構築しない）
             if (CurrentPath == path && Items.Count > 0)
             {
-                System.Diagnostics.Debug.WriteLine($"[NavigateToDirectoryAsync] 既に同じパスにいるため、スキップします: path='{path}'");
                 return;
             }
 
-            System.Diagnostics.Debug.WriteLine($"[NavigateToDirectoryAsync] ナビゲーションを開始します: path='{path}'");
 
             // shell:で始まる特殊なパス（ごみ箱、ネットワークなど）の場合は、パス検証をスキップ
             bool isShellPath = path.StartsWith(ShellPrefix, StringComparison.OrdinalIgnoreCase);
@@ -427,10 +421,9 @@ namespace FastExplorer.ViewModels.Pages
                 IsHomePage = false;
             }
             
-            // UIを即座に更新してプログレスリングを表示
-            // IsLoadingとItems.Clear()を直接設定（UIスレッドで実行されることを前提）
-            System.Diagnostics.Debug.WriteLine($"[NavigateToDirectoryAsync] Items.Clear()を実行します: Items.Count={Items.Count}");
-            Items.Clear();
+        // UIを即座に更新してプログレスリングを表示
+        // IsLoadingとItems.Clear()を直接設定（UIスレッドで実行されることを前提）
+        Items.Clear();
             IsLoading = true;
             
             // PropertyChangedイベントを明示的に発火してUIの更新を確実にする
@@ -633,7 +626,6 @@ namespace FastExplorer.ViewModels.Pages
                     var dispatcher2 = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
                     dispatcher2?.Invoke(() =>
                     {
-                        System.Diagnostics.Debug.WriteLine($"[NavigateToDirectoryAsync] ナビゲーション完了: path='{path}', Items.Count={Items.Count}");
                         IsLoading = false;
                         _isNavigating = false;
                     }, System.Windows.Threading.DispatcherPriority.Normal);
@@ -662,16 +654,13 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="addToHistory">履歴に追加するかどうか</param>
         public void NavigateToHome(bool addToHistory = true)
         {
-            System.Diagnostics.Debug.WriteLine($"[ExplorerViewModel.NavigateToHome] 呼び出されました: addToHistory={addToHistory}, _isNavigating={_isNavigating}, CurrentPath='{CurrentPath}', IsHomePage={IsHomePage}");
             
             if (_isNavigating)
             {
-                System.Diagnostics.Debug.WriteLine($"[ExplorerViewModel.NavigateToHome] _isNavigatingがtrueのため、早期リターンします");
                 return;
             }
 
             _isNavigating = true;
-            System.Diagnostics.Debug.WriteLine($"[ExplorerViewModel.NavigateToHome] _isNavigatingをtrueに設定しました");
 
             // 履歴に追加する場合、現在のパスを戻る履歴に追加し、進む履歴をクリア
             // ホームボタンを押したときもブラウザーバックで戻れるように、現在のパスが空でない場合のみ履歴に追加
@@ -691,7 +680,6 @@ namespace FastExplorer.ViewModels.Pages
             IsHomePage = true;
             // PropertyChangedイベントを明示的に発火させて、UIの更新を確実にする
             OnPropertyChanged(nameof(IsHomePage));
-            System.Diagnostics.Debug.WriteLine($"[ExplorerViewModel.NavigateToHome] IsHomePageをtrueに設定し、PropertyChangedイベントを発火しました");
             Items.Clear();
             IsLoading = true;
             
@@ -726,7 +714,6 @@ namespace FastExplorer.ViewModels.Pages
                     {
                         IsLoading = false;
                         _isNavigating = false;
-                        System.Diagnostics.Debug.WriteLine($"[ExplorerViewModel.NavigateToHome] 非同期処理完了: IsLoading=false, _isNavigating=false, IsHomePage={IsHomePage}");
                     }, System.Windows.Threading.DispatcherPriority.Normal);
                 }
             });

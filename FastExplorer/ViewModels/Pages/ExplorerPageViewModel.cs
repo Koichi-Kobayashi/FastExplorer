@@ -1077,34 +1077,26 @@ namespace FastExplorer.ViewModels.Pages
 
             if (value != null)
             {
-                System.Diagnostics.Debug.WriteLine($"[OnSelectedTabChanged] タブが選択されました: TabId='{value.Id}', CurrentPath='{value.CurrentPath}', ViewModel.CurrentPath='{value.ViewModel.CurrentPath}', IsItemsLoaded={value.IsItemsLoaded}, Items.Count={value.ViewModel.Items.Count}");
-                
                 // ViewModelのCurrentPathをタブのCurrentPathと同期（既に読み込まれているタブの場合）
                 // ホームページが一瞬表示されるのを防ぐため、同期的に実行
                 if (value.IsItemsLoaded && !string.IsNullOrEmpty(value.CurrentPath) && value.ViewModel.CurrentPath != value.CurrentPath)
                 {
-                    System.Diagnostics.Debug.WriteLine($"[OnSelectedTabChanged] ViewModelのCurrentPathを同期します: TabId='{value.Id}', CurrentPath='{value.CurrentPath}'");
                     value.ViewModel.CurrentPath = value.CurrentPath;
                 }
                 // タブがまだ読み込まれていない場合でも、ViewModelのCurrentPathを設定してホームページが表示されるのを防ぐ
                 else if (!value.IsItemsLoaded && !string.IsNullOrEmpty(value.CurrentPath) && string.IsNullOrEmpty(value.ViewModel.CurrentPath))
                 {
-                    System.Diagnostics.Debug.WriteLine($"[OnSelectedTabChanged] ViewModelのCurrentPathを事前設定します: TabId='{value.Id}', CurrentPath='{value.CurrentPath}'");
                     value.ViewModel.CurrentPath = value.CurrentPath;
                 }
                 
                 // タブが最初に表示される場合のみ、非同期でアイテムを読み込む
                 if (!value.IsItemsLoaded && !string.IsNullOrEmpty(value.CurrentPath))
                 {
-                    System.Diagnostics.Debug.WriteLine($"[OnSelectedTabChanged] タブが最初に表示されるため、アイテムを読み込みます: TabId='{value.Id}', CurrentPath='{value.CurrentPath}'");
-                    
                     // タブを表示してから、非同期でアイテムを読み込む
                     _ = dispatcher.InvokeAsync(async () =>
                     {
                         // タブが表示されるまで少し待機
                         await Task.Delay(50);
-                        
-                        System.Diagnostics.Debug.WriteLine($"[OnSelectedTabChanged] NavigateToPathCommandを実行します: TabId='{value.Id}', CurrentPath='{value.CurrentPath}'");
                         
                         if (value.ViewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
                         {
@@ -1117,23 +1109,17 @@ namespace FastExplorer.ViewModels.Pages
                         
                         // アイテムが読み込まれたことをマーク
                         value.IsItemsLoaded = true;
-                        System.Diagnostics.Debug.WriteLine($"[OnSelectedTabChanged] アイテム読み込み完了: TabId='{value.Id}', Items.Count={value.ViewModel.Items.Count}");
                     }, System.Windows.Threading.DispatcherPriority.Loaded);
-                }
-                else
-                {
-                    System.Diagnostics.Debug.WriteLine($"[OnSelectedTabChanged] タブは既に読み込まれているため、スキップします: TabId='{value.Id}', IsItemsLoaded={value.IsItemsLoaded}, Items.Count={value.ViewModel.Items.Count}");
                 }
 
                 // タイトル更新を非同期で遅延実行（UIスレッドをブロックしない）
-                // タブ切り替えの応答性を最優先にするため、大幅に遅延
                 dispatcher.BeginInvoke(
-                    System.Windows.Threading.DispatcherPriority.SystemIdle,
+                    System.Windows.Threading.DispatcherPriority.Background,
                     new System.Action(() => UpdateTabTitleIfNeeded(value)));
             }
-            // ステータスバー更新は大幅に遅延（SystemIdle優先度）して、タブ切り替えの応答性を最優先
+            // ステータスバー更新は遅延実行して、タブ切り替えの応答性を優先
             dispatcher.BeginInvoke(
-                System.Windows.Threading.DispatcherPriority.SystemIdle,
+                System.Windows.Threading.DispatcherPriority.Background,
                 new System.Action(() => UpdateStatusBar()));
         }
 
@@ -1158,34 +1144,26 @@ namespace FastExplorer.ViewModels.Pages
 
             if (value != null)
             {
-                System.Diagnostics.Debug.WriteLine($"[OnSelectedLeftPaneTabChanged] タブが選択されました: TabId='{value.Id}', CurrentPath='{value.CurrentPath}', ViewModel.CurrentPath='{value.ViewModel.CurrentPath}', IsItemsLoaded={value.IsItemsLoaded}, Items.Count={value.ViewModel.Items.Count}");
-                
                 // ViewModelのCurrentPathをタブのCurrentPathと同期（既に読み込まれているタブの場合）
                 // ホームページが一瞬表示されるのを防ぐため、同期的に実行
                 if (value.IsItemsLoaded && !string.IsNullOrEmpty(value.CurrentPath) && value.ViewModel.CurrentPath != value.CurrentPath)
                 {
-                    System.Diagnostics.Debug.WriteLine($"[OnSelectedLeftPaneTabChanged] ViewModelのCurrentPathを同期します: TabId='{value.Id}', CurrentPath='{value.CurrentPath}'");
                     value.ViewModel.CurrentPath = value.CurrentPath;
                 }
                 // タブがまだ読み込まれていない場合でも、ViewModelのCurrentPathを設定してホームページが表示されるのを防ぐ
                 else if (!value.IsItemsLoaded && !string.IsNullOrEmpty(value.CurrentPath) && string.IsNullOrEmpty(value.ViewModel.CurrentPath))
                 {
-                    System.Diagnostics.Debug.WriteLine($"[OnSelectedLeftPaneTabChanged] ViewModelのCurrentPathを事前設定します: TabId='{value.Id}', CurrentPath='{value.CurrentPath}'");
                     value.ViewModel.CurrentPath = value.CurrentPath;
                 }
                 
                 // タブが最初に表示される場合のみ、非同期でアイテムを読み込む
                 if (!value.IsItemsLoaded && !string.IsNullOrEmpty(value.CurrentPath))
                 {
-                    System.Diagnostics.Debug.WriteLine($"[OnSelectedLeftPaneTabChanged] タブが最初に表示されるため、アイテムを読み込みます: TabId='{value.Id}', CurrentPath='{value.CurrentPath}'");
-                    
                     // タブを表示してから、非同期でアイテムを読み込む
                     _ = dispatcher.InvokeAsync(async () =>
                     {
                         // タブが表示されるまで少し待機
                         await Task.Delay(50);
-                        
-                        System.Diagnostics.Debug.WriteLine($"[OnSelectedLeftPaneTabChanged] NavigateToPathCommandを実行します: TabId='{value.Id}', CurrentPath='{value.CurrentPath}'");
                         
                         if (value.ViewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
                         {
@@ -1198,23 +1176,17 @@ namespace FastExplorer.ViewModels.Pages
                         
                         // アイテムが読み込まれたことをマーク
                         value.IsItemsLoaded = true;
-                        System.Diagnostics.Debug.WriteLine($"[OnSelectedLeftPaneTabChanged] アイテム読み込み完了: TabId='{value.Id}', Items.Count={value.ViewModel.Items.Count}");
                     }, System.Windows.Threading.DispatcherPriority.Loaded);
-                }
-                else
-                {
-                    System.Diagnostics.Debug.WriteLine($"[OnSelectedLeftPaneTabChanged] タブは既に読み込まれているため、スキップします: TabId='{value.Id}', IsItemsLoaded={value.IsItemsLoaded}, Items.Count={value.ViewModel.Items.Count}");
                 }
 
                 // タイトル更新を非同期で遅延実行（UIスレッドをブロックしない）
-                // タブ切り替えの応答性を最優先にするため、大幅に遅延
                 dispatcher.BeginInvoke(
-                    System.Windows.Threading.DispatcherPriority.SystemIdle,
+                    System.Windows.Threading.DispatcherPriority.Background,
                     new System.Action(() => UpdateTabTitleIfNeeded(value)));
             }
-            // ステータスバー更新は大幅に遅延（SystemIdle優先度）して、タブ切り替えの応答性を最優先
+            // ステータスバー更新は遅延実行して、タブ切り替えの応答性を優先
             dispatcher.BeginInvoke(
-                System.Windows.Threading.DispatcherPriority.SystemIdle,
+                System.Windows.Threading.DispatcherPriority.Background,
                 new System.Action(() => UpdateStatusBar()));
         }
 
@@ -1266,8 +1238,6 @@ namespace FastExplorer.ViewModels.Pages
                         // タブが表示されるまで少し待機
                         await Task.Delay(50);
                         
-                        System.Diagnostics.Debug.WriteLine($"[OnSelectedRightPaneTabChanged] NavigateToPathCommandを実行します: TabId='{value.Id}', CurrentPath='{value.CurrentPath}'");
-                        
                         if (value.ViewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
                         {
                             await asyncCommand.ExecuteAsync(value.CurrentPath);
@@ -1279,23 +1249,17 @@ namespace FastExplorer.ViewModels.Pages
                         
                         // アイテムが読み込まれたことをマーク
                         value.IsItemsLoaded = true;
-                        System.Diagnostics.Debug.WriteLine($"[OnSelectedRightPaneTabChanged] アイテム読み込み完了: TabId='{value.Id}', Items.Count={value.ViewModel.Items.Count}");
                     }, System.Windows.Threading.DispatcherPriority.Loaded);
-                }
-                else
-                {
-                    System.Diagnostics.Debug.WriteLine($"[OnSelectedRightPaneTabChanged] タブは既に読み込まれているため、スキップします: TabId='{value.Id}', IsItemsLoaded={value.IsItemsLoaded}, Items.Count={value.ViewModel.Items.Count}");
                 }
 
                 // タイトル更新を非同期で遅延実行（UIスレッドをブロックしない）
-                // タブ切り替えの応答性を最優先にするため、大幅に遅延
                 dispatcher.BeginInvoke(
-                    System.Windows.Threading.DispatcherPriority.SystemIdle,
+                    System.Windows.Threading.DispatcherPriority.Background,
                     new System.Action(() => UpdateTabTitleIfNeeded(value)));
             }
-            // ステータスバー更新は大幅に遅延（SystemIdle優先度）して、タブ切り替えの応答性を最優先
+            // ステータスバー更新は遅延実行して、タブ切り替えの応答性を優先
             dispatcher.BeginInvoke(
-                System.Windows.Threading.DispatcherPriority.SystemIdle,
+                System.Windows.Threading.DispatcherPriority.Background,
                 new System.Action(() => UpdateStatusBar()));
         }
 

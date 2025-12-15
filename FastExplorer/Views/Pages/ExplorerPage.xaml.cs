@@ -301,18 +301,6 @@ namespace FastExplorer.Views.Pages
             SubscribeToSelectedTabViewModel();
         }
 
-        /// <summary>
-        /// TabControlが読み込まれたときに呼び出されます
-        /// TabControlのテンプレートをカスタマイズして、非アクティブなタブのコンテンツも保持するようにします
-        /// </summary>
-        private void TabControl_Loaded(object sender, RoutedEventArgs e)
-        {
-            // TabControlのテンプレートをカスタマイズして、非アクティブなタブのコンテンツも保持するようにします
-            // これは、WPFのTabControlがデフォルトで非アクティブなタブのコンテンツをアンロードするためです
-            // この処理は、TabControlのテンプレートをカスタマイズすることで実現できますが、
-            // 現在の実装では、TabControlの標準動作に依存しています
-            // 将来的には、TabControlのテンプレートをカスタマイズして、非アクティブなタブのコンテンツも保持するようにすることを検討します
-        }
 
         /// <summary>
         /// 右クリックメニューの設定を取得します（毎回最新の設定を読み込む）
