@@ -58,6 +58,9 @@ namespace FastExplorer.ViewModels.Pages
         private const int ActivePaneRight = 2;
         private const int ActivePaneNone = -1;
 
+        // PropertyChangedイベントハンドラーの管理（メモリリーク防止）
+        private readonly System.Collections.Generic.Dictionary<ExplorerTab, PropertyChangedEventHandler> _propertyChangedHandlers = new();
+
         #endregion
 
         #region プロパティ
@@ -690,6 +693,9 @@ namespace FastExplorer.ViewModels.Pages
             // Dispatcherを事前にキャッシュ（イベントハンドラー内での取得を削減）
             var dispatcher = _cachedDispatcher ??= System.Windows.Application.Current?.Dispatcher;
 
+            // UpdateTabTitleデリゲートをキャッシュ（メモリ割り当てを削減）
+            System.Action? updateTabTitleAction = null;
+
             PropertyChangedEventHandler handler = (s, e) =>
             {
                 var propertyName = e.PropertyName;
@@ -698,9 +704,11 @@ namespace FastExplorer.ViewModels.Pages
                 {
                     tab.CurrentPath = viewModel.CurrentPath;
                     // UpdateTabTitleは遅延実行してUIの応答性を保つ
+                    // デリゲートをキャッシュしてメモリ割り当てを削減
+                    updateTabTitleAction ??= () => UpdateTabTitle(tab);
                     dispatcher?.BeginInvoke(
                         System.Windows.Threading.DispatcherPriority.Background,
-                        new System.Action(() => UpdateTabTitle(tab)));
+                        updateTabTitleAction);
                     // UpdateStatusBarは遅延実行して頻繁な呼び出しを削減
                     dispatcher?.BeginInvoke(
                         System.Windows.Threading.DispatcherPriority.Background,
@@ -715,6 +723,8 @@ namespace FastExplorer.ViewModels.Pages
                 }
             };
             viewModel.PropertyChanged += handler;
+            // ハンドラーを保存して、後で解除できるようにする（メモリリーク防止）
+            _propertyChangedHandlers[tab] = handler;
         }
 
         /// <summary>
@@ -749,13 +759,8 @@ namespace FastExplorer.ViewModels.Pages
             if (tab == null)
                 return;
 
-            // イベントハンドラーを解除（メモリリーク防止）
-            if (tab.ViewModel is ExplorerViewModel viewModel)
-            {
-                // PropertyChangedイベントハンドラーを解除
-                // 注意: 現在の実装ではハンドラーの参照を保持していないため、
-                // 将来的にはWeakEventManagerを使用するか、ExplorerTabにDisposeメソッドを追加することを推奨
-            }
+            // タブのクリーンアップを実行
+            CleanupTab(tab);
 
             if (IsSplitPaneEnabled)
             {
@@ -1070,65 +1075,100 @@ namespace FastExplorer.ViewModels.Pages
 
         #region タブ選択変更ハンドラー
 
+        // デリゲートをキャッシュ（メモリ割り当てを削減）
+        private System.Action? _cachedUpdateStatusBarDelegate;
+        private readonly System.Collections.Generic.Dictionary<ExplorerTab, System.Action> _cachedUpdateTabTitleDelegates = new();
+
+        /// <summary>
+        /// タブ選択変更時の共通処理を実行します
+        /// </summary>
+        private void HandleTabSelectionChanged(ExplorerTab? tab, int? activePaneToSet = null)
+        {
+            var dispatcher = _cachedDispatcher ?? (_cachedDispatcher = System.Windows.Application.Current?.Dispatcher);
+            if (dispatcher == null)
+                return;
+
+            // アクティブペインの設定（分割ペインモードの場合）
+            if (tab != null && activePaneToSet.HasValue && IsSplitPaneEnabled && ActivePane != activePaneToSet.Value)
+            {
+                var paneToSet = activePaneToSet.Value;
+                dispatcher.BeginInvoke(
+                    System.Windows.Threading.DispatcherPriority.SystemIdle,
+                    new System.Action(() => ActivePane = paneToSet));
+            }
+
+            if (tab == null)
+            {
+                // タブがnullの場合はステータスバーのみ更新
+                _cachedUpdateStatusBarDelegate ??= UpdateStatusBar;
+                dispatcher.BeginInvoke(
+                    System.Windows.Threading.DispatcherPriority.Background,
+                    _cachedUpdateStatusBarDelegate);
+                return;
+            }
+
+            // ViewModelのCurrentPathをタブのCurrentPathと同期（既に読み込まれているタブの場合）
+            // ホームページが一瞬表示されるのを防ぐため、同期的に実行
+            var currentPath = tab.CurrentPath;
+            var viewModel = tab.ViewModel;
+            if (!string.IsNullOrEmpty(currentPath))
+            {
+                var viewModelPath = viewModel.CurrentPath;
+                // パスが異なる場合のみ更新（文字列比較を最適化）
+                if (viewModelPath != currentPath)
+                {
+                    viewModel.CurrentPath = currentPath;
+                }
+            }
+
+            // タブが最初に表示される場合のみ、非同期でアイテムを読み込む
+            if (!tab.IsItemsLoaded && !string.IsNullOrEmpty(currentPath))
+            {
+                // タブを表示してから、非同期でアイテムを読み込む
+                _ = dispatcher.InvokeAsync(async () =>
+                {
+                    // タブが表示されるまで少し待機（UIの応答性を保つ）
+                    await Task.Yield();
+
+                    if (viewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
+                    {
+                        await asyncCommand.ExecuteAsync(currentPath);
+                    }
+                    else
+                    {
+                        viewModel.NavigateToPathCommand.Execute(currentPath);
+                    }
+
+                    // アイテムが読み込まれたことをマーク
+                    tab.IsItemsLoaded = true;
+                }, System.Windows.Threading.DispatcherPriority.Loaded);
+            }
+
+            // タイトル更新デリゲートをキャッシュ（メモリ割り当てを削減）
+            if (!_cachedUpdateTabTitleDelegates.TryGetValue(tab, out var updateTabTitleDelegate))
+            {
+                updateTabTitleDelegate = () => UpdateTabTitleIfNeeded(tab);
+                _cachedUpdateTabTitleDelegates[tab] = updateTabTitleDelegate;
+            }
+
+            // タイトル更新を非同期で遅延実行（UIスレッドをブロックしない）
+            dispatcher.BeginInvoke(
+                System.Windows.Threading.DispatcherPriority.Background,
+                updateTabTitleDelegate);
+
+            // ステータスバー更新は遅延実行して、タブ切り替えの応答性を優先
+            _cachedUpdateStatusBarDelegate ??= UpdateStatusBar;
+            dispatcher.BeginInvoke(
+                System.Windows.Threading.DispatcherPriority.Background,
+                _cachedUpdateStatusBarDelegate);
+        }
+
         /// <summary>
         /// SelectedTabが変更されたときに呼び出されます
         /// </summary>
         partial void OnSelectedTabChanged(ExplorerTab? value)
         {
-            // タブ切り替え時の処理を最小限に（高速化）
-            // タイトルとステータスバーの更新は遅延実行して、タブ切り替えの応答性を優先
-            var dispatcher = _cachedDispatcher ?? (_cachedDispatcher = System.Windows.Application.Current?.Dispatcher);
-            if (dispatcher == null)
-                return;
-
-            if (value != null)
-            {
-                // ViewModelのCurrentPathをタブのCurrentPathと同期（既に読み込まれているタブの場合）
-                // ホームページが一瞬表示されるのを防ぐため、同期的に実行
-                var currentPath = value.CurrentPath;
-                var viewModel = value.ViewModel;
-                if (!string.IsNullOrEmpty(currentPath))
-                {
-                    var viewModelPath = viewModel.CurrentPath;
-                    // パスが異なる場合のみ更新（文字列比較を最適化）
-                    if (viewModelPath != currentPath)
-                    {
-                        viewModel.CurrentPath = currentPath;
-                    }
-                }
-                
-                // タブが最初に表示される場合のみ、非同期でアイテムを読み込む
-                if (!value.IsItemsLoaded && !string.IsNullOrEmpty(currentPath))
-                {
-                    // タブを表示してから、非同期でアイテムを読み込む
-                    _ = dispatcher.InvokeAsync(async () =>
-                    {
-                        // タブが表示されるまで少し待機（UIの応答性を保つ）
-                        await Task.Yield();
-                        
-                        if (viewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
-                        {
-                            await asyncCommand.ExecuteAsync(currentPath);
-                        }
-                        else
-                        {
-                            viewModel.NavigateToPathCommand.Execute(currentPath);
-                        }
-                        
-                        // アイテムが読み込まれたことをマーク
-                        value.IsItemsLoaded = true;
-                    }, System.Windows.Threading.DispatcherPriority.Loaded);
-                }
-
-                // タイトル更新を非同期で遅延実行（UIスレッドをブロックしない）
-                dispatcher.BeginInvoke(
-                    System.Windows.Threading.DispatcherPriority.Background,
-                    new System.Action(() => UpdateTabTitleIfNeeded(value)));
-            }
-            // ステータスバー更新は遅延実行して、タブ切り替えの応答性を優先
-            dispatcher.BeginInvoke(
-                System.Windows.Threading.DispatcherPriority.Background,
-                new System.Action(() => UpdateStatusBar()));
+            HandleTabSelectionChanged(value);
         }
 
         /// <summary>
@@ -1136,68 +1176,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         partial void OnSelectedLeftPaneTabChanged(ExplorerTab? value)
         {
-            // タブ切り替え時の処理を最小限に（高速化）
-            // タイトルとステータスバーの更新は遅延実行して、タブ切り替えの応答性を優先
-            var dispatcher = _cachedDispatcher ?? (_cachedDispatcher = System.Windows.Application.Current?.Dispatcher);
-            if (dispatcher == null)
-                return;
-
-            // 左ペインのタブが選択された場合、ActivePaneを左ペインに設定（非同期で実行）
-            if (value != null && IsSplitPaneEnabled && ActivePane != ActivePaneLeft)
-            {
-                dispatcher.BeginInvoke(
-                    System.Windows.Threading.DispatcherPriority.SystemIdle,
-                    new System.Action(() => ActivePane = ActivePaneLeft));
-            }
-
-            if (value != null)
-            {
-                // ViewModelのCurrentPathをタブのCurrentPathと同期（既に読み込まれているタブの場合）
-                // ホームページが一瞬表示されるのを防ぐため、同期的に実行
-                var currentPath = value.CurrentPath;
-                var viewModel = value.ViewModel;
-                if (!string.IsNullOrEmpty(currentPath))
-                {
-                    var viewModelPath = viewModel.CurrentPath;
-                    // パスが異なる場合のみ更新（文字列比較を最適化）
-                    if (viewModelPath != currentPath)
-                    {
-                        viewModel.CurrentPath = currentPath;
-                    }
-                }
-                
-                // タブが最初に表示される場合のみ、非同期でアイテムを読み込む
-                if (!value.IsItemsLoaded && !string.IsNullOrEmpty(currentPath))
-                {
-                    // タブを表示してから、非同期でアイテムを読み込む
-                    _ = dispatcher.InvokeAsync(async () =>
-                    {
-                        // タブが表示されるまで少し待機（UIの応答性を保つ）
-                        await Task.Yield();
-                        
-                        if (viewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
-                        {
-                            await asyncCommand.ExecuteAsync(currentPath);
-                        }
-                        else
-                        {
-                            viewModel.NavigateToPathCommand.Execute(currentPath);
-                        }
-                        
-                        // アイテムが読み込まれたことをマーク
-                        value.IsItemsLoaded = true;
-                    }, System.Windows.Threading.DispatcherPriority.Loaded);
-                }
-
-                // タイトル更新を非同期で遅延実行（UIスレッドをブロックしない）
-                dispatcher.BeginInvoke(
-                    System.Windows.Threading.DispatcherPriority.Background,
-                    new System.Action(() => UpdateTabTitleIfNeeded(value)));
-            }
-            // ステータスバー更新は遅延実行して、タブ切り替えの応答性を優先
-            dispatcher.BeginInvoke(
-                System.Windows.Threading.DispatcherPriority.Background,
-                new System.Action(() => UpdateStatusBar()));
+            HandleTabSelectionChanged(value, ActivePaneLeft);
         }
 
         /// <summary>
@@ -1205,68 +1184,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         partial void OnSelectedRightPaneTabChanged(ExplorerTab? value)
         {
-            // タブ切り替え時の処理を最小限に（高速化）
-            // タイトルとステータスバーの更新は遅延実行して、タブ切り替えの応答性を優先
-            var dispatcher = _cachedDispatcher ?? (_cachedDispatcher = System.Windows.Application.Current?.Dispatcher);
-            if (dispatcher == null)
-                return;
-
-            // 右ペインのタブが選択された場合、ActivePaneを右ペインに設定（非同期で実行）
-            if (value != null && IsSplitPaneEnabled && ActivePane != ActivePaneRight)
-            {
-                dispatcher.BeginInvoke(
-                    System.Windows.Threading.DispatcherPriority.SystemIdle,
-                    new System.Action(() => ActivePane = ActivePaneRight));
-            }
-
-            if (value != null)
-            {
-                // ViewModelのCurrentPathをタブのCurrentPathと同期（既に読み込まれているタブの場合）
-                // ホームページが一瞬表示されるのを防ぐため、同期的に実行
-                var currentPath = value.CurrentPath;
-                var viewModel = value.ViewModel;
-                if (!string.IsNullOrEmpty(currentPath))
-                {
-                    var viewModelPath = viewModel.CurrentPath;
-                    // パスが異なる場合のみ更新（文字列比較を最適化）
-                    if (viewModelPath != currentPath)
-                    {
-                        viewModel.CurrentPath = currentPath;
-                    }
-                }
-                
-                // タブが最初に表示される場合のみ、非同期でアイテムを読み込む
-                if (!value.IsItemsLoaded && !string.IsNullOrEmpty(currentPath))
-                {
-                    // タブを表示してから、非同期でアイテムを読み込む
-                    _ = dispatcher.InvokeAsync(async () =>
-                    {
-                        // タブが表示されるまで少し待機（UIの応答性を保つ）
-                        await Task.Yield();
-                        
-                        if (viewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
-                        {
-                            await asyncCommand.ExecuteAsync(currentPath);
-                        }
-                        else
-                        {
-                            viewModel.NavigateToPathCommand.Execute(currentPath);
-                        }
-                        
-                        // アイテムが読み込まれたことをマーク
-                        value.IsItemsLoaded = true;
-                    }, System.Windows.Threading.DispatcherPriority.Loaded);
-                }
-
-                // タイトル更新を非同期で遅延実行（UIスレッドをブロックしない）
-                dispatcher.BeginInvoke(
-                    System.Windows.Threading.DispatcherPriority.Background,
-                    new System.Action(() => UpdateTabTitleIfNeeded(value)));
-            }
-            // ステータスバー更新は遅延実行して、タブ切り替えの応答性を優先
-            dispatcher.BeginInvoke(
-                System.Windows.Threading.DispatcherPriority.Background,
-                new System.Action(() => UpdateStatusBar()));
+            HandleTabSelectionChanged(value, ActivePaneRight);
         }
 
         #endregion
@@ -1755,6 +1673,8 @@ namespace FastExplorer.ViewModels.Pages
                             // タブを削除する前に、タブが1つだけかどうかを確認
                             bool wasOnlyTab = leftPaneTabs.Count == 1;
 
+                            // タブのクリーンアップを実行
+                            CleanupTab(tab);
                             leftPaneTabs.RemoveAt(index);
 
                             // 選択タブを更新（削除されたタブが選択されていなくても更新）
@@ -1824,6 +1744,8 @@ namespace FastExplorer.ViewModels.Pages
                                 // タブを削除する前に、タブが1つだけかどうかを確認
                                 bool wasOnlyTab = rightPaneTabs.Count == 1;
 
+                                // タブのクリーンアップを実行
+                                CleanupTab(tab);
                                 rightPaneTabs.RemoveAt(index);
 
                                 // 選択タブを更新（削除されたタブが選択されていなくても更新）
@@ -1893,6 +1815,8 @@ namespace FastExplorer.ViewModels.Pages
                                 var tabIndex = tabs.IndexOf(tab);
                                 if (tabIndex >= 0)
                                 {
+                                    // タブのクリーンアップを実行
+                                    CleanupTab(tab);
                                     // 通常モードのTabsコレクションからタブを削除
                                     tabs.RemoveAt(tabIndex);
 
@@ -1968,6 +1892,8 @@ namespace FastExplorer.ViewModels.Pages
                             // タブを削除する前に、タブが1つだけかどうかを確認
                             bool wasOnlyTab = tabs.Count == 1;
 
+                            // タブのクリーンアップを実行
+                            CleanupTab(tab);
                             tabs.RemoveAt(index);
 
                             // 選択タブを更新（削除されたタブが選択されていなくても更新）
@@ -2150,6 +2076,22 @@ namespace FastExplorer.ViewModels.Pages
         #region タブ一括操作
 
         /// <summary>
+        /// タブのイベントハンドラーとデリゲートをクリーンアップします
+        /// </summary>
+        private void CleanupTab(ExplorerTab tab)
+        {
+            // イベントハンドラーを解除（メモリリーク防止）
+            if (tab.ViewModel is ExplorerViewModel viewModel && _propertyChangedHandlers.TryGetValue(tab, out var handler))
+            {
+                viewModel.PropertyChanged -= handler;
+                _propertyChangedHandlers.Remove(tab);
+            }
+
+            // キャッシュされたデリゲートを削除（メモリリーク防止）
+            _cachedUpdateTabTitleDelegates.Remove(tab);
+        }
+
+        /// <summary>
         /// 指定されたタブより左のタブをすべて閉じます
         /// </summary>
         /// <param name="tab">基準となるタブ</param>
@@ -2175,6 +2117,7 @@ namespace FastExplorer.ViewModels.Pages
                     // 一括削除（逆順でRemoveAtを使用してインデックスのずれを防ぐ）
                     foreach (var tabToRemove in tabsToRemove)
                     {
+                        CleanupTab(tabToRemove);
                         leftPaneTabs.Remove(tabToRemove);
                     }
                     // 基準となるタブを選択状態にする（インデックスが0に変わる）
@@ -2195,6 +2138,7 @@ namespace FastExplorer.ViewModels.Pages
                     }
                     foreach (var tabToRemove in tabsToRemove)
                     {
+                        CleanupTab(tabToRemove);
                         rightPaneTabs.Remove(tabToRemove);
                     }
                     // 基準となるタブを選択状態にする（インデックスが0に変わる）
@@ -2216,6 +2160,7 @@ namespace FastExplorer.ViewModels.Pages
                     }
                     foreach (var tabToRemove in tabsToRemove)
                     {
+                        CleanupTab(tabToRemove);
                         tabs.Remove(tabToRemove);
                     }
                     // 基準となるタブを選択状態にする（インデックスが0に変わる）
@@ -2251,6 +2196,7 @@ namespace FastExplorer.ViewModels.Pages
                         }
                         foreach (var tabToRemove in tabsToRemove)
                         {
+                            CleanupTab(tabToRemove);
                             leftPaneTabs.Remove(tabToRemove);
                         }
                         // 基準となるタブを選択状態にする
@@ -2275,6 +2221,7 @@ namespace FastExplorer.ViewModels.Pages
                         }
                         foreach (var tabToRemove in tabsToRemove)
                         {
+                            CleanupTab(tabToRemove);
                             rightPaneTabs.Remove(tabToRemove);
                         }
                         // 基準となるタブを選択状態にする
@@ -2298,6 +2245,7 @@ namespace FastExplorer.ViewModels.Pages
                     }
                     foreach (var tabToRemove in tabsToRemove)
                     {
+                        CleanupTab(tabToRemove);
                         tabs.Remove(tabToRemove);
                     }
                     // 基準となるタブを選択状態にする
@@ -2332,6 +2280,7 @@ namespace FastExplorer.ViewModels.Pages
                     }
                     foreach (var tabToRemove in tabsToRemove)
                     {
+                        CleanupTab(tabToRemove);
                         leftPaneTabs.Remove(tabToRemove);
                     }
                     SelectedLeftPaneTab = tab;
@@ -2352,6 +2301,7 @@ namespace FastExplorer.ViewModels.Pages
                     }
                     foreach (var tabToRemove in tabsToRemove)
                     {
+                        CleanupTab(tabToRemove);
                         rightPaneTabs.Remove(tabToRemove);
                     }
                     SelectedRightPaneTab = tab;
@@ -2371,6 +2321,7 @@ namespace FastExplorer.ViewModels.Pages
                 }
                 foreach (var tabToRemove in tabsToRemove)
                 {
+                    CleanupTab(tabToRemove);
                     tabs.Remove(tabToRemove);
                 }
                 SelectedTab = tab;
