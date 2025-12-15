@@ -778,8 +778,7 @@
                 DragOver="TabControl_DragOver"
                 Drop="TabControl_Drop"
                 ItemsSource="{Binding ViewModel.LeftPaneTabs, Mode=OneWay}"
-                SelectedItem="{Binding ViewModel.SelectedLeftPaneTab, Mode=TwoWay}"
-                Loaded="TabControl_Loaded">
+                SelectedItem="{Binding ViewModel.SelectedLeftPaneTab, Mode=TwoWay}">
                 <TabControl.ItemContainerStyle>
                     <Style BasedOn="{StaticResource {x:Type TabItem}}" TargetType="TabItem">
                         <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="True" />
