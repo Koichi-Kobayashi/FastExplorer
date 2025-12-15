@@ -857,8 +857,14 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="tab">タイトルを更新するタブ</param>
         private void UpdateTabTitleIfNeeded(ExplorerTab tab)
         {
-            var expectedTitle = GetTabTitleFromPath(tab.ViewModel?.CurrentPath);
-            if (tab.Title != expectedTitle)
+            // nullチェックを最適化
+            var viewModel = tab.ViewModel;
+            if (viewModel == null)
+                return;
+                
+            var expectedTitle = GetTabTitleFromPath(viewModel.CurrentPath);
+            // 文字列比較を最適化（参照等価性チェックを先に実行）
+            if (!ReferenceEquals(tab.Title, expectedTitle) && tab.Title != expectedTitle)
             {
                 tab.Title = expectedTitle;
             }
@@ -1095,8 +1101,8 @@ namespace FastExplorer.ViewModels.Pages
                     // タブを表示してから、非同期でアイテムを読み込む
                     _ = dispatcher.InvokeAsync(async () =>
                     {
-                        // タブが表示されるまで少し待機
-                        await Task.Delay(50);
+                        // タブが表示されるまで少し待機（UIの応答性を保つ）
+                        await Task.Yield();
                         
                         if (value.ViewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
                         {
@@ -1162,8 +1168,8 @@ namespace FastExplorer.ViewModels.Pages
                     // タブを表示してから、非同期でアイテムを読み込む
                     _ = dispatcher.InvokeAsync(async () =>
                     {
-                        // タブが表示されるまで少し待機
-                        await Task.Delay(50);
+                        // タブが表示されるまで少し待機（UIの応答性を保つ）
+                        await Task.Yield();
                         
                         if (value.ViewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
                         {
@@ -1235,8 +1241,8 @@ namespace FastExplorer.ViewModels.Pages
                     // タブを表示してから、非同期でアイテムを読み込む
                     _ = dispatcher.InvokeAsync(async () =>
                     {
-                        // タブが表示されるまで少し待機
-                        await Task.Delay(50);
+                        // タブが表示されるまで少し待機（UIの応答性を保つ）
+                        await Task.Yield();
                         
                         if (value.ViewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
                         {
@@ -1336,8 +1342,8 @@ namespace FastExplorer.ViewModels.Pages
             if (tab?.ViewModel is not { } viewModel)
                 return;
 
-            // タブのタイトルも更新
-            UpdateTabTitle(tab);
+            // タブのタイトルも更新（必要な場合のみ）
+            UpdateTabTitleIfNeeded(tab);
 
             // ViewModelのプロパティを一度だけ取得してキャッシュ（パフォーマンス向上）
             var itemCount = viewModel.Items.Count;
@@ -1347,7 +1353,8 @@ namespace FastExplorer.ViewModels.Pages
             var statusText = ZString.Concat(itemCount, ItemSuffix);
 
             // 値が変更された場合のみ更新（不要なPropertyChangedイベントを削減）
-            if (viewModel.StatusBarText != statusText)
+            // 文字列比較を最適化（参照等価性チェックを先に実行）
+            if (!ReferenceEquals(viewModel.StatusBarText, statusText) && viewModel.StatusBarText != statusText)
             {
                 viewModel.StatusBarText = statusText;
             }
@@ -1572,10 +1579,12 @@ namespace FastExplorer.ViewModels.Pages
                     return path;
                 
                 // パフォーマンス最適化：TrimEndの代わりに最後の文字をチェック
-                // バックスラッシュで終わる場合のみ、AsSpanを使用して部分文字列を作成
-                return root.Length > 0 && root[root.Length - 1] == '\\' 
-                    ? root.Substring(0, root.Length - 1) 
-                    : root;
+                // バックスラッシュで終わる場合のみ、部分文字列を作成
+                if (root.Length > 0 && root[root.Length - 1] == '\\')
+                {
+                    return root.Substring(0, root.Length - 1);
+                }
+                return root;
             }
 
             return folderName;
