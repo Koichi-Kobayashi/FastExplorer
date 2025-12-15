@@ -769,7 +769,9 @@ namespace FastExplorer.ViewModels.Pages
                 var leftIndex = leftPaneTabs.IndexOf(tab);
                 if (leftIndex >= 0)
                 {
-                    if (leftPaneTabs.Count <= 1)
+                    // Countプロパティをキャッシュ（パフォーマンス向上）
+                    var leftPaneTabsCount = leftPaneTabs.Count;
+                    if (leftPaneTabsCount <= 1)
                         return;
 
                     leftPaneTabs.RemoveAt(leftIndex);
@@ -783,7 +785,9 @@ namespace FastExplorer.ViewModels.Pages
                 var rightIndex = rightPaneTabs.IndexOf(tab);
                 if (rightIndex >= 0)
                 {
-                    if (rightPaneTabs.Count <= 1)
+                    // Countプロパティをキャッシュ（パフォーマンス向上）
+                    var rightPaneTabsCount = rightPaneTabs.Count;
+                    if (rightPaneTabsCount <= 1)
                         return;
 
                     rightPaneTabs.RemoveAt(rightIndex);
@@ -794,7 +798,9 @@ namespace FastExplorer.ViewModels.Pages
             else
             {
                 var tabs = Tabs;
-                if (tabs.Count <= 1)
+                // Countプロパティをキャッシュ（パフォーマンス向上）
+                var tabsCount = tabs.Count;
+                if (tabsCount <= 1)
                     return;
 
                 var index = tabs.IndexOf(tab);
@@ -1078,6 +1084,11 @@ namespace FastExplorer.ViewModels.Pages
         // デリゲートをキャッシュ（メモリ割り当てを削減）
         private System.Action? _cachedUpdateStatusBarDelegate;
         private readonly System.Collections.Generic.Dictionary<ExplorerTab, System.Action> _cachedUpdateTabTitleDelegates = new();
+        
+        // ActivePane設定用のデリゲートをキャッシュ（メモリ割り当てを削減）
+        private System.Action? _cachedSetActivePaneLeftAction;
+        private System.Action? _cachedSetActivePaneRightAction;
+        private System.Action? _cachedSetActivePaneNoneAction;
 
         /// <summary>
         /// タブ選択変更時の共通処理を実行します
@@ -1092,9 +1103,15 @@ namespace FastExplorer.ViewModels.Pages
             if (tab != null && activePaneToSet.HasValue && IsSplitPaneEnabled && ActivePane != activePaneToSet.Value)
             {
                 var paneToSet = activePaneToSet.Value;
+                System.Action? setActivePaneAction = paneToSet switch
+                {
+                    ActivePaneLeft => _cachedSetActivePaneLeftAction ??= () => ActivePane = ActivePaneLeft,
+                    ActivePaneRight => _cachedSetActivePaneRightAction ??= () => ActivePane = ActivePaneRight,
+                    _ => _cachedSetActivePaneNoneAction ??= () => ActivePane = ActivePaneNone
+                };
                 dispatcher.BeginInvoke(
                     System.Windows.Threading.DispatcherPriority.SystemIdle,
-                    new System.Action(() => ActivePane = paneToSet));
+                    setActivePaneAction);
             }
 
             if (tab == null)
@@ -1111,11 +1128,12 @@ namespace FastExplorer.ViewModels.Pages
             // ホームページが一瞬表示されるのを防ぐため、同期的に実行
             var currentPath = tab.CurrentPath;
             var viewModel = tab.ViewModel;
-            if (!string.IsNullOrEmpty(currentPath))
+            // 文字列比較を最適化：string.IsNullOrEmptyの後に参照等価性チェックを追加
+            if (currentPath != null && currentPath.Length > 0)
             {
                 var viewModelPath = viewModel.CurrentPath;
-                // パスが異なる場合のみ更新（文字列比較を最適化）
-                if (viewModelPath != currentPath)
+                // パスが異なる場合のみ更新（参照等価性チェックを先に実行して高速化）
+                if (!ReferenceEquals(viewModelPath, currentPath) && viewModelPath != currentPath)
                 {
                     viewModel.CurrentPath = currentPath;
                 }
@@ -1420,10 +1438,15 @@ namespace FastExplorer.ViewModels.Pages
 
                 // Dispatcherをキャッシュ（パフォーマンス向上）
                 var dispatcher = _cachedDispatcher ??= System.Windows.Application.Current?.Dispatcher;
-                dispatcher?.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new System.Action(() =>
+                if (dispatcher != null)
                 {
-                    RestoreRemainingTabs(remainingPaths, tabs);
-                }));
+                    // ローカル変数をキャプチャしてデリゲートを作成（メモリ割り当てを削減）
+                    var tabsToRestore = tabs;
+                    dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new System.Action(() =>
+                    {
+                        RestoreRemainingTabs(remainingPaths, tabsToRestore);
+                    }));
+                }
             }
         }
 
@@ -1485,22 +1508,26 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private string GetTabTitleFromPath(string? path)
         {
-            if (string.IsNullOrEmpty(path))
+            // 文字列チェックを最適化（Lengthチェックで高速化）
+            if (path == null || path.Length == 0)
                 return HomeTitle;
 
             var folderName = Path.GetFileName(path);
             // ルートディレクトリ（例：C:\）の場合は、パス自体を表示
-            if (string.IsNullOrEmpty(folderName))
+            // 文字列チェックを最適化（Lengthチェックで高速化）
+            if (folderName == null || folderName.Length == 0)
             {
                 var root = Path.GetPathRoot(path);
-                if (string.IsNullOrEmpty(root))
+                // 文字列チェックを最適化（Lengthチェックで高速化）
+                if (root == null || root.Length == 0)
                     return path;
                 
                 // パフォーマンス最適化：TrimEndの代わりに最後の文字をチェック
                 // バックスラッシュで終わる場合のみ、部分文字列を作成
-                if (root.Length > 0 && root[root.Length - 1] == '\\')
+                var rootLength = root.Length;
+                if (rootLength > 0 && root[rootLength - 1] == '\\')
                 {
-                    return root.Substring(0, root.Length - 1);
+                    return root.Substring(0, rootLength - 1);
                 }
                 return root;
             }
@@ -1577,26 +1604,58 @@ namespace FastExplorer.ViewModels.Pages
                 var leftPaneTabs = LeftPaneTabs;
                 var rightPaneTabs = RightPaneTabs;
 
-                if (leftPaneTabs.IndexOf(tab) >= 0)
+                // IndexOfの結果をキャッシュ（重複呼び出しを削減）
+                var leftIndex = leftPaneTabs.IndexOf(tab);
+                if (leftIndex >= 0)
                 {
                     // 左ペインの選択タブを使用（存在しない場合はドラッグされたタブ）
                     var activeTab = SelectedLeftPaneTab;
-                    return (activeTab != null && leftPaneTabs.IndexOf(activeTab) >= 0) ? activeTab : tab;
+                    if (activeTab != null)
+                    {
+                        // 選択タブが左ペインに存在するか確認（既に左ペインに存在することが分かっているので、直接比較）
+                        if (activeTab == tab || leftPaneTabs.IndexOf(activeTab) >= 0)
+                        {
+                            return activeTab;
+                        }
+                    }
+                    return tab;
                 }
 
-                if (rightPaneTabs.IndexOf(tab) >= 0)
+                var rightIndex = rightPaneTabs.IndexOf(tab);
+                if (rightIndex >= 0)
                 {
                     // 右ペインの選択タブを使用（存在しない場合はドラッグされたタブ）
                     var activeTab = SelectedRightPaneTab;
-                    return (activeTab != null && rightPaneTabs.IndexOf(activeTab) >= 0) ? activeTab : tab;
+                    if (activeTab != null)
+                    {
+                        // 選択タブが右ペインに存在するか確認
+                        if (activeTab == tab || rightPaneTabs.IndexOf(activeTab) >= 0)
+                        {
+                            return activeTab;
+                        }
+                    }
+                    return tab;
                 }
 
                 return tab;
             }
 
             // 通常モード
-            var selectedTab = SelectedTab;
-            return (selectedTab != null && Tabs.IndexOf(selectedTab) >= 0) ? selectedTab : tab;
+            var tabs = Tabs;
+            var tabIndex = tabs.IndexOf(tab);
+            if (tabIndex >= 0)
+            {
+                var selectedTab = SelectedTab;
+                if (selectedTab != null)
+                {
+                    // 選択タブが存在するか確認
+                    if (selectedTab == tab || tabs.IndexOf(selectedTab) >= 0)
+                    {
+                        return selectedTab;
+                    }
+                }
+            }
+            return tab;
         }
 
         /// <summary>
