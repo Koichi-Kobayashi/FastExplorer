@@ -23,6 +23,15 @@ namespace FastExplorer.Models
         /// <summary>
         /// 元のサイズで表示
         /// </summary>
-        None
+        None,
+
+        /// <summary>
+        /// ウィンドウの高さの半分の大きさで表示（アスペクト比を維持）
+        /// </summary>
+        HalfSize
     }
 }
+
+
+
+

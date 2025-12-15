@@ -161,6 +161,7 @@
                         <ComboBoxItem Content="{localization:LocalizationHelperExtension FillWindow}" Tag="Fill" />
                         <ComboBoxItem Content="{localization:LocalizationHelperExtension TileRepeat}" Tag="Tile" />
                         <ComboBoxItem Content="{localization:LocalizationHelperExtension OriginalSize}" Tag="None" />
+                        <ComboBoxItem Content="{localization:LocalizationHelperExtension HalfSize}" Tag="HalfSize" />
                     </ComboBox>
 
                     <TextBlock Margin="0,16,0,8" Text="{localization:LocalizationHelperExtension VerticalAlignment}" />
