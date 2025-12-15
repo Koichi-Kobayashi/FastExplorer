@@ -1085,18 +1085,20 @@ namespace FastExplorer.ViewModels.Pages
             {
                 // ViewModelのCurrentPathをタブのCurrentPathと同期（既に読み込まれているタブの場合）
                 // ホームページが一瞬表示されるのを防ぐため、同期的に実行
-                if (value.IsItemsLoaded && !string.IsNullOrEmpty(value.CurrentPath) && value.ViewModel.CurrentPath != value.CurrentPath)
+                var currentPath = value.CurrentPath;
+                var viewModel = value.ViewModel;
+                if (!string.IsNullOrEmpty(currentPath))
                 {
-                    value.ViewModel.CurrentPath = value.CurrentPath;
-                }
-                // タブがまだ読み込まれていない場合でも、ViewModelのCurrentPathを設定してホームページが表示されるのを防ぐ
-                else if (!value.IsItemsLoaded && !string.IsNullOrEmpty(value.CurrentPath) && string.IsNullOrEmpty(value.ViewModel.CurrentPath))
-                {
-                    value.ViewModel.CurrentPath = value.CurrentPath;
+                    var viewModelPath = viewModel.CurrentPath;
+                    // パスが異なる場合のみ更新（文字列比較を最適化）
+                    if (viewModelPath != currentPath)
+                    {
+                        viewModel.CurrentPath = currentPath;
+                    }
                 }
                 
                 // タブが最初に表示される場合のみ、非同期でアイテムを読み込む
-                if (!value.IsItemsLoaded && !string.IsNullOrEmpty(value.CurrentPath))
+                if (!value.IsItemsLoaded && !string.IsNullOrEmpty(currentPath))
                 {
                     // タブを表示してから、非同期でアイテムを読み込む
                     _ = dispatcher.InvokeAsync(async () =>
@@ -1104,13 +1106,13 @@ namespace FastExplorer.ViewModels.Pages
                         // タブが表示されるまで少し待機（UIの応答性を保つ）
                         await Task.Yield();
                         
-                        if (value.ViewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
+                        if (viewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
                         {
-                            await asyncCommand.ExecuteAsync(value.CurrentPath);
+                            await asyncCommand.ExecuteAsync(currentPath);
                         }
                         else
                         {
-                            value.ViewModel.NavigateToPathCommand.Execute(value.CurrentPath);
+                            viewModel.NavigateToPathCommand.Execute(currentPath);
                         }
                         
                         // アイテムが読み込まれたことをマーク
@@ -1141,10 +1143,10 @@ namespace FastExplorer.ViewModels.Pages
                 return;
 
             // 左ペインのタブが選択された場合、ActivePaneを左ペインに設定（非同期で実行）
-            if (value != null && IsSplitPaneEnabled)
+            if (value != null && IsSplitPaneEnabled && ActivePane != ActivePaneLeft)
             {
                 dispatcher.BeginInvoke(
-                    System.Windows.Threading.DispatcherPriority.Background,
+                    System.Windows.Threading.DispatcherPriority.SystemIdle,
                     new System.Action(() => ActivePane = ActivePaneLeft));
             }
 
@@ -1152,18 +1154,20 @@ namespace FastExplorer.ViewModels.Pages
             {
                 // ViewModelのCurrentPathをタブのCurrentPathと同期（既に読み込まれているタブの場合）
                 // ホームページが一瞬表示されるのを防ぐため、同期的に実行
-                if (value.IsItemsLoaded && !string.IsNullOrEmpty(value.CurrentPath) && value.ViewModel.CurrentPath != value.CurrentPath)
+                var currentPath = value.CurrentPath;
+                var viewModel = value.ViewModel;
+                if (!string.IsNullOrEmpty(currentPath))
                 {
-                    value.ViewModel.CurrentPath = value.CurrentPath;
-                }
-                // タブがまだ読み込まれていない場合でも、ViewModelのCurrentPathを設定してホームページが表示されるのを防ぐ
-                else if (!value.IsItemsLoaded && !string.IsNullOrEmpty(value.CurrentPath) && string.IsNullOrEmpty(value.ViewModel.CurrentPath))
-                {
-                    value.ViewModel.CurrentPath = value.CurrentPath;
+                    var viewModelPath = viewModel.CurrentPath;
+                    // パスが異なる場合のみ更新（文字列比較を最適化）
+                    if (viewModelPath != currentPath)
+                    {
+                        viewModel.CurrentPath = currentPath;
+                    }
                 }
                 
                 // タブが最初に表示される場合のみ、非同期でアイテムを読み込む
-                if (!value.IsItemsLoaded && !string.IsNullOrEmpty(value.CurrentPath))
+                if (!value.IsItemsLoaded && !string.IsNullOrEmpty(currentPath))
                 {
                     // タブを表示してから、非同期でアイテムを読み込む
                     _ = dispatcher.InvokeAsync(async () =>
@@ -1171,13 +1175,13 @@ namespace FastExplorer.ViewModels.Pages
                         // タブが表示されるまで少し待機（UIの応答性を保つ）
                         await Task.Yield();
                         
-                        if (value.ViewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
+                        if (viewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
                         {
-                            await asyncCommand.ExecuteAsync(value.CurrentPath);
+                            await asyncCommand.ExecuteAsync(currentPath);
                         }
                         else
                         {
-                            value.ViewModel.NavigateToPathCommand.Execute(value.CurrentPath);
+                            viewModel.NavigateToPathCommand.Execute(currentPath);
                         }
                         
                         // アイテムが読み込まれたことをマーク
@@ -1208,49 +1212,45 @@ namespace FastExplorer.ViewModels.Pages
                 return;
 
             // 右ペインのタブが選択された場合、ActivePaneを右ペインに設定（非同期で実行）
-            if (value != null && IsSplitPaneEnabled)
+            if (value != null && IsSplitPaneEnabled && ActivePane != ActivePaneRight)
             {
                 dispatcher.BeginInvoke(
-                    System.Windows.Threading.DispatcherPriority.Background,
+                    System.Windows.Threading.DispatcherPriority.SystemIdle,
                     new System.Action(() => ActivePane = ActivePaneRight));
             }
 
             if (value != null)
             {
-                System.Diagnostics.Debug.WriteLine($"[OnSelectedRightPaneTabChanged] タブが選択されました: TabId='{value.Id}', CurrentPath='{value.CurrentPath}', ViewModel.CurrentPath='{value.ViewModel.CurrentPath}', IsItemsLoaded={value.IsItemsLoaded}, Items.Count={value.ViewModel.Items.Count}");
-                
                 // ViewModelのCurrentPathをタブのCurrentPathと同期（既に読み込まれているタブの場合）
                 // ホームページが一瞬表示されるのを防ぐため、同期的に実行
-                if (value.IsItemsLoaded && !string.IsNullOrEmpty(value.CurrentPath) && value.ViewModel.CurrentPath != value.CurrentPath)
+                var currentPath = value.CurrentPath;
+                var viewModel = value.ViewModel;
+                if (!string.IsNullOrEmpty(currentPath))
                 {
-                    System.Diagnostics.Debug.WriteLine($"[OnSelectedRightPaneTabChanged] ViewModelのCurrentPathを同期します: TabId='{value.Id}', CurrentPath='{value.CurrentPath}'");
-                    value.ViewModel.CurrentPath = value.CurrentPath;
-                }
-                // タブがまだ読み込まれていない場合でも、ViewModelのCurrentPathを設定してホームページが表示されるのを防ぐ
-                else if (!value.IsItemsLoaded && !string.IsNullOrEmpty(value.CurrentPath) && string.IsNullOrEmpty(value.ViewModel.CurrentPath))
-                {
-                    System.Diagnostics.Debug.WriteLine($"[OnSelectedRightPaneTabChanged] ViewModelのCurrentPathを事前設定します: TabId='{value.Id}', CurrentPath='{value.CurrentPath}'");
-                    value.ViewModel.CurrentPath = value.CurrentPath;
+                    var viewModelPath = viewModel.CurrentPath;
+                    // パスが異なる場合のみ更新（文字列比較を最適化）
+                    if (viewModelPath != currentPath)
+                    {
+                        viewModel.CurrentPath = currentPath;
+                    }
                 }
                 
                 // タブが最初に表示される場合のみ、非同期でアイテムを読み込む
-                if (!value.IsItemsLoaded && !string.IsNullOrEmpty(value.CurrentPath))
+                if (!value.IsItemsLoaded && !string.IsNullOrEmpty(currentPath))
                 {
-                    System.Diagnostics.Debug.WriteLine($"[OnSelectedRightPaneTabChanged] タブが最初に表示されるため、アイテムを読み込みます: TabId='{value.Id}', CurrentPath='{value.CurrentPath}'");
-                    
                     // タブを表示してから、非同期でアイテムを読み込む
                     _ = dispatcher.InvokeAsync(async () =>
                     {
                         // タブが表示されるまで少し待機（UIの応答性を保つ）
                         await Task.Yield();
                         
-                        if (value.ViewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
+                        if (viewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
                         {
-                            await asyncCommand.ExecuteAsync(value.CurrentPath);
+                            await asyncCommand.ExecuteAsync(currentPath);
                         }
                         else
                         {
-                            value.ViewModel.NavigateToPathCommand.Execute(value.CurrentPath);
+                            viewModel.NavigateToPathCommand.Execute(currentPath);
                         }
                         
                         // アイテムが読み込まれたことをマーク
