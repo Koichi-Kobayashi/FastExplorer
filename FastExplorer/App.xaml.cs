@@ -60,7 +60,12 @@ namespace FastExplorer
 
                 // Main window with navigation
                 services.AddSingleton<INavigationWindow, MainWindow>();
-                services.AddSingleton<MainWindowViewModel>();
+                services.AddSingleton<MainWindowViewModel>(sp =>
+                {
+                    var favoriteService = sp.GetRequiredService<Services.FavoriteService>();
+                    var fileSystemService = sp.GetRequiredService<Services.FileSystemService>();
+                    return new MainWindowViewModel(favoriteService, fileSystemService);
+                });
 
                 // FileSystemService
                 services.AddSingleton<Services.FileSystemService>();

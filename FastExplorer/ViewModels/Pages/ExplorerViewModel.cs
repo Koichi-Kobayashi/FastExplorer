@@ -223,23 +223,7 @@ namespace FastExplorer.ViewModels.Pages
             var trimmedPath = path.Trim();
 
             // shell:で始まる特殊なパス（ごみ箱、ネットワークなど）の処理
-            if (trimmedPath.StartsWith(ShellPrefix, StringComparison.OrdinalIgnoreCase))
-            {
-                try
-                {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = trimmedPath,
-                        UseShellExecute = true
-                    });
-                }
-                catch (Exception)
-                {
-                    // エラーハンドリング
-                }
-                return;
-            }
-
+            // アプリケーション内で処理するため、NavigateToDirectoryに渡す
             NavigateToDirectory(trimmedPath);
         }
 
@@ -387,7 +371,10 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="addToHistory">履歴に追加するかどうか</param>
         public void NavigateToDirectory(string path, bool addToHistory = true)
         {
-            if (!_fileSystemService.IsValidPath(path) || !Directory.Exists(path))
+            // shell:で始まる特殊なパス（ごみ箱、ネットワークなど）の場合は、パス検証をスキップ
+            bool isShellPath = path.StartsWith(ShellPrefix, StringComparison.OrdinalIgnoreCase);
+            
+            if (!isShellPath && (!_fileSystemService.IsValidPath(path) || !Directory.Exists(path)))
                 return;
 
             if (_isNavigating)
@@ -423,16 +410,41 @@ namespace FastExplorer.ViewModels.Pages
             {
                 IsHomePage = false;
             }
+            
+            // UIを即座に更新してプログレスリングを表示
+            // IsLoadingとItems.Clear()を直接設定（UIスレッドで実行されることを前提）
             Items.Clear();
             IsLoading = true;
+            
+            // PropertyChangedイベントを明示的に発火してUIの更新を確実にする
+            OnPropertyChanged(nameof(IsLoading));
+            
+            // Dispatcherをキャッシュ（パフォーマンス向上）
+            if (_cachedDispatcher == null)
+            {
+                _cachedDispatcher = System.Windows.Application.Current?.Dispatcher;
+            }
+            var dispatcher = _cachedDispatcher;
 
             // 非同期でファイル一覧を読み込み（UIスレッドをブロックしない）
             _ = Task.Run(async () =>
             {
                 try
                 {
-                    // ToList()を削減：IEnumerableを直接使用してメモリ割り当てを削減
-                    var fileItems = _fileSystemService.GetItems(path);
+                    // shell:で始まる特殊なパスの場合は、Shell32 COMを使用してアイテムを取得
+                    // 非同期で実行してUIをブロックしないようにする
+                    IEnumerable<FileSystemItem> fileItems;
+                    if (isShellPath)
+                    {
+                        // Shell32 COMの処理は時間がかかる可能性があるため、Task.Runで実行
+                        fileItems = await Task.Run(() => GetShellFolderItems(path));
+                    }
+                    else
+                    {
+                        // ToList()を削減：IEnumerableを直接使用してメモリ割り当てを削減
+                        // GetItemsも時間がかかる可能性があるため、Task.Runで実行
+                        fileItems = await Task.Run(() => _fileSystemService.GetItems(path));
+                    }
                     
                     // キャンセルされた場合は処理を中断
                     if (cancellationToken.IsCancellationRequested)
@@ -549,6 +561,15 @@ namespace FastExplorer.ViewModels.Pages
                             }, System.Windows.Threading.DispatcherPriority.Background);
                         }
                     }
+
+                    // FileSystemWatcherを更新（UIスレッドで実行）
+                    await dispatcher.InvokeAsync(() =>
+                    {
+                        if (!cancellationToken.IsCancellationRequested)
+                        {
+                            UpdateFileSystemWatcher(path);
+                        }
+                    });
                 }
                 catch (Exception)
                 {
@@ -559,8 +580,8 @@ namespace FastExplorer.ViewModels.Pages
                     if (!cancellationToken.IsCancellationRequested)
                     {
                         // Dispatcherをキャッシュから使用
-                        var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
-                        dispatcher?.Invoke(() =>
+                        var dispatcher2 = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
+                        dispatcher2?.Invoke(() =>
                         {
                             IsLoading = false;
                             _isNavigating = false;
@@ -1139,6 +1160,167 @@ namespace FastExplorer.ViewModels.Pages
                 // ソート方向を適用（三項演算子で分岐を削減）
                 return _sortAscending ? result : -result;
             });
+        }
+
+        /// <summary>
+        /// Shellフォルダー（shell:で始まるパス）からアイテムを取得します
+        /// </summary>
+        /// <param name="shellPath">Shellパス（例: shell:RecycleBinFolder）</param>
+        /// <returns>アイテムのコレクション</returns>
+        private IEnumerable<FileSystemItem> GetShellFolderItems(string shellPath)
+        {
+            var items = new List<FileSystemItem>();
+
+            try
+            {
+                // Shell32 COMを使用してShellフォルダーにアクセス
+                Type shellType = Type.GetTypeFromProgID("Shell.Application");
+                if (shellType != null)
+                {
+                    object shell = Activator.CreateInstance(shellType);
+                    if (shell != null)
+                    {
+                        // Shellフォルダーを取得
+                        object shellFolder = shellType.InvokeMember(
+                            "NameSpace",
+                            System.Reflection.BindingFlags.InvokeMethod,
+                            null,
+                            shell,
+                            new object[] { shellPath });
+
+                        if (shellFolder != null)
+                        {
+                            // フォルダー内のアイテムを取得
+                            object folderItems = shellFolder.GetType().InvokeMember(
+                                "Items",
+                                System.Reflection.BindingFlags.GetProperty,
+                                null,
+                                shellFolder,
+                                null);
+
+                            if (folderItems != null)
+                            {
+                                int count = (int)folderItems.GetType().InvokeMember(
+                                    "Count",
+                                    System.Reflection.BindingFlags.GetProperty,
+                                    null,
+                                    folderItems,
+                                    null);
+
+                                for (int i = 0; i < count; i++)
+                                {
+                                    try
+                                    {
+                                        object item = folderItems.GetType().InvokeMember(
+                                            "Item",
+                                            System.Reflection.BindingFlags.InvokeMethod,
+                                            null,
+                                            folderItems,
+                                            new object[] { i });
+
+                                        if (item != null)
+                                        {
+                                            // パスを取得
+                                            string path = (string)item.GetType().InvokeMember(
+                                                "Path",
+                                                System.Reflection.BindingFlags.GetProperty,
+                                                null,
+                                                item,
+                                                null);
+
+                                            // 名前を取得
+                                            string name = (string)item.GetType().InvokeMember(
+                                                "Name",
+                                                System.Reflection.BindingFlags.GetProperty,
+                                                null,
+                                                item,
+                                                null);
+
+                                            // サイズを取得（ファイルの場合）
+                                            long size = 0;
+                                            try
+                                            {
+                                                object sizeObj = item.GetType().InvokeMember(
+                                                    "Size",
+                                                    System.Reflection.BindingFlags.GetProperty,
+                                                    null,
+                                                    item,
+                                                    null);
+                                                if (sizeObj != null)
+                                                {
+                                                    size = Convert.ToInt64(sizeObj);
+                                                }
+                                            }
+                                            catch
+                                            {
+                                                // サイズが取得できない場合は0のまま
+                                            }
+
+                                            // 最終更新日時を取得
+                                            DateTime lastModified = DateTime.MinValue;
+                                            try
+                                            {
+                                                object dateObj = item.GetType().InvokeMember(
+                                                    "ModifyDate",
+                                                    System.Reflection.BindingFlags.GetProperty,
+                                                    null,
+                                                    item,
+                                                    null);
+                                                if (dateObj != null)
+                                                {
+                                                    lastModified = Convert.ToDateTime(dateObj);
+                                                }
+                                            }
+                                            catch
+                                            {
+                                                // 日時が取得できない場合はMinValueのまま
+                                            }
+
+                                            // ディレクトリかどうかを判定（パスが存在する場合はDirectory.Existsを使用）
+                                            bool isDirectory = false;
+                                            if (!string.IsNullOrEmpty(path))
+                                            {
+                                                try
+                                                {
+                                                    isDirectory = Directory.Exists(path);
+                                                }
+                                                catch
+                                                {
+                                                    // パスが取得できない場合は、名前から推測
+                                                    // 拡張子がない場合はディレクトリとみなす
+                                                    isDirectory = string.IsNullOrEmpty(Path.GetExtension(name));
+                                                }
+                                            }
+
+                                            items.Add(new FileSystemItem
+                                            {
+                                                Name = name ?? string.Empty,
+                                                FullPath = path ?? string.Empty,
+                                                Extension = isDirectory ? string.Empty : Path.GetExtension(name ?? string.Empty),
+                                                Size = size,
+                                                LastModified = lastModified,
+                                                IsDirectory = isDirectory,
+                                                Attributes = FileAttributes.Normal
+                                            });
+                                        }
+                                    }
+                                    catch
+                                    {
+                                        // 個別のアイテムの取得に失敗した場合はスキップ
+                                        continue;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // エラーハンドリング：空のリストを返す
+            }
+
+            return items;
         }
 
         #endregion

@@ -664,7 +664,8 @@
                         <ui:ProgressRing
                             Width="50"
                             Height="50"
-                            IsIndeterminate="{Binding ViewModel.IsLoading, Mode=OneWay}" />
+                            IsEnabled="True"
+                            IsIndeterminate="True" />
                         <TextBlock
                             Margin="0,8,0,0"
                             HorizontalAlignment="Center"
@@ -1269,7 +1270,7 @@
                                 <ui:ProgressRing
                                     Width="50"
                                     Height="50"
-                                    IsIndeterminate="{Binding ViewModel.IsLoading, Mode=OneWay}" />
+                                    IsIndeterminate="True" />
                                 <TextBlock
                                     Margin="0,8,0,0"
                                     HorizontalAlignment="Center"

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -22,6 +23,7 @@ namespace FastExplorer.ViewModels.Windows
         #region フィールド
 
         private readonly FavoriteService _favoriteService;
+        private readonly FileSystemService? _fileSystemService;
         private INavigationService? _navigationService;
         
         // 型をキャッシュ（パフォーマンス向上）
@@ -33,6 +35,11 @@ namespace FastExplorer.ViewModels.Windows
         
         // ホームアイテムをキャッシュ（パフォーマンス向上）
         private NavigationViewItem? _homeMenuItem;
+        
+        // グループヘッダーをキャッシュ（展開可能なNavigationViewItemとして）
+        private NavigationViewItem? _pinnedGroup;
+        private NavigationViewItem? _drivesGroup;
+        private NavigationViewItem? _cloudDrivesGroup;
         
         // Application.Currentをキャッシュ（パフォーマンス向上）
         private static System.Windows.Application? _cachedApplication;
@@ -63,35 +70,21 @@ namespace FastExplorer.ViewModels.Windows
         /// <see cref="MainWindowViewModel"/>クラスの新しいインスタンスを初期化します
         /// </summary>
         /// <param name="favoriteService">お気に入りサービス</param>
-        public MainWindowViewModel(FavoriteService favoriteService)
+        /// <param name="fileSystemService">ファイルシステムサービス</param>
+        public MainWindowViewModel(FavoriteService favoriteService, FileSystemService? fileSystemService = null)
         {
             _favoriteService = favoriteService;
+            _fileSystemService = fileSystemService;
             
-            // 起動時の高速化のため、ホームアイテムのみ先に追加
-            // お気に入りの読み込みはBackground優先度で遅延実行
-            if (_homeMenuItem == null)
-            {
-                _homeMenuItem = new NavigationViewItem()
-                {
-                    Content = LocalizationHelper.GetString("Home", "ホーム"),
-                    Icon = new SymbolIcon { Symbol = SymbolRegular.Folder24 },
-                    Tag = "HOME" // ホームアイテムを識別するためのTag
-                };
-                
-                // Clickイベントを設定（ItemInvokedイベントが発火しない場合のフォールバック）
-                _homeMenuItem.Click += (s, e) =>
-                {
-                    NavigateToHome();
-                };
-                
-                MenuItems.Insert(0, _homeMenuItem);
-            }
+            // 起動時の高速化のため、基本的なメニュー構造のみ先に追加
+            InitializeMenuStructure();
             
-            // お気に入りの読み込みを遅延実行（起動を高速化）
+            // ドライブやクラウドドライブの読み込みはBackground優先度で遅延実行
             var app = _cachedApplication ?? (_cachedApplication = System.Windows.Application.Current);
             app?.Dispatcher.BeginInvoke(new System.Action(() =>
             {
-                LoadFavorites();
+                LoadDrives();
+                LoadCloudDrives();
             }), System.Windows.Threading.DispatcherPriority.Background);
         }
 
@@ -106,125 +99,398 @@ namespace FastExplorer.ViewModels.Windows
 
         #endregion
 
+        #region メニュー構造初期化
+
+        /// <summary>
+        /// メニュー構造を初期化します
+        /// </summary>
+        private void InitializeMenuStructure()
+        {
+            MenuItems.Clear();
+
+            // ホームアイテム
+            _homeMenuItem = new NavigationViewItem()
+            {
+                Content = LocalizationHelper.GetString("Home", "ホーム"),
+                Icon = new SymbolIcon { Symbol = SymbolRegular.Home24 },
+                Tag = "HOME"
+            };
+            _homeMenuItem.Click += (s, e) => NavigateToHome();
+            MenuItems.Add(_homeMenuItem);
+
+            // ピン留めグループ（展開可能）
+            _pinnedGroup = new NavigationViewItem()
+            {
+                Content = LocalizationHelper.GetString("Pinned", "ピン留め"),
+                Icon = new SymbolIcon { Symbol = SymbolRegular.Pin24 },
+                Tag = "PINNED_GROUP",
+                IsExpanded = true // デフォルトで展開
+            };
+            MenuItems.Add(_pinnedGroup);
+
+            // ピン留めされたフォルダーを追加
+            AddPinnedFolders();
+
+            // ドライブグループ（展開可能）
+            _drivesGroup = new NavigationViewItem()
+            {
+                Content = LocalizationHelper.GetString("Drives", "ドライブ"),
+                Icon = new SymbolIcon { Symbol = SymbolRegular.HardDrive24 },
+                Tag = "DRIVES_GROUP",
+                IsExpanded = true // デフォルトで展開
+            };
+            MenuItems.Add(_drivesGroup);
+
+            // ドライブは後で読み込む（プレースホルダーを追加）
+            var drivesPlaceholder = new NavigationViewItem()
+            {
+                Content = LocalizationHelper.GetString("Loading", "読み込み中..."),
+                IsEnabled = false,
+                Tag = "DRIVES_PLACEHOLDER"
+            };
+            _drivesGroup.MenuItems.Add(drivesPlaceholder);
+
+            // クラウドドライブグループ（展開可能）
+            _cloudDrivesGroup = new NavigationViewItem()
+            {
+                Content = LocalizationHelper.GetString("CloudDrives", "クラウドドライブ"),
+                Icon = new SymbolIcon { Symbol = SymbolRegular.Cloud24 },
+                Tag = "CLOUD_DRIVES_GROUP",
+                IsExpanded = true // デフォルトで展開
+            };
+            MenuItems.Add(_cloudDrivesGroup);
+
+            // クラウドドライブは後で読み込む（プレースホルダーを追加）
+            var cloudDrivesPlaceholder = new NavigationViewItem()
+            {
+                Content = LocalizationHelper.GetString("Loading", "読み込み中..."),
+                IsEnabled = false,
+                Tag = "CLOUD_DRIVES_PLACEHOLDER"
+            };
+            _cloudDrivesGroup.MenuItems.Add(cloudDrivesPlaceholder);
+
+            // ネットワークアイテム
+            var networkItem = new NavigationViewItem()
+            {
+                Content = LocalizationHelper.GetString("Network", "ネットワーク"),
+                Icon = new SymbolIcon { Symbol = SymbolRegular.Globe24 },
+                Tag = "NETWORK"
+            };
+            networkItem.Click += (s, e) => NavigateToPath("shell:NetworkPlacesFolder");
+            MenuItems.Add(networkItem);
+        }
+
+        /// <summary>
+        /// ピン留めされたフォルダーを追加します
+        /// </summary>
+        private void AddPinnedFolders()
+        {
+            if (_pinnedGroup == null)
+                return;
+
+            // 標準的なWindowsフォルダーを追加
+            var pinnedFolders = new[]
+            {
+                new { Name = LocalizationHelper.GetString("Desktop", "デスクトップ"), Path = Environment.GetFolderPath(Environment.SpecialFolder.Desktop), Icon = SymbolRegular.Desktop24 },
+                new { Name = LocalizationHelper.GetString("Downloads", "ダウンロード"), Path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"), Icon = SymbolRegular.ArrowDownload24 },
+                new { Name = LocalizationHelper.GetString("Documents", "ドキュメント"), Path = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), Icon = SymbolRegular.Document24 },
+                new { Name = LocalizationHelper.GetString("Pictures", "ピクチャ"), Path = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), Icon = SymbolRegular.Image24 },
+                new { Name = LocalizationHelper.GetString("Music", "ミュージック"), Path = Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), Icon = SymbolRegular.MusicNote124 },
+                new { Name = LocalizationHelper.GetString("Videos", "ビデオ"), Path = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), Icon = SymbolRegular.Video24 },
+                new { Name = LocalizationHelper.GetString("RecycleBin", "ごみ箱"), Path = "shell:RecycleBinFolder", Icon = SymbolRegular.Delete24 }
+            };
+
+            foreach (var folder in pinnedFolders)
+            {
+                // パスが存在する場合のみ追加
+                if (folder.Path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) || Directory.Exists(folder.Path))
+                {
+                    var item = new NavigationViewItem()
+                    {
+                        Content = folder.Name,
+                        Icon = new SymbolIcon { Symbol = folder.Icon },
+                        Tag = folder.Path
+                    };
+                    item.Click += (s, e) => NavigateToPath(folder.Path);
+                    _pinnedGroup.MenuItems.Add(item);
+                }
+            }
+        }
+
+        /// <summary>
+        /// ドライブを読み込みます
+        /// </summary>
+        private void LoadDrives()
+        {
+            if (_fileSystemService == null || _drivesGroup == null)
+                return;
+
+            // プレースホルダーを削除
+            var placeholder = _drivesGroup.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(item => item.Tag is string tag && tag == "DRIVES_PLACEHOLDER");
+            if (placeholder != null)
+            {
+                _drivesGroup.MenuItems.Remove(placeholder);
+            }
+
+            try
+            {
+                var drives = _fileSystemService.GetDrives();
+                var osDrive = new List<DriveInfoModel>();
+                var otherDrives = new List<DriveInfoModel>();
+
+                foreach (var drive in drives)
+                {
+                    try
+                    {
+                        var driveInfo = new DriveInfo(drive);
+                        if (driveInfo.IsReady)
+                        {
+                            var driveModel = new DriveInfoModel
+                            {
+                                Name = string.IsNullOrEmpty(driveInfo.VolumeLabel)
+                                    ? $"ローカルディスク ({drive.TrimEnd('\\')})"
+                                    : $"{driveInfo.VolumeLabel} ({drive.TrimEnd('\\')})",
+                                Path = driveInfo.RootDirectory.FullName,
+                                VolumeLabel = driveInfo.VolumeLabel,
+                                TotalSize = driveInfo.TotalSize,
+                                FreeSpace = driveInfo.AvailableFreeSpace
+                            };
+
+                            // OSドライブ（通常はC:）とその他のドライブを分ける
+                            if (drive.Equals("C:\\", StringComparison.OrdinalIgnoreCase))
+                            {
+                                osDrive.Add(driveModel);
+                            }
+                            else
+                            {
+                                otherDrives.Add(driveModel);
+                            }
+                        }
+                    }
+                    catch
+                    {
+                        // ドライブにアクセスできない場合はスキップ
+                        continue;
+                    }
+                }
+
+                // OSドライブを追加
+                foreach (var drive in osDrive)
+                {
+                    var item = new NavigationViewItem()
+                    {
+                        Content = "OS (C:)",
+                        Icon = new SymbolIcon { Symbol = SymbolRegular.HardDrive24 },
+                        Tag = drive.Path
+                    };
+                    item.Click += (s, e) => NavigateToPath(drive.Path);
+                    _drivesGroup.MenuItems.Add(item);
+                }
+
+                // その他のドライブを追加
+                foreach (var drive in otherDrives)
+                {
+                    var item = new NavigationViewItem()
+                    {
+                        Content = drive.Name,
+                        Icon = new SymbolIcon { Symbol = SymbolRegular.HardDrive24 },
+                        Tag = drive.Path
+                    };
+                    item.Click += (s, e) => NavigateToPath(drive.Path);
+                    _drivesGroup.MenuItems.Add(item);
+                }
+            }
+            catch
+            {
+                // エラーハンドリング
+            }
+        }
+
+        /// <summary>
+        /// クラウドドライブを読み込みます
+        /// </summary>
+        private void LoadCloudDrives()
+        {
+            if (_cloudDrivesGroup == null)
+                return;
+
+            // プレースホルダーを削除
+            var placeholder = _cloudDrivesGroup.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(item => item.Tag is string tag && tag == "CLOUD_DRIVES_PLACEHOLDER");
+            if (placeholder != null)
+            {
+                _cloudDrivesGroup.MenuItems.Remove(placeholder);
+            }
+
+            try
+            {
+                // OneDriveを検出
+                var oneDrivePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "OneDrive");
+                if (Directory.Exists(oneDrivePath))
+                {
+                    var oneDriveItem = new NavigationViewItem()
+                    {
+                        Content = "OneDrive",
+                        Icon = new SymbolIcon { Symbol = SymbolRegular.Cloud24 },
+                        Tag = oneDrivePath
+                    };
+                    oneDriveItem.Click += (s, e) => NavigateToPath(oneDrivePath);
+                    _cloudDrivesGroup.MenuItems.Add(oneDriveItem);
+                }
+
+                // iCloud Photosを検出
+                var iCloudPhotosPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Pictures", "iCloud Photos");
+                if (Directory.Exists(iCloudPhotosPath))
+                {
+                    var iCloudItem = new NavigationViewItem()
+                    {
+                        Content = "iCloud Photos",
+                        Icon = new SymbolIcon { Symbol = SymbolRegular.Cloud24 },
+                        Tag = iCloudPhotosPath
+                    };
+                    iCloudItem.Click += (s, e) => NavigateToPath(iCloudPhotosPath);
+                    _cloudDrivesGroup.MenuItems.Add(iCloudItem);
+                }
+
+                // Google Driveを検出（G:ドライブとしてマウントされている場合）
+                var googleDrivePath = "G:\\";
+                if (Directory.Exists(googleDrivePath))
+                {
+                    var googleDriveItem = new NavigationViewItem()
+                    {
+                        Content = "Google Drive",
+                        Icon = new SymbolIcon { Symbol = SymbolRegular.Cloud24 },
+                        Tag = googleDrivePath
+                    };
+                    googleDriveItem.Click += (s, e) => NavigateToPath(googleDrivePath);
+                    _cloudDrivesGroup.MenuItems.Add(googleDriveItem);
+                }
+            }
+            catch
+            {
+                // エラーハンドリング
+            }
+        }
+
+        /// <summary>
+        /// 指定されたパスにナビゲートします（アクティブなペインのタブを使用）
+        /// </summary>
+        /// <param name="path">ナビゲートするパス</param>
+        private void NavigateToPath(string path)
+        {
+            if (_navigationService != null)
+            {
+                _navigationService.Navigate(ExplorerPageType);
+                
+                var pathCopy = path;
+                var app = _cachedApplication ?? (_cachedApplication = System.Windows.Application.Current);
+                app?.Dispatcher.BeginInvoke(new System.Action(() =>
+                {
+                    if (_cachedExplorerPageViewModel == null)
+                    {
+                        _cachedExplorerPageViewModel = App.Services.GetService(ExplorerPageViewModelType) as ViewModels.Pages.ExplorerPageViewModel;
+                    }
+                    
+                    if (_cachedExplorerPageViewModel != null)
+                    {
+                        // アクティブなペインのタブを取得
+                        Models.ExplorerTab? targetTab = null;
+                        
+                        // 分割ペインモードが有効な場合
+                        if (_cachedExplorerPageViewModel.IsSplitPaneEnabled)
+                        {
+                            var activePane = _cachedExplorerPageViewModel.ActivePane;
+                            
+                            // ActivePaneが未設定（-1）の場合は、左ペインをデフォルトとして使用
+                            if (activePane == -1)
+                            {
+                                // 左ペインが存在する場合は左、存在しない場合は右
+                                if (_cachedExplorerPageViewModel.SelectedLeftPaneTab != null)
+                                {
+                                    targetTab = _cachedExplorerPageViewModel.SelectedLeftPaneTab;
+                                    _cachedExplorerPageViewModel.ActivePane = 0; // ActivePaneLeft
+                                }
+                                else if (_cachedExplorerPageViewModel.SelectedRightPaneTab != null)
+                                {
+                                    targetTab = _cachedExplorerPageViewModel.SelectedRightPaneTab;
+                                    _cachedExplorerPageViewModel.ActivePane = 2; // ActivePaneRight
+                                }
+                            }
+                            else
+                            {
+                                // ActivePaneに基づいてタブを選択
+                                targetTab = activePane == 0 
+                                    ? _cachedExplorerPageViewModel.SelectedLeftPaneTab 
+                                    : _cachedExplorerPageViewModel.SelectedRightPaneTab;
+                            }
+                        }
+                        else
+                        {
+                            // 分割ペインモードが無効な場合は、SelectedTabを使用
+                            targetTab = _cachedExplorerPageViewModel.SelectedTab;
+                        }
+                        
+                        // タブが存在しない場合は、新しいタブを作成
+                        if (targetTab == null)
+                        {
+                            // 分割ペインモードが有効な場合
+                            if (_cachedExplorerPageViewModel.IsSplitPaneEnabled)
+                            {
+                                var activePane = _cachedExplorerPageViewModel.ActivePane;
+                                
+                                // ActivePaneが未設定の場合は、左ペインをデフォルト
+                                if (activePane == -1)
+                                {
+                                    activePane = 0; // ActivePaneLeft
+                                    _cachedExplorerPageViewModel.ActivePane = activePane;
+                                }
+                                
+                                // アクティブなペインに新しいタブを作成
+                                // CreateTabInternalを使用してタブを作成し、適切なコレクションに追加
+                                var newTab = _cachedExplorerPageViewModel.CreateTabInternal(pathCopy);
+                                if (activePane == 0)
+                                {
+                                    _cachedExplorerPageViewModel.LeftPaneTabs.Add(newTab);
+                                    _cachedExplorerPageViewModel.SelectedLeftPaneTab = newTab;
+                                    targetTab = newTab;
+                                }
+                                else
+                                {
+                                    _cachedExplorerPageViewModel.RightPaneTabs.Add(newTab);
+                                    _cachedExplorerPageViewModel.SelectedRightPaneTab = newTab;
+                                    targetTab = newTab;
+                                }
+                            }
+                            else
+                            {
+                                // 分割ペインモードが無効な場合は、通常のタブを作成
+                                var newTab = _cachedExplorerPageViewModel.CreateTabInternal(pathCopy);
+                                _cachedExplorerPageViewModel.Tabs.Add(newTab);
+                                _cachedExplorerPageViewModel.SelectedTab = newTab;
+                                targetTab = newTab;
+                            }
+                        }
+                        
+                        // タブが存在する場合、パスにナビゲート
+                        if (targetTab != null && targetTab.ViewModel != null)
+                        {
+                            targetTab.ViewModel.NavigateToPathCommand.Execute(pathCopy);
+                        }
+                    }
+                }), System.Windows.Threading.DispatcherPriority.Loaded);
+            }
+        }
+
+        #endregion
+
         #region お気に入り管理
 
         /// <summary>
-        /// お気に入りを読み込みます
+        /// お気に入りを読み込みます（現在は使用されていません。新しいメニュー構造では標準フォルダーを使用）
         /// </summary>
         public void LoadFavorites()
         {
-            // ホームアイテムが存在しない場合は作成（コンストラクタで既に作成されている可能性がある）
-            if (_homeMenuItem == null)
-            {
-                _homeMenuItem = new NavigationViewItem()
-                {
-                    Content = LocalizationHelper.GetString("Home", "ホーム"),
-                    Icon = new SymbolIcon { Symbol = SymbolRegular.Folder24 },
-                    Tag = "HOME" // ホームアイテムを識別するためのTag
-                };
-                
-                // Clickイベントを設定（ItemInvokedイベントが発火しない場合のフォールバック）
-                _homeMenuItem.Click += (s, e) =>
-                {
-                    NavigateToHome();
-                };
-            }
-            
-            // 現在のお気に入りを取得（IListとして直接使用、ToList()を完全に回避）
-            var currentFavoritesList = _favoriteService.GetFavorites();
-            
-            // 既存のメニューアイテムからお気に入りアイテムを抽出（ホームアイテムを除く）
-            // ToList()を削減：直接反復処理を使用、容量を事前に確保
-            var existingFavoriteItems = new List<NavigationViewItem>(MenuItems.Count);
-            foreach (var item in MenuItems)
-            {
-                if (item is NavigationViewItem navItem && navItem.Tag is string tag && tag != "HOME")
-                {
-                    existingFavoriteItems.Add(navItem);
-                }
-            }
-            
-            // 既存のお気に入りパスを取得（HashSetを直接構築、容量を事前に確保）
-            var existingPaths = new HashSet<string>(existingFavoriteItems.Count, StringComparer.OrdinalIgnoreCase);
-            foreach (var item in existingFavoriteItems)
-            {
-                if (item.Tag is string path && !string.IsNullOrEmpty(path))
-                {
-                    existingPaths.Add(path);
-                }
-            }
-            
-            // 新しいお気に入りのパスを取得（HashSetを直接構築、容量を事前に確保）
-            var newPaths = new HashSet<string>(currentFavoritesList.Count, StringComparer.OrdinalIgnoreCase);
-            foreach (var favorite in currentFavoritesList)
-            {
-                newPaths.Add(favorite.Path);
-            }
-            
-            // 削除されたお気に入りをメニューから削除（ToList()を削減）
-            foreach (var item in existingFavoriteItems)
-            {
-                if (item.Tag is string tag && !newPaths.Contains(tag))
-                {
-                    MenuItems.Remove(item);
-                }
-            }
-            
-            // 新しく追加されたお気に入りをメニューに追加（ToList()を削減、容量を事前に確保）
-            var itemsToAdd = new List<NavigationViewItem>(currentFavoritesList.Count);
-            foreach (var favorite in currentFavoritesList)
-            {
-                if (!existingPaths.Contains(favorite.Path))
-                {
-                    itemsToAdd.Add(CreateFavoriteNavigationItem(favorite));
-                }
-            }
-            
-            // ホームアイテムが存在しない場合は先頭に追加
-            // Contains()とIndexOf()を1回の呼び出しに統合（パフォーマンス向上）
-            var homeIndex = MenuItems.IndexOf(_homeMenuItem);
-            if (homeIndex < 0)
-            {
-                MenuItems.Insert(0, _homeMenuItem);
-                homeIndex = 0;
-            }
-            
-            // 新しいお気に入りアイテムを追加（ホームアイテムの後）
-            for (int i = 0; i < itemsToAdd.Count; i++)
-            {
-                MenuItems.Insert(homeIndex + 1 + i, itemsToAdd[i]);
-            }
-            
-            // 既存アイテムの名前が変更された場合は更新（FirstOrDefault()を最適化）
-            foreach (var favorite in currentFavoritesList)
-            {
-                NavigationViewItem? existingItem = null;
-                // 文字列比較を最適化（ReadOnlySpanを使用してメモリ割り当てを削減）
-                var favoritePathSpan = favorite.Path.AsSpan();
-                foreach (var item in existingFavoriteItems)
-                {
-                    if (item.Tag is string tag)
-                    {
-                        var tagSpan = tag.AsSpan();
-                        if (tagSpan.Length == favoritePathSpan.Length && 
-                            tagSpan.CompareTo(favoritePathSpan, StringComparison.OrdinalIgnoreCase) == 0)
-                        {
-                            existingItem = item;
-                            break; // 見つかったら早期終了
-                        }
-                    }
-                }
-                // ToString()を呼び出す前に型チェック（パフォーマンス向上）
-                if (existingItem != null)
-                {
-                    var currentContent = existingItem.Content;
-                    var currentName = currentContent is string str ? str : currentContent?.ToString();
-                    if (currentName != favorite.Name)
-                    {
-                        existingItem.Content = favorite.Name;
-                    }
-                }
-            }
+            // 新しいメニュー構造では、標準的なWindowsフォルダーを直接表示するため、
+            // このメソッドは使用されません。互換性のため残しています。
         }
 
         /// <summary>
