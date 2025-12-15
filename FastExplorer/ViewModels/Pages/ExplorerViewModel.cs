@@ -425,8 +425,9 @@ namespace FastExplorer.ViewModels.Pages
             OnPropertyChanged(nameof(IsLoading));
             
             // UIスレッドに処理を戻して、プログレスリングが表示・回転するようにする
-            // 十分な時間を確保して、プログレスリングのアニメーションが開始されるようにする
-            await Task.Delay(50);
+            // Task.Yield()でUIスレッドに処理を戻し、その後少し待機してアニメーション開始を確実にする
+            await Task.Yield();
+            await Task.Delay(16); // 約1フレーム分（60fps想定）
             
             // Dispatcherをキャッシュ（パフォーマンス向上）
             if (_cachedDispatcher == null)
@@ -436,185 +437,195 @@ namespace FastExplorer.ViewModels.Pages
             var dispatcher = _cachedDispatcher;
 
             // 非同期でファイル一覧を読み込み（UIスレッドをブロックしない）
-            await Task.Run(async () =>
+            // 同期的な処理をTask.Runでラップし、その後UI更新を非同期で行う
+            var fileItems = await Task.Run(() =>
             {
-                try
+                // shell:で始まる特殊なパスの場合は、Shell32 COMを使用してアイテムを取得
+                if (isShellPath)
                 {
-                    // shell:で始まる特殊なパスの場合は、Shell32 COMを使用してアイテムを取得
-                    // 非同期で実行してUIをブロックしないようにする
-                    IEnumerable<FileSystemItem> fileItems;
-                    if (isShellPath)
-                    {
-                        // Shell32 COMの処理は時間がかかる可能性があるため、同期的に実行
-                        // ただし、Task.Run内で実行されているため、UIスレッドはブロックされない
-                        fileItems = GetShellFolderItems(path);
-                    }
-                    else
-                    {
-                        // ToList()を削減：IEnumerableを直接使用してメモリ割り当てを削減
-                        // GetItemsも時間がかかる可能性があるため、同期的に実行
-                        // ただし、Task.Run内で実行されているため、UIスレッドはブロックされない
-                        fileItems = _fileSystemService.GetItems(path);
-                    }
-                    
-                    // キャンセルされた場合は処理を中断
-                    if (cancellationToken.IsCancellationRequested)
-                        return;
-                    
-                    // アイテム数をカウント（ToList()を避けるため、一度だけ反復）
-                    // リストの容量を事前に確保（平均的なディレクトリサイズを想定）
-                    var itemList = new List<FileSystemItem>(256);
-                    int processedCount = 0;
-                    foreach (var item in fileItems)
-                    {
-                        if (cancellationToken.IsCancellationRequested)
-                            return;
-                        itemList.Add(item);
-                        processedCount++;
-                        
-                        // 20件ごとにUIスレッドに処理を戻して、プログレスリングが回転するようにする
-                        if (processedCount % 20 == 0)
-                        {
-                            await Task.Yield();
-                        }
-                    }
-                    var itemCount = itemList.Count;
-                    
-                    // キャンセルされた場合は処理を中断
-                    if (cancellationToken.IsCancellationRequested)
-                        return;
+                    return GetShellFolderItems(path);
+                }
+                else
+                {
+                    // GetItemsは同期的なメソッドなので、Task.Runでラップして非同期化
+                    return _fileSystemService.GetItems(path);
+                }
+            });
 
-                    // アイテムをソート（バックグラウンドスレッドで実行）
-                    // ソート処理も時間がかかる可能性があるため、UIスレッドに処理を戻す
-                    await Task.Delay(1);
-                    SortItemList(itemList);
-                    await Task.Delay(1);
+            // キャンセルされた場合は処理を中断
+            if (cancellationToken.IsCancellationRequested)
+            {
+                IsLoading = false;
+                _isNavigating = false;
+                return;
+            }
 
-                    // UIスレッドでバッチ更新（20件ずつ追加してUIの応答性を保ちつつ、更新回数を削減）
-                    // バッチサイズを20に設定して、UIの応答性を最優先
-                    const int batchSize = 20;
-                    // Dispatcherをキャッシュ（パフォーマンス向上）
-                    if (_cachedDispatcher == null)
-                    {
-                        _cachedDispatcher = System.Windows.Application.Current?.Dispatcher;
-                    }
-                    var dispatcher = _cachedDispatcher;
-                    if (dispatcher == null)
-                        return;
+            // アイテム数をカウント（ToList()を避けるため、一度だけ反復）
+            // リストの容量を事前に確保（平均的なディレクトリサイズを想定）
+            var itemList = new List<FileSystemItem>(256);
+            int processedCount = 0;
+            foreach (var item in fileItems)
+            {
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    IsLoading = false;
+                    _isNavigating = false;
+                    return;
+                }
+                itemList.Add(item);
+                processedCount++;
+                
+                // 50件ごとにUIスレッドに処理を戻して、プログレスリングが回転するようにする
+                if (processedCount % 50 == 0)
+                {
+                    await Task.Yield();
+                }
+            }
+            var itemCount = itemList.Count;
+            
+            // キャンセルされた場合は処理を中断
+            if (cancellationToken.IsCancellationRequested)
+            {
+                IsLoading = false;
+                _isNavigating = false;
+                return;
+            }
 
-                    // 大量のアイテムがある場合は、一度に追加してパフォーマンスを向上
-                    if (itemCount <= batchSize)
-                    {
-                        // 少量の場合は一度に追加
-                        await dispatcher.InvokeAsync(() =>
-                        {
-                            if (!cancellationToken.IsCancellationRequested)
-                            {
-                                // コレクションの容量を事前に確保してメモリ再割り当てを削減
-                                // ObservableCollectionは内部でListを使用しているため、容量を事前に確保できないが、
-                                // 個別のAdd()呼び出しを最適化（ループ展開で小さいリストを高速化）
-                                if (itemCount <= 4)
-                                {
-                                    // 小さいリストの場合はループ展開（条件分岐を削減）
-                                    if (itemCount > 0) Items.Add(itemList[0]);
-                                    if (itemCount > 1) Items.Add(itemList[1]);
-                                    if (itemCount > 2) Items.Add(itemList[2]);
-                                    if (itemCount > 3) Items.Add(itemList[3]);
-                                }
-                                else
-                                {
-                                    // 大きいリストの場合は通常のループ
-                                    // プロパティアクセスをキャッシュして高速化
-                                    var items = Items;
-                                    foreach (var item in itemList)
-                                    {
-                                        items.Add(item);
-                                    }
-                                }
-                            }
-                        }, System.Windows.Threading.DispatcherPriority.Normal);
-                    }
-                    else
-                    {
-                        // 大量の場合はバッチ更新（Skip/Takeを削減して直接インデックスアクセス）
-                        // 中間リストを作成せず、直接インデックスアクセスでメモリ割り当てを削減
-                        // itemList.Countを一度だけ取得してキャッシュ（パフォーマンス向上）
-                        var totalCount = itemList.Count;
-                        for (int i = 0; i < totalCount; i += batchSize)
-                        {
-                            if (cancellationToken.IsCancellationRequested)
-                                return;
+            // アイテムをソート（バックグラウンドスレッドで実行）
+            await Task.Run(() => SortItemList(itemList));
 
-                            var endIndex = Math.Min(i + batchSize, totalCount);
-                            // バッチの開始インデックスと終了インデックスをキャプチャ
-                            var startIdx = i;
-                            var endIdx = endIndex;
-                            
-                            // バッチサイズを事前計算（ループ内での計算を削減）
-                            var batchItemCount = endIdx - startIdx;
-                            
-                            await dispatcher.InvokeAsync(() =>
-                            {
-                                if (!cancellationToken.IsCancellationRequested)
-                                {
-                                    // 直接インデックスアクセスでメモリ割り当てを削減
-                                    // ループ展開の最適化（小さいバッチの場合は展開）
-                                    // endIdxは既にMath.Minで計算されているため、endIdx <= itemList.Countが保証されている
-                                    // そのため、itemList.Countのチェックは不要（条件分岐を削減して高速化）
-                                    if (batchItemCount <= 4)
-                                    {
-                                        // 小さいバッチの場合は展開（条件分岐を削減）
-                                        if (startIdx < endIdx) Items.Add(itemList[startIdx]);
-                                        if (startIdx + 1 < endIdx) Items.Add(itemList[startIdx + 1]);
-                                        if (startIdx + 2 < endIdx) Items.Add(itemList[startIdx + 2]);
-                                        if (startIdx + 3 < endIdx) Items.Add(itemList[startIdx + 3]);
-                                    }
-                                    else
-                                    {
-                                        // 大きいバッチの場合は通常のループ
-                                        // ループ変数をキャッシュしてプロパティアクセスを削減
-                                        var items = Items;
-                                        for (int j = startIdx; j < endIdx; j++)
-                                        {
-                                            items.Add(itemList[j]);
-                                        }
-                                    }
-                                }
-                            }, System.Windows.Threading.DispatcherPriority.Normal);
-                            
-                            // バッチ処理の間にUIスレッドに処理を戻して、UIの応答性を保つ
-                            // 各バッチの後に少し待機して、プログレスリングが回転し続けるようにする
-                            await Task.Delay(5);
-                        }
-                    }
+            // キャンセルされた場合は処理を中断
+            if (cancellationToken.IsCancellationRequested)
+            {
+                IsLoading = false;
+                _isNavigating = false;
+                return;
+            }
 
-                    // FileSystemWatcherを更新（UIスレッドで実行）
+            // UIスレッドでバッチ更新（50件ずつ追加してUIの応答性とパフォーマンスのバランスを取る）
+            // バッチサイズを50に設定（20は小さすぎてパフォーマンスが低下、100は大きすぎてUIが固まる）
+            const int batchSize = 50;
+            if (dispatcher == null)
+            {
+                IsLoading = false;
+                _isNavigating = false;
+                return;
+            }
+
+            try
+            {
+                // 大量のアイテムがある場合は、一度に追加してパフォーマンスを向上
+                if (itemCount <= batchSize)
+                {
+                    // 少量の場合は一度に追加
                     await dispatcher.InvokeAsync(() =>
                     {
                         if (!cancellationToken.IsCancellationRequested)
                         {
-                            UpdateFileSystemWatcher(path);
+                            // コレクションの容量を事前に確保してメモリ再割り当てを削減
+                            // ObservableCollectionは内部でListを使用しているため、容量を事前に確保できないが、
+                            // 個別のAdd()呼び出しを最適化（ループ展開で小さいリストを高速化）
+                            if (itemCount <= 4)
+                            {
+                                // 小さいリストの場合はループ展開（条件分岐を削減）
+                                if (itemCount > 0) Items.Add(itemList[0]);
+                                if (itemCount > 1) Items.Add(itemList[1]);
+                                if (itemCount > 2) Items.Add(itemList[2]);
+                                if (itemCount > 3) Items.Add(itemList[3]);
+                            }
+                            else
+                            {
+                                // 大きいリストの場合は通常のループ
+                                // プロパティアクセスをキャッシュして高速化
+                                var items = Items;
+                                foreach (var item in itemList)
+                                {
+                                    items.Add(item);
+                                }
+                            }
                         }
-                    });
+                    }, System.Windows.Threading.DispatcherPriority.Normal);
                 }
-                catch (Exception)
+                else
                 {
-                    // エラーハンドリング
+                    // 大量の場合はバッチ更新（Skip/Takeを削減して直接インデックスアクセス）
+                    // 中間リストを作成せず、直接インデックスアクセスでメモリ割り当てを削減
+                    // itemList.Countを一度だけ取得してキャッシュ（パフォーマンス向上）
+                    var totalCount = itemList.Count;
+                    for (int i = 0; i < totalCount; i += batchSize)
+                    {
+                        if (cancellationToken.IsCancellationRequested)
+                            break;
+
+                        var endIndex = Math.Min(i + batchSize, totalCount);
+                        // バッチの開始インデックスと終了インデックスをキャプチャ
+                        var startIdx = i;
+                        var endIdx = endIndex;
+                        
+                        // バッチサイズを事前計算（ループ内での計算を削減）
+                        var batchItemCount = endIdx - startIdx;
+                        
+                        await dispatcher.InvokeAsync(() =>
+                        {
+                            if (!cancellationToken.IsCancellationRequested)
+                            {
+                                // 直接インデックスアクセスでメモリ割り当てを削減
+                                // ループ展開の最適化（小さいバッチの場合は展開）
+                                // endIdxは既にMath.Minで計算されているため、endIdx <= itemList.Countが保証されている
+                                // そのため、itemList.Countのチェックは不要（条件分岐を削減して高速化）
+                                if (batchItemCount <= 4)
+                                {
+                                    // 小さいバッチの場合は展開（条件分岐を削減）
+                                    if (startIdx < endIdx) Items.Add(itemList[startIdx]);
+                                    if (startIdx + 1 < endIdx) Items.Add(itemList[startIdx + 1]);
+                                    if (startIdx + 2 < endIdx) Items.Add(itemList[startIdx + 2]);
+                                    if (startIdx + 3 < endIdx) Items.Add(itemList[startIdx + 3]);
+                                }
+                                else
+                                {
+                                    // 大きいバッチの場合は通常のループ
+                                    // ループ変数をキャッシュしてプロパティアクセスを削減
+                                    var items = Items;
+                                    for (int j = startIdx; j < endIdx; j++)
+                                    {
+                                        items.Add(itemList[j]);
+                                    }
+                                }
+                            }
+                        }, System.Windows.Threading.DispatcherPriority.Normal);
+                        
+                        // バッチ処理の間にUIスレッドに処理を戻して、UIの応答性を保つ
+                        // Task.Yield()でUIスレッドに処理を戻す（Task.Delayは不要）
+                        await Task.Yield();
+                    }
                 }
-                finally
+
+                // FileSystemWatcherを更新（UIスレッドで実行）
+                await dispatcher.InvokeAsync(() =>
                 {
                     if (!cancellationToken.IsCancellationRequested)
                     {
-                        // Dispatcherをキャッシュから使用
-                        var dispatcher2 = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
-                        dispatcher2?.Invoke(() =>
-                        {
-                            IsLoading = false;
-                            _isNavigating = false;
-                        }, System.Windows.Threading.DispatcherPriority.Normal);
+                        UpdateFileSystemWatcher(path);
                     }
+                });
+            }
+            catch (Exception)
+            {
+                // エラーハンドリング
+            }
+            finally
+            {
+                if (!cancellationToken.IsCancellationRequested)
+                {
+                    // Dispatcherをキャッシュから使用
+                    var dispatcher2 = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
+                    dispatcher2?.Invoke(() =>
+                    {
+                        IsLoading = false;
+                        _isNavigating = false;
+                    }, System.Windows.Threading.DispatcherPriority.Normal);
                 }
-            }, cancellationToken);
+            }
         }
 
         /// <summary>

@@ -2,6 +2,8 @@ using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.Input;
 using Cysharp.Text;
 using FastExplorer.Models;
 using FastExplorer.Services;
@@ -321,7 +323,7 @@ namespace FastExplorer.ViewModels.Pages
         /// ページにナビゲートされたときに呼び出されます
         /// </summary>
         /// <returns>完了を表すタスク</returns>
-        public Task OnNavigatedToAsync()
+        public async Task OnNavigatedToAsync()
         {
             // コマンドライン引数を一度だけ取得（パフォーマンス向上）
             var startupPath = App.GetStartupPath();
@@ -332,6 +334,9 @@ namespace FastExplorer.ViewModels.Pages
             {
                 _hasNavigatedTo = true;
 
+                // UIスレッドに処理を戻して、ウィンドウが表示されるようにする
+                await Task.Yield();
+
                 // 単一タブモードの場合は、分割ペインを無効にする
                 if (isSingleTabMode)
                 {
@@ -339,9 +344,29 @@ namespace FastExplorer.ViewModels.Pages
                 }
                 else
                 {
-                    // 分割ペインの設定を読み込む
-                    LoadSplitPaneSettings();
+                    // 分割ペインの設定を読み込む（設定の読み込みだけを非同期化）
+                    var settings = await Task.Run(() =>
+                    {
+                        try
+                        {
+                            var windowSettingsService = _windowSettingsService ??
+                                (_cachedWindowSettingsService ??= App.Services.GetService(WindowSettingsServiceType) as WindowSettingsService);
+                            return windowSettingsService?.GetSettings();
+                        }
+                        catch
+                        {
+                            return null;
+                        }
+                    });
+                    
+                    if (settings != null && IsSplitPaneEnabled != settings.IsSplitPaneEnabled)
+                    {
+                        IsSplitPaneEnabled = settings.IsSplitPaneEnabled;
+                    }
                 }
+
+                // UIスレッドに処理を戻す
+                await Task.Yield();
 
                 if (IsSplitPaneEnabled)
                 {
@@ -350,8 +375,11 @@ namespace FastExplorer.ViewModels.Pages
                     var rightPaneTabsCount = RightPaneTabs.Count;
                     if (leftPaneTabsCount == 0 && rightPaneTabsCount == 0)
                     {
-                        // 保存されたタブ情報を復元
-                        RestoreTabs();
+                        // 保存されたタブ情報を復元（設定の読み込みだけを非同期化、タブの追加はUIスレッドで実行）
+                        await RestoreTabsAsync();
+
+                        // UIスレッドに処理を戻す
+                        await Task.Yield();
 
                         // タブが復元されなかった場合は新しいタブを作成
                         // Countプロパティを再取得（RestoreTabs後）
@@ -366,6 +394,9 @@ namespace FastExplorer.ViewModels.Pages
                     }
                 }
 
+                // UIスレッドに処理を戻して、タブが表示されるようにする
+                await Task.Yield();
+
                 if (IsSplitPaneEnabled)
                 {
                     // 選択タブが設定されていない場合は、最初のタブを選択
@@ -374,24 +405,23 @@ namespace FastExplorer.ViewModels.Pages
                     // 起動時に分割ペインモードが有効な場合、ActivePaneを左ペインに設定
                     SetDefaultActivePane();
 
-                    // コマンドライン引数で指定されたパスがある場合は、左ペインのタブに移動
-                    NavigateToStartupPathIfExists(startupPath, SelectedLeftPaneTab);
+                    // コマンドライン引数で指定されたパスがある場合は、左ペインのタブに移動（非同期）
+                    await NavigateToStartupPathIfExistsAsync(startupPath, SelectedLeftPaneTab);
                 }
                 else
                 {
                     // 単一タブモードの場合は、既存のタブを削除して新しいタブを作成
                     if (isSingleTabMode)
                     {
-                        InitializeSingleTabMode(startupPath);
+                        await InitializeSingleTabModeAsync(startupPath);
                     }
                     else
                     {
                         // 通常モードの場合
-                        InitializeNormalMode(startupPath);
+                        await InitializeNormalModeAsync(startupPath);
                     }
                 }
             }
-            return Task.CompletedTask;
         }
 
         /// <summary>
@@ -427,18 +457,31 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// 起動時のパスが存在する場合、タブを移動します
         /// </summary>
-        private static void NavigateToStartupPathIfExists(string? startupPath, ExplorerTab? tab)
+        private static async Task NavigateToStartupPathIfExistsAsync(string? startupPath, ExplorerTab? tab)
         {
-            if (!string.IsNullOrEmpty(startupPath) && System.IO.Directory.Exists(startupPath) && tab != null)
+            if (!string.IsNullOrEmpty(startupPath) && tab != null)
             {
-                tab.ViewModel.NavigateToPathCommand.Execute(startupPath);
+                // パス検証を非同期で実行（ネットワークドライブなどの場合にUIをブロックしないようにする）
+                var pathExists = await Task.Run(() => System.IO.Directory.Exists(startupPath));
+                if (pathExists)
+                {
+                    // 非同期でナビゲート（UIスレッドをブロックしない）
+                    if (tab.ViewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
+                    {
+                        await asyncCommand.ExecuteAsync(startupPath);
+                    }
+                    else
+                    {
+                        tab.ViewModel.NavigateToPathCommand.Execute(startupPath);
+                    }
+                }
             }
         }
 
         /// <summary>
         /// 単一タブモードを初期化します
         /// </summary>
-        private void InitializeSingleTabMode(string? startupPath)
+        private async Task InitializeSingleTabModeAsync(string? startupPath)
         {
             // 既存のタブをすべて削除
             Tabs.Clear();
@@ -447,15 +490,27 @@ namespace FastExplorer.ViewModels.Pages
             // コマンドライン引数で指定されたパスがある場合は、そのパスでタブを作成
             if (!string.IsNullOrEmpty(startupPath))
             {
-                // パスが存在する場合は、そのパスでタブを作成
-                if (System.IO.Directory.Exists(startupPath))
+                // パス検証を非同期で実行（ネットワークドライブなどの場合にUIをブロックしないようにする）
+                var pathExists = await Task.Run(() => System.IO.Directory.Exists(startupPath));
+                if (pathExists)
                 {
-                    var tab = CreateTabInternal(startupPath);
+                    // 初期ナビゲーションをスキップしてタブを作成（UIをブロックしない）
+                    var tab = CreateTabInternal(startupPath, skipInitialNavigation: true);
                     Tabs.Add(tab);
                     SelectedTab = tab;
-                    // CreateTabInternal内でNavigateToPathCommandが実行されるが、
-                    // 確実にパスを設定するために再度実行
-                    tab.ViewModel.NavigateToPathCommand.Execute(startupPath);
+                    
+                    // UIスレッドに処理を戻して、タブが表示されるようにする
+                    await Task.Yield();
+                    
+                    // 非同期でナビゲート（UIスレッドをブロックしない）
+                    if (tab.ViewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
+                    {
+                        await asyncCommand.ExecuteAsync(startupPath);
+                    }
+                    else
+                    {
+                        tab.ViewModel.NavigateToPathCommand.Execute(startupPath);
+                    }
                     UpdateTabTitle(tab);
                 }
                 else
@@ -475,12 +530,15 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// 通常モードを初期化します
         /// </summary>
-        private void InitializeNormalMode(string? startupPath)
+        private async Task InitializeNormalModeAsync(string? startupPath)
         {
             if (Tabs.Count == 0)
             {
-                // 保存されたタブ情報を復元
-                RestoreTabs();
+                // 保存されたタブ情報を復元（設定の読み込みだけを非同期化、タブの追加はUIスレッドで実行）
+                await RestoreTabsAsync();
+
+                // UIスレッドに処理を戻す
+                await Task.Yield();
 
                 // タブが復元されなかった場合は新しいタブを作成
                 if (Tabs.Count == 0)
@@ -489,8 +547,11 @@ namespace FastExplorer.ViewModels.Pages
                 }
             }
 
-            // コマンドライン引数で指定されたパスがある場合は、選択されているタブに移動
-            NavigateToStartupPathIfExists(startupPath, SelectedTab);
+            // UIスレッドに処理を戻して、タブが表示されるようにする
+            await Task.Yield();
+
+            // コマンドライン引数で指定されたパスがある場合は、選択されているタブに移動（非同期）
+            await NavigateToStartupPathIfExistsAsync(startupPath, SelectedTab);
         }
 
         /// <summary>
@@ -593,7 +654,8 @@ namespace FastExplorer.ViewModels.Pages
         /// タブを作成する内部メソッド
         /// </summary>
         /// <param name="pathToOpen">開くパス。nullまたは空の場合はホームディレクトリを開く</param>
-        internal ExplorerTab CreateTabInternal(string? pathToOpen = null)
+        /// <param name="skipInitialNavigation">初期ナビゲーションをスキップするかどうか（起動時など）</param>
+        internal ExplorerTab CreateTabInternal(string? pathToOpen = null, bool skipInitialNavigation = false)
         {
             var viewModel = new ExplorerViewModel(_fileSystemService, _favoriteService);
             var tab = new ExplorerTab
@@ -608,7 +670,11 @@ namespace FastExplorer.ViewModels.Pages
 
             // タブを追加する前に初期化を完了させる
             // これにより、タブが追加された直後にフォルダーをダブルクリックしても問題が発生しない
-            NavigateTabToPath(tab, pathToOpen);
+            // ただし、起動時などは初期ナビゲーションをスキップして、後で非同期で実行する
+            if (!skipInitialNavigation)
+            {
+                NavigateTabToPath(tab, pathToOpen);
+            }
 
             return tab;
         }
@@ -1204,6 +1270,47 @@ namespace FastExplorer.ViewModels.Pages
         }
 
         /// <summary>
+        /// 保存されたタブ情報を復元します（非同期版）
+        /// </summary>
+        private async Task RestoreTabsAsync()
+        {
+            try
+            {
+                // 設定の読み込みだけを非同期化
+                var settings = await Task.Run(() =>
+                {
+                    var windowSettingsService = _windowSettingsService ??
+                        (_cachedWindowSettingsService ??= App.Services.GetService(WindowSettingsServiceType) as WindowSettingsService);
+                    return windowSettingsService?.GetSettings();
+                });
+
+                if (settings == null)
+                    return;
+
+                // UIスレッドでタブを復元（ObservableCollectionへの追加はUIスレッドで実行する必要がある）
+                if (IsSplitPaneEnabled)
+                {
+                    // 分割ペインの場合は左右のペインのタブを復元
+                    RestorePaneTabs(settings.LeftPaneTabPaths, LeftPaneTabs, (tab) => SelectedLeftPaneTab = tab);
+                    RestorePaneTabs(settings.RightPaneTabPaths, RightPaneTabs, (tab) => SelectedRightPaneTab = tab);
+                }
+                else
+                {
+                    // 通常モードの場合は従来通り
+                    var tabPaths = settings.TabPaths;
+                    if (tabPaths == null || tabPaths.Count == 0)
+                        return;
+
+                    RestorePaneTabs(tabPaths, Tabs, (tab) => SelectedTab = tab);
+                }
+            }
+            catch
+            {
+                // エラーハンドリング：復元に失敗した場合は新しいタブを作成
+            }
+        }
+
+        /// <summary>
         /// 保存されたタブ情報を復元します
         /// </summary>
         private void RestoreTabs()
@@ -1302,16 +1409,32 @@ namespace FastExplorer.ViewModels.Pages
                 {
                     if (isFirstTab)
                     {
-                        // 最初のタブは同期的に処理（前回終了時のタブを即座に表示）
-                        if (System.IO.Directory.Exists(path))
+                        // 最初のタブは非同期で処理（UIをブロックしない）
+                        var pathCopy = path;
+                        var dispatcher = _cachedDispatcher ??= System.Windows.Application.Current?.Dispatcher;
+                        if (dispatcher != null)
                         {
-                            tab.ViewModel.NavigateToPathCommand.Execute(path);
+                            _ = dispatcher.InvokeAsync(async () =>
+                            {
+                                var pathExists = await Task.Run(() => System.IO.Directory.Exists(pathCopy));
+                                if (pathExists)
+                                {
+                                    if (tab.ViewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
+                                    {
+                                        await asyncCommand.ExecuteAsync(pathCopy);
+                                    }
+                                    else
+                                    {
+                                        tab.ViewModel.NavigateToPathCommand.Execute(pathCopy);
+                                    }
+                                }
+                                else
+                                {
+                                    tab.ViewModel.NavigateToHome();
+                                }
+                                UpdateTabTitle(tab);
+                            }, System.Windows.Threading.DispatcherPriority.Loaded);
                         }
-                        else
-                        {
-                            tab.ViewModel.NavigateToHome();
-                        }
-                        UpdateTabTitle(tab);
                     }
                     else
                     {
