@@ -172,6 +172,9 @@ namespace FastExplorer.Views.Pages
                     };
                     newRightTab.ViewModel.PropertyChanged += _selectedRightPaneTabViewModelPropertyChangedHandler;
                 }
+
+                // タブ切り替え時にListViewにフォーカスを設定（操作可能にする）
+                FocusListViewForActivePane();
             }
             else
             {
@@ -192,6 +195,77 @@ namespace FastExplorer.Views.Pages
                     };
                     newTab.ViewModel.PropertyChanged += _selectedTabViewModelPropertyChangedHandler;
                 }
+
+                // タブ切り替え時にListViewにフォーカスを設定（操作可能にする）
+                FocusListViewForSinglePane();
+            }
+        }
+
+        /// <summary>
+        /// 分割ペインモードでアクティブなペインのListViewにフォーカスを設定します
+        /// </summary>
+        private void FocusListViewForActivePane()
+        {
+            var activePane = ViewModel.ActivePane;
+            System.Windows.Controls.ListView? listView = null;
+
+            if (activePane == 0)
+            {
+                // 左ペイン
+                listView = _cachedLeftListView ?? FindListViewInPane(0);
+                if (listView != null && _cachedLeftListView == null)
+                {
+                    _cachedLeftListView = listView;
+                }
+            }
+            else if (activePane == 2)
+            {
+                // 右ペイン
+                listView = _cachedRightListView ?? FindListViewInPane(2);
+                if (listView != null && _cachedRightListView == null)
+                {
+                    _cachedRightListView = listView;
+                }
+            }
+
+            // ListViewが見つかった場合、非同期でフォーカスを設定（UIの応答性を保つ）
+            if (listView != null)
+            {
+                Dispatcher.BeginInvoke(
+                    System.Windows.Threading.DispatcherPriority.Input,
+                    new System.Action(() =>
+                    {
+                        if (listView.IsVisible && listView.IsLoaded)
+                        {
+                            listView.Focus();
+                        }
+                    }));
+            }
+        }
+
+        /// <summary>
+        /// 単一ペインモードでListViewにフォーカスを設定します
+        /// </summary>
+        private void FocusListViewForSinglePane()
+        {
+            var listView = _cachedSinglePaneListView ?? FindListViewInSinglePane();
+            if (listView != null && _cachedSinglePaneListView == null)
+            {
+                _cachedSinglePaneListView = listView;
+            }
+
+            // ListViewが見つかった場合、非同期でフォーカスを設定（UIの応答性を保つ）
+            if (listView != null)
+            {
+                Dispatcher.BeginInvoke(
+                    System.Windows.Threading.DispatcherPriority.Input,
+                    new System.Action(() =>
+                    {
+                        if (listView.IsVisible && listView.IsLoaded)
+                        {
+                            listView.Focus();
+                        }
+                    }));
             }
         }
 
