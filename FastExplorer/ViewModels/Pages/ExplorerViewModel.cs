@@ -208,7 +208,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         /// <param name="path">ナビゲートするパス。nullまたは空の場合はホームページを表示</param>
         [RelayCommand]
-        private void NavigateToPath(string? path)
+        private async Task NavigateToPath(string? path)
         {
             System.Diagnostics.Debug.WriteLine($"[ExplorerViewModel.NavigateToPath] 呼び出されました: path='{path}'");
             
@@ -224,7 +224,7 @@ namespace FastExplorer.ViewModels.Pages
 
             // shell:で始まる特殊なパス（ごみ箱、ネットワークなど）の処理
             // アプリケーション内で処理するため、NavigateToDirectoryに渡す
-            NavigateToDirectory(trimmedPath);
+            await NavigateToDirectoryAsync(trimmedPath);
         }
 
         #endregion
@@ -365,17 +365,22 @@ namespace FastExplorer.ViewModels.Pages
         }
 
         /// <summary>
-        /// 指定されたディレクトリにナビゲートします
+        /// 指定されたディレクトリにナビゲートします（非同期版）
         /// </summary>
         /// <param name="path">ナビゲートするディレクトリのパス</param>
         /// <param name="addToHistory">履歴に追加するかどうか</param>
-        public void NavigateToDirectory(string path, bool addToHistory = true)
+        public async Task NavigateToDirectoryAsync(string path, bool addToHistory = true)
         {
             // shell:で始まる特殊なパス（ごみ箱、ネットワークなど）の場合は、パス検証をスキップ
             bool isShellPath = path.StartsWith(ShellPrefix, StringComparison.OrdinalIgnoreCase);
             
-            if (!isShellPath && (!_fileSystemService.IsValidPath(path) || !Directory.Exists(path)))
-                return;
+            // パス検証を非同期で実行（ネットワークドライブなどの場合にUIをブロックしないようにする）
+            if (!isShellPath)
+            {
+                var isValid = await Task.Run(() => _fileSystemService.IsValidPath(path) && Directory.Exists(path));
+                if (!isValid)
+                    return;
+            }
 
             if (_isNavigating)
                 return;
@@ -419,6 +424,10 @@ namespace FastExplorer.ViewModels.Pages
             // PropertyChangedイベントを明示的に発火してUIの更新を確実にする
             OnPropertyChanged(nameof(IsLoading));
             
+            // UIスレッドに処理を戻して、プログレスリングが表示・回転するようにする
+            // 十分な時間を確保して、プログレスリングのアニメーションが開始されるようにする
+            await Task.Delay(50);
+            
             // Dispatcherをキャッシュ（パフォーマンス向上）
             if (_cachedDispatcher == null)
             {
@@ -427,7 +436,7 @@ namespace FastExplorer.ViewModels.Pages
             var dispatcher = _cachedDispatcher;
 
             // 非同期でファイル一覧を読み込み（UIスレッドをブロックしない）
-            _ = Task.Run(async () =>
+            await Task.Run(async () =>
             {
                 try
                 {
@@ -436,14 +445,16 @@ namespace FastExplorer.ViewModels.Pages
                     IEnumerable<FileSystemItem> fileItems;
                     if (isShellPath)
                     {
-                        // Shell32 COMの処理は時間がかかる可能性があるため、Task.Runで実行
-                        fileItems = await Task.Run(() => GetShellFolderItems(path));
+                        // Shell32 COMの処理は時間がかかる可能性があるため、同期的に実行
+                        // ただし、Task.Run内で実行されているため、UIスレッドはブロックされない
+                        fileItems = GetShellFolderItems(path);
                     }
                     else
                     {
                         // ToList()を削減：IEnumerableを直接使用してメモリ割り当てを削減
-                        // GetItemsも時間がかかる可能性があるため、Task.Runで実行
-                        fileItems = await Task.Run(() => _fileSystemService.GetItems(path));
+                        // GetItemsも時間がかかる可能性があるため、同期的に実行
+                        // ただし、Task.Run内で実行されているため、UIスレッドはブロックされない
+                        fileItems = _fileSystemService.GetItems(path);
                     }
                     
                     // キャンセルされた場合は処理を中断
@@ -453,11 +464,19 @@ namespace FastExplorer.ViewModels.Pages
                     // アイテム数をカウント（ToList()を避けるため、一度だけ反復）
                     // リストの容量を事前に確保（平均的なディレクトリサイズを想定）
                     var itemList = new List<FileSystemItem>(256);
+                    int processedCount = 0;
                     foreach (var item in fileItems)
                     {
                         if (cancellationToken.IsCancellationRequested)
                             return;
                         itemList.Add(item);
+                        processedCount++;
+                        
+                        // 20件ごとにUIスレッドに処理を戻して、プログレスリングが回転するようにする
+                        if (processedCount % 20 == 0)
+                        {
+                            await Task.Yield();
+                        }
                     }
                     var itemCount = itemList.Count;
                     
@@ -466,11 +485,14 @@ namespace FastExplorer.ViewModels.Pages
                         return;
 
                     // アイテムをソート（バックグラウンドスレッドで実行）
+                    // ソート処理も時間がかかる可能性があるため、UIスレッドに処理を戻す
+                    await Task.Delay(1);
                     SortItemList(itemList);
+                    await Task.Delay(1);
 
-                    // UIスレッドでバッチ更新（500件ずつ追加してUIの応答性を保ちつつ、更新回数を削減）
-                    // バッチサイズを200から500に増やすことで、Dispatcher呼び出し回数を削減（高速化）
-                    const int batchSize = 500;
+                    // UIスレッドでバッチ更新（20件ずつ追加してUIの応答性を保ちつつ、更新回数を削減）
+                    // バッチサイズを20に設定して、UIの応答性を最優先
+                    const int batchSize = 20;
                     // Dispatcherをキャッシュ（パフォーマンス向上）
                     if (_cachedDispatcher == null)
                     {
@@ -510,7 +532,7 @@ namespace FastExplorer.ViewModels.Pages
                                     }
                                 }
                             }
-                        });
+                        }, System.Windows.Threading.DispatcherPriority.Normal);
                     }
                     else
                     {
@@ -558,7 +580,11 @@ namespace FastExplorer.ViewModels.Pages
                                         }
                                     }
                                 }
-                            }, System.Windows.Threading.DispatcherPriority.Background);
+                            }, System.Windows.Threading.DispatcherPriority.Normal);
+                            
+                            // バッチ処理の間にUIスレッドに処理を戻して、UIの応答性を保つ
+                            // 各バッチの後に少し待機して、プログレスリングが回転し続けるようにする
+                            await Task.Delay(5);
                         }
                     }
 
@@ -589,6 +615,17 @@ namespace FastExplorer.ViewModels.Pages
                     }
                 }
             }, cancellationToken);
+        }
+
+        /// <summary>
+        /// 指定されたディレクトリにナビゲートします（同期版、後方互換性のため）
+        /// </summary>
+        /// <param name="path">ナビゲートするディレクトリのパス</param>
+        /// <param name="addToHistory">履歴に追加するかどうか</param>
+        public void NavigateToDirectory(string path, bool addToHistory = true)
+        {
+            // 非同期版を呼び出すが、結果を待機しない（ファイア・アンド・フォーゲット）
+            _ = NavigateToDirectoryAsync(path, addToHistory);
         }
 
         #endregion
@@ -1457,4 +1494,5 @@ namespace FastExplorer.ViewModels.Pages
 
     }
 }
+
 

@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using CommunityToolkit.Mvvm.Input;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
@@ -375,7 +376,7 @@ namespace FastExplorer.ViewModels.Windows
         /// 指定されたパスにナビゲートします（アクティブなペインのタブを使用）
         /// </summary>
         /// <param name="path">ナビゲートするパス</param>
-        private void NavigateToPath(string path)
+        private async void NavigateToPath(string path)
         {
             if (_navigationService != null)
             {
@@ -383,100 +384,147 @@ namespace FastExplorer.ViewModels.Windows
                 
                 var pathCopy = path;
                 var app = _cachedApplication ?? (_cachedApplication = System.Windows.Application.Current);
-                app?.Dispatcher.BeginInvoke(new System.Action(() =>
+                
+                // UIスレッドでViewModelを取得してナビゲート
+                if (app != null)
                 {
-                    if (_cachedExplorerPageViewModel == null)
+                    await app.Dispatcher.InvokeAsync(async () =>
                     {
-                        _cachedExplorerPageViewModel = App.Services.GetService(ExplorerPageViewModelType) as ViewModels.Pages.ExplorerPageViewModel;
-                    }
-                    
-                    if (_cachedExplorerPageViewModel != null)
+                        await NavigateToPathInternal(pathCopy);
+                    }, System.Windows.Threading.DispatcherPriority.Loaded);
+                }
+            }
+        }
+
+        /// <summary>
+        /// パスにナビゲートする内部処理
+        /// </summary>
+        /// <param name="path">ナビゲートするパス</param>
+        private async Task NavigateToPathInternal(string path)
+        {
+            if (_cachedExplorerPageViewModel == null)
+            {
+                _cachedExplorerPageViewModel = App.Services.GetService(ExplorerPageViewModelType) as ViewModels.Pages.ExplorerPageViewModel;
+            }
+            
+            if (_cachedExplorerPageViewModel != null)
+            {
+                // アクティブなペインのタブを取得
+                Models.ExplorerTab? targetTab = GetOrCreateTargetTab(_cachedExplorerPageViewModel, path);
+                
+                // タブが存在する場合、パスにナビゲート（非同期）
+                if (targetTab != null && targetTab.ViewModel != null)
+                {
+                    // IAsyncRelayCommandの場合はExecuteAsyncを使用、それ以外はExecuteを使用
+                    if (targetTab.ViewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
                     {
-                        // アクティブなペインのタブを取得
-                        Models.ExplorerTab? targetTab = null;
-                        
-                        // 分割ペインモードが有効な場合
-                        if (_cachedExplorerPageViewModel.IsSplitPaneEnabled)
-                        {
-                            var activePane = _cachedExplorerPageViewModel.ActivePane;
-                            
-                            // ActivePaneが未設定（-1）の場合は、左ペインをデフォルトとして使用
-                            if (activePane == -1)
-                            {
-                                // 左ペインが存在する場合は左、存在しない場合は右
-                                if (_cachedExplorerPageViewModel.SelectedLeftPaneTab != null)
-                                {
-                                    targetTab = _cachedExplorerPageViewModel.SelectedLeftPaneTab;
-                                    _cachedExplorerPageViewModel.ActivePane = 0; // ActivePaneLeft
-                                }
-                                else if (_cachedExplorerPageViewModel.SelectedRightPaneTab != null)
-                                {
-                                    targetTab = _cachedExplorerPageViewModel.SelectedRightPaneTab;
-                                    _cachedExplorerPageViewModel.ActivePane = 2; // ActivePaneRight
-                                }
-                            }
-                            else
-                            {
-                                // ActivePaneに基づいてタブを選択
-                                targetTab = activePane == 0 
-                                    ? _cachedExplorerPageViewModel.SelectedLeftPaneTab 
-                                    : _cachedExplorerPageViewModel.SelectedRightPaneTab;
-                            }
-                        }
-                        else
-                        {
-                            // 分割ペインモードが無効な場合は、SelectedTabを使用
-                            targetTab = _cachedExplorerPageViewModel.SelectedTab;
-                        }
-                        
-                        // タブが存在しない場合は、新しいタブを作成
-                        if (targetTab == null)
-                        {
-                            // 分割ペインモードが有効な場合
-                            if (_cachedExplorerPageViewModel.IsSplitPaneEnabled)
-                            {
-                                var activePane = _cachedExplorerPageViewModel.ActivePane;
-                                
-                                // ActivePaneが未設定の場合は、左ペインをデフォルト
-                                if (activePane == -1)
-                                {
-                                    activePane = 0; // ActivePaneLeft
-                                    _cachedExplorerPageViewModel.ActivePane = activePane;
-                                }
-                                
-                                // アクティブなペインに新しいタブを作成
-                                // CreateTabInternalを使用してタブを作成し、適切なコレクションに追加
-                                var newTab = _cachedExplorerPageViewModel.CreateTabInternal(pathCopy);
-                                if (activePane == 0)
-                                {
-                                    _cachedExplorerPageViewModel.LeftPaneTabs.Add(newTab);
-                                    _cachedExplorerPageViewModel.SelectedLeftPaneTab = newTab;
-                                    targetTab = newTab;
-                                }
-                                else
-                                {
-                                    _cachedExplorerPageViewModel.RightPaneTabs.Add(newTab);
-                                    _cachedExplorerPageViewModel.SelectedRightPaneTab = newTab;
-                                    targetTab = newTab;
-                                }
-                            }
-                            else
-                            {
-                                // 分割ペインモードが無効な場合は、通常のタブを作成
-                                var newTab = _cachedExplorerPageViewModel.CreateTabInternal(pathCopy);
-                                _cachedExplorerPageViewModel.Tabs.Add(newTab);
-                                _cachedExplorerPageViewModel.SelectedTab = newTab;
-                                targetTab = newTab;
-                            }
-                        }
-                        
-                        // タブが存在する場合、パスにナビゲート
-                        if (targetTab != null && targetTab.ViewModel != null)
-                        {
-                            targetTab.ViewModel.NavigateToPathCommand.Execute(pathCopy);
-                        }
+                        // 非同期で実行（awaitしてUIスレッドをブロックしない）
+                        await asyncCommand.ExecuteAsync(path);
                     }
-                }), System.Windows.Threading.DispatcherPriority.Loaded);
+                    else
+                    {
+                        targetTab.ViewModel.NavigateToPathCommand.Execute(path);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// ターゲットタブを取得または作成します
+        /// </summary>
+        /// <param name="viewModel">ExplorerPageViewModel</param>
+        /// <param name="path">ナビゲートするパス</param>
+        /// <returns>ターゲットタブ</returns>
+        private Models.ExplorerTab? GetOrCreateTargetTab(ViewModels.Pages.ExplorerPageViewModel viewModel, string path)
+        {
+            Models.ExplorerTab? targetTab = null;
+            
+            // 分割ペインモードが有効な場合
+            if (viewModel.IsSplitPaneEnabled)
+            {
+                var activePane = viewModel.ActivePane;
+                
+                // ActivePaneが未設定（-1）の場合は、左ペインをデフォルトとして使用
+                if (activePane == -1)
+                {
+                    // 左ペインが存在する場合は左、存在しない場合は右
+                    if (viewModel.SelectedLeftPaneTab != null)
+                    {
+                        targetTab = viewModel.SelectedLeftPaneTab;
+                        viewModel.ActivePane = 0; // ActivePaneLeft
+                    }
+                    else if (viewModel.SelectedRightPaneTab != null)
+                    {
+                        targetTab = viewModel.SelectedRightPaneTab;
+                        viewModel.ActivePane = 2; // ActivePaneRight
+                    }
+                }
+                else
+                {
+                    // ActivePaneに基づいてタブを選択
+                    targetTab = activePane == 0 
+                        ? viewModel.SelectedLeftPaneTab 
+                        : viewModel.SelectedRightPaneTab;
+                }
+            }
+            else
+            {
+                // 分割ペインモードが無効な場合は、SelectedTabを使用
+                targetTab = viewModel.SelectedTab;
+            }
+            
+            // タブが存在しない場合は、新しいタブを作成
+            if (targetTab == null)
+            {
+                targetTab = CreateNewTabForPath(viewModel, path);
+            }
+            
+            return targetTab;
+        }
+
+        /// <summary>
+        /// 指定されたパスの新しいタブを作成します
+        /// </summary>
+        /// <param name="viewModel">ExplorerPageViewModel</param>
+        /// <param name="path">ナビゲートするパス</param>
+        /// <returns>作成されたタブ</returns>
+        private Models.ExplorerTab? CreateNewTabForPath(ViewModels.Pages.ExplorerPageViewModel viewModel, string path)
+        {
+            // 分割ペインモードが有効な場合
+            if (viewModel.IsSplitPaneEnabled)
+            {
+                var activePane = viewModel.ActivePane;
+                
+                // ActivePaneが未設定の場合は、左ペインをデフォルト
+                if (activePane == -1)
+                {
+                    activePane = 0; // ActivePaneLeft
+                    viewModel.ActivePane = activePane;
+                }
+                
+                // アクティブなペインに新しいタブを作成
+                // CreateTabInternalを使用してタブを作成し、適切なコレクションに追加
+                var newTab = viewModel.CreateTabInternal(path);
+                if (activePane == 0)
+                {
+                    viewModel.LeftPaneTabs.Add(newTab);
+                    viewModel.SelectedLeftPaneTab = newTab;
+                    return newTab;
+                }
+                else
+                {
+                    viewModel.RightPaneTabs.Add(newTab);
+                    viewModel.SelectedRightPaneTab = newTab;
+                    return newTab;
+                }
+            }
+            else
+            {
+                // 分割ペインモードが無効な場合は、通常のタブを作成
+                var newTab = viewModel.CreateTabInternal(path);
+                viewModel.Tabs.Add(newTab);
+                viewModel.SelectedTab = newTab;
+                return newTab;
             }
         }
 
