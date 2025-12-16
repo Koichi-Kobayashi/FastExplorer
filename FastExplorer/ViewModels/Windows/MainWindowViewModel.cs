@@ -727,6 +727,29 @@ namespace FastExplorer.ViewModels.Windows
 
         #endregion
 
+        #region グループ管理
+
+        /// <summary>
+        /// すべてのグループを展開します
+        /// </summary>
+        public void ExpandAllGroups()
+        {
+            if (_pinnedGroup != null)
+            {
+                _pinnedGroup.IsExpanded = true;
+            }
+            if (_drivesGroup != null)
+            {
+                _drivesGroup.IsExpanded = true;
+            }
+            if (_cloudDrivesGroup != null)
+            {
+                _cloudDrivesGroup.IsExpanded = true;
+            }
+        }
+
+        #endregion
+
         #region その他のプロパティ
 
         [ObservableProperty]

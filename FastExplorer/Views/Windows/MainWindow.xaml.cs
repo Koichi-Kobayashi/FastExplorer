@@ -53,6 +53,10 @@ namespace FastExplorer.Views.Windows
         private static readonly Type ExplorerPageType = typeof(Views.Pages.ExplorerPage);
         private static readonly Type ExplorerPageViewModelType = typeof(ViewModels.Pages.ExplorerPageViewModel);
 
+        // 開閉状態
+        private bool _isUserClosedPane;
+        private bool _isPaneOpenedOrClosedFromCode;
+
         #endregion
 
         #region プロパティ
@@ -985,6 +989,43 @@ namespace FastExplorer.Views.Windows
             }
         }
 
+        /// <summary>
+        /// NavigationViewのペインが開かれたときに呼び出されます
+        /// </summary>
+        /// <param name="sender">イベントの送信元（NavigationView）</param>
+        /// <param name="args">イベント引数</param>
+        private void RootNavigation_PaneOpened(NavigationView sender, RoutedEventArgs args)
+        {
+            // コードから開閉した場合は、ユーザーによる開閉ではないため何もしない
+            if (_isPaneOpenedOrClosedFromCode)
+            {
+                return;
+            }
+
+            // ユーザーがペインを開いたことを記録
+            _isUserClosedPane = false;
+
+            // すべてのグループを展開
+            ViewModel.ExpandAllGroups();
+        }
+
+        /// <summary>
+        /// NavigationViewのペインが閉じられたときに呼び出されます
+        /// </summary>
+        /// <param name="sender">イベントの送信元（NavigationView）</param>
+        /// <param name="args">イベント引数</param>
+        private void RootNavigation_PaneClosed(NavigationView sender, RoutedEventArgs args)
+        {
+            // コードから開閉した場合は、ユーザーによる開閉ではないため何もしない
+            if (_isPaneOpenedOrClosedFromCode)
+            {
+                return;
+            }
+
+            // ユーザーがペインを閉じたことを記録
+            _isUserClosedPane = true;
+        }
+
         #endregion
 
         #region キーイベント
@@ -1385,6 +1426,18 @@ namespace FastExplorer.Views.Windows
                     ApplyBackgroundImage(settings.BackgroundImagePath, opacity, stretch, vAlign, hAlign);
                 }
             }
+
+            // ウィンドウ幅に応じてナビゲーションペインを自動的に開閉
+            var shouldOpenPane = e.NewSize.Width > 1200;
+            _isPaneOpenedOrClosedFromCode = true;
+            RootNavigation.SetCurrentValue(NavigationView.IsPaneOpenProperty, shouldOpenPane);
+            _isPaneOpenedOrClosedFromCode = false;
+            
+            // ペインを開いた場合、すべてのグループを展開
+            if (shouldOpenPane)
+            {
+                ViewModel.ExpandAllGroups();
+            }
         }
 
         /// <summary>
@@ -1609,5 +1662,6 @@ namespace FastExplorer.Views.Windows
         }
 
         #endregion
+
     }
 }

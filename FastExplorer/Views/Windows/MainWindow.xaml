@@ -56,7 +56,9 @@
             ItemInvoked="RootNavigation_ItemInvoked"
             MenuItemsSource="{Binding ViewModel.MenuItems, Mode=OneWay}"
             OpenPaneLength="250"
-            PaneDisplayMode="Left">
+            PaneClosed="RootNavigation_PaneClosed"
+            PaneDisplayMode="Left"
+            PaneOpened="RootNavigation_PaneOpened">
             <ui:NavigationView.ContentOverlay>
                 <Grid>
                     <ui:SnackbarPresenter x:Name="SnackbarPresenter" />
