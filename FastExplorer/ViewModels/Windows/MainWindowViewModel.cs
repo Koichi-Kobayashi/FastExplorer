@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
@@ -79,6 +80,9 @@ namespace FastExplorer.ViewModels.Windows
             
             // 起動時の高速化のため、基本的なメニュー構造のみ先に追加
             InitializeMenuStructure();
+            
+            // お気に入りを読み込み（標準フォルダーの後にカスタムお気に入りを追加）
+            LoadFavorites();
             
             // ドライブやクラウドドライブの読み込みはBackground優先度で遅延実行
             var app = _cachedApplication ?? (_cachedApplication = System.Windows.Application.Current);
@@ -533,12 +537,72 @@ namespace FastExplorer.ViewModels.Windows
         #region お気に入り管理
 
         /// <summary>
-        /// お気に入りを読み込みます（現在は使用されていません。新しいメニュー構造では標準フォルダーを使用）
+        /// お気に入りを読み込みます
         /// </summary>
         public void LoadFavorites()
         {
-            // 新しいメニュー構造では、標準的なWindowsフォルダーを直接表示するため、
-            // このメソッドは使用されません。互換性のため残しています。
+            if (_pinnedGroup == null)
+                return;
+
+            // FavoriteServiceから取得したお気に入りを取得
+            var favorites = _favoriteService.GetFavorites();
+            
+            // 標準フォルダーのパスリスト（重複を防ぐため）
+            var standardPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),
+                "shell:RecycleBinFolder"
+            };
+
+            // 既存のカスタムお気に入りアイテムを削除（標準フォルダー以外）
+            var itemsToRemove = new List<NavigationViewItem>();
+            foreach (NavigationViewItem item in _pinnedGroup.MenuItems)
+            {
+                if (item.Tag is string path && !standardPaths.Contains(path))
+                {
+                    itemsToRemove.Add(item);
+                }
+            }
+            foreach (var item in itemsToRemove)
+            {
+                _pinnedGroup.MenuItems.Remove(item);
+            }
+
+            // カスタムお気に入りを追加（標準フォルダー以外で、存在するパスのみ）
+            foreach (var favorite in favorites)
+            {
+                // 標準フォルダーは既に表示されているのでスキップ
+                if (standardPaths.Contains(favorite.Path))
+                    continue;
+
+                // パスが存在する場合、またはshell:で始まる場合のみ追加
+                if (favorite.Path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) || Directory.Exists(favorite.Path))
+                {
+                    // 既に追加されているかチェック
+                    bool alreadyExists = false;
+                    foreach (NavigationViewItem existingItem in _pinnedGroup.MenuItems)
+                    {
+                        if (existingItem.Tag is string existingPath && 
+                            existingPath.Equals(favorite.Path, StringComparison.OrdinalIgnoreCase))
+                        {
+                            alreadyExists = true;
+                            break;
+                        }
+                    }
+
+                    if (!alreadyExists)
+                    {
+                        var item = CreateFavoriteNavigationItem(favorite);
+                        // ごみ箱の後に追加（標準フォルダーの後）
+                        _pinnedGroup.MenuItems.Add(item);
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -620,32 +684,10 @@ namespace FastExplorer.ViewModels.Windows
         /// お気に入りのパスにナビゲートします
         /// </summary>
         /// <param name="path">ナビゲートするパス</param>
-        private void NavigateToFavorite(string path)
+        private async void NavigateToFavorite(string path)
         {
-            // エクスプローラーページにナビゲート
-            if (_navigationService != null)
-            {
-                _navigationService.Navigate(ExplorerPageType);
-                
-                // ページが読み込まれるのを待ってからパスを設定
-                // DispatcherPriority.Loadedを使用することで、レイアウトが完了してから実行される
-                var pathCopy = path; // クロージャで使用するため変数に保存
-                // Application.Currentをキャッシュ（パフォーマンス向上）
-                var app = _cachedApplication ?? (_cachedApplication = System.Windows.Application.Current);
-                app?.Dispatcher.BeginInvoke(new System.Action(() =>
-                {
-                    // ViewModelをキャッシュから取得（なければ取得してキャッシュ）
-                    if (_cachedExplorerPageViewModel == null)
-                    {
-                        _cachedExplorerPageViewModel = App.Services.GetService(ExplorerPageViewModelType) as ViewModels.Pages.ExplorerPageViewModel;
-                    }
-                    
-                    if (_cachedExplorerPageViewModel != null && _cachedExplorerPageViewModel.SelectedTab != null)
-                    {
-                        _cachedExplorerPageViewModel.SelectedTab.ViewModel.NavigateToPathCommand.Execute(pathCopy);
-                    }
-                }), System.Windows.Threading.DispatcherPriority.Loaded);
-            }
+            // NavigateToPathと同じロジックを使用（分割ペインモードを考慮）
+            NavigateToPath(path);
         }
 
         #endregion

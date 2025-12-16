@@ -897,20 +897,57 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// 現在のパスをお気に入りに追加します
         /// </summary>
+        /// <param name="parameter">お気に入りに追加するタブ（ExplorerTab）またはnull。nullの場合は、現在選択されているタブまたはアクティブなペインのタブを使用</param>
         [RelayCommand]
-        private void AddCurrentPathToFavorites()
+        private void AddCurrentPathToFavorites(object? parameter = null)
         {
-            // ViewModel.CurrentPathを一度だけ取得してキャッシュ（パフォーマンス向上）
-            var selectedTab = SelectedTab;
-            if (selectedTab == null)
+            ExplorerTab? targetTab = null;
+
+            // パラメータがExplorerTabの場合はそれを使用
+            if (parameter is ExplorerTab tab)
+            {
+                targetTab = tab;
+            }
+
+            // タブが指定されていない場合は、現在選択されているタブまたはアクティブなペインのタブを使用
+            if (targetTab == null)
+            {
+                if (IsSplitPaneEnabled)
+                {
+                    var activePane = ActivePane;
+                    if (activePane == ActivePaneLeft)
+                    {
+                        targetTab = SelectedLeftPaneTab;
+                    }
+                    else if (activePane == ActivePaneRight)
+                    {
+                        targetTab = SelectedRightPaneTab;
+                    }
+                    else
+                    {
+                        // ActivePaneが未設定の場合は、左ペインを優先、なければ右ペイン
+                        targetTab = SelectedLeftPaneTab ?? SelectedRightPaneTab;
+                    }
+                }
+                else
+                {
+                    // 通常モードの場合は、SelectedTabを使用
+                    targetTab = SelectedTab;
+                }
+            }
+
+            if (targetTab == null)
                 return;
 
-            var path = selectedTab.ViewModel.CurrentPath;
+            var path = targetTab.ViewModel.CurrentPath;
             if (string.IsNullOrEmpty(path))
                 return;
             var name = Path.GetFileName(path) ?? path;
 
-            _favoriteService?.AddFavorite(name, path);
+            if (_favoriteService == null)
+                return;
+
+            _favoriteService.AddFavorite(name, path);
 
             // MainWindowViewModelを更新（キャッシュを使用）
             if (_cachedMainWindowViewModel == null)

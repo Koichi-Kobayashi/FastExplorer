@@ -472,6 +472,7 @@
                             Margin="0,0,4,0"
                             Appearance="Secondary"
                             Command="{Binding DataContext.ViewModel.AddCurrentPathToFavoritesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding}"
                             Style="{StaticResource HoverableButtonStyle}"
                             ToolTip="{localization:LocalizationHelperExtension AddToFavorites}">
                             <ui:Button.Icon>
@@ -1081,6 +1082,7 @@
                                     Margin="0,0,4,0"
                                     Appearance="Secondary"
                                     Command="{Binding DataContext.ViewModel.AddCurrentPathToFavoritesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
                                     Style="{StaticResource HoverableButtonStyle}"
                                     ToolTip="{localization:LocalizationHelperExtension AddToFavorites}">
                                     <ui:Button.Icon>
