@@ -225,6 +225,96 @@ namespace FastExplorer.Services
             }
         }
 
+        /// <summary>
+        /// ファイルまたはフォルダーを指定されたディレクトリにコピーします
+        /// </summary>
+        /// <param name="sourcePath">コピー元のパス</param>
+        /// <param name="destinationDirectory">コピー先のディレクトリパス</param>
+        /// <param name="overwrite">既存のファイル/フォルダーを上書きするかどうか</param>
+        /// <returns>コピーに成功した場合はtrue、それ以外の場合はfalse</returns>
+        public bool CopyItem(string sourcePath, string destinationDirectory, bool overwrite = false)
+        {
+            if (string.IsNullOrEmpty(sourcePath) || string.IsNullOrEmpty(destinationDirectory))
+                return false;
+
+            try
+            {
+                // コピー先のディレクトリが存在しない場合は作成
+                if (!Directory.Exists(destinationDirectory))
+                {
+                    Directory.CreateDirectory(destinationDirectory);
+                }
+
+                // コピー先のパスを構築
+                var fileName = Path.GetFileName(sourcePath);
+                var destinationPath = Path.Combine(destinationDirectory, fileName);
+
+                // 同じパスの場合は何もしない
+                if (string.Equals(sourcePath, destinationPath, StringComparison.OrdinalIgnoreCase))
+                    return false;
+
+                // 既に存在する場合の処理
+                if (!overwrite && (File.Exists(destinationPath) || Directory.Exists(destinationPath)))
+                    return false;
+
+                // ファイルまたはディレクトリをコピー
+                if (File.Exists(sourcePath))
+                {
+                    File.Copy(sourcePath, destinationPath, overwrite: overwrite);
+                }
+                else if (Directory.Exists(sourcePath))
+                {
+                    // 既に存在するディレクトリを削除してからコピー
+                    if (overwrite && Directory.Exists(destinationPath))
+                    {
+                        Directory.Delete(destinationPath, recursive: true);
+                    }
+                    CopyDirectoryRecursive(sourcePath, destinationPath, overwrite);
+                }
+                else
+                {
+                    return false;
+                }
+
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// ディレクトリを再帰的にコピーします
+        /// </summary>
+        /// <param name="sourceDir">コピー元のディレクトリパス</param>
+        /// <param name="destinationDir">コピー先のディレクトリパス</param>
+        /// <param name="overwrite">既存のファイル/フォルダーを上書きするかどうか</param>
+        private void CopyDirectoryRecursive(string sourceDir, string destinationDir, bool overwrite = false)
+        {
+            // コピー先ディレクトリを作成
+            Directory.CreateDirectory(destinationDir);
+
+            // ファイルをコピー
+            foreach (var file in Directory.GetFiles(sourceDir))
+            {
+                var fileName = Path.GetFileName(file);
+                var destFile = Path.Combine(destinationDir, fileName);
+                if (overwrite || !File.Exists(destFile))
+                {
+                    File.Copy(file, destFile, overwrite: overwrite);
+                }
+            }
+
+            // サブディレクトリを再帰的にコピー
+            foreach (var dir in Directory.GetDirectories(sourceDir))
+            {
+                var dirName = Path.GetFileName(dir);
+                var destDir = Path.Combine(destinationDir, dirName);
+                CopyDirectoryRecursive(dir, destDir, overwrite);
+            }
+        }
+
         #endregion
 
         #region リネーム操作

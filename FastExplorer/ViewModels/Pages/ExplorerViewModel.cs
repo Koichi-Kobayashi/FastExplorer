@@ -41,6 +41,10 @@ namespace FastExplorer.ViewModels.Pages
         private System.Windows.Threading.DispatcherTimer? _refreshTimer;
         private bool _refreshPending = false;
 
+        // クリップボード操作用の定数
+        private const string FastExplorerClipboardFormat = "FastExplorer.FileOperation";
+        private const string FastExplorerCutFormat = "FastExplorer.CutOperation";
+
         #endregion
 
         #region プロパティ
@@ -350,7 +354,7 @@ namespace FastExplorer.ViewModels.Pages
         /// 現在のディレクトリを更新します
         /// </summary>
         [RelayCommand]
-        private void Refresh()
+        public async Task Refresh()
         {
             if (string.IsNullOrEmpty(CurrentPath))
             {
@@ -358,7 +362,9 @@ namespace FastExplorer.ViewModels.Pages
             }
             else
             {
-                NavigateToDirectory(CurrentPath);
+                // 強制的にリフレッシュするため、forceRefreshパラメータを使用
+                var currentPath = CurrentPath;
+                await NavigateToDirectoryAsync(currentPath, addToHistory: false, forceRefresh: true);
             }
         }
 
@@ -367,10 +373,12 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         /// <param name="path">ナビゲートするディレクトリのパス</param>
         /// <param name="addToHistory">履歴に追加するかどうか</param>
-        public async Task NavigateToDirectoryAsync(string path, bool addToHistory = true)
+        /// <param name="forceRefresh">強制的にリフレッシュするかどうか</param>
+        public async Task NavigateToDirectoryAsync(string path, bool addToHistory = true, bool forceRefresh = false)
         {
             // 既に同じパスにいる場合は、何もしない（ListViewを再構築しない）
-            if (CurrentPath == path && Items.Count > 0)
+            // ただし、forceRefreshがtrueの場合は強制的にリフレッシュ
+            if (!forceRefresh && CurrentPath == path && Items.Count > 0)
             {
                 return;
             }
@@ -1504,6 +1512,405 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             _refreshPending = false;
+        }
+
+        #endregion
+
+        #region コピー/ペースト操作
+
+        /// <summary>
+        /// 選択されたアイテムをコピーします
+        /// </summary>
+        [RelayCommand]
+        private void CopyItems()
+        {
+            System.Diagnostics.Debug.WriteLine($"CopyItems: SelectedItem={SelectedItem?.FullPath ?? "null"}");
+            
+            if (SelectedItem == null)
+            {
+                System.Diagnostics.Debug.WriteLine("CopyItems: SelectedItem is null, returning");
+                return;
+            }
+
+            try
+            {
+                System.Diagnostics.Debug.WriteLine($"CopyItems: Copying {SelectedItem.FullPath}");
+                
+                // StringCollectionを作成
+                var fileList = new System.Collections.Specialized.StringCollection();
+                fileList.Add(SelectedItem.FullPath);
+                
+                // クリップボードをクリアしてから設定（既存のデータを削除）
+                System.Windows.Clipboard.Clear();
+                
+                // Windows標準のFileDrop形式を直接設定（シェルコンテキストメニューで認識される）
+                // SetFileDropListを使用（内部的にCF_HDROP形式を設定）
+                // 注意: SetFileDropListを呼び出すと、クリップボードの内容が上書きされるため、
+                // FastExplorer独自の形式は保持できないが、Windows標準のシェルコンテキストメニューで
+                // 正しく認識される
+                System.Windows.Clipboard.SetFileDropList(fileList);
+                
+                var fileArray = fileList.Cast<string>().ToArray();
+                
+                // クリップボードの内容を確認
+                var clipboardData = System.Windows.Clipboard.GetDataObject();
+                var hasFileDrop = clipboardData?.GetDataPresent(System.Windows.DataFormats.FileDrop);
+                System.Diagnostics.Debug.WriteLine($"CopyItems: Clipboard set with {fileArray.Length} file(s): {string.Join(", ", fileArray)}");
+                System.Diagnostics.Debug.WriteLine($"CopyItems: Clipboard has FileDrop format: {hasFileDrop}");
+                
+                // FastExplorer独自の形式も設定（Ctrl+Vでの貼り付け時に使用）
+                // ただし、SetFileDropListの後に設定すると、Windows標準のシェルコンテキストメニューで
+                // 認識されなくなる可能性があるため、コメントアウト
+                // var dataObject = new System.Windows.DataObject();
+                // dataObject.SetData(FastExplorerClipboardFormat, true);
+                // System.Windows.Clipboard.SetDataObject(dataObject, copy: true);
+                
+                System.Diagnostics.Debug.WriteLine("CopyItems: Successfully copied to clipboard");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"CopyItems: Error - {ex.Message}");
+                // エラーハンドリング
+            }
+        }
+
+        /// <summary>
+        /// 選択されたアイテムを切り取ります
+        /// </summary>
+        [RelayCommand]
+        private void CutItems()
+        {
+            System.Diagnostics.Debug.WriteLine($"CutItems: SelectedItem={SelectedItem?.FullPath ?? "null"}");
+            
+            if (SelectedItem == null)
+            {
+                System.Diagnostics.Debug.WriteLine("CutItems: SelectedItem is null, returning");
+                return;
+            }
+
+            try
+            {
+                System.Diagnostics.Debug.WriteLine($"CutItems: Cutting {SelectedItem.FullPath}");
+                
+                // StringCollectionを作成
+                var fileList = new System.Collections.Specialized.StringCollection();
+                fileList.Add(SelectedItem.FullPath);
+                
+                // クリップボードをクリアしてから設定（既存のデータを削除）
+                System.Windows.Clipboard.Clear();
+                
+                // Windows標準のFileDrop形式を直接設定（シェルコンテキストメニューで認識される）
+                // SetFileDropListを使用（内部的にCF_HDROP形式を設定）
+                // 注意: SetFileDropListを呼び出すと、クリップボードの内容が上書きされるため、
+                // FastExplorer独自の形式は保持できないが、Windows標準のシェルコンテキストメニューで
+                // 正しく認識される
+                System.Windows.Clipboard.SetFileDropList(fileList);
+                
+                var fileArray = fileList.Cast<string>().ToArray();
+                
+                // クリップボードの内容を確認
+                var clipboardData = System.Windows.Clipboard.GetDataObject();
+                var hasFileDrop = clipboardData?.GetDataPresent(System.Windows.DataFormats.FileDrop);
+                System.Diagnostics.Debug.WriteLine($"CutItems: Clipboard set with {fileArray.Length} file(s): {string.Join(", ", fileArray)}");
+                System.Diagnostics.Debug.WriteLine($"CutItems: Clipboard has FileDrop format: {hasFileDrop}");
+                
+                // FastExplorer独自の形式も設定（Ctrl+Vでの貼り付け時に使用）
+                // ただし、SetFileDropListの後に設定すると、Windows標準のシェルコンテキストメニューで
+                // 認識されなくなる可能性があるため、コメントアウト
+                // var dataObject = new System.Windows.DataObject();
+                // dataObject.SetData(FastExplorerCutFormat, true);
+                // System.Windows.Clipboard.SetDataObject(dataObject, copy: true);
+                
+                System.Diagnostics.Debug.WriteLine("CutItems: Successfully cut to clipboard");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"CutItems: Error - {ex.Message}");
+                // エラーハンドリング
+            }
+        }
+
+        /// <summary>
+        /// クリップボードからアイテムを貼り付けます
+        /// </summary>
+        [RelayCommand]
+        private async Task PasteItems()
+        {
+            System.Diagnostics.Debug.WriteLine($"PasteItems: CurrentPath={CurrentPath}, IsHomePage={IsHomePage}");
+            
+            try
+            {
+                // 現在のパスが空の場合はホームページなので、貼り付けできない
+                if (string.IsNullOrEmpty(CurrentPath) || IsHomePage)
+                {
+                    System.Diagnostics.Debug.WriteLine("PasteItems: Cannot paste - CurrentPath is empty or IsHomePage is true");
+                    return;
+                }
+
+                // クリップボードからデータを取得
+                System.Diagnostics.Debug.WriteLine("PasteItems: Getting clipboard data");
+                var dataObject = System.Windows.Clipboard.GetDataObject();
+                if (dataObject == null)
+                {
+                    System.Diagnostics.Debug.WriteLine("PasteItems: Clipboard dataObject is null");
+                    return;
+                }
+
+                System.Diagnostics.Debug.WriteLine("PasteItems: Clipboard dataObject retrieved");
+                
+                // ファイルドロップリストを取得
+                System.Collections.Specialized.StringCollection? fileList = null;
+                
+                // DataObjectの場合はGetFileDropListを使用
+                if (dataObject is System.Windows.DataObject dataObj)
+                {
+                    try
+                    {
+                        fileList = dataObj.GetFileDropList();
+                    }
+                    catch
+                    {
+                        // GetFileDropListが失敗した場合は、GetDataを使用
+                    }
+                }
+                
+                // GetFileDropListが使用できない場合、または失敗した場合はGetDataを使用
+                if (fileList == null || fileList.Count == 0)
+                {
+                    if (dataObject.GetDataPresent(System.Windows.DataFormats.FileDrop))
+                    {
+                        try
+                        {
+                            var data = dataObject.GetData(System.Windows.DataFormats.FileDrop);
+                            if (data != null)
+                            {
+                                // string[]として取得を試みる（WPFの標準形式）
+                                if (data is string[] stringArray)
+                                {
+                                    fileList = new System.Collections.Specialized.StringCollection();
+                                    fileList.AddRange(stringArray);
+                                }
+                                // StringCollectionとして取得を試みる
+                                else if (data is System.Collections.Specialized.StringCollection stringCollection)
+                                {
+                                    fileList = stringCollection;
+                                }
+                            }
+                        }
+                        catch
+                        {
+                            // エラーが発生した場合はスキップ
+                        }
+                    }
+                }
+                
+                // ファイルリストが取得できない場合は終了
+                if (fileList == null || fileList.Count == 0)
+                {
+                    System.Diagnostics.Debug.WriteLine("PasteItems: fileList is null or empty");
+                    return;
+                }
+
+                System.Diagnostics.Debug.WriteLine($"PasteItems: fileList.Count={fileList.Count}");
+                
+                // カット操作かどうかを判定
+                bool isCutOperation = dataObject.GetDataPresent(FastExplorerCutFormat);
+                System.Diagnostics.Debug.WriteLine($"PasteItems: isCutOperation={isCutOperation}");
+
+                // 各ファイル/フォルダを処理
+                var dispatcher = _cachedDispatcher ??= System.Windows.Application.Current?.Dispatcher;
+                if (dispatcher == null)
+                    return;
+
+                foreach (string sourcePath in fileList)
+                {
+                    System.Diagnostics.Debug.WriteLine($"PasteItems: Processing sourcePath={sourcePath}");
+                    
+                    if (string.IsNullOrEmpty(sourcePath))
+                    {
+                        System.Diagnostics.Debug.WriteLine("PasteItems: sourcePath is null or empty, skipping");
+                        continue;
+                    }
+
+                    // ソースパスが存在するか確認
+                    if (!File.Exists(sourcePath) && !Directory.Exists(sourcePath))
+                    {
+                        System.Diagnostics.Debug.WriteLine($"PasteItems: sourcePath does not exist, skipping: {sourcePath}");
+                        continue;
+                    }
+
+                    // 同じパスの場合はスキップ
+                    if (string.Equals(sourcePath, CurrentPath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        System.Diagnostics.Debug.WriteLine("PasteItems: sourcePath equals CurrentPath, skipping");
+                        continue;
+                    }
+
+                    // 親ディレクトリが同じ場合の処理
+                    var sourceParent = Path.GetDirectoryName(sourcePath);
+                    
+                    // カット操作の場合、同じフォルダ内への移動はスキップ（移動先が同じなので意味がない）
+                    if (isCutOperation && string.Equals(sourceParent, CurrentPath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        System.Diagnostics.Debug.WriteLine("PasteItems: sourceParent equals CurrentPath (cut operation), skipping");
+                        continue;
+                    }
+                    
+                    // コピー操作の場合、同じフォルダ内へのコピーは許可する（重複ファイル名の場合は上書きまたは名前変更される）
+                    // このチェックは削除して、コピー操作を許可する
+
+                    if (isCutOperation)
+                    {
+                        // カット操作：移動
+                        System.Diagnostics.Debug.WriteLine($"PasteItems: Moving {sourcePath} to {CurrentPath}");
+                        var success = await Task.Run(() => _fileSystemService.MoveItem(sourcePath, CurrentPath));
+                        if (!success)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"PasteItems: MoveItem failed for {sourcePath}");
+                            // エラーメッセージを表示（必要に応じて）
+                            continue;
+                        }
+                        System.Diagnostics.Debug.WriteLine($"PasteItems: MoveItem succeeded for {sourcePath}");
+                    }
+                    else
+                    {
+                        // コピー操作：コピー
+                        System.Diagnostics.Debug.WriteLine($"PasteItems: Copying {sourcePath} to {CurrentPath}");
+                        
+                        // 既に存在する場合は自動的に名前を変更する
+                        var fileName = Path.GetFileName(sourcePath);
+                        var destinationPath = Path.Combine(CurrentPath, fileName);
+                        var finalDestinationPath = destinationPath;
+                        
+                        // 既に存在する場合は、Windowsのエクスプローラーと同じように名前を変更
+                        if (File.Exists(destinationPath) || Directory.Exists(destinationPath))
+                        {
+                            System.Diagnostics.Debug.WriteLine($"PasteItems: Destination already exists: {destinationPath}, generating new name");
+                            
+                            var nameWithoutExtension = Path.GetFileNameWithoutExtension(fileName);
+                            var extension = Path.GetExtension(fileName);
+                            var directory = Path.GetDirectoryName(destinationPath);
+                            
+                            int counter = 1;
+                            do
+                            {
+                                var newName = $"{nameWithoutExtension} ({counter}){extension}";
+                                finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
+                                counter++;
+                            } while (File.Exists(finalDestinationPath) || Directory.Exists(finalDestinationPath));
+                            
+                            System.Diagnostics.Debug.WriteLine($"PasteItems: New destination path: {finalDestinationPath}");
+                        }
+                        
+                        // 一時的にコピー先を変更するため、直接ファイルシステム操作を行う
+                        var success = await Task.Run(() =>
+                        {
+                            try
+                            {
+                                if (File.Exists(sourcePath))
+                                {
+                                    File.Copy(sourcePath, finalDestinationPath, overwrite: false);
+                                }
+                                else if (Directory.Exists(sourcePath))
+                                {
+                                    CopyDirectoryRecursiveInternal(sourcePath, finalDestinationPath);
+                                }
+                                else
+                                {
+                                    return false;
+                                }
+                                return true;
+                            }
+                            catch (Exception ex)
+                            {
+                                System.Diagnostics.Debug.WriteLine($"PasteItems: Copy failed - {ex.Message}");
+                                return false;
+                            }
+                        });
+                        
+                        if (!success)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"PasteItems: CopyItem failed for {sourcePath}");
+                            // エラーメッセージを表示（必要に応じて）
+                            continue;
+                        }
+                        System.Diagnostics.Debug.WriteLine($"PasteItems: CopyItem succeeded for {sourcePath} to {finalDestinationPath}");
+                    }
+                }
+
+                // 貼り付け後にリフレッシュ
+                // 強制的にリフレッシュするため、forceRefreshパラメータを使用
+                System.Diagnostics.Debug.WriteLine($"PasteItems: Refreshing directory: {CurrentPath}");
+                var currentPath = CurrentPath;
+                await dispatcher.InvokeAsync(async () =>
+                {
+                    System.Diagnostics.Debug.WriteLine($"PasteItems: Invoking NavigateToDirectoryAsync for {currentPath}");
+                    await NavigateToDirectoryAsync(currentPath, addToHistory: false, forceRefresh: true);
+                    System.Diagnostics.Debug.WriteLine("PasteItems: NavigateToDirectoryAsync completed");
+                }, System.Windows.Threading.DispatcherPriority.Normal);
+                
+                System.Diagnostics.Debug.WriteLine("PasteItems: Completed successfully");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"PasteItems: Exception occurred - {ex.Message}, StackTrace: {ex.StackTrace}");
+                // エラーハンドリング
+            }
+        }
+
+        /// <summary>
+        /// ディレクトリを再帰的にコピーします（内部メソッド）
+        /// </summary>
+        private void CopyDirectoryRecursiveInternal(string sourceDir, string destinationDir)
+        {
+            // コピー先ディレクトリを作成
+            Directory.CreateDirectory(destinationDir);
+
+            // ファイルをコピー
+            foreach (var file in Directory.GetFiles(sourceDir))
+            {
+                var fileName = Path.GetFileName(file);
+                var destFile = Path.Combine(destinationDir, fileName);
+                if (!File.Exists(destFile))
+                {
+                    File.Copy(file, destFile, overwrite: false);
+                }
+            }
+
+            // サブディレクトリを再帰的にコピー
+            foreach (var dir in Directory.GetDirectories(sourceDir))
+            {
+                var dirName = Path.GetFileName(dir);
+                var destDir = Path.Combine(destinationDir, dirName);
+                CopyDirectoryRecursiveInternal(dir, destDir);
+            }
+        }
+
+        /// <summary>
+        /// ペースト可能かどうかを判定します
+        /// </summary>
+        public bool CanPaste()
+        {
+            try
+            {
+                // 現在のパスが空の場合はホームページなので、貼り付けできない
+                if (string.IsNullOrEmpty(CurrentPath) || IsHomePage)
+                    return false;
+
+                // クリップボードからデータを取得
+                var dataObject = System.Windows.Clipboard.GetDataObject();
+                if (dataObject == null)
+                    return false;
+
+                // ファイルドロップリストまたはFastExplorer独自の形式が存在するかチェック
+                return dataObject.GetDataPresent(System.Windows.DataFormats.FileDrop) ||
+                       dataObject.GetDataPresent(FastExplorerClipboardFormat) ||
+                       dataObject.GetDataPresent(FastExplorerCutFormat);
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         #endregion

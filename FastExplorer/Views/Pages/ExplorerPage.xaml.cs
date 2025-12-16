@@ -403,6 +403,42 @@ namespace FastExplorer.Views.Pages
         {
             bool useFastExplorerMenu = GetUseFastExplorerContextMenu();
 
+            // アクティブなタブを取得（リフレッシュ用）
+            Models.ExplorerTab? targetTab = null;
+            if (ViewModel.IsSplitPaneEnabled)
+            {
+                targetTab = GetActiveTab();
+            }
+            else
+            {
+                targetTab = ViewModel.SelectedTab;
+            }
+
+            // リフレッシュ用のコールバック
+            Action? onClosed = null;
+            if (targetTab?.ViewModel != null)
+            {
+                var viewModel = targetTab.ViewModel;
+                onClosed = () =>
+                {
+                    System.Diagnostics.Debug.WriteLine("ShowFileContextMenu: onClosed callback called");
+                    // 非同期処理をFire-and-Forgetで実行
+                    _ = Task.Run(async () =>
+                    {
+                        // メニューが閉じられた後に少し待ってからリフレッシュ（コマンド実行の完了を待つ）
+                        System.Diagnostics.Debug.WriteLine("ShowFileContextMenu: Waiting 500ms before refresh");
+                        await Task.Delay(500);
+                        // UIスレッドでRefreshメソッドを実行
+                        await Application.Current.Dispatcher.InvokeAsync(async () =>
+                        {
+                            System.Diagnostics.Debug.WriteLine("ShowFileContextMenu: Calling Refresh");
+                            await viewModel.Refresh();
+                            System.Diagnostics.Debug.WriteLine("ShowFileContextMenu: Refresh completed");
+                        });
+                    });
+                };
+            }
+
             if (useFastExplorerMenu)
             {
                 // FastExplorerのカスタムメニューを表示
@@ -410,7 +446,8 @@ namespace FastExplorer.Views.Pages
                     new[] { filePath },
                     window,
                     (int)screenPoint.X,
-                    (int)screenPoint.Y);
+                    (int)screenPoint.Y,
+                    onClosed);
             }
             else
             {
@@ -421,6 +458,23 @@ namespace FastExplorer.Views.Pages
                     hwnd,
                     (int)screenPoint.X,
                     (int)screenPoint.Y);
+                
+                // OS標準メニューの場合は、コールバックがないため、タイマーでリフレッシュ
+                if (onClosed != null)
+                {
+                    System.Diagnostics.Debug.WriteLine("ShowFileContextMenu: Setting up timer for OS standard menu refresh");
+                    var timer = new DispatcherTimer
+                    {
+                        Interval = TimeSpan.FromMilliseconds(1500) // コマンド実行の完了を待つ
+                    };
+                    timer.Tick += (s, e) =>
+                    {
+                        System.Diagnostics.Debug.WriteLine("ShowFileContextMenu: Timer ticked, calling onClosed");
+                        timer.Stop();
+                        onClosed();
+                    };
+                    timer.Start();
+                }
             }
         }
 
@@ -430,6 +484,31 @@ namespace FastExplorer.Views.Pages
         private void ShowFolderContextMenu(string folderPath, System.Windows.Window window, System.Windows.Point screenPoint, Models.ExplorerTab targetTab, System.Windows.Controls.ListView listView)
         {
             bool useFastExplorerMenu = GetUseFastExplorerContextMenu();
+
+            // リフレッシュ用のコールバック
+            Action? onClosed = null;
+            if (targetTab?.ViewModel != null)
+            {
+                var viewModel = targetTab.ViewModel;
+                onClosed = () =>
+                {
+                    System.Diagnostics.Debug.WriteLine("ShowFolderContextMenu: onClosed callback called");
+                    // 非同期処理をFire-and-Forgetで実行
+                    _ = Task.Run(async () =>
+                    {
+                        // メニューが閉じられた後に少し待ってからリフレッシュ（コマンド実行の完了を待つ）
+                        System.Diagnostics.Debug.WriteLine("ShowFolderContextMenu: Waiting 500ms before refresh");
+                        await Task.Delay(500);
+                        // UIスレッドでRefreshメソッドを実行
+                        await Application.Current.Dispatcher.InvokeAsync(async () =>
+                        {
+                            System.Diagnostics.Debug.WriteLine("ShowFolderContextMenu: Calling Refresh");
+                            await viewModel.Refresh();
+                            System.Diagnostics.Debug.WriteLine("ShowFolderContextMenu: Refresh completed");
+                        });
+                    });
+                };
+            }
 
             if (useFastExplorerMenu)
             {
@@ -455,6 +534,15 @@ namespace FastExplorer.Views.Pages
                 contextMenu.PlacementTarget = listView;
                 contextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
                 contextMenu.IsOpen = true;
+                
+                // メニューが閉じられたときにリフレッシュ
+                contextMenu.Closed += (s, e) =>
+                {
+                    if (onClosed != null)
+                    {
+                        onClosed();
+                    }
+                };
             }
             else
             {
@@ -465,6 +553,23 @@ namespace FastExplorer.Views.Pages
                     hwnd,
                     (int)screenPoint.X,
                     (int)screenPoint.Y);
+                
+                // OS標準メニューの場合は、コールバックがないため、タイマーでリフレッシュ
+                if (onClosed != null)
+                {
+                    System.Diagnostics.Debug.WriteLine("ShowFolderContextMenu: Setting up timer for OS standard menu refresh");
+                    var timer = new DispatcherTimer
+                    {
+                        Interval = TimeSpan.FromMilliseconds(1500) // コマンド実行の完了を待つ
+                    };
+                    timer.Tick += (s, e) =>
+                    {
+                        System.Diagnostics.Debug.WriteLine("ShowFolderContextMenu: Timer ticked, calling onClosed");
+                        timer.Stop();
+                        onClosed();
+                    };
+                    timer.Start();
+                }
             }
         }
 
@@ -1628,6 +1733,137 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">キーイベント引数</param>
         private void ExplorerPage_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            System.Diagnostics.Debug.WriteLine($"ExplorerPage_PreviewKeyDown: Key={e.Key}, Modifiers={Keyboard.Modifiers}, FocusedElement={Keyboard.FocusedElement?.GetType().Name}");
+            
+            // Ctrl+Cが押された場合、コピー操作を実行
+            if (e.Key == Key.C && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            {
+                System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: Ctrl+C detected");
+                
+                // テキストボックスにフォーカスがある場合は処理しない
+                var source = e.OriginalSource;
+                if (source is System.Windows.Controls.TextBox or 
+                    System.Windows.Controls.RichTextBox)
+                {
+                    System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: TextBox/RichTextBox has focus, ignoring");
+                    return;
+                }
+
+                // アクティブなタブのViewModelを取得
+                Models.ExplorerTab? targetTab = null;
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    targetTab = GetActiveTab();
+                }
+                else
+                {
+                    targetTab = ViewModel.SelectedTab;
+                }
+
+                System.Diagnostics.Debug.WriteLine($"ExplorerPage_PreviewKeyDown: targetTab={targetTab != null}, ViewModel={targetTab?.ViewModel != null}");
+
+                if (targetTab?.ViewModel != null)
+                {
+                    var selectedItem = targetTab.ViewModel.SelectedItem;
+                    System.Diagnostics.Debug.WriteLine($"ExplorerPage_PreviewKeyDown: SelectedItem={selectedItem?.FullPath ?? "null"}");
+                    
+                    if (selectedItem != null)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"ExplorerPage_PreviewKeyDown: Ctrl+C pressed, copying: {selectedItem.FullPath}");
+                        targetTab.ViewModel.CopyItemsCommand.Execute(null);
+                        e.Handled = true;
+                    }
+                    else
+                    {
+                        System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: Ctrl+C pressed, but SelectedItem is null");
+                        // SelectedItemがnullでも、e.Handledを設定して標準のクリップボード操作を防ぐ
+                        e.Handled = true;
+                    }
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: Ctrl+C pressed, but targetTab or ViewModel is null");
+                }
+                return;
+            }
+
+            // Ctrl+Xが押された場合、カット操作を実行
+            if (e.Key == Key.X && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            {
+                // テキストボックスにフォーカスがある場合は処理しない
+                var source = e.OriginalSource;
+                if (source is System.Windows.Controls.TextBox or 
+                    System.Windows.Controls.RichTextBox)
+                {
+                    return;
+                }
+
+                // アクティブなタブのViewModelを取得
+                Models.ExplorerTab? targetTab = null;
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    targetTab = GetActiveTab();
+                }
+                else
+                {
+                    targetTab = ViewModel.SelectedTab;
+                }
+
+                if (targetTab?.ViewModel != null)
+                {
+                    if (targetTab.ViewModel.SelectedItem != null)
+                    {
+                        targetTab.ViewModel.CutItemsCommand.Execute(null);
+                        e.Handled = true;
+                    }
+                }
+                return;
+            }
+
+            // Ctrl+Vが押された場合、ペースト操作を実行
+            if (e.Key == Key.V && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            {
+                System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: Ctrl+V detected");
+                
+                // テキストボックスにフォーカスがある場合は処理しない
+                var source = e.OriginalSource;
+                if (source is System.Windows.Controls.TextBox or 
+                    System.Windows.Controls.RichTextBox)
+                {
+                    System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: TextBox/RichTextBox has focus, ignoring");
+                    return;
+                }
+
+                // アクティブなタブのViewModelを取得
+                Models.ExplorerTab? targetTab = null;
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    targetTab = GetActiveTab();
+                }
+                else
+                {
+                    targetTab = ViewModel.SelectedTab;
+                }
+
+                System.Diagnostics.Debug.WriteLine($"ExplorerPage_PreviewKeyDown: targetTab={targetTab != null}, ViewModel={targetTab?.ViewModel != null}");
+
+                if (targetTab?.ViewModel != null)
+                {
+                    var canPaste = targetTab.ViewModel.CanPaste();
+                    System.Diagnostics.Debug.WriteLine($"ExplorerPage_PreviewKeyDown: Ctrl+V pressed, CanPaste: {canPaste}");
+                    if (canPaste)
+                    {
+                        _ = targetTab.ViewModel.PasteItemsCommand.ExecuteAsync(null);
+                        e.Handled = true;
+                    }
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: Ctrl+V pressed, but targetTab or ViewModel is null");
+                }
+                return;
+            }
+
             // F5キーでListViewを最新化
             if (e.Key == Key.F5)
             {
@@ -1670,6 +1906,8 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">キーイベント引数</param>
         private void ListView_KeyDown(object sender, KeyEventArgs e)
         {
+            System.Diagnostics.Debug.WriteLine($"ListView_KeyDown: Key={e.Key}, Modifiers={Keyboard.Modifiers}");
+            
             var listView = sender as System.Windows.Controls.ListView;
             if (listView == null)
                 return;
@@ -1687,6 +1925,145 @@ namespace FastExplorer.Views.Pages
             {
                 HandleDeleteKey(listView);
                 e.Handled = true;
+                return;
+            }
+
+            // Ctrl+Cが押された場合、コピー操作を実行
+            if (e.Key == Key.C && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            {
+                // テキストボックスにフォーカスがある場合は処理しない
+                var source = e.OriginalSource;
+                if (source is System.Windows.Controls.TextBox or 
+                    System.Windows.Controls.RichTextBox)
+                {
+                    return;
+                }
+
+                // アクティブなタブのViewModelを取得
+                Models.ExplorerTab? targetTab = null;
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    var pane = GetPaneForElement(listView);
+                    if (pane == 0)
+                    {
+                        targetTab = ViewModel.SelectedLeftPaneTab;
+                    }
+                    else if (pane == 2)
+                    {
+                        targetTab = ViewModel.SelectedRightPaneTab;
+                    }
+                    else
+                    {
+                        targetTab = GetActiveTab();
+                    }
+                }
+                else
+                {
+                    targetTab = ViewModel.SelectedTab;
+                }
+
+                if (targetTab?.ViewModel != null)
+                {
+                    var selectedItem = targetTab.ViewModel.SelectedItem;
+                    if (selectedItem != null)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"ListView_KeyDown: Ctrl+C pressed, copying: {selectedItem.FullPath}");
+                        targetTab.ViewModel.CopyItemsCommand.Execute(null);
+                        e.Handled = true;
+                    }
+                    else
+                    {
+                        System.Diagnostics.Debug.WriteLine("ListView_KeyDown: Ctrl+C pressed, but SelectedItem is null");
+                    }
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine("ListView_KeyDown: Ctrl+C pressed, but targetTab or ViewModel is null");
+                }
+                return;
+            }
+
+            // Ctrl+Xが押された場合、カット操作を実行
+            if (e.Key == Key.X && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            {
+                // テキストボックスにフォーカスがある場合は処理しない
+                var source = e.OriginalSource;
+                if (source is System.Windows.Controls.TextBox or 
+                    System.Windows.Controls.RichTextBox)
+                {
+                    return;
+                }
+
+                // アクティブなタブのViewModelを取得
+                Models.ExplorerTab? targetTab = null;
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    var pane = GetPaneForElement(listView);
+                    if (pane == 0)
+                    {
+                        targetTab = ViewModel.SelectedLeftPaneTab;
+                    }
+                    else if (pane == 2)
+                    {
+                        targetTab = ViewModel.SelectedRightPaneTab;
+                    }
+                    else
+                    {
+                        targetTab = GetActiveTab();
+                    }
+                }
+                else
+                {
+                    targetTab = ViewModel.SelectedTab;
+                }
+
+                if (targetTab?.ViewModel != null && targetTab.ViewModel.SelectedItem != null)
+                {
+                    targetTab.ViewModel.CutItemsCommand.Execute(null);
+                    e.Handled = true;
+                }
+                return;
+            }
+
+            // Ctrl+Vが押された場合、ペースト操作を実行
+            if (e.Key == Key.V && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            {
+                // テキストボックスにフォーカスがある場合は処理しない
+                var source = e.OriginalSource;
+                if (source is System.Windows.Controls.TextBox or 
+                    System.Windows.Controls.RichTextBox)
+                {
+                    return;
+                }
+
+                // アクティブなタブのViewModelを取得
+                Models.ExplorerTab? targetTab = null;
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    var pane = GetPaneForElement(listView);
+                    if (pane == 0)
+                    {
+                        targetTab = ViewModel.SelectedLeftPaneTab;
+                    }
+                    else if (pane == 2)
+                    {
+                        targetTab = ViewModel.SelectedRightPaneTab;
+                    }
+                    else
+                    {
+                        targetTab = GetActiveTab();
+                    }
+                }
+                else
+                {
+                    targetTab = ViewModel.SelectedTab;
+                }
+
+                if (targetTab?.ViewModel != null && targetTab.ViewModel.CanPaste())
+                {
+                    _ = targetTab.ViewModel.PasteItemsCommand.ExecuteAsync(null);
+                    e.Handled = true;
+                }
                 return;
             }
 
