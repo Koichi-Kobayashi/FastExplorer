@@ -132,5 +132,6 @@
   "Explorer": "エクスプローラー",
   "ImageAdjustment": "画像の調整",
   "EnableSplitPaneWinSCPStyle": "分割ペインを有効にする（WinSCPスタイル）",
-  "SplitPaneDescriptionTabs": "有効にすると、左右2つのペインでそれぞれタブを表示できます。アプリケーションを再起動すると反映されます。"
+  "SplitPaneDescriptionTabs": "有効にすると、左右2つのペインでそれぞれタブを表示できます。アプリケーションを再起動すると反映されます。",
+  "CopySuffix": " - コピー"
 }

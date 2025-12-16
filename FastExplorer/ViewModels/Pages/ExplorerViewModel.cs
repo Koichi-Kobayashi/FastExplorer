@@ -1782,25 +1782,86 @@ namespace FastExplorer.ViewModels.Pages
                         var destinationPath = Path.Combine(CurrentPath, fileName);
                         var finalDestinationPath = destinationPath;
                         
-                        // 既に存在する場合は、Windowsのエクスプローラーと同じように名前を変更
-                        if (File.Exists(destinationPath) || Directory.Exists(destinationPath))
+                        // コピー元とコピー先が同じフォルダかどうか
+                        bool isSameFolder = string.Equals(sourceParent, CurrentPath, StringComparison.OrdinalIgnoreCase);
+                        
+                        // コピー先に同名ファイルが存在するかどうか
+                        bool destinationExists = File.Exists(destinationPath) || Directory.Exists(destinationPath);
+                        
+                        // 多言語化されたコピーサフィックスを取得
+                        string copySuffix = LocalizationHelper.GetString("CopySuffix", " - コピー");
+                        
+                        // Windows 11の動作に合わせる:
+                        // 1. 同じフォルダ内へのコピー: 常に「 - コピー」を付ける（既に「 - コピー」が付いている場合も）
+                        // 2. 異なるフォルダへのコピーで同名ファイルが存在する場合: 「 - コピー」を付ける
+                        // 3. 異なるフォルダへのコピーで同名ファイルが存在しない場合: そのままの名称
+                        
+                        if (isSameFolder || destinationExists)
                         {
-                            System.Diagnostics.Debug.WriteLine($"PasteItems: Destination already exists: {destinationPath}, generating new name");
+                            // 「 - コピー」を付ける必要がある場合
+                            System.Diagnostics.Debug.WriteLine($"PasteItems: Adding copy suffix (isSameFolder={isSameFolder}, destinationExists={destinationExists})");
                             
                             var nameWithoutExtension = Path.GetFileNameWithoutExtension(fileName);
                             var extension = Path.GetExtension(fileName);
                             var directory = Path.GetDirectoryName(destinationPath);
                             
-                            int counter = 1;
-                            do
-                            {
-                                var newName = $"{nameWithoutExtension} ({counter}){extension}";
-                                finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
-                                counter++;
-                            } while (File.Exists(finalDestinationPath) || Directory.Exists(finalDestinationPath));
+                            // 元のファイル名から「 - コピー」や「 - コピー (n)」を除去してベース名を取得
+                            // Windows 11の動作: 既に「 - コピー」が付いているファイルをコピーしても、元のファイル名から「 - コピー」を付ける
+                            string baseName = nameWithoutExtension;
                             
-                            System.Diagnostics.Debug.WriteLine($"PasteItems: New destination path: {finalDestinationPath}");
+                            // 「 - コピー (n)」の形式をチェック（多言語対応）
+                            var matchWithNumber = System.Text.RegularExpressions.Regex.Match(
+                                nameWithoutExtension,
+                                @"^(.+?)\s*-\s*(コピー|Copy)\s*\((\d+)\)$",
+                                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                            if (matchWithNumber.Success)
+                            {
+                                // 「 - コピー (2)」のような形式の場合、ベース名を取得
+                                baseName = matchWithNumber.Groups[1].Value;
+                            }
+                            else if (nameWithoutExtension.EndsWith(copySuffix, StringComparison.OrdinalIgnoreCase))
+                            {
+                                // 「 - コピー」で終わっている場合、ベース名を取得
+                                baseName = nameWithoutExtension.Substring(0, nameWithoutExtension.Length - copySuffix.Length);
+                            }
+                            
+                            // ベース名に「 - コピー」を付けたファイルが既に存在するかチェック
+                            string firstCopyName = $"{baseName}{copySuffix}{extension}";
+                            string firstCopyPath = Path.Combine(directory ?? CurrentPath, firstCopyName);
+                            bool firstCopyExists = File.Exists(firstCopyPath) || Directory.Exists(firstCopyPath);
+                            
+                            // Windows 11の動作: 「 - コピー」が既に存在する場合は番号を付ける（(2)から始める）
+                            string newName;
+                            if (firstCopyExists)
+                            {
+                                // 「 - コピー」が既に存在する場合、番号を付ける（(2)から始める）
+                                int counter = 2;
+                                do
+                                {
+                                    newName = $"{baseName}{copySuffix} ({counter}){extension}";
+                                    finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
+                                    counter++;
+                                } while (File.Exists(finalDestinationPath) || Directory.Exists(finalDestinationPath));
+                            }
+                            else
+                            {
+                                // 「 - コピー」が存在しない場合、最初の「 - コピー」を付ける
+                                newName = $"{baseName}{copySuffix}{extension}";
+                                finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
+                                
+                                // 念のため、既に存在する場合は番号を付ける
+                                int counter = 2;
+                                while (File.Exists(finalDestinationPath) || Directory.Exists(finalDestinationPath))
+                                {
+                                    newName = $"{baseName}{copySuffix} ({counter}){extension}";
+                                    finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
+                                    counter++;
+                                }
+                            }
+                            
+                            System.Diagnostics.Debug.WriteLine($"PasteItems: Copy with suffix, new destination path: {finalDestinationPath}");
                         }
+                        // 異なるフォルダへのコピーで同名ファイルが存在しない場合は、そのままの名称を使用（finalDestinationPath = destinationPath）
                         
                         // 一時的にコピー先を変更するため、直接ファイルシステム操作を行う
                         var success = await Task.Run(() =>

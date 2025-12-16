@@ -132,5 +132,6 @@
   "Explorer": "Explorer",
   "ImageAdjustment": "Image Adjustment",
   "EnableSplitPaneWinSCPStyle": "Enable split pane (WinSCP style)",
-  "SplitPaneDescriptionTabs": "When enabled, you can display tabs in two panes, left and right. Restart the application to apply changes."
+  "SplitPaneDescriptionTabs": "When enabled, you can display tabs in two panes, left and right. Restart the application to apply changes.",
+  "CopySuffix": " - Copy"
 }
