@@ -3297,6 +3297,12 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
+            // 空領域を右クリックしたときは、選択状態をクリア
+            if (targetTab.ViewModel != null)
+            {
+                targetTab.ViewModel.SelectedItem = null;
+            }
+
             // 現在のパスを取得
             var path = targetTab.ViewModel?.CurrentPath;
 
