@@ -2088,6 +2088,249 @@ namespace FastExplorer.ViewModels.Pages
 
         #endregion
 
+        #region 削除操作
+
+        /// <summary>
+        /// 選択されたアイテムを削除します
+        /// </summary>
+        /// <param name="parameter">削除するアイテムのリスト（nullの場合はSelectedItemsを使用）</param>
+        [RelayCommand]
+        private async Task DeleteItems(object? parameter)
+        {
+            // ホームページの場合は削除しない
+            if (IsHomePage || string.IsNullOrEmpty(CurrentPath))
+                return;
+
+            // パラメータからアイテムリストを取得、またはSelectedItemsを使用
+            List<FileSystemItem> itemsToDelete;
+            if (parameter is List<FileSystemItem> items)
+            {
+                itemsToDelete = items;
+            }
+            else if (parameter is ObservableCollection<FileSystemItem> observableItems)
+            {
+                itemsToDelete = observableItems.ToList();
+            }
+            else
+            {
+                // 複数選択を優先、なければ単一選択を使用
+                itemsToDelete = SelectedItems.Count > 0 
+                    ? SelectedItems.ToList() 
+                    : (SelectedItem != null 
+                        ? new List<FileSystemItem> { SelectedItem } 
+                        : new List<FileSystemItem>());
+            }
+
+            if (itemsToDelete.Count == 0)
+                return;
+
+            // 削除確認ダイアログを表示
+            string message;
+            if (itemsToDelete.Count == 1)
+            {
+                var itemName = itemsToDelete[0].Name;
+                message = ZString.Concat("「", itemName, "」を削除しますか？").ToString();
+            }
+            else
+            {
+                message = ZString.Concat(itemsToDelete.Count, "個の項目を削除しますか？").ToString();
+            }
+
+            // メッセージボックスを表示（UIスレッドで実行）
+            var dispatcher = _cachedDispatcher ??= System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher == null)
+                return;
+
+            var resultTask = dispatcher.InvokeAsync(async () =>
+            {
+                var ownerWindow = System.Windows.Application.Current?.MainWindow;
+                if (ownerWindow != null)
+                {
+                    ownerWindow.Activate();
+                }
+
+                var messageBox = new Wpf.Ui.Controls.MessageBox
+                {
+                    Title = "削除の確認",
+                    Content = message,
+                    PrimaryButtonText = "はい",
+                    CloseButtonText = "いいえ",
+                    Owner = ownerWindow
+                };
+
+                return await messageBox.ShowDialogAsync();
+            }, System.Windows.Threading.DispatcherPriority.Normal);
+
+            var result = await await resultTask;
+
+            if (result == Wpf.Ui.Controls.MessageBoxResult.Primary)
+            {
+                // ゴミ箱に移動
+                var recycleBinService = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
+                var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
+                var failedItems = new List<FileSystemItem>();
+
+                foreach (var item in itemsToDelete)
+                {
+                    var success = _fileSystemService.DeleteToRecycleBin(item.FullPath);
+                    if (success)
+                    {
+                        // Undo/Redo操作を記録
+                        if (undoRedoService != null && recycleBinService != null)
+                        {
+                            var deleteOperation = new DeleteOperation(item.FullPath, item.IsDirectory, recycleBinService);
+                            undoRedoService.AddOperation(deleteOperation);
+                        }
+                    }
+                    else
+                    {
+                        failedItems.Add(item);
+                    }
+                }
+
+                if (failedItems.Count == 0)
+                {
+                    // すべての削除が成功した場合、リフレッシュ
+                    await Refresh();
+                }
+                else
+                {
+                    // 一部の削除に失敗した場合、エラーメッセージを表示
+                    await dispatcher.InvokeAsync(async () =>
+                    {
+                        var errorOwnerWindow = System.Windows.Application.Current?.MainWindow;
+                        if (errorOwnerWindow != null)
+                        {
+                            errorOwnerWindow.Activate();
+                        }
+
+                        string errorMessage = failedItems.Count == 1
+                            ? ZString.Concat("「", failedItems[0].Name, "」の削除に失敗しました。").ToString()
+                            : ZString.Concat(failedItems.Count, "個の項目の削除に失敗しました。").ToString();
+
+                        var errorMessageBox = new Wpf.Ui.Controls.MessageBox
+                        {
+                            Title = "エラー",
+                            Content = errorMessage,
+                            CloseButtonText = "OK",
+                            Owner = errorOwnerWindow
+                        };
+
+                        await errorMessageBox.ShowDialogAsync();
+                    });
+
+                    // 成功したアイテムがある場合は、リフレッシュ
+                    if (failedItems.Count < itemsToDelete.Count)
+                    {
+                        await Refresh();
+                    }
+                }
+            }
+        }
+
+        #endregion
+
+        #region 名前変更操作
+
+        /// <summary>
+        /// アイテムの名前を変更します
+        /// </summary>
+        /// <param name="parameter">(oldPath, newName)のタプル</param>
+        [RelayCommand]
+        private async Task RenameItem(object? parameter)
+        {
+            if (parameter is not (string oldPath, string newName))
+                return;
+
+            // ホームページの場合は名前変更しない
+            if (IsHomePage || string.IsNullOrEmpty(CurrentPath))
+                return;
+
+            // 名前が空の場合はエラー
+            if (string.IsNullOrWhiteSpace(newName))
+                return;
+
+            // 無効な文字が含まれていないかチェック
+            var invalidChars = Path.GetInvalidFileNameChars();
+            if (newName.IndexOfAny(invalidChars) >= 0)
+            {
+                await ShowErrorMessageAsync("ファイル名に使用できない文字が含まれています。");
+                return;
+            }
+
+            try
+            {
+                var directory = Path.GetDirectoryName(oldPath);
+                if (directory == null)
+                    return;
+
+                var newPath = Path.Combine(directory, newName);
+
+                // 同じ名前のファイル/フォルダーが存在するかチェック
+                if ((File.Exists(newPath) || Directory.Exists(newPath)) && 
+                    !string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    await ShowErrorMessageAsync("同じ名前のファイルまたはフォルダーが既に存在します。");
+                    return;
+                }
+
+                // リネーム実行
+                var success = _fileSystemService.RenameItem(oldPath, newName);
+                if (!success)
+                {
+                    await ShowErrorMessageAsync("名前の変更に失敗しました。");
+                    return;
+                }
+
+                // Undo/Redo操作を記録
+                var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
+                if (undoRedoService != null)
+                {
+                    var isDirectory = Directory.Exists(newPath);
+                    var renameOperation = new RenameOperation(oldPath, newPath, isDirectory);
+                    undoRedoService.AddOperation(renameOperation);
+                }
+
+                // リフレッシュ
+                await Refresh();
+            }
+            catch (Exception ex)
+            {
+                await ShowErrorMessageAsync($"名前の変更に失敗しました: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// エラーメッセージを表示します
+        /// </summary>
+        private async Task ShowErrorMessageAsync(string message)
+        {
+            var dispatcher = _cachedDispatcher ??= System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher == null)
+                return;
+
+            await dispatcher.InvokeAsync(async () =>
+            {
+                var ownerWindow = System.Windows.Application.Current?.MainWindow;
+                if (ownerWindow != null)
+                {
+                    ownerWindow.Activate();
+                }
+
+                var messageBox = new Wpf.Ui.Controls.MessageBox
+                {
+                    Title = "エラー",
+                    Content = message,
+                    CloseButtonText = "OK",
+                    Owner = ownerWindow
+                };
+
+                await messageBox.ShowDialogAsync();
+            });
+        }
+
+        #endregion
+
     }
 }
 

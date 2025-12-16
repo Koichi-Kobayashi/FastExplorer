@@ -2492,113 +2492,11 @@ namespace FastExplorer.Views.Pages
             if (targetTab?.ViewModel == null)
                 return;
 
-            // 複数選択を優先、なければ単一選択を使用
-            var itemsToDelete = targetTab.ViewModel.SelectedItems.Count > 0 
-                ? targetTab.ViewModel.SelectedItems.ToList() 
-                : (targetTab.ViewModel.SelectedItem != null 
-                    ? new List<FileSystemItem> { targetTab.ViewModel.SelectedItem } 
-                    : new List<FileSystemItem>());
+            // ViewModelのDeleteItemsCommandを実行
+            await targetTab.ViewModel.DeleteItemsCommand.ExecuteAsync(null);
 
-            if (itemsToDelete.Count == 0)
-                return;
-
-            // ホームページの場合は削除しない
-            if (targetTab.ViewModel.IsHomePage)
-                return;
-
-            // 削除確認ダイアログを表示
-            string message;
-            if (itemsToDelete.Count == 1)
-            {
-                var itemName = itemsToDelete[0].Name;
-                message = ZString.Concat("「", itemName, "」を削除しますか？").ToString();
-            }
-            else
-            {
-                message = ZString.Concat(itemsToDelete.Count, "個の項目を削除しますか？").ToString();
-            }
-            
-            // Ownerウィンドウをアクティブにしてからメッセージボックスを表示
-            var ownerWindow = Window.GetWindow(this);
-            if (ownerWindow != null)
-            {
-                ownerWindow.Activate();
-            }
-            
-            var messageBox = new Wpf.Ui.Controls.MessageBox
-            {
-                Title = "削除の確認",
-                Content = message,
-                PrimaryButtonText = "はい",
-                CloseButtonText = "いいえ",
-                Owner = ownerWindow
-            };
-
-            var result = await messageBox.ShowDialogAsync();
-
-            if (result == Wpf.Ui.Controls.MessageBoxResult.Primary)
-            {
-                // ゴミ箱に移動
-                var fileSystemService = App.Services.GetService(typeof(Services.FileSystemService)) as Services.FileSystemService;
-                if (fileSystemService != null)
-                {
-                    var recycleBinService = App.Services.GetService(typeof(Services.RecycleBinService)) as Services.RecycleBinService;
-                    var failedItems = new List<FileSystemItem>();
-                    
-                    foreach (var item in itemsToDelete)
-                    {
-                        var success = fileSystemService.DeleteToRecycleBin(item.FullPath);
-                        if (success)
-                        {
-                            // Undo/Redo操作を記録
-                            if (_undoRedoService != null && recycleBinService != null)
-                            {
-                                var deleteOperation = new Models.DeleteOperation(item.FullPath, item.IsDirectory, recycleBinService);
-                                _undoRedoService.AddOperation(deleteOperation);
-                            }
-                        }
-                        else
-                        {
-                            failedItems.Add(item);
-                        }
-                    }
-
-                    if (failedItems.Count == 0)
-                    {
-                        // すべての削除が成功した場合、同じ親ディレクトリを開いているすべてのタブを更新
-                        RefreshTabsInSameDirectory(targetTab);
-                    }
-                    else
-                    {
-                        // 一部の削除に失敗した場合、エラーメッセージを表示
-                        var errorOwnerWindow = Window.GetWindow(this);
-                        if (errorOwnerWindow != null)
-                        {
-                            errorOwnerWindow.Activate();
-                        }
-                        
-                        string errorMessage = failedItems.Count == 1
-                            ? ZString.Concat("「", failedItems[0].Name, "」の削除に失敗しました。").ToString()
-                            : ZString.Concat(failedItems.Count, "個の項目の削除に失敗しました。").ToString();
-                        
-                        var errorMessageBox = new Wpf.Ui.Controls.MessageBox
-                        {
-                            Title = "エラー",
-                            Content = errorMessage,
-                            CloseButtonText = "OK",
-                            Owner = errorOwnerWindow
-                        };
-
-                        await errorMessageBox.ShowDialogAsync();
-                        
-                        // 成功したアイテムがある場合は、タブを更新
-                        if (failedItems.Count < itemsToDelete.Count)
-                        {
-                            RefreshTabsInSameDirectory(targetTab);
-                        }
-                    }
-                }
-            }
+            // 同じ親ディレクトリを開いているすべてのタブを更新
+            RefreshTabsInSameDirectory(targetTab);
         }
 
         /// <summary>
@@ -5560,103 +5458,66 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            // 無効な文字が含まれていないかチェック
-            var invalidChars = System.IO.Path.GetInvalidFileNameChars();
-            if (newName.IndexOfAny(invalidChars) >= 0)
+            // リネーム開始前のアクティブペーンを保存
+            var paneToRestore = _activePaneBeforeRename;
+            var shouldMaintainPane = ViewModel.IsSplitPaneEnabled && (paneToRestore == 0 || paneToRestore == 2);
+
+            // UIの更新（リネームUIを終了）
+            EndRename();
+
+            // ViewModelのRenameItemCommandを実行
+            if (renamingTab?.ViewModel != null)
             {
-                await ShowRenameErrorMessageAsync("ファイル名に使用できない文字が含まれています。");
-                _renameTextBox?.Focus();
-                return;
-            }
-
-            try
-            {
-                var directory = System.IO.Path.GetDirectoryName(oldPath);
-                if (directory == null)
+                try
                 {
-                    CancelRename();
-                    return;
-                }
+                    await renamingTab.ViewModel.RenameItemCommand.ExecuteAsync((oldPath, newName));
 
-                var newPath = System.IO.Path.Combine(directory, newName);
-
-                // 同じ名前のファイル/フォルダーが存在するかチェック
-                if ((System.IO.File.Exists(newPath) || System.IO.Directory.Exists(newPath)) && 
-                    !string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase))
-                {
-                    await ShowRenameErrorMessageAsync("同じ名前のファイルまたはフォルダーが既に存在します。");
-                    _renameTextBox?.Focus();
-                    return;
-                }
-
-                // リネーム実行
-                if (isDirectory)
-                {
-                    System.IO.Directory.Move(oldPath, newPath);
-                }
-                else
-                {
-                    System.IO.File.Move(oldPath, newPath);
-                }
-
-                // Undo/Redo操作を記録
-                if (_undoRedoService != null)
-                {
-                    var renameOperation = new Models.RenameOperation(oldPath, newPath, isDirectory);
-                    _undoRedoService.AddOperation(renameOperation);
-                }
-
-                // リネーム開始前のアクティブペーンを保存
-                var paneToRestore = _activePaneBeforeRename;
-                var shouldMaintainPane = ViewModel.IsSplitPaneEnabled && (paneToRestore == 0 || paneToRestore == 2);
-
-                // UIの更新
-                EndRename();
-
-                // フォルダーの名前を変更した場合、他のタブのパスを先に更新（パス更新を優先）
-                if (isDirectory)
-                {
-                    UpdateTabPathsAfterRename(oldPath, newPath, renamingTab, paneToRestore);
-                }
-                else
-                {
-                    // ファイル名を変更した場合、同じ親ディレクトリを開いているすべてのタブを更新
-                    if (renamingTab != null)
+                    // 新しいパスを計算
+                    var directory = System.IO.Path.GetDirectoryName(oldPath);
+                    if (directory != null)
                     {
-                        RefreshTabsInSameDirectory(renamingTab);
+                        var newPath = System.IO.Path.Combine(directory, newName);
+
+                        // フォルダーの名前を変更した場合、他のタブのパスを先に更新（パス更新を優先）
+                        if (isDirectory)
+                        {
+                            UpdateTabPathsAfterRename(oldPath, newPath, renamingTab, paneToRestore);
+                        }
+                        else
+                        {
+                            // ファイル名を変更した場合、同じ親ディレクトリを開いているすべてのタブを更新
+                            RefreshTabsInSameDirectory(renamingTab);
+                        }
+
+                        // リネームを開始したタブをリフレッシュ（アクティブペーンを保持）
+                        // パス更新の後に実行して、バックスペースの反応を改善
+                        var tabToRefresh = renamingTab;
+                        // Dispatcher.BeginInvokeの戻り値は明示的に無視（警告を抑制）
+                        _ = Dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            // RefreshCommandの実行前後でアクティブペーンを保持
+                            if (shouldMaintainPane)
+                            {
+                                ViewModel.ActivePane = paneToRestore;
+                            }
+                            
+                            tabToRefresh.ViewModel.RefreshCommand.Execute(null);
+                            
+                            // RefreshCommandの実行後、再度アクティブペーンとフォーカスを設定
+                            if (shouldMaintainPane)
+                            {
+                                ViewModel.ActivePane = paneToRestore;
+                                var listView = FindListViewInPane(paneToRestore);
+                                listView?.Focus();
+                            }
+                        }), System.Windows.Threading.DispatcherPriority.Loaded);
                     }
                 }
-
-                // リネームを開始したタブをリフレッシュ（アクティブペーンを保持）
-                // パス更新の後に実行して、バックスペースの反応を改善
-                if (renamingTab != null)
+                catch (Exception ex)
                 {
-                    var tabToRefresh = renamingTab;
-                    // Dispatcher.BeginInvokeの戻り値は明示的に無視（警告を抑制）
-                    _ = Dispatcher.BeginInvoke(new Action(() =>
-                    {
-                        // RefreshCommandの実行前後でアクティブペーンを保持
-                        if (shouldMaintainPane)
-                        {
-                            ViewModel.ActivePane = paneToRestore;
-                        }
-                        
-                        tabToRefresh.ViewModel.RefreshCommand.Execute(null);
-                        
-                        // RefreshCommandの実行後、再度アクティブペーンとフォーカスを設定
-                        if (shouldMaintainPane)
-                        {
-                            ViewModel.ActivePane = paneToRestore;
-                            var listView = FindListViewInPane(paneToRestore);
-                            listView?.Focus();
-                        }
-                    }), System.Windows.Threading.DispatcherPriority.Loaded);
+                    await ShowRenameErrorMessageAsync($"名前の変更に失敗しました: {ex.Message}");
+                    _renameTextBox?.Focus();
                 }
-            }
-            catch (Exception ex)
-            {
-                await ShowRenameErrorMessageAsync($"名前の変更に失敗しました: {ex.Message}");
-                _renameTextBox?.Focus();
             }
         }
 
