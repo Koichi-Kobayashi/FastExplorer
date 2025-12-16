@@ -420,6 +420,157 @@ namespace FastExplorer.Services
 
         #endregion
 
+        #region 新規作成操作
+
+        /// <summary>
+        /// 指定されたディレクトリに新しいフォルダーを作成します
+        /// </summary>
+        /// <param name="parentDirectory">親ディレクトリのパス</param>
+        /// <param name="folderName">フォルダー名（nullの場合はデフォルト名を使用）</param>
+        /// <returns>作成されたフォルダーのパス。作成に失敗した場合はnull</returns>
+        public string? CreateFolder(string parentDirectory, string? folderName = null)
+        {
+            if (string.IsNullOrEmpty(parentDirectory))
+                return null;
+
+            try
+            {
+                // 親ディレクトリが存在しない場合はエラー
+                if (!Directory.Exists(parentDirectory))
+                    return null;
+
+                // フォルダー名が指定されていない場合はデフォルト名を使用
+                if (string.IsNullOrWhiteSpace(folderName))
+                {
+                    folderName = GetUniqueFolderName(parentDirectory, "新しいフォルダー");
+                }
+                else
+                {
+                    // フォルダー名が無効な文字を含んでいる場合はエラー
+                    if (folderName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+                        return null;
+                }
+
+                // フォルダーパスを構築
+                var folderPath = Path.Combine(parentDirectory, folderName);
+
+                // 既に存在する場合は一意な名前を生成
+                if (Directory.Exists(folderPath) || File.Exists(folderPath))
+                {
+                    folderPath = Path.Combine(parentDirectory, GetUniqueFolderName(parentDirectory, folderName));
+                }
+
+                // フォルダーを作成
+                Directory.CreateDirectory(folderPath);
+
+                return folderPath;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// 指定されたディレクトリに新しいファイルを作成します
+        /// </summary>
+        /// <param name="parentDirectory">親ディレクトリのパス</param>
+        /// <param name="fileName">ファイル名（nullの場合はデフォルト名を使用）</param>
+        /// <returns>作成されたファイルのパス。作成に失敗した場合はnull</returns>
+        public string? CreateFile(string parentDirectory, string? fileName = null)
+        {
+            if (string.IsNullOrEmpty(parentDirectory))
+                return null;
+
+            try
+            {
+                // 親ディレクトリが存在しない場合はエラー
+                if (!Directory.Exists(parentDirectory))
+                    return null;
+
+                // ファイル名が指定されていない場合はデフォルト名を使用
+                if (string.IsNullOrWhiteSpace(fileName))
+                {
+                    fileName = GetUniqueFileName(parentDirectory, "新しいテキスト ドキュメント", ".txt");
+                }
+                else
+                {
+                    // ファイル名が無効な文字を含んでいる場合はエラー
+                    if (fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+                        return null;
+                }
+
+                // ファイルパスを構築
+                var filePath = Path.Combine(parentDirectory, fileName);
+
+                // 既に存在する場合は一意な名前を生成
+                if (File.Exists(filePath) || Directory.Exists(filePath))
+                {
+                    var nameWithoutExtension = Path.GetFileNameWithoutExtension(fileName);
+                    var extension = Path.GetExtension(fileName);
+                    filePath = Path.Combine(parentDirectory, GetUniqueFileName(parentDirectory, nameWithoutExtension, extension));
+                }
+
+                // ファイルを作成（空のファイル）
+                File.Create(filePath).Dispose();
+
+                return filePath;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// 一意なフォルダー名を生成します
+        /// </summary>
+        /// <param name="parentDirectory">親ディレクトリのパス</param>
+        /// <param name="baseName">ベース名</param>
+        /// <returns>一意なフォルダー名</returns>
+        private string GetUniqueFolderName(string parentDirectory, string baseName)
+        {
+            var folderName = baseName;
+            var folderPath = Path.Combine(parentDirectory, folderName);
+            int counter = 1;
+
+            // 既に存在する場合は番号を付ける
+            while (Directory.Exists(folderPath) || File.Exists(folderPath))
+            {
+                folderName = $"{baseName} ({counter})";
+                folderPath = Path.Combine(parentDirectory, folderName);
+                counter++;
+            }
+
+            return folderName;
+        }
+
+        /// <summary>
+        /// 一意なファイル名を生成します
+        /// </summary>
+        /// <param name="parentDirectory">親ディレクトリのパス</param>
+        /// <param name="baseName">ベース名（拡張子なし）</param>
+        /// <param name="extension">拡張子</param>
+        /// <returns>一意なファイル名</returns>
+        private string GetUniqueFileName(string parentDirectory, string baseName, string extension)
+        {
+            var fileName = $"{baseName}{extension}";
+            var filePath = Path.Combine(parentDirectory, fileName);
+            int counter = 1;
+
+            // 既に存在する場合は番号を付ける
+            while (File.Exists(filePath) || Directory.Exists(filePath))
+            {
+                fileName = $"{baseName} ({counter}){extension}";
+                filePath = Path.Combine(parentDirectory, fileName);
+                counter++;
+            }
+
+            return fileName;
+        }
+
+        #endregion
+
     }
 }
 

@@ -2010,6 +2010,84 @@ namespace FastExplorer.ViewModels.Pages
 
         #endregion
 
+        #region 新規作成操作
+
+        /// <summary>
+        /// 現在のディレクトリに新しいフォルダーを作成します
+        /// </summary>
+        [RelayCommand]
+        private async Task CreateNewFolder()
+        {
+            // ホームページの場合は作成できない
+            if (IsHomePage || string.IsNullOrEmpty(CurrentPath))
+                return;
+
+            try
+            {
+                // 新しいフォルダーを作成
+                var folderPath = _fileSystemService.CreateFolder(CurrentPath);
+                if (folderPath == null)
+                    return;
+
+                // リフレッシュして新しいフォルダーを表示
+                await Refresh();
+
+                // 作成されたフォルダーを選択してリネームモードを開始するためのイベントを発火
+                // 実際のリネーム開始はExplorerPage.xaml.csで処理される
+                OnNewItemCreated(folderPath);
+            }
+            catch (Exception)
+            {
+                // エラーハンドリング
+            }
+        }
+
+        /// <summary>
+        /// 現在のディレクトリに新しいファイルを作成します
+        /// </summary>
+        [RelayCommand]
+        private async Task CreateNewFile()
+        {
+            // ホームページの場合は作成できない
+            if (IsHomePage || string.IsNullOrEmpty(CurrentPath))
+                return;
+
+            try
+            {
+                // 新しいファイルを作成
+                var filePath = _fileSystemService.CreateFile(CurrentPath);
+                if (filePath == null)
+                    return;
+
+                // リフレッシュして新しいファイルを表示
+                await Refresh();
+
+                // 作成されたファイルを選択してリネームモードを開始するためのイベントを発火
+                // 実際のリネーム開始はExplorerPage.xaml.csで処理される
+                OnNewItemCreated(filePath);
+            }
+            catch (Exception)
+            {
+                // エラーハンドリング
+            }
+        }
+
+        /// <summary>
+        /// 新規アイテムが作成されたときに発生するイベント
+        /// </summary>
+        public event EventHandler<string>? NewItemCreated;
+
+        /// <summary>
+        /// 新規アイテム作成イベントを発火します
+        /// </summary>
+        /// <param name="itemPath">作成されたアイテムのパス</param>
+        private void OnNewItemCreated(string itemPath)
+        {
+            NewItemCreated?.Invoke(this, itemPath);
+        }
+
+        #endregion
+
     }
 }
 

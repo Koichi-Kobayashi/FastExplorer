@@ -114,7 +114,11 @@ namespace FastExplorer.Views.Pages
                     // 非同期で実行してUIの応答性を保つ
                     Dispatcher.BeginInvoke(
                         System.Windows.Threading.DispatcherPriority.Background,
-                        new System.Action(() => SubscribeToSelectedTabViewModel()));
+                        new System.Action(() =>
+                        {
+                            SubscribeToSelectedTabViewModel();
+                            SubscribeToNewItemCreatedEvent();
+                        }));
                 }
             };
 
@@ -122,6 +126,9 @@ namespace FastExplorer.Views.Pages
 
             // 初期の選択タブのViewModelのPropertyChangedイベントを購読
             SubscribeToSelectedTabViewModel();
+
+            // 選択タブのViewModelのNewItemCreatedイベントを購読
+            SubscribeToNewItemCreatedEvent();
         }
 
         #endregion
@@ -198,6 +205,100 @@ namespace FastExplorer.Views.Pages
 
                 // タブ切り替え時にListViewにフォーカスを設定（操作可能にする）
                 FocusListViewForSinglePane();
+            }
+        }
+
+        /// <summary>
+        /// 現在の選択タブのViewModelのNewItemCreatedイベントを購読します
+        /// </summary>
+        private void SubscribeToNewItemCreatedEvent()
+        {
+            if (ViewModel.IsSplitPaneEnabled)
+            {
+                // 分割ペインの場合、左右両方のペインのタブのViewModelのNewItemCreatedイベントを購読
+                
+                // 以前の左ペインのタブのイベントを解除
+                if (_previousSelectedLeftPaneTab?.ViewModel != null)
+                {
+                    _previousSelectedLeftPaneTab.ViewModel.NewItemCreated -= OnNewItemCreated;
+                }
+
+                var leftTab = ViewModel.SelectedLeftPaneTab;
+                if (leftTab?.ViewModel != null)
+                {
+                    leftTab.ViewModel.NewItemCreated += OnNewItemCreated;
+                }
+
+                // 以前の右ペインのタブのイベントを解除
+                if (_previousSelectedRightPaneTab?.ViewModel != null)
+                {
+                    _previousSelectedRightPaneTab.ViewModel.NewItemCreated -= OnNewItemCreated;
+                }
+
+                var rightTab = ViewModel.SelectedRightPaneTab;
+                if (rightTab?.ViewModel != null)
+                {
+                    rightTab.ViewModel.NewItemCreated += OnNewItemCreated;
+                }
+            }
+            else
+            {
+                // 単一ペインの場合、選択タブのViewModelのNewItemCreatedイベントを購読
+                
+                // 以前のタブのイベントを解除
+                if (_previousSelectedTab?.ViewModel != null)
+                {
+                    _previousSelectedTab.ViewModel.NewItemCreated -= OnNewItemCreated;
+                }
+
+                var tab = ViewModel.SelectedTab;
+                if (tab?.ViewModel != null)
+                {
+                    tab.ViewModel.NewItemCreated += OnNewItemCreated;
+                }
+            }
+        }
+
+        /// <summary>
+        /// 新規アイテムが作成されたときのイベントハンドラー
+        /// </summary>
+        private void OnNewItemCreated(object? sender, string itemPath)
+        {
+            // 作成されたアイテムを選択してリネームモードを開始
+            Models.ExplorerTab? targetTab = null;
+            System.Windows.Controls.ListView? targetListView = null;
+
+            if (ViewModel.IsSplitPaneEnabled)
+            {
+                // 分割ペインモードの場合、アクティブなペインのタブとListViewを取得
+                var activePane = ViewModel.ActivePane;
+                if (activePane == 0)
+                {
+                    targetTab = ViewModel.SelectedLeftPaneTab;
+                    targetListView = _cachedLeftListView ?? FindListViewInPane(0);
+                }
+                else if (activePane == 2)
+                {
+                    targetTab = ViewModel.SelectedRightPaneTab;
+                    targetListView = _cachedRightListView ?? FindListViewInPane(2);
+                }
+            }
+            else
+            {
+                // 通常モード
+                targetTab = ViewModel.SelectedTab;
+                targetListView = _cachedSinglePaneListView ?? FindListViewInSinglePane();
+            }
+
+            if (targetTab?.ViewModel != null && targetListView != null)
+            {
+                // 少し待ってからリネームを開始（リフレッシュが完了するまで待つ）
+                Dispatcher.BeginInvoke(
+                    System.Windows.Threading.DispatcherPriority.Loaded,
+                    new System.Action(() =>
+                    {
+                        StartRenameForNewItem(itemPath, targetListView, targetTab);
+                    }));
             }
         }
 
@@ -1860,6 +1961,44 @@ namespace FastExplorer.Views.Pages
                 else
                 {
                     System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: Ctrl+V pressed, but targetTab or ViewModel is null");
+                }
+                return;
+            }
+
+            // Ctrl+Nが押された場合、新しいフォルダーを作成
+            if (e.Key == Key.N && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            {
+                // テキストボックスにフォーカスがある場合は処理しない
+                var source = e.OriginalSource;
+                if (source is System.Windows.Controls.TextBox or 
+                    System.Windows.Controls.RichTextBox)
+                {
+                    return;
+                }
+
+                // アクティブなタブのViewModelを取得
+                Models.ExplorerTab? targetTab = null;
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    targetTab = GetActiveTab();
+                }
+                else
+                {
+                    targetTab = ViewModel.SelectedTab;
+                }
+
+                if (targetTab?.ViewModel != null)
+                {
+                    // Shiftキーが押されている場合は新しいファイルを作成、そうでなければ新しいフォルダーを作成
+                    if ((Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift)
+                    {
+                        _ = targetTab.ViewModel.CreateNewFileCommand.ExecuteAsync(null);
+                    }
+                    else
+                    {
+                        _ = targetTab.ViewModel.CreateNewFolderCommand.ExecuteAsync(null);
+                    }
+                    e.Handled = true;
                 }
                 return;
             }
