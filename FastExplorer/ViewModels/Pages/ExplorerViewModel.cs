@@ -77,6 +77,12 @@ namespace FastExplorer.ViewModels.Pages
         private FileSystemItem? _selectedItem;
 
         /// <summary>
+        /// 選択されているアイテムのコレクション（複数選択用）
+        /// </summary>
+        [ObservableProperty]
+        private ObservableCollection<FileSystemItem> _selectedItems = new();
+
+        /// <summary>
         /// 読み込み中かどうかを示す値
         /// </summary>
         [ObservableProperty]
@@ -1524,21 +1530,35 @@ namespace FastExplorer.ViewModels.Pages
         [RelayCommand]
         private void CopyItems()
         {
-            System.Diagnostics.Debug.WriteLine($"CopyItems: SelectedItem={SelectedItem?.FullPath ?? "null"}");
+            // 複数選択を優先、なければ単一選択を使用
+            var itemsToCopy = SelectedItems.Count > 0 ? SelectedItems : 
+                             (SelectedItem != null ? new ObservableCollection<FileSystemItem> { SelectedItem } : new ObservableCollection<FileSystemItem>());
             
-            if (SelectedItem == null)
+            if (itemsToCopy.Count == 0)
             {
-                System.Diagnostics.Debug.WriteLine("CopyItems: SelectedItem is null, returning");
+                System.Diagnostics.Debug.WriteLine("CopyItems: No items selected, returning");
                 return;
             }
 
             try
             {
-                System.Diagnostics.Debug.WriteLine($"CopyItems: Copying {SelectedItem.FullPath}");
+                System.Diagnostics.Debug.WriteLine($"CopyItems: Copying {itemsToCopy.Count} item(s)");
                 
                 // StringCollectionを作成
                 var fileList = new System.Collections.Specialized.StringCollection();
-                fileList.Add(SelectedItem.FullPath);
+                foreach (var item in itemsToCopy)
+                {
+                    if (item != null && !string.IsNullOrEmpty(item.FullPath))
+                    {
+                        fileList.Add(item.FullPath);
+                    }
+                }
+                
+                if (fileList.Count == 0)
+                {
+                    System.Diagnostics.Debug.WriteLine("CopyItems: No valid file paths, returning");
+                    return;
+                }
                 
                 // クリップボードをクリアしてから設定（既存のデータを削除）
                 System.Windows.Clipboard.Clear();
@@ -1580,21 +1600,35 @@ namespace FastExplorer.ViewModels.Pages
         [RelayCommand]
         private void CutItems()
         {
-            System.Diagnostics.Debug.WriteLine($"CutItems: SelectedItem={SelectedItem?.FullPath ?? "null"}");
+            // 複数選択を優先、なければ単一選択を使用
+            var itemsToCut = SelectedItems.Count > 0 ? SelectedItems : 
+                            (SelectedItem != null ? new ObservableCollection<FileSystemItem> { SelectedItem } : new ObservableCollection<FileSystemItem>());
             
-            if (SelectedItem == null)
+            if (itemsToCut.Count == 0)
             {
-                System.Diagnostics.Debug.WriteLine("CutItems: SelectedItem is null, returning");
+                System.Diagnostics.Debug.WriteLine("CutItems: No items selected, returning");
                 return;
             }
 
             try
             {
-                System.Diagnostics.Debug.WriteLine($"CutItems: Cutting {SelectedItem.FullPath}");
+                System.Diagnostics.Debug.WriteLine($"CutItems: Cutting {itemsToCut.Count} item(s)");
                 
                 // StringCollectionを作成
                 var fileList = new System.Collections.Specialized.StringCollection();
-                fileList.Add(SelectedItem.FullPath);
+                foreach (var item in itemsToCut)
+                {
+                    if (item != null && !string.IsNullOrEmpty(item.FullPath))
+                    {
+                        fileList.Add(item.FullPath);
+                    }
+                }
+                
+                if (fileList.Count == 0)
+                {
+                    System.Diagnostics.Debug.WriteLine("CutItems: No valid file paths, returning");
+                    return;
+                }
                 
                 // クリップボードをクリアしてから設定（既存のデータを削除）
                 System.Windows.Clipboard.Clear();

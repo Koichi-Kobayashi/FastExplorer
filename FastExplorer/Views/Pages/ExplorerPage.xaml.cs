@@ -1900,6 +1900,52 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
+        /// ListViewの選択が変更されたときに呼び出されます
+        /// </summary>
+        private void ListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            var listView = sender as System.Windows.Controls.ListView;
+            if (listView == null)
+                return;
+
+            // アクティブなタブのViewModelを取得
+            Models.ExplorerTab? targetTab = null;
+            if (ViewModel.IsSplitPaneEnabled)
+            {
+                var pane = GetPaneForElement(listView);
+                if (pane == 0)
+                {
+                    targetTab = ViewModel.SelectedLeftPaneTab;
+                }
+                else if (pane == 2)
+                {
+                    targetTab = ViewModel.SelectedRightPaneTab;
+                }
+                else
+                {
+                    targetTab = GetActiveTab();
+                }
+            }
+            else
+            {
+                targetTab = ViewModel.SelectedTab;
+            }
+
+            if (targetTab?.ViewModel != null)
+            {
+                // SelectedItemsコレクションを更新
+                targetTab.ViewModel.SelectedItems.Clear();
+                foreach (FileSystemItem item in listView.SelectedItems)
+                {
+                    if (item != null)
+                    {
+                        targetTab.ViewModel.SelectedItems.Add(item);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
         /// リストビューでキーが押されたときに呼び出されます
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
@@ -2307,8 +2353,14 @@ namespace FastExplorer.Views.Pages
             if (targetTab?.ViewModel == null)
                 return;
 
-            var selectedItem = targetTab.ViewModel.SelectedItem;
-            if (selectedItem == null)
+            // 複数選択を優先、なければ単一選択を使用
+            var itemsToDelete = targetTab.ViewModel.SelectedItems.Count > 0 
+                ? targetTab.ViewModel.SelectedItems.ToList() 
+                : (targetTab.ViewModel.SelectedItem != null 
+                    ? new List<FileSystemItem> { targetTab.ViewModel.SelectedItem } 
+                    : new List<FileSystemItem>());
+
+            if (itemsToDelete.Count == 0)
                 return;
 
             // ホームページの場合は削除しない
@@ -2316,9 +2368,16 @@ namespace FastExplorer.Views.Pages
                 return;
 
             // 削除確認ダイアログを表示
-            var itemName = selectedItem.Name;
-            // ZString を使って文字列を構築（メモリアロケーションを削減）
-            var message = ZString.Concat("「", itemName, "」を削除しますか？").ToString();
+            string message;
+            if (itemsToDelete.Count == 1)
+            {
+                var itemName = itemsToDelete[0].Name;
+                message = ZString.Concat("「", itemName, "」を削除しますか？").ToString();
+            }
+            else
+            {
+                message = ZString.Concat(itemsToDelete.Count, "個の項目を削除しますか？").ToString();
+            }
             
             // Ownerウィンドウをアクティブにしてからメッセージボックスを表示
             var ownerWindow = Window.GetWindow(this);
@@ -2344,38 +2403,60 @@ namespace FastExplorer.Views.Pages
                 var fileSystemService = App.Services.GetService(typeof(Services.FileSystemService)) as Services.FileSystemService;
                 if (fileSystemService != null)
                 {
-                    var success = fileSystemService.DeleteToRecycleBin(selectedItem.FullPath);
-                    if (success)
+                    var recycleBinService = App.Services.GetService(typeof(Services.RecycleBinService)) as Services.RecycleBinService;
+                    var failedItems = new List<FileSystemItem>();
+                    
+                    foreach (var item in itemsToDelete)
                     {
-                        // Undo/Redo操作を記録
-                        if (_undoRedoService != null)
+                        var success = fileSystemService.DeleteToRecycleBin(item.FullPath);
+                        if (success)
                         {
-                            var recycleBinService = App.Services.GetService(typeof(Services.RecycleBinService)) as Services.RecycleBinService;
-                            var deleteOperation = new Models.DeleteOperation(selectedItem.FullPath, selectedItem.IsDirectory, recycleBinService);
-                            _undoRedoService.AddOperation(deleteOperation);
+                            // Undo/Redo操作を記録
+                            if (_undoRedoService != null && recycleBinService != null)
+                            {
+                                var deleteOperation = new Models.DeleteOperation(item.FullPath, item.IsDirectory, recycleBinService);
+                                _undoRedoService.AddOperation(deleteOperation);
+                            }
                         }
+                        else
+                        {
+                            failedItems.Add(item);
+                        }
+                    }
 
-                        // 削除成功後、同じ親ディレクトリを開いているすべてのタブを更新
+                    if (failedItems.Count == 0)
+                    {
+                        // すべての削除が成功した場合、同じ親ディレクトリを開いているすべてのタブを更新
                         RefreshTabsInSameDirectory(targetTab);
                     }
                     else
                     {
-                        // Ownerウィンドウをアクティブにしてからエラーメッセージボックスを表示
+                        // 一部の削除に失敗した場合、エラーメッセージを表示
                         var errorOwnerWindow = Window.GetWindow(this);
                         if (errorOwnerWindow != null)
                         {
                             errorOwnerWindow.Activate();
                         }
                         
+                        string errorMessage = failedItems.Count == 1
+                            ? ZString.Concat("「", failedItems[0].Name, "」の削除に失敗しました。").ToString()
+                            : ZString.Concat(failedItems.Count, "個の項目の削除に失敗しました。").ToString();
+                        
                         var errorMessageBox = new Wpf.Ui.Controls.MessageBox
                         {
                             Title = "エラー",
-                            Content = "削除に失敗しました。",
+                            Content = errorMessage,
                             CloseButtonText = "OK",
                             Owner = errorOwnerWindow
                         };
 
                         await errorMessageBox.ShowDialogAsync();
+                        
+                        // 成功したアイテムがある場合は、タブを更新
+                        if (failedItems.Count < itemsToDelete.Count)
+                        {
+                            RefreshTabsInSameDirectory(targetTab);
+                        }
                     }
                 }
             }
@@ -2468,6 +2549,26 @@ namespace FastExplorer.Views.Pages
             {
                 targetTab.ViewModel.NavigateForwardCommand.Execute(null);
                 e.Handled = true;
+            }
+            // 左ボタンが空き領域で押された場合、ボックス選択を開始
+            else if (e.ChangedButton == MouseButton.Left && e.ClickCount == 1)
+            {
+                // クリック位置がListViewItem上かどうかを確認
+                var hitTestResult = System.Windows.Media.VisualTreeHelper.HitTest(listView, e.GetPosition(listView));
+                if (hitTestResult != null)
+                {
+                    var hitElement = hitTestResult.VisualHit;
+                    var listViewItem = FindParent<System.Windows.Controls.ListViewItem>(hitElement);
+                    
+                    // ListViewItem上でない場合（空き領域の場合）、ボックス選択を開始
+                    if (listViewItem == null)
+                    {
+                        _isBoxSelecting = true;
+                        _boxSelectStartPoint = e.GetPosition(listView);
+                        _boxSelectListView = listView;
+                        listView.CaptureMouse();
+                    }
+                }
             }
         }
 
@@ -2700,6 +2801,11 @@ namespace FastExplorer.Views.Pages
         private bool _isDragging = false;
         private FileSystemItem? _draggedItem = null;
 
+        // マウスドラッグでの複数選択用の変数
+        private bool _isBoxSelecting = false;
+        private Point _boxSelectStartPoint;
+        private System.Windows.Controls.ListView? _boxSelectListView;
+
         // タブのドラッグ&ドロップ用の変数
         private Point _tabDragStartPoint;
         private ExplorerTab? _draggedTab;
@@ -2740,11 +2846,25 @@ namespace FastExplorer.Views.Pages
             _isDragging = false;
             _draggedItem = null;
 
+            // CtrlキーまたはShiftキーが押されている場合は、複数選択モードなので
+            // リネーム処理をスキップして、標準の選択動作を許可する
+            var modifiers = Keyboard.Modifiers;
+            bool isMultiSelectMode = (modifiers & ModifierKeys.Control) == ModifierKeys.Control ||
+                                    (modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
+
             // リネームタイマーをキャンセル
             CancelRenameTimer();
 
             // ダブルクリックの場合はリネーム処理をスキップ
             if (e.ClickCount >= 2)
+            {
+                _lastClickedItem = null;
+                _lastClickTime = DateTime.MinValue;
+                return;
+            }
+
+            // 複数選択モードの場合は、リネーム処理をスキップして標準の選択動作を許可
+            if (isMultiSelectMode)
             {
                 _lastClickedItem = null;
                 _lastClickTime = DateTime.MinValue;
@@ -2859,12 +2979,105 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
+        /// ListViewでマウスが移動したときに呼び出されます（ボックス選択の処理）
+        /// </summary>
+        private void ListView_PreviewMouseMove(object sender, MouseEventArgs e)
+        {
+            if (!_isBoxSelecting || _boxSelectListView == null)
+                return;
+
+            if (e.LeftButton != MouseButtonState.Pressed)
+            {
+                // マウスボタンが離された場合はボックス選択を終了
+                _isBoxSelecting = false;
+                _boxSelectListView.ReleaseMouseCapture();
+                _boxSelectListView = null;
+                return;
+            }
+
+            var currentPoint = e.GetPosition(_boxSelectListView);
+            var rect = new System.Windows.Rect(
+                Math.Min(_boxSelectStartPoint.X, currentPoint.X),
+                Math.Min(_boxSelectStartPoint.Y, currentPoint.Y),
+                Math.Abs(currentPoint.X - _boxSelectStartPoint.X),
+                Math.Abs(currentPoint.Y - _boxSelectStartPoint.Y));
+
+            // アクティブなタブのViewModelを取得
+            Models.ExplorerTab? targetTab = null;
+            if (ViewModel.IsSplitPaneEnabled)
+            {
+                var pane = GetPaneForElement(_boxSelectListView);
+                if (pane == 0)
+                {
+                    targetTab = ViewModel.SelectedLeftPaneTab;
+                }
+                else if (pane == 2)
+                {
+                    targetTab = ViewModel.SelectedRightPaneTab;
+                }
+                else
+                {
+                    targetTab = GetActiveTab();
+                }
+            }
+            else
+            {
+                targetTab = ViewModel.SelectedTab;
+            }
+
+            if (targetTab?.ViewModel == null)
+                return;
+
+            // ボックス選択範囲内のアイテムを選択
+            var selectedItems = new List<FileSystemItem>();
+            foreach (var item in targetTab.ViewModel.Items)
+            {
+                var listViewItem = _boxSelectListView.ItemContainerGenerator.ContainerFromItem(item) as System.Windows.Controls.ListViewItem;
+                if (listViewItem != null)
+                {
+                    var itemRect = new System.Windows.Rect(
+                        listViewItem.TransformToAncestor(_boxSelectListView).Transform(new System.Windows.Point(0, 0)),
+                        listViewItem.RenderSize);
+                    
+                    if (rect.IntersectsWith(itemRect))
+                    {
+                        selectedItems.Add(item);
+                    }
+                }
+            }
+
+            // 選択を更新
+            _boxSelectListView.SelectedItems.Clear();
+            foreach (var item in selectedItems)
+            {
+                _boxSelectListView.SelectedItems.Add(item);
+            }
+        }
+
+        /// <summary>
+        /// ListViewでマウスボタンが離されたときに呼び出されます（ボックス選択の終了）
+        /// </summary>
+        private void ListView_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (_isBoxSelecting && _boxSelectListView != null)
+            {
+                _isBoxSelecting = false;
+                _boxSelectListView.ReleaseMouseCapture();
+                _boxSelectListView = null;
+            }
+        }
+
+        /// <summary>
         /// ListViewItemでマウスが移動したときに呼び出されます（ドラッグ開始の判定）
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">マウスイベント引数</param>
         private void ListViewItem_PreviewMouseMove(object sender, MouseEventArgs e)
         {
+            // ボックス選択中はドラッグ&ドロップを無効化
+            if (_isBoxSelecting)
+                return;
+
             if (_draggedItem == null)
                 return;
 
