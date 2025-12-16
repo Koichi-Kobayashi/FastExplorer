@@ -191,17 +191,11 @@ namespace FastExplorer.ViewModels.Pages
             if (IsSplitPaneEnabled)
             {
                 // 通常モードから分割モードへ
-                // Countプロパティを一度だけ取得してキャッシュ（パフォーマンス向上）
-                var tabsCount = Tabs.Count;
-                if (tabsCount > 0)
+                if (Tabs.Count > 0)
                 {
                     // パフォーマンス最適化：タブを一時リストに収集してから一括で移動
                     var selectedTab = SelectedTab;
-                    var tabsToMove = new System.Collections.Generic.List<ExplorerTab>(tabsCount);
-                    foreach (var tab in Tabs)
-                    {
-                        tabsToMove.Add(tab);
-                    }
+                    var tabsToMove = new System.Collections.Generic.List<ExplorerTab>(Tabs);
                     Tabs.Clear();
                     
                     // 一括追加（各Addで通知が発行されるが、Clear()後なのでUIの再構築は1回）
@@ -215,24 +209,17 @@ namespace FastExplorer.ViewModels.Pages
                     {
                         SelectedLeftPaneTab = selectedTab;
                     }
-                    else
+                    else if (LeftPaneTabs.Count > 0)
                     {
-                        // Countプロパティを一度だけ取得してキャッシュ（パフォーマンス向上）
-                        var leftPaneTabsCount = LeftPaneTabs.Count;
-                        if (leftPaneTabsCount > 0)
-                        {
-                            // 選択タブがなかった場合は、最初のタブを選択
-                            SelectedLeftPaneTab = LeftPaneTabs[0];
-                        }
+                        // 選択タブがなかった場合は、最初のタブを選択
+                        SelectedLeftPaneTab = LeftPaneTabs[0];
                     }
                     SelectedTab = null;
                 }
                 else
                 {
                     // タブが存在しない場合は、新しいタブを作成
-                    // Countプロパティを一度だけ取得してキャッシュ（パフォーマンス向上）
-                    var leftPaneTabsCount = LeftPaneTabs.Count;
-                    if (leftPaneTabsCount == 0)
+                    if (LeftPaneTabs.Count == 0)
                     {
                         CreateNewLeftPaneTab();
                     }
@@ -243,9 +230,7 @@ namespace FastExplorer.ViewModels.Pages
                     }
                 }
                 // 右ペインに新しいタブを作成（存在しない場合）
-                // Countプロパティを一度だけ取得してキャッシュ（パフォーマンス向上）
-                var rightPaneTabsCount = RightPaneTabs.Count;
-                if (rightPaneTabsCount == 0)
+                if (RightPaneTabs.Count == 0)
                 {
                     CreateNewRightPaneTab();
                 }
@@ -277,12 +262,7 @@ namespace FastExplorer.ViewModels.Pages
                 SelectedRightPaneTab = null;
 
                 // パフォーマンス最適化：タブを一時リストに収集してから一括で移動
-                var leftPaneTabsCount = LeftPaneTabs.Count;
-                var tabsToMove = new System.Collections.Generic.List<ExplorerTab>(leftPaneTabsCount);
-                foreach (var tab in LeftPaneTabs)
-                {
-                    tabsToMove.Add(tab);
-                }
+                var tabsToMove = new System.Collections.Generic.List<ExplorerTab>(LeftPaneTabs);
                 LeftPaneTabs.Clear();
                 
                 // 一括追加
@@ -302,9 +282,7 @@ namespace FastExplorer.ViewModels.Pages
                 }
                 else
                 {
-                    // Countプロパティを一度だけ取得してキャッシュ（パフォーマンス向上）
-                    var tabsCount = Tabs.Count;
-                    if (tabsCount > 0)
+                    if (Tabs.Count > 0)
                     {
                         // 選択タブがなかった場合は、最初のタブを選択
                         SelectedTab = Tabs[0];
@@ -373,10 +351,7 @@ namespace FastExplorer.ViewModels.Pages
 
                 if (IsSplitPaneEnabled)
                 {
-                    // Countプロパティを一度だけ取得してキャッシュ（パフォーマンス向上）
-                    var leftPaneTabsCount = LeftPaneTabs.Count;
-                    var rightPaneTabsCount = RightPaneTabs.Count;
-                    if (leftPaneTabsCount == 0 && rightPaneTabsCount == 0)
+                    if (LeftPaneTabs.Count == 0 && RightPaneTabs.Count == 0)
                     {
                         // 保存されたタブ情報を復元（設定の読み込みだけを非同期化、タブの追加はUIスレッドで実行）
                         await RestoreTabsAsync();
@@ -769,9 +744,7 @@ namespace FastExplorer.ViewModels.Pages
                 var leftIndex = leftPaneTabs.IndexOf(tab);
                 if (leftIndex >= 0)
                 {
-                    // Countプロパティをキャッシュ（パフォーマンス向上）
-                    var leftPaneTabsCount = leftPaneTabs.Count;
-                    if (leftPaneTabsCount <= 1)
+                    if (leftPaneTabs.Count <= 1)
                         return;
 
                     leftPaneTabs.RemoveAt(leftIndex);
@@ -785,9 +758,7 @@ namespace FastExplorer.ViewModels.Pages
                 var rightIndex = rightPaneTabs.IndexOf(tab);
                 if (rightIndex >= 0)
                 {
-                    // Countプロパティをキャッシュ（パフォーマンス向上）
-                    var rightPaneTabsCount = rightPaneTabs.Count;
-                    if (rightPaneTabsCount <= 1)
+                    if (rightPaneTabs.Count <= 1)
                         return;
 
                     rightPaneTabs.RemoveAt(rightIndex);
@@ -798,9 +769,7 @@ namespace FastExplorer.ViewModels.Pages
             else
             {
                 var tabs = Tabs;
-                // Countプロパティをキャッシュ（パフォーマンス向上）
-                var tabsCount = tabs.Count;
-                if (tabsCount <= 1)
+                if (tabs.Count <= 1)
                     return;
 
                 var index = tabs.IndexOf(tab);
@@ -1165,8 +1134,8 @@ namespace FastExplorer.ViewModels.Pages
             // ホームページが一瞬表示されるのを防ぐため、同期的に実行
             var currentPath = tab.CurrentPath;
             var viewModel = tab.ViewModel;
-            // 文字列比較を最適化：string.IsNullOrEmptyの後に参照等価性チェックを追加
-            if (currentPath != null && currentPath.Length > 0)
+            // 文字列比較を最適化
+            if (!string.IsNullOrEmpty(currentPath))
             {
                 var viewModelPath = viewModel.CurrentPath;
                 // パスが異なる場合のみ更新（参照等価性チェックを先に実行して高速化）
@@ -1545,18 +1514,15 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private string GetTabTitleFromPath(string? path)
         {
-            // 文字列チェックを最適化（Lengthチェックで高速化）
-            if (path == null || path.Length == 0)
+            if (string.IsNullOrEmpty(path))
                 return HomeTitle;
 
             var folderName = Path.GetFileName(path);
             // ルートディレクトリ（例：C:\）の場合は、パス自体を表示
-            // 文字列チェックを最適化（Lengthチェックで高速化）
-            if (folderName == null || folderName.Length == 0)
+            if (string.IsNullOrEmpty(folderName))
             {
                 var root = Path.GetPathRoot(path);
-                // 文字列チェックを最適化（Lengthチェックで高速化）
-                if (root == null || root.Length == 0)
+                if (string.IsNullOrEmpty(root))
                     return path;
                 
                 // パフォーマンス最適化：TrimEndの代わりに最後の文字をチェック
@@ -2188,6 +2154,20 @@ namespace FastExplorer.ViewModels.Pages
         }
 
         /// <summary>
+        /// タブを一括削除するヘルパーメソッド（逆順で削除してパフォーマンスを向上）
+        /// </summary>
+        private static void RemoveTabsInRange(ObservableCollection<ExplorerTab> tabs, int startIndex, int endIndex, System.Action<ExplorerTab> cleanupAction)
+        {
+            // 逆順で削除してインデックスのずれを防ぐ
+            for (int i = endIndex - 1; i >= startIndex; i--)
+            {
+                var tab = tabs[i];
+                cleanupAction(tab);
+                tabs.RemoveAt(i);
+            }
+        }
+
+        /// <summary>
         /// 指定されたタブより左のタブをすべて閉じます
         /// </summary>
         /// <param name="tab">基準となるタブ</param>
@@ -2203,20 +2183,7 @@ namespace FastExplorer.ViewModels.Pages
                 var leftIndex = leftPaneTabs.IndexOf(tab);
                 if (leftIndex > 0)
                 {
-                    // パフォーマンス最適化：複数のタブを一度に削除してObservableCollectionの通知回数を削減
-                    // 削除するタブをリストに収集
-                    var tabsToRemove = new System.Collections.Generic.List<ExplorerTab>(leftIndex);
-                    for (int i = 0; i < leftIndex; i++)
-                    {
-                        tabsToRemove.Add(leftPaneTabs[i]);
-                    }
-                    // 一括削除（逆順でRemoveAtを使用してインデックスのずれを防ぐ）
-                    foreach (var tabToRemove in tabsToRemove)
-                    {
-                        CleanupTab(tabToRemove);
-                        leftPaneTabs.Remove(tabToRemove);
-                    }
-                    // 基準となるタブを選択状態にする（インデックスが0に変わる）
+                    RemoveTabsInRange(leftPaneTabs, 0, leftIndex, CleanupTab);
                     SelectedLeftPaneTab = tab;
                     ActivePane = ActivePaneLeft;
                     return;
@@ -2226,18 +2193,7 @@ namespace FastExplorer.ViewModels.Pages
                 var rightIndex = rightPaneTabs.IndexOf(tab);
                 if (rightIndex > 0)
                 {
-                    // パフォーマンス最適化：複数のタブを一度に削除
-                    var tabsToRemove = new System.Collections.Generic.List<ExplorerTab>(rightIndex);
-                    for (int i = 0; i < rightIndex; i++)
-                    {
-                        tabsToRemove.Add(rightPaneTabs[i]);
-                    }
-                    foreach (var tabToRemove in tabsToRemove)
-                    {
-                        CleanupTab(tabToRemove);
-                        rightPaneTabs.Remove(tabToRemove);
-                    }
-                    // 基準となるタブを選択状態にする（インデックスが0に変わる）
+                    RemoveTabsInRange(rightPaneTabs, 0, rightIndex, CleanupTab);
                     SelectedRightPaneTab = tab;
                     ActivePane = ActivePaneRight;
                 }
@@ -2248,18 +2204,7 @@ namespace FastExplorer.ViewModels.Pages
                 var index = tabs.IndexOf(tab);
                 if (index > 0)
                 {
-                    // パフォーマンス最適化：複数のタブを一度に削除
-                    var tabsToRemove = new System.Collections.Generic.List<ExplorerTab>(index);
-                    for (int i = 0; i < index; i++)
-                    {
-                        tabsToRemove.Add(tabs[i]);
-                    }
-                    foreach (var tabToRemove in tabsToRemove)
-                    {
-                        CleanupTab(tabToRemove);
-                        tabs.Remove(tabToRemove);
-                    }
-                    // 基準となるタブを選択状態にする（インデックスが0に変わる）
+                    RemoveTabsInRange(tabs, 0, index, CleanupTab);
                     SelectedTab = tab;
                 }
             }
@@ -2284,18 +2229,7 @@ namespace FastExplorer.ViewModels.Pages
                     var count = leftPaneTabs.Count;
                     if (leftIndex < count - 1)
                     {
-                        // パフォーマンス最適化：削除するタブをリストに収集してから一括削除
-                        var tabsToRemove = new System.Collections.Generic.List<ExplorerTab>(count - leftIndex - 1);
-                        for (int i = leftIndex + 1; i < count; i++)
-                        {
-                            tabsToRemove.Add(leftPaneTabs[i]);
-                        }
-                        foreach (var tabToRemove in tabsToRemove)
-                        {
-                            CleanupTab(tabToRemove);
-                            leftPaneTabs.Remove(tabToRemove);
-                        }
-                        // 基準となるタブを選択状態にする
+                        RemoveTabsInRange(leftPaneTabs, leftIndex + 1, count, CleanupTab);
                         SelectedLeftPaneTab = tab;
                         ActivePane = ActivePaneLeft;
                     }
@@ -2309,18 +2243,7 @@ namespace FastExplorer.ViewModels.Pages
                     var count = rightPaneTabs.Count;
                     if (rightIndex < count - 1)
                     {
-                        // パフォーマンス最適化：削除するタブをリストに収集してから一括削除
-                        var tabsToRemove = new System.Collections.Generic.List<ExplorerTab>(count - rightIndex - 1);
-                        for (int i = rightIndex + 1; i < count; i++)
-                        {
-                            tabsToRemove.Add(rightPaneTabs[i]);
-                        }
-                        foreach (var tabToRemove in tabsToRemove)
-                        {
-                            CleanupTab(tabToRemove);
-                            rightPaneTabs.Remove(tabToRemove);
-                        }
-                        // 基準となるタブを選択状態にする
+                        RemoveTabsInRange(rightPaneTabs, rightIndex + 1, count, CleanupTab);
                         SelectedRightPaneTab = tab;
                         ActivePane = ActivePaneRight;
                     }
@@ -2330,22 +2253,14 @@ namespace FastExplorer.ViewModels.Pages
             {
                 var tabs = Tabs;
                 var index = tabs.IndexOf(tab);
-                var count = tabs.Count;
-                if (index < count - 1)
+                if (index >= 0)
                 {
-                    // パフォーマンス最適化：削除するタブをリストに収集してから一括削除
-                    var tabsToRemove = new System.Collections.Generic.List<ExplorerTab>(count - index - 1);
-                    for (int i = index + 1; i < count; i++)
+                    var count = tabs.Count;
+                    if (index < count - 1)
                     {
-                        tabsToRemove.Add(tabs[i]);
+                        RemoveTabsInRange(tabs, index + 1, count, CleanupTab);
+                        SelectedTab = tab;
                     }
-                    foreach (var tabToRemove in tabsToRemove)
-                    {
-                        CleanupTab(tabToRemove);
-                        tabs.Remove(tabToRemove);
-                    }
-                    // 基準となるタブを選択状態にする
-                    SelectedTab = tab;
                 }
             }
         }
@@ -2363,64 +2278,49 @@ namespace FastExplorer.ViewModels.Pages
             if (IsSplitPaneEnabled)
             {
                 var leftPaneTabs = LeftPaneTabs;
-                if (leftPaneTabs.IndexOf(tab) >= 0)
+                var leftIndex = leftPaneTabs.IndexOf(tab);
+                if (leftIndex >= 0)
                 {
-                    // パフォーマンス最適化：削除するタブをリストに収集してから一括削除
-                    var tabsToRemove = new System.Collections.Generic.List<ExplorerTab>(leftPaneTabs.Count - 1);
-                    foreach (var t in leftPaneTabs)
-                    {
-                        if (t != tab)
-                        {
-                            tabsToRemove.Add(t);
-                        }
-                    }
-                    foreach (var tabToRemove in tabsToRemove)
-                    {
-                        CleanupTab(tabToRemove);
-                        leftPaneTabs.Remove(tabToRemove);
-                    }
+                    // 左側を削除してから右側を削除
+                    if (leftIndex > 0)
+                        RemoveTabsInRange(leftPaneTabs, 0, leftIndex, CleanupTab);
+                    var newIndex = leftPaneTabs.IndexOf(tab);
+                    var count = leftPaneTabs.Count;
+                    if (newIndex >= 0 && newIndex < count - 1)
+                        RemoveTabsInRange(leftPaneTabs, newIndex + 1, count, CleanupTab);
                     SelectedLeftPaneTab = tab;
                     return;
                 }
 
                 var rightPaneTabs = RightPaneTabs;
-                if (rightPaneTabs.IndexOf(tab) >= 0)
+                var rightIndex = rightPaneTabs.IndexOf(tab);
+                if (rightIndex >= 0)
                 {
-                    // パフォーマンス最適化：削除するタブをリストに収集してから一括削除
-                    var tabsToRemove = new System.Collections.Generic.List<ExplorerTab>(rightPaneTabs.Count - 1);
-                    foreach (var t in rightPaneTabs)
-                    {
-                        if (t != tab)
-                        {
-                            tabsToRemove.Add(t);
-                        }
-                    }
-                    foreach (var tabToRemove in tabsToRemove)
-                    {
-                        CleanupTab(tabToRemove);
-                        rightPaneTabs.Remove(tabToRemove);
-                    }
+                    // 左側を削除してから右側を削除
+                    if (rightIndex > 0)
+                        RemoveTabsInRange(rightPaneTabs, 0, rightIndex, CleanupTab);
+                    var newIndex = rightPaneTabs.IndexOf(tab);
+                    var count = rightPaneTabs.Count;
+                    if (newIndex >= 0 && newIndex < count - 1)
+                        RemoveTabsInRange(rightPaneTabs, newIndex + 1, count, CleanupTab);
                     SelectedRightPaneTab = tab;
                 }
             }
             else
             {
                 var tabs = Tabs;
-                // パフォーマンス最適化：削除するタブをリストに収集してから一括削除
-                var tabsToRemove = new System.Collections.Generic.List<ExplorerTab>(tabs.Count - 1);
-                foreach (var t in tabs)
+                var index = tabs.IndexOf(tab);
+                if (index >= 0)
                 {
-                    if (t != tab)
-                    {
-                        tabsToRemove.Add(t);
-                    }
+                    // 左側を削除してから右側を削除
+                    if (index > 0)
+                        RemoveTabsInRange(tabs, 0, index, CleanupTab);
+                    var newIndex = tabs.IndexOf(tab);
+                    var count = tabs.Count;
+                    if (newIndex >= 0 && newIndex < count - 1)
+                        RemoveTabsInRange(tabs, newIndex + 1, count, CleanupTab);
+                    SelectedTab = tab;
                 }
-                foreach (var tabToRemove in tabsToRemove)
-                {
-                    CleanupTab(tabToRemove);
-                    tabs.Remove(tabToRemove);
-                }
-                SelectedTab = tab;
             }
         }
 
