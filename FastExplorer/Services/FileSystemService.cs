@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using FastExplorer.Helpers;
 using FastExplorer.Models;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
@@ -305,7 +306,6 @@ namespace FastExplorer.Services
         /// </summary>
         /// <param name="sourceDir">コピー元のディレクトリパス</param>
         /// <param name="destinationDir">コピー先のディレクトリパス</param>
-        /// <param name="applyToAll">すべてのファイルに適用するかどうか（参照渡し）</param>
         /// <param name="overwrite">既存のファイル/フォルダーを上書きするかどうか</param>
         private async Task CopyDirectoryRecursiveAsync(string sourceDir, string destinationDir, bool overwrite = false)
         {
@@ -320,127 +320,58 @@ namespace FastExplorer.Services
                 
                 if (File.Exists(destFile))
                 {
-                    // 既存のファイルがある場合、常に上書きするか確認
                     bool shouldOverwrite = _applyToAll;
-                    
-#if DEBUG
-                    System.Diagnostics.Debug.WriteLine($"CopyDirectoryRecursive: File exists - {destFile}, applyToAll: {_applyToAll}");
-#endif
                     
                     if (!_applyToAll)
                     {
-#if DEBUG
-                        System.Diagnostics.Debug.WriteLine($"CopyDirectoryRecursive: Showing dialog for {file}");
-#endif
-                        
-                        // UIスレッドで実行する必要がある
-                        // InvokeAsyncにasyncラムダを渡すとTask<Task<string>>が返されるため、awaitを2回行う
                         var result = await await Application.Current.Dispatcher.InvokeAsync(async () =>
                         {
                             var mainWindow = Application.Current.MainWindow;
                             if (mainWindow == null)
-                            {
-#if DEBUG
-                                System.Diagnostics.Debug.WriteLine("CopyDirectoryRecursive: MainWindow is null");
-#endif
-                                return "No"; // メインウィンドウがない場合はスキップ
-                            }
+                                return "No";
                             
-                            // WPFUIのContentDialogを使用
                             if (_contentPresenter != null)
                             {
                                 try
                                 {
-                                    // UIスレッドで実行されていることを確認
-                                    if (!Application.Current.Dispatcher.CheckAccess())
-                                    {
-                                        throw new InvalidOperationException("Must be called on UI thread");
-                                    }
-                                    
-                                    // ContentPresenterが有効か確認
-                                    if (_contentPresenter.Parent == null)
-                                    {
-                                        throw new InvalidOperationException("ContentPresenter is not in visual tree");
-                                    }
+                                    if (!Application.Current.Dispatcher.CheckAccess() || _contentPresenter.Parent == null)
+                                        throw new InvalidOperationException();
                                     
                                     var dialogService = new ContentDialogService();
                                     dialogService.SetDialogHost(_contentPresenter);
                                     
                                     var dialog = new ContentDialog
                                     {
-                                        Title = "ファイルの上書き確認",
-                                        PrimaryButtonText = "はい",
-                                        SecondaryButtonText = "いいえ",
-                                        CloseButtonText = "すべて『はい』"
+                                        Title = LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
+                                        PrimaryButtonText = LocalizationHelper.GetString("Yes", "はい"),
+                                        SecondaryButtonText = LocalizationHelper.GetString("No", "いいえ"),
+                                        CloseButtonText = LocalizationHelper.GetString("YesToAll", "すべて『はい』"),
+                                        Content = new System.Windows.Controls.TextBlock
+                                        {
+                                            Text = LocalizationHelper.GetString("FileOverwriteConfirmMessage", "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？", file, destFile),
+                                            TextWrapping = System.Windows.TextWrapping.Wrap,
+                                            Margin = new Thickness(10)
+                                        }
                                     };
                                     
-                                    // ContentにTextBlockを設定
-                                    var contentText = new System.Windows.Controls.TextBlock
-                                    {
-                                        Text = $"同じ名前のファイルが既に存在します。\n\n" +
-                                               $"コピー元: {file}\n" +
-                                               $"コピー先: {destFile}\n\n" +
-                                               $"上書きしますか？",
-                                        TextWrapping = System.Windows.TextWrapping.Wrap,
-                                        Margin = new Thickness(10)
-                                    };
-                                    dialog.Content = contentText;
-                                    
-#if DEBUG
-                                    System.Diagnostics.Debug.WriteLine("CopyDirectoryRecursive: Showing ContentDialog");
-#endif
-                                    
-                                    // ShowAsyncを非同期に実行
                                     var dialogResult = await dialogService.ShowAsync(dialog, System.Threading.CancellationToken.None);
                                     
-#if DEBUG
-                                    System.Diagnostics.Debug.WriteLine($"CopyDirectoryRecursive: Dialog result: {dialogResult}");
-#endif
-                                    
-                                    if (dialogResult == ContentDialogResult.Primary)
-                                    {
-                                        return "Yes";
-                                    }
-                                    else if (dialogResult == ContentDialogResult.Secondary)
-                                    {
-                                        return "No";
-                                    }
-                                    else
-                                    {
-                                        return "YesToAll";
-                                    }
+                                    return dialogResult == ContentDialogResult.Primary ? "Yes" :
+                                           dialogResult == ContentDialogResult.Secondary ? "No" : "YesToAll";
                                 }
-                                catch (Exception ex)
+                                catch
                                 {
-#if DEBUG
-                                    System.Diagnostics.Debug.WriteLine($"CopyDirectoryRecursive: Error showing ContentDialog: {ex.GetType().Name}: {ex.Message}");
-                                    System.Diagnostics.Debug.WriteLine($"CopyDirectoryRecursive: Stack trace: {ex.StackTrace}");
-                                    if (ex.InnerException != null)
-                                    {
-                                        System.Diagnostics.Debug.WriteLine($"CopyDirectoryRecursive: Inner exception: {ex.InnerException.GetType().Name}: {ex.InnerException.Message}");
-                                    }
-#endif
                                     // フォールバック: 標準のWPF MessageBoxを使用
-                                    // 例外が発生した場合は、フォールバック処理に進む
                                 }
                             }
                             
-                            // フォールバック: 標準のWPF MessageBoxを使用
-                            // 注: WPFUIのContentDialogはContentPresenterが必要なため、ここでは標準のMessageBoxを使用
-                            var message = $"同じ名前のファイルが既に存在します。\n\n" +
-                                         $"コピー元: {file}\n" +
-                                         $"コピー先: {destFile}\n\n" +
-                                         $"上書きしますか？\n\n" +
-                                         $"（すべて上書きする場合は「はい」を選択してください）";
-                            
                             var msgResult = System.Windows.MessageBox.Show(
                                 mainWindow,
-                                message,
-                                "ファイルの上書き確認",
+                                LocalizationHelper.GetString("FileOverwriteConfirmMessageFallback", "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？\n\n（すべて上書きする場合は「はい」を選択してください）", file, destFile),
+                                LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
                                 System.Windows.MessageBoxButton.YesNo,
                                 System.Windows.MessageBoxImage.Question);
                             
-                            // 標準のMessageBoxには「すべて『はい』」オプションがないため、「はい」を選択した場合は上書き
                             return msgResult == System.Windows.MessageBoxResult.Yes ? "Yes" : "No";
                         });
                         
@@ -451,11 +382,11 @@ namespace FastExplorer.Services
                         else if (result == "YesToAll")
                         {
                             shouldOverwrite = true;
-                            _applyToAll = true; // 以降は確認なしで上書き
+                            _applyToAll = true;
                         }
                         else if (result == "No")
                         {
-                            continue; // スキップ
+                            continue;
                         }
                     }
                     

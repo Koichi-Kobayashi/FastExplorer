@@ -133,5 +133,11 @@
   "ImageAdjustment": "画像の調整",
   "EnableSplitPaneWinSCPStyle": "分割ペインを有効にする（WinSCPスタイル）",
   "SplitPaneDescriptionTabs": "有効にすると、左右2つのペインでそれぞれタブを表示できます。アプリケーションを再起動すると反映されます。",
-  "CopySuffix": " - コピー"
+  "CopySuffix": " - コピー",
+  "FileOverwriteConfirmTitle": "ファイルの上書き確認",
+  "FileOverwriteConfirmMessage": "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？",
+  "FileOverwriteConfirmMessageFallback": "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？\n\n（すべて上書きする場合は「はい」を選択してください）",
+  "Yes": "はい",
+  "No": "いいえ",
+  "YesToAll": "すべて『はい』"
 }

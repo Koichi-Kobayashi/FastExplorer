@@ -133,5 +133,11 @@
   "ImageAdjustment": "Image Adjustment",
   "EnableSplitPaneWinSCPStyle": "Enable split pane (WinSCP style)",
   "SplitPaneDescriptionTabs": "When enabled, you can display tabs in two panes, left and right. Restart the application to apply changes.",
-  "CopySuffix": " - Copy"
+  "CopySuffix": " - Copy",
+  "FileOverwriteConfirmTitle": "File Overwrite Confirmation",
+  "FileOverwriteConfirmMessage": "A file with the same name already exists.\n\nSource: {0}\nDestination: {1}\n\nDo you want to overwrite it?",
+  "FileOverwriteConfirmMessageFallback": "A file with the same name already exists.\n\nSource: {0}\nDestination: {1}\n\nDo you want to overwrite it?\n\n(Select \"Yes\" to overwrite all files)",
+  "Yes": "Yes",
+  "No": "No",
+  "YesToAll": "Yes to All"
 }
