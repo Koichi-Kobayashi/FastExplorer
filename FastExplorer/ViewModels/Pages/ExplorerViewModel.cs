@@ -12,6 +12,7 @@ using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using Wpf.Ui.Abstractions.Controls;
+using ViewMode = FastExplorer.Models.ViewMode;
 
 namespace FastExplorer.ViewModels.Pages
 {
@@ -150,6 +151,35 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         [ObservableProperty]
         private double _listViewItemHeight = 32.0;
+
+        /// <summary>
+        /// 表示モード（デフォルト: 詳細表示）
+        /// </summary>
+        [ObservableProperty]
+        private Models.ViewMode _viewMode = Models.ViewMode.Details;
+
+        /// <summary>
+        /// アイコンサイズ（ピクセル単位、デフォルト: 48）
+        /// </summary>
+        [ObservableProperty]
+        private double _iconSize = 48.0;
+
+        /// <summary>
+        /// ViewModeが変更されたときに呼び出されます
+        /// </summary>
+        partial void OnViewModeChanged(ViewMode value)
+        {
+            // 表示モードに応じてアイコンサイズを更新
+            IconSize = value switch
+            {
+                ViewMode.LargeIcons => 128.0,
+                ViewMode.MediumIcons => 64.0,
+                ViewMode.SmallIcons => 32.0,
+                ViewMode.Tiles => 48.0,
+                ViewMode.Content => 128.0,
+                _ => IconSize // 他のモードでは変更しない
+            };
+        }
 
         /// <summary>
         /// 検索テキスト
@@ -2459,6 +2489,27 @@ namespace FastExplorer.ViewModels.Pages
             SearchText = string.Empty;
             ShowFilesOnly = false;
             ShowFoldersOnly = false;
+        }
+
+        #endregion
+
+        #region 表示モード切り替え
+
+        /// <summary>
+        /// 表示モードを切り替えます
+        /// </summary>
+        /// <param name="viewMode">切り替える表示モード</param>
+        [RelayCommand]
+        private void ChangeViewMode(object? viewMode)
+        {
+            if (viewMode is ViewMode mode)
+            {
+                ViewMode = mode;
+            }
+            else if (viewMode is string modeString && Enum.TryParse<ViewMode>(modeString, out var parsedMode))
+            {
+                ViewMode = parsedMode;
+            }
         }
 
         #endregion

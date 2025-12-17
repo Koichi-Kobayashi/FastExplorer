@@ -19,6 +19,7 @@ using Wpf.Ui.Controls;
 using Button = Wpf.Ui.Controls.Button;
 using ListView = Wpf.Ui.Controls.ListView;
 using ListViewItem = Wpf.Ui.Controls.ListViewItem;
+using MenuItem = Wpf.Ui.Controls.MenuItem;
 using TabAddingEventArgs = Wpf.Ui.Controls.TabAddingEventArgs;
 using TabClosingEventArgs = Wpf.Ui.Controls.TabClosingEventArgs;
 using TextBlock = Wpf.Ui.Controls.TextBlock;
@@ -377,6 +378,16 @@ namespace FastExplorer.Views.Pages
         {
             if (newTab?.ViewModel == null)
                 return;
+
+            // ViewModeが変更された場合、コンテキストメニューのチェック状態を更新
+            if (e2.PropertyName == "ViewMode")
+            {
+                // UIスレッドで実行
+                Dispatcher.BeginInvoke(() =>
+                {
+                    UpdateViewModeContextMenuCheckState();
+                }, System.Windows.Threading.DispatcherPriority.Normal);
+            }
 
             if (e2.PropertyName == "IsHomePage" || e2.PropertyName == "CurrentPath")
             {
@@ -4605,6 +4616,191 @@ namespace FastExplorer.Views.Pages
                 {
                     command.Execute(null);
                 }
+            }
+        }
+
+        /// <summary>
+        /// 表示モードボタンのクリックイベントハンドラー
+        /// </summary>
+        private void ViewModeButton_Click(object sender, RoutedEventArgs e)
+        {
+            // 左クリックでメニューを表示
+            if (sender is FrameworkElement buttonElement)
+            {
+                var contextMenu = buttonElement.ContextMenu;
+                if (contextMenu != null)
+                {
+                    // 現在のタブのViewModelを取得して設定
+                    SetContextMenuDataContext(contextMenu, buttonElement);
+                    contextMenu.PlacementTarget = buttonElement;
+                    contextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+                    contextMenu.IsOpen = true;
+                }
+            }
+        }
+
+        /// <summary>
+        /// 表示モードボタンの右クリックイベントハンドラー
+        /// </summary>
+        private void ViewModeButton_MouseRightButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            // 右クリックでメニューを表示
+            e.Handled = true;
+            if (sender is FrameworkElement buttonElement)
+            {
+                var contextMenu = buttonElement.ContextMenu;
+                if (contextMenu != null)
+                {
+                    // 現在のタブのViewModelを取得して設定
+                    SetContextMenuDataContext(contextMenu, buttonElement);
+                    contextMenu.PlacementTarget = buttonElement;
+                    contextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+                    contextMenu.IsOpen = true;
+                }
+            }
+        }
+
+        /// <summary>
+        /// コンテキストメニューのDataContextを現在のタブのViewModelに設定します
+        /// </summary>
+        private void SetContextMenuDataContext(ContextMenu contextMenu, FrameworkElement buttonElement)
+        {
+            // ボタン名から、どのペイン/タブに属しているかを判定
+            var buttonName = (buttonElement as FrameworkElement)?.Name;
+            bool isNormalMode = buttonName == "ViewModeButtonNormal";
+
+            // ViewModelから現在のタブを取得
+            var viewModel = ViewModel;
+            Models.ExplorerTab? tab = null;
+            
+            if (viewModel.IsSplitPaneEnabled && !isNormalMode)
+            {
+                // 分割ペインモードの場合、ボタンがどのペインに属しているかを判定
+                // ボタンの親要素を辿ってTabControlを見つけ、そのTabControlがどのGridのColumnに配置されているかで判定
+                var tabControl = FindAncestor<System.Windows.Controls.TabControl>(buttonElement);
+                if (tabControl != null)
+                {
+                    int column = Grid.GetColumn(tabControl);
+                    if (column == 0)
+                    {
+                        // 左ペイン
+                        tab = viewModel.SelectedLeftPaneTab;
+                    }
+                    else if (column == 2)
+                    {
+                        // 右ペイン
+                        tab = viewModel.SelectedRightPaneTab;
+                    }
+                }
+                
+                // TabControlが見つからない場合は、GetPaneForElementを使用
+                if (tab == null)
+                {
+                    int pane = GetPaneForElement(buttonElement);
+                    if (pane == 0)
+                    {
+                        tab = viewModel.SelectedLeftPaneTab;
+                    }
+                    else if (pane == 2)
+                    {
+                        tab = viewModel.SelectedRightPaneTab;
+                    }
+                }
+            }
+            else
+            {
+                // 通常モードの場合
+                tab = viewModel.SelectedTab;
+            }
+
+            if (tab != null && tab.ViewModel != null)
+            {
+                // ListViewのDataContextと同じ構造で設定
+                // ListViewのDataContextは { ViewModel = tab.ViewModel } の形式
+                contextMenu.DataContext = new { ViewModel = tab.ViewModel };
+            }
+        }
+
+
+        /// <summary>
+        /// 表示モードコンテキストメニューが開かれたときのイベントハンドラー
+        /// </summary>
+        private void ViewModeContextMenu_Opened(object sender, RoutedEventArgs e)
+        {
+            UpdateViewModeContextMenuCheckState(sender as ContextMenu);
+        }
+
+        /// <summary>
+        /// 表示モードコンテキストメニューのチェック状態を更新します
+        /// </summary>
+        private void UpdateViewModeContextMenuCheckState(ContextMenu? contextMenu = null)
+        {
+            // 開いているコンテキストメニューを取得
+            var menusToUpdate = new List<ContextMenu>();
+            
+            if (contextMenu != null)
+            {
+                menusToUpdate.Add(contextMenu);
+            }
+            else
+            {
+                // すべてのViewModeコンテキストメニューを探す
+                var viewModeButtons = new List<Button>();
+                FindVisualChildren<Button>(this, viewModeButtons, b => b.Name == "ViewModeButton" || b.Name == "ViewModeButtonNormal");
+                
+                foreach (var button in viewModeButtons)
+                {
+                    if (button.ContextMenu is ContextMenu menu)
+                    {
+                        menusToUpdate.Add(menu);
+                    }
+                }
+            }
+
+            // 現在のタブを取得
+            Models.ExplorerTab? tab = null;
+            var viewModel = ViewModel;
+            if (viewModel.IsSplitPaneEnabled)
+            {
+                var activePane = viewModel.ActivePane;
+                tab = activePane == 0 ? viewModel.SelectedLeftPaneTab
+                    : activePane == 2 ? viewModel.SelectedRightPaneTab
+                    : viewModel.SelectedLeftPaneTab ?? viewModel.SelectedRightPaneTab;
+            }
+            else
+            {
+                tab = viewModel.SelectedTab;
+            }
+
+            var currentViewMode = tab?.ViewModel?.ViewMode ?? Models.ViewMode.Details;
+
+            // 各メニューのチェック状態を更新
+            foreach (var menu in menusToUpdate)
+            {
+                foreach (var item in menu.Items)
+                {
+                    if (item is MenuItem menuItem && menuItem.CommandParameter is Models.ViewMode viewMode)
+                    {
+                        menuItem.IsChecked = viewMode == currentViewMode;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// ビジュアルツリーから指定された条件に一致する子要素を検索します
+        /// </summary>
+        private void FindVisualChildren<T>(DependencyObject parent, List<T> results, Func<T, bool>? predicate = null) where T : DependencyObject
+        {
+            int count = VisualTreeHelper.GetChildrenCount(parent);
+            for (int i = 0; i < count; i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                if (child is T t && (predicate == null || predicate(t)))
+                {
+                    results.Add(t);
+                }
+                FindVisualChildren(child, results, predicate);
             }
         }
 

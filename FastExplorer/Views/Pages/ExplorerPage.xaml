@@ -43,6 +43,7 @@
             <EventSetter Event="MouseDoubleClick" Handler="GridViewColumnHeader_MouseDoubleClick" />
             <EventSetter Event="PreviewMouseDoubleClick" Handler="GridViewColumnHeader_PreviewMouseDoubleClick" />
         </Style>
+        <!--  詳細表示用のListViewItemスタイル（GridViewRowPresenter使用）  -->
         <Style x:Key="FileListViewItemStyle" TargetType="ListViewItem">
             <Setter Property="Padding" Value="0" />
             <Setter Property="MinHeight" Value="{Binding DataContext.ViewModel.ListViewItemHeight, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=32}" />
@@ -58,6 +59,44 @@
                             Background="Transparent"
                             BorderThickness="0">
                             <GridViewRowPresenter Margin="8,4" Content="{TemplateBinding Content}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Border" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Border" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--  詳細表示以外用のListViewItemスタイル（ContentPresenter使用）  -->
+        <Style x:Key="FileListViewItemStyleNonDetails" TargetType="ListViewItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <EventSetter Event="PreviewMouseLeftButtonDown" Handler="ListViewItem_PreviewMouseLeftButtonDown" />
+            <EventSetter Event="PreviewMouseMove" Handler="ListViewItem_PreviewMouseMove" />
+            <EventSetter Event="PreviewMouseRightButtonDown" Handler="ListViewItem_PreviewMouseRightButtonDown" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListViewItem">
+                        <Border
+                            x:Name="Border"
+                            Background="Transparent"
+                            BorderThickness="0">
+                            <ContentPresenter
+                                Margin="8,4"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Center"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                RecognizesAccessKey="True" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -212,12 +251,13 @@
                 VerticalAlignment="Center"
                 Orientation="Horizontal"
                 UseLayoutRounding="True">
-                <ui:SymbolIcon
+                <Image
                     Width="20"
                     Height="20"
                     Margin="0,0,12,0"
                     VerticalAlignment="Center"
-                    Symbol="{Binding IsDirectory, Converter={StaticResource DirectoryIconConverter}, Mode=OneWay, FallbackValue=''}" />
+                    RenderOptions.BitmapScalingMode="HighQuality"
+                    Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                 <Grid>
                     <TextBlock
                         x:Name="FileNameTextBlock"
@@ -273,6 +313,156 @@
                 TextTrimming="CharacterEllipsis" />
         </DataTemplate>
 
+        <!--  リスト表示用のDataTemplate  -->
+        <DataTemplate x:Key="ListViewModelTemplate" DataType="{x:Type models:FileSystemItem}">
+            <StackPanel
+                Margin="8,4"
+                VerticalAlignment="Center"
+                Orientation="Horizontal">
+                <Image
+                    Width="16"
+                    Height="16"
+                    Margin="0,0,8,0"
+                    VerticalAlignment="Center"
+                    RenderOptions.BitmapScalingMode="HighQuality"
+                    Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=12}"
+                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                    Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
+                    TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </DataTemplate>
+
+        <!--  タイル表示用のDataTemplate  -->
+        <DataTemplate x:Key="TilesViewModelTemplate" DataType="{x:Type models:FileSystemItem}">
+            <Border
+                Margin="4"
+                Padding="8"
+                Background="Transparent"
+                BorderBrush="Transparent"
+                BorderThickness="1"
+                CornerRadius="4">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Image
+                        Grid.Column="0"
+                        Width="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
+                        Height="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
+                        Margin="0,0,12,0"
+                        VerticalAlignment="Center"
+                        RenderOptions.BitmapScalingMode="HighQuality"
+                        Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock
+                            FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=12}"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                            Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            FontSize="11"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            FontSize="11"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{Binding FormattedDate, Mode=OneWay, FallbackValue=''}"
+                            TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <!--  アイコン表示用のDataTemplate  -->
+        <DataTemplate x:Key="IconsViewModelTemplate" DataType="{x:Type models:FileSystemItem}">
+            <Border
+                Margin="4"
+                Padding="8"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="Transparent"
+                BorderBrush="Transparent"
+                BorderThickness="1"
+                CornerRadius="4">
+                <StackPanel HorizontalAlignment="Center">
+                    <Image
+                        Width="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
+                        Height="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
+                        HorizontalAlignment="Center"
+                        RenderOptions.BitmapScalingMode="HighQuality"
+                        Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                    <TextBlock
+                        MaxWidth="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
+                        Margin="0,4,0,0"
+                        HorizontalAlignment="Center"
+                        FontSize="11"
+                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                        Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
+                        TextAlignment="Center"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <!--  コンテンツ表示用のDataTemplate  -->
+        <DataTemplate x:Key="ContentViewModelTemplate" DataType="{x:Type models:FileSystemItem}">
+            <Border
+                Margin="4"
+                Padding="12"
+                Background="Transparent"
+                BorderBrush="Transparent"
+                BorderThickness="1"
+                CornerRadius="4">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Image
+                        Grid.Column="0"
+                        Width="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=128}"
+                        Height="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=128}"
+                        Margin="0,0,16,0"
+                        VerticalAlignment="Center"
+                        RenderOptions.BitmapScalingMode="HighQuality"
+                        Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock
+                            FontSize="16"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                            Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            Margin="0,4,0,0"
+                            FontSize="12"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            Margin="0,2,0,0"
+                            FontSize="12"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{Binding FormattedDate, Mode=OneWay, FallbackValue=''}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            Margin="0,2,0,0"
+                            FontSize="12"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{Binding Extension, Mode=OneWay, FallbackValue=''}"
+                            TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
         <!--  共通のButtonスタイル（ホバー効果付き）  -->
         <Style
             x:Key="HoverableButtonStyle"
@@ -305,13 +495,14 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <ui:SymbolIcon
+                    <Image
                         Grid.Column="0"
                         Width="20"
                         Height="20"
                         Margin="0,0,12,0"
                         VerticalAlignment="Center"
-                        Symbol="{Binding IsDirectory, Converter={StaticResource DirectoryIconConverter}, Mode=OneWay}" />
+                        RenderOptions.BitmapScalingMode="HighQuality"
+                        Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Name, Mode=OneWay}" />
                         <TextBlock
@@ -442,6 +633,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
@@ -505,12 +697,152 @@
                             </ui:Button.Icon>
                         </ui:Button>
 
+                        <!--  表示モード切り替えボタン  -->
+                        <ui:Button
+                            x:Name="ViewModeButton"
+                            Grid.Column="5"
+                            Margin="4,0,0,0"
+                            Appearance="Secondary"
+                            Click="ViewModeButton_Click"
+                            MouseRightButtonDown="ViewModeButton_MouseRightButtonDown"
+                            Style="{StaticResource HoverableButtonStyle}"
+                            ToolTip="表示モード">
+                            <ui:Button.Icon>
+                                <ui:SymbolIcon Symbol="Grid24" />
+                            </ui:Button.Icon>
+                            <ui:Button.ContextMenu>
+                                <ContextMenu x:Name="ViewModeContextMenu" Opened="ViewModeContextMenu_Opened">
+                                    <MenuItem
+                                        Padding="2,1,4,1"
+                                        VerticalContentAlignment="Center"
+                                        Command="{Binding ViewModel.ChangeViewModeCommand}"
+                                        CommandParameter="{x:Static models:ViewMode.Details}">
+                                        <MenuItem.Header>
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton
+                                                    Margin="0,0,4,0"
+                                                    Padding="0"
+                                                    VerticalAlignment="Center"
+                                                    IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Details}}"
+                                                    IsHitTestVisible="False" />
+                                                <TextBlock Text="詳細表示" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </MenuItem.Header>
+                                    </MenuItem>
+                                    <MenuItem
+                                        Padding="2,1,4,1"
+                                        VerticalContentAlignment="Center"
+                                        Command="{Binding ViewModel.ChangeViewModeCommand}"
+                                        CommandParameter="{x:Static models:ViewMode.List}">
+                                        <MenuItem.Header>
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton
+                                                    Margin="0,0,4,0"
+                                                    Padding="0"
+                                                    VerticalAlignment="Center"
+                                                    IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.List}}"
+                                                    IsHitTestVisible="False" />
+                                                <TextBlock Text="リスト表示" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </MenuItem.Header>
+                                    </MenuItem>
+                                    <MenuItem
+                                        Padding="2,1,4,1"
+                                        VerticalContentAlignment="Center"
+                                        Command="{Binding ViewModel.ChangeViewModeCommand}"
+                                        CommandParameter="{x:Static models:ViewMode.Tiles}">
+                                        <MenuItem.Header>
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton
+                                                    Margin="0,0,4,0"
+                                                    Padding="0"
+                                                    VerticalAlignment="Center"
+                                                    IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Tiles}}"
+                                                    IsHitTestVisible="False" />
+                                                <TextBlock Text="タイル表示" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </MenuItem.Header>
+                                    </MenuItem>
+                                    <Separator />
+                                    <MenuItem
+                                        Padding="2,1,4,1"
+                                        VerticalContentAlignment="Center"
+                                        Command="{Binding ViewModel.ChangeViewModeCommand}"
+                                        CommandParameter="{x:Static models:ViewMode.LargeIcons}">
+                                        <MenuItem.Header>
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton
+                                                    Margin="0,0,4,0"
+                                                    Padding="0"
+                                                    VerticalAlignment="Center"
+                                                    IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.LargeIcons}}"
+                                                    IsHitTestVisible="False" />
+                                                <TextBlock Text="アイコン表示（大）" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </MenuItem.Header>
+                                    </MenuItem>
+                                    <MenuItem
+                                        Padding="2,1,4,1"
+                                        VerticalContentAlignment="Center"
+                                        Command="{Binding ViewModel.ChangeViewModeCommand}"
+                                        CommandParameter="{x:Static models:ViewMode.MediumIcons}">
+                                        <MenuItem.Header>
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton
+                                                    Margin="0,0,4,0"
+                                                    Padding="0"
+                                                    VerticalAlignment="Center"
+                                                    IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.MediumIcons}}"
+                                                    IsHitTestVisible="False" />
+                                                <TextBlock Text="アイコン表示（中）" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </MenuItem.Header>
+                                    </MenuItem>
+                                    <MenuItem
+                                        Padding="2,1,4,1"
+                                        VerticalContentAlignment="Center"
+                                        Command="{Binding ViewModel.ChangeViewModeCommand}"
+                                        CommandParameter="{x:Static models:ViewMode.SmallIcons}">
+                                        <MenuItem.Header>
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton
+                                                    Margin="0,0,4,0"
+                                                    Padding="0"
+                                                    VerticalAlignment="Center"
+                                                    IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.SmallIcons}}"
+                                                    IsHitTestVisible="False" />
+                                                <TextBlock Text="アイコン表示（小）" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </MenuItem.Header>
+                                    </MenuItem>
+                                    <Separator />
+                                    <MenuItem
+                                        Padding="2,1,4,1"
+                                        VerticalContentAlignment="Center"
+                                        Command="{Binding ViewModel.ChangeViewModeCommand}"
+                                        CommandParameter="{x:Static models:ViewMode.Content}">
+                                        <MenuItem.Header>
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton
+                                                    Margin="0,0,4,0"
+                                                    Padding="0"
+                                                    VerticalAlignment="Center"
+                                                    IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Content}}"
+                                                    IsHitTestVisible="False" />
+                                                <TextBlock Text="コンテンツ表示" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </MenuItem.Header>
+                                    </MenuItem>
+                                </ContextMenu>
+                            </ui:Button.ContextMenu>
+                        </ui:Button>
+
                         <!--  検索ボックス  -->
                         <Border
-                            Grid.Column="5"
+                            Grid.Column="6"
+                            Width="100"
                             Margin="8,0,0,0"
                             Padding="8,4"
-                            Width="100"
                             Background="{DynamicResource ControlFillColorSecondaryBrush}"
                             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                             BorderThickness="1"
@@ -526,21 +858,19 @@
                                     Background="Transparent"
                                     BorderThickness="0"
                                     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                    KeyDown="SearchTextBox_KeyDown"
                                     Text="{Binding ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                    TextChanged="SearchTextBox_TextChanged"
-                                    KeyDown="SearchTextBox_KeyDown">
+                                    TextChanged="SearchTextBox_TextChanged">
                                     <TextBox.Style>
                                         <Style TargetType="TextBox">
                                             <Setter Property="Template">
                                                 <Setter.Value>
                                                     <ControlTemplate TargetType="TextBox">
                                                         <Border
+                                                            Padding="4,0"
                                                             Background="{TemplateBinding Background}"
-                                                            BorderThickness="0"
-                                                            Padding="4,0">
-                                                            <ScrollViewer
-                                                                x:Name="PART_ContentHost"
-                                                                VerticalAlignment="Center" />
+                                                            BorderThickness="0">
+                                                            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" />
                                                         </Border>
                                                     </ControlTemplate>
                                                 </Setter.Value>
@@ -692,30 +1022,135 @@
                     Visibility="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
                     <ListView.Resources>
                         <Style BasedOn="{StaticResource FileListViewGridViewColumnHeaderStyle}" TargetType="GridViewColumnHeader" />
-                        <Style BasedOn="{StaticResource FileListViewItemStyle}" TargetType="ListViewItem">
+                        <!--  デフォルトのListViewItemスタイル（バインディングエラーを防ぐ）  -->
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="VerticalContentAlignment" Value="Center" />
+                        </Style>
+                        <Style
+                            x:Key="ListViewItemStyleDetails"
+                            BasedOn="{StaticResource FileListViewItemStyle}"
+                            TargetType="ListViewItem">
+                            <EventSetter Event="MouseRightButtonUp" Handler="ListViewItem_MouseRightButtonUp" />
+                        </Style>
+                        <Style
+                            x:Key="ListViewItemStyleNonDetails"
+                            BasedOn="{StaticResource FileListViewItemStyleNonDetails}"
+                            TargetType="ListViewItem">
                             <EventSetter Event="MouseRightButtonUp" Handler="ListViewItem_MouseRightButtonUp" />
                         </Style>
                     </ListView.Resources>
-                    <ListView.View>
-                        <GridView>
-                            <GridViewColumn
-                                Width="350"
-                                CellTemplate="{StaticResource FileNameCellTemplate}"
-                                Header="{localization:LocalizationHelperExtension Name}" />
-                            <GridViewColumn
-                                Width="120"
-                                CellTemplate="{StaticResource FileSizeCellTemplate}"
-                                Header="{localization:LocalizationHelperExtension Size}" />
-                            <GridViewColumn
-                                Width="180"
-                                CellTemplate="{StaticResource FileExtensionCellTemplate}"
-                                Header="{localization:LocalizationHelperExtension Type}" />
-                            <GridViewColumn
-                                Width="200"
-                                CellTemplate="{StaticResource FileDateCellTemplate}"
-                                Header="{localization:LocalizationHelperExtension LastModified}" />
-                        </GridView>
-                    </ListView.View>
+                    <ListView.Style>
+                        <Style TargetType="ListView">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
+                                    <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleDetails}" />
+                                    <Setter Property="View">
+                                        <Setter.Value>
+                                            <GridView>
+                                                <GridViewColumn
+                                                    Width="350"
+                                                    CellTemplate="{StaticResource FileNameCellTemplate}"
+                                                    Header="{localization:LocalizationHelperExtension Name}" />
+                                                <GridViewColumn
+                                                    Width="120"
+                                                    CellTemplate="{StaticResource FileSizeCellTemplate}"
+                                                    Header="{localization:LocalizationHelperExtension Size}" />
+                                                <GridViewColumn
+                                                    Width="180"
+                                                    CellTemplate="{StaticResource FileExtensionCellTemplate}"
+                                                    Header="{localization:LocalizationHelperExtension Type}" />
+                                                <GridViewColumn
+                                                    Width="200"
+                                                    CellTemplate="{StaticResource FileDateCellTemplate}"
+                                                    Header="{localization:LocalizationHelperExtension LastModified}" />
+                                            </GridView>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Setter Property="ItemTemplate" Value="{StaticResource FileNameCellTemplate}" />
+                                    <Setter Property="ItemsPanel">
+                                        <Setter.Value>
+                                            <ItemsPanelTemplate>
+                                                <VirtualizingStackPanel Orientation="Vertical" />
+                                            </ItemsPanelTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.List}">
+                                    <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetails}" />
+                                    <Setter Property="View" Value="{x:Null}" />
+                                    <Setter Property="ItemTemplate" Value="{StaticResource ListViewModelTemplate}" />
+                                    <Setter Property="ItemsPanel">
+                                        <Setter.Value>
+                                            <ItemsPanelTemplate>
+                                                <VirtualizingStackPanel Orientation="Vertical" />
+                                            </ItemsPanelTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Tiles}">
+                                    <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetails}" />
+                                    <Setter Property="View" Value="{x:Null}" />
+                                    <Setter Property="ItemTemplate" Value="{StaticResource TilesViewModelTemplate}" />
+                                    <Setter Property="ItemsPanel">
+                                        <Setter.Value>
+                                            <ItemsPanelTemplate>
+                                                <VirtualizingStackPanel Orientation="Vertical" />
+                                            </ItemsPanelTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.LargeIcons}">
+                                    <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetails}" />
+                                    <Setter Property="View" Value="{x:Null}" />
+                                    <Setter Property="ItemTemplate" Value="{StaticResource IconsViewModelTemplate}" />
+                                    <Setter Property="ItemsPanel">
+                                        <Setter.Value>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.MediumIcons}">
+                                    <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetails}" />
+                                    <Setter Property="View" Value="{x:Null}" />
+                                    <Setter Property="ItemTemplate" Value="{StaticResource IconsViewModelTemplate}" />
+                                    <Setter Property="ItemsPanel">
+                                        <Setter.Value>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.SmallIcons}">
+                                    <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetails}" />
+                                    <Setter Property="View" Value="{x:Null}" />
+                                    <Setter Property="ItemTemplate" Value="{StaticResource IconsViewModelTemplate}" />
+                                    <Setter Property="ItemsPanel">
+                                        <Setter.Value>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Content}">
+                                    <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetails}" />
+                                    <Setter Property="View" Value="{x:Null}" />
+                                    <Setter Property="ItemTemplate" Value="{StaticResource ContentViewModelTemplate}" />
+                                    <Setter Property="ItemsPanel">
+                                        <Setter.Value>
+                                            <ItemsPanelTemplate>
+                                                <VirtualizingStackPanel Orientation="Vertical" />
+                                            </ItemsPanelTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ListView.Style>
                 </ListView>
 
                 <!--  ローディング表示  -->
@@ -979,7 +1414,7 @@
             </TabControl.ItemTemplate>
             <TabControl.ContentTemplate>
                 <DataTemplate DataType="{x:Type models:ExplorerTab}">
-                    <Grid AllowDrop="True" Margin="0">
+                    <Grid Margin="0" AllowDrop="True">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
@@ -1110,15 +1545,16 @@
                             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                             BorderThickness="0,0,0,1">
                             <Grid Margin="8,6">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
 
                                 <ui:Button
                                     Grid.Column="0"
@@ -1180,12 +1616,127 @@
                                     </ui:Button.Icon>
                                 </ui:Button>
 
+                                <!--  表示モード切り替えボタン  -->
+                                <ui:Button
+                                    x:Name="ViewModeButtonNormal"
+                                    Grid.Column="5"
+                                    Margin="4,0,0,0"
+                                    Appearance="Secondary"
+                                    Click="ViewModeButton_Click"
+                                    MouseRightButtonDown="ViewModeButton_MouseRightButtonDown"
+                                    Style="{StaticResource HoverableButtonStyle}"
+                                    ToolTip="表示モード">
+                                    <ui:Button.Icon>
+                                        <ui:SymbolIcon Symbol="Grid24" />
+                                    </ui:Button.Icon>
+                                    <ui:Button.ContextMenu>
+                                        <ContextMenu
+                                            x:Name="ViewModeContextMenuNormal"
+                                            Width="100"
+                                            Opened="ViewModeContextMenu_Opened">
+                                            <MenuItem
+                                                Padding="2,1,4,1"
+                                                VerticalContentAlignment="Center"
+                                                Command="{Binding ViewModel.ChangeViewModeCommand}"
+                                                CommandParameter="{x:Static models:ViewMode.Details}">
+                                                <MenuItem.Icon>
+                                                    <RadioButton
+                                                        HorizontalAlignment="Left"
+                                                        VerticalAlignment="Center"
+                                                        IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Details}}"
+                                                        IsHitTestVisible="False" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem
+                                                VerticalContentAlignment="Center"
+                                                Command="{Binding ViewModel.ChangeViewModeCommand}"
+                                                CommandParameter="{x:Static models:ViewMode.List}"
+                                                Header="リスト表示">
+                                                <MenuItem.Icon>
+                                                    <RadioButton
+                                                        HorizontalAlignment="Left"
+                                                        VerticalAlignment="Center"
+                                                        IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.List}}"
+                                                        IsHitTestVisible="False" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem
+                                                VerticalContentAlignment="Center"
+                                                Command="{Binding ViewModel.ChangeViewModeCommand}"
+                                                CommandParameter="{x:Static models:ViewMode.Tiles}"
+                                                Header="タイル表示">
+                                                <MenuItem.Icon>
+                                                    <RadioButton
+                                                        HorizontalAlignment="Left"
+                                                        VerticalAlignment="Center"
+                                                        IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Tiles}}"
+                                                        IsHitTestVisible="False" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <Separator />
+                                            <MenuItem
+                                                VerticalContentAlignment="Center"
+                                                Command="{Binding ViewModel.ChangeViewModeCommand}"
+                                                CommandParameter="{x:Static models:ViewMode.LargeIcons}"
+                                                Header="アイコン表示（大）">
+                                                <MenuItem.Icon>
+                                                    <RadioButton
+                                                        HorizontalAlignment="Left"
+                                                        VerticalAlignment="Center"
+                                                        IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.LargeIcons}}"
+                                                        IsHitTestVisible="False" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem
+                                                VerticalContentAlignment="Center"
+                                                Command="{Binding ViewModel.ChangeViewModeCommand}"
+                                                CommandParameter="{x:Static models:ViewMode.MediumIcons}"
+                                                Header="アイコン表示（中）">
+                                                <MenuItem.Icon>
+                                                    <RadioButton
+                                                        HorizontalAlignment="Left"
+                                                        VerticalAlignment="Center"
+                                                        IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.MediumIcons}}"
+                                                        IsHitTestVisible="False" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <MenuItem
+                                                VerticalContentAlignment="Center"
+                                                Command="{Binding ViewModel.ChangeViewModeCommand}"
+                                                CommandParameter="{x:Static models:ViewMode.SmallIcons}"
+                                                Header="アイコン表示（小）">
+                                                <MenuItem.Icon>
+                                                    <RadioButton
+                                                        HorizontalAlignment="Left"
+                                                        VerticalAlignment="Center"
+                                                        IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.SmallIcons}}"
+                                                        IsHitTestVisible="False" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                            <Separator />
+                                            <MenuItem
+                                                VerticalContentAlignment="Center"
+                                                Command="{Binding ViewModel.ChangeViewModeCommand}"
+                                                CommandParameter="{x:Static models:ViewMode.Content}"
+                                                Header="コンテンツ表示">
+                                                <MenuItem.Icon>
+                                                    <RadioButton
+                                                        HorizontalAlignment="Left"
+                                                        VerticalAlignment="Center"
+                                                        IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Content}}"
+                                                        IsHitTestVisible="False" />
+                                                </MenuItem.Icon>
+                                            </MenuItem>
+                                        </ContextMenu>
+                                    </ui:Button.ContextMenu>
+                                </ui:Button>
+
                                 <!--  検索ボックス  -->
                                 <Border
-                                    Grid.Column="5"
+                                    Grid.Column="6"
+                                    Width="100"
                                     Margin="8,0,0,0"
                                     Padding="8,4"
-                                    Width="100"
                                     Background="{DynamicResource ControlFillColorSecondaryBrush}"
                                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                                     BorderThickness="1"
@@ -1201,21 +1752,19 @@
                                             Background="Transparent"
                                             BorderThickness="0"
                                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                            KeyDown="SearchTextBox_KeyDown"
                                             Text="{Binding ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                            TextChanged="SearchTextBox_TextChanged"
-                                            KeyDown="SearchTextBox_KeyDown">
+                                            TextChanged="SearchTextBox_TextChanged">
                                             <TextBox.Style>
                                                 <Style TargetType="TextBox">
                                                     <Setter Property="Template">
                                                         <Setter.Value>
                                                             <ControlTemplate TargetType="TextBox">
                                                                 <Border
+                                                                    Padding="4,0"
                                                                     Background="{TemplateBinding Background}"
-                                                                    BorderThickness="0"
-                                                                    Padding="4,0">
-                                                                    <ScrollViewer
-                                                                        x:Name="PART_ContentHost"
-                                                                        VerticalAlignment="Center" />
+                                                                    BorderThickness="0">
+                                                                    <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" />
                                                                 </Border>
                                                             </ControlTemplate>
                                                         </Setter.Value>
@@ -1367,32 +1916,139 @@
                             Visibility="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
                             <ListView.Resources>
                                 <Style BasedOn="{StaticResource FileListViewGridViewColumnHeaderStyle}" TargetType="GridViewColumnHeader" />
-                                <Style BasedOn="{StaticResource FileListViewItemStyle}" TargetType="ListViewItem">
+                                <!--  デフォルトのListViewItemスタイル（バインディングエラーを防ぐ）  -->
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="VerticalContentAlignment" Value="Center" />
+                                </Style>
+                                <Style
+                                    x:Key="ListViewItemStyleDetailsNormal"
+                                    BasedOn="{StaticResource FileListViewItemStyle}"
+                                    TargetType="ListViewItem">
+                                    <EventSetter Event="PreviewMouseLeftButtonDown" Handler="ListViewItem_PreviewMouseLeftButtonDown" />
+                                    <EventSetter Event="PreviewMouseMove" Handler="ListViewItem_PreviewMouseMove" />
+                                    <EventSetter Event="MouseRightButtonUp" Handler="ListViewItem_MouseRightButtonUp" />
+                                </Style>
+                                <Style
+                                    x:Key="ListViewItemStyleNonDetailsNormal"
+                                    BasedOn="{StaticResource FileListViewItemStyleNonDetails}"
+                                    TargetType="ListViewItem">
                                     <EventSetter Event="PreviewMouseLeftButtonDown" Handler="ListViewItem_PreviewMouseLeftButtonDown" />
                                     <EventSetter Event="PreviewMouseMove" Handler="ListViewItem_PreviewMouseMove" />
                                     <EventSetter Event="MouseRightButtonUp" Handler="ListViewItem_MouseRightButtonUp" />
                                 </Style>
                             </ListView.Resources>
-                            <ListView.View>
-                                <GridView>
-                                    <GridViewColumn
-                                        Width="350"
-                                        CellTemplate="{StaticResource FileNameCellTemplate}"
-                                        Header="名前" />
-                                    <GridViewColumn
-                                        Width="120"
-                                        CellTemplate="{StaticResource FileSizeCellTemplate}"
-                                        Header="サイズ" />
-                                    <GridViewColumn
-                                        Width="180"
-                                        CellTemplate="{StaticResource FileExtensionCellTemplate}"
-                                        Header="種類" />
-                                    <GridViewColumn
-                                        Width="200"
-                                        CellTemplate="{StaticResource FileDateCellTemplate}"
-                                        Header="更新日時" />
-                                </GridView>
-                            </ListView.View>
+                            <ListView.Style>
+                                <Style TargetType="ListView">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
+                                            <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleDetailsNormal}" />
+                                            <Setter Property="View">
+                                                <Setter.Value>
+                                                    <GridView>
+                                                        <GridViewColumn
+                                                            Width="350"
+                                                            CellTemplate="{StaticResource FileNameCellTemplate}"
+                                                            Header="名前" />
+                                                        <GridViewColumn
+                                                            Width="120"
+                                                            CellTemplate="{StaticResource FileSizeCellTemplate}"
+                                                            Header="サイズ" />
+                                                        <GridViewColumn
+                                                            Width="180"
+                                                            CellTemplate="{StaticResource FileExtensionCellTemplate}"
+                                                            Header="種類" />
+                                                        <GridViewColumn
+                                                            Width="200"
+                                                            CellTemplate="{StaticResource FileDateCellTemplate}"
+                                                            Header="更新日時" />
+                                                    </GridView>
+                                                </Setter.Value>
+                                            </Setter>
+                                            <Setter Property="ItemTemplate" Value="{StaticResource FileNameCellTemplate}" />
+                                            <Setter Property="ItemsPanel">
+                                                <Setter.Value>
+                                                    <ItemsPanelTemplate>
+                                                        <VirtualizingStackPanel Orientation="Vertical" />
+                                                    </ItemsPanelTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.List}">
+                                            <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetailsNormal}" />
+                                            <Setter Property="View" Value="{x:Null}" />
+                                            <Setter Property="ItemTemplate" Value="{StaticResource ListViewModelTemplate}" />
+                                            <Setter Property="ItemsPanel">
+                                                <Setter.Value>
+                                                    <ItemsPanelTemplate>
+                                                        <VirtualizingStackPanel Orientation="Vertical" />
+                                                    </ItemsPanelTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Tiles}">
+                                            <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetailsNormal}" />
+                                            <Setter Property="View" Value="{x:Null}" />
+                                            <Setter Property="ItemTemplate" Value="{StaticResource TilesViewModelTemplate}" />
+                                            <Setter Property="ItemsPanel">
+                                                <Setter.Value>
+                                                    <ItemsPanelTemplate>
+                                                        <VirtualizingStackPanel Orientation="Vertical" />
+                                                    </ItemsPanelTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.LargeIcons}">
+                                            <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetailsNormal}" />
+                                            <Setter Property="View" Value="{x:Null}" />
+                                            <Setter Property="ItemTemplate" Value="{StaticResource IconsViewModelTemplate}" />
+                                            <Setter Property="ItemsPanel">
+                                                <Setter.Value>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel Orientation="Horizontal" />
+                                                    </ItemsPanelTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.MediumIcons}">
+                                            <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetailsNormal}" />
+                                            <Setter Property="View" Value="{x:Null}" />
+                                            <Setter Property="ItemTemplate" Value="{StaticResource IconsViewModelTemplate}" />
+                                            <Setter Property="ItemsPanel">
+                                                <Setter.Value>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel Orientation="Horizontal" />
+                                                    </ItemsPanelTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.SmallIcons}">
+                                            <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetailsNormal}" />
+                                            <Setter Property="View" Value="{x:Null}" />
+                                            <Setter Property="ItemTemplate" Value="{StaticResource IconsViewModelTemplate}" />
+                                            <Setter Property="ItemsPanel">
+                                                <Setter.Value>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel Orientation="Horizontal" />
+                                                    </ItemsPanelTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Content}">
+                                            <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetailsNormal}" />
+                                            <Setter Property="View" Value="{x:Null}" />
+                                            <Setter Property="ItemTemplate" Value="{StaticResource ContentViewModelTemplate}" />
+                                            <Setter Property="ItemsPanel">
+                                                <Setter.Value>
+                                                    <ItemsPanelTemplate>
+                                                        <VirtualizingStackPanel Orientation="Vertical" />
+                                                    </ItemsPanelTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ListView.Style>
                         </ListView>
 
                         <!--  ローディング表示  -->

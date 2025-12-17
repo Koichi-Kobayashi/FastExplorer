@@ -22,6 +22,8 @@
             <helpers:BooleanToSplitPaneMenuTextConverter xmlns:helpers="clr-namespace:FastExplorer.Helpers" x:Key="BooleanToSplitPaneMenuTextConverter" />
             <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
             <helpers:SymbolRegularConverter xmlns:helpers="clr-namespace:FastExplorer.Helpers" x:Key="SymbolRegularConverter" />
+            <helpers:FileIconConverter xmlns:helpers="clr-namespace:FastExplorer.Helpers" x:Key="FileIconConverter" />
+            <helpers:ViewModeToBooleanConverter xmlns:helpers="clr-namespace:FastExplorer.Helpers" x:Key="ViewModeToBooleanConverter" />
 
             <!--  SVGアイコンの色（ライトモード）  -->
             <SolidColorBrush x:Key="IconBrush" Color="#000000" />
