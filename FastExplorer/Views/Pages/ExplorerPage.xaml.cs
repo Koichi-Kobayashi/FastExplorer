@@ -3144,26 +3144,29 @@ namespace FastExplorer.Views.Pages
                     {
                         string[] filePaths = new string[] { _draggedItem.FullPath };
                         dataObject.SetData(DataFormats.FileDrop, filePaths);
+#if DEBUG
                         System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseMove: Added FileDrop format: {_draggedItem.FullPath}");
+#endif
                     }
                     
+#if DEBUG
                     System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseMove: Starting drag for {_draggedItem?.FullPath}");
+#endif
                     var effects = DragDrop.DoDragDrop(sender as DependencyObject ?? this, dataObject, DragDropEffects.Move | DragDropEffects.Copy);
+#if DEBUG
                     System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseMove: DragDrop completed with effects: {effects}");
+#endif
                     
                     // 外部への移動が成功した場合（Move効果が返された場合）、移動元のタブを更新
                     if ((effects & DragDropEffects.Move) == DragDropEffects.Move && _draggedItem != null)
                     {
+#if DEBUG
                         System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseMove: Move effect detected, refreshing source tab");
+#endif
                         var sourceTab = GetTabForPath(_draggedItem.FullPath);
                         if (sourceTab != null)
                         {
-                            System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseMove: Refreshing source tab: {sourceTab.ViewModel?.CurrentPath}");
                             sourceTab.ViewModel.RefreshCommand.Execute(null);
-                        }
-                        else
-                        {
-                            System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseMove: Could not find source tab for path: {_draggedItem.FullPath}");
                         }
                     }
                     
@@ -3180,23 +3183,17 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">ドラッグイベント引数</param>
         private void ListView_DragOver(object sender, DragEventArgs e)
         {
-            System.Diagnostics.Debug.WriteLine($"ListView_DragOver: Called for {sender?.GetType().Name}");
-            
             // 外部からのドラッグ＆ドロップ（DataFormats.FileDrop）または内部のドラッグ＆ドロップ（FileSystemItem）をチェック
             bool hasFileDrop = e.Data.GetDataPresent(DataFormats.FileDrop);
             bool hasFileSystemItem = e.Data.GetDataPresent("FileSystemItem");
             
             if (!hasFileDrop && !hasFileSystemItem)
             {
-                System.Diagnostics.Debug.WriteLine("ListView_DragOver: Neither FileDrop nor FileSystemItem present in data");
                 e.Effects = DragDropEffects.None;
                 e.Handled = true;
                 return;
             }
 
-            // senderがListViewでない場合（子要素からイベントが発生した場合）、ビジュアルツリーをたどってListViewを見つける
-            System.Diagnostics.Debug.WriteLine($"ListView_DragOver: sender type: {sender?.GetType().FullName}, is WpfUiListView: {sender is ListView}, is SystemListView: {sender is System.Windows.Controls.ListView}, is DependencyObject: {sender is DependencyObject}");
-            
             // Wpf.Ui.Controls.ListViewまたはSystem.Windows.Controls.ListViewのいずれかを受け入れる
             ListView? listView = sender as ListView;
             System.Windows.Controls.ListView? systemListView = sender as System.Windows.Controls.ListView;
@@ -3205,58 +3202,42 @@ namespace FastExplorer.Views.Pages
             Models.ExplorerTab? dropTargetTab = null;
             if (systemListView != null)
             {
-                System.Diagnostics.Debug.WriteLine($"ListView_DragOver: sender is System.Windows.Controls.ListView, using GetTabForListView overload");
                 dropTargetTab = GetTabForListView(systemListView);
             }
             else if (listView != null)
             {
-                System.Diagnostics.Debug.WriteLine($"ListView_DragOver: sender is Wpf.Ui.Controls.ListView");
                 dropTargetTab = GetTabForListView(listView);
             }
-            else
+            else if (sender is DependencyObject depObj)
             {
                 // senderがListViewでない場合、ビジュアルツリーをたどってListViewを見つける
-                if (sender is DependencyObject depObj)
+                listView = FindParent<ListView>(depObj);
+                if (listView != null)
                 {
-                    System.Diagnostics.Debug.WriteLine($"ListView_DragOver: sender is not ListView, trying FindParent");
-                    listView = FindParent<ListView>(depObj);
-                    if (listView != null)
-                    {
-                        dropTargetTab = GetTabForListView(listView);
-                    }
-                    else
-                    {
-                        // Wpf.Ui.Controls.ListViewが見つからない場合、System.Windows.Controls.ListViewを探す
-                        systemListView = FindParent<System.Windows.Controls.ListView>(depObj);
-                        if (systemListView != null)
-                        {
-                            System.Diagnostics.Debug.WriteLine($"ListView_DragOver: Found System.Windows.Controls.ListView via FindParent");
-                            dropTargetTab = GetTabForListView(systemListView);
-                        }
-                    }
-                    System.Diagnostics.Debug.WriteLine($"ListView_DragOver: FindParent result: {dropTargetTab != null}");
+                    dropTargetTab = GetTabForListView(listView);
                 }
                 else
                 {
-                    System.Diagnostics.Debug.WriteLine($"ListView_DragOver: sender is not DependencyObject");
+                    // Wpf.Ui.Controls.ListViewが見つからない場合、System.Windows.Controls.ListViewを探す
+                    systemListView = FindParent<System.Windows.Controls.ListView>(depObj);
+                    if (systemListView != null)
+                    {
+                        dropTargetTab = GetTabForListView(systemListView);
+                    }
                 }
             }
             
             if (dropTargetTab == null)
             {
-                System.Diagnostics.Debug.WriteLine($"ListView_DragOver: Could not find tab. Sender type: {sender?.GetType().FullName}, Sender: {sender}");
                 e.Effects = DragDropEffects.None;
                 e.Handled = true;
                 return;
             }
-            
-            System.Diagnostics.Debug.WriteLine($"ListView_DragOver: dropTargetTab found. CurrentPath: {dropTargetTab.ViewModel?.CurrentPath}");
 
             // ドロップ先のListViewを取得（point計算用）
             DependencyObject? listViewForPoint = listView as DependencyObject ?? systemListView as DependencyObject;
             if (listViewForPoint == null)
             {
-                System.Diagnostics.Debug.WriteLine($"ListView_DragOver: Could not get ListView for point calculation");
                 e.Effects = DragDropEffects.None;
                 e.Handled = true;
                 return;
@@ -3320,20 +3301,13 @@ namespace FastExplorer.Views.Pages
             if (!string.IsNullOrEmpty(destinationPath))
             {
                 // ドライブが異なる場合はコピー、同じ場合は移動
-                if (IsDifferentDrive(sourcePath, destinationPath))
-                {
-                    e.Effects = DragDropEffects.Copy;
-                }
-                else
-                {
-                    e.Effects = DragDropEffects.Move;
-                }
-                System.Diagnostics.Debug.WriteLine($"ListView_DragOver: Setting effects to {e.Effects} for sourcePath={sourcePath}, destinationPath={destinationPath}");
+                e.Effects = IsDifferentDrive(sourcePath, destinationPath) 
+                    ? DragDropEffects.Copy 
+                    : DragDropEffects.Move;
                 e.Handled = true;
             }
             else
             {
-                System.Diagnostics.Debug.WriteLine($"ListView_DragOver: destinationPath is empty. currentPath={dropTargetTab.ViewModel?.CurrentPath}");
                 e.Effects = DragDropEffects.None;
                 e.Handled = true;
             }
@@ -3346,23 +3320,15 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">ドラッグイベント引数</param>
         private void ListView_Drop(object sender, DragEventArgs e)
         {
-            System.Diagnostics.Debug.WriteLine($"ListView_Drop: Called for {sender?.GetType().Name}");
-            
             // 外部からのドラッグ＆ドロップ（DataFormats.FileDrop）または内部のドラッグ＆ドロップ（FileSystemItem）をチェック
             bool hasFileDrop = e.Data.GetDataPresent(DataFormats.FileDrop);
             bool hasFileSystemItem = e.Data.GetDataPresent("FileSystemItem");
             
-            System.Diagnostics.Debug.WriteLine($"ListView_Drop: hasFileDrop={hasFileDrop}, hasFileSystemItem={hasFileSystemItem}");
-            
             if (!hasFileDrop && !hasFileSystemItem)
             {
-                System.Diagnostics.Debug.WriteLine("ListView_Drop: Neither FileDrop nor FileSystemItem present");
                 return;
             }
 
-            // senderがListViewでない場合（子要素からイベントが発生した場合）、ビジュアルツリーをたどってListViewを見つける
-            System.Diagnostics.Debug.WriteLine($"ListView_Drop: sender type: {sender?.GetType().FullName}, is WpfUiListView: {sender is ListView}, is SystemListView: {sender is System.Windows.Controls.ListView}, is DependencyObject: {sender is DependencyObject}");
-            
             // Wpf.Ui.Controls.ListViewまたはSystem.Windows.Controls.ListViewのいずれかを受け入れる
             ListView? listView = sender as ListView;
             System.Windows.Controls.ListView? systemListView = sender as System.Windows.Controls.ListView;
@@ -3371,69 +3337,49 @@ namespace FastExplorer.Views.Pages
             Models.ExplorerTab? dropTargetTab = null;
             if (systemListView != null)
             {
-                System.Diagnostics.Debug.WriteLine($"ListView_Drop: sender is System.Windows.Controls.ListView, using GetTabForListView overload");
                 dropTargetTab = GetTabForListView(systemListView);
             }
             else if (listView != null)
             {
-                System.Diagnostics.Debug.WriteLine($"ListView_Drop: sender is Wpf.Ui.Controls.ListView");
                 dropTargetTab = GetTabForListView(listView);
             }
-            else
+            else if (sender is DependencyObject depObj)
             {
                 // senderがListViewでない場合、ビジュアルツリーをたどってListViewを見つける
-                if (sender is DependencyObject depObj)
+                listView = FindParent<ListView>(depObj);
+                if (listView != null)
                 {
-                    System.Diagnostics.Debug.WriteLine($"ListView_Drop: sender is not ListView, trying FindParent");
-                    listView = FindParent<ListView>(depObj);
-                    if (listView != null)
-                    {
-                        dropTargetTab = GetTabForListView(listView);
-                    }
-                    else
-                    {
-                        // Wpf.Ui.Controls.ListViewが見つからない場合、System.Windows.Controls.ListViewを探す
-                        systemListView = FindParent<System.Windows.Controls.ListView>(depObj);
-                        if (systemListView != null)
-                        {
-                            System.Diagnostics.Debug.WriteLine($"ListView_Drop: Found System.Windows.Controls.ListView via FindParent");
-                            dropTargetTab = GetTabForListView(systemListView);
-                        }
-                    }
-                    System.Diagnostics.Debug.WriteLine($"ListView_Drop: FindParent result: {dropTargetTab != null}");
+                    dropTargetTab = GetTabForListView(listView);
                 }
                 else
                 {
-                    System.Diagnostics.Debug.WriteLine($"ListView_Drop: sender is not DependencyObject");
+                    // Wpf.Ui.Controls.ListViewが見つからない場合、System.Windows.Controls.ListViewを探す
+                    systemListView = FindParent<System.Windows.Controls.ListView>(depObj);
+                    if (systemListView != null)
+                    {
+                        dropTargetTab = GetTabForListView(systemListView);
+                    }
                 }
             }
             
             if (dropTargetTab == null)
             {
-                System.Diagnostics.Debug.WriteLine($"ListView_Drop: Could not find tab. Sender type: {sender?.GetType().FullName}, Sender: {sender}");
                 return;
             }
-            
-            System.Diagnostics.Debug.WriteLine($"ListView_Drop: dropTargetTab found. CurrentPath: {dropTargetTab.ViewModel?.CurrentPath}");
 
             // マウス位置にあるListViewItemを取得
             DependencyObject? listViewForPoint = listView as DependencyObject ?? systemListView as DependencyObject;
             if (listViewForPoint == null)
             {
-                System.Diagnostics.Debug.WriteLine($"ListView_Drop: Could not get ListView for point calculation");
                 return;
             }
 
             var point = e.GetPosition(listViewForPoint as System.Windows.IInputElement ?? throw new InvalidOperationException());
-            object? dropTarget = null;
-            if (listView != null)
-            {
-                dropTarget = GetItemAtPoint(listView, point);
-            }
-            else if (systemListView != null)
-            {
-                dropTarget = GetItemAtPoint(systemListView, point);
-            }
+            object? dropTarget = listView != null 
+                ? GetItemAtPoint(listView, point) 
+                : systemListView != null 
+                    ? GetItemAtPoint(systemListView, point) 
+                    : null;
 
             string? destinationPath = null;
             
@@ -3441,28 +3387,22 @@ namespace FastExplorer.Views.Pages
             if (dropTarget is FileSystemItem targetItem && targetItem.IsDirectory)
             {
                 destinationPath = targetItem.FullPath;
-                System.Diagnostics.Debug.WriteLine($"ListView_Drop: Dropping on folder: {destinationPath}");
             }
             else
             {
                 // 空の領域（現在のディレクトリ）にドロップする場合
                 var currentPath = dropTargetTab.ViewModel?.CurrentPath;
-                System.Diagnostics.Debug.WriteLine($"ListView_Drop: Dropping on empty area. currentPath: {currentPath}");
                 if (!string.IsNullOrEmpty(currentPath) && System.IO.Directory.Exists(currentPath))
                 {
                     destinationPath = currentPath;
-                    System.Diagnostics.Debug.WriteLine($"ListView_Drop: Using currentPath as destination: {destinationPath}");
                 }
             }
 
             if (string.IsNullOrEmpty(destinationPath))
             {
-                System.Diagnostics.Debug.WriteLine("ListView_Drop: destinationPath is empty, cannot proceed");
                 e.Handled = true;
                 return;
             }
-            
-            System.Diagnostics.Debug.WriteLine($"ListView_Drop: destinationPath={destinationPath}");
 
             // ドラッグ元のファイル/フォルダーのリストを取得
             List<string> sourcePaths = new();
@@ -3474,11 +3414,6 @@ namespace FastExplorer.Views.Pages
                 if (draggedItem != null)
                 {
                     sourcePaths.Add(draggedItem.FullPath);
-                    System.Diagnostics.Debug.WriteLine($"ListView_Drop: Internal drag, sourcePath={draggedItem.FullPath}");
-                }
-                else
-                {
-                    System.Diagnostics.Debug.WriteLine("ListView_Drop: hasFileSystemItem is true but draggedItem is null");
                 }
             }
             else if (hasFileDrop)
@@ -3488,41 +3423,22 @@ namespace FastExplorer.Views.Pages
                 if (files != null)
                 {
                     sourcePaths.AddRange(files);
-                    System.Diagnostics.Debug.WriteLine($"ListView_Drop: External drag, {files.Length} files");
-                    foreach (var file in files)
-                    {
-                        System.Diagnostics.Debug.WriteLine($"ListView_Drop: External file: {file}");
-                    }
                 }
-                else
-                {
-                    System.Diagnostics.Debug.WriteLine("ListView_Drop: hasFileDrop is true but files is null");
-                }
-            }
-            else
-            {
-                System.Diagnostics.Debug.WriteLine("ListView_Drop: Neither hasFileSystemItem nor hasFileDrop is true");
             }
 
             if (sourcePaths.Count == 0)
             {
-                System.Diagnostics.Debug.WriteLine("ListView_Drop: sourcePaths.Count is 0, cannot proceed");
                 e.Handled = true;
                 return;
             }
-            
-            System.Diagnostics.Debug.WriteLine($"ListView_Drop: Processing {sourcePaths.Count} source paths");
 
             // FileSystemServiceを取得
             var fileSystemService = App.Services.GetService(typeof(FileSystemService)) as FileSystemService;
             if (fileSystemService == null)
             {
-                System.Diagnostics.Debug.WriteLine("ListView_Drop: FileSystemService is null");
                 e.Handled = true;
                 return;
             }
-            
-            System.Diagnostics.Debug.WriteLine($"ListView_Drop: FileSystemService obtained successfully");
 
             // 各ファイル/フォルダーを処理
             Models.ExplorerTab? sourceTab = null;
@@ -3531,9 +3447,7 @@ namespace FastExplorer.Views.Pages
             // 移動元のタブを事前に取得（最初のファイル/フォルダーのパスから）
             if (sourcePaths.Count > 0)
             {
-                var firstSourcePath = sourcePaths[0];
-                sourceTab = GetTabForPath(firstSourcePath);
-                System.Diagnostics.Debug.WriteLine($"ListView_Drop: sourceTab from first path: {sourceTab != null}, path: {firstSourcePath}");
+                sourceTab = GetTabForPath(sourcePaths[0]);
             }
 
             foreach (var sourcePath in sourcePaths)
@@ -3549,61 +3463,37 @@ namespace FastExplorer.Views.Pages
                     if (parentPath != null && string.Equals(parentPath, destinationPath, StringComparison.OrdinalIgnoreCase))
                         continue;
 
-                    bool success = false;
-                    
                     // ドライブが異なる場合はコピー、同じ場合は移動
-                    bool isDifferentDrive = IsDifferentDrive(sourcePath, destinationPath);
-                    System.Diagnostics.Debug.WriteLine($"ListView_Drop: Processing {sourcePath} -> {destinationPath}, isDifferentDrive={isDifferentDrive}");
-                    
-                    if (isDifferentDrive)
-                    {
-                        System.Diagnostics.Debug.WriteLine($"ListView_Drop: Calling CopyItem({sourcePath}, {destinationPath})");
-                        success = fileSystemService.CopyItem(sourcePath, destinationPath);
-                        System.Diagnostics.Debug.WriteLine($"ListView_Drop: CopyItem result: {success}");
-                    }
-                    else
-                    {
-                        System.Diagnostics.Debug.WriteLine($"ListView_Drop: Calling MoveItem({sourcePath}, {destinationPath})");
-                        success = fileSystemService.MoveItem(sourcePath, destinationPath);
-                        System.Diagnostics.Debug.WriteLine($"ListView_Drop: MoveItem result: {success}");
-                    }
+                    bool success = IsDifferentDrive(sourcePath, destinationPath)
+                        ? fileSystemService.CopyItem(sourcePath, destinationPath, overwrite: true)
+                        : fileSystemService.MoveItem(sourcePath, destinationPath);
 
                     if (success)
                     {
                         anySuccess = true;
-                        System.Diagnostics.Debug.WriteLine($"ListView_Drop: Operation succeeded for {sourcePath}");
-                    }
-                    else
-                    {
-                        System.Diagnostics.Debug.WriteLine($"ListView_Drop: Operation failed for {sourcePath}");
                     }
                 }
-                catch (Exception ex)
+                catch
                 {
-                    System.Diagnostics.Debug.WriteLine($"ListView_Drop: Error processing {sourcePath}: {ex.Message}");
-                    System.Diagnostics.Debug.WriteLine($"ListView_Drop: Stack trace: {ex.StackTrace}");
+                    // エラーが発生した場合は次のファイルを処理
                 }
             }
 
             if (anySuccess)
             {
-                System.Diagnostics.Debug.WriteLine($"ListView_Drop: Operation succeeded, refreshing tabs");
                 // 操作成功後、ドロップ先のタブを更新
                 dropTargetTab.ViewModel.RefreshCommand.Execute(null);
                 
                 // ドラッグ元のタブが異なる場合（ペイン間のドラッグ＆ドロップ）、ドラッグ元のタブも更新
                 if (sourceTab != null && sourceTab != dropTargetTab)
                 {
-                    System.Diagnostics.Debug.WriteLine($"ListView_Drop: Refreshing source tab");
                     sourceTab.ViewModel.RefreshCommand.Execute(null);
                 }
                 e.Handled = true;
             }
             else
             {
-                System.Diagnostics.Debug.WriteLine($"ListView_Drop: No operations succeeded, not handling event");
                 // 操作が失敗した場合は、イベントを処理済みとしてマークしない
-                // これにより、他のハンドラーが処理できる可能性がある
                 e.Handled = false;
             }
         }
@@ -3693,159 +3583,39 @@ namespace FastExplorer.Views.Pages
         /// <returns>ExplorerTab、見つからない場合はnull</returns>
         private Models.ExplorerTab? GetTabForListView(ListView listView)
         {
-            System.Diagnostics.Debug.WriteLine($"GetTabForListView: Called, IsSplitPaneEnabled: {ViewModel.IsSplitPaneEnabled}");
-            
             // 方法1: 分割ペインモードの場合、TabControlから判定（最も確実）
             if (ViewModel.IsSplitPaneEnabled)
             {
                 // TabControlを探して、左ペインか右ペインかを判定
                 var tabControl = FindParent<System.Windows.Controls.TabControl>(listView);
-                System.Diagnostics.Debug.WriteLine($"GetTabForListView: TabControl found: {tabControl != null}");
                 if (tabControl != null)
                 {
                     // 親のGridを探して、GridのColumnを確認（最も確実な方法）
                     var parentGrid = FindParent<Grid>(tabControl);
-                    System.Diagnostics.Debug.WriteLine($"GetTabForListView: ParentGrid found: {parentGrid != null}");
                     if (parentGrid != null)
                     {
                         var column = Grid.GetColumn(tabControl);
-                        System.Diagnostics.Debug.WriteLine($"GetTabForListView: TabControl Column: {column}");
                         // 左ペインは0、右ペインは2
                         if (column == 0)
                         {
-                            System.Diagnostics.Debug.WriteLine($"GetTabForListView: Returning SelectedLeftPaneTab");
                             return ViewModel.SelectedLeftPaneTab;
                         }
                         else if (column == 2)
                         {
-                            System.Diagnostics.Debug.WriteLine($"GetTabForListView: Returning SelectedRightPaneTab");
-                            return ViewModel.SelectedRightPaneTab;
-                        }
-                    }
-                    
-                    // TabControlのItemsSourceから判定（フォールバック）
-                    // 左ペインのTabControlのItemsSourceはLeftPaneTabs、右ペインはRightPaneTabs
-                    var itemsSource = tabControl.ItemsSource;
-                    System.Diagnostics.Debug.WriteLine($"GetTabForListView: ItemsSource: {itemsSource?.GetType().Name}, LeftPaneTabs: {ViewModel.LeftPaneTabs?.GetType().Name}, RightPaneTabs: {ViewModel.RightPaneTabs?.GetType().Name}");
-                    if (itemsSource != null)
-                    {
-                        // LeftPaneTabsとRightPaneTabsの参照を比較
-                        if (ReferenceEquals(itemsSource, ViewModel.LeftPaneTabs))
-                        {
-                            System.Diagnostics.Debug.WriteLine($"GetTabForListView: ItemsSource matches LeftPaneTabs");
-                            return ViewModel.SelectedLeftPaneTab;
-                        }
-                        else if (ReferenceEquals(itemsSource, ViewModel.RightPaneTabs))
-                        {
-                            System.Diagnostics.Debug.WriteLine($"GetTabForListView: ItemsSource matches RightPaneTabs");
-                            return ViewModel.SelectedRightPaneTab;
-                        }
-                    }
-                }
-            }
-
-            // 方法2: ListViewのItemsSourceバインディングからViewModelを取得
-            // ItemsSource="{Binding ViewModel.Items, Mode=OneWay}" なので、
-            // ListViewのDataContextがExplorerTabで、そのViewModel.ItemsがItemsSourceになっている
-            if (listView.DataContext is Models.ExplorerTab tabFromDataContext)
-            {
-                return tabFromDataContext;
-            }
-
-            // 方法3: ビジュアルツリーをたどって、DataContextがExplorerTabである要素を探す
-            // ExplorerTabContentTemplateのルートGridのDataContextがExplorerTabになっている
-            var current = listView as DependencyObject;
-            while (current != null)
-            {
-                // FrameworkElementのDataContextを確認
-                if (current is FrameworkElement frameworkElement)
-                {
-                    if (frameworkElement.DataContext is Models.ExplorerTab tab)
-                    {
-                        return tab;
-                    }
-                }
-                
-                // ContentControlのDataContextも確認
-                if (current is System.Windows.Controls.ContentControl contentControl)
-                {
-                    if (contentControl.DataContext is Models.ExplorerTab tab2)
-                    {
-                        System.Diagnostics.Debug.WriteLine($"GetTabForListView: Found ExplorerTab in ContentControl.DataContext");
-                        return tab2;
-                    }
-                    // ContentControlのContentがExplorerTabの場合
-                    if (contentControl.Content is Models.ExplorerTab tab3)
-                    {
-                        System.Diagnostics.Debug.WriteLine($"GetTabForListView: Found ExplorerTab in ContentControl.Content");
-                        return tab3;
-                    }
-                }
-
-                // GridのDataContextを確認（ExplorerTabContentTemplateのルートGrid）
-                if (current is Grid grid && grid.DataContext is Models.ExplorerTab tab4)
-                {
-                    System.Diagnostics.Debug.WriteLine($"GetTabForListView: Found ExplorerTab in Grid.DataContext");
-                    return tab4;
-                }
-
-                current = VisualTreeHelper.GetParent(current);
-            }
-            
-            System.Diagnostics.Debug.WriteLine($"GetTabForListView: Could not find ExplorerTab, using fallback");
-
-            // 方法4: フォールバック - アクティブなタブを返す
-            return GetActiveTab();
-        }
-
-        /// <summary>
-        /// System.Windows.Controls.ListViewから対応するExplorerTabを取得します
-        /// </summary>
-        private Models.ExplorerTab? GetTabForListView(System.Windows.Controls.ListView listView)
-        {
-            System.Diagnostics.Debug.WriteLine($"GetTabForListView(System.Windows.Controls.ListView): Called, IsSplitPaneEnabled: {ViewModel.IsSplitPaneEnabled}");
-            
-            // 方法1: 分割ペインモードの場合、TabControlから判定（最も確実）
-            if (ViewModel.IsSplitPaneEnabled)
-            {
-                // TabControlを探して、左ペインか右ペインかを判定
-                var tabControl = FindParent<System.Windows.Controls.TabControl>(listView);
-                System.Diagnostics.Debug.WriteLine($"GetTabForListView: TabControl found: {tabControl != null}");
-                if (tabControl != null)
-                {
-                    // 親のGridを探して、GridのColumnを確認（最も確実な方法）
-                    var parentGrid = FindParent<Grid>(tabControl);
-                    System.Diagnostics.Debug.WriteLine($"GetTabForListView: ParentGrid found: {parentGrid != null}");
-                    if (parentGrid != null)
-                    {
-                        var column = Grid.GetColumn(tabControl);
-                        System.Diagnostics.Debug.WriteLine($"GetTabForListView: TabControl Column: {column}");
-                        // 左ペインは0、右ペインは2
-                        if (column == 0)
-                        {
-                            System.Diagnostics.Debug.WriteLine($"GetTabForListView: Returning SelectedLeftPaneTab");
-                            return ViewModel.SelectedLeftPaneTab;
-                        }
-                        else if (column == 2)
-                        {
-                            System.Diagnostics.Debug.WriteLine($"GetTabForListView: Returning SelectedRightPaneTab");
                             return ViewModel.SelectedRightPaneTab;
                         }
                     }
                     
                     // TabControlのItemsSourceから判定（フォールバック）
                     var itemsSource = tabControl.ItemsSource;
-                    System.Diagnostics.Debug.WriteLine($"GetTabForListView: ItemsSource: {itemsSource?.GetType().Name}, LeftPaneTabs: {ViewModel.LeftPaneTabs?.GetType().Name}, RightPaneTabs: {ViewModel.RightPaneTabs?.GetType().Name}");
                     if (itemsSource != null)
                     {
                         if (ReferenceEquals(itemsSource, ViewModel.LeftPaneTabs))
                         {
-                            System.Diagnostics.Debug.WriteLine($"GetTabForListView: ItemsSource matches LeftPaneTabs");
                             return ViewModel.SelectedLeftPaneTab;
                         }
                         else if (ReferenceEquals(itemsSource, ViewModel.RightPaneTabs))
                         {
-                            System.Diagnostics.Debug.WriteLine($"GetTabForListView: ItemsSource matches RightPaneTabs");
                             return ViewModel.SelectedRightPaneTab;
                         }
                     }
@@ -3862,38 +3632,114 @@ namespace FastExplorer.Views.Pages
             var current = listView as DependencyObject;
             while (current != null)
             {
-                if (current is FrameworkElement frameworkElement)
+                if (current is FrameworkElement frameworkElement && frameworkElement.DataContext is Models.ExplorerTab tab)
                 {
-                    if (frameworkElement.DataContext is Models.ExplorerTab tab)
-                    {
-                        return tab;
-                    }
+                    return tab;
                 }
                 
                 if (current is System.Windows.Controls.ContentControl contentControl)
                 {
                     if (contentControl.DataContext is Models.ExplorerTab tab2)
                     {
-                        System.Diagnostics.Debug.WriteLine($"GetTabForListView: Found ExplorerTab in ContentControl.DataContext");
                         return tab2;
                     }
                     if (contentControl.Content is Models.ExplorerTab tab3)
                     {
-                        System.Diagnostics.Debug.WriteLine($"GetTabForListView: Found ExplorerTab in ContentControl.Content");
                         return tab3;
                     }
                 }
 
                 if (current is Grid grid && grid.DataContext is Models.ExplorerTab tab4)
                 {
-                    System.Diagnostics.Debug.WriteLine($"GetTabForListView: Found ExplorerTab in Grid.DataContext");
+                    return tab4;
+                }
+
+                current = VisualTreeHelper.GetParent(current);
+            }
+
+            // 方法4: フォールバック - アクティブなタブを返す
+            return GetActiveTab();
+        }
+
+        /// <summary>
+        /// System.Windows.Controls.ListViewから対応するExplorerTabを取得します
+        /// </summary>
+        private Models.ExplorerTab? GetTabForListView(System.Windows.Controls.ListView listView)
+        {
+            // 方法1: 分割ペインモードの場合、TabControlから判定（最も確実）
+            if (ViewModel.IsSplitPaneEnabled)
+            {
+                // TabControlを探して、左ペインか右ペインかを判定
+                var tabControl = FindParent<System.Windows.Controls.TabControl>(listView);
+                if (tabControl != null)
+                {
+                    // 親のGridを探して、GridのColumnを確認（最も確実な方法）
+                    var parentGrid = FindParent<Grid>(tabControl);
+                    if (parentGrid != null)
+                    {
+                        var column = Grid.GetColumn(tabControl);
+                        // 左ペインは0、右ペインは2
+                        if (column == 0)
+                        {
+                            return ViewModel.SelectedLeftPaneTab;
+                        }
+                        else if (column == 2)
+                        {
+                            return ViewModel.SelectedRightPaneTab;
+                        }
+                    }
+                    
+                    // TabControlのItemsSourceから判定（フォールバック）
+                    var itemsSource = tabControl.ItemsSource;
+                    if (itemsSource != null)
+                    {
+                        if (ReferenceEquals(itemsSource, ViewModel.LeftPaneTabs))
+                        {
+                            return ViewModel.SelectedLeftPaneTab;
+                        }
+                        else if (ReferenceEquals(itemsSource, ViewModel.RightPaneTabs))
+                        {
+                            return ViewModel.SelectedRightPaneTab;
+                        }
+                    }
+                }
+            }
+
+            // 方法2: ListViewのDataContextから直接取得
+            if (listView.DataContext is Models.ExplorerTab tabFromDataContext)
+            {
+                return tabFromDataContext;
+            }
+
+            // 方法3: ビジュアルツリーをたどって、DataContextがExplorerTabである要素を探す
+            var current = listView as DependencyObject;
+            while (current != null)
+            {
+                if (current is FrameworkElement frameworkElement && frameworkElement.DataContext is Models.ExplorerTab tab)
+                {
+                    return tab;
+                }
+                
+                if (current is System.Windows.Controls.ContentControl contentControl)
+                {
+                    if (contentControl.DataContext is Models.ExplorerTab tab2)
+                    {
+                        return tab2;
+                    }
+                    if (contentControl.Content is Models.ExplorerTab tab3)
+                    {
+                        return tab3;
+                    }
+                }
+
+                if (current is Grid grid && grid.DataContext is Models.ExplorerTab tab4)
+                {
                     return tab4;
                 }
 
                 current = VisualTreeHelper.GetParent(current);
             }
             
-            System.Diagnostics.Debug.WriteLine($"GetTabForListView: Could not find ExplorerTab, using fallback");
             return GetActiveTab();
         }
 

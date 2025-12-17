@@ -264,11 +264,7 @@ namespace FastExplorer.Services
                 }
                 else if (Directory.Exists(sourcePath))
                 {
-                    // 既に存在するディレクトリを削除してからコピー
-                    if (overwrite && Directory.Exists(destinationPath))
-                    {
-                        Directory.Delete(destinationPath, recursive: true);
-                    }
+                    // フォルダーの場合は、既存のフォルダーを削除せずに中身を統合（マージ）
                     CopyDirectoryRecursive(sourcePath, destinationPath, overwrite);
                 }
                 else
