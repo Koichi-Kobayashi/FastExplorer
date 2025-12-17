@@ -28,6 +28,7 @@
     <UserControl.Resources>
         <!--  コンバーター  -->
         <helpers:SymbolRegularConverter x:Key="SymbolRegularConverter" />
+        <helpers:StringToVisibilityConverter x:Key="StringToVisibilityConverter" />
 
         <!--  ListView用の共通スタイル（重複を削減）  -->
         <Style x:Key="FileListViewGridViewColumnHeaderStyle" TargetType="GridViewColumnHeader">
@@ -440,6 +441,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
@@ -502,6 +504,65 @@
                                 <ui:SymbolIcon Symbol="Copy24" />
                             </ui:Button.Icon>
                         </ui:Button>
+
+                        <!--  検索ボックス  -->
+                        <Border
+                            Grid.Column="5"
+                            Margin="8,0,0,0"
+                            Padding="8,4"
+                            Width="100"
+                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox
+                                    Grid.Column="0"
+                                    VerticalAlignment="Center"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                    Text="{Binding ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    TextChanged="SearchTextBox_TextChanged"
+                                    KeyDown="SearchTextBox_KeyDown">
+                                    <TextBox.Style>
+                                        <Style TargetType="TextBox">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="TextBox">
+                                                        <Border
+                                                            Background="{TemplateBinding Background}"
+                                                            BorderThickness="0"
+                                                            Padding="4,0">
+                                                            <ScrollViewer
+                                                                x:Name="PART_ContentHost"
+                                                                VerticalAlignment="Center" />
+                                                        </Border>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </TextBox.Style>
+                                </TextBox>
+                                <ui:Button
+                                    Grid.Column="1"
+                                    Margin="4,0,0,0"
+                                    Padding="4"
+                                    Appearance="Secondary"
+                                    Command="{Binding ViewModel.ClearSearchCommand, Mode=OneWay}"
+                                    Style="{StaticResource HoverableButtonStyle}"
+                                    ToolTip="検索をクリア"
+                                    Visibility="{Binding ViewModel.SearchText, Converter={StaticResource StringToVisibilityConverter}, Mode=OneWay}">
+                                    <ui:Button.Icon>
+                                        <ui:SymbolIcon Symbol="Dismiss24" />
+                                    </ui:Button.Icon>
+                                </ui:Button>
+                            </Grid>
+                        </Border>
                     </Grid>
                 </Border>
 
@@ -609,7 +670,7 @@
                     Drop="ListView_Drop"
                     Focusable="True"
                     GotFocus="ListView_GotFocus"
-                    ItemsSource="{Binding ViewModel.Items, Mode=OneWay}"
+                    ItemsSource="{Binding ViewModel.FilteredItemsView, Mode=OneWay}"
                     KeyDown="ListView_KeyDown"
                     MouseDoubleClick="ListView_MouseDoubleClick"
                     MouseDown="ListView_MouseButtonDown"
@@ -1049,14 +1110,15 @@
                             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                             BorderThickness="0,0,0,1">
                             <Grid Margin="8,6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
 
                                 <ui:Button
                                     Grid.Column="0"
@@ -1117,6 +1179,65 @@
                                         <ui:SymbolIcon Symbol="Copy24" />
                                     </ui:Button.Icon>
                                 </ui:Button>
+
+                                <!--  検索ボックス  -->
+                                <Border
+                                    Grid.Column="5"
+                                    Margin="8,0,0,0"
+                                    Padding="8,4"
+                                    Width="100"
+                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="4">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox
+                                            Grid.Column="0"
+                                            VerticalAlignment="Center"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                            Text="{Binding ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                            TextChanged="SearchTextBox_TextChanged"
+                                            KeyDown="SearchTextBox_KeyDown">
+                                            <TextBox.Style>
+                                                <Style TargetType="TextBox">
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="TextBox">
+                                                                <Border
+                                                                    Background="{TemplateBinding Background}"
+                                                                    BorderThickness="0"
+                                                                    Padding="4,0">
+                                                                    <ScrollViewer
+                                                                        x:Name="PART_ContentHost"
+                                                                        VerticalAlignment="Center" />
+                                                                </Border>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Style>
+                                            </TextBox.Style>
+                                        </TextBox>
+                                        <ui:Button
+                                            Grid.Column="1"
+                                            Margin="4,0,0,0"
+                                            Padding="4"
+                                            Appearance="Secondary"
+                                            Command="{Binding ViewModel.ClearSearchCommand, Mode=OneWay}"
+                                            Style="{StaticResource HoverableButtonStyle}"
+                                            ToolTip="検索をクリア"
+                                            Visibility="{Binding ViewModel.SearchText, Converter={StaticResource StringToVisibilityConverter}, Mode=OneWay}">
+                                            <ui:Button.Icon>
+                                                <ui:SymbolIcon Symbol="Dismiss24" />
+                                            </ui:Button.Icon>
+                                        </ui:Button>
+                                    </Grid>
+                                </Border>
                             </Grid>
                         </Border>
 
@@ -1224,7 +1345,7 @@
                             Drop="ListView_Drop"
                             Focusable="True"
                             GotFocus="ListView_GotFocus"
-                            ItemsSource="{Binding ViewModel.Items, Mode=OneWay}"
+                            ItemsSource="{Binding ViewModel.FilteredItemsView, Mode=OneWay}"
                             KeyDown="ListView_KeyDown"
                             MouseDoubleClick="ListView_MouseDoubleClick"
                             MouseDown="ListView_MouseButtonDown"

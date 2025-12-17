@@ -1,10 +1,12 @@
 using System.Collections.ObjectModel;
 using System.Collections.Generic;
 using System.Buffers;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows.Data;
 using Cysharp.Text;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
@@ -44,6 +46,9 @@ namespace FastExplorer.ViewModels.Pages
         // クリップボード操作用の定数
         private const string FastExplorerClipboardFormat = "FastExplorer.FileOperation";
         private const string FastExplorerCutFormat = "FastExplorer.CutOperation";
+
+        // 検索・フィルター関連
+        private CollectionViewSource? _itemsViewSource;
 
         #endregion
 
@@ -146,6 +151,61 @@ namespace FastExplorer.ViewModels.Pages
         [ObservableProperty]
         private double _listViewItemHeight = 32.0;
 
+        /// <summary>
+        /// 検索テキスト
+        /// </summary>
+        [ObservableProperty]
+        private string _searchText = string.Empty;
+
+        /// <summary>
+        /// SearchTextが変更されたときに呼び出されます
+        /// </summary>
+        partial void OnSearchTextChanged(string value)
+        {
+            ApplyFilter();
+        }
+
+        /// <summary>
+        /// ファイルのみを表示するかどうか
+        /// </summary>
+        [ObservableProperty]
+        private bool _showFilesOnly = false;
+
+        /// <summary>
+        /// ShowFilesOnlyが変更されたときに呼び出されます
+        /// </summary>
+        partial void OnShowFilesOnlyChanged(bool value)
+        {
+            if (value && ShowFoldersOnly)
+            {
+                ShowFoldersOnly = false;
+            }
+            ApplyFilter();
+        }
+
+        /// <summary>
+        /// フォルダーのみを表示するかどうか
+        /// </summary>
+        [ObservableProperty]
+        private bool _showFoldersOnly = false;
+
+        /// <summary>
+        /// ShowFoldersOnlyが変更されたときに呼び出されます
+        /// </summary>
+        partial void OnShowFoldersOnlyChanged(bool value)
+        {
+            if (value && ShowFilesOnly)
+            {
+                ShowFilesOnly = false;
+            }
+            ApplyFilter();
+        }
+
+        /// <summary>
+        /// フィルターされたアイテムのコレクションビュー
+        /// </summary>
+        public ICollectionView? FilteredItemsView { get; private set; }
+
         #endregion
 
         #region コンストラクタ
@@ -159,6 +219,17 @@ namespace FastExplorer.ViewModels.Pages
         {
             _fileSystemService = fileSystemService;
             _favoriteService = favoriteService;
+            
+            // CollectionViewSourceを初期化
+            _itemsViewSource = new CollectionViewSource
+            {
+                Source = Items
+            };
+            FilteredItemsView = _itemsViewSource.View;
+            FilteredItemsView.Filter = FilterItem;
+            
+            // Itemsコレクションが変更されたときにフィルターを再適用
+            Items.CollectionChanged += (s, e) => ApplyFilter();
         }
 
         #endregion
@@ -2327,6 +2398,67 @@ namespace FastExplorer.ViewModels.Pages
 
                 await messageBox.ShowDialogAsync();
             });
+        }
+
+        #endregion
+
+        #region 検索・フィルター
+
+        /// <summary>
+        /// アイテムをフィルターします
+        /// </summary>
+        /// <param name="item">フィルターするアイテム</param>
+        /// <returns>表示する場合はtrue、非表示の場合はfalse</returns>
+        private bool FilterItem(object item)
+        {
+            if (item is not FileSystemItem fileItem)
+                return false;
+
+            // ファイル/フォルダーフィルター
+            if (ShowFilesOnly && fileItem.IsDirectory)
+                return false;
+            
+            if (ShowFoldersOnly && !fileItem.IsDirectory)
+                return false;
+
+            // 検索テキストフィルター
+            if (string.IsNullOrWhiteSpace(SearchText))
+                return true;
+
+            var searchText = SearchText.Trim();
+            
+            // 名前で検索（大文字小文字を区別しない）
+            if (fileItem.Name.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            // 拡張子で検索（ドットなしで検索可能）
+            if (!string.IsNullOrEmpty(fileItem.Extension))
+            {
+                var extension = fileItem.Extension.TrimStart('.');
+                if (extension.Contains(searchText, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// フィルターを適用します
+        /// </summary>
+        private void ApplyFilter()
+        {
+            FilteredItemsView?.Refresh();
+        }
+
+        /// <summary>
+        /// 検索をクリアします
+        /// </summary>
+        [RelayCommand]
+        private void ClearSearch()
+        {
+            SearchText = string.Empty;
+            ShowFilesOnly = false;
+            ShowFoldersOnly = false;
         }
 
         #endregion

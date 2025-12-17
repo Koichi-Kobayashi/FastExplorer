@@ -6291,6 +6291,142 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
+        /// 検索TextBoxでテキストが変更されたときのハンドラー
+        /// </summary>
+        private void SearchTextBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+        {
+            // ViewModelのSearchTextプロパティがTwoWayバインディングで自動的に更新されるため、
+            // ここでは特に処理は不要（フィルターはViewModelで自動的に適用される）
+        }
+
+        /// <summary>
+        /// 検索TextBoxでキーが押されたときのハンドラー
+        /// </summary>
+        private void SearchTextBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape)
+            {
+                // Escapeキーで検索をクリア
+                Models.ExplorerTab? targetTab = null;
+
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    targetTab = ViewModel.ActivePane == 0 ? ViewModel.SelectedLeftPaneTab : ViewModel.SelectedRightPaneTab;
+                }
+                else
+                {
+                    targetTab = ViewModel.SelectedTab;
+                }
+
+                if (targetTab != null)
+                {
+                    targetTab.ViewModel.ClearSearchCommand.Execute(null);
+                }
+
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Enter)
+            {
+                // Enterキーで最初の検索結果にフォーカスを移動
+                Models.ExplorerTab? targetTab = null;
+
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    targetTab = ViewModel.ActivePane == 0 ? ViewModel.SelectedLeftPaneTab : ViewModel.SelectedRightPaneTab;
+                }
+                else
+                {
+                    targetTab = ViewModel.SelectedTab;
+                }
+
+                if (targetTab != null && targetTab.ViewModel.FilteredItemsView != null)
+                {
+                    var firstItem = targetTab.ViewModel.FilteredItemsView.Cast<FileSystemItem>().FirstOrDefault();
+                    if (firstItem != null)
+                    {
+                        targetTab.ViewModel.SelectedItem = firstItem;
+                        
+                        // ListViewにフォーカスを移動
+                        Dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            var listView = FindListViewForTab(targetTab);
+                            if (listView != null)
+                            {
+                                listView.Focus();
+                                if (listView.ItemContainerGenerator.ContainerFromItem(firstItem) is ListViewItem listViewItem)
+                                {
+                                    listViewItem.Focus();
+                                }
+                            }
+                        }), DispatcherPriority.Loaded);
+                    }
+                }
+
+                e.Handled = true;
+            }
+        }
+
+        /// <summary>
+        /// 指定されたタブに対応するListViewを取得します
+        /// </summary>
+        private System.Windows.Controls.ListView? FindListViewForTab(Models.ExplorerTab tab)
+        {
+            // 分割ペインモードの場合
+            if (ViewModel.IsSplitPaneEnabled)
+            {
+                var activePane = ViewModel.ActivePane;
+                if (activePane == 0)
+                {
+                    // 左ペイン
+                    if (_cachedLeftListView == null)
+                    {
+                        _cachedLeftListView = FindVisualChild<System.Windows.Controls.ListView>(this);
+                    }
+                    return _cachedLeftListView;
+                }
+                else
+                {
+                    // 右ペイン
+                    if (_cachedRightListView == null)
+                    {
+                        _cachedRightListView = FindVisualChild<System.Windows.Controls.ListView>(this);
+                    }
+                    return _cachedRightListView;
+                }
+            }
+            else
+            {
+                // 通常モード
+                if (_cachedSinglePaneListView == null)
+                {
+                    _cachedSinglePaneListView = FindVisualChild<System.Windows.Controls.ListView>(this);
+                }
+                return _cachedSinglePaneListView;
+            }
+        }
+
+        /// <summary>
+        /// ビジュアルツリーから指定された型の子要素を検索します
+        /// </summary>
+        private static T? FindVisualChild<T>(System.Windows.DependencyObject parent) where T : System.Windows.DependencyObject
+        {
+            for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+                if (child is T t)
+                {
+                    return t;
+                }
+                var childOfChild = FindVisualChild<T>(child);
+                if (childOfChild != null)
+                {
+                    return childOfChild;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
         /// リネームTextBoxがフォーカスを失ったときのハンドラー
         /// </summary>
         private void RenameTextBox_LostFocus(object sender, RoutedEventArgs e)
