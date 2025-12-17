@@ -1144,10 +1144,26 @@ namespace FastExplorer.ViewModels.Pages
                     viewModel.CurrentPath = currentPath;
                 }
             }
+            else
+            {
+                // パスが空の場合はViewModelも空にする
+                viewModel.CurrentPath = string.Empty;
+            }
 
             // タブが最初に表示される場合のみ、非同期でアイテムを読み込む
             if (!tab.IsItemsLoaded && !string.IsNullOrEmpty(currentPath))
             {
+                // ViewModelのCurrentPathを確実に設定（同期的に）
+                // これにより、IsHomePageが適切に更新される（NavigateToPath内で設定される）
+                viewModel.CurrentPath = currentPath;
+                
+                // IsHomePageを即座にfalseに設定して、ホームページが表示されないようにする
+                // NavigateToPathが呼ばれる前に、UIがホームページを表示するのを防ぐ
+                if (viewModel.IsHomePage)
+                {
+                    viewModel.IsHomePage = false;
+                }
+                
                 // タブを表示してから、非同期でアイテムを読み込む
                 _ = dispatcher.InvokeAsync(async () =>
                 {
@@ -1476,15 +1492,19 @@ namespace FastExplorer.ViewModels.Pages
                 // イベントハンドラーをアタッチ
                 AttachPropertyChangedHandler(tab, viewModel);
 
-                // ViewModelのCurrentPathをタブのCurrentPathと同期（ホームページが一瞬表示されるのを防ぐ）
+                // ViewModelのCurrentPathをタブのCurrentPathと同期（初期表示時のパス表示を防ぐため）
+                // ただし、実際のアイテム読み込み（ナビゲーション）はHandleTabSelectionChangedで行う
+                // IsItemsLoadedはfalseのままにして、タブが選択されたときに読み込むようにする
+                // これにより、タブが復元されたときとクリックされたときの二重読み込みを防ぐ
                 if (!string.IsNullOrEmpty(path))
                 {
                     viewModel.CurrentPath = path;
+                    // IsHomePageをfalseに設定して、ホームページが表示されないようにする
+                    if (viewModel.IsHomePage)
+                    {
+                        viewModel.IsHomePage = false;
+                    }
                 }
-
-                // タブをパスに移動（ただし、IsItemsLoadedは設定しない。タブが選択されたときに読み込む）
-                // タブのCurrentPathだけを設定し、実際の読み込みはOnSelectedTabChangedで行う
-                // これにより、タブが復元されたときとクリックされたときの二重読み込みを防ぐ
 
                 return tab;
             }

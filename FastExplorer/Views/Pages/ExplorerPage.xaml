@@ -324,7 +324,7 @@
         </DataTemplate>
 
         <DataTemplate x:Key="ExplorerTabContentTemplate" DataType="{x:Type models:ExplorerTab}">
-            <Grid>
+            <Grid AllowDrop="True">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -810,6 +810,7 @@
                 <TabControl.ContentTemplate>
                     <DataTemplate DataType="{x:Type models:ExplorerTab}">
                         <ContentControl
+                            AllowDrop="True"
                             Content="{Binding}"
                             ContentTemplate="{StaticResource ExplorerTabContentTemplate}"
                             IsTabStop="False" />
@@ -868,6 +869,7 @@
                 <TabControl.ContentTemplate>
                     <DataTemplate DataType="{x:Type models:ExplorerTab}">
                         <ContentControl
+                            AllowDrop="True"
                             Content="{Binding}"
                             ContentTemplate="{StaticResource ExplorerTabContentTemplate}"
                             IsTabStop="False" />
@@ -916,7 +918,7 @@
             </TabControl.ItemTemplate>
             <TabControl.ContentTemplate>
                 <DataTemplate DataType="{x:Type models:ExplorerTab}">
-                    <Grid Margin="0">
+                    <Grid AllowDrop="True" Margin="0">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
