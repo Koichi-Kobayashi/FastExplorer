@@ -139,5 +139,13 @@
   "FileOverwriteConfirmMessageFallback": "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？\n\n（すべて上書きする場合は「はい」を選択してください）",
   "Yes": "はい",
   "No": "いいえ",
-  "YesToAll": "すべて『はい』"
+  "YesToAll": "すべて『はい』",
+  "ViewModeDetails": "詳細表示",
+  "ViewModeList": "リスト表示",
+  "ViewModeTiles": "タイル表示",
+  "ViewModeLargeIcons": "アイコン表示（大）",
+  "ViewModeMediumIcons": "アイコン表示（中）",
+  "ViewModeSmallIcons": "アイコン表示（小）",
+  "ViewModeContent": "コンテンツ表示",
+  "ViewMode": "表示モード"
 }

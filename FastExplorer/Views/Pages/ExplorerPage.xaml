@@ -706,7 +706,7 @@
                             Click="ViewModeButton_Click"
                             MouseRightButtonDown="ViewModeButton_MouseRightButtonDown"
                             Style="{StaticResource HoverableButtonStyle}"
-                            ToolTip="表示モード">
+                            ToolTip="{localization:LocalizationHelperExtension ViewMode}">
                             <ui:Button.Icon>
                                 <ui:SymbolIcon Symbol="Grid24" />
                             </ui:Button.Icon>
@@ -733,7 +733,7 @@
                                                 <TextBlock
                                                     Grid.Column="1"
                                                     VerticalAlignment="Center"
-                                                    Text="詳細表示" />
+                                                    Text="{localization:LocalizationHelperExtension ViewModeDetails}" />
                                             </Grid>
                                         </MenuItem.Header>
                                     </MenuItem>
@@ -758,7 +758,7 @@
                                                 <TextBlock
                                                     Grid.Column="1"
                                                     VerticalAlignment="Center"
-                                                    Text="リスト表示" />
+                                                    Text="{localization:LocalizationHelperExtension ViewModeList}" />
                                             </Grid>
                                         </MenuItem.Header>
                                     </MenuItem>
@@ -783,7 +783,7 @@
                                                 <TextBlock
                                                     Grid.Column="1"
                                                     VerticalAlignment="Center"
-                                                    Text="タイル表示" />
+                                                    Text="{localization:LocalizationHelperExtension ViewModeTiles}" />
                                             </Grid>
                                         </MenuItem.Header>
                                     </MenuItem>
@@ -809,7 +809,7 @@
                                                 <TextBlock
                                                     Grid.Column="1"
                                                     VerticalAlignment="Center"
-                                                    Text="アイコン表示（大）" />
+                                                    Text="{localization:LocalizationHelperExtension ViewModeLargeIcons}" />
                                             </Grid>
                                         </MenuItem.Header>
                                     </MenuItem>
@@ -834,7 +834,7 @@
                                                 <TextBlock
                                                     Grid.Column="1"
                                                     VerticalAlignment="Center"
-                                                    Text="アイコン表示（中）" />
+                                                    Text="{localization:LocalizationHelperExtension ViewModeMediumIcons}" />
                                             </Grid>
                                         </MenuItem.Header>
                                     </MenuItem>
@@ -859,7 +859,7 @@
                                                 <TextBlock
                                                     Grid.Column="1"
                                                     VerticalAlignment="Center"
-                                                    Text="アイコン表示（小）" />
+                                                    Text="{localization:LocalizationHelperExtension ViewModeSmallIcons}" />
                                             </Grid>
                                         </MenuItem.Header>
                                     </MenuItem>
@@ -885,7 +885,7 @@
                                                 <TextBlock
                                                     Grid.Column="1"
                                                     VerticalAlignment="Center"
-                                                    Text="コンテンツ表示" />
+                                                    Text="{localization:LocalizationHelperExtension ViewModeContent}" />
                                             </Grid>
                                         </MenuItem.Header>
                                     </MenuItem>
@@ -1681,7 +1681,7 @@
                                     Click="ViewModeButton_Click"
                                     MouseRightButtonDown="ViewModeButton_MouseRightButtonDown"
                                     Style="{StaticResource HoverableButtonStyle}"
-                                    ToolTip="表示モード">
+                                    ToolTip="{localization:LocalizationHelperExtension ViewMode}">
                                     <ui:Button.Icon>
                                         <ui:SymbolIcon Symbol="Grid24" />
                                     </ui:Button.Icon>
