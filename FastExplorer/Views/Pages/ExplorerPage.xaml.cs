@@ -3318,7 +3318,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">ドラッグイベント引数</param>
-        private void ListView_Drop(object sender, DragEventArgs e)
+        private async void ListView_Drop(object sender, DragEventArgs e)
         {
             // 外部からのドラッグ＆ドロップ（DataFormats.FileDrop）または内部のドラッグ＆ドロップ（FileSystemItem）をチェック
             bool hasFileDrop = e.Data.GetDataPresent(DataFormats.FileDrop);
@@ -3465,7 +3465,7 @@ namespace FastExplorer.Views.Pages
 
                     // ドライブが異なる場合はコピー、同じ場合は移動
                     bool success = IsDifferentDrive(sourcePath, destinationPath)
-                        ? fileSystemService.CopyItem(sourcePath, destinationPath, overwrite: true)
+                        ? await fileSystemService.CopyItemAsync(sourcePath, destinationPath, overwrite: true)
                         : fileSystemService.MoveItem(sourcePath, destinationPath);
 
                     if (success)

@@ -20,6 +20,7 @@ using Wpf.Ui;
 using Wpf.Ui.Abstractions;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
+using FastExplorer.Services;
 
 namespace FastExplorer.Views.Windows
 {
@@ -108,6 +109,13 @@ namespace FastExplorer.Views.Windows
                 
                 // ViewModelにNavigationServiceを設定
                 viewModel.SetNavigationService(navigationService);
+                
+                // FileSystemServiceにContentPresenterを設定
+                var fileSystemService = App.Services.GetService<FileSystemService>();
+                if (fileSystemService != null && RootContentDialog != null)
+                {
+                    fileSystemService.SetContentPresenter(RootContentDialog);
+                }
                 
                 // 背景画像を読み込む（起動を高速化するため遅延実行）
                 _ = Dispatcher.BeginInvoke(DispatcherPriority.Background, new System.Action(() =>
