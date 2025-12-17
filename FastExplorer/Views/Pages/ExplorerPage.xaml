@@ -713,124 +713,180 @@
                             <ui:Button.ContextMenu>
                                 <ContextMenu x:Name="ViewModeContextMenu" Opened="ViewModeContextMenu_Opened">
                                     <MenuItem
-                                        Padding="2,1,4,1"
+                                        Padding="0,0,0,0"
                                         VerticalContentAlignment="Center"
                                         Command="{Binding ViewModel.ChangeViewModeCommand}"
                                         CommandParameter="{x:Static models:ViewMode.Details}">
                                         <MenuItem.Header>
-                                            <StackPanel Orientation="Horizontal">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="30" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
                                                 <RadioButton
+                                                    Grid.Column="0"
                                                     Margin="0,0,4,0"
                                                     Padding="0"
                                                     VerticalAlignment="Center"
                                                     IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Details}}"
                                                     IsHitTestVisible="False" />
-                                                <TextBlock Text="詳細表示" VerticalAlignment="Center" />
-                                            </StackPanel>
+                                                <TextBlock
+                                                    Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    Text="詳細表示" />
+                                            </Grid>
                                         </MenuItem.Header>
                                     </MenuItem>
                                     <MenuItem
-                                        Padding="2,1,4,1"
+                                        Padding="0,0,0,0"
                                         VerticalContentAlignment="Center"
                                         Command="{Binding ViewModel.ChangeViewModeCommand}"
                                         CommandParameter="{x:Static models:ViewMode.List}">
                                         <MenuItem.Header>
-                                            <StackPanel Orientation="Horizontal">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="30" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
                                                 <RadioButton
+                                                    Grid.Column="0"
                                                     Margin="0,0,4,0"
                                                     Padding="0"
                                                     VerticalAlignment="Center"
                                                     IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.List}}"
                                                     IsHitTestVisible="False" />
-                                                <TextBlock Text="リスト表示" VerticalAlignment="Center" />
-                                            </StackPanel>
+                                                <TextBlock
+                                                    Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    Text="リスト表示" />
+                                            </Grid>
                                         </MenuItem.Header>
                                     </MenuItem>
                                     <MenuItem
-                                        Padding="2,1,4,1"
+                                        Padding="0,0,0,0"
                                         VerticalContentAlignment="Center"
                                         Command="{Binding ViewModel.ChangeViewModeCommand}"
                                         CommandParameter="{x:Static models:ViewMode.Tiles}">
                                         <MenuItem.Header>
-                                            <StackPanel Orientation="Horizontal">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="30" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
                                                 <RadioButton
+                                                    Grid.Column="0"
                                                     Margin="0,0,4,0"
                                                     Padding="0"
                                                     VerticalAlignment="Center"
                                                     IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Tiles}}"
                                                     IsHitTestVisible="False" />
-                                                <TextBlock Text="タイル表示" VerticalAlignment="Center" />
-                                            </StackPanel>
+                                                <TextBlock
+                                                    Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    Text="タイル表示" />
+                                            </Grid>
                                         </MenuItem.Header>
                                     </MenuItem>
                                     <Separator />
                                     <MenuItem
-                                        Padding="2,1,4,1"
+                                        Padding="0,0,0,0"
                                         VerticalContentAlignment="Center"
                                         Command="{Binding ViewModel.ChangeViewModeCommand}"
                                         CommandParameter="{x:Static models:ViewMode.LargeIcons}">
                                         <MenuItem.Header>
-                                            <StackPanel Orientation="Horizontal">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="30" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
                                                 <RadioButton
+                                                    Grid.Column="0"
                                                     Margin="0,0,4,0"
                                                     Padding="0"
                                                     VerticalAlignment="Center"
                                                     IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.LargeIcons}}"
                                                     IsHitTestVisible="False" />
-                                                <TextBlock Text="アイコン表示（大）" VerticalAlignment="Center" />
-                                            </StackPanel>
+                                                <TextBlock
+                                                    Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    Text="アイコン表示（大）" />
+                                            </Grid>
                                         </MenuItem.Header>
                                     </MenuItem>
                                     <MenuItem
-                                        Padding="2,1,4,1"
+                                        Padding="0,0,0,0"
                                         VerticalContentAlignment="Center"
                                         Command="{Binding ViewModel.ChangeViewModeCommand}"
                                         CommandParameter="{x:Static models:ViewMode.MediumIcons}">
                                         <MenuItem.Header>
-                                            <StackPanel Orientation="Horizontal">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="30" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
                                                 <RadioButton
+                                                    Grid.Column="0"
                                                     Margin="0,0,4,0"
                                                     Padding="0"
                                                     VerticalAlignment="Center"
                                                     IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.MediumIcons}}"
                                                     IsHitTestVisible="False" />
-                                                <TextBlock Text="アイコン表示（中）" VerticalAlignment="Center" />
-                                            </StackPanel>
+                                                <TextBlock
+                                                    Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    Text="アイコン表示（中）" />
+                                            </Grid>
                                         </MenuItem.Header>
                                     </MenuItem>
                                     <MenuItem
-                                        Padding="2,1,4,1"
+                                        Padding="0,0,0,0"
                                         VerticalContentAlignment="Center"
                                         Command="{Binding ViewModel.ChangeViewModeCommand}"
                                         CommandParameter="{x:Static models:ViewMode.SmallIcons}">
                                         <MenuItem.Header>
-                                            <StackPanel Orientation="Horizontal">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="30" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
                                                 <RadioButton
+                                                    Grid.Column="0"
                                                     Margin="0,0,4,0"
                                                     Padding="0"
                                                     VerticalAlignment="Center"
                                                     IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.SmallIcons}}"
                                                     IsHitTestVisible="False" />
-                                                <TextBlock Text="アイコン表示（小）" VerticalAlignment="Center" />
-                                            </StackPanel>
+                                                <TextBlock
+                                                    Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    Text="アイコン表示（小）" />
+                                            </Grid>
                                         </MenuItem.Header>
                                     </MenuItem>
                                     <Separator />
                                     <MenuItem
-                                        Padding="2,1,4,1"
+                                        Padding="0,0,0,0"
                                         VerticalContentAlignment="Center"
                                         Command="{Binding ViewModel.ChangeViewModeCommand}"
                                         CommandParameter="{x:Static models:ViewMode.Content}">
                                         <MenuItem.Header>
-                                            <StackPanel Orientation="Horizontal">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="30" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
                                                 <RadioButton
+                                                    Grid.Column="0"
                                                     Margin="0,0,4,0"
                                                     Padding="0"
                                                     VerticalAlignment="Center"
                                                     IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Content}}"
                                                     IsHitTestVisible="False" />
-                                                <TextBlock Text="コンテンツ表示" VerticalAlignment="Center" />
-                                            </StackPanel>
+                                                <TextBlock
+                                                    Grid.Column="1"
+                                                    VerticalAlignment="Center"
+                                                    Text="コンテンツ表示" />
+                                            </Grid>
                                         </MenuItem.Header>
                                     </MenuItem>
                                 </ContextMenu>
@@ -1630,102 +1686,183 @@
                                         <ui:SymbolIcon Symbol="Grid24" />
                                     </ui:Button.Icon>
                                     <ui:Button.ContextMenu>
-                                        <ContextMenu
-                                            x:Name="ViewModeContextMenuNormal"
-                                            Width="100"
-                                            Opened="ViewModeContextMenu_Opened">
+                                        <ContextMenu x:Name="ViewModeContextMenuNormal" Opened="ViewModeContextMenu_Opened">
                                             <MenuItem
-                                                Padding="2,1,4,1"
+                                                Padding="0,0,0,0"
                                                 VerticalContentAlignment="Center"
                                                 Command="{Binding ViewModel.ChangeViewModeCommand}"
                                                 CommandParameter="{x:Static models:ViewMode.Details}">
-                                                <MenuItem.Icon>
-                                                    <RadioButton
-                                                        HorizontalAlignment="Left"
-                                                        VerticalAlignment="Center"
-                                                        IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Details}}"
-                                                        IsHitTestVisible="False" />
-                                                </MenuItem.Icon>
+                                                <MenuItem.Header>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="30" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <RadioButton
+                                                            Grid.Column="0"
+                                                            Margin="0,0,4,0"
+                                                            Padding="0"
+                                                            VerticalAlignment="Center"
+                                                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Details}}"
+                                                            IsHitTestVisible="False" />
+                                                        <TextBlock
+                                                            Grid.Column="1"
+                                                            VerticalAlignment="Center"
+                                                            Text="詳細表示" />
+                                                    </Grid>
+                                                </MenuItem.Header>
                                             </MenuItem>
                                             <MenuItem
+                                                Padding="0,0,0,0"
                                                 VerticalContentAlignment="Center"
                                                 Command="{Binding ViewModel.ChangeViewModeCommand}"
-                                                CommandParameter="{x:Static models:ViewMode.List}"
-                                                Header="リスト表示">
-                                                <MenuItem.Icon>
-                                                    <RadioButton
-                                                        HorizontalAlignment="Left"
-                                                        VerticalAlignment="Center"
-                                                        IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.List}}"
-                                                        IsHitTestVisible="False" />
-                                                </MenuItem.Icon>
+                                                CommandParameter="{x:Static models:ViewMode.List}">
+                                                <MenuItem.Header>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="30" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <RadioButton
+                                                            Grid.Column="0"
+                                                            Margin="0,0,4,0"
+                                                            Padding="0"
+                                                            VerticalAlignment="Center"
+                                                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.List}}"
+                                                            IsHitTestVisible="False" />
+                                                        <TextBlock
+                                                            Grid.Column="1"
+                                                            VerticalAlignment="Center"
+                                                            Text="リスト表示" />
+                                                    </Grid>
+                                                </MenuItem.Header>
                                             </MenuItem>
                                             <MenuItem
+                                                Padding="0,0,0,0"
                                                 VerticalContentAlignment="Center"
                                                 Command="{Binding ViewModel.ChangeViewModeCommand}"
-                                                CommandParameter="{x:Static models:ViewMode.Tiles}"
-                                                Header="タイル表示">
-                                                <MenuItem.Icon>
-                                                    <RadioButton
-                                                        HorizontalAlignment="Left"
-                                                        VerticalAlignment="Center"
-                                                        IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Tiles}}"
-                                                        IsHitTestVisible="False" />
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-                                            <Separator />
-                                            <MenuItem
-                                                VerticalContentAlignment="Center"
-                                                Command="{Binding ViewModel.ChangeViewModeCommand}"
-                                                CommandParameter="{x:Static models:ViewMode.LargeIcons}"
-                                                Header="アイコン表示（大）">
-                                                <MenuItem.Icon>
-                                                    <RadioButton
-                                                        HorizontalAlignment="Left"
-                                                        VerticalAlignment="Center"
-                                                        IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.LargeIcons}}"
-                                                        IsHitTestVisible="False" />
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-                                            <MenuItem
-                                                VerticalContentAlignment="Center"
-                                                Command="{Binding ViewModel.ChangeViewModeCommand}"
-                                                CommandParameter="{x:Static models:ViewMode.MediumIcons}"
-                                                Header="アイコン表示（中）">
-                                                <MenuItem.Icon>
-                                                    <RadioButton
-                                                        HorizontalAlignment="Left"
-                                                        VerticalAlignment="Center"
-                                                        IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.MediumIcons}}"
-                                                        IsHitTestVisible="False" />
-                                                </MenuItem.Icon>
-                                            </MenuItem>
-                                            <MenuItem
-                                                VerticalContentAlignment="Center"
-                                                Command="{Binding ViewModel.ChangeViewModeCommand}"
-                                                CommandParameter="{x:Static models:ViewMode.SmallIcons}"
-                                                Header="アイコン表示（小）">
-                                                <MenuItem.Icon>
-                                                    <RadioButton
-                                                        HorizontalAlignment="Left"
-                                                        VerticalAlignment="Center"
-                                                        IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.SmallIcons}}"
-                                                        IsHitTestVisible="False" />
-                                                </MenuItem.Icon>
+                                                CommandParameter="{x:Static models:ViewMode.Tiles}">
+                                                <MenuItem.Header>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="30" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <RadioButton
+                                                            Grid.Column="0"
+                                                            Margin="0,0,4,0"
+                                                            Padding="0"
+                                                            VerticalAlignment="Center"
+                                                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Tiles}}"
+                                                            IsHitTestVisible="False" />
+                                                        <TextBlock
+                                                            Grid.Column="1"
+                                                            VerticalAlignment="Center"
+                                                            Text="タイル表示" />
+                                                    </Grid>
+                                                </MenuItem.Header>
                                             </MenuItem>
                                             <Separator />
                                             <MenuItem
+                                                Padding="0,0,0,0"
                                                 VerticalContentAlignment="Center"
                                                 Command="{Binding ViewModel.ChangeViewModeCommand}"
-                                                CommandParameter="{x:Static models:ViewMode.Content}"
-                                                Header="コンテンツ表示">
-                                                <MenuItem.Icon>
-                                                    <RadioButton
-                                                        HorizontalAlignment="Left"
-                                                        VerticalAlignment="Center"
-                                                        IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Content}}"
-                                                        IsHitTestVisible="False" />
-                                                </MenuItem.Icon>
+                                                CommandParameter="{x:Static models:ViewMode.LargeIcons}">
+                                                <MenuItem.Header>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="30" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <RadioButton
+                                                            Grid.Column="0"
+                                                            Margin="0,0,4,0"
+                                                            Padding="0"
+                                                            VerticalAlignment="Center"
+                                                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.LargeIcons}}"
+                                                            IsHitTestVisible="False" />
+                                                        <TextBlock
+                                                            Grid.Column="1"
+                                                            VerticalAlignment="Center"
+                                                            Text="アイコン表示（大）" />
+                                                    </Grid>
+                                                </MenuItem.Header>
+                                            </MenuItem>
+                                            <MenuItem
+                                                Padding="0,0,0,0"
+                                                VerticalContentAlignment="Center"
+                                                Command="{Binding ViewModel.ChangeViewModeCommand}"
+                                                CommandParameter="{x:Static models:ViewMode.MediumIcons}">
+                                                <MenuItem.Header>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="30" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <RadioButton
+                                                            Grid.Column="0"
+                                                            Margin="0,0,4,0"
+                                                            Padding="0"
+                                                            VerticalAlignment="Center"
+                                                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.MediumIcons}}"
+                                                            IsHitTestVisible="False" />
+                                                        <TextBlock
+                                                            Grid.Column="1"
+                                                            VerticalAlignment="Center"
+                                                            Text="アイコン表示（中）" />
+                                                    </Grid>
+                                                </MenuItem.Header>
+                                            </MenuItem>
+                                            <MenuItem
+                                                Padding="0,0,0,0"
+                                                VerticalContentAlignment="Center"
+                                                Command="{Binding ViewModel.ChangeViewModeCommand}"
+                                                CommandParameter="{x:Static models:ViewMode.SmallIcons}">
+                                                <MenuItem.Header>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="30" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <RadioButton
+                                                            Grid.Column="0"
+                                                            Margin="0,0,4,0"
+                                                            Padding="0"
+                                                            VerticalAlignment="Center"
+                                                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.SmallIcons}}"
+                                                            IsHitTestVisible="False" />
+                                                        <TextBlock
+                                                            Grid.Column="1"
+                                                            VerticalAlignment="Center"
+                                                            Text="アイコン表示（小）" />
+                                                    </Grid>
+                                                </MenuItem.Header>
+                                            </MenuItem>
+                                            <Separator />
+                                            <MenuItem
+                                                Padding="0,0,0,0"
+                                                VerticalContentAlignment="Center"
+                                                Command="{Binding ViewModel.ChangeViewModeCommand}"
+                                                CommandParameter="{x:Static models:ViewMode.Content}">
+                                                <MenuItem.Header>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="30" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <RadioButton
+                                                            Grid.Column="0"
+                                                            Margin="0,0,4,0"
+                                                            Padding="0"
+                                                            VerticalAlignment="Center"
+                                                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Content}}"
+                                                            IsHitTestVisible="False" />
+                                                        <TextBlock
+                                                            Grid.Column="1"
+                                                            VerticalAlignment="Center"
+                                                            Text="コンテンツ表示" />
+                                                    </Grid>
+                                                </MenuItem.Header>
                                             </MenuItem>
                                         </ContextMenu>
                                     </ui:Button.ContextMenu>
