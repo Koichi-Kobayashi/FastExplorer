@@ -346,9 +346,12 @@ namespace FastExplorer.Services
                                         PrimaryButtonText = LocalizationHelper.GetString("Yes", "はい"),
                                         SecondaryButtonText = LocalizationHelper.GetString("No", "いいえ"),
                                         CloseButtonText = LocalizationHelper.GetString("YesToAll", "すべて『はい』"),
+                                        DefaultButton = ContentDialogButton.Secondary,
                                         Content = new System.Windows.Controls.TextBlock
                                         {
-                                            Text = LocalizationHelper.GetString("FileOverwriteConfirmMessage", "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？", file, destFile),
+                                            Text = string.Format(
+                                                LocalizationHelper.GetString("FileOverwriteConfirmMessage", "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？"),
+                                                file, destFile),
                                             TextWrapping = System.Windows.TextWrapping.Wrap,
                                             Margin = new Thickness(10)
                                         }
@@ -367,7 +370,9 @@ namespace FastExplorer.Services
                             
                             var msgResult = System.Windows.MessageBox.Show(
                                 mainWindow,
-                                LocalizationHelper.GetString("FileOverwriteConfirmMessageFallback", "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？\n\n（すべて上書きする場合は「はい」を選択してください）", file, destFile),
+                                string.Format(
+                                    LocalizationHelper.GetString("FileOverwriteConfirmMessageFallback", "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？\n\n（すべて上書きする場合は「はい」を選択してください）"),
+                                    file, destFile),
                                 LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
                                 System.Windows.MessageBoxButton.YesNo,
                                 System.Windows.MessageBoxImage.Question);
