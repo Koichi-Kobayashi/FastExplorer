@@ -32,6 +32,23 @@
                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                 Text="{localization:LocalizationHelperExtension ApplicationDescription}"
                 TextWrapping="Wrap" />
+            <TextBlock
+                Margin="0,24,0,0"
+                FontSize="12"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                Text="{localization:LocalizationHelperExtension AppMadeWithAI}"
+                TextWrapping="Wrap" />
+            <StackPanel Margin="0,24,0,0" Orientation="Horizontal">
+                <TextBlock
+                    FontSize="12"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Text="{localization:LocalizationHelperExtension CursorVersion}" />
+                <TextBlock
+                    Margin="8,0,0,0"
+                    FontSize="12"
+                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                    Text="{Binding ViewModel.CursorVersion, Mode=OneWay}" />
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

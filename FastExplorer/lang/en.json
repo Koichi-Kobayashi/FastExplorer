@@ -147,5 +147,8 @@
   "ViewModeMediumIcons": "Medium Icons",
   "ViewModeSmallIcons": "Small Icons",
   "ViewModeContent": "Content",
-  "ViewMode": "View Mode"
+  "ViewMode": "View Mode",
+  "AppMadeWithAI": "This app is 90% made with AI.",
+  "CursorVersion": "Cursor Version",
+  "NotAvailable": "Not Available"
 }

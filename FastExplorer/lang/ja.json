@@ -147,5 +147,8 @@
   "ViewModeMediumIcons": "アイコン表示（中）",
   "ViewModeSmallIcons": "アイコン表示（小）",
   "ViewModeContent": "コンテンツ表示",
-  "ViewMode": "表示モード"
+  "ViewMode": "表示モード",
+  "AppMadeWithAI": "このアプリは9割AIで作られています。",
+  "CursorVersion": "Cursor バージョン",
+  "NotAvailable": "利用不可"
 }
