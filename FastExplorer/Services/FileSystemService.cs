@@ -273,18 +273,19 @@ namespace FastExplorer.Services
                 if (string.Equals(sourcePath, destinationPath, StringComparison.OrdinalIgnoreCase))
                     return false;
 
-                // 既に存在する場合の処理
-                if (!overwrite && (File.Exists(destinationPath) || Directory.Exists(destinationPath)))
-                    return false;
-
                 // ファイルまたはディレクトリをコピー
                 if (File.Exists(sourcePath))
                 {
+                    // ファイルの場合、既に存在する場合は上書きフラグをチェック
+                    if (!overwrite && File.Exists(destinationPath))
+                        return false;
+                    
                     File.Copy(sourcePath, destinationPath, overwrite: overwrite);
                 }
                 else if (Directory.Exists(sourcePath))
                 {
                     // フォルダーの場合は、既存のフォルダーを削除せずに中身を統合（マージ）
+                    // 既存のフォルダーがあっても、マージ処理を実行する
                     _applyToAll = false;
                     await CopyDirectoryRecursiveAsync(sourcePath, destinationPath, overwrite);
                 }
