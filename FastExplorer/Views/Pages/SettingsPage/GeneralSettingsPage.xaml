@@ -29,15 +29,16 @@
                 FontSize="16"
                 FontWeight="Medium"
                 Text="{localization:LocalizationHelperExtension ContextMenu}" />
-            <CheckBox
+            <ComboBox
+                x:Name="ContextMenuTypeComboBox"
+                Width="300"
                 Margin="0,8,0,0"
-                Content="{localization:LocalizationHelperExtension UseFastExplorerContextMenu}"
-                IsChecked="{Binding ViewModel.UseFastExplorerContextMenu, Mode=TwoWay}" />
-            <TextBlock
-                Margin="40,8,0,0"
-                FontSize="12"
-                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                Text="{localization:LocalizationHelperExtension ContextMenuDescription}" />
+                HorizontalAlignment="Left"
+                SelectionChanged="ContextMenuTypeComboBox_SelectionChanged">
+                <ComboBoxItem Content="OS標準の右クリックメニュー" />
+                <ComboBoxItem Content="テーマカラー適用の右クリックメニュー" />
+                <ComboBoxItem Content="独自右クリックメニュー" />
+            </ComboBox>
 
             <!--  言語設定  -->
             <TextBlock

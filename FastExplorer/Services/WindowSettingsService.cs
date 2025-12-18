@@ -6,6 +6,27 @@ using System.Windows;
 namespace FastExplorer.Services
 {
     /// <summary>
+    /// 右クリックメニューのタイプを表す列挙型
+    /// </summary>
+    public enum ContextMenuType
+    {
+        /// <summary>
+        /// OS標準の右クリックメニュー
+        /// </summary>
+        OSStandard = 0,
+
+        /// <summary>
+        /// テーマカラー適用の右クリックメニュー（WindowsシェルメニューをWPFでラップしてテーマカラー適用）
+        /// </summary>
+        ThemedShell = 1,
+
+        /// <summary>
+        /// 独自右クリックメニュー（カスタムメニュー項目を表示、テーマカラーも適用）
+        /// </summary>
+        Custom = 2
+    }
+
+    /// <summary>
     /// ウィンドウ設定の管理を行うサービス
     /// </summary>
     public class WindowSettingsService
@@ -67,11 +88,14 @@ namespace FastExplorer.Services
             try
             {
                 var json = JsonSerializer.Serialize(_settings, new JsonSerializerOptions { WriteIndented = true });
+                System.Diagnostics.Debug.WriteLine($"WindowSettingsService: Saving ContextMenuType = {_settings.ContextMenuType} ({(int)_settings.ContextMenuType})");
+                System.Diagnostics.Debug.WriteLine($"WindowSettingsService: JSON content (ContextMenuType part): {json.Substring(Math.Max(0, json.IndexOf("\"ContextMenuType\"")), Math.Min(100, json.Length - Math.Max(0, json.IndexOf("\"ContextMenuType\""))))}");
                 File.WriteAllText(_settingsFilePath, json);
+                System.Diagnostics.Debug.WriteLine($"WindowSettingsService: Settings saved to {_settingsFilePath}");
             }
-            catch
+            catch (Exception ex)
             {
-                // エラーハンドリング
+                System.Diagnostics.Debug.WriteLine($"WindowSettingsService: Error saving settings: {ex.Message}");
             }
         }
 
@@ -84,11 +108,19 @@ namespace FastExplorer.Services
             {
                 // 起動時の高速化：File.Exists()の呼び出しを削減（直接ReadAllTextを試みる）
                 var json = File.ReadAllText(_settingsFilePath);
+                var contextMenuTypeIndex = json.IndexOf("\"ContextMenuType\"");
+                if (contextMenuTypeIndex >= 0)
+                {
+                    var contextMenuTypePart = json.Substring(contextMenuTypeIndex, Math.Min(50, json.Length - contextMenuTypeIndex));
+                    System.Diagnostics.Debug.WriteLine($"WindowSettingsService: JSON content (ContextMenuType part): {contextMenuTypePart}");
+                }
                 _settings = JsonSerializer.Deserialize<WindowSettings>(json) ?? new WindowSettings();
+                System.Diagnostics.Debug.WriteLine($"WindowSettingsService: Loaded ContextMenuType = {_settings.ContextMenuType} ({(int)_settings.ContextMenuType}) from {_settingsFilePath}");
             }
-            catch
+            catch (Exception ex)
             {
                 // ファイルが存在しない、または読み込みに失敗した場合はデフォルト設定を使用
+                System.Diagnostics.Debug.WriteLine($"WindowSettingsService: Error loading settings: {ex.Message}, using default settings");
                 _settings = new WindowSettings();
             }
         }
@@ -203,10 +235,32 @@ namespace FastExplorer.Services
         public string LanguageCode { get; set; } = "ja";
 
         /// <summary>
-        /// FastExplorerの右クリックメニューを使用するかどうかを取得または設定します
-        /// falseの場合はOS標準の右クリックメニューを使用します（デフォルト）
+        /// 右クリックメニューのタイプを取得または設定します
+        /// OSStandard: OS標準の右クリックメニュー
+        /// ThemedShell: テーマカラー適用の右クリックメニュー（WindowsシェルメニューをWPFでラップ）
+        /// Custom: 独自右クリックメニュー（カスタムメニュー項目を表示）
         /// </summary>
-        public bool UseFastExplorerContextMenu { get; set; } = false;
+        public ContextMenuType ContextMenuType { get; set; } = ContextMenuType.OSStandard;
+
+        /// <summary>
+        /// FastExplorerの右クリックメニューを使用するかどうかを取得または設定します（後方互換性のため）
+        /// このプロパティは、ContextMenuTypeに基づいて自動的に計算されます
+        /// </summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public bool UseFastExplorerContextMenu
+        {
+            get => ContextMenuType != ContextMenuType.OSStandard;
+            set
+            {
+                // ContextMenuTypeがCustomの場合は変更しない（CustomはUseFastExplorerContextMenuの範囲外）
+                if (ContextMenuType == ContextMenuType.Custom)
+                {
+                    return;
+                }
+                // それ以外の場合は、ThemedShellまたはOSStandardに設定
+                ContextMenuType = value ? ContextMenuType.ThemedShell : ContextMenuType.OSStandard;
+            }
+        }
 
         #endregion
     }

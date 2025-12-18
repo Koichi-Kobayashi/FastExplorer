@@ -147,8 +147,14 @@ namespace FastExplorer.ViewModels.Pages
         private LanguageItem? _selectedLanguage;
 
         /// <summary>
-        /// FastExplorerの右クリックメニューを使用するかどうかを取得または設定します
-        /// falseの場合はOS標準の右クリックメニューを使用します（デフォルト）
+        /// 右クリックメニューのタイプを取得または設定します
+        /// </summary>
+        [ObservableProperty]
+        private Services.ContextMenuType _contextMenuType = Services.ContextMenuType.OSStandard;
+
+        /// <summary>
+        /// FastExplorerの右クリックメニューを使用するかどうかを取得または設定します（後方互換性のため）
+        /// このプロパティは、ContextMenuTypeに基づいて自動的に計算されます
         /// </summary>
         [ObservableProperty]
         private bool _useFastExplorerContextMenu = false;
@@ -184,7 +190,23 @@ namespace FastExplorer.ViewModels.Pages
                     var settings = _windowSettingsService.GetSettings();
                     
                     // 右クリックメニューの設定を読み込む
-                    UseFastExplorerContextMenu = settings.UseFastExplorerContextMenu;
+                    // ContextMenuTypeを先に読み込む（UseFastExplorerContextMenuを読み込むと、OnUseFastExplorerContextMenuChangedが呼ばれてContextMenuTypeがリセットされるため）
+                    _isLoadingSettings = true; // 一時的にフラグを設定して、OnUseFastExplorerContextMenuChangedでの更新を防ぐ
+                    try
+                    {
+                        System.Diagnostics.Debug.WriteLine($"SettingsViewModel: Loading ContextMenuType from settings: {settings.ContextMenuType} ({(int)settings.ContextMenuType})");
+                        ContextMenuType = settings.ContextMenuType;
+                        System.Diagnostics.Debug.WriteLine($"SettingsViewModel: ContextMenuType loaded: {ContextMenuType} ({(int)ContextMenuType})");
+                        // UseFastExplorerContextMenuは後方互換性のため読み込むが、ContextMenuTypeが既に設定されている場合は更新しない
+                        // UseFastExplorerContextMenuプロパティは、ContextMenuTypeに基づいて自動的に計算されるため、明示的に設定する必要はない
+                        // ただし、古い設定ファイルとの互換性のため、プロパティの値を同期する
+                        var computedUseFastExplorer = settings.UseFastExplorerContextMenu;
+                        // ContextMenuTypeが正しく設定されている場合は、UseFastExplorerContextMenuは無視する
+                    }
+                    finally
+                    {
+                        _isLoadingSettings = false;
+                    }
                     
                     // プロパティを設定（値が同じ場合でも変更通知を発火）
                     var newPath = settings.BackgroundImagePath;
@@ -292,7 +314,9 @@ namespace FastExplorer.ViewModels.Pages
                 settings.IsSplitPaneEnabled = IsSplitPaneEnabled;
                 
                 // 右クリックメニューの設定を保存
-                settings.UseFastExplorerContextMenu = UseFastExplorerContextMenu;
+                settings.ContextMenuType = ContextMenuType;
+                // UseFastExplorerContextMenuは、ContextMenuTypeに基づいて自動的に計算されるため、明示的に設定する必要はない
+                // ただし、古い設定ファイルとの互換性のため、UseFastExplorerContextMenuプロパティは残している
                 
                 // 背景画像の設定を保存
                 settings.BackgroundImagePath = BackgroundImagePath;
@@ -340,14 +364,46 @@ namespace FastExplorer.ViewModels.Pages
         }
 
         /// <summary>
-        /// UseFastExplorerContextMenuが変更されたときに呼び出されます
+        /// ContextMenuTypeが変更されたときに呼び出されます
+        /// </summary>
+        partial void OnContextMenuTypeChanged(Services.ContextMenuType value)
+        {
+            // 設定読み込み中は、設定を保存しない（無限ループを防ぐため）
+            if (_isLoadingSettings)
+            {
+                System.Diagnostics.Debug.WriteLine($"SettingsViewModel: ContextMenuType changed to {value} ({(int)value}) - skipping save (loading settings)");
+                return;
+            }
+            
+            // 設定を即座に保存
+            System.Diagnostics.Debug.WriteLine($"SettingsViewModel: ContextMenuType changed to {value} ({(int)value})");
+            var settings = _windowSettingsService.GetSettings();
+            settings.ContextMenuType = value;
+            _windowSettingsService.SaveSettings(settings);
+            System.Diagnostics.Debug.WriteLine($"SettingsViewModel: ContextMenuType saved: {settings.ContextMenuType} ({(int)settings.ContextMenuType})");
+        }
+
+        /// <summary>
+        /// UseFastExplorerContextMenuが変更されたときに呼び出されます（後方互換性のため）
         /// </summary>
         partial void OnUseFastExplorerContextMenuChanged(bool value)
         {
-            // 設定を即座に保存
-            var settings = _windowSettingsService.GetSettings();
-            settings.UseFastExplorerContextMenu = value;
-            _windowSettingsService.SaveSettings(settings);
+            // 設定読み込み中は、ContextMenuTypeを更新しない（無限ループを防ぐため）
+            if (_isLoadingSettings)
+            {
+                return;
+            }
+            
+            // ContextMenuTypeがCustomの場合は変更しない（CustomはUseFastExplorerContextMenuの範囲外）
+            if (ContextMenuType == Services.ContextMenuType.Custom)
+            {
+                System.Diagnostics.Debug.WriteLine($"SettingsViewModel: UseFastExplorerContextMenu changed to {value}, but ContextMenuType is Custom, skipping update");
+                return;
+            }
+            
+            // ContextMenuTypeを更新
+            System.Diagnostics.Debug.WriteLine($"SettingsViewModel: UseFastExplorerContextMenu changed to {value}, updating ContextMenuType");
+            ContextMenuType = value ? Services.ContextMenuType.ThemedShell : Services.ContextMenuType.OSStandard;
         }
 
         /// <summary>

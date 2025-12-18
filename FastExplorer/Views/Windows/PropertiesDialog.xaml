@@ -1,0 +1,257 @@
+<ui:FluentWindow
+    x:Class="FastExplorer.Views.Windows.PropertiesDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:helpers="clr-namespace:FastExplorer.Helpers"
+    xmlns:local="clr-namespace:FastExplorer.Views.Windows"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:system="clr-namespace:System;assembly=System.Runtime"
+    Title="{helpers:LocalizationHelperExtension Properties}"
+    Width="600"
+    Height="700"
+    d:DataContext="{d:DesignInstance local:PropertiesDialog,
+                                     IsDesignTimeCreatable=False}"
+    ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
+    ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    ExtendsContentIntoTitleBar="True"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    Icon="pack://application:,,,/Assets/Icon/FastExplorer.ico"
+    ResizeMode="CanResize"
+    WindowBackdropType="Mica"
+    WindowCornerPreference="Round"
+    WindowStartupLocation="CenterOwner"
+    mc:Ignorable="d">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar
+            x:Name="TitleBar"
+            Title="{helpers:LocalizationHelperExtension Properties}"
+            Grid.Row="0" />
+
+        <TabControl
+            Grid.Row="1"
+            Margin="20"
+            TabStripPlacement="Top">
+            <!--  一般タブ  -->
+            <TabItem Header="{helpers:LocalizationHelperExtension General}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="20">
+                        <!--  アイテム名  -->
+                        <Grid Margin="0,0,0,15">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                Text="{helpers:LocalizationHelperExtension Name}" />
+                            <TextBox
+                                Grid.Column="1"
+                                IsReadOnly="True"
+                                Text="{Binding ViewModel.ItemName, Mode=OneWay}" />
+                        </Grid>
+
+                        <!--  種類  -->
+                        <Grid Margin="0,0,0,15">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                Text="{helpers:LocalizationHelperExtension Type}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Text="{Binding ViewModel.ItemType, Mode=OneWay}" />
+                        </Grid>
+
+                        <!--  場所  -->
+                        <Grid Margin="0,0,0,15">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                Text="{helpers:LocalizationHelperExtension Location}" />
+                            <TextBox
+                                Grid.Column="1"
+                                IsReadOnly="True"
+                                Text="{Binding ViewModel.ItemLocation, Mode=OneWay}" />
+                        </Grid>
+
+                        <!--  サイズ  -->
+                        <Grid Margin="0,0,0,15">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                Text="{helpers:LocalizationHelperExtension Size}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Text="{Binding ViewModel.FormattedFileSize, Mode=OneWay}" />
+                        </Grid>
+
+                        <Separator Margin="0,0,0,15" />
+
+                        <!--  属性  -->
+                        <TextBlock
+                            Margin="0,0,0,10"
+                            FontWeight="Bold"
+                            Text="{helpers:LocalizationHelperExtension Attributes}" />
+
+                        <CheckBox
+                            Margin="0,0,0,10"
+                            Content="{helpers:LocalizationHelperExtension ReadOnly}"
+                            IsChecked="{Binding ViewModel.IsReadOnly, Mode=TwoWay}" />
+
+                        <CheckBox
+                            Margin="0,0,0,10"
+                            Content="{helpers:LocalizationHelperExtension Hidden}"
+                            IsChecked="{Binding ViewModel.IsHidden, Mode=TwoWay}" />
+
+                        <CheckBox
+                            Margin="0,0,0,10"
+                            Content="{helpers:LocalizationHelperExtension System}"
+                            IsChecked="{Binding ViewModel.IsSystem, Mode=TwoWay}" />
+
+                        <CheckBox
+                            Content="{helpers:LocalizationHelperExtension Archive}"
+                            IsChecked="{Binding ViewModel.IsArchive, Mode=TwoWay}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!--  セキュリティタブ  -->
+            <TabItem Header="{helpers:LocalizationHelperExtension Security}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="20">
+                        <TextBlock
+                            Margin="0,0,0,15"
+                            FontWeight="Bold"
+                            Text="{helpers:LocalizationHelperExtension Permissions}" />
+
+                        <DataGrid
+                            Margin="0,0,0,15"
+                            AutoGenerateColumns="False"
+                            CanUserAddRows="False"
+                            CanUserDeleteRows="False"
+                            IsReadOnly="True"
+                            ItemsSource="{Binding ViewModel.SecurityInfo}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn
+                                    Binding="{Binding Identity}"
+                                    Header="{helpers:LocalizationHelperExtension UserOrGroup}" />
+                                <DataGridTextColumn
+                                    Binding="{Binding Rights}"
+                                    Header="{helpers:LocalizationHelperExtension Permissions}" />
+                                <DataGridTextColumn
+                                    Binding="{Binding AccessControlType}"
+                                    Header="{helpers:LocalizationHelperExtension AccessType}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <!--  エラーメッセージ  -->
+                        <TextBlock
+                            Foreground="Red"
+                            Text="{Binding ViewModel.ErrorMessage, Mode=OneWay}"
+                            TextWrapping="Wrap"
+                            Visibility="{Binding ViewModel.ErrorMessage, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!--  詳細タブ  -->
+            <TabItem Header="{helpers:LocalizationHelperExtension Details}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="20">
+                        <!--  作成日時  -->
+                        <Grid Margin="0,0,0,15">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                Text="{helpers:LocalizationHelperExtension Created}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Text="{Binding ViewModel.CreationTime, Mode=OneWay, StringFormat='{}{0:yyyy/MM/dd HH:mm:ss}'}" />
+                        </Grid>
+
+                        <!--  変更日時  -->
+                        <Grid Margin="0,0,0,15">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                Text="{helpers:LocalizationHelperExtension Modified}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Text="{Binding ViewModel.LastWriteTime, Mode=OneWay, StringFormat='{}{0:yyyy/MM/dd HH:mm:ss}'}" />
+                        </Grid>
+
+                        <!--  アクセス日時  -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                Text="{helpers:LocalizationHelperExtension Accessed}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Text="{Binding ViewModel.LastAccessTime, Mode=OneWay, StringFormat='{}{0:yyyy/MM/dd HH:mm:ss}'}" />
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <!--  ボタン  -->
+        <Grid
+            Grid.Row="2"
+            Margin="20"
+            HorizontalAlignment="Right">
+            <StackPanel Orientation="Horizontal">
+                <ui:Button
+                    Margin="0,0,10,0"
+                    Appearance="Primary"
+                    Command="{Binding ViewModel.SaveAttributesCommand}"
+                    Content="{helpers:LocalizationHelperExtension Apply}" />
+                <ui:Button
+                    Click="CloseButton_Click"
+                    Content="{helpers:LocalizationHelperExtension Close}" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</ui:FluentWindow>
+

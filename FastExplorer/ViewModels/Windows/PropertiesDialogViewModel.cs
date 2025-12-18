@@ -1,0 +1,349 @@
+using System;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using FastExplorer.Helpers;
+using FastExplorer.Models;
+
+namespace FastExplorer.ViewModels.Windows
+{
+    /// <summary>
+    /// プロパティダイアログのViewModel
+    /// </summary>
+    public partial class PropertiesDialogViewModel : ObservableObject
+    {
+        private readonly string _itemPath;
+        private readonly bool _isDirectory;
+
+        #region プロパティ
+
+        /// <summary>
+        /// アイテム名
+        /// </summary>
+        [ObservableProperty]
+        private string _itemName = string.Empty;
+
+        /// <summary>
+        /// アイテムの種類（ファイルまたはフォルダー）
+        /// </summary>
+        [ObservableProperty]
+        private string _itemType = string.Empty;
+
+        /// <summary>
+        /// アイテムの場所（パス）
+        /// </summary>
+        [ObservableProperty]
+        private string _itemLocation = string.Empty;
+
+        /// <summary>
+        /// ファイルサイズ（バイト単位）
+        /// </summary>
+        [ObservableProperty]
+        private long _fileSize;
+
+        /// <summary>
+        /// フォーマット済みのファイルサイズ
+        /// </summary>
+        [ObservableProperty]
+        private string _formattedFileSize = string.Empty;
+
+        /// <summary>
+        /// 読み取り専用かどうか
+        /// </summary>
+        [ObservableProperty]
+        private bool _isReadOnly;
+
+        /// <summary>
+        /// 隠しファイルかどうか
+        /// </summary>
+        [ObservableProperty]
+        private bool _isHidden;
+
+        /// <summary>
+        /// システムファイルかどうか
+        /// </summary>
+        [ObservableProperty]
+        private bool _isSystem;
+
+        /// <summary>
+        /// アーカイブ属性かどうか
+        /// </summary>
+        [ObservableProperty]
+        private bool _isArchive;
+
+        /// <summary>
+        /// 作成日時
+        /// </summary>
+        [ObservableProperty]
+        private DateTime _creationTime;
+
+        /// <summary>
+        /// 変更日時
+        /// </summary>
+        [ObservableProperty]
+        private DateTime _lastWriteTime;
+
+        /// <summary>
+        /// アクセス日時
+        /// </summary>
+        [ObservableProperty]
+        private DateTime _lastAccessTime;
+
+        /// <summary>
+        /// セキュリティ情報（アクセス権限のリスト）
+        /// </summary>
+        [ObservableProperty]
+        private ObservableCollection<SecurityInfo> _securityInfo = new();
+
+        /// <summary>
+        /// エラーメッセージ
+        /// </summary>
+        [ObservableProperty]
+        private string _errorMessage = string.Empty;
+
+        #endregion
+
+        #region コンストラクタ
+
+        /// <summary>
+        /// <see cref="PropertiesDialogViewModel"/>クラスの新しいインスタンスを初期化します
+        /// </summary>
+        /// <param name="itemPath">アイテムのパス</param>
+        public PropertiesDialogViewModel(string itemPath)
+        {
+            _itemPath = itemPath ?? throw new ArgumentNullException(nameof(itemPath));
+            _isDirectory = Directory.Exists(itemPath);
+            
+            LoadProperties();
+        }
+
+        #endregion
+
+        #region メソッド
+
+        /// <summary>
+        /// プロパティを読み込みます
+        /// </summary>
+        private void LoadProperties()
+        {
+            try
+            {
+                if (_isDirectory)
+                {
+                    var dirInfo = new DirectoryInfo(_itemPath);
+                    ItemName = dirInfo.Name;
+                    ItemType = LocalizationHelper.GetString("Folder", "フォルダー");
+                    ItemLocation = dirInfo.Parent?.FullName ?? string.Empty;
+                    FileSize = 0;
+                    FormattedFileSize = LocalizationHelper.GetString("FolderSize", "<フォルダー>");
+                    
+                    var attributes = dirInfo.Attributes;
+                    IsReadOnly = (attributes & FileAttributes.ReadOnly) != 0;
+                    IsHidden = (attributes & FileAttributes.Hidden) != 0;
+                    IsSystem = (attributes & FileAttributes.System) != 0;
+                    IsArchive = (attributes & FileAttributes.Archive) != 0;
+                    
+                    CreationTime = dirInfo.CreationTime;
+                    LastWriteTime = dirInfo.LastWriteTime;
+                    LastAccessTime = dirInfo.LastAccessTime;
+                }
+                else
+                {
+                    var fileInfo = new FileInfo(_itemPath);
+                    ItemName = fileInfo.Name;
+                    ItemType = LocalizationHelper.GetString("File", "ファイル");
+                    ItemLocation = fileInfo.DirectoryName ?? string.Empty;
+                    FileSize = fileInfo.Length;
+                    FormattedFileSize = FormatFileSize(fileInfo.Length);
+                    
+                    var attributes = fileInfo.Attributes;
+                    IsReadOnly = (attributes & FileAttributes.ReadOnly) != 0;
+                    IsHidden = (attributes & FileAttributes.Hidden) != 0;
+                    IsSystem = (attributes & FileAttributes.System) != 0;
+                    IsArchive = (attributes & FileAttributes.Archive) != 0;
+                    
+                    CreationTime = fileInfo.CreationTime;
+                    LastWriteTime = fileInfo.LastWriteTime;
+                    LastAccessTime = fileInfo.LastAccessTime;
+                }
+                
+                LoadSecurityInfo();
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = ex.Message;
+            }
+        }
+
+        /// <summary>
+        /// セキュリティ情報を読み込みます
+        /// </summary>
+        private void LoadSecurityInfo()
+        {
+            try
+            {
+                SecurityInfo.Clear();
+                
+                if (_isDirectory)
+                {
+                    var dirInfo = new DirectoryInfo(_itemPath);
+                    var dirSecurity = dirInfo.GetAccessControl();
+                    LoadAccessRules(dirSecurity.GetAccessRules(true, true, typeof(SecurityIdentifier)));
+                }
+                else
+                {
+                    var fileInfo = new FileInfo(_itemPath);
+                    var fileSecurity = fileInfo.GetAccessControl();
+                    LoadAccessRules(fileSecurity.GetAccessRules(true, true, typeof(SecurityIdentifier)));
+                }
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = string.Format(LocalizationHelper.GetString("SecurityLoadError", "セキュリティ情報の読み込みに失敗しました: {0}"), ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// アクセスルールを読み込みます
+        /// </summary>
+        private void LoadAccessRules(System.Security.AccessControl.AuthorizationRuleCollection rules)
+        {
+            foreach (FileSystemAccessRule rule in rules)
+            {
+                try
+                {
+                    string identityName;
+                    if (rule.IdentityReference is NTAccount ntAccount)
+                    {
+                        identityName = ntAccount.ToString();
+                    }
+                    else if (rule.IdentityReference is SecurityIdentifier sid)
+                    {
+                        try
+                        {
+                            identityName = sid.Translate(typeof(NTAccount)).ToString();
+                        }
+                        catch
+                        {
+                            identityName = sid.ToString();
+                        }
+                    }
+                    else
+                    {
+                        identityName = rule.IdentityReference.ToString();
+                    }
+                    
+                    var rights = rule.FileSystemRights.ToString();
+                    var accessControlType = rule.AccessControlType == AccessControlType.Allow 
+                        ? LocalizationHelper.GetString("Allow", "許可") 
+                        : LocalizationHelper.GetString("Deny", "拒否");
+                    
+                    SecurityInfo.Add(new SecurityInfo
+                    {
+                        Identity = identityName,
+                        Rights = rights,
+                        AccessControlType = accessControlType
+                    });
+                }
+                catch
+                {
+                    // 個別のルールの読み込みに失敗した場合はスキップ
+                }
+            }
+        }
+
+        /// <summary>
+        /// ファイルサイズをフォーマットします
+        /// </summary>
+        private static string FormatFileSize(long bytes)
+        {
+            const string B = "B";
+            const string KB = "KB";
+            const string MB = "MB";
+            const string GB = "GB";
+            const string TB = "TB";
+            
+            double len = bytes;
+            int order = 0;
+            while (len >= 1024 && order < 4)
+            {
+                order++;
+                len = len / 1024;
+            }
+            
+            string unit = order switch
+            {
+                0 => B,
+                1 => KB,
+                2 => MB,
+                3 => GB,
+                4 => TB,
+                _ => B
+            };
+            
+            if (len >= 100)
+                return $"{len:F0} {unit}";
+            else if (len >= 10)
+                return $"{len:F1} {unit}";
+            else
+                return $"{len:F2} {unit}";
+        }
+
+        /// <summary>
+        /// 属性を保存します
+        /// </summary>
+        [RelayCommand]
+        private async Task SaveAttributes()
+        {
+            try
+            {
+                FileAttributes attributes = FileAttributes.Normal;
+                
+                if (IsReadOnly)
+                    attributes |= FileAttributes.ReadOnly;
+                if (IsHidden)
+                    attributes |= FileAttributes.Hidden;
+                if (IsSystem)
+                    attributes |= FileAttributes.System;
+                if (IsArchive)
+                    attributes |= FileAttributes.Archive;
+                
+                if (_isDirectory)
+                {
+                    var dirInfo = new DirectoryInfo(_itemPath);
+                    dirInfo.Attributes = attributes;
+                }
+                else
+                {
+                    var fileInfo = new FileInfo(_itemPath);
+                    fileInfo.Attributes = attributes;
+                }
+                
+                ErrorMessage = string.Empty;
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = string.Format(LocalizationHelper.GetString("AttributeSaveError", "属性の保存に失敗しました: {0}"), ex.Message);
+            }
+            
+            await Task.CompletedTask;
+        }
+
+        #endregion
+    }
+
+    /// <summary>
+    /// セキュリティ情報を表すクラス
+    /// </summary>
+    public class SecurityInfo
+    {
+        public string Identity { get; set; } = string.Empty;
+        public string Rights { get; set; } = string.Empty;
+        public string AccessControlType { get; set; } = string.Empty;
+    }
+}
+

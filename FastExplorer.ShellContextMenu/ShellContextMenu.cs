@@ -172,6 +172,7 @@ namespace FastExplorer.ShellContextMenu
         /// <param name="ownerHwnd">メニューのオーナーウィンドウのハンドル。通常はメインウィンドウのハンドルを指定します。</param>
         /// <param name="x">メニューを表示するX座標（スクリーン座標）。</param>
         /// <param name="y">メニューを表示するY座標（スクリーン座標）。</param>
+        /// <param name="onMenuItemClicked">メニュー項目がクリックされたときに呼び出されるコールバック（オプション）。</param>
         /// <remarks>
         /// <para>
         /// このメソッドは、WindowsシェルのCOMインターフェースを使用して、指定されたファイルまたはフォルダーに対する標準的なコンテキストメニューを表示します。
@@ -206,7 +207,7 @@ namespace FastExplorer.ShellContextMenu
         /// <exception cref="InvalidOperationException">
         /// PIDLの取得に失敗した場合、または親フォルダーの取得に失敗した場合にスローされます。
         /// </exception>
-        public void ShowContextMenu(string[] filePaths, IntPtr ownerHwnd, int x, int y)
+        public void ShowContextMenu(string[] filePaths, IntPtr ownerHwnd, int x, int y, Action? onMenuItemClicked = null)
         {
             // 高速パス: nullまたは空の配列のチェック
             if (filePaths == null || filePaths.Length == 0)
@@ -348,6 +349,9 @@ namespace FastExplorer.ShellContextMenu
 #if DEBUG
                         System.Diagnostics.Debug.WriteLine($"[ShellContextMenu] Invoking command: {selected - idCmdFirst}");
 #endif
+                        // メニュー項目がクリックされたことを通知
+                        onMenuItemClicked?.Invoke();
+                        
                         // 選択されたコマンドを IContextMenu に伝える（構造体の初期化を最適化）
                         CMINVOKECOMMANDINFOEX ici = default;
                         ici.cbSize = s_cmiSize; // キャッシュされたサイズを使用

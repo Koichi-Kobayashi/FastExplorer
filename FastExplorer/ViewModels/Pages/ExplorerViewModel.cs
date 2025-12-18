@@ -2514,6 +2514,36 @@ namespace FastExplorer.ViewModels.Pages
 
         #endregion
 
+        #region プロパティダイアログ
+
+        /// <summary>
+        /// 選択されたアイテムのプロパティダイアログを開きます
+        /// </summary>
+        [RelayCommand]
+        private void ShowProperties()
+        {
+            // 複数選択を優先、なければ単一選択を使用
+            var item = SelectedItems.Count > 0 ? SelectedItems[0] : SelectedItem;
+            
+            if (item == null || string.IsNullOrEmpty(item.FullPath))
+                return;
+
+            try
+            {
+                var dialog = new Views.Windows.PropertiesDialog(item.FullPath)
+                {
+                    Owner = System.Windows.Application.Current?.MainWindow
+                };
+                dialog.ShowDialog();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"ShowProperties: Error - {ex.Message}");
+            }
+        }
+
+        #endregion
+
     }
 }
 
