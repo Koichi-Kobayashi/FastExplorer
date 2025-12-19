@@ -2010,6 +2010,60 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
+            // Ctrl+Aが押された場合、すべてのアイテムを選択
+            if (e.Key == Key.A && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            {
+                // テキストボックスにフォーカスがある場合は処理しない
+                var source = e.OriginalSource;
+                if (source is System.Windows.Controls.TextBox or 
+                    System.Windows.Controls.RichTextBox)
+                {
+                    return;
+                }
+
+                // アクティブなタブのViewModelを取得
+                Models.ExplorerTab? targetTab = null;
+                System.Windows.Controls.ListView? targetListView = null;
+                
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    targetTab = GetActiveTab();
+                    if (targetTab != null)
+                    {
+                        // アクティブなペインのListViewを取得
+                        if (ViewModel.ActivePane == 0)
+                        {
+                            targetListView = _cachedLeftListView ?? FindListViewInPane(0);
+                        }
+                        else if (ViewModel.ActivePane == 2)
+                        {
+                            targetListView = _cachedRightListView ?? FindListViewInPane(2);
+                        }
+                    }
+                }
+                else
+                {
+                    targetTab = ViewModel.SelectedTab;
+                    targetListView = _cachedSinglePaneListView ?? FindListViewInSinglePane();
+                }
+
+                if (targetTab?.ViewModel != null && targetListView != null)
+                {
+                    // すべてのアイテムを選択
+                    targetListView.SelectedItems.Clear();
+                    foreach (var item in targetTab.ViewModel.Items)
+                    {
+                        targetListView.SelectedItems.Add(item);
+                    }
+                    
+                    // ViewModelのSelectedItemsも更新
+                    UpdateViewModelSelectedItems(targetListView, targetTab);
+                    
+                    e.Handled = true;
+                }
+                return;
+            }
+
             // F5キーでListViewを最新化
             if (e.Key == Key.F5)
             {
@@ -2040,6 +2094,27 @@ namespace FastExplorer.Views.Pages
                         // RefreshCommandを実行
                         targetTab.ViewModel.RefreshCommand.Execute(null);
                         e.Handled = true;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// ListViewの選択をViewModelのSelectedItemsに同期します
+        /// </summary>
+        /// <param name="listView">対象のListView</param>
+        /// <param name="targetTab">対象のタブ</param>
+        private void UpdateViewModelSelectedItems(System.Windows.Controls.ListView listView, Models.ExplorerTab targetTab)
+        {
+            if (targetTab?.ViewModel != null)
+            {
+                // SelectedItemsコレクションを更新
+                targetTab.ViewModel.SelectedItems.Clear();
+                foreach (FileSystemItem item in listView.SelectedItems)
+                {
+                    if (item != null)
+                    {
+                        targetTab.ViewModel.SelectedItems.Add(item);
                     }
                 }
             }
@@ -2077,18 +2152,7 @@ namespace FastExplorer.Views.Pages
                 targetTab = ViewModel.SelectedTab;
             }
 
-            if (targetTab?.ViewModel != null)
-            {
-                // SelectedItemsコレクションを更新
-                targetTab.ViewModel.SelectedItems.Clear();
-                foreach (FileSystemItem item in listView.SelectedItems)
-                {
-                    if (item != null)
-                    {
-                        targetTab.ViewModel.SelectedItems.Add(item);
-                    }
-                }
-            }
+            UpdateViewModelSelectedItems(listView, targetTab);
         }
 
         /// <summary>
