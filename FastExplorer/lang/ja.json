@@ -30,7 +30,7 @@
   "Dark": "ダーク",
   "System": "システム",
   "ThemeColor": "テーマカラー",
-  "ThemeColorDescription": "ライトテーマで使用するアクセントカラーを選択してください",
+  "ThemeColorDescription": "ライトテーマで使用するアクセントカラーを選択してください。",
   "BackgroundImage": "背景画像",
   "Browse": "参照",
   "ClearBackgroundImage": "背景画像をクリア",
@@ -50,7 +50,7 @@
   "Start": "開始",
   "Center": "中央",
   "End": "終了",
-  "ApplicationDescription": "高速で使いやすいファイルエクスプローラー",
+  "ApplicationDescription": "高速で使いやすいファイルエクスプローラーを目指しています。",
   "New": "新規作成",
   "Folder": "フォルダー",
   "TextDocument": "テキスト ドキュメント",
@@ -150,6 +150,8 @@
   "ViewMode": "表示モード",
   "AppMadeWithAI": "このアプリは9割AIで作られています。",
   "CursorVersion": "Cursor バージョン",
+  "WpfUiVersion": "WPF-UI バージョン",
+  "Version": "バージョン",
   "NotAvailable": "利用不可",
   "Properties": "プロパティ",
   "Security": "セキュリティ",
@@ -170,5 +172,6 @@
   "Allow": "許可",
   "Deny": "拒否",
   "SecurityLoadError": "セキュリティ情報の読み込みに失敗しました: {0}",
-  "AttributeSaveError": "属性の保存に失敗しました: {0}"
+  "AttributeSaveError": "属性の保存に失敗しました: {0}",
+  "ClearSearch": "検索をクリア"
 }

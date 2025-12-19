@@ -554,7 +554,7 @@
                                     Appearance="Secondary"
                                     Click="HomeButton_Click"
                                     Style="{StaticResource HoverableButtonStyle}"
-                                    ToolTip="ホーム">
+                                    ToolTip="{localization:LocalizationHelperExtension Key=Home}">
                                     <ui:Button.Icon>
                                         <ui:SymbolIcon Symbol="Home24" />
                                     </ui:Button.Icon>
@@ -685,7 +685,7 @@
                             Appearance="Secondary"
                             Command="{Binding ViewModel.RefreshCommand, Mode=OneWay}"
                             Style="{StaticResource HoverableButtonStyle}"
-                            ToolTip="更新">
+                            ToolTip="{localization:LocalizationHelperExtension Key=Refresh}">
                             <ui:Button.Icon>
                                 <ui:SymbolIcon Symbol="ArrowClockwise24" />
                             </ui:Button.Icon>
@@ -971,7 +971,7 @@
                                     Appearance="Secondary"
                                     Command="{Binding ViewModel.ClearSearchCommand, Mode=OneWay}"
                                     Style="{StaticResource HoverableButtonStyle}"
-                                    ToolTip="検索をクリア"
+                                    ToolTip="{localization:LocalizationHelperExtension Key=ClearSearch}"
                                     Visibility="{Binding ViewModel.SearchText, Converter={StaticResource StringToVisibilityConverter}, Mode=OneWay}">
                                     <ui:Button.Icon>
                                         <ui:SymbolIcon Symbol="Dismiss24" />
@@ -1541,7 +1541,7 @@
                                             Padding="8,4"
                                             Appearance="Secondary"
                                             Click="HomeButton_Click"
-                                            ToolTip="ホーム">
+                                            ToolTip="{localization:LocalizationHelperExtension Key=Home}">
                                             <ui:Button.Style>
                                                 <Style BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
                                                     <Style.Triggers>
@@ -1694,7 +1694,7 @@
                                     Appearance="Secondary"
                                     Command="{Binding ViewModel.RefreshCommand, Mode=OneWay}"
                                     Style="{StaticResource HoverableButtonStyle}"
-                                    ToolTip="更新">
+                                    ToolTip="{localization:LocalizationHelperExtension Key=Refresh}">
                                     <ui:Button.Icon>
                                         <ui:SymbolIcon Symbol="ArrowClockwise24" />
                                     </ui:Button.Icon>
@@ -1772,7 +1772,7 @@
                                                         <TextBlock
                                                             Grid.Column="1"
                                                             VerticalAlignment="Center"
-                                                            Text="詳細表示" />
+                                                            Text="{localization:LocalizationHelperExtension Key=ViewModeDetails}" />
                                                     </Grid>
                                                 </MenuItem.Header>
                                             </MenuItem>
@@ -1797,7 +1797,7 @@
                                                         <TextBlock
                                                             Grid.Column="1"
                                                             VerticalAlignment="Center"
-                                                            Text="リスト表示" />
+                                                            Text="{localization:LocalizationHelperExtension Key=ViewModeList}" />
                                                     </Grid>
                                                 </MenuItem.Header>
                                             </MenuItem>
@@ -1822,7 +1822,7 @@
                                                         <TextBlock
                                                             Grid.Column="1"
                                                             VerticalAlignment="Center"
-                                                            Text="タイル表示" />
+                                                            Text="{localization:LocalizationHelperExtension Key=ViewModeTiles}" />
                                                     </Grid>
                                                 </MenuItem.Header>
                                             </MenuItem>
@@ -1848,7 +1848,7 @@
                                                         <TextBlock
                                                             Grid.Column="1"
                                                             VerticalAlignment="Center"
-                                                            Text="アイコン表示（大）" />
+                                                            Text="{localization:LocalizationHelperExtension Key=ViewModeLargeIcons}" />
                                                     </Grid>
                                                 </MenuItem.Header>
                                             </MenuItem>
@@ -1873,7 +1873,7 @@
                                                         <TextBlock
                                                             Grid.Column="1"
                                                             VerticalAlignment="Center"
-                                                            Text="アイコン表示（中）" />
+                                                            Text="{localization:LocalizationHelperExtension Key=ViewModeMediumIcons}" />
                                                     </Grid>
                                                 </MenuItem.Header>
                                             </MenuItem>
@@ -1898,7 +1898,7 @@
                                                         <TextBlock
                                                             Grid.Column="1"
                                                             VerticalAlignment="Center"
-                                                            Text="アイコン表示（小）" />
+                                                            Text="{localization:LocalizationHelperExtension Key=ViewModeSmallIcons}" />
                                                     </Grid>
                                                 </MenuItem.Header>
                                             </MenuItem>
@@ -1924,7 +1924,7 @@
                                                         <TextBlock
                                                             Grid.Column="1"
                                                             VerticalAlignment="Center"
-                                                            Text="コンテンツ表示" />
+                                                            Text="{localization:LocalizationHelperExtension Key=ViewModeContent}" />
                                                     </Grid>
                                                 </MenuItem.Header>
                                             </MenuItem>
@@ -1980,7 +1980,7 @@
                                             Appearance="Secondary"
                                             Command="{Binding ViewModel.ClearSearchCommand, Mode=OneWay}"
                                             Style="{StaticResource HoverableButtonStyle}"
-                                            ToolTip="検索をクリア"
+                                            ToolTip="{localization:LocalizationHelperExtension Key=ClearSearch}"
                                             Visibility="{Binding ViewModel.SearchText, Converter={StaticResource StringToVisibilityConverter}, Mode=OneWay}">
                                             <ui:Button.Icon>
                                                 <ui:SymbolIcon Symbol="Dismiss24" />
@@ -2150,19 +2150,19 @@
                                                         <GridViewColumn
                                                             Width="350"
                                                             CellTemplate="{StaticResource FileNameCellTemplate}"
-                                                            Header="名前" />
+                                                            Header="{localization:LocalizationHelperExtension Key=Name}" />
                                                         <GridViewColumn
                                                             Width="120"
                                                             CellTemplate="{StaticResource FileSizeCellTemplate}"
-                                                            Header="サイズ" />
+                                                            Header="{localization:LocalizationHelperExtension Key=Size}" />
                                                         <GridViewColumn
                                                             Width="180"
                                                             CellTemplate="{StaticResource FileExtensionCellTemplate}"
-                                                            Header="種類" />
+                                                            Header="{localization:LocalizationHelperExtension Key=Type}" />
                                                         <GridViewColumn
                                                             Width="200"
                                                             CellTemplate="{StaticResource FileDateCellTemplate}"
-                                                            Header="更新日時" />
+                                                            Header="{localization:LocalizationHelperExtension Key=LastModified}" />
                                                     </GridView>
                                                 </Setter.Value>
                                             </Setter>

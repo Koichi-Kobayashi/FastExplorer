@@ -69,6 +69,12 @@ namespace FastExplorer.ViewModels.Pages
         private string _cursorVersion = String.Empty;
 
         /// <summary>
+        /// WPF-UIのバージョンを取得または設定します
+        /// </summary>
+        [ObservableProperty]
+        private string _wpfUiVersion = String.Empty;
+
+        /// <summary>
         /// 現在のテーマを取得または設定します
         /// </summary>
         [ObservableProperty]
@@ -1086,8 +1092,9 @@ namespace FastExplorer.ViewModels.Pages
         private void InitializeViewModel()
         {
             CurrentTheme = ApplicationThemeManager.GetAppTheme();
-            AppVersion = $"UiDesktopApp1 - {GetAssemblyVersion()}";
-            CursorVersion = GetCursorVersion();
+            AppVersion = $"{LocalizationHelper.GetString("Version", "バージョン")} - {GetAssemblyVersion()}";
+            CursorVersion = "2.2.43";
+            WpfUiVersion = "4.1.0";
 
             // テーマカラーリストを初期化
             InitializeThemeColors();
@@ -1337,58 +1344,6 @@ namespace FastExplorer.ViewModels.Pages
             // パフォーマンス最適化：アセンブリバージョンは変更されないのでキャッシュ
             return _cachedAssemblyVersion ??= 
                 System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? String.Empty;
-        }
-
-        /// <summary>
-        /// Cursorのバージョンを取得します
-        /// </summary>
-        /// <returns>Cursorのバージョン文字列</returns>
-        private string GetCursorVersion()
-        {
-            try
-            {
-                // 環境変数からCursorのバージョンを取得
-                var cursorVersion = System.Environment.GetEnvironmentVariable("CURSOR_VERSION");
-                if (!string.IsNullOrEmpty(cursorVersion))
-                {
-                    return cursorVersion;
-                }
-
-                // 別の環境変数名も試す
-                cursorVersion = System.Environment.GetEnvironmentVariable("CURSOR_APP_VERSION");
-                if (!string.IsNullOrEmpty(cursorVersion))
-                {
-                    return cursorVersion;
-                }
-
-                // プロセス情報から取得を試みる
-                var processes = System.Diagnostics.Process.GetProcessesByName("Cursor");
-                if (processes.Length > 0)
-                {
-                    try
-                    {
-                        var mainModule = processes[0].MainModule;
-                        if (mainModule != null && !string.IsNullOrEmpty(mainModule.FileName))
-                        {
-                            var versionInfo = System.Diagnostics.FileVersionInfo.GetVersionInfo(mainModule.FileName);
-                            if (versionInfo != null && !string.IsNullOrEmpty(versionInfo.FileVersion))
-                            {
-                                return versionInfo.FileVersion;
-                            }
-                        }
-                    }
-                    catch
-                    {
-                        // プロセス情報の取得に失敗した場合は無視
-                    }
-                }
-
-                return LocalizationHelper.GetString("NotAvailable", "利用不可");
-            }
-            catch
-            {
-                return LocalizationHelper.GetString("NotAvailable", "利用不可");
-            }
         }
 
         #endregion

@@ -30,7 +30,7 @@
   "Dark": "Dark",
   "System": "System",
   "ThemeColor": "Theme Color",
-  "ThemeColorDescription": "Select an accent color to use in light theme",
+  "ThemeColorDescription": "Select an accent color to use in light theme.",
   "BackgroundImage": "Background Image",
   "Browse": "Browse",
   "ClearBackgroundImage": "Clear background image",
@@ -50,7 +50,7 @@
   "Start": "Start",
   "Center": "Center",
   "End": "End",
-  "ApplicationDescription": "Fast and easy-to-use file explorer",
+  "ApplicationDescription": "Aiming to be a fast and easy-to-use file explorer.",
   "New": "New",
   "Folder": "Folder",
   "TextDocument": "Text Document",
@@ -150,6 +150,8 @@
   "ViewMode": "View Mode",
   "AppMadeWithAI": "This app is 90% made with AI.",
   "CursorVersion": "Cursor Version",
+  "WpfUiVersion": "WPF-UI Version",
+  "Version": "Version",
   "NotAvailable": "Not Available",
   "Properties": "Properties",
   "Security": "Security",
@@ -170,5 +172,6 @@
   "Allow": "Allow",
   "Deny": "Deny",
   "SecurityLoadError": "Failed to load security information: {0}",
-  "AttributeSaveError": "Failed to save attributes: {0}"
+  "AttributeSaveError": "Failed to save attributes: {0}",
+  "ClearSearch": "Clear search"
 }
