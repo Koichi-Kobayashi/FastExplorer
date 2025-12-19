@@ -137,6 +137,30 @@ namespace FastExplorer.ViewModels.Pages
         private bool _canGoForward = false;
 
         /// <summary>
+        /// CanGoBackとCanGoForwardプロパティを更新します（最適化のため共通メソッド化）
+        /// </summary>
+        private void UpdateNavigationButtonsState()
+        {
+            CanGoBack = _backHistory.Count > 0;
+            CanGoForward = _forwardHistory.Count > 0;
+        }
+        
+        /// <summary>
+        /// 現在のパスを履歴に追加します（最適化のため共通メソッド化）
+        /// </summary>
+        private void PushCurrentPathToHistory(Stack<string> historyStack)
+        {
+            if (!string.IsNullOrEmpty(CurrentPath))
+            {
+                historyStack.Push(CurrentPath);
+            }
+            else if (IsHomePage)
+            {
+                historyStack.Push(string.Empty); // ホームページの状態を履歴に追加
+            }
+        }
+
+        /// <summary>
         /// ステータスバーに表示するテキスト
         /// </summary>
         [ObservableProperty]
@@ -363,16 +387,12 @@ namespace FastExplorer.ViewModels.Pages
             if (_backHistory.Count > 0)
             {
                 // 現在のパスを進む履歴に追加
-                if (!string.IsNullOrEmpty(CurrentPath))
-                {
-                    _forwardHistory.Push(CurrentPath);
-                }
+                PushCurrentPathToHistory(_forwardHistory);
 
                 var previousPath = _backHistory.Pop();
                 
                 // CanGoBackとCanGoForwardプロパティを更新（WPFUIのNavigationViewと同様）
-                CanGoBack = _backHistory.Count > 0;
-                CanGoForward = _forwardHistory.Count > 0;
+                UpdateNavigationButtonsState();
                 
                 if (string.IsNullOrEmpty(previousPath))
                 {
@@ -392,18 +412,11 @@ namespace FastExplorer.ViewModels.Pages
                 return;
             }
 
-            // 現在のパスを進む履歴に追加
-            if (!string.IsNullOrEmpty(CurrentPath))
-            {
-                _forwardHistory.Push(CurrentPath);
-            }
-            else if (IsHomePage)
-            {
-                _forwardHistory.Push(string.Empty); // ホームページの状態を履歴に追加
-            }
+            // 現在のパスを進む履歴に追加（最適化のため共通メソッドを使用）
+            PushCurrentPathToHistory(_forwardHistory);
             
             // CanGoForwardプロパティを更新（WPFUIのNavigationViewと同様）
-            CanGoForward = _forwardHistory.Count > 0;
+            UpdateNavigationButtonsState();
 
             var parentPath = _fileSystemService.GetParentPath(CurrentPath);
             if (!string.IsNullOrEmpty(parentPath))
@@ -449,12 +462,13 @@ namespace FastExplorer.ViewModels.Pages
                 return;
 
             // 現在のパスを戻る履歴に追加
-            if (!string.IsNullOrEmpty(CurrentPath))
-            {
-                _backHistory.Push(CurrentPath);
-            }
+            PushCurrentPathToHistory(_backHistory);
 
             var nextPath = _forwardHistory.Pop();
+            
+            // CanGoBackとCanGoForwardプロパティを更新（WPFUIのNavigationViewと同様）
+            UpdateNavigationButtonsState();
+            
             if (string.IsNullOrEmpty(nextPath))
             {
                 NavigateToHome(addToHistory: false);
@@ -568,20 +582,12 @@ namespace FastExplorer.ViewModels.Pages
             // WPFUIのナビゲーション履歴管理と同様に、ホームページの状態も履歴に追加する
             if (addToHistory && CurrentPath != path)
             {
-                // 現在のパスが空の場合は、ホームページの状態を履歴に追加（空文字列を履歴に追加）
-                // これにより、ホームページから最初のフォルダに移動した場合も履歴に追加される
-                if (string.IsNullOrEmpty(CurrentPath) && IsHomePage)
-                {
-                    _backHistory.Push(string.Empty); // ホームページの状態を履歴に追加
-                }
-                else if (!string.IsNullOrEmpty(CurrentPath))
-                {
-                    _backHistory.Push(CurrentPath);
-                }
+                // 現在のパスを戻る履歴に追加（最適化のため共通メソッドを使用）
+                PushCurrentPathToHistory(_backHistory);
                 _forwardHistory.Clear();
                 
-                // CanGoBackプロパティを更新（WPFUIのNavigationViewと同様）
-                CanGoBack = _backHistory.Count > 0;
+                // CanGoBackとCanGoForwardプロパティを更新（WPFUIのNavigationViewと同様）
+                UpdateNavigationButtonsState();
             }
 
             // 最近使用したフォルダーに追加（ホームページ以外の場合）
@@ -845,12 +851,12 @@ namespace FastExplorer.ViewModels.Pages
             // ホームボタンを押したときもブラウザーバックで戻れるように、現在のパスが空でない場合のみ履歴に追加
             if (addToHistory && !string.IsNullOrEmpty(CurrentPath))
             {
-                _backHistory.Push(CurrentPath);
+                // 現在のパスを戻る履歴に追加（最適化のため共通メソッドを使用）
+                PushCurrentPathToHistory(_backHistory);
                 _forwardHistory.Clear();
                 
                 // CanGoBackとCanGoForwardプロパティを更新（WPFUIのNavigationViewと同様）
-                CanGoBack = _backHistory.Count > 0;
-                CanGoForward = false;
+                UpdateNavigationButtonsState();
             }
 
             // プロパティ変更を最適化（値が実際に変更された場合のみ通知）
