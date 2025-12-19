@@ -125,6 +125,18 @@ namespace FastExplorer.ViewModels.Pages
         private bool _isHomePage = true;
 
         /// <summary>
+        /// 戻る操作が可能かどうか（WPFUIのNavigationViewと同様）
+        /// </summary>
+        [ObservableProperty]
+        private bool _canGoBack = false;
+
+        /// <summary>
+        /// 進む操作が可能かどうか（WPFUIのNavigationViewと同様）
+        /// </summary>
+        [ObservableProperty]
+        private bool _canGoForward = false;
+
+        /// <summary>
         /// ステータスバーに表示するテキスト
         /// </summary>
         [ObservableProperty]
@@ -333,7 +345,8 @@ namespace FastExplorer.ViewModels.Pages
 
             // shell:で始まる特殊なパス（ごみ箱、ネットワークなど）の処理
             // アプリケーション内で処理するため、NavigateToDirectoryに渡す
-            await NavigateToDirectoryAsync(trimmedPath);
+            // 履歴に追加する（WPFUIのナビゲーション履歴管理と同様）
+            await NavigateToDirectoryAsync(trimmedPath, addToHistory: true);
         }
 
         #endregion
@@ -356,6 +369,11 @@ namespace FastExplorer.ViewModels.Pages
                 }
 
                 var previousPath = _backHistory.Pop();
+                
+                // CanGoBackとCanGoForwardプロパティを更新（WPFUIのNavigationViewと同様）
+                CanGoBack = _backHistory.Count > 0;
+                CanGoForward = _forwardHistory.Count > 0;
+                
                 if (string.IsNullOrEmpty(previousPath))
                 {
                     NavigateToHome(addToHistory: false);
@@ -375,7 +393,17 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             // 現在のパスを進む履歴に追加
-            _forwardHistory.Push(CurrentPath);
+            if (!string.IsNullOrEmpty(CurrentPath))
+            {
+                _forwardHistory.Push(CurrentPath);
+            }
+            else if (IsHomePage)
+            {
+                _forwardHistory.Push(string.Empty); // ホームページの状態を履歴に追加
+            }
+            
+            // CanGoForwardプロパティを更新（WPFUIのNavigationViewと同様）
+            CanGoForward = _forwardHistory.Count > 0;
 
             var parentPath = _fileSystemService.GetParentPath(CurrentPath);
             if (!string.IsNullOrEmpty(parentPath))
@@ -385,6 +413,29 @@ namespace FastExplorer.ViewModels.Pages
             else
             {
                 NavigateToDrives(addToHistory: false);
+            }
+        }
+
+        /// <summary>
+        /// 親ディレクトリに直接移動します（履歴を使わない）
+        /// </summary>
+        [RelayCommand]
+        private void NavigateToParentDirectory()
+        {
+            if (string.IsNullOrEmpty(CurrentPath))
+            {
+                NavigateToHome();
+                return;
+            }
+
+            var parentPath = _fileSystemService.GetParentPath(CurrentPath);
+            if (!string.IsNullOrEmpty(parentPath))
+            {
+                NavigateToDirectory(parentPath, addToHistory: true);
+            }
+            else
+            {
+                NavigateToDrives(addToHistory: true);
             }
         }
 
@@ -514,10 +565,23 @@ namespace FastExplorer.ViewModels.Pages
             _isNavigating = true;
 
             // 履歴に追加する場合、現在のパスを戻る履歴に追加し、進む履歴をクリア
-            if (addToHistory && !string.IsNullOrEmpty(CurrentPath) && CurrentPath != path)
+            // WPFUIのナビゲーション履歴管理と同様に、ホームページの状態も履歴に追加する
+            if (addToHistory && CurrentPath != path)
             {
-                _backHistory.Push(CurrentPath);
+                // 現在のパスが空の場合は、ホームページの状態を履歴に追加（空文字列を履歴に追加）
+                // これにより、ホームページから最初のフォルダに移動した場合も履歴に追加される
+                if (string.IsNullOrEmpty(CurrentPath) && IsHomePage)
+                {
+                    _backHistory.Push(string.Empty); // ホームページの状態を履歴に追加
+                }
+                else if (!string.IsNullOrEmpty(CurrentPath))
+                {
+                    _backHistory.Push(CurrentPath);
+                }
                 _forwardHistory.Clear();
+                
+                // CanGoBackプロパティを更新（WPFUIのNavigationViewと同様）
+                CanGoBack = _backHistory.Count > 0;
             }
 
             // 最近使用したフォルダーに追加（ホームページ以外の場合）
@@ -536,9 +600,9 @@ namespace FastExplorer.ViewModels.Pages
                 IsHomePage = false;
             }
             
-        // UIを即座に更新してプログレスリングを表示
-        // IsLoadingとItems.Clear()を直接設定（UIスレッドで実行されることを前提）
-        Items.Clear();
+            // UIを即座に更新してプログレスリングを表示
+            // IsLoadingとItems.Clear()を直接設定（UIスレッドで実行されることを前提）
+            Items.Clear();
             IsLoading = true;
             
             // PropertyChangedイベントを明示的に発火してUIの更新を確実にする
@@ -783,6 +847,10 @@ namespace FastExplorer.ViewModels.Pages
             {
                 _backHistory.Push(CurrentPath);
                 _forwardHistory.Clear();
+                
+                // CanGoBackとCanGoForwardプロパティを更新（WPFUIのNavigationViewと同様）
+                CanGoBack = _backHistory.Count > 0;
+                CanGoForward = false;
             }
 
             // プロパティ変更を最適化（値が実際に変更された場合のみ通知）

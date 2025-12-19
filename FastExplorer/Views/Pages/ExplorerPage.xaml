@@ -636,6 +636,8 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
@@ -644,6 +646,7 @@
                             Margin="0,0,4,0"
                             Appearance="Secondary"
                             Command="{Binding ViewModel.NavigateToParentCommand, Mode=OneWay}"
+                            IsEnabled="{Binding ViewModel.CanGoBack, Mode=OneWay}"
                             Style="{StaticResource HoverableButtonStyle}"
                             ToolTip="{localization:LocalizationHelperExtension GoBack}">
                             <ui:Button.Icon>
@@ -655,6 +658,31 @@
                             Grid.Column="1"
                             Margin="0,0,4,0"
                             Appearance="Secondary"
+                            Command="{Binding ViewModel.NavigateToParentDirectoryCommand, Mode=OneWay}"
+                            Style="{StaticResource HoverableButtonStyle}"
+                            ToolTip="{localization:LocalizationHelperExtension GoToParentDirectory}">
+                            <ui:Button.Icon>
+                                <ui:SymbolIcon Symbol="ArrowUp24" />
+                            </ui:Button.Icon>
+                        </ui:Button>
+
+                        <ui:Button
+                            Grid.Column="2"
+                            Margin="0,0,4,0"
+                            Appearance="Secondary"
+                            Command="{Binding ViewModel.NavigateForwardCommand, Mode=OneWay}"
+                            IsEnabled="{Binding ViewModel.CanGoForward, Mode=OneWay}"
+                            Style="{StaticResource HoverableButtonStyle}"
+                            ToolTip="{localization:LocalizationHelperExtension GoForward}">
+                            <ui:Button.Icon>
+                                <ui:SymbolIcon Symbol="ArrowRight24" />
+                            </ui:Button.Icon>
+                        </ui:Button>
+
+                        <ui:Button
+                            Grid.Column="3"
+                            Margin="0,0,4,0"
+                            Appearance="Secondary"
                             Command="{Binding ViewModel.RefreshCommand, Mode=OneWay}"
                             Style="{StaticResource HoverableButtonStyle}"
                             ToolTip="更新">
@@ -664,7 +692,7 @@
                         </ui:Button>
 
                         <ui:Button
-                            Grid.Column="2"
+                            Grid.Column="4"
                             Margin="0,0,4,0"
                             Appearance="Secondary"
                             Command="{Binding DataContext.ViewModel.AddCurrentPathToFavoritesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -677,7 +705,7 @@
                         </ui:Button>
 
                         <ui:Button
-                            Grid.Column="3"
+                            Grid.Column="5"
                             Margin="0,0,4,0"
                             Appearance="Secondary"
                             Command="{Binding DataContext.ViewModel.ToggleSplitPaneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -689,7 +717,7 @@
                         </ui:Button>
 
                         <ui:Button
-                            Grid.Column="4"
+                            Grid.Column="6"
                             Appearance="Secondary"
                             Click="CopyPathButton_Click"
                             Style="{StaticResource HoverableButtonStyle}"
@@ -702,7 +730,7 @@
                         <!--  表示モード切り替えボタン  -->
                         <ui:Button
                             x:Name="ViewModeButton"
-                            Grid.Column="5"
+                            Grid.Column="7"
                             Margin="4,0,0,0"
                             Appearance="Secondary"
                             Click="ViewModeButton_Click"
@@ -897,7 +925,7 @@
 
                         <!--  検索ボックス  -->
                         <Border
-                            Grid.Column="6"
+                            Grid.Column="8"
                             Width="100"
                             Margin="8,0,0,0"
                             Padding="8,4"
@@ -1308,8 +1336,8 @@
 
     <Grid Margin="0">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="279*"/>
-            <ColumnDefinition Width="521*"/>
+            <ColumnDefinition Width="279*" />
+            <ColumnDefinition Width="521*" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -1319,8 +1347,9 @@
         <!--  分割ペインモード  -->
         <Grid
             Grid.Row="1"
+            Grid.ColumnSpan="2"
             Margin="0,0,0,4"
-            Visibility="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" Grid.ColumnSpan="2">
+            Visibility="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -1439,6 +1468,7 @@
         <!--  通常モード（分割ペイン無効時）  -->
         <TabControl
             Grid.Row="1"
+            Grid.ColumnSpan="2"
             Margin="0,0,0,4"
             helpers:TabControlExtensions.TabAdding="TabControl_TabAdding"
             helpers:TabControlExtensions.TabClosing="TabControl_TabClosing"
@@ -1449,7 +1479,7 @@
             Drop="TabControl_Drop"
             ItemsSource="{Binding ViewModel.Tabs, Mode=OneWay}"
             SelectedItem="{Binding ViewModel.SelectedTab, Mode=TwoWay}"
-            Visibility="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}" Grid.ColumnSpan="2">
+            Visibility="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
             <TabControl.ItemContainerStyle>
                 <Style BasedOn="{StaticResource {x:Type TabItem}}" TargetType="TabItem">
                     <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="True" />
@@ -1615,6 +1645,8 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
 
@@ -1623,6 +1655,7 @@
                                     Margin="0,0,4,0"
                                     Appearance="Secondary"
                                     Command="{Binding ViewModel.NavigateToParentCommand, Mode=OneWay}"
+                                    IsEnabled="{Binding ViewModel.CanGoBack, Mode=OneWay}"
                                     Style="{StaticResource HoverableButtonStyle}"
                                     ToolTip="{localization:LocalizationHelperExtension GoBack}">
                                     <ui:Button.Icon>
@@ -1634,6 +1667,31 @@
                                     Grid.Column="1"
                                     Margin="0,0,4,0"
                                     Appearance="Secondary"
+                                    Command="{Binding ViewModel.NavigateToParentDirectoryCommand, Mode=OneWay}"
+                                    Style="{StaticResource HoverableButtonStyle}"
+                                    ToolTip="{localization:LocalizationHelperExtension GoToParentDirectory}">
+                                    <ui:Button.Icon>
+                                        <ui:SymbolIcon Symbol="ArrowUp24" />
+                                    </ui:Button.Icon>
+                                </ui:Button>
+
+                                <ui:Button
+                                    Grid.Column="2"
+                                    Margin="0,0,4,0"
+                                    Appearance="Secondary"
+                                    Command="{Binding ViewModel.NavigateForwardCommand, Mode=OneWay}"
+                                    IsEnabled="{Binding ViewModel.CanGoForward, Mode=OneWay}"
+                                    Style="{StaticResource HoverableButtonStyle}"
+                                    ToolTip="{localization:LocalizationHelperExtension GoForward}">
+                                    <ui:Button.Icon>
+                                        <ui:SymbolIcon Symbol="ArrowRight24" />
+                                    </ui:Button.Icon>
+                                </ui:Button>
+
+                                <ui:Button
+                                    Grid.Column="3"
+                                    Margin="0,0,4,0"
+                                    Appearance="Secondary"
                                     Command="{Binding ViewModel.RefreshCommand, Mode=OneWay}"
                                     Style="{StaticResource HoverableButtonStyle}"
                                     ToolTip="更新">
@@ -1643,7 +1701,7 @@
                                 </ui:Button>
 
                                 <ui:Button
-                                    Grid.Column="2"
+                                    Grid.Column="4"
                                     Margin="0,0,4,0"
                                     Appearance="Secondary"
                                     Command="{Binding DataContext.ViewModel.AddCurrentPathToFavoritesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -1656,7 +1714,7 @@
                                 </ui:Button>
 
                                 <ui:Button
-                                    Grid.Column="3"
+                                    Grid.Column="5"
                                     Margin="0,0,4,0"
                                     Appearance="Secondary"
                                     Command="{Binding DataContext.ViewModel.ToggleSplitPaneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -1668,7 +1726,7 @@
                                 </ui:Button>
 
                                 <ui:Button
-                                    Grid.Column="4"
+                                    Grid.Column="6"
                                     Appearance="Secondary"
                                     Click="CopyPathButton_Click"
                                     Style="{StaticResource HoverableButtonStyle}"
@@ -1681,7 +1739,7 @@
                                 <!--  表示モード切り替えボタン  -->
                                 <ui:Button
                                     x:Name="ViewModeButtonNormal"
-                                    Grid.Column="5"
+                                    Grid.Column="7"
                                     Margin="4,0,0,0"
                                     Appearance="Secondary"
                                     Click="ViewModeButton_Click"
@@ -1876,7 +1934,7 @@
 
                                 <!--  検索ボックス  -->
                                 <Border
-                                    Grid.Column="6"
+                                    Grid.Column="8"
                                     Width="100"
                                     Margin="8,0,0,0"
                                     Padding="8,4"
