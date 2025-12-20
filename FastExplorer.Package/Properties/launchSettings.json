@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "FastExplorer.Package (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "FastExplorer.Package (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

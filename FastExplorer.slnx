@@ -1,4 +1,8 @@
 <Solution>
+  <Project Path="FastExplorer.Package/FastExplorer.Package.csproj" Id="d65720f7-2c77-482d-86df-b6bb5fc09f5b">
+    <Platform Project="x64" />
+    <Deploy />
+  </Project>
   <Project Path="FastExplorer.ShellContextMenu/FastExplorer.ShellContextMenu.csproj" Id="82d2781a-babf-47a5-99cb-733cc40e93dc" />
   <Project Path="FastExplorer/FastExplorer.csproj" />
 </Solution>
