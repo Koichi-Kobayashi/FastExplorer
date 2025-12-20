@@ -110,7 +110,7 @@ namespace FastExplorer.ShellContextMenu
             SortBySizeMenuItem.Click += (s, e) => _sortByColumnAction?.Invoke("Size");
             SortAscendingMenuItem.Click += (s, e) => _sortByColumnAction?.Invoke("Ascending");
             SortDescendingMenuItem.Click += (s, e) => _sortByColumnAction?.Invoke("Descending");
-            
+
             // 並び替えメニュー項目のスタイルを設定
             SortByNameMenuItem.Background = _backgroundBrush;
             SortByNameMenuItem.Foreground = _foregroundBrush;
@@ -132,7 +132,7 @@ namespace FastExplorer.ShellContextMenu
             GroupByNameMenuItem.Click += (s, e) => { /* 名前でグループ化の処理 */ };
             GroupByTypeMenuItem.Click += (s, e) => { /* 種類でグループ化の処理 */ };
             GroupByDateModifiedMenuItem.Click += (s, e) => { /* 変更日時でグループ化の処理 */ };
-            
+
             // グループメニュー項目のスタイルを設定
             GroupNoneMenuItem.Background = _backgroundBrush;
             GroupNoneMenuItem.Foreground = _foregroundBrush;

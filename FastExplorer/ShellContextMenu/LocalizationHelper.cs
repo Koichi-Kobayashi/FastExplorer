@@ -49,14 +49,14 @@ namespace FastExplorer.ShellContextMenu
                 }
 
                 var langFilePath = Path.Combine(assemblyDirectory, "ShellContextMenu", "lang", $"contextmenu-{languageCode}.json");
-                
+
                 // ファイルが存在しない場合は、アセンブリのリソースから読み込む
                 if (!File.Exists(langFilePath))
                 {
                     // リソースから読み込む試み
                     var resourceStream = System.Reflection.Assembly.GetExecutingAssembly()
                         .GetManifestResourceStream($"FastExplorer.ShellContextMenu.lang.contextmenu-{languageCode}.json");
-                    
+
                     if (resourceStream != null)
                     {
                         using var reader = new StreamReader(resourceStream);
@@ -126,7 +126,7 @@ namespace FastExplorer.ShellContextMenu
         {
             var culture = CultureInfo.CurrentUICulture;
             var languageCode = culture.TwoLetterISOLanguageName.ToLowerInvariant();
-            
+
             // サポートされている言語のみを読み込む
             if (languageCode == "ja" || languageCode == "en")
             {

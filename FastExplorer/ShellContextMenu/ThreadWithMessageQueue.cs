@@ -43,7 +43,7 @@ namespace FastExplorer.ShellContextMenu
             }
 
             var message = new Internal(payload);
-            
+
             try
             {
                 if (!messageQueue.TryAdd(message, TimeSpan.FromSeconds(1)))
@@ -61,7 +61,7 @@ namespace FastExplorer.ShellContextMenu
             {
                 var task = message.tcs.Task;
                 var completedTask = await Task.WhenAny(task, Task.Delay(TimeSpan.FromMinutes(1)));
-                
+
                 if (completedTask != task)
                 {
                     return default!;
@@ -89,7 +89,7 @@ namespace FastExplorer.ShellContextMenu
             }
 
             var message = new Internal(payload);
-            
+
             try
             {
                 if (!messageQueue.TryAdd(message, TimeSpan.FromSeconds(1)))
@@ -119,7 +119,7 @@ namespace FastExplorer.ShellContextMenu
                 // SynchronizationContextを使用して、非同期処理がSTAスレッド内で実行されることを保証
                 var syncContext = new System.Threading.SynchronizationContext();
                 System.Threading.SynchronizationContext.SetSynchronizationContext(syncContext);
-                
+
                 // 非同期処理を同期的に待機（STAスレッド内で実行されるため、COMオブジェクトの操作が可能）
                 var task = ProcessMessagesAsync();
                 try
@@ -146,7 +146,7 @@ namespace FastExplorer.ShellContextMenu
                     // TryTakeを非同期で実行（UIスレッドをブロックしない）
                     // Task.Runを使用して、TryTakeのブロッキング呼び出しを別スレッドで実行
                     Internal? message = null;
-                    
+
                     try
                     {
                         // 短い間隔でTryTakeを試行し、その間にawaitすることで非同期にする
@@ -177,7 +177,7 @@ namespace FastExplorer.ShellContextMenu
                     {
                         if (messageQueue.IsCompleted)
                             break;
-                        
+
                         // 非同期で待機することで、UIスレッドをブロックしない
                         await Task.Delay(50);
                         continue;
@@ -186,7 +186,7 @@ namespace FastExplorer.ShellContextMenu
                     // メッセージの処理はSTAスレッド内で実行（COMオブジェクトの操作のために必要）
                     // Task.Yield()で継続をスケジュールし、STAスレッドに戻す
                     await Task.Yield();
-                    
+
                     try
                     {
                         var res = message.payload();
@@ -220,7 +220,7 @@ namespace FastExplorer.ShellContextMenu
                 while (true)
                 {
                     Internal? message = null;
-                    
+
                     try
                     {
                         // TryTakeを非同期で実行

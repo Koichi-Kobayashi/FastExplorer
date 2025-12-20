@@ -351,7 +351,7 @@ namespace FastExplorer.ShellContextMenu
 #endif
                         // メニュー項目がクリックされたことを通知
                         onMenuItemClicked?.Invoke();
-                        
+
                         // 選択されたコマンドを IContextMenu に伝える（構造体の初期化を最適化）
                         CMINVOKECOMMANDINFOEX ici = default;
                         ici.cbSize = s_cmiSize; // キャッシュされたサイズを使用

@@ -47,13 +47,6 @@
 
   <ItemGroup>
     <EmbeddedResource Include="lang\*.json" />
-    <EmbeddedResource Include="ShellContextMenu\lang\*.json" />
-  </ItemGroup>
-  
-  <ItemGroup>
-    <None Include="ShellContextMenu\lang\*.json">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
   </ItemGroup>
 
 
