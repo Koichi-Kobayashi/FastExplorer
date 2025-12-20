@@ -23,6 +23,7 @@ using Wpf.Ui.Controls;
 using MenuItem = Wpf.Ui.Controls.MenuItem;
 using TextBlock = System.Windows.Controls.TextBlock;
 using FastExplorer.Services;
+using FastExplorer.Views.Windows;
 
 namespace FastExplorer.ShellContextMenu
 {
@@ -273,7 +274,7 @@ namespace FastExplorer.ShellContextMenu
 		try
 		{
 			// App.ServicesからWindowSettingsServiceを直接取得（リフレクション不要）
-			if (Application.Current is App app)
+			if (Application.Current is App)
 			{
 				var windowSettingsService = App.Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
 				if (windowSettingsService != null)
@@ -426,35 +427,19 @@ namespace FastExplorer.ShellContextMenu
 					try
 					{
 						// FileSystemServiceを使用してフォルダーを作成
-						var fileSystemServiceType = System.Reflection.Assembly.GetAssembly(ownerWindow.GetType())
-							?.GetType("FastExplorer.Services.FileSystemService");
-						if (fileSystemServiceType != null)
+						if (Application.Current is App)
 						{
-							// FileSystemServiceのインスタンスを取得（シングルトンまたはDIコンテナから）
-							var getServiceMethod = Application.Current.GetType()
-								.GetProperty("Services", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
-								?.GetValue(null)
-								?.GetType()
-								?.GetMethod("GetService", new[] { typeof(Type) });
-							
-							if (getServiceMethod != null)
+							var fileSystemService = App.Services.GetService(typeof(FileSystemService)) as FileSystemService;
+							if (fileSystemService != null)
 							{
-								var fileSystemService = getServiceMethod.Invoke(null, new[] { fileSystemServiceType });
-								if (fileSystemService != null)
+								var folderPath = fileSystemService.CreateFolder(parentDirectory, null);
+								if (folderPath != null)
 								{
-									var createFolderMethod = fileSystemServiceType.GetMethod("CreateFolder", new[] { typeof(string), typeof(string) });
-									if (createFolderMethod != null)
+									Application.Current.Dispatcher.InvokeAsync(() =>
 									{
-										var folderPath = createFolderMethod.Invoke(fileSystemService, new object[] { parentDirectory, null });
-										if (folderPath != null)
-										{
-											Application.Current.Dispatcher.InvokeAsync(() =>
-											{
-												// リフレッシュをトリガー
-												onMenuItemClicked?.Invoke();
-											});
-										}
-									}
+										// リフレッシュをトリガー
+										onMenuItemClicked?.Invoke();
+									}, System.Windows.Threading.DispatcherPriority.Normal);
 								}
 							}
 						}
@@ -472,7 +457,7 @@ namespace FastExplorer.ShellContextMenu
 								Owner = ownerWindow
 							};
 							await messageBox.ShowDialogAsync();
-						});
+						}, System.Windows.Threading.DispatcherPriority.Normal);
 					}
 				});
 			};
@@ -498,35 +483,19 @@ namespace FastExplorer.ShellContextMenu
 					try
 					{
 						// FileSystemServiceを使用してテキストファイルを作成
-						var fileSystemServiceType = System.Reflection.Assembly.GetAssembly(ownerWindow.GetType())
-							?.GetType("FastExplorer.Services.FileSystemService");
-						if (fileSystemServiceType != null)
+						if (Application.Current is App)
 						{
-							// FileSystemServiceのインスタンスを取得（シングルトンまたはDIコンテナから）
-							var getServiceMethod = Application.Current.GetType()
-								.GetProperty("Services", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
-								?.GetValue(null)
-								?.GetType()
-								?.GetMethod("GetService", new[] { typeof(Type) });
-							
-							if (getServiceMethod != null)
+							var fileSystemService = App.Services.GetService(typeof(FileSystemService)) as FileSystemService;
+							if (fileSystemService != null)
 							{
-								var fileSystemService = getServiceMethod.Invoke(null, new[] { fileSystemServiceType });
-								if (fileSystemService != null)
+								var filePath = fileSystemService.CreateFile(parentDirectory, null);
+								if (filePath != null)
 								{
-									var createFileMethod = fileSystemServiceType.GetMethod("CreateFile", new[] { typeof(string), typeof(string) });
-									if (createFileMethod != null)
+									Application.Current.Dispatcher.InvokeAsync(() =>
 									{
-										var filePath = createFileMethod.Invoke(fileSystemService, new object[] { parentDirectory, null });
-										if (filePath != null)
-										{
-											Application.Current.Dispatcher.InvokeAsync(() =>
-											{
-												// リフレッシュをトリガー
-												onMenuItemClicked?.Invoke();
-											});
-										}
-									}
+										// リフレッシュをトリガー
+										onMenuItemClicked?.Invoke();
+									}, System.Windows.Threading.DispatcherPriority.Normal);
 								}
 							}
 						}
@@ -544,7 +513,7 @@ namespace FastExplorer.ShellContextMenu
 								Owner = ownerWindow
 							};
 							await messageBox.ShowDialogAsync();
-						});
+						}, System.Windows.Threading.DispatcherPriority.Normal);
 					}
 				});
 			};
@@ -708,18 +677,10 @@ namespace FastExplorer.ShellContextMenu
 				var firstPath = filePaths[0];
 				if (System.IO.File.Exists(firstPath) || System.IO.Directory.Exists(firstPath))
 				{
-					// PropertiesDialogを開く（リフレクションを使用）
-					var propertiesDialogType = System.Reflection.Assembly.GetAssembly(ownerWindow.GetType())
-						?.GetType("FastExplorer.Views.Windows.PropertiesDialog");
-					if (propertiesDialogType != null)
-					{
-						var dialog = Activator.CreateInstance(propertiesDialogType, firstPath) as Window;
-						if (dialog != null)
-						{
-							dialog.Owner = ownerWindow;
-							dialog.ShowDialog();
-						}
-					}
+					// PropertiesDialogを開く
+					var dialog = new PropertiesDialog(firstPath);
+					dialog.Owner = ownerWindow;
+					dialog.ShowDialog();
 				}
 			}
 			catch (Exception ex)

@@ -28,1950 +28,1950 @@ using FastExplorer.Services;
 
 namespace FastExplorer.ShellContextMenu
 {
-	/// <summary>
-	/// Wrapper for FilesContextMenu to display Windows shell context menu in WPF applications.
-	/// Windowsのシェルコンテキストメニューをラップして表示します。
-	/// ファイルとフォルダーで自動的に異なるメニューが表示されます。
-	/// </summary>
-	public class FilesContextMenuWrapper
-	{
-	private static readonly object _lockObject = new object();
-	private static bool _isShowingMenu = false;
-	private static ContextMenu? _currentContextMenu = null; // 現在表示中のメニューを保持
-	
-	// ContextMenuTypeのキャッシュ（パフォーマンス改善のため）
-	private static ContextMenuType? _cachedContextMenuType = null;
-	private static readonly object _cacheLock = new object();
-		
-		// メニュー項目実行中のタスクを追跡するためのクラス
-		private class MenuInvocationTracker
-		{
-			private readonly List<Task> _pendingTasks = new List<Task>();
-			private readonly object _lock = new object();
-			private bool _isDisposed = false;
+    /// <summary>
+    /// Wrapper for FilesContextMenu to display Windows shell context menu in WPF applications.
+    /// Windowsのシェルコンテキストメニューをラップして表示します。
+    /// ファイルとフォルダーで自動的に異なるメニューが表示されます。
+    /// </summary>
+    public class FilesContextMenuWrapper
+    {
+        private static readonly object _lockObject = new object();
+        private static bool _isShowingMenu = false;
+        private static ContextMenu? _currentContextMenu = null; // 現在表示中のメニューを保持
 
-			public void AddTask(Task task)
-			{
-				if (task == null)
-					return;
+        // ContextMenuTypeのキャッシュ（パフォーマンス改善のため）
+        private static ContextMenuType? _cachedContextMenuType = null;
+        private static readonly object _cacheLock = new object();
 
-				lock (_lock)
-				{
-					if (_isDisposed)
-						return;
-					_pendingTasks.Add(task);
-					
-					// タスクが完了したらリストから削除
-					task.ContinueWith(t =>
-					{
-						lock (_lock)
-						{
-							_pendingTasks.Remove(t);
-						}
-					}, TaskContinuationOptions.ExecuteSynchronously);
-				}
-			}
+        // メニュー項目実行中のタスクを追跡するためのクラス
+        private class MenuInvocationTracker
+        {
+            private readonly List<Task> _pendingTasks = new List<Task>();
+            private readonly object _lock = new object();
+            private bool _isDisposed = false;
 
-			public async Task WaitForCompletionAsync(TimeSpan timeout)
-			{
-				Task[] tasksToWait;
-				lock (_lock)
-				{
-					if (_pendingTasks.Count == 0)
-						return;
-					tasksToWait = _pendingTasks.ToArray();
-					_isDisposed = true;
-				}
+            public void AddTask(Task task)
+            {
+                if (task == null)
+                    return;
 
-				try
-				{
-					// すべてのタスクが完了するか、タイムアウトするまで待つ
-					// Task.WhenAllは、タスクがキャンセルされた場合にOperationCanceledExceptionをスローする可能性があるため、
-					// 個々のタスクを待機して、キャンセルや例外を適切に処理する
-					var delayTask = Task.Delay(timeout);
-					
-					// すべてのタスクを待機（キャンセルされたタスクも含む）
-					foreach (var task in tasksToWait)
-					{
-						var completedTask = await Task.WhenAny(task, delayTask);
-						if (completedTask == delayTask)
-						{
-							// タイムアウト
-							System.Diagnostics.Debug.WriteLine($"MenuInvocationTracker: Timeout waiting for task completion");
-							break;
-						}
-						
-						// タスクが完了した場合、例外やキャンセルを無視して継続
-						try
-						{
-							await task;
-						}
-						catch (OperationCanceledException)
-						{
-							// タスクがキャンセルされた場合は無視（メニューが閉じられたため）
-							System.Diagnostics.Debug.WriteLine($"MenuInvocationTracker: Task was canceled");
-						}
-						catch (ObjectDisposedException)
-						{
-							// オブジェクトが破棄された場合は無視
-							System.Diagnostics.Debug.WriteLine($"MenuInvocationTracker: Object was disposed");
-						}
-						catch (Exception ex)
-						{
-							// その他の例外も無視（ログは既に出力されているはず）
-							System.Diagnostics.Debug.WriteLine($"MenuInvocationTracker: Task exception: {ex.GetType().Name} - {ex.Message}");
-						}
-					}
-				}
-				catch (OperationCanceledException)
-				{
-					// タイムアウトまたはキャンセルされた場合は無視
-					System.Diagnostics.Debug.WriteLine($"MenuInvocationTracker: WaitForCompletionAsync was canceled");
-				}
-				catch (ObjectDisposedException)
-				{
-					// オブジェクトが破棄された場合は無視
-					System.Diagnostics.Debug.WriteLine($"MenuInvocationTracker: WaitForCompletionAsync - Object was disposed");
-				}
-				catch (Exception ex)
-				{
-					// その他の例外も無視
-					System.Diagnostics.Debug.WriteLine($"MenuInvocationTracker: WaitForCompletionAsync exception: {ex.GetType().Name} - {ex.Message}");
-				}
-			}
-		}
+                lock (_lock)
+                {
+                    if (_isDisposed)
+                        return;
+                    _pendingTasks.Add(task);
 
-		/// <summary>
-		/// Shows the Windows shell context menu for the specified file paths at the specified screen coordinates.
-		/// Windowsのシェルコンテキストメニューを表示します。
-		/// ファイルとフォルダーで自動的に異なるメニューが表示されます。
-		/// </summary>
-		/// <param name="filePaths">Array of file paths (ファイルパスの配列)</param>
-		/// <param name="ownerWindow">Owner window (オーナーウィンドウ)</param>
-		/// <param name="x">X coordinate in screen coordinates (スクリーン座標のX座標)</param>
-		/// <param name="y">Y coordinate in screen coordinates (スクリーン座標のY座標)</param>
-	/// <param name="onClosed">Optional callback when the menu is closed (メニューが閉じられたときのコールバック)</param>
-	/// <param name="placementTarget">Optional placement target for the context menu (メニューの配置ターゲット)</param>
-	/// <param name="onMenuItemClicked">Optional callback when a menu item is clicked (メニュー項目がクリックされたときのコールバック)</param>
-	public static void ShowContextMenu(string[] filePaths, Window ownerWindow, int x, int y, Action? onClosed = null, System.Windows.FrameworkElement? placementTarget = null, Action? onMenuItemClicked = null)
-		{
-			if (filePaths == null || filePaths.Length == 0)
-				return;
+                    // タスクが完了したらリストから削除
+                    task.ContinueWith(t =>
+                    {
+                        lock (_lock)
+                        {
+                            _pendingTasks.Remove(t);
+                        }
+                    }, TaskContinuationOptions.ExecuteSynchronously);
+                }
+            }
 
-		if (ownerWindow == null)
-			return;
+            public async Task WaitForCompletionAsync(TimeSpan timeout)
+            {
+                Task[] tasksToWait;
+                lock (_lock)
+                {
+                    if (_pendingTasks.Count == 0)
+                        return;
+                    tasksToWait = _pendingTasks.ToArray();
+                    _isDisposed = true;
+                }
 
-		// 設定を取得して、どちらのメニューを表示するか判定
-		var contextMenuType = GetContextMenuType();
-		System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: contextMenuType = {contextMenuType}");
+                try
+                {
+                    // すべてのタスクが完了するか、タイムアウトするまで待つ
+                    // Task.WhenAllは、タスクがキャンセルされた場合にOperationCanceledExceptionをスローする可能性があるため、
+                    // 個々のタスクを待機して、キャンセルや例外を適切に処理する
+                    var delayTask = Task.Delay(timeout);
 
-		if (contextMenuType == ContextMenuType.OSStandard)
-		{
-			// OS標準のメニューを表示
-			System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Using OS standard context menu");
-			var hwnd = new WindowInteropHelper(ownerWindow).Handle;
-			var shellContextMenuService = new ShellContextMenuService();
-			
-			// OS標準メニューもラッパー内で統一して処理
-			// メニュー項目がクリックされたときにコールバックを呼び出す
-			shellContextMenuService.ShowContextMenu(
-				filePaths,
-				hwnd,
-				x,
-				y,
-				onMenuItemClicked);
-			
-			// OS標準メニューの場合は、TrackPopupMenuExが返った時点でメニューが閉じられているため、
-			// タイマーでリフレッシュ（メニュー項目がクリックされた場合はonMenuItemClickedで既にリフレッシュされている）
-			if (onClosed != null)
-			{
-				System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Setting up timer for OS standard menu refresh");
-				var timer = new System.Windows.Threading.DispatcherTimer
-				{
-					Interval = TimeSpan.FromMilliseconds(1500) // コマンド実行の完了を待つ
-				};
-				timer.Tick += (s, e) =>
-				{
-					System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Timer ticked, calling onClosed");
-					timer.Stop();
-					onClosed();
-				};
-				timer.Start();
-			}
-			return;
-		}
-		else if (contextMenuType == ContextMenuType.Custom)
-		{
-			// 独自右クリックメニューを表示（カスタムメニュー項目）
-			System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Using custom context menu");
-			ShowCustomContextMenu(filePaths, ownerWindow, x, y, onClosed, placementTarget, onMenuItemClicked);
-			return;
-		}
+                    // すべてのタスクを待機（キャンセルされたタスクも含む）
+                    foreach (var task in tasksToWait)
+                    {
+                        var completedTask = await Task.WhenAny(task, delayTask);
+                        if (completedTask == delayTask)
+                        {
+                            // タイムアウト
+                            System.Diagnostics.Debug.WriteLine($"MenuInvocationTracker: Timeout waiting for task completion");
+                            break;
+                        }
 
-		// テーマカラー適用のメニューを表示（WindowsシェルメニューをWPFでラップ）
-		// 既にメニューを表示中の場合は、前のメニューを閉じて新しいメニューを表示する
-		lock (_lockObject)
-		{
-			if (_isShowingMenu && _currentContextMenu != null)
-			{
-				System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Closing previous menu to show new one");
-				// UIスレッドで前のメニューを閉じる
-				try
-				{
-					var dispatcher = Application.Current?.Dispatcher;
-					if (dispatcher != null && !dispatcher.HasShutdownStarted)
-					{
-						dispatcher.Invoke(() =>
-						{
-							if (_currentContextMenu != null && _currentContextMenu.IsOpen)
-							{
-								_currentContextMenu.IsOpen = false;
-								System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Previous menu closed");
-							}
-						}, System.Windows.Threading.DispatcherPriority.Normal);
-					}
-				}
-				catch (OperationCanceledException)
-				{
-					// 操作がキャンセルされた場合は無視
-					System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Dispatcher.Invoke was canceled when closing previous menu");
-				}
-				catch (InvalidOperationException)
-				{
-					// Dispatcherが無効な場合は無視
-					System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Dispatcher is invalid when closing previous menu");
-				}
-				catch (Exception ex)
-				{
-					System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error closing previous menu: {ex.GetType().Name} - {ex.Message}");
-				}
-			}
-			_isShowingMenu = true;
-			_currentContextMenu = null; // 新しいメニューを表示する前にクリア
-			System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: _isShowingMenu set to true");
-		}
+                        // タスクが完了した場合、例外やキャンセルを無視して継続
+                        try
+                        {
+                            await task;
+                        }
+                        catch (OperationCanceledException)
+                        {
+                            // タスクがキャンセルされた場合は無視（メニューが閉じられたため）
+                            System.Diagnostics.Debug.WriteLine($"MenuInvocationTracker: Task was canceled");
+                        }
+                        catch (ObjectDisposedException)
+                        {
+                            // オブジェクトが破棄された場合は無視
+                            System.Diagnostics.Debug.WriteLine($"MenuInvocationTracker: Object was disposed");
+                        }
+                        catch (Exception ex)
+                        {
+                            // その他の例外も無視（ログは既に出力されているはず）
+                            System.Diagnostics.Debug.WriteLine($"MenuInvocationTracker: Task exception: {ex.GetType().Name} - {ex.Message}");
+                        }
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // タイムアウトまたはキャンセルされた場合は無視
+                    System.Diagnostics.Debug.WriteLine($"MenuInvocationTracker: WaitForCompletionAsync was canceled");
+                }
+                catch (ObjectDisposedException)
+                {
+                    // オブジェクトが破棄された場合は無視
+                    System.Diagnostics.Debug.WriteLine($"MenuInvocationTracker: WaitForCompletionAsync - Object was disposed");
+                }
+                catch (Exception ex)
+                {
+                    // その他の例外も無視
+                    System.Diagnostics.Debug.WriteLine($"MenuInvocationTracker: WaitForCompletionAsync exception: {ex.GetType().Name} - {ex.Message}");
+                }
+            }
+        }
 
-		// UIスレッドで非同期処理を実行
-		_ = ShowContextMenuAsync(filePaths, ownerWindow, x, y, onClosed, placementTarget);
-	}
+        /// <summary>
+        /// Shows the Windows shell context menu for the specified file paths at the specified screen coordinates.
+        /// Windowsのシェルコンテキストメニューを表示します。
+        /// ファイルとフォルダーで自動的に異なるメニューが表示されます。
+        /// </summary>
+        /// <param name="filePaths">Array of file paths (ファイルパスの配列)</param>
+        /// <param name="ownerWindow">Owner window (オーナーウィンドウ)</param>
+        /// <param name="x">X coordinate in screen coordinates (スクリーン座標のX座標)</param>
+        /// <param name="y">Y coordinate in screen coordinates (スクリーン座標のY座標)</param>
+        /// <param name="onClosed">Optional callback when the menu is closed (メニューが閉じられたときのコールバック)</param>
+        /// <param name="placementTarget">Optional placement target for the context menu (メニューの配置ターゲット)</param>
+        /// <param name="onMenuItemClicked">Optional callback when a menu item is clicked (メニュー項目がクリックされたときのコールバック)</param>
+        public static void ShowContextMenu(string[] filePaths, Window ownerWindow, int x, int y, Action? onClosed = null, System.Windows.FrameworkElement? placementTarget = null, Action? onMenuItemClicked = null)
+        {
+            if (filePaths == null || filePaths.Length == 0)
+                return;
 
-	/// <summary>
-	/// ContextMenuType設定を取得します（キャッシュ付き）
-	/// </summary>
-	private static ContextMenuType GetContextMenuType()
-	{
-		// キャッシュを確認
-		lock (_cacheLock)
-		{
-			if (_cachedContextMenuType.HasValue)
-			{
-				System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Using cached ContextMenuType = {_cachedContextMenuType.Value} ({(int)_cachedContextMenuType.Value})");
-				return _cachedContextMenuType.Value;
-			}
-		}
+            if (ownerWindow == null)
+                return;
 
-		// キャッシュがない場合は取得
-		ContextMenuType result = ContextMenuType.OSStandard; // デフォルト値
-		
-		try
-		{
-			// App.ServicesからWindowSettingsServiceを直接取得（リフレクション不要）
-			if (Application.Current is App app)
-			{
-				System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Application.Current is App, getting WindowSettingsService");
-				var windowSettingsService = App.Services?.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
-				if (windowSettingsService != null)
-				{
-					var settings = windowSettingsService.GetSettings();
-					result = settings.ContextMenuType;
-					System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: ContextMenuType value = {result} ({(int)result}) from settings");
-				}
-				else
-				{
-					System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: WindowSettingsService is null, trying to read from file directly");
-					// WindowSettingsServiceが利用できない場合は、設定ファイルから直接読み込む
-					result = GetContextMenuTypeFromFile();
-				}
-			}
-			else
-			{
-				System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Application.Current is not App (type: {Application.Current?.GetType().FullName ?? "null"}), trying to read from file directly");
-				// Application.CurrentがAppでない場合も、設定ファイルから直接読み込む
-				result = GetContextMenuTypeFromFile();
-			}
-		}
-		catch (Exception ex)
-		{
-			System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error getting ContextMenuType setting: {ex.Message}");
-			System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Stack trace: {ex.StackTrace}");
-			// エラーが発生した場合は、設定ファイルから直接読み込む
-			try
-			{
-				result = GetContextMenuTypeFromFile();
-			}
-			catch
-			{
-				// それでもエラーが発生した場合は、デフォルト値を使用
-				System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Failed to read from file, using default OSStandard");
-			}
-		}
+            // 設定を取得して、どちらのメニューを表示するか判定
+            var contextMenuType = GetContextMenuType();
+            System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: contextMenuType = {contextMenuType}");
 
-		// キャッシュに保存
-		lock (_cacheLock)
-		{
-			_cachedContextMenuType = result;
-			System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Cached ContextMenuType = {result} ({(int)result})");
-		}
+            if (contextMenuType == ContextMenuType.OSStandard)
+            {
+                // OS標準のメニューを表示
+                System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Using OS standard context menu");
+                var hwnd = new WindowInteropHelper(ownerWindow).Handle;
+                var shellContextMenuService = new ShellContextMenuService();
 
-		return result;
-	}
+                // OS標準メニューもラッパー内で統一して処理
+                // メニュー項目がクリックされたときにコールバックを呼び出す
+                shellContextMenuService.ShowContextMenu(
+                    filePaths,
+                    hwnd,
+                    x,
+                    y,
+                    onMenuItemClicked);
 
-	/// <summary>
-	/// 設定ファイルから直接ContextMenuTypeを読み込みます（WindowSettingsServiceが利用できない場合のフォールバック）
-	/// </summary>
-	private static ContextMenuType GetContextMenuTypeFromFile()
-	{
-		try
-		{
-			var appDataPath = Path.Combine(
-				Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-				"FastExplorer");
-			var settingsFilePath = Path.Combine(appDataPath, "window_settings.json");
-			
-			if (File.Exists(settingsFilePath))
-			{
-				var json = File.ReadAllText(settingsFilePath);
-				var settings = JsonSerializer.Deserialize<WindowSettings>(json);
-				if (settings != null)
-				{
-					System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: ContextMenuType value = {settings.ContextMenuType} ({(int)settings.ContextMenuType}) from file");
-					return settings.ContextMenuType;
-				}
-			}
-		}
-		catch (Exception ex)
-		{
-			System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error reading ContextMenuType from file: {ex.Message}");
-		}
-		
-		// デフォルト値
-		System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Using default OSStandard (file read failed)");
-		return ContextMenuType.OSStandard;
-	}
+                // OS標準メニューの場合は、TrackPopupMenuExが返った時点でメニューが閉じられているため、
+                // タイマーでリフレッシュ（メニュー項目がクリックされた場合はonMenuItemClickedで既にリフレッシュされている）
+                if (onClosed != null)
+                {
+                    System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Setting up timer for OS standard menu refresh");
+                    var timer = new System.Windows.Threading.DispatcherTimer
+                    {
+                        Interval = TimeSpan.FromMilliseconds(1500) // コマンド実行の完了を待つ
+                    };
+                    timer.Tick += (s, e) =>
+                    {
+                        System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Timer ticked, calling onClosed");
+                        timer.Stop();
+                        onClosed();
+                    };
+                    timer.Start();
+                }
+                return;
+            }
+            else if (contextMenuType == ContextMenuType.Custom)
+            {
+                // 独自右クリックメニューを表示（カスタムメニュー項目）
+                System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Using custom context menu");
+                ShowCustomContextMenu(filePaths, ownerWindow, x, y, onClosed, placementTarget, onMenuItemClicked);
+                return;
+            }
 
-	/// <summary>
-	/// ContextMenuTypeのキャッシュを無効化します（設定が変更されたときに呼び出す）
-	/// </summary>
-	public static void InvalidateContextMenuTypeCache()
-	{
-		lock (_cacheLock)
-		{
-			_cachedContextMenuType = null;
-			System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: ContextMenuType cache invalidated");
-		}
-	}
+            // テーマカラー適用のメニューを表示（WindowsシェルメニューをWPFでラップ）
+            // 既にメニューを表示中の場合は、前のメニューを閉じて新しいメニューを表示する
+            lock (_lockObject)
+            {
+                if (_isShowingMenu && _currentContextMenu != null)
+                {
+                    System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Closing previous menu to show new one");
+                    // UIスレッドで前のメニューを閉じる
+                    try
+                    {
+                        var dispatcher = Application.Current?.Dispatcher;
+                        if (dispatcher != null && !dispatcher.HasShutdownStarted)
+                        {
+                            dispatcher.Invoke(() =>
+                            {
+                                if (_currentContextMenu != null && _currentContextMenu.IsOpen)
+                                {
+                                    _currentContextMenu.IsOpen = false;
+                                    System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Previous menu closed");
+                                }
+                            }, System.Windows.Threading.DispatcherPriority.Normal);
+                        }
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        // 操作がキャンセルされた場合は無視
+                        System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Dispatcher.Invoke was canceled when closing previous menu");
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        // Dispatcherが無効な場合は無視
+                        System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Dispatcher is invalid when closing previous menu");
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error closing previous menu: {ex.GetType().Name} - {ex.Message}");
+                    }
+                }
+                _isShowingMenu = true;
+                _currentContextMenu = null; // 新しいメニューを表示する前にクリア
+                System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: _isShowingMenu set to true");
+            }
 
-	/// <summary>
-	/// 独自右クリックメニューを表示します（カスタムメニュー項目）
-	/// </summary>
-	private static void ShowCustomContextMenu(string[] filePaths, Window ownerWindow, int x, int y, Action? onClosed = null, System.Windows.FrameworkElement? placementTarget = null, Action? onMenuItemClicked = null)
-	{
-		// テーマカラーを取得
-		var backgroundBrush = ownerWindow.TryFindResource("ApplicationBackgroundBrush") as System.Windows.Media.Brush
-			?? ownerWindow.TryFindResource("ControlFillColorDefaultBrush") as System.Windows.Media.Brush
-			?? System.Windows.Media.Brushes.White;
-		var borderBrush = ownerWindow.TryFindResource("ControlStrokeColorDefaultBrush") as System.Windows.Media.Brush
-			?? System.Windows.Media.Brushes.LightGray;
-		var foregroundBrush = ownerWindow.TryFindResource("TextFillColorPrimaryBrush") as System.Windows.Media.Brush
-			?? System.Windows.Media.Brushes.Black;
+            // UIスレッドで非同期処理を実行
+            _ = ShowContextMenuAsync(filePaths, ownerWindow, x, y, onClosed, placementTarget);
+        }
 
-		// カスタムメニューを作成
-		var wpfContextMenu = new ContextMenu
-		{
-			Background = backgroundBrush,
-			BorderBrush = borderBrush,
-			BorderThickness = new Thickness(1),
-			Padding = new Thickness(4),
-			MinWidth = 200,
-			MaxHeight = System.Windows.SystemParameters.PrimaryScreenHeight * 0.8,
-			PlacementTarget = placementTarget ?? (ownerWindow.Content as System.Windows.FrameworkElement) ?? ownerWindow,
-			StaysOpen = true,
-			Focusable = true,
-			IsOpen = false
-		};
+        /// <summary>
+        /// ContextMenuType設定を取得します（キャッシュ付き）
+        /// </summary>
+        private static ContextMenuType GetContextMenuType()
+        {
+            // キャッシュを確認
+            lock (_cacheLock)
+            {
+                if (_cachedContextMenuType.HasValue)
+                {
+                    System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Using cached ContextMenuType = {_cachedContextMenuType.Value} ({(int)_cachedContextMenuType.Value})");
+                    return _cachedContextMenuType.Value;
+                }
+            }
 
-		// MenuItemのスタイルを設定（フォントサイズ14を適用）
-		var menuItemStyle = new System.Windows.Style(typeof(MenuItem));
-		menuItemStyle.Setters.Add(new System.Windows.Setter(System.Windows.Controls.Control.FontSizeProperty, 14.0));
-		wpfContextMenu.Resources.Add(typeof(MenuItem), menuItemStyle);
+            // キャッシュがない場合は取得
+            ContextMenuType result = ContextMenuType.OSStandard; // デフォルト値
 
-		// 現在表示中のメニューとして保存
-		lock (_lockObject)
-		{
-			if (_isShowingMenu && _currentContextMenu != null)
-			{
-				// 前のメニューを閉じる
-				try
-				{
-					var dispatcher = Application.Current?.Dispatcher;
-					if (dispatcher != null && !dispatcher.HasShutdownStarted)
-					{
-						dispatcher.Invoke(() =>
-						{
-							if (_currentContextMenu != null && _currentContextMenu.IsOpen)
-							{
-								_currentContextMenu.IsOpen = false;
-							}
-						}, System.Windows.Threading.DispatcherPriority.Normal);
-					}
-				}
-				catch { }
-			}
-			_isShowingMenu = true;
-			_currentContextMenu = wpfContextMenu;
-		}
+            try
+            {
+                // App.ServicesからWindowSettingsServiceを直接取得（リフレクション不要）
+                if (Application.Current is App app)
+                {
+                    System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Application.Current is App, getting WindowSettingsService");
+                    var windowSettingsService = App.Services?.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
+                    if (windowSettingsService != null)
+                    {
+                        var settings = windowSettingsService.GetSettings();
+                        result = settings.ContextMenuType;
+                        System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: ContextMenuType value = {result} ({(int)result}) from settings");
+                    }
+                    else
+                    {
+                        System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: WindowSettingsService is null, trying to read from file directly");
+                        // WindowSettingsServiceが利用できない場合は、設定ファイルから直接読み込む
+                        result = GetContextMenuTypeFromFile();
+                    }
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Application.Current is not App (type: {Application.Current?.GetType().FullName ?? "null"}), trying to read from file directly");
+                    // Application.CurrentがAppでない場合も、設定ファイルから直接読み込む
+                    result = GetContextMenuTypeFromFile();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error getting ContextMenuType setting: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Stack trace: {ex.StackTrace}");
+                // エラーが発生した場合は、設定ファイルから直接読み込む
+                try
+                {
+                    result = GetContextMenuTypeFromFile();
+                }
+                catch
+                {
+                    // それでもエラーが発生した場合は、デフォルト値を使用
+                    System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Failed to read from file, using default OSStandard");
+                }
+            }
 
-		// カスタムメニュー項目を追加
-		// メニューの順序：新規作成、圧縮、プロパティ
-		var firstPath = filePaths.Length > 0 ? filePaths[0] : string.Empty;
-		var isZipFile = !string.IsNullOrEmpty(firstPath) && File.Exists(firstPath) && IsZipFile(firstPath);
-		var isDirectory = !string.IsNullOrEmpty(firstPath) && Directory.Exists(firstPath);
-		var hasFilesOrFolders = filePaths.Length > 0 && filePaths.All(p => File.Exists(p) || Directory.Exists(p));
+            // キャッシュに保存
+            lock (_cacheLock)
+            {
+                _cachedContextMenuType = result;
+                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Cached ContextMenuType = {result} ({(int)result})");
+            }
 
-		// 新規作成メニュー項目（フォルダーまたはファイルが選択されている場合は、その親ディレクトリに作成）
-		var parentDirectory = !string.IsNullOrEmpty(firstPath) 
-			? (isDirectory ? firstPath : Path.GetDirectoryName(firstPath))
-			: null;
-		
-		// 親ディレクトリが存在する場合のみ新規作成メニューを表示
-		if (!string.IsNullOrEmpty(parentDirectory) && Directory.Exists(parentDirectory))
-		{
-			// 新規作成メニュー（サブメニュー付き）
-			var newMenuItem = new MenuItem
-			{
-				// Wpf.Ui.Controls.MenuItemでは&がアクセスキーとして機能しないため、&を削除
-				Header = "新規作成",
-				Padding = new Thickness(8, 6, 8, 6),
-				MinHeight = 32,
-				Background = backgroundBrush,
-				Foreground = foregroundBrush
-			};
+            return result;
+        }
 
-			// サブメニューのスタイルを設定
-			newMenuItem.SubmenuOpened += (s, e) =>
-			{
-				// サブメニューが開いた後にスタイルを適用
-				Application.Current.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
-				{
-					ApplySubmenuStyle(newMenuItem, backgroundBrush, borderBrush, foregroundBrush);
-				}));
-			};
+        /// <summary>
+        /// 設定ファイルから直接ContextMenuTypeを読み込みます（WindowSettingsServiceが利用できない場合のフォールバック）
+        /// </summary>
+        private static ContextMenuType GetContextMenuTypeFromFile()
+        {
+            try
+            {
+                var appDataPath = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "FastExplorer");
+                var settingsFilePath = Path.Combine(appDataPath, "window_settings.json");
 
-			// フォルダーメニュー項目
-			var newFolderMenuItem = new MenuItem
-			{
-				Header = "フォルダー",
-				Padding = new Thickness(8, 6, 8, 6),
-				MinHeight = 32,
-				Background = backgroundBrush,
-				Foreground = foregroundBrush
-			};
-			newFolderMenuItem.Click += async (s, e) =>
-			{
-				e.Handled = true;
-				onMenuItemClicked?.Invoke();
-				wpfContextMenu.IsOpen = false;
+                if (File.Exists(settingsFilePath))
+                {
+                    var json = File.ReadAllText(settingsFilePath);
+                    var settings = JsonSerializer.Deserialize<WindowSettings>(json);
+                    if (settings != null)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: ContextMenuType value = {settings.ContextMenuType} ({(int)settings.ContextMenuType}) from file");
+                        return settings.ContextMenuType;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error reading ContextMenuType from file: {ex.Message}");
+            }
 
-				await Task.Run(() =>
-				{
-					try
-					{
-						// FileSystemServiceを使用してフォルダーを作成
-						var fileSystemServiceType = System.Reflection.Assembly.GetAssembly(ownerWindow.GetType())
-							?.GetType("FastExplorer.Services.FileSystemService");
-						if (fileSystemServiceType != null)
-						{
-							// FileSystemServiceのインスタンスを取得（シングルトンまたはDIコンテナから）
-							var getServiceMethod = Application.Current.GetType()
-								.GetProperty("Services", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
-								?.GetValue(null)
-								?.GetType()
-								?.GetMethod("GetService", new[] { typeof(Type) });
-							
-							if (getServiceMethod != null)
-							{
-								var fileSystemService = getServiceMethod.Invoke(null, new[] { fileSystemServiceType });
-								if (fileSystemService != null)
-								{
-									var createFolderMethod = fileSystemServiceType.GetMethod("CreateFolder", new[] { typeof(string), typeof(string) });
-									if (createFolderMethod != null)
-									{
-										var folderPath = createFolderMethod.Invoke(fileSystemService, new object[] { parentDirectory, null });
-										if (folderPath != null)
-										{
-											Application.Current.Dispatcher.InvokeAsync(() =>
-											{
-												// リフレッシュをトリガー
-												onMenuItemClicked?.Invoke();
-											});
-										}
-									}
-								}
-							}
-						}
-					}
-					catch (Exception ex)
-					{
-						System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error creating folder: {ex.Message}");
-						Application.Current.Dispatcher.InvokeAsync(async () =>
-						{
-							var messageBox = new Wpf.Ui.Controls.MessageBox
-							{
-								Title = "エラー",
-								Content = $"フォルダーの作成中にエラーが発生しました。\n{ex.Message}",
-								CloseButtonText = "OK",
-								Owner = ownerWindow
-							};
-							await messageBox.ShowDialogAsync();
-						});
-					}
-				});
-			};
-			newMenuItem.Items.Add(newFolderMenuItem);
+            // デフォルト値
+            System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Using default OSStandard (file read failed)");
+            return ContextMenuType.OSStandard;
+        }
 
-			// テキストファイルメニュー項目
-			var newTextFileMenuItem = new MenuItem
-			{
-				Header = "テキストファイル",
-				Padding = new Thickness(8, 6, 8, 6),
-				MinHeight = 32,
-				Background = backgroundBrush,
-				Foreground = foregroundBrush
-			};
-			newTextFileMenuItem.Click += async (s, e) =>
-			{
-				e.Handled = true;
-				onMenuItemClicked?.Invoke();
-				wpfContextMenu.IsOpen = false;
+        /// <summary>
+        /// ContextMenuTypeのキャッシュを無効化します（設定が変更されたときに呼び出す）
+        /// </summary>
+        public static void InvalidateContextMenuTypeCache()
+        {
+            lock (_cacheLock)
+            {
+                _cachedContextMenuType = null;
+                System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: ContextMenuType cache invalidated");
+            }
+        }
 
-				await Task.Run(() =>
-				{
-					try
-					{
-						// FileSystemServiceを使用してテキストファイルを作成
-						var fileSystemServiceType = System.Reflection.Assembly.GetAssembly(ownerWindow.GetType())
-							?.GetType("FastExplorer.Services.FileSystemService");
-						if (fileSystemServiceType != null)
-						{
-							// FileSystemServiceのインスタンスを取得（シングルトンまたはDIコンテナから）
-							var getServiceMethod = Application.Current.GetType()
-								.GetProperty("Services", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
-								?.GetValue(null)
-								?.GetType()
-								?.GetMethod("GetService", new[] { typeof(Type) });
-							
-							if (getServiceMethod != null)
-							{
-								var fileSystemService = getServiceMethod.Invoke(null, new[] { fileSystemServiceType });
-								if (fileSystemService != null)
-								{
-									var createFileMethod = fileSystemServiceType.GetMethod("CreateFile", new[] { typeof(string), typeof(string) });
-									if (createFileMethod != null)
-									{
-										var filePath = createFileMethod.Invoke(fileSystemService, new object[] { parentDirectory, null });
-										if (filePath != null)
-										{
-											Application.Current.Dispatcher.InvokeAsync(() =>
-											{
-												// リフレッシュをトリガー
-												onMenuItemClicked?.Invoke();
-											});
-										}
-									}
-								}
-							}
-						}
-					}
-					catch (Exception ex)
-					{
-						System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error creating text file: {ex.Message}");
-						Application.Current.Dispatcher.InvokeAsync(async () =>
-						{
-							var messageBox = new Wpf.Ui.Controls.MessageBox
-							{
-								Title = "エラー",
-								Content = $"テキストファイルの作成中にエラーが発生しました。\n{ex.Message}",
-								CloseButtonText = "OK",
-								Owner = ownerWindow
-							};
-							await messageBox.ShowDialogAsync();
-						});
-					}
-				});
-			};
-			newMenuItem.Items.Add(newTextFileMenuItem);
+        /// <summary>
+        /// 独自右クリックメニューを表示します（カスタムメニュー項目）
+        /// </summary>
+        private static void ShowCustomContextMenu(string[] filePaths, Window ownerWindow, int x, int y, Action? onClosed = null, System.Windows.FrameworkElement? placementTarget = null, Action? onMenuItemClicked = null)
+        {
+            // テーマカラーを取得
+            var backgroundBrush = ownerWindow.TryFindResource("ApplicationBackgroundBrush") as System.Windows.Media.Brush
+                ?? ownerWindow.TryFindResource("ControlFillColorDefaultBrush") as System.Windows.Media.Brush
+                ?? System.Windows.Media.Brushes.White;
+            var borderBrush = ownerWindow.TryFindResource("ControlStrokeColorDefaultBrush") as System.Windows.Media.Brush
+                ?? System.Windows.Media.Brushes.LightGray;
+            var foregroundBrush = ownerWindow.TryFindResource("TextFillColorPrimaryBrush") as System.Windows.Media.Brush
+                ?? System.Windows.Media.Brushes.Black;
 
-			wpfContextMenu.Items.Add(newMenuItem);
-		}
+            // カスタムメニューを作成
+            var wpfContextMenu = new ContextMenu
+            {
+                Background = backgroundBrush,
+                BorderBrush = borderBrush,
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(4),
+                MinWidth = 200,
+                MaxHeight = System.Windows.SystemParameters.PrimaryScreenHeight * 0.8,
+                PlacementTarget = placementTarget ?? (ownerWindow.Content as System.Windows.FrameworkElement) ?? ownerWindow,
+                StaysOpen = true,
+                Focusable = true,
+                IsOpen = false
+            };
 
-		// セパレーターを追加（新規作成メニューと圧縮メニューの間）
-		if (wpfContextMenu.Items.Count > 0)
-		{
-			wpfContextMenu.Items.Add(new System.Windows.Controls.Separator());
-		}
+            // MenuItemのスタイルを設定（フォントサイズ14を適用）
+            var menuItemStyle = new System.Windows.Style(typeof(MenuItem));
+            menuItemStyle.Setters.Add(new System.Windows.Setter(System.Windows.Controls.Control.FontSizeProperty, 14.0));
+            wpfContextMenu.Resources.Add(typeof(MenuItem), menuItemStyle);
 
-		// 解凍メニュー項目（ZIPファイルの場合のみ）
-		if (isZipFile)
-		{
-			var extractMenuItem = new MenuItem
-			{
-				Header = "ここに展開",
-				Padding = new Thickness(8, 6, 8, 6),
-				MinHeight = 32,
-				Background = backgroundBrush,
-				Foreground = foregroundBrush
-			};
-			extractMenuItem.Click += async (s, e) =>
-			{
-				e.Handled = true;
-				onMenuItemClicked?.Invoke();
-				wpfContextMenu.IsOpen = false;
+            // 現在表示中のメニューとして保存
+            lock (_lockObject)
+            {
+                if (_isShowingMenu && _currentContextMenu != null)
+                {
+                    // 前のメニューを閉じる
+                    try
+                    {
+                        var dispatcher = Application.Current?.Dispatcher;
+                        if (dispatcher != null && !dispatcher.HasShutdownStarted)
+                        {
+                            dispatcher.Invoke(() =>
+                            {
+                                if (_currentContextMenu != null && _currentContextMenu.IsOpen)
+                                {
+                                    _currentContextMenu.IsOpen = false;
+                                }
+                            }, System.Windows.Threading.DispatcherPriority.Normal);
+                        }
+                    }
+                    catch { }
+                }
+                _isShowingMenu = true;
+                _currentContextMenu = wpfContextMenu;
+            }
 
-				await Task.Run(async () =>
-				{
-					try
-					{
-						ExtractZipFile(firstPath, Path.GetDirectoryName(firstPath) ?? string.Empty);
-						await Application.Current.Dispatcher.InvokeAsync(async () =>
-						{
-							var messageBox = new Wpf.Ui.Controls.MessageBox
-							{
-								Title = "情報",
-								Content = "展開が完了しました。",
-								CloseButtonText = "OK",
-								Owner = ownerWindow
-							};
-							await messageBox.ShowDialogAsync();
-						});
-					}
-					catch (Exception ex)
-					{
-						System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error extracting zip file: {ex.Message}");
-						await Application.Current.Dispatcher.InvokeAsync(async () =>
-						{
-							var messageBox = new Wpf.Ui.Controls.MessageBox
-							{
-								Title = "エラー",
-								Content = $"展開中にエラーが発生しました。\n{ex.Message}",
-								CloseButtonText = "OK",
-								Owner = ownerWindow
-							};
-							await messageBox.ShowDialogAsync();
-						});
-					}
-				});
-			};
-			wpfContextMenu.Items.Add(extractMenuItem);
-		}
+            // カスタムメニュー項目を追加
+            // メニューの順序：新規作成、圧縮、プロパティ
+            var firstPath = filePaths.Length > 0 ? filePaths[0] : string.Empty;
+            var isZipFile = !string.IsNullOrEmpty(firstPath) && File.Exists(firstPath) && IsZipFile(firstPath);
+            var isDirectory = !string.IsNullOrEmpty(firstPath) && Directory.Exists(firstPath);
+            var hasFilesOrFolders = filePaths.Length > 0 && filePaths.All(p => File.Exists(p) || Directory.Exists(p));
 
-		// 圧縮メニュー項目（ファイルまたはフォルダーが選択されている場合）
-		if (hasFilesOrFolders && !isZipFile)
-		{
-			var compressMenuItem = new MenuItem
-			{
-				Header = "圧縮",
-				Padding = new Thickness(8, 6, 8, 6),
-				MinHeight = 32,
-				Background = backgroundBrush,
-				Foreground = foregroundBrush
-			};
-			compressMenuItem.Click += async (s, e) =>
-			{
-				e.Handled = true;
-				onMenuItemClicked?.Invoke();
-				wpfContextMenu.IsOpen = false;
+            // 新規作成メニュー項目（フォルダーまたはファイルが選択されている場合は、その親ディレクトリに作成）
+            var parentDirectory = !string.IsNullOrEmpty(firstPath)
+                ? (isDirectory ? firstPath : Path.GetDirectoryName(firstPath))
+                : null;
 
-				await Task.Run(() =>
-				{
-					try
-					{
-						var parentDir = Path.GetDirectoryName(firstPath) ?? string.Empty;
-						var baseName = Path.GetFileNameWithoutExtension(firstPath);
-						if (string.IsNullOrEmpty(baseName))
-							baseName = Path.GetFileName(firstPath);
-						var zipPath = Path.Combine(parentDir, $"{baseName}.zip");
+            // 親ディレクトリが存在する場合のみ新規作成メニューを表示
+            if (!string.IsNullOrEmpty(parentDirectory) && Directory.Exists(parentDirectory))
+            {
+                // 新規作成メニュー（サブメニュー付き）
+                var newMenuItem = new MenuItem
+                {
+                    // Wpf.Ui.Controls.MenuItemでは&がアクセスキーとして機能しないため、&を削除
+                    Header = "新規作成",
+                    Padding = new Thickness(8, 6, 8, 6),
+                    MinHeight = 32,
+                    Background = backgroundBrush,
+                    Foreground = foregroundBrush
+                };
 
-						// 同じ名前のファイルが存在する場合、番号を追加
-						var counter = 1;
-						while (File.Exists(zipPath))
-						{
-							zipPath = Path.Combine(parentDir, $"{baseName} ({counter}).zip");
-							counter++;
-						}
+                // サブメニューのスタイルを設定
+                newMenuItem.SubmenuOpened += (s, e) =>
+                {
+                    // サブメニューが開いた後にスタイルを適用
+                    Application.Current.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
+                    {
+                        ApplySubmenuStyle(newMenuItem, backgroundBrush, borderBrush, foregroundBrush);
+                    }));
+                };
 
-						CompressToZip(filePaths, zipPath);
-						Application.Current.Dispatcher.InvokeAsync(async () =>
-						{
-							var messageBox = new Wpf.Ui.Controls.MessageBox
-							{
-								Title = "情報",
-								Content = "圧縮が完了しました。",
-								CloseButtonText = "OK",
-								Owner = ownerWindow
-							};
-							await messageBox.ShowDialogAsync();
-						});
-					}
-					catch (Exception ex)
-					{
-						System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error compressing files: {ex.Message}");
-						Application.Current.Dispatcher.InvokeAsync(async () =>
-						{
-							var messageBox = new Wpf.Ui.Controls.MessageBox
-							{
-								Title = "エラー",
-								Content = $"圧縮中にエラーが発生しました。\n{ex.Message}",
-								CloseButtonText = "OK",
-								Owner = ownerWindow
-							};
-							await messageBox.ShowDialogAsync();
-						});
-					}
-				});
-			};
-			wpfContextMenu.Items.Add(compressMenuItem);
-		}
+                // フォルダーメニュー項目
+                var newFolderMenuItem = new MenuItem
+                {
+                    Header = "フォルダー",
+                    Padding = new Thickness(8, 6, 8, 6),
+                    MinHeight = 32,
+                    Background = backgroundBrush,
+                    Foreground = foregroundBrush
+                };
+                newFolderMenuItem.Click += async (s, e) =>
+                {
+                    e.Handled = true;
+                    onMenuItemClicked?.Invoke();
+                    wpfContextMenu.IsOpen = false;
 
-		// セパレーターを追加（圧縮メニューとプロパティメニューの間）
-		if (wpfContextMenu.Items.Count > 0)
-		{
-			wpfContextMenu.Items.Add(new System.Windows.Controls.Separator());
-		}
+                    await Task.Run(() =>
+                    {
+                        try
+                        {
+                            // FileSystemServiceを使用してフォルダーを作成
+                            var fileSystemServiceType = System.Reflection.Assembly.GetAssembly(ownerWindow.GetType())
+                                ?.GetType("FastExplorer.Services.FileSystemService");
+                            if (fileSystemServiceType != null)
+                            {
+                                // FileSystemServiceのインスタンスを取得（シングルトンまたはDIコンテナから）
+                                var getServiceMethod = Application.Current.GetType()
+                                    .GetProperty("Services", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+                                    ?.GetValue(null)
+                                    ?.GetType()
+                                    ?.GetMethod("GetService", new[] { typeof(Type) });
 
-		// プロパティメニュー項目
-		var propertiesMenuItem = new MenuItem
-		{
-			Header = "プロパティ",
-			Padding = new Thickness(8, 6, 8, 6),
-			MinHeight = 32,
-			Background = backgroundBrush,
-			Foreground = foregroundBrush
-		};
-		propertiesMenuItem.Click += (s, e) =>
-		{
-			e.Handled = true;
-			onMenuItemClicked?.Invoke();
-			wpfContextMenu.IsOpen = false;
+                                if (getServiceMethod != null)
+                                {
+                                    var fileSystemService = getServiceMethod.Invoke(null, new[] { fileSystemServiceType });
+                                    if (fileSystemService != null)
+                                    {
+                                        var createFolderMethod = fileSystemServiceType.GetMethod("CreateFolder", new[] { typeof(string), typeof(string) });
+                                        if (createFolderMethod != null)
+                                        {
+                                            var folderPath = createFolderMethod.Invoke(fileSystemService, new object[] { parentDirectory, null });
+                                            if (folderPath != null)
+                                            {
+                                                Application.Current.Dispatcher.InvokeAsync(() =>
+                                                {
+                                                    // リフレッシュをトリガー
+                                                    onMenuItemClicked?.Invoke();
+                                                });
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error creating folder: {ex.Message}");
+                            Application.Current.Dispatcher.InvokeAsync(async () =>
+                            {
+                                var messageBox = new Wpf.Ui.Controls.MessageBox
+                                {
+                                    Title = "エラー",
+                                    Content = $"フォルダーの作成中にエラーが発生しました。\n{ex.Message}",
+                                    CloseButtonText = "OK",
+                                    Owner = ownerWindow
+                                };
+                                await messageBox.ShowDialogAsync();
+                            });
+                        }
+                    });
+                };
+                newMenuItem.Items.Add(newFolderMenuItem);
 
-			// プロパティダイアログを開く
-			try
-			{
-				var firstPath = filePaths[0];
-				if (System.IO.File.Exists(firstPath) || System.IO.Directory.Exists(firstPath))
-				{
-					// PropertiesDialogを開く（リフレクションを使用）
-					var propertiesDialogType = System.Reflection.Assembly.GetAssembly(ownerWindow.GetType())
-						?.GetType("FastExplorer.Views.Windows.PropertiesDialog");
-					if (propertiesDialogType != null)
-					{
-						var dialog = Activator.CreateInstance(propertiesDialogType, firstPath) as Window;
-						if (dialog != null)
-						{
-							dialog.Owner = ownerWindow;
-							dialog.ShowDialog();
-						}
-					}
-				}
-			}
-			catch (Exception ex)
-			{
-				System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error opening properties dialog: {ex.Message}");
-			}
-		};
-		wpfContextMenu.Items.Add(propertiesMenuItem);
+                // テキストファイルメニュー項目
+                var newTextFileMenuItem = new MenuItem
+                {
+                    Header = "テキストファイル",
+                    Padding = new Thickness(8, 6, 8, 6),
+                    MinHeight = 32,
+                    Background = backgroundBrush,
+                    Foreground = foregroundBrush
+                };
+                newTextFileMenuItem.Click += async (s, e) =>
+                {
+                    e.Handled = true;
+                    onMenuItemClicked?.Invoke();
+                    wpfContextMenu.IsOpen = false;
 
-		// メニューが閉じられたときの処理
-		var menuOpenTime = DateTime.Now;
-		wpfContextMenu.Closed += (s, e) =>
-		{
-			try
-			{
-				lock (_lockObject)
-				{
-					_isShowingMenu = false;
-					if (_currentContextMenu == s as ContextMenu)
-					{
-						_currentContextMenu = null;
-					}
-				}
-				onClosed?.Invoke();
-			}
-			catch (Exception ex)
-			{
-				System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error in Closed event: {ex.Message}");
-			}
-		};
+                    await Task.Run(() =>
+                    {
+                        try
+                        {
+                            // FileSystemServiceを使用してテキストファイルを作成
+                            var fileSystemServiceType = System.Reflection.Assembly.GetAssembly(ownerWindow.GetType())
+                                ?.GetType("FastExplorer.Services.FileSystemService");
+                            if (fileSystemServiceType != null)
+                            {
+                                // FileSystemServiceのインスタンスを取得（シングルトンまたはDIコンテナから）
+                                var getServiceMethod = Application.Current.GetType()
+                                    .GetProperty("Services", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+                                    ?.GetValue(null)
+                                    ?.GetType()
+                                    ?.GetMethod("GetService", new[] { typeof(Type) });
 
-		// メニューの外をクリックしたときにメニューを閉じる処理
-		System.Windows.Input.MouseButtonEventHandler? closeMenuHandler = null;
-		closeMenuHandler = (sender, args) =>
-		{
-			if (!wpfContextMenu.IsOpen)
-			{
-				return;
-			}
+                                if (getServiceMethod != null)
+                                {
+                                    var fileSystemService = getServiceMethod.Invoke(null, new[] { fileSystemServiceType });
+                                    if (fileSystemService != null)
+                                    {
+                                        var createFileMethod = fileSystemServiceType.GetMethod("CreateFile", new[] { typeof(string), typeof(string) });
+                                        if (createFileMethod != null)
+                                        {
+                                            var filePath = createFileMethod.Invoke(fileSystemService, new object[] { parentDirectory, null });
+                                            if (filePath != null)
+                                            {
+                                                Application.Current.Dispatcher.InvokeAsync(() =>
+                                                {
+                                                    // リフレッシュをトリガー
+                                                    onMenuItemClicked?.Invoke();
+                                                });
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error creating text file: {ex.Message}");
+                            Application.Current.Dispatcher.InvokeAsync(async () =>
+                            {
+                                var messageBox = new Wpf.Ui.Controls.MessageBox
+                                {
+                                    Title = "エラー",
+                                    Content = $"テキストファイルの作成中にエラーが発生しました。\n{ex.Message}",
+                                    CloseButtonText = "OK",
+                                    Owner = ownerWindow
+                                };
+                                await messageBox.ShowDialogAsync();
+                            });
+                        }
+                    });
+                };
+                newMenuItem.Items.Add(newTextFileMenuItem);
 
-			if (args.ChangedButton == System.Windows.Input.MouseButton.Right)
-			{
-				return;
-			}
+                wpfContextMenu.Items.Add(newMenuItem);
+            }
 
-			var source = args.OriginalSource as DependencyObject;
-			if (source != null)
-			{
-				var current = source;
-				while (current != null)
-				{
-					if (current is ContextMenu || current is MenuItem)
-					{
-						return;
-					}
-					current = VisualTreeHelper.GetParent(current);
-				}
-			}
+            // セパレーターを追加（新規作成メニューと圧縮メニューの間）
+            if (wpfContextMenu.Items.Count > 0)
+            {
+                wpfContextMenu.Items.Add(new System.Windows.Controls.Separator());
+            }
 
-			if (wpfContextMenu.IsOpen && closeMenuHandler != null)
-			{
-				wpfContextMenu.IsOpen = false;
-				if (args.ChangedButton == System.Windows.Input.MouseButton.Left)
-				{
-					args.Handled = true;
-				}
-			}
-		};
+            // 解凍メニュー項目（ZIPファイルの場合のみ）
+            if (isZipFile)
+            {
+                var extractMenuItem = new MenuItem
+                {
+                    Header = "ここに展開",
+                    Padding = new Thickness(8, 6, 8, 6),
+                    MinHeight = 32,
+                    Background = backgroundBrush,
+                    Foreground = foregroundBrush
+                };
+                extractMenuItem.Click += async (s, e) =>
+                {
+                    e.Handled = true;
+                    onMenuItemClicked?.Invoke();
+                    wpfContextMenu.IsOpen = false;
 
-		var mainWindow = Application.Current.MainWindow ?? ownerWindow;
-		mainWindow.PreviewMouseDown += closeMenuHandler;
+                    await Task.Run(async () =>
+                    {
+                        try
+                        {
+                            ExtractZipFile(firstPath, Path.GetDirectoryName(firstPath) ?? string.Empty);
+                            await Application.Current.Dispatcher.InvokeAsync(async () =>
+                            {
+                                var messageBox = new Wpf.Ui.Controls.MessageBox
+                                {
+                                    Title = "情報",
+                                    Content = "展開が完了しました。",
+                                    CloseButtonText = "OK",
+                                    Owner = ownerWindow
+                                };
+                                await messageBox.ShowDialogAsync();
+                            });
+                        }
+                        catch (Exception ex)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error extracting zip file: {ex.Message}");
+                            await Application.Current.Dispatcher.InvokeAsync(async () =>
+                            {
+                                var messageBox = new Wpf.Ui.Controls.MessageBox
+                                {
+                                    Title = "エラー",
+                                    Content = $"展開中にエラーが発生しました。\n{ex.Message}",
+                                    CloseButtonText = "OK",
+                                    Owner = ownerWindow
+                                };
+                                await messageBox.ShowDialogAsync();
+                            });
+                        }
+                    });
+                };
+                wpfContextMenu.Items.Add(extractMenuItem);
+            }
 
-		wpfContextMenu.Closed += (s, e) =>
-		{
-			if (closeMenuHandler != null)
-			{
-				var targetWindow = Application.Current.MainWindow ?? ownerWindow;
-				targetWindow.PreviewMouseDown -= closeMenuHandler;
-			}
-		};
+            // 圧縮メニュー項目（ファイルまたはフォルダーが選択されている場合）
+            if (hasFilesOrFolders && !isZipFile)
+            {
+                var compressMenuItem = new MenuItem
+                {
+                    Header = "圧縮",
+                    Padding = new Thickness(8, 6, 8, 6),
+                    MinHeight = 32,
+                    Background = backgroundBrush,
+                    Foreground = foregroundBrush
+                };
+                compressMenuItem.Click += async (s, e) =>
+                {
+                    e.Handled = true;
+                    onMenuItemClicked?.Invoke();
+                    wpfContextMenu.IsOpen = false;
 
-		// メニューを表示
-		Application.Current.Dispatcher.Invoke(() =>
-		{
-			var targetElement = placementTarget ?? (ownerWindow.Content as System.Windows.FrameworkElement) ?? ownerWindow;
-			wpfContextMenu.PlacementTarget = targetElement;
-			
-			// MousePointモードを使用して、マウスの位置に自動的に表示されるようにする
-			// これにより、座標変換の問題を回避し、マルチモニター環境でも正しく動作する
-			wpfContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
-			System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Using MousePoint placement at screen ({x}, {y}), PlacementTarget: {targetElement.GetType().Name}");
-			
-			if (ownerWindow != null)
-			{
-				ownerWindow.Activate();
-				ownerWindow.Focus();
-			}
-			
-			wpfContextMenu.IsOpen = true;
-		}, System.Windows.Threading.DispatcherPriority.Normal);
-	}
+                    await Task.Run(() =>
+                    {
+                        try
+                        {
+                            var parentDir = Path.GetDirectoryName(firstPath) ?? string.Empty;
+                            var baseName = Path.GetFileNameWithoutExtension(firstPath);
+                            if (string.IsNullOrEmpty(baseName))
+                                baseName = Path.GetFileName(firstPath);
+                            var zipPath = Path.Combine(parentDir, $"{baseName}.zip");
 
-	private static async Task ShowContextMenuAsync(string[] filePaths, Window ownerWindow, int x, int y, Action? onClosed = null, System.Windows.FrameworkElement? placementTarget = null, Action? onMenuItemClicked = null)
-		{
-			FilesContextMenu? contextMenu = null;
-			try
-			{
-				System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Getting context menu for: {string.Join(", ", filePaths)}");
+                            // 同じ名前のファイルが存在する場合、番号を追加
+                            var counter = 1;
+                            while (File.Exists(zipPath))
+                            {
+                                zipPath = Path.Combine(parentDir, $"{baseName} ({counter}).zip");
+                                counter++;
+                            }
 
-				// Get context menu from Files implementation
-				contextMenu = await FilesContextMenu.GetContextMenuForFiles(filePaths, 0x00000000); // CMF_NORMAL
+                            CompressToZip(filePaths, zipPath);
+                            Application.Current.Dispatcher.InvokeAsync(async () =>
+                            {
+                                var messageBox = new Wpf.Ui.Controls.MessageBox
+                                {
+                                    Title = "情報",
+                                    Content = "圧縮が完了しました。",
+                                    CloseButtonText = "OK",
+                                    Owner = ownerWindow
+                                };
+                                await messageBox.ShowDialogAsync();
+                            });
+                        }
+                        catch (Exception ex)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error compressing files: {ex.Message}");
+                            Application.Current.Dispatcher.InvokeAsync(async () =>
+                            {
+                                var messageBox = new Wpf.Ui.Controls.MessageBox
+                                {
+                                    Title = "エラー",
+                                    Content = $"圧縮中にエラーが発生しました。\n{ex.Message}",
+                                    CloseButtonText = "OK",
+                                    Owner = ownerWindow
+                                };
+                                await messageBox.ShowDialogAsync();
+                            });
+                        }
+                    });
+                };
+                wpfContextMenu.Items.Add(compressMenuItem);
+            }
 
-				if (contextMenu == null)
-				{
-					System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Context menu is null");
-					lock (_lockObject)
-					{
-						_isShowingMenu = false;
-					}
-					onClosed?.Invoke();
-					return;
-				}
+            // セパレーターを追加（圧縮メニューとプロパティメニューの間）
+            if (wpfContextMenu.Items.Count > 0)
+            {
+                wpfContextMenu.Items.Add(new System.Windows.Controls.Separator());
+            }
 
-				System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Building WPF context menu");
+            // プロパティメニュー項目
+            var propertiesMenuItem = new MenuItem
+            {
+                Header = "プロパティ",
+                Padding = new Thickness(8, 6, 8, 6),
+                MinHeight = 32,
+                Background = backgroundBrush,
+                Foreground = foregroundBrush
+            };
+            propertiesMenuItem.Click += (s, e) =>
+            {
+                e.Handled = true;
+                onMenuItemClicked?.Invoke();
+                wpfContextMenu.IsOpen = false;
 
-				// テーマカラーを取得
-				var backgroundBrush = ownerWindow.TryFindResource("ApplicationBackgroundBrush") as System.Windows.Media.Brush
-					?? ownerWindow.TryFindResource("ControlFillColorDefaultBrush") as System.Windows.Media.Brush
-					?? System.Windows.Media.Brushes.White;
-				var borderBrush = ownerWindow.TryFindResource("ControlStrokeColorDefaultBrush") as System.Windows.Media.Brush
-					?? System.Windows.Media.Brushes.LightGray;
-				var foregroundBrush = ownerWindow.TryFindResource("TextFillColorPrimaryBrush") as System.Windows.Media.Brush
-					?? System.Windows.Media.Brushes.Black;
+                // プロパティダイアログを開く
+                try
+                {
+                    var firstPath = filePaths[0];
+                    if (System.IO.File.Exists(firstPath) || System.IO.Directory.Exists(firstPath))
+                    {
+                        // PropertiesDialogを開く（リフレクションを使用）
+                        var propertiesDialogType = System.Reflection.Assembly.GetAssembly(ownerWindow.GetType())
+                            ?.GetType("FastExplorer.Views.Windows.PropertiesDialog");
+                        if (propertiesDialogType != null)
+                        {
+                            var dialog = Activator.CreateInstance(propertiesDialogType, firstPath) as Window;
+                            if (dialog != null)
+                            {
+                                dialog.Owner = ownerWindow;
+                                dialog.ShowDialog();
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error opening properties dialog: {ex.Message}");
+                }
+            };
+            wpfContextMenu.Items.Add(propertiesMenuItem);
 
-			// Build WPF ContextMenu from Win32 context menu items
-			var wpfContextMenu = new ContextMenu
-			{
-				// Filesアプリのような見た目にするためのスタイル設定（テーマカラーを使用）
-				Background = backgroundBrush,
-				BorderBrush = borderBrush,
-				BorderThickness = new Thickness(1),
-				Padding = new Thickness(4),
-				MinWidth = 200,
-				MaxHeight = System.Windows.SystemParameters.PrimaryScreenHeight * 0.8, // 画面の80%を超えないようにする
-				PlacementTarget = placementTarget ?? (ownerWindow.Content as System.Windows.FrameworkElement) ?? ownerWindow,
-				// メニューが確実に表示されるようにする設定
-				StaysOpen = true, // メニューが開いた直後に閉じるのを防ぐため、一時的にtrueに設定
-				Focusable = true, // フォーカス可能にする
-				IsOpen = false // 初期状態は閉じている
-			};
-			
-			// 現在表示中のメニューとして保存
-			lock (_lockObject)
-			{
-				_currentContextMenu = wpfContextMenu;
-			}
-				
-				// PreviewMouseRightButtonUpが発生してもメニューが閉じないようにする
-				// メニューが開いている間は、PreviewMouseRightButtonUpを無視する
-				wpfContextMenu.PreviewMouseRightButtonUp += (s, e) =>
-				{
-					if (wpfContextMenu.IsOpen)
-					{
-						e.Handled = true;
-						System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: PreviewMouseRightButtonUp handled to prevent menu from closing");
-					}
-				};
-				
+            // メニューが閉じられたときの処理
+            var menuOpenTime = DateTime.Now;
+            wpfContextMenu.Closed += (s, e) =>
+            {
+                try
+                {
+                    lock (_lockObject)
+                    {
+                        _isShowingMenu = false;
+                        if (_currentContextMenu == s as ContextMenu)
+                        {
+                            _currentContextMenu = null;
+                        }
+                    }
+                    onClosed?.Invoke();
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error in Closed event: {ex.Message}");
+                }
+            };
 
-				// メニュー項目実行の追跡用オブジェクトを作成
-				var invocationTracker = new MenuInvocationTracker();
-				
-				// contextMenuとinvocationTrackerをTagに保存
-				wpfContextMenu.Tag = new Tuple<FilesContextMenu, MenuInvocationTracker>(contextMenu, invocationTracker);
-				contextMenu = null; // 所有権をwpfContextMenuに移す
+            // メニューの外をクリックしたときにメニューを閉じる処理
+            System.Windows.Input.MouseButtonEventHandler? closeMenuHandler = null;
+            closeMenuHandler = (sender, args) =>
+            {
+                if (!wpfContextMenu.IsOpen)
+                {
+                    return;
+                }
 
-			var filesContextMenu = ((Tuple<FilesContextMenu, MenuInvocationTracker>)wpfContextMenu.Tag).Item1;
-			BuildMenuItems(wpfContextMenu.Items, filesContextMenu, filesContextMenu.Items, foregroundBrush, invocationTracker, onMenuItemClicked);
+                if (args.ChangedButton == System.Windows.Input.MouseButton.Right)
+                {
+                    return;
+                }
 
-				// メニューが閉じられたときにcontextMenuを破棄し、フラグをリセット
-				// ただし、StaysOpenがtrueの場合で、開いてから300ms以内に閉じた場合は、再オープンする
-				var menuOpenTime = DateTime.Now;
-				wpfContextMenu.Closed += async (s, e) =>
-				{
-					try
-					{
-						var timeSinceOpen = DateTime.Now - menuOpenTime;
-						System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Context menu closed. Reason: {e.Source}, IsOpen: {wpfContextMenu.IsOpen}, Time since open: {timeSinceOpen.TotalMilliseconds}ms");
-						
-						// メニューが開いてから300ms以内に閉じた場合は、再オープンする
-						if (timeSinceOpen.TotalMilliseconds < 300 && wpfContextMenu.StaysOpen)
-						{
-							System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Menu closed too quickly, reopening...");
-							try
-							{
-								var dispatcher = Application.Current?.Dispatcher;
-								if (dispatcher != null && !dispatcher.HasShutdownStarted)
-								{
-									dispatcher.BeginInvoke(new Action(() =>
-									{
-										if (!wpfContextMenu.IsOpen)
-										{
-											wpfContextMenu.IsOpen = true;
-											System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Menu reopened");
-										}
-									}), System.Windows.Threading.DispatcherPriority.Normal);
-								}
-							}
-							catch (OperationCanceledException)
-							{
-								// 操作がキャンセルされた場合は無視
-								System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Dispatcher.BeginInvoke was canceled when reopening menu");
-							}
-							catch (InvalidOperationException)
-							{
-								// Dispatcherが無効な場合は無視
-								System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Dispatcher is invalid when reopening menu");
-							}
-							catch (Exception ex)
-							{
-								System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error reopening menu: {ex.GetType().Name} - {ex.Message}");
-							}
-							return; // 再オープンする場合は、ここで処理を終了
-						}
-						
-						// メニューが閉じる原因をデバッグするため、スタックトレースを出力（デバッグビルド時のみ）
+                var source = args.OriginalSource as DependencyObject;
+                if (source != null)
+                {
+                    var current = source;
+                    while (current != null)
+                    {
+                        if (current is ContextMenu || current is MenuItem)
+                        {
+                            return;
+                        }
+                        current = VisualTreeHelper.GetParent(current);
+                    }
+                }
+
+                if (wpfContextMenu.IsOpen && closeMenuHandler != null)
+                {
+                    wpfContextMenu.IsOpen = false;
+                    if (args.ChangedButton == System.Windows.Input.MouseButton.Left)
+                    {
+                        args.Handled = true;
+                    }
+                }
+            };
+
+            var mainWindow = Application.Current.MainWindow ?? ownerWindow;
+            mainWindow.PreviewMouseDown += closeMenuHandler;
+
+            wpfContextMenu.Closed += (s, e) =>
+            {
+                if (closeMenuHandler != null)
+                {
+                    var targetWindow = Application.Current.MainWindow ?? ownerWindow;
+                    targetWindow.PreviewMouseDown -= closeMenuHandler;
+                }
+            };
+
+            // メニューを表示
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                var targetElement = placementTarget ?? (ownerWindow.Content as System.Windows.FrameworkElement) ?? ownerWindow;
+                wpfContextMenu.PlacementTarget = targetElement;
+
+                // MousePointモードを使用して、マウスの位置に自動的に表示されるようにする
+                // これにより、座標変換の問題を回避し、マルチモニター環境でも正しく動作する
+                wpfContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+                System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Using MousePoint placement at screen ({x}, {y}), PlacementTarget: {targetElement.GetType().Name}");
+
+                if (ownerWindow != null)
+                {
+                    ownerWindow.Activate();
+                    ownerWindow.Focus();
+                }
+
+                wpfContextMenu.IsOpen = true;
+            }, System.Windows.Threading.DispatcherPriority.Normal);
+        }
+
+        private static async Task ShowContextMenuAsync(string[] filePaths, Window ownerWindow, int x, int y, Action? onClosed = null, System.Windows.FrameworkElement? placementTarget = null, Action? onMenuItemClicked = null)
+        {
+            FilesContextMenu? contextMenu = null;
+            try
+            {
+                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Getting context menu for: {string.Join(", ", filePaths)}");
+
+                // Get context menu from Files implementation
+                contextMenu = await FilesContextMenu.GetContextMenuForFiles(filePaths, 0x00000000); // CMF_NORMAL
+
+                if (contextMenu == null)
+                {
+                    System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Context menu is null");
+                    lock (_lockObject)
+                    {
+                        _isShowingMenu = false;
+                    }
+                    onClosed?.Invoke();
+                    return;
+                }
+
+                System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Building WPF context menu");
+
+                // テーマカラーを取得
+                var backgroundBrush = ownerWindow.TryFindResource("ApplicationBackgroundBrush") as System.Windows.Media.Brush
+                    ?? ownerWindow.TryFindResource("ControlFillColorDefaultBrush") as System.Windows.Media.Brush
+                    ?? System.Windows.Media.Brushes.White;
+                var borderBrush = ownerWindow.TryFindResource("ControlStrokeColorDefaultBrush") as System.Windows.Media.Brush
+                    ?? System.Windows.Media.Brushes.LightGray;
+                var foregroundBrush = ownerWindow.TryFindResource("TextFillColorPrimaryBrush") as System.Windows.Media.Brush
+                    ?? System.Windows.Media.Brushes.Black;
+
+                // Build WPF ContextMenu from Win32 context menu items
+                var wpfContextMenu = new ContextMenu
+                {
+                    // Filesアプリのような見た目にするためのスタイル設定（テーマカラーを使用）
+                    Background = backgroundBrush,
+                    BorderBrush = borderBrush,
+                    BorderThickness = new Thickness(1),
+                    Padding = new Thickness(4),
+                    MinWidth = 200,
+                    MaxHeight = System.Windows.SystemParameters.PrimaryScreenHeight * 0.8, // 画面の80%を超えないようにする
+                    PlacementTarget = placementTarget ?? (ownerWindow.Content as System.Windows.FrameworkElement) ?? ownerWindow,
+                    // メニューが確実に表示されるようにする設定
+                    StaysOpen = true, // メニューが開いた直後に閉じるのを防ぐため、一時的にtrueに設定
+                    Focusable = true, // フォーカス可能にする
+                    IsOpen = false // 初期状態は閉じている
+                };
+
+                // 現在表示中のメニューとして保存
+                lock (_lockObject)
+                {
+                    _currentContextMenu = wpfContextMenu;
+                }
+
+                // PreviewMouseRightButtonUpが発生してもメニューが閉じないようにする
+                // メニューが開いている間は、PreviewMouseRightButtonUpを無視する
+                wpfContextMenu.PreviewMouseRightButtonUp += (s, e) =>
+                {
+                    if (wpfContextMenu.IsOpen)
+                    {
+                        e.Handled = true;
+                        System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: PreviewMouseRightButtonUp handled to prevent menu from closing");
+                    }
+                };
+
+
+                // メニュー項目実行の追跡用オブジェクトを作成
+                var invocationTracker = new MenuInvocationTracker();
+
+                // contextMenuとinvocationTrackerをTagに保存
+                wpfContextMenu.Tag = new Tuple<FilesContextMenu, MenuInvocationTracker>(contextMenu, invocationTracker);
+                contextMenu = null; // 所有権をwpfContextMenuに移す
+
+                var filesContextMenu = ((Tuple<FilesContextMenu, MenuInvocationTracker>)wpfContextMenu.Tag).Item1;
+                BuildMenuItems(wpfContextMenu.Items, filesContextMenu, filesContextMenu.Items, foregroundBrush, invocationTracker, onMenuItemClicked);
+
+                // メニューが閉じられたときにcontextMenuを破棄し、フラグをリセット
+                // ただし、StaysOpenがtrueの場合で、開いてから300ms以内に閉じた場合は、再オープンする
+                var menuOpenTime = DateTime.Now;
+                wpfContextMenu.Closed += async (s, e) =>
+                {
+                    try
+                    {
+                        var timeSinceOpen = DateTime.Now - menuOpenTime;
+                        System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Context menu closed. Reason: {e.Source}, IsOpen: {wpfContextMenu.IsOpen}, Time since open: {timeSinceOpen.TotalMilliseconds}ms");
+
+                        // メニューが開いてから300ms以内に閉じた場合は、再オープンする
+                        if (timeSinceOpen.TotalMilliseconds < 300 && wpfContextMenu.StaysOpen)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Menu closed too quickly, reopening...");
+                            try
+                            {
+                                var dispatcher = Application.Current?.Dispatcher;
+                                if (dispatcher != null && !dispatcher.HasShutdownStarted)
+                                {
+                                    dispatcher.BeginInvoke(new Action(() =>
+                                    {
+                                        if (!wpfContextMenu.IsOpen)
+                                        {
+                                            wpfContextMenu.IsOpen = true;
+                                            System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Menu reopened");
+                                        }
+                                    }), System.Windows.Threading.DispatcherPriority.Normal);
+                                }
+                            }
+                            catch (OperationCanceledException)
+                            {
+                                // 操作がキャンセルされた場合は無視
+                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Dispatcher.BeginInvoke was canceled when reopening menu");
+                            }
+                            catch (InvalidOperationException)
+                            {
+                                // Dispatcherが無効な場合は無視
+                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Dispatcher is invalid when reopening menu");
+                            }
+                            catch (Exception ex)
+                            {
+                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error reopening menu: {ex.GetType().Name} - {ex.Message}");
+                            }
+                            return; // 再オープンする場合は、ここで処理を終了
+                        }
+
+                        // メニューが閉じる原因をデバッグするため、スタックトレースを出力（デバッグビルド時のみ）
 #if DEBUG
-						System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Stack trace: {Environment.StackTrace}");
+                        System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Stack trace: {Environment.StackTrace}");
 #endif
-						
-						lock (_lockObject)
-						{
-							_isShowingMenu = false;
-							// 現在のメニューが閉じた場合のみクリア（新しいメニューが表示されている可能性があるため）
-							if (_currentContextMenu == s as ContextMenu)
-							{
-								_currentContextMenu = null;
-							}
-						}
 
-						if (s is ContextMenu menu && menu.Tag is Tuple<FilesContextMenu, MenuInvocationTracker> tag)
-						{
-							var cm = tag.Item1;
-							var tracker = tag.Item2;
+                        lock (_lockObject)
+                        {
+                            _isShowingMenu = false;
+                            // 現在のメニューが閉じた場合のみクリア（新しいメニューが表示されている可能性があるため）
+                            if (_currentContextMenu == s as ContextMenu)
+                            {
+                                _currentContextMenu = null;
+                            }
+                        }
 
-							try
-							{
-								// 実行中のタスクが完了するまで待つ（最大2秒に短縮してUIの応答性を改善）
-								// ConfigureAwait(false)を使用して、UIスレッドをブロックしない
-								await tracker.WaitForCompletionAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
-							}
-							catch (OperationCanceledException)
-							{
-								// 操作がキャンセルされた場合は無視
-								System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: WaitForCompletionAsync was canceled");
-							}
-							catch (Exception ex)
-							{
-								System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error waiting for task completion: {ex.GetType().Name} - {ex.Message}");
-							}
+                        if (s is ContextMenu menu && menu.Tag is Tuple<FilesContextMenu, MenuInvocationTracker> tag)
+                        {
+                            var cm = tag.Item1;
+                            var tracker = tag.Item2;
 
-							try
-							{
-								// タスク完了後に破棄
-								cm.Dispose();
-							}
-							catch (OperationCanceledException)
-							{
-								// 操作がキャンセルされた場合は無視
-								System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Dispose was canceled");
-							}
-							catch (ObjectDisposedException)
-							{
-								// 既に破棄されている場合は無視
-								System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: ContextMenu was already disposed");
-							}
-							catch (Exception ex)
-							{
-								System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error disposing context menu: {ex.GetType().Name} - {ex.Message}");
-							}
-							finally
-							{
-								try
-								{
-									// UIスレッドでTagをクリア
-									// Dispatcherが有効かどうかを確認してから呼び出す
-									var dispatcher = Application.Current?.Dispatcher;
-									if (dispatcher != null && !dispatcher.HasShutdownStarted)
-									{
-										dispatcher.Invoke(() =>
-										{
-											menu.Tag = null;
-										}, System.Windows.Threading.DispatcherPriority.Background);
-									}
-									else
-									{
-										// Dispatcherが無効な場合は、直接クリア（UIスレッドでない可能性があるが、アプリケーション終了時なので問題ない）
-										menu.Tag = null;
-									}
-								}
-								catch (OperationCanceledException)
-								{
-									// 操作がキャンセルされた場合は無視
-									System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Dispatcher.Invoke was canceled");
-								}
-								catch (InvalidOperationException)
-								{
-									// Dispatcherが無効な場合は無視
-									System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Dispatcher is invalid");
-								}
-								catch (Exception ex)
-								{
-									System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error clearing menu tag: {ex.GetType().Name} - {ex.Message}");
-								}
-							}
-						}
+                            try
+                            {
+                                // 実行中のタスクが完了するまで待つ（最大2秒に短縮してUIの応答性を改善）
+                                // ConfigureAwait(false)を使用して、UIスレッドをブロックしない
+                                await tracker.WaitForCompletionAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+                            }
+                            catch (OperationCanceledException)
+                            {
+                                // 操作がキャンセルされた場合は無視
+                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: WaitForCompletionAsync was canceled");
+                            }
+                            catch (Exception ex)
+                            {
+                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error waiting for task completion: {ex.GetType().Name} - {ex.Message}");
+                            }
 
-						// コールバックを呼び出す
-						try
-						{
-							onClosed?.Invoke();
-						}
-						catch (Exception ex)
-						{
-							System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error in onClosed callback: {ex.GetType().Name} - {ex.Message}");
-						}
-					}
-					catch (OperationCanceledException)
-					{
-						// 操作がキャンセルされた場合は無視（メニューが閉じられたため）
-						System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Closed event handler was canceled");
-					}
-					catch (ObjectDisposedException)
-					{
-						// オブジェクトが破棄された場合は無視
-						System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Closed event handler - Object was disposed");
-					}
-					catch (Exception ex)
-					{
-						// その他の例外も無視してアプリケーションをクラッシュさせない
-						System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Unexpected error in Closed event handler: {ex.GetType().Name} - {ex.Message}");
-					}
-					finally
-					{
-						// 例外が発生しても、onClosedコールバックは必ず呼び出す
-						// これにより、_isShowingContextMenuフラグが確実にリセットされる
-						try
-						{
-							onClosed?.Invoke();
-						}
-						catch (Exception ex)
-						{
-							System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error in onClosed callback (finally): {ex.GetType().Name} - {ex.Message}");
-						}
-					}
-				};
+                            try
+                            {
+                                // タスク完了後に破棄
+                                cm.Dispose();
+                            }
+                            catch (OperationCanceledException)
+                            {
+                                // 操作がキャンセルされた場合は無視
+                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Dispose was canceled");
+                            }
+                            catch (ObjectDisposedException)
+                            {
+                                // 既に破棄されている場合は無視
+                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: ContextMenu was already disposed");
+                            }
+                            catch (Exception ex)
+                            {
+                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error disposing context menu: {ex.GetType().Name} - {ex.Message}");
+                            }
+                            finally
+                            {
+                                try
+                                {
+                                    // UIスレッドでTagをクリア
+                                    // Dispatcherが有効かどうかを確認してから呼び出す
+                                    var dispatcher = Application.Current?.Dispatcher;
+                                    if (dispatcher != null && !dispatcher.HasShutdownStarted)
+                                    {
+                                        dispatcher.Invoke(() =>
+                                        {
+                                            menu.Tag = null;
+                                        }, System.Windows.Threading.DispatcherPriority.Background);
+                                    }
+                                    else
+                                    {
+                                        // Dispatcherが無効な場合は、直接クリア（UIスレッドでない可能性があるが、アプリケーション終了時なので問題ない）
+                                        menu.Tag = null;
+                                    }
+                                }
+                                catch (OperationCanceledException)
+                                {
+                                    // 操作がキャンセルされた場合は無視
+                                    System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Dispatcher.Invoke was canceled");
+                                }
+                                catch (InvalidOperationException)
+                                {
+                                    // Dispatcherが無効な場合は無視
+                                    System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Dispatcher is invalid");
+                                }
+                                catch (Exception ex)
+                                {
+                                    System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error clearing menu tag: {ex.GetType().Name} - {ex.Message}");
+                                }
+                            }
+                        }
 
-			// メニューが開かれたことを確認（エラー時のフラグリセット用）
-			wpfContextMenu.Opened += (s, e) =>
-			{
-				System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Context menu opened");
-				// メニューが開いた直後に閉じるのを防ぐため、StaysOpenをtrueに設定（既にtrueに設定済み）
-				System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: StaysOpen is already true to prevent immediate closing");
-				
-				// メニューの外をクリックしたときにメニューを閉じる処理を追加
-				// PreviewMouseDownイベントを使用して、メニューの外をクリックしたときにメニューを閉じる
-				// ただし、右クリックの場合はメニューを閉じない（新しいメニューを開くため）
-				System.Windows.Input.MouseButtonEventHandler? closeMenuHandler = null;
-				closeMenuHandler = (sender, args) =>
-				{
-					// メニューが開いていない場合は処理しない
-					if (!wpfContextMenu.IsOpen)
-					{
-						return;
-					}
-					
-					// 右クリックの場合はメニューを閉じない（新しいメニューを開くため）
-					if (args.ChangedButton == System.Windows.Input.MouseButton.Right)
-					{
-						return;
-					}
-					
-					// メニューまたはメニュー項目がクリックされた場合は閉じない
-					var source = args.OriginalSource as DependencyObject;
-					if (source != null)
-					{
-						var current = source;
-						while (current != null)
-						{
-							if (current is ContextMenu || current is MenuItem)
-							{
-								return; // メニュー内をクリックした場合は閉じない
-							}
-							current = VisualTreeHelper.GetParent(current);
-						}
-					}
-					
-					// メニューの外をクリックした場合は閉じる
-					if (wpfContextMenu.IsOpen && closeMenuHandler != null)
-					{
-						wpfContextMenu.IsOpen = false;
-						// 左クリックの場合は、イベントを処理済みにしてListViewに伝播しないようにする
-						// これにより、ListViewが再読み込みされない
-						if (args.ChangedButton == System.Windows.Input.MouseButton.Left)
-						{
-							args.Handled = true;
-							System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Menu closed by outside left click, event handled to prevent ListView refresh");
-						}
-						else
-						{
-							System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Menu closed by outside click");
-						}
-					}
-				};
-				// ownerWindowのPreviewMouseDownイベントを登録
-				// ただし、イベントが処理される前にListViewのイベントハンドラーが実行される可能性があるため、
-				// より早い段階で処理するために、Application.Current.MainWindowを使用
-				var mainWindow = Application.Current.MainWindow ?? ownerWindow;
-				mainWindow.PreviewMouseDown += closeMenuHandler;
-				
-				// メニューが閉じたときにイベントハンドラーを削除
-				// ただし、Closedイベントハンドラーは既に存在するため、重複しないように注意
-				// ここでは、PreviewMouseDownハンドラーの削除のみを行う
-				// ContextMenu.ClosedはRoutedEventHandler型を期待するため、RoutedEventHandlerを使用
-				System.Windows.RoutedEventHandler? closedHandler = null;
-				closedHandler = (s, e) =>
-				{
-					if (closeMenuHandler != null)
-					{
-						var mainWindow = Application.Current.MainWindow ?? ownerWindow;
-						mainWindow.PreviewMouseDown -= closeMenuHandler;
-						System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: PreviewMouseDown handler removed on menu close");
-						// イベントハンドラーを削除
-						if (closedHandler != null)
-						{
-							wpfContextMenu.Closed -= closedHandler;
-						}
-					}
-				};
-				wpfContextMenu.Closed += closedHandler;
-			};
+                        // コールバックを呼び出す
+                        try
+                        {
+                            onClosed?.Invoke();
+                        }
+                        catch (Exception ex)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error in onClosed callback: {ex.GetType().Name} - {ex.Message}");
+                        }
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        // 操作がキャンセルされた場合は無視（メニューが閉じられたため）
+                        System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Closed event handler was canceled");
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                        // オブジェクトが破棄された場合は無視
+                        System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Closed event handler - Object was disposed");
+                    }
+                    catch (Exception ex)
+                    {
+                        // その他の例外も無視してアプリケーションをクラッシュさせない
+                        System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Unexpected error in Closed event handler: {ex.GetType().Name} - {ex.Message}");
+                    }
+                    finally
+                    {
+                        // 例外が発生しても、onClosedコールバックは必ず呼び出す
+                        // これにより、_isShowingContextMenuフラグが確実にリセットされる
+                        try
+                        {
+                            onClosed?.Invoke();
+                        }
+                        catch (Exception ex)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error in onClosed callback (finally): {ex.GetType().Name} - {ex.Message}");
+                        }
+                    }
+                };
 
-				// Show WPF context menu
-				// PlacementTargetが設定されている場合は、MousePointモードを使用
-				// これにより、マウスの位置に確実に表示される
-				// UIスレッドでメニューを表示（同期的に実行して、メニューが表示されるまで待つ）
-				Application.Current.Dispatcher.Invoke(() =>
-				{
-					// PlacementTargetを設定（メニューの表示に必要）
-					// placementTargetが指定されている場合はそれを使用し、そうでない場合はownerWindowのContentを使用
-					var targetElement = placementTarget ?? (ownerWindow.Content as System.Windows.FrameworkElement) ?? ownerWindow;
-					wpfContextMenu.PlacementTarget = targetElement;
-					
-					// MousePointモードを使用して、マウスの位置に自動的に表示されるようにする
-					// これにより、座標変換の問題を回避し、マルチモニター環境でも正しく動作する
-					wpfContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
-					System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Using MousePoint placement at screen ({x}, {y}), PlacementTarget: {targetElement.GetType().Name}");
-					
-					// メニューを表示する前に、ウィンドウをアクティブにする
-					if (ownerWindow != null)
-					{
-						ownerWindow.Activate();
-						ownerWindow.Focus();
-					}
-					
-					System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Opening context menu, PlacementTarget: {wpfContextMenu.PlacementTarget?.GetType().Name ?? "null"}, Placement: {wpfContextMenu.Placement}");
-					
-					// メニューを表示
-					wpfContextMenu.IsOpen = true;
-					
-					System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Context menu IsOpen set to true, Actual IsOpen: {wpfContextMenu.IsOpen}");
-					
-					// メニューが実際に開かれたかどうかを確認（少し待ってから確認）
-					// DispatcherTimerを使用して、メニューが表示されるまで待つ
-					var checkTimer = new System.Windows.Threading.DispatcherTimer
-					{
-						Interval = TimeSpan.FromMilliseconds(50)
-					};
-					checkTimer.Tick += (s, e) =>
-					{
-						checkTimer.Stop();
-						if (wpfContextMenu.IsOpen)
-						{
-							System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Context menu is actually open");
-							
-							// メニューの実際の位置を確認
-							if (wpfContextMenu.PlacementTarget is System.Windows.FrameworkElement target)
-							{
-								var menuPoint = wpfContextMenu.PlacementRectangle;
-								System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Menu placement rectangle: {menuPoint}");
-								System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Menu placement target: {target.GetType().Name}, ActualWidth: {target.ActualWidth}, ActualHeight: {target.ActualHeight}");
-							}
-							
-							// メニューのPopupを取得して、Visibilityを確認
-							// ContextMenuは内部的にPopupを使用しているため、PopupのVisibilityを確認する
-							var popup = System.Windows.Media.VisualTreeHelper.GetParent(wpfContextMenu) as System.Windows.Controls.Primitives.Popup;
-							if (popup != null)
-							{
-								System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Popup found, IsOpen: {popup.IsOpen}, Visibility: {popup.Visibility}");
-							}
-							else
-							{
-								System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Popup not found in visual tree");
-							}
-						}
-						else
-						{
-							System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: WARNING - Context menu IsOpen is false after setting to true!");
-							// メニューが閉じている場合は、再度開く
-							wpfContextMenu.IsOpen = true;
-							System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Attempting to reopen context menu");
-						}
-					};
-					checkTimer.Start();
-				}, System.Windows.Threading.DispatcherPriority.Normal);
-			}
-			catch (OperationCanceledException)
-			{
-				// 操作がキャンセルされた場合は無視
-				System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Operation was canceled");
-				lock (_lockObject)
-				{
-					_isShowingMenu = false;
-				}
-				onClosed?.Invoke();
-			}
-			catch (Exception ex)
-			{
-				System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error showing context menu: {ex}");
-				lock (_lockObject)
-				{
-					_isShowingMenu = false;
-				}
-				// エラーが発生した場合は、contextMenuを破棄
-				if (contextMenu != null)
-				{
-					try
-					{
-						contextMenu.Dispose();
-					}
-					catch
-					{
-						// 破棄時のエラーは無視
-					}
-				}
-				onClosed?.Invoke();
-			}
-		}
+                // メニューが開かれたことを確認（エラー時のフラグリセット用）
+                wpfContextMenu.Opened += (s, e) =>
+                {
+                    System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Context menu opened");
+                    // メニューが開いた直後に閉じるのを防ぐため、StaysOpenをtrueに設定（既にtrueに設定済み）
+                    System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: StaysOpen is already true to prevent immediate closing");
 
-		private static void BuildMenuItems(ItemCollection items, FilesContextMenu contextMenu, List<Win32ContextMenuItem> menuItems, System.Windows.Media.Brush? foregroundBrush = null, MenuInvocationTracker? invocationTracker = null, Action? onMenuItemClicked = null)
-		{
-			foreach (var menuItem in menuItems)
-			{
-				// MFT_SEPARATOR = 0x00000800
-				if ((menuItem.Type & 0x00000800) != 0)
-				{
-					items.Add(new System.Windows.Controls.Separator());
-				}
-				else
-				{
-					// Filesアプリのような見た目にする
-					// TextBlockを使用する場合、&はアクセスキーとして機能せず、そのまま表示されるため削除する
-					var labelText = menuItem.Label?.Replace("&", "") ?? "";
-					var headerPanel = new StackPanel
-					{
-						Orientation = Orientation.Horizontal,
-						Background = System.Windows.Media.Brushes.Transparent // ヒットテストを改善するために透明背景を設定
-					};
+                    // メニューの外をクリックしたときにメニューを閉じる処理を追加
+                    // PreviewMouseDownイベントを使用して、メニューの外をクリックしたときにメニューを閉じる
+                    // ただし、右クリックの場合はメニューを閉じない（新しいメニューを開くため）
+                    System.Windows.Input.MouseButtonEventHandler? closeMenuHandler = null;
+                    closeMenuHandler = (sender, args) =>
+                    {
+                        // メニューが開いていない場合は処理しない
+                        if (!wpfContextMenu.IsOpen)
+                        {
+                            return;
+                        }
 
-					// Add spacer first to maintain alignment (icon will be loaded asynchronously)
-					var iconContainer = new System.Windows.Controls.Border
-					{
-						Width = 16,
-						Height = 16,
-						Margin = new Thickness(8, 0, 12, 0),
-						Background = System.Windows.Media.Brushes.Transparent
-					};
-					headerPanel.Children.Add(iconContainer);
+                        // 右クリックの場合はメニューを閉じない（新しいメニューを開くため）
+                        if (args.ChangedButton == System.Windows.Input.MouseButton.Right)
+                        {
+                            return;
+                        }
 
-					// Load icon asynchronously after menu is displayed (lazy loading)
-					if (menuItem.Icon != null && menuItem.Icon.Length > 0)
-					{
-						var iconData = menuItem.Icon; // Capture for closure
-						_ = Task.Run(() =>
-						{
-							try
-							{
-								using var ms = new MemoryStream(iconData);
-								var bitmap = new BitmapImage();
-								bitmap.BeginInit();
-								bitmap.StreamSource = ms;
-								bitmap.CacheOption = BitmapCacheOption.OnLoad;
-								bitmap.EndInit();
-								bitmap.Freeze();
+                        // メニューまたはメニュー項目がクリックされた場合は閉じない
+                        var source = args.OriginalSource as DependencyObject;
+                        if (source != null)
+                        {
+                            var current = source;
+                            while (current != null)
+                            {
+                                if (current is ContextMenu || current is MenuItem)
+                                {
+                                    return; // メニュー内をクリックした場合は閉じない
+                                }
+                                current = VisualTreeHelper.GetParent(current);
+                            }
+                        }
 
-								// UIスレッドでアイコンを設定
-								Application.Current.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() =>
-								{
-									try
-									{
-										// スペーサーのMarginを取得してアイコンに適用
-										var iconMargin = iconContainer.Margin;
-										var icon = new System.Windows.Controls.Image
-										{
-											Source = bitmap,
-											Width = 16,
-											Height = 16,
-											Margin = iconMargin, // スペーサーと同じMarginを設定
-											VerticalAlignment = VerticalAlignment.Center
-										};
+                        // メニューの外をクリックした場合は閉じる
+                        if (wpfContextMenu.IsOpen && closeMenuHandler != null)
+                        {
+                            wpfContextMenu.IsOpen = false;
+                            // 左クリックの場合は、イベントを処理済みにしてListViewに伝播しないようにする
+                            // これにより、ListViewが再読み込みされない
+                            if (args.ChangedButton == System.Windows.Input.MouseButton.Left)
+                            {
+                                args.Handled = true;
+                                System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Menu closed by outside left click, event handled to prevent ListView refresh");
+                            }
+                            else
+                            {
+                                System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Menu closed by outside click");
+                            }
+                        }
+                    };
+                    // ownerWindowのPreviewMouseDownイベントを登録
+                    // ただし、イベントが処理される前にListViewのイベントハンドラーが実行される可能性があるため、
+                    // より早い段階で処理するために、Application.Current.MainWindowを使用
+                    var mainWindow = Application.Current.MainWindow ?? ownerWindow;
+                    mainWindow.PreviewMouseDown += closeMenuHandler;
 
-										// スペーサーをアイコンに置き換え
-										var index = headerPanel.Children.IndexOf(iconContainer);
-										if (index >= 0)
-										{
-											headerPanel.Children.RemoveAt(index);
-											headerPanel.Children.Insert(index, icon);
-										}
-									}
-									catch (Exception ex)
-									{
-										System.Diagnostics.Debug.WriteLine($"Error setting icon on UI thread: {ex}");
-									}
-								}));
-							}
-							catch (Exception ex)
-							{
-								System.Diagnostics.Debug.WriteLine($"Error loading icon asynchronously: {ex}");
-							}
-						});
-					}
+                    // メニューが閉じたときにイベントハンドラーを削除
+                    // ただし、Closedイベントハンドラーは既に存在するため、重複しないように注意
+                    // ここでは、PreviewMouseDownハンドラーの削除のみを行う
+                    // ContextMenu.ClosedはRoutedEventHandler型を期待するため、RoutedEventHandlerを使用
+                    System.Windows.RoutedEventHandler? closedHandler = null;
+                    closedHandler = (s, e) =>
+                    {
+                        if (closeMenuHandler != null)
+                        {
+                            var mainWindow = Application.Current.MainWindow ?? ownerWindow;
+                            mainWindow.PreviewMouseDown -= closeMenuHandler;
+                            System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: PreviewMouseDown handler removed on menu close");
+                            // イベントハンドラーを削除
+                            if (closedHandler != null)
+                            {
+                                wpfContextMenu.Closed -= closedHandler;
+                            }
+                        }
+                    };
+                    wpfContextMenu.Closed += closedHandler;
+                };
 
-					headerPanel.Children.Add(new TextBlock
-					{
-						Text = labelText,
-						VerticalAlignment = VerticalAlignment.Center,
-						FontSize = 14,
-						Foreground = foregroundBrush
-					});
+                // Show WPF context menu
+                // PlacementTargetが設定されている場合は、MousePointモードを使用
+                // これにより、マウスの位置に確実に表示される
+                // UIスレッドでメニューを表示（同期的に実行して、メニューが表示されるまで待つ）
+                Application.Current.Dispatcher.Invoke(() =>
+                {
+                    // PlacementTargetを設定（メニューの表示に必要）
+                    // placementTargetが指定されている場合はそれを使用し、そうでない場合はownerWindowのContentを使用
+                    var targetElement = placementTarget ?? (ownerWindow.Content as System.Windows.FrameworkElement) ?? ownerWindow;
+                    wpfContextMenu.PlacementTarget = targetElement;
 
-					var wpfMenuItem = new MenuItem
-					{
-						Header = headerPanel,
-						Padding = new Thickness(8, 6, 8, 6),
-						MinHeight = 32,
-						Foreground = foregroundBrush, // ダークモード対応のためForegroundを設定
-						Tag = contextMenu // contextMenuをTagに保存して、後でアクセスできるようにする
-					};
+                    // MousePointモードを使用して、マウスの位置に自動的に表示されるようにする
+                    // これにより、座標変換の問題を回避し、マルチモニター環境でも正しく動作する
+                    wpfContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+                    System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Using MousePoint placement at screen ({x}, {y}), PlacementTarget: {targetElement.GetType().Name}");
 
-					// Handle submenu
-					if (menuItem.SubItems != null && menuItem.SubItems.Count > 0)
-					{
-						// Load submenu asynchronously (fire and forget)
-						_ = LoadSubMenuAsync(wpfMenuItem, contextMenu, menuItem.SubItems, foregroundBrush, invocationTracker, onMenuItemClicked);
-					}
-					else
-					{
-						// Set command to invoke menu item (Filesと同じ動作)
-						var menuItemCopy = menuItem; // Capture for closure
-						wpfMenuItem.Click += async (s, e) =>
-						{
-							try
-							{
-								e.Handled = true;
+                    // メニューを表示する前に、ウィンドウをアクティブにする
+                    if (ownerWindow != null)
+                    {
+                        ownerWindow.Activate();
+                        ownerWindow.Focus();
+                    }
 
-								// メニュー項目がクリックされたことを通知
-								onMenuItemClicked?.Invoke();
+                    System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Opening context menu, PlacementTarget: {wpfContextMenu.PlacementTarget?.GetType().Name ?? "null"}, Placement: {wpfContextMenu.Placement}");
 
-								// メニューをすぐに閉じる
-								if (s is MenuItem item)
-								{
-									var contextMenu = item.Parent as ContextMenu ?? 
-										(item.Parent as MenuItem)?.Parent as ContextMenu;
-									if (contextMenu != null)
-									{
-										contextMenu.IsOpen = false;
-									}
-								}
+                    // メニューを表示
+                    wpfContextMenu.IsOpen = true;
 
-								// メニュー項目の実行
-								if (s is MenuItem menuItem && menuItem.Tag is FilesContextMenu cm)
-								{
-									// 非同期処理をバックグラウンドで実行（UI ブロッキングを回避）
-									// Fire-and-Forgetパターンで実行し、UIスレッドに影響を与えない
-									var invokeTask = Task.Run(async () =>
-									{
-										try
-										{
-											await InvokeShellMenuItemAsync(cm, menuItemCopy).ConfigureAwait(false);
-										}
-										catch
-										{
-											// 例外はInvokeShellMenuItemAsync内で処理されるため、ここでは無視
-										}
-									});
-									
-									// 実行中のタスクを追跡
-									if (invocationTracker != null)
-									{
-										invocationTracker.AddTask(invokeTask);
-									}
-								}
-							}
-							catch (ObjectDisposedException)
-							{
-								// contextMenuが既に破棄されている場合は無視
-								System.Diagnostics.Debug.WriteLine("MenuItem Click: ContextMenu was disposed");
-							}
-							catch (OperationCanceledException)
-							{
-								// 操作がキャンセルされた場合は無視
-								System.Diagnostics.Debug.WriteLine("MenuItem Click: Operation was canceled");
-							}
-							catch (Exception ex) when (ex is COMException or UnauthorizedAccessException)
-							{
-								// COM例外やアクセス権限例外は無視
-								System.Diagnostics.Debug.WriteLine($"MenuItem Click: COM/Access exception: {ex}");
-							}
-							catch (Exception ex)
-							{
-								// その他の予期しない例外も無視してアプリケーションをクラッシュさせない
-								System.Diagnostics.Debug.WriteLine($"MenuItem Click: Error invoking menu item: {ex}");
-							}
-						};
-					}
+                    System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Context menu IsOpen set to true, Actual IsOpen: {wpfContextMenu.IsOpen}");
 
-					items.Add(wpfMenuItem);
-				}
-			}
-		}
+                    // メニューが実際に開かれたかどうかを確認（少し待ってから確認）
+                    // DispatcherTimerを使用して、メニューが表示されるまで待つ
+                    var checkTimer = new System.Windows.Threading.DispatcherTimer
+                    {
+                        Interval = TimeSpan.FromMilliseconds(50)
+                    };
+                    checkTimer.Tick += (s, e) =>
+                    {
+                        checkTimer.Stop();
+                        if (wpfContextMenu.IsOpen)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Context menu is actually open");
 
-		private static async Task LoadSubMenuAsync(MenuItem parentMenuItem, FilesContextMenu contextMenu, List<Win32ContextMenuItem> subItems, System.Windows.Media.Brush? foregroundBrush = null, MenuInvocationTracker? invocationTracker = null, Action? onMenuItemClicked = null)
-		{
-			try
-			{
-				// Load submenu if needed
-				var loadResult = await contextMenu.LoadSubMenu(subItems);
-				if (!loadResult)
-				{
-					System.Diagnostics.Debug.WriteLine("LoadSubMenuAsync: Failed to load submenu");
-					return;
-				}
+                            // メニューの実際の位置を確認
+                            if (wpfContextMenu.PlacementTarget is System.Windows.FrameworkElement target)
+                            {
+                                var menuPoint = wpfContextMenu.PlacementRectangle;
+                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Menu placement rectangle: {menuPoint}");
+                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Menu placement target: {target.GetType().Name}, ActualWidth: {target.ActualWidth}, ActualHeight: {target.ActualHeight}");
+                            }
 
-				// テーマカラーを取得（親メニューから継承）
-				if (foregroundBrush == null)
-				{
-					foregroundBrush = Application.Current.TryFindResource("TextFillColorPrimaryBrush") as System.Windows.Media.Brush
-						?? System.Windows.Media.Brushes.Black;
-				}
+                            // メニューのPopupを取得して、Visibilityを確認
+                            // ContextMenuは内部的にPopupを使用しているため、PopupのVisibilityを確認する
+                            var popup = System.Windows.Media.VisualTreeHelper.GetParent(wpfContextMenu) as System.Windows.Controls.Primitives.Popup;
+                            if (popup != null)
+                            {
+                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Popup found, IsOpen: {popup.IsOpen}, Visibility: {popup.Visibility}");
+                            }
+                            else
+                            {
+                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Popup not found in visual tree");
+                            }
+                        }
+                        else
+                        {
+                            System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: WARNING - Context menu IsOpen is false after setting to true!");
+                            // メニューが閉じている場合は、再度開く
+                            wpfContextMenu.IsOpen = true;
+                            System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Attempting to reopen context menu");
+                        }
+                    };
+                    checkTimer.Start();
+                }, System.Windows.Threading.DispatcherPriority.Normal);
+            }
+            catch (OperationCanceledException)
+            {
+                // 操作がキャンセルされた場合は無視
+                System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Operation was canceled");
+                lock (_lockObject)
+                {
+                    _isShowingMenu = false;
+                }
+                onClosed?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error showing context menu: {ex}");
+                lock (_lockObject)
+                {
+                    _isShowingMenu = false;
+                }
+                // エラーが発生した場合は、contextMenuを破棄
+                if (contextMenu != null)
+                {
+                    try
+                    {
+                        contextMenu.Dispose();
+                    }
+                    catch
+                    {
+                        // 破棄時のエラーは無視
+                    }
+                }
+                onClosed?.Invoke();
+            }
+        }
 
-				// Build submenu items
-				foreach (var subItem in subItems)
-				{
-					// MFT_SEPARATOR = 0x00000800
-					if ((subItem.Type & 0x00000800) != 0)
-					{
-						parentMenuItem.Items.Add(new System.Windows.Controls.Separator());
-					}
-					else
-					{
-					// Filesアプリのような見た目にする
-					// TextBlockを使用する場合、&はアクセスキーとして機能せず、そのまま表示されるため削除する
-					var subLabelText = subItem.Label?.Replace("&", "") ?? "";
-					var subHeaderPanel = new StackPanel
-					{
-						Orientation = Orientation.Horizontal,
-						Background = System.Windows.Media.Brushes.Transparent // ヒットテストを改善するために透明背景を設定
-					};
+        private static void BuildMenuItems(ItemCollection items, FilesContextMenu contextMenu, List<Win32ContextMenuItem> menuItems, System.Windows.Media.Brush? foregroundBrush = null, MenuInvocationTracker? invocationTracker = null, Action? onMenuItemClicked = null)
+        {
+            foreach (var menuItem in menuItems)
+            {
+                // MFT_SEPARATOR = 0x00000800
+                if ((menuItem.Type & 0x00000800) != 0)
+                {
+                    items.Add(new System.Windows.Controls.Separator());
+                }
+                else
+                {
+                    // Filesアプリのような見た目にする
+                    // TextBlockを使用する場合、&はアクセスキーとして機能せず、そのまま表示されるため削除する
+                    var labelText = menuItem.Label?.Replace("&", "") ?? "";
+                    var headerPanel = new StackPanel
+                    {
+                        Orientation = Orientation.Horizontal,
+                        Background = System.Windows.Media.Brushes.Transparent // ヒットテストを改善するために透明背景を設定
+                    };
 
-					// Add spacer first to maintain alignment (icon will be loaded asynchronously)
-					var subIconContainer = new System.Windows.Controls.Border
-					{
-						Width = 16,
-						Height = 16,
-						Margin = new Thickness(8, 0, 12, 0),
-						Background = System.Windows.Media.Brushes.Transparent
-					};
-					subHeaderPanel.Children.Add(subIconContainer);
+                    // Add spacer first to maintain alignment (icon will be loaded asynchronously)
+                    var iconContainer = new System.Windows.Controls.Border
+                    {
+                        Width = 16,
+                        Height = 16,
+                        Margin = new Thickness(8, 0, 12, 0),
+                        Background = System.Windows.Media.Brushes.Transparent
+                    };
+                    headerPanel.Children.Add(iconContainer);
 
-					// Load icon asynchronously after menu is displayed (lazy loading)
-					if (subItem.Icon != null && subItem.Icon.Length > 0)
-					{
-						var subIconData = subItem.Icon; // Capture for closure
-						_ = Task.Run(() =>
-						{
-							try
-							{
-								using var ms = new MemoryStream(subIconData);
-								var bitmap = new BitmapImage();
-								bitmap.BeginInit();
-								bitmap.StreamSource = ms;
-								bitmap.CacheOption = BitmapCacheOption.OnLoad;
-								bitmap.EndInit();
-								bitmap.Freeze();
+                    // Load icon asynchronously after menu is displayed (lazy loading)
+                    if (menuItem.Icon != null && menuItem.Icon.Length > 0)
+                    {
+                        var iconData = menuItem.Icon; // Capture for closure
+                        _ = Task.Run(() =>
+                        {
+                            try
+                            {
+                                using var ms = new MemoryStream(iconData);
+                                var bitmap = new BitmapImage();
+                                bitmap.BeginInit();
+                                bitmap.StreamSource = ms;
+                                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                                bitmap.EndInit();
+                                bitmap.Freeze();
 
-								// UIスレッドでアイコンを設定
-								Application.Current.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() =>
-								{
-									try
-									{
-										// スペーサーのMarginを取得してアイコンに適用
-										var subIconMargin = subIconContainer.Margin;
-										var icon = new System.Windows.Controls.Image
-										{
-											Source = bitmap,
-											Width = 16,
-											Height = 16,
-											Margin = subIconMargin, // スペーサーと同じMarginを設定
-											VerticalAlignment = VerticalAlignment.Center
-										};
+                                // UIスレッドでアイコンを設定
+                                Application.Current.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() =>
+                                {
+                                    try
+                                    {
+                                        // スペーサーのMarginを取得してアイコンに適用
+                                        var iconMargin = iconContainer.Margin;
+                                        var icon = new System.Windows.Controls.Image
+                                        {
+                                            Source = bitmap,
+                                            Width = 16,
+                                            Height = 16,
+                                            Margin = iconMargin, // スペーサーと同じMarginを設定
+                                            VerticalAlignment = VerticalAlignment.Center
+                                        };
 
-										// スペーサーをアイコンに置き換え
-										var index = subHeaderPanel.Children.IndexOf(subIconContainer);
-										if (index >= 0)
-										{
-											subHeaderPanel.Children.RemoveAt(index);
-											subHeaderPanel.Children.Insert(index, icon);
-										}
-									}
-									catch (Exception ex)
-									{
-										System.Diagnostics.Debug.WriteLine($"Error setting submenu icon on UI thread: {ex}");
-									}
-								}));
-							}
-							catch (Exception ex)
-							{
-								System.Diagnostics.Debug.WriteLine($"Error loading submenu icon asynchronously: {ex}");
-							}
-						});
-					}
+                                        // スペーサーをアイコンに置き換え
+                                        var index = headerPanel.Children.IndexOf(iconContainer);
+                                        if (index >= 0)
+                                        {
+                                            headerPanel.Children.RemoveAt(index);
+                                            headerPanel.Children.Insert(index, icon);
+                                        }
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        System.Diagnostics.Debug.WriteLine($"Error setting icon on UI thread: {ex}");
+                                    }
+                                }));
+                            }
+                            catch (Exception ex)
+                            {
+                                System.Diagnostics.Debug.WriteLine($"Error loading icon asynchronously: {ex}");
+                            }
+                        });
+                    }
 
-					subHeaderPanel.Children.Add(new TextBlock
-					{
-						Text = subLabelText,
-						VerticalAlignment = VerticalAlignment.Center,
-						FontSize = 14,
-						Foreground = foregroundBrush
-					});
+                    headerPanel.Children.Add(new TextBlock
+                    {
+                        Text = labelText,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        FontSize = 14,
+                        Foreground = foregroundBrush
+                    });
 
-					var wpfSubMenuItem = new MenuItem
-					{
-						Header = subHeaderPanel,
-						Padding = new Thickness(8, 6, 8, 6),
-						MinHeight = 32,
-						Foreground = foregroundBrush, // ダークモード対応のためForegroundを設定
-						Tag = contextMenu // contextMenuをTagに保存して、後でアクセスできるようにする
-					};
+                    var wpfMenuItem = new MenuItem
+                    {
+                        Header = headerPanel,
+                        Padding = new Thickness(8, 6, 8, 6),
+                        MinHeight = 32,
+                        Foreground = foregroundBrush, // ダークモード対応のためForegroundを設定
+                        Tag = contextMenu // contextMenuをTagに保存して、後でアクセスできるようにする
+                    };
 
-						// Handle nested submenu
-						if (subItem.SubItems != null && subItem.SubItems.Count > 0)
-						{
-							// Load nested submenu asynchronously (fire and forget)
-							_ = LoadSubMenuAsync(wpfSubMenuItem, contextMenu, subItem.SubItems, foregroundBrush, invocationTracker, onMenuItemClicked);
-						}
-						else
-						{
-							// Set command to invoke menu item (Filesと同じ動作)
-							var subItemCopy = subItem; // Capture for closure
-							wpfSubMenuItem.Click += async (s, e) =>
-							{
-								try
-								{
-									e.Handled = true;
+                    // Handle submenu
+                    if (menuItem.SubItems != null && menuItem.SubItems.Count > 0)
+                    {
+                        // Load submenu asynchronously (fire and forget)
+                        _ = LoadSubMenuAsync(wpfMenuItem, contextMenu, menuItem.SubItems, foregroundBrush, invocationTracker, onMenuItemClicked);
+                    }
+                    else
+                    {
+                        // Set command to invoke menu item (Filesと同じ動作)
+                        var menuItemCopy = menuItem; // Capture for closure
+                        wpfMenuItem.Click += async (s, e) =>
+                        {
+                            try
+                            {
+                                e.Handled = true;
 
-									// メニュー項目がクリックされたことを通知
-									onMenuItemClicked?.Invoke();
+                                // メニュー項目がクリックされたことを通知
+                                onMenuItemClicked?.Invoke();
 
-									// メニューをすぐに閉じる
-									if (s is MenuItem item)
-									{
-										var contextMenu = item.Parent as ContextMenu ?? 
-											(item.Parent as MenuItem)?.Parent as ContextMenu;
-										if (contextMenu != null)
-										{
-											contextMenu.IsOpen = false;
-										}
-									}
+                                // メニューをすぐに閉じる
+                                if (s is MenuItem item)
+                                {
+                                    var contextMenu = item.Parent as ContextMenu ??
+                                        (item.Parent as MenuItem)?.Parent as ContextMenu;
+                                    if (contextMenu != null)
+                                    {
+                                        contextMenu.IsOpen = false;
+                                    }
+                                }
 
-									// メニュー項目の実行
-									if (s is MenuItem menuItem && menuItem.Tag is FilesContextMenu cm)
-									{
-										// 非同期処理をバックグラウンドで実行（UI ブロッキングを回避）
-										// Fire-and-Forgetパターンで実行し、UIスレッドに影響を与えない
-										var invokeTask = Task.Run(async () =>
-										{
-											try
-											{
-												await InvokeShellMenuItemAsync(cm, subItemCopy).ConfigureAwait(false);
-											}
-											catch
-											{
-												// 例外はInvokeShellMenuItemAsync内で処理されるため、ここでは無視
-											}
-										});
-										
-										// 実行中のタスクを追跡
-										if (invocationTracker != null)
-										{
-											invocationTracker.AddTask(invokeTask);
-										}
-									}
-								}
-								catch (ObjectDisposedException)
-								{
-									// contextMenuが既に破棄されている場合は無視
-									System.Diagnostics.Debug.WriteLine("SubMenuItem Click: ContextMenu was disposed");
-								}
-								catch (OperationCanceledException)
-								{
-									// 操作がキャンセルされた場合は無視
-									System.Diagnostics.Debug.WriteLine("SubMenuItem Click: Operation was canceled");
-								}
-								catch (Exception ex) when (ex is COMException or UnauthorizedAccessException)
-								{
-									// COM例外やアクセス権限例外は無視
-									System.Diagnostics.Debug.WriteLine($"SubMenuItem Click: COM/Access exception: {ex}");
-								}
-								catch (Exception ex)
-								{
-									// その他の予期しない例外も無視してアプリケーションをクラッシュさせない
-									System.Diagnostics.Debug.WriteLine($"SubMenuItem Click: Error invoking submenu item: {ex}");
-								}
-							};
-						}
+                                // メニュー項目の実行
+                                if (s is MenuItem menuItem && menuItem.Tag is FilesContextMenu cm)
+                                {
+                                    // 非同期処理をバックグラウンドで実行（UI ブロッキングを回避）
+                                    // Fire-and-Forgetパターンで実行し、UIスレッドに影響を与えない
+                                    var invokeTask = Task.Run(async () =>
+                                    {
+                                        try
+                                        {
+                                            await InvokeShellMenuItemAsync(cm, menuItemCopy).ConfigureAwait(false);
+                                        }
+                                        catch
+                                        {
+                                            // 例外はInvokeShellMenuItemAsync内で処理されるため、ここでは無視
+                                        }
+                                    });
 
-						parentMenuItem.Items.Add(wpfSubMenuItem);
-					}
-				}
-			}
-			catch (OperationCanceledException)
-			{
-				// 操作がキャンセルされた場合は無視
-				System.Diagnostics.Debug.WriteLine("LoadSubMenuAsync: Operation was canceled");
-			}
-			catch (ObjectDisposedException)
-			{
-				// contextMenuが既に破棄されている場合は無視
-				System.Diagnostics.Debug.WriteLine("LoadSubMenuAsync: ContextMenu was disposed");
-			}
-			catch (Exception ex)
-			{
-				System.Diagnostics.Debug.WriteLine($"LoadSubMenuAsync: Error loading submenu: {ex}");
-			}
-		}
+                                    // 実行中のタスクを追跡
+                                    if (invocationTracker != null)
+                                    {
+                                        invocationTracker.AddTask(invokeTask);
+                                    }
+                                }
+                            }
+                            catch (ObjectDisposedException)
+                            {
+                                // contextMenuが既に破棄されている場合は無視
+                                System.Diagnostics.Debug.WriteLine("MenuItem Click: ContextMenu was disposed");
+                            }
+                            catch (OperationCanceledException)
+                            {
+                                // 操作がキャンセルされた場合は無視
+                                System.Diagnostics.Debug.WriteLine("MenuItem Click: Operation was canceled");
+                            }
+                            catch (Exception ex) when (ex is COMException or UnauthorizedAccessException)
+                            {
+                                // COM例外やアクセス権限例外は無視
+                                System.Diagnostics.Debug.WriteLine($"MenuItem Click: COM/Access exception: {ex}");
+                            }
+                            catch (Exception ex)
+                            {
+                                // その他の予期しない例外も無視してアプリケーションをクラッシュさせない
+                                System.Diagnostics.Debug.WriteLine($"MenuItem Click: Error invoking menu item: {ex}");
+                            }
+                        };
+                    }
 
-		/// <summary>
-		/// サブメニューのスタイルを適用します
-		/// </summary>
-		private static void ApplySubmenuStyle(MenuItem menuItem, System.Windows.Media.Brush backgroundBrush, System.Windows.Media.Brush borderBrush, System.Windows.Media.Brush foregroundBrush)
-		{
-			// サブメニューのPopupを取得
-			var popup = FindVisualChild<System.Windows.Controls.Primitives.Popup>(menuItem);
-			if (popup != null && popup.Child is System.Windows.FrameworkElement popupChild)
-			{
-				// Popup内のBorderを探してスタイルを適用
-				var border = FindVisualChild<System.Windows.Controls.Border>(popupChild);
-				if (border != null)
-				{
-					border.Background = backgroundBrush;
-					border.BorderBrush = borderBrush;
-					border.BorderThickness = new Thickness(1);
-					border.CornerRadius = new CornerRadius(8);
-					border.Effect = new System.Windows.Media.Effects.DropShadowEffect
-					{
-						BlurRadius = 18,
-						Opacity = 0.8,
-						ShadowDepth = 0,
-						Color = System.Windows.Media.Color.FromArgb(0x40, 0x00, 0x00, 0x00)
-					};
-				}
-			}
-		}
+                    items.Add(wpfMenuItem);
+                }
+            }
+        }
 
-		/// <summary>
-		/// ビジュアルツリーから指定された型の子要素を検索します
-		/// </summary>
-		private static T? FindVisualChild<T>(System.Windows.DependencyObject parent) where T : System.Windows.DependencyObject
-		{
-			if (parent == null)
-				return null;
+        private static async Task LoadSubMenuAsync(MenuItem parentMenuItem, FilesContextMenu contextMenu, List<Win32ContextMenuItem> subItems, System.Windows.Media.Brush? foregroundBrush = null, MenuInvocationTracker? invocationTracker = null, Action? onMenuItemClicked = null)
+        {
+            try
+            {
+                // Load submenu if needed
+                var loadResult = await contextMenu.LoadSubMenu(subItems);
+                if (!loadResult)
+                {
+                    System.Diagnostics.Debug.WriteLine("LoadSubMenuAsync: Failed to load submenu");
+                    return;
+                }
 
-			for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
-			{
-				var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
-				if (child is T result)
-					return result;
+                // テーマカラーを取得（親メニューから継承）
+                if (foregroundBrush == null)
+                {
+                    foregroundBrush = Application.Current.TryFindResource("TextFillColorPrimaryBrush") as System.Windows.Media.Brush
+                        ?? System.Windows.Media.Brushes.Black;
+                }
 
-				var childOfChild = FindVisualChild<T>(child);
-				if (childOfChild != null)
-					return childOfChild;
-			}
+                // Build submenu items
+                foreach (var subItem in subItems)
+                {
+                    // MFT_SEPARATOR = 0x00000800
+                    if ((subItem.Type & 0x00000800) != 0)
+                    {
+                        parentMenuItem.Items.Add(new System.Windows.Controls.Separator());
+                    }
+                    else
+                    {
+                        // Filesアプリのような見た目にする
+                        // TextBlockを使用する場合、&はアクセスキーとして機能せず、そのまま表示されるため削除する
+                        var subLabelText = subItem.Label?.Replace("&", "") ?? "";
+                        var subHeaderPanel = new StackPanel
+                        {
+                            Orientation = Orientation.Horizontal,
+                            Background = System.Windows.Media.Brushes.Transparent // ヒットテストを改善するために透明背景を設定
+                        };
 
-			return null;
-		}
+                        // Add spacer first to maintain alignment (icon will be loaded asynchronously)
+                        var subIconContainer = new System.Windows.Controls.Border
+                        {
+                            Width = 16,
+                            Height = 16,
+                            Margin = new Thickness(8, 0, 12, 0),
+                            Background = System.Windows.Media.Brushes.Transparent
+                        };
+                        subHeaderPanel.Children.Add(subIconContainer);
 
-		/// <summary>
-		/// Filesアプリと同じ動作でシェルメニュー項目を実行します
-		/// </summary>
-		private static async Task InvokeShellMenuItemAsync(FilesContextMenu contextMenu, Win32ContextMenuItem menuItem)
-		{
-			if (menuItem == null || contextMenu == null)
-			{
-				System.Diagnostics.Debug.WriteLine("InvokeShellMenuItemAsync: menuItem or contextMenu is null");
-				return;
-			}
+                        // Load icon asynchronously after menu is displayed (lazy loading)
+                        if (subItem.Icon != null && subItem.Icon.Length > 0)
+                        {
+                            var subIconData = subItem.Icon; // Capture for closure
+                            _ = Task.Run(() =>
+                            {
+                                try
+                                {
+                                    using var ms = new MemoryStream(subIconData);
+                                    var bitmap = new BitmapImage();
+                                    bitmap.BeginInit();
+                                    bitmap.StreamSource = ms;
+                                    bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                                    bitmap.EndInit();
+                                    bitmap.Freeze();
 
-			try
-			{
-				var menuId = menuItem.ID;
-				if (menuId < 0)
-				{
-					System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: Invalid menu ID: {menuId}");
-					return;
-				}
+                                    // UIスレッドでアイコンを設定
+                                    Application.Current.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() =>
+                                    {
+                                        try
+                                        {
+                                            // スペーサーのMarginを取得してアイコンに適用
+                                            var subIconMargin = subIconContainer.Margin;
+                                            var icon = new System.Windows.Controls.Image
+                                            {
+                                                Source = bitmap,
+                                                Width = 16,
+                                                Height = 16,
+                                                Margin = subIconMargin, // スペーサーと同じMarginを設定
+                                                VerticalAlignment = VerticalAlignment.Center
+                                            };
 
-				var verb = menuItem.CommandString;
-				var firstPath = contextMenu.ItemsPath?.FirstOrDefault();
+                                            // スペーサーをアイコンに置き換え
+                                            var index = subHeaderPanel.Children.IndexOf(subIconContainer);
+                                            if (index >= 0)
+                                            {
+                                                subHeaderPanel.Children.RemoveAt(index);
+                                                subHeaderPanel.Children.Insert(index, icon);
+                                            }
+                                        }
+                                        catch (Exception ex)
+                                        {
+                                            System.Diagnostics.Debug.WriteLine($"Error setting submenu icon on UI thread: {ex}");
+                                        }
+                                    }));
+                                }
+                                catch (Exception ex)
+                                {
+                                    System.Diagnostics.Debug.WriteLine($"Error loading submenu icon asynchronously: {ex}");
+                                }
+                            });
+                        }
 
-				// タイムアウト付きで実行（最大30秒）
-				var invokeTask = verb switch
-				{
-					"install" => contextMenu.InvokeItem(menuId),
-					"installAllUsers" => contextMenu.InvokeItem(menuId),
-					"mount" => contextMenu.InvokeItem(menuId),
-					"format" => contextMenu.InvokeItem(menuId),
-					"Windows.PowerShell.Run" => contextMenu.InvokeItem(
-						menuId,
-						!string.IsNullOrEmpty(firstPath) && firstPath.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase)
-							? System.IO.Path.GetDirectoryName(firstPath)
-							: null),
-					_ => contextMenu.InvokeItem(menuId)
-				};
+                        subHeaderPanel.Children.Add(new TextBlock
+                        {
+                            Text = subLabelText,
+                            VerticalAlignment = VerticalAlignment.Center,
+                            FontSize = 14,
+                            Foreground = foregroundBrush
+                        });
 
-				try
-				{
-					// タイムアウト付きで待機（最大30秒）
-					// ConfigureAwait(false)を使用して、同期コンテキストに戻らないようにする（UIブロッキングを回避）
-					var timeoutTask = Task.Delay(TimeSpan.FromSeconds(30));
-					var completedTask = await Task.WhenAny(invokeTask, timeoutTask).ConfigureAwait(false);
+                        var wpfSubMenuItem = new MenuItem
+                        {
+                            Header = subHeaderPanel,
+                            Padding = new Thickness(8, 6, 8, 6),
+                            MinHeight = 32,
+                            Foreground = foregroundBrush, // ダークモード対応のためForegroundを設定
+                            Tag = contextMenu // contextMenuをTagに保存して、後でアクセスできるようにする
+                        };
 
-					if (completedTask == timeoutTask)
-					{
-						System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: Operation timed out after 30 seconds (verb: {verb})");
-						return;
-					}
+                        // Handle nested submenu
+                        if (subItem.SubItems != null && subItem.SubItems.Count > 0)
+                        {
+                            // Load nested submenu asynchronously (fire and forget)
+                            _ = LoadSubMenuAsync(wpfSubMenuItem, contextMenu, subItem.SubItems, foregroundBrush, invocationTracker, onMenuItemClicked);
+                        }
+                        else
+                        {
+                            // Set command to invoke menu item (Filesと同じ動作)
+                            var subItemCopy = subItem; // Capture for closure
+                            wpfSubMenuItem.Click += async (s, e) =>
+                            {
+                                try
+                                {
+                                    e.Handled = true;
 
-					// 結果を取得（例外が発生している可能性があるため、awaitして例外をキャッチ）
-					// invokeTaskが既に完了している場合、awaitは即座に完了する
-					// ConfigureAwait(false)を使用して、同期コンテキストに戻らないようにする
-					await invokeTask.ConfigureAwait(false);
-				}
-				catch (OperationCanceledException)
-				{
-					// 操作がキャンセルされた場合は無視（contextMenuが破棄された場合など）
-					System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: Operation was canceled (verb: {verb})");
-					return;
-				}
-			}
-			catch (ObjectDisposedException ex)
-			{
-				// contextMenuが既に破棄されている場合は無視
-				System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: ContextMenu was disposed: {ex.Message}");
-			}
-			catch (OperationCanceledException ex)
-			{
-				// 操作がキャンセルされた場合は無視（contextMenuが破棄された場合など）
-				System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: Operation was canceled: {ex.Message}");
-			}
-			catch (Exception ex) when (ex is COMException or UnauthorizedAccessException)
-			{
-				// COM例外やアクセス権限例外は無視
-				System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: COM/Access exception: {ex.GetType().Name} - {ex.Message}");
-			}
-			catch (Exception ex)
-			{
-				// その他の予期しない例外も無視してアプリケーションをクラッシュさせない
-				System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: Error invoking menu item ({menuItem.Label}): {ex.GetType().Name} - {ex.Message}");
-				System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: Stack trace: {ex.StackTrace}");
-			}
-		}
+                                    // メニュー項目がクリックされたことを通知
+                                    onMenuItemClicked?.Invoke();
 
-		/// <summary>
-		/// ZIPファイルかどうかを判定します
-		/// </summary>
-		private static bool IsZipFile(string filePath)
-		{
-			try
-			{
-				var extension = Path.GetExtension(filePath).ToLowerInvariant();
-				if (extension == ".zip")
-				{
-					// ファイルのマジックナンバーを確認
-					using (var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read))
-					{
-						if (fileStream.Length < 4)
-							return false;
+                                    // メニューをすぐに閉じる
+                                    if (s is MenuItem item)
+                                    {
+                                        var contextMenu = item.Parent as ContextMenu ??
+                                            (item.Parent as MenuItem)?.Parent as ContextMenu;
+                                        if (contextMenu != null)
+                                        {
+                                            contextMenu.IsOpen = false;
+                                        }
+                                    }
 
-						var header = new byte[4];
-						fileStream.Read(header, 0, 4);
-						// ZIPファイルのマジックナンバーは "PK" (0x50 0x4B)
-						return header[0] == 0x50 && header[1] == 0x4B;
-					}
-				}
-				return false;
-			}
-			catch
-			{
-				return false;
-			}
-		}
+                                    // メニュー項目の実行
+                                    if (s is MenuItem menuItem && menuItem.Tag is FilesContextMenu cm)
+                                    {
+                                        // 非同期処理をバックグラウンドで実行（UI ブロッキングを回避）
+                                        // Fire-and-Forgetパターンで実行し、UIスレッドに影響を与えない
+                                        var invokeTask = Task.Run(async () =>
+                                        {
+                                            try
+                                            {
+                                                await InvokeShellMenuItemAsync(cm, subItemCopy).ConfigureAwait(false);
+                                            }
+                                            catch
+                                            {
+                                                // 例外はInvokeShellMenuItemAsync内で処理されるため、ここでは無視
+                                            }
+                                        });
 
-		/// <summary>
-		/// ZIPファイルを展開します
-		/// </summary>
-		private static void ExtractZipFile(string zipPath, string extractToPath)
-		{
-			using (var archive = SharpCompress.Archives.Zip.ZipArchive.Open(zipPath))
-			{
-				foreach (var entry in archive.Entries.Where(e => !e.IsDirectory))
-				{
-					var destinationPath = Path.Combine(extractToPath, entry.Key);
-					var destinationDir = Path.GetDirectoryName(destinationPath);
-					if (!string.IsNullOrEmpty(destinationDir) && !Directory.Exists(destinationDir))
-					{
-						Directory.CreateDirectory(destinationDir);
-					}
+                                        // 実行中のタスクを追跡
+                                        if (invocationTracker != null)
+                                        {
+                                            invocationTracker.AddTask(invokeTask);
+                                        }
+                                    }
+                                }
+                                catch (ObjectDisposedException)
+                                {
+                                    // contextMenuが既に破棄されている場合は無視
+                                    System.Diagnostics.Debug.WriteLine("SubMenuItem Click: ContextMenu was disposed");
+                                }
+                                catch (OperationCanceledException)
+                                {
+                                    // 操作がキャンセルされた場合は無視
+                                    System.Diagnostics.Debug.WriteLine("SubMenuItem Click: Operation was canceled");
+                                }
+                                catch (Exception ex) when (ex is COMException or UnauthorizedAccessException)
+                                {
+                                    // COM例外やアクセス権限例外は無視
+                                    System.Diagnostics.Debug.WriteLine($"SubMenuItem Click: COM/Access exception: {ex}");
+                                }
+                                catch (Exception ex)
+                                {
+                                    // その他の予期しない例外も無視してアプリケーションをクラッシュさせない
+                                    System.Diagnostics.Debug.WriteLine($"SubMenuItem Click: Error invoking submenu item: {ex}");
+                                }
+                            };
+                        }
 
-					using (var entryStream = entry.OpenEntryStream())
-					using (var fileStream = new FileStream(destinationPath, FileMode.Create, FileAccess.Write))
-					{
-						entryStream.CopyTo(fileStream);
-					}
-				}
-			}
-		}
+                        parentMenuItem.Items.Add(wpfSubMenuItem);
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // 操作がキャンセルされた場合は無視
+                System.Diagnostics.Debug.WriteLine("LoadSubMenuAsync: Operation was canceled");
+            }
+            catch (ObjectDisposedException)
+            {
+                // contextMenuが既に破棄されている場合は無視
+                System.Diagnostics.Debug.WriteLine("LoadSubMenuAsync: ContextMenu was disposed");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"LoadSubMenuAsync: Error loading submenu: {ex}");
+            }
+        }
 
-		/// <summary>
-		/// ファイルまたはフォルダーをZIPファイルに圧縮します
-		/// </summary>
-		private static void CompressToZip(string[] paths, string zipPath)
-		{
-			using (var fileStream = new FileStream(zipPath, FileMode.Create, FileAccess.Write))
-			using (var writer = new ZipWriter(fileStream, new ZipWriterOptions(CompressionType.Deflate)))
-			{
-				foreach (var path in paths)
-				{
-					if (File.Exists(path))
-					{
-						// ファイルを追加
-						using (var entryStream = File.OpenRead(path))
-						{
-							writer.Write(Path.GetFileName(path), entryStream);
-						}
-					}
-					else if (Directory.Exists(path))
-					{
-						// フォルダー内のすべてのファイルを追加
-						var dirName = Path.GetFileName(path);
-						if (string.IsNullOrEmpty(dirName))
-							dirName = Path.GetDirectoryName(path);
-						
-						AddDirectoryToArchive(writer, path, dirName);
-					}
-				}
-			}
-		}
+        /// <summary>
+        /// サブメニューのスタイルを適用します
+        /// </summary>
+        private static void ApplySubmenuStyle(MenuItem menuItem, System.Windows.Media.Brush backgroundBrush, System.Windows.Media.Brush borderBrush, System.Windows.Media.Brush foregroundBrush)
+        {
+            // サブメニューのPopupを取得
+            var popup = FindVisualChild<System.Windows.Controls.Primitives.Popup>(menuItem);
+            if (popup != null && popup.Child is System.Windows.FrameworkElement popupChild)
+            {
+                // Popup内のBorderを探してスタイルを適用
+                var border = FindVisualChild<System.Windows.Controls.Border>(popupChild);
+                if (border != null)
+                {
+                    border.Background = backgroundBrush;
+                    border.BorderBrush = borderBrush;
+                    border.BorderThickness = new Thickness(1);
+                    border.CornerRadius = new CornerRadius(8);
+                    border.Effect = new System.Windows.Media.Effects.DropShadowEffect
+                    {
+                        BlurRadius = 18,
+                        Opacity = 0.8,
+                        ShadowDepth = 0,
+                        Color = System.Windows.Media.Color.FromArgb(0x40, 0x00, 0x00, 0x00)
+                    };
+                }
+            }
+        }
 
-		/// <summary>
-		/// ディレクトリ内のすべてのファイルをアーカイブに追加します（再帰的）
-		/// </summary>
-		private static void AddDirectoryToArchive(ZipWriter writer, string directoryPath, string archivePathPrefix)
-		{
-			// ディレクトリ内のファイルを追加
-			foreach (var file in Directory.GetFiles(directoryPath))
-			{
-				var relativePath = Path.Combine(archivePathPrefix, Path.GetFileName(file)).Replace('\\', '/');
-				using (var entryStream = File.OpenRead(file))
-				{
-					writer.Write(relativePath, entryStream);
-				}
-			}
+        /// <summary>
+        /// ビジュアルツリーから指定された型の子要素を検索します
+        /// </summary>
+        private static T? FindVisualChild<T>(System.Windows.DependencyObject parent) where T : System.Windows.DependencyObject
+        {
+            if (parent == null)
+                return null;
 
-			// サブディレクトリを再帰的に処理
-			foreach (var subDir in Directory.GetDirectories(directoryPath))
-			{
-				var subDirName = Path.GetFileName(subDir);
-				var subDirArchivePath = Path.Combine(archivePathPrefix, subDirName).Replace('\\', '/');
-				AddDirectoryToArchive(writer, subDir, subDirArchivePath);
-			}
-		}
-	}
+            for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+                if (child is T result)
+                    return result;
+
+                var childOfChild = FindVisualChild<T>(child);
+                if (childOfChild != null)
+                    return childOfChild;
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Filesアプリと同じ動作でシェルメニュー項目を実行します
+        /// </summary>
+        private static async Task InvokeShellMenuItemAsync(FilesContextMenu contextMenu, Win32ContextMenuItem menuItem)
+        {
+            if (menuItem == null || contextMenu == null)
+            {
+                System.Diagnostics.Debug.WriteLine("InvokeShellMenuItemAsync: menuItem or contextMenu is null");
+                return;
+            }
+
+            try
+            {
+                var menuId = menuItem.ID;
+                if (menuId < 0)
+                {
+                    System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: Invalid menu ID: {menuId}");
+                    return;
+                }
+
+                var verb = menuItem.CommandString;
+                var firstPath = contextMenu.ItemsPath?.FirstOrDefault();
+
+                // タイムアウト付きで実行（最大30秒）
+                var invokeTask = verb switch
+                {
+                    "install" => contextMenu.InvokeItem(menuId),
+                    "installAllUsers" => contextMenu.InvokeItem(menuId),
+                    "mount" => contextMenu.InvokeItem(menuId),
+                    "format" => contextMenu.InvokeItem(menuId),
+                    "Windows.PowerShell.Run" => contextMenu.InvokeItem(
+                        menuId,
+                        !string.IsNullOrEmpty(firstPath) && firstPath.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase)
+                            ? System.IO.Path.GetDirectoryName(firstPath)
+                            : null),
+                    _ => contextMenu.InvokeItem(menuId)
+                };
+
+                try
+                {
+                    // タイムアウト付きで待機（最大30秒）
+                    // ConfigureAwait(false)を使用して、同期コンテキストに戻らないようにする（UIブロッキングを回避）
+                    var timeoutTask = Task.Delay(TimeSpan.FromSeconds(30));
+                    var completedTask = await Task.WhenAny(invokeTask, timeoutTask).ConfigureAwait(false);
+
+                    if (completedTask == timeoutTask)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: Operation timed out after 30 seconds (verb: {verb})");
+                        return;
+                    }
+
+                    // 結果を取得（例外が発生している可能性があるため、awaitして例外をキャッチ）
+                    // invokeTaskが既に完了している場合、awaitは即座に完了する
+                    // ConfigureAwait(false)を使用して、同期コンテキストに戻らないようにする
+                    await invokeTask.ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    // 操作がキャンセルされた場合は無視（contextMenuが破棄された場合など）
+                    System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: Operation was canceled (verb: {verb})");
+                    return;
+                }
+            }
+            catch (ObjectDisposedException ex)
+            {
+                // contextMenuが既に破棄されている場合は無視
+                System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: ContextMenu was disposed: {ex.Message}");
+            }
+            catch (OperationCanceledException ex)
+            {
+                // 操作がキャンセルされた場合は無視（contextMenuが破棄された場合など）
+                System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: Operation was canceled: {ex.Message}");
+            }
+            catch (Exception ex) when (ex is COMException or UnauthorizedAccessException)
+            {
+                // COM例外やアクセス権限例外は無視
+                System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: COM/Access exception: {ex.GetType().Name} - {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                // その他の予期しない例外も無視してアプリケーションをクラッシュさせない
+                System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: Error invoking menu item ({menuItem.Label}): {ex.GetType().Name} - {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: Stack trace: {ex.StackTrace}");
+            }
+        }
+
+        /// <summary>
+        /// ZIPファイルかどうかを判定します
+        /// </summary>
+        private static bool IsZipFile(string filePath)
+        {
+            try
+            {
+                var extension = Path.GetExtension(filePath).ToLowerInvariant();
+                if (extension == ".zip")
+                {
+                    // ファイルのマジックナンバーを確認
+                    using (var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read))
+                    {
+                        if (fileStream.Length < 4)
+                            return false;
+
+                        var header = new byte[4];
+                        fileStream.Read(header, 0, 4);
+                        // ZIPファイルのマジックナンバーは "PK" (0x50 0x4B)
+                        return header[0] == 0x50 && header[1] == 0x4B;
+                    }
+                }
+                return false;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// ZIPファイルを展開します
+        /// </summary>
+        private static void ExtractZipFile(string zipPath, string extractToPath)
+        {
+            using (var archive = SharpCompress.Archives.Zip.ZipArchive.Open(zipPath))
+            {
+                foreach (var entry in archive.Entries.Where(e => !e.IsDirectory))
+                {
+                    var destinationPath = Path.Combine(extractToPath, entry.Key);
+                    var destinationDir = Path.GetDirectoryName(destinationPath);
+                    if (!string.IsNullOrEmpty(destinationDir) && !Directory.Exists(destinationDir))
+                    {
+                        Directory.CreateDirectory(destinationDir);
+                    }
+
+                    using (var entryStream = entry.OpenEntryStream())
+                    using (var fileStream = new FileStream(destinationPath, FileMode.Create, FileAccess.Write))
+                    {
+                        entryStream.CopyTo(fileStream);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// ファイルまたはフォルダーをZIPファイルに圧縮します
+        /// </summary>
+        private static void CompressToZip(string[] paths, string zipPath)
+        {
+            using (var fileStream = new FileStream(zipPath, FileMode.Create, FileAccess.Write))
+            using (var writer = new ZipWriter(fileStream, new ZipWriterOptions(CompressionType.Deflate)))
+            {
+                foreach (var path in paths)
+                {
+                    if (File.Exists(path))
+                    {
+                        // ファイルを追加
+                        using (var entryStream = File.OpenRead(path))
+                        {
+                            writer.Write(Path.GetFileName(path), entryStream);
+                        }
+                    }
+                    else if (Directory.Exists(path))
+                    {
+                        // フォルダー内のすべてのファイルを追加
+                        var dirName = Path.GetFileName(path);
+                        if (string.IsNullOrEmpty(dirName))
+                            dirName = Path.GetDirectoryName(path);
+
+                        AddDirectoryToArchive(writer, path, dirName);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// ディレクトリ内のすべてのファイルをアーカイブに追加します（再帰的）
+        /// </summary>
+        private static void AddDirectoryToArchive(ZipWriter writer, string directoryPath, string archivePathPrefix)
+        {
+            // ディレクトリ内のファイルを追加
+            foreach (var file in Directory.GetFiles(directoryPath))
+            {
+                var relativePath = Path.Combine(archivePathPrefix, Path.GetFileName(file)).Replace('\\', '/');
+                using (var entryStream = File.OpenRead(file))
+                {
+                    writer.Write(relativePath, entryStream);
+                }
+            }
+
+            // サブディレクトリを再帰的に処理
+            foreach (var subDir in Directory.GetDirectories(directoryPath))
+            {
+                var subDirName = Path.GetFileName(subDir);
+                var subDirArchivePath = Path.Combine(archivePathPrefix, subDirName).Replace('\\', '/');
+                AddDirectoryToArchive(writer, subDir, subDirArchivePath);
+            }
+        }
+    }
 }
 
