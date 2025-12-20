@@ -54,6 +54,20 @@ namespace FastExplorer.ViewModels.Pages
         // 検索・フィルター関連
         private CollectionViewSource? _itemsViewSource;
 
+        // プレビュー関連の最適化
+        private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".ico", ".webp", ".svg", ".tiff", ".tif"
+        };
+
+        private static readonly HashSet<string> TextExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".txt", ".log", ".json", ".xml", ".csv", ".md", ".cs", ".cpp", ".h", ".hpp", ".js", ".ts", ".html", ".css", ".py", ".java", ".rb", ".php", ".sh", ".bat", ".ps1", ".yml", ".yaml", ".ini", ".cfg", ".conf"
+        };
+
+        private string? _lastPreviewedFilePath = null;
+        private CancellationTokenSource? _previewCancellationTokenSource;
+
         #endregion
 
         #region プロパティ
@@ -90,7 +104,10 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         partial void OnSelectedItemChanged(FileSystemItem? value)
         {
-            UpdatePreview();
+            if (IsPreviewPaneVisible)
+            {
+                UpdatePreview();
+            }
         }
 
         /// <summary>
@@ -104,7 +121,10 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         partial void OnSelectedItemsChanged(ObservableCollection<FileSystemItem> value)
         {
-            UpdatePreview();
+            if (IsPreviewPaneVisible)
+            {
+                UpdatePreview();
+            }
         }
 
         /// <summary>
@@ -2626,10 +2646,7 @@ namespace FastExplorer.ViewModels.Pages
             // プレビューペインが非表示の場合は何もしない
             if (!IsPreviewPaneVisible)
             {
-                PreviewItem = null;
-                PreviewType = PreviewType.None;
-                PreviewImage = null;
-                PreviewText = string.Empty;
+                ClearPreview();
                 return;
             }
 
@@ -2639,33 +2656,36 @@ namespace FastExplorer.ViewModels.Pages
             // アイテムが選択されていない、またはフォルダーの場合はプレビューをクリア
             if (item == null || item.IsDirectory || string.IsNullOrEmpty(item.FullPath))
             {
-                PreviewItem = null;
-                PreviewType = PreviewType.None;
-                PreviewImage = null;
-                PreviewText = string.Empty;
+                ClearPreview();
                 return;
             }
 
+            // 同じファイルが選択されている場合は再読み込みしない
+            if (string.Equals(_lastPreviewedFilePath, item.FullPath, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            // 前回の読み込みをキャンセル
+            _previewCancellationTokenSource?.Cancel();
+            _previewCancellationTokenSource?.Dispose();
+            _previewCancellationTokenSource = new CancellationTokenSource();
+
             PreviewItem = item;
+            _lastPreviewedFilePath = item.FullPath;
 
             // ファイル拡張子を取得
-            var extension = Path.GetExtension(item.FullPath).ToLowerInvariant();
-
-            // 画像ファイルの拡張子リスト
-            var imageExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".ico", ".webp", ".svg", ".tiff", ".tif" };
-
-            // テキストファイルの拡張子リスト
-            var textExtensions = new[] { ".txt", ".log", ".json", ".xml", ".csv", ".md", ".cs", ".cpp", ".h", ".hpp", ".js", ".ts", ".html", ".css", ".py", ".java", ".rb", ".php", ".sh", ".bat", ".ps1", ".yml", ".yaml", ".ini", ".cfg", ".conf" };
+            var extension = Path.GetExtension(item.FullPath);
 
             // 画像ファイルの場合
-            if (imageExtensions.Contains(extension))
+            if (ImageExtensions.Contains(extension))
             {
-                LoadImagePreview(item.FullPath);
+                _ = LoadImagePreviewAsync(item.FullPath, _previewCancellationTokenSource.Token);
             }
             // テキストファイルの場合
-            else if (textExtensions.Contains(extension))
+            else if (TextExtensions.Contains(extension))
             {
-                LoadTextPreview(item.FullPath);
+                _ = LoadTextPreviewAsync(item.FullPath, _previewCancellationTokenSource.Token);
             }
             // その他のファイルの場合
             else
@@ -2677,76 +2697,141 @@ namespace FastExplorer.ViewModels.Pages
         }
 
         /// <summary>
-        /// 画像プレビューを読み込みます
+        /// プレビューをクリアします
         /// </summary>
-        private void LoadImagePreview(string filePath)
+        private void ClearPreview()
+        {
+            PreviewItem = null;
+            PreviewType = PreviewType.None;
+            PreviewImage?.Freeze();
+            PreviewImage = null;
+            PreviewText = string.Empty;
+            _lastPreviewedFilePath = null;
+            _previewCancellationTokenSource?.Cancel();
+            _previewCancellationTokenSource?.Dispose();
+            _previewCancellationTokenSource = null;
+        }
+
+        /// <summary>
+        /// 画像プレビューを非同期で読み込みます
+        /// </summary>
+        private async Task LoadImagePreviewAsync(string filePath, CancellationToken cancellationToken)
         {
             try
             {
+                // キャンセルチェック
+                cancellationToken.ThrowIfCancellationRequested();
+
                 PreviewType = PreviewType.Image;
                 PreviewText = string.Empty;
 
                 // 既存の画像を解放
-                PreviewImage?.Freeze();
+                var oldImage = PreviewImage;
                 PreviewImage = null;
+                oldImage?.Freeze();
 
-                // 新しい画像を読み込み
-                var bitmap = new BitmapImage();
-                bitmap.BeginInit();
-                bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                bitmap.UriSource = new Uri(filePath);
-                bitmap.DecodePixelWidth = 800; // プレビューサイズを制限してメモリ使用量を削減
-                bitmap.EndInit();
-                bitmap.Freeze();
+                // バックグラウンドスレッドで画像を読み込み
+                var bitmap = await Task.Run(() =>
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var bmp = new BitmapImage();
+                    bmp.BeginInit();
+                    bmp.CacheOption = BitmapCacheOption.OnLoad;
+                    bmp.UriSource = new Uri(filePath);
+                    bmp.DecodePixelWidth = 800; // プレビューサイズを制限してメモリ使用量を削減
+                    bmp.EndInit();
+                    bmp.Freeze();
+                    return bmp;
+                }, cancellationToken);
 
-                PreviewImage = bitmap;
+                // UIスレッドで更新
+                if (!cancellationToken.IsCancellationRequested)
+                {
+                    PreviewImage = bitmap;
+                }
+                else
+                {
+                    bitmap?.Freeze();
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // キャンセルされた場合は何もしない
             }
             catch
             {
                 // 画像の読み込みに失敗した場合はプレビューをクリア
-                PreviewType = PreviewType.None;
-                PreviewImage = null;
-                PreviewText = string.Empty;
+                if (!cancellationToken.IsCancellationRequested)
+                {
+                    PreviewType = PreviewType.None;
+                    PreviewImage = null;
+                    PreviewText = string.Empty;
+                }
             }
         }
 
         /// <summary>
-        /// テキストプレビューを読み込みます
+        /// テキストプレビューを非同期で読み込みます
         /// </summary>
-        private void LoadTextPreview(string filePath)
+        private async Task LoadTextPreviewAsync(string filePath, CancellationToken cancellationToken)
         {
             try
             {
+                // キャンセルチェック
+                cancellationToken.ThrowIfCancellationRequested();
+
                 PreviewType = PreviewType.Text;
                 PreviewImage = null;
 
-                // ファイルサイズをチェック（大きすぎるファイルは読み込まない）
-                var fileInfo = new FileInfo(filePath);
+                // バックグラウンドスレッドでファイル情報を取得
+                var fileInfo = await Task.Run(() => new FileInfo(filePath), cancellationToken);
                 const long maxFileSize = 10 * 1024 * 1024; // 10MB
 
                 if (fileInfo.Length > maxFileSize)
                 {
-                    PreviewText = $"ファイルサイズが大きすぎます（{fileInfo.Length / 1024 / 1024}MB）。プレビューを表示できません。";
+                    if (!cancellationToken.IsCancellationRequested)
+                    {
+                        PreviewText = $"ファイルサイズが大きすぎます（{fileInfo.Length / 1024 / 1024}MB）。プレビューを表示できません。";
+                    }
                     return;
                 }
 
-                // テキストファイルを読み込み（最初の1000行まで）
-                var lines = File.ReadLines(filePath).Take(1000).ToList();
-                var text = string.Join(Environment.NewLine, lines);
+                cancellationToken.ThrowIfCancellationRequested();
 
-                // 行数が1000行を超える場合はメッセージを追加
-                if (lines.Count >= 1000)
+                // バックグラウンドスレッドでテキストファイルを読み込み（最初の1000行まで）
+                var (text, lineCount) = await Task.Run(() =>
                 {
-                    text += Environment.NewLine + "...（1000行以降は表示されません）";
-                }
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var lines = File.ReadLines(filePath).Take(1000).ToList();
+                    var txt = string.Join(Environment.NewLine, lines);
+                    return (txt, lines.Count);
+                }, cancellationToken);
 
-                PreviewText = text;
+                // UIスレッドで更新
+                if (!cancellationToken.IsCancellationRequested)
+                {
+                    if (lineCount >= 1000)
+                    {
+                        PreviewText = text + Environment.NewLine + "...（1000行以降は表示されません）";
+                    }
+                    else
+                    {
+                        PreviewText = text;
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // キャンセルされた場合は何もしない
             }
             catch
             {
                 // テキストの読み込みに失敗した場合はプレビューをクリア
-                PreviewType = PreviewType.None;
-                PreviewText = string.Empty;
+                if (!cancellationToken.IsCancellationRequested)
+                {
+                    PreviewType = PreviewType.None;
+                    PreviewText = string.Empty;
+                }
             }
         }
 
@@ -2756,14 +2841,7 @@ namespace FastExplorer.ViewModels.Pages
         [RelayCommand]
         private void TogglePreviewPane()
         {
-            System.Diagnostics.Debug.WriteLine($"TogglePreviewPane: IsPreviewPaneVisible before = {IsPreviewPaneVisible}");
-            var newValue = !IsPreviewPaneVisible;
-            IsPreviewPaneVisible = newValue;
-            System.Diagnostics.Debug.WriteLine($"TogglePreviewPane: IsPreviewPaneVisible after = {IsPreviewPaneVisible}");
-            System.Diagnostics.Debug.WriteLine($"TogglePreviewPane: PropertyChanged event should fire for IsPreviewPaneVisible = {IsPreviewPaneVisible}");
-            
-            // 強制的にPropertyChangedイベントを発生させる
-            OnPropertyChanged(nameof(IsPreviewPaneVisible));
+            IsPreviewPaneVisible = !IsPreviewPaneVisible;
             
             if (IsPreviewPaneVisible)
             {
@@ -2771,10 +2849,7 @@ namespace FastExplorer.ViewModels.Pages
             }
             else
             {
-                PreviewItem = null;
-                PreviewType = PreviewType.None;
-                PreviewImage = null;
-                PreviewText = string.Empty;
+                ClearPreview();
             }
         }
 

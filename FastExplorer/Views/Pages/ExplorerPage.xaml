@@ -13,7 +13,6 @@
     xmlns:sys="clr-namespace:System;assembly=mscorlib"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:uiControls="clr-namespace:Wpf.Ui.Controls;assembly=Wpf.Ui"
-    xmlns:diag="clr-namespace:System.Diagnostics;assembly=WindowsBase"
     d:DataContext="{d:DesignInstance local:ExplorerPage,
                                      IsDesignTimeCreatable=False}"
     d:DesignHeight="450"
@@ -1292,7 +1291,7 @@
                     Background="{DynamicResource ControlFillColorDefaultBrush}"
                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                     BorderThickness="1,0,0,0"
-                    Visibility="{Binding ViewModel.IsPreviewPaneVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed, diag:PresentationTraceSources.TraceLevel=High}"
+                    Visibility="{Binding ViewModel.IsPreviewPaneVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}"
                     x:Name="PreviewPaneBorder">
                     <Grid>
                         <Grid.RowDefinitions>
