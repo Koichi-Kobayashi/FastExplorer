@@ -77,6 +77,14 @@ namespace FastExplorer.Views.Windows
             
             try
             {
+                // メッセージフックを無効化してSettingsWindowの閉じるボタンが正常に動作するようにする
+                // メッセージフックが有効な状態だと、WindowChromeの処理に影響を与え、
+                // 閉じるボタンが押せなくなる問題が発生する
+                if (Owner is MainWindow mainWindow)
+                {
+                    mainWindow.DisableMessageHook();
+                }
+                
                 await ViewModel.OnNavigatedToAsync();
                 
                 // システムテーマの監視を設定
@@ -130,6 +138,16 @@ namespace FastExplorer.Views.Windows
         {
             // イベントハンドラーを解除してメモリリークを防ぐ
             TitleBar.CloseClicked -= TitleBar_CloseClicked;
+            
+            // SettingsWindowが閉じた後、メッセージフックを再有効化
+            // Dispatcherで実行して、確実に再有効化されるようにする
+            if (Owner is MainWindow mainWindow)
+            {
+                Dispatcher.BeginInvoke(new System.Action(() =>
+                {
+                    mainWindow.EnableMessageHook();
+                }), System.Windows.Threading.DispatcherPriority.Normal);
+            }
             
             // ページキャッシュをクリア
             _pageCache.Clear();
