@@ -77,14 +77,14 @@ namespace FastExplorer.Helpers
                                 // パスが無効な場合は、そのまま使用
                             }
                         }
-                        items.Add(new BreadcrumbItem { Name = part, Path = currentPath });
+                        items.Add(new BreadcrumbItem { Name = GetLocalizedFolderName(part, currentPath), Path = currentPath });
                     }
                 }
                 else
                 {
                     // ルートを追加
                     var rootTrimmed = root.TrimEnd(DirectorySeparator, AltDirectorySeparator);
-                    items.Add(new BreadcrumbItem { Name = rootTrimmed, Path = root });
+                    items.Add(new BreadcrumbItem { Name = GetLocalizedFolderName(rootTrimmed, root), Path = root });
                     
                     // ルートを除いた部分を取得
                     var relativePath = normalizedPath.Substring(root.Length);
@@ -107,7 +107,7 @@ namespace FastExplorer.Helpers
                         currentPath = Path.Combine(currentPath, part);
                         // パスを正規化して、完全なパスを取得
                         currentPath = Path.GetFullPath(currentPath);
-                        items.Add(new BreadcrumbItem { Name = part, Path = currentPath });
+                        items.Add(new BreadcrumbItem { Name = GetLocalizedFolderName(part, currentPath), Path = currentPath });
                     }
                 }
             }
@@ -151,6 +151,82 @@ namespace FastExplorer.Helpers
             }
             
             return items;
+        }
+
+        /// <summary>
+        /// 特殊フォルダー名を多言語化された名前に変換します
+        /// </summary>
+        /// <param name="folderName">フォルダー名</param>
+        /// <param name="fullPath">完全なパス</param>
+        /// <returns>多言語化されたフォルダー名</returns>
+        private static string GetLocalizedFolderName(string folderName, string fullPath)
+        {
+            try
+            {
+                // 特殊フォルダーのパスをチェック
+                if (string.Equals(fullPath, Environment.GetFolderPath(Environment.SpecialFolder.Desktop), StringComparison.OrdinalIgnoreCase))
+                {
+                    return LocalizationHelper.GetString("Desktop");
+                }
+                if (string.Equals(fullPath, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"), StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(fullPath, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\Downloads", StringComparison.OrdinalIgnoreCase))
+                {
+                    return LocalizationHelper.GetString("Downloads");
+                }
+                if (string.Equals(fullPath, Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), StringComparison.OrdinalIgnoreCase))
+                {
+                    return LocalizationHelper.GetString("Documents");
+                }
+                if (string.Equals(fullPath, Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), StringComparison.OrdinalIgnoreCase))
+                {
+                    return LocalizationHelper.GetString("Pictures");
+                }
+                if (string.Equals(fullPath, Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), StringComparison.OrdinalIgnoreCase))
+                {
+                    return LocalizationHelper.GetString("Music");
+                }
+                if (string.Equals(fullPath, Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), StringComparison.OrdinalIgnoreCase))
+                {
+                    return LocalizationHelper.GetString("Videos");
+                }
+                if (string.Equals(fullPath, "shell:RecycleBinFolder", StringComparison.OrdinalIgnoreCase))
+                {
+                    return LocalizationHelper.GetString("RecycleBin");
+                }
+                if (string.Equals(fullPath, "shell:NetworkPlacesFolder", StringComparison.OrdinalIgnoreCase))
+                {
+                    return LocalizationHelper.GetString("Network");
+                }
+                
+                // ドライブ名の処理（例：C: → ローカルディスク (C:)）
+                if (folderName.Length == 2 && folderName[1] == ':')
+                {
+                    try
+                    {
+                        var driveInfo = new DriveInfo(folderName);
+                        if (driveInfo.IsReady)
+                        {
+                            var driveLetter = folderName.TrimEnd('\\');
+                            var volumeLabel = driveInfo.VolumeLabel;
+                            if (string.IsNullOrEmpty(volumeLabel))
+                            {
+                                return LocalizationHelper.GetString("LocalDisk", driveLetter);
+                            }
+                            return $"{volumeLabel} ({driveLetter})";
+                        }
+                    }
+                    catch
+                    {
+                        // ドライブ情報の取得に失敗した場合は、元の名前を返す
+                    }
+                }
+            }
+            catch
+            {
+                // エラーが発生した場合は、元の名前を返す
+            }
+            
+            return folderName;
         }
 
         /// <summary>

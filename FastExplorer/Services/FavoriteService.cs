@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Cysharp.Text;
+using FastExplorer.Helpers;
 using FastExplorer.Models;
 
 namespace FastExplorer.Services
@@ -182,15 +183,15 @@ namespace FastExplorer.Services
             _favorites.Clear();
 
             // 標準的なWindowsフォルダを追加
-            AddDefaultFolder("デスクトップ", Environment.GetFolderPath(Environment.SpecialFolder.Desktop));
-            AddDefaultFolder("ダウンロード", Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\Downloads");
-            AddDefaultFolder("ドキュメント", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
-            AddDefaultFolder("ピクチャ", Environment.GetFolderPath(Environment.SpecialFolder.MyPictures));
-            AddDefaultFolder("ミュージック", Environment.GetFolderPath(Environment.SpecialFolder.MyMusic));
-            AddDefaultFolder("ビデオ", Environment.GetFolderPath(Environment.SpecialFolder.MyVideos));
+            AddDefaultFolder(LocalizationHelper.GetString("Desktop"), Environment.GetFolderPath(Environment.SpecialFolder.Desktop));
+            AddDefaultFolder(LocalizationHelper.GetString("Downloads"), Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\Downloads");
+            AddDefaultFolder(LocalizationHelper.GetString("Documents"), Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+            AddDefaultFolder(LocalizationHelper.GetString("Pictures"), Environment.GetFolderPath(Environment.SpecialFolder.MyPictures));
+            AddDefaultFolder(LocalizationHelper.GetString("Music"), Environment.GetFolderPath(Environment.SpecialFolder.MyMusic));
+            AddDefaultFolder(LocalizationHelper.GetString("Videos"), Environment.GetFolderPath(Environment.SpecialFolder.MyVideos));
 
             // ごみ箱（特殊なパス）
-            AddDefaultFolder("ごみ箱", "shell:RecycleBinFolder");
+            AddDefaultFolder(LocalizationHelper.GetString("RecycleBin"), "shell:RecycleBinFolder");
 
             // ドライブを追加
             try
@@ -206,7 +207,7 @@ namespace FastExplorer.Services
                             // 文字列補間を最適化（ZString.Concatを使用してボクシングを回避）
                             var driveLetter = drive.TrimEnd('\\');
                             var driveName = string.IsNullOrEmpty(driveInfo.VolumeLabel) 
-                                ? ZString.Concat("ローカルディスク (", driveLetter, ")")
+                                ? LocalizationHelper.GetString("LocalDisk", driveLetter)
                                 : ZString.Concat(driveInfo.VolumeLabel, " (", driveLetter, ")");
                             AddDefaultFolder(driveName, drive);
                         }
@@ -231,7 +232,7 @@ namespace FastExplorer.Services
             }
 
             // ネットワークを追加
-            AddDefaultFolder("ネットワーク", "shell:NetworkPlacesFolder");
+            AddDefaultFolder(LocalizationHelper.GetString("Network"), "shell:NetworkPlacesFolder");
 
             SaveFavorites();
         }

@@ -233,7 +233,7 @@ namespace FastExplorer.ViewModels.Pages
         /// ステータスバーに表示するテキスト
         /// </summary>
         [ObservableProperty]
-        private string _statusBarText = LocalizationHelper.GetString("Ready", "準備完了");
+        private string _statusBarText = LocalizationHelper.GetString("Ready");
 
         /// <summary>
         /// 現在のソート列（"Name", "Size", "Extension", "LastModified"）
@@ -992,14 +992,14 @@ namespace FastExplorer.ViewModels.Pages
                 return;
 
             var favorites = _favoriteService.GetFavorites();
-            // 標準的なWindowsフォルダ名を定数化（メモリ割り当てを削減）
-            const string Desktop = "デスクトップ";
-            const string Downloads = "ダウンロード";
-            const string Documents = "ドキュメント";
-            const string Pictures = "ピクチャ";
-            const string Music = "ミュージック";
-            const string Videos = "ビデオ";
-            const string RecycleBin = "ごみ箱";
+            // 標準的なWindowsフォルダ名を多言語化（メモリ割り当てを削減）
+            string Desktop = LocalizationHelper.GetString("Desktop");
+            string Downloads = LocalizationHelper.GetString("Downloads");
+            string Documents = LocalizationHelper.GetString("Documents");
+            string Pictures = LocalizationHelper.GetString("Pictures");
+            string Music = LocalizationHelper.GetString("Music");
+            string Videos = LocalizationHelper.GetString("Videos");
+            string RecycleBin = LocalizationHelper.GetString("RecycleBin");
             
             // ReadOnlySpanを事前に作成（ループ内での作成を削減）
             var desktopSpan = Desktop.AsSpan();
@@ -1178,7 +1178,7 @@ namespace FastExplorer.ViewModels.Pages
                                     // 文字列操作を最適化（ZString.Concatを使用してボクシングを回避）
                                     var driveLetter = drive.TrimEnd('\\');
                                     var driveName = string.IsNullOrEmpty(volumeLabel)
-                                        ? ZString.Concat("ローカルディスク (", driveLetter, ")")
+                                        ? LocalizationHelper.GetString("LocalDisk", driveLetter)
                                         : ZString.Concat(volumeLabel, " (", driveLetter, ")");
                                     
                                     return new DriveInfoModel
@@ -2087,7 +2087,7 @@ namespace FastExplorer.ViewModels.Pages
                         bool destinationExists = File.Exists(destinationPath) || Directory.Exists(destinationPath);
                         
                         // 多言語化されたコピーサフィックスを取得
-                        string copySuffix = LocalizationHelper.GetString("CopySuffix", " - コピー");
+                        string copySuffix = LocalizationHelper.GetString("CopySuffix");
                         
                         // Windows 11の動作に合わせる:
                         // 1. 同じフォルダ内へのコピー: 常に「 - コピー」を付ける（既に「 - コピー」が付いている場合も）
@@ -2110,7 +2110,7 @@ namespace FastExplorer.ViewModels.Pages
                             // 「 - コピー (n)」の形式をチェック（多言語対応）
                             var matchWithNumber = System.Text.RegularExpressions.Regex.Match(
                                 nameWithoutExtension,
-                                @"^(.+?)\s*-\s*(コピー|Copy)\s*\((\d+)\)$",
+                                @"^(.+?)\s*-\s*(コピー|Copy| - Copy)\s*\((\d+)\)$",
                                 System.Text.RegularExpressions.RegexOptions.IgnoreCase);
                             if (matchWithNumber.Success)
                             {
@@ -2412,11 +2412,11 @@ namespace FastExplorer.ViewModels.Pages
             if (itemsToDelete.Count == 1)
             {
                 var itemName = itemsToDelete[0].Name;
-                message = ZString.Concat("「", itemName, "」を削除しますか？").ToString();
+                message = LocalizationHelper.GetString("DeleteConfirmMessage", itemName);
             }
             else
             {
-                message = ZString.Concat(itemsToDelete.Count, "個の項目を削除しますか？").ToString();
+                message = LocalizationHelper.GetString("DeleteConfirmMessageMultiple", itemsToDelete.Count);
             }
 
             // メッセージボックスを表示（UIスレッドで実行）
@@ -2434,10 +2434,10 @@ namespace FastExplorer.ViewModels.Pages
 
                 var messageBox = new Wpf.Ui.Controls.MessageBox
                 {
-                    Title = "削除の確認",
+                    Title = LocalizationHelper.GetString("DeleteConfirmTitle"),
                     Content = message,
-                    PrimaryButtonText = "はい",
-                    CloseButtonText = "いいえ",
+                    PrimaryButtonText = LocalizationHelper.GetString("Yes"),
+                    CloseButtonText = LocalizationHelper.GetString("No"),
                     Owner = ownerWindow
                 };
 
@@ -2488,12 +2488,12 @@ namespace FastExplorer.ViewModels.Pages
                         }
 
                         string errorMessage = failedItems.Count == 1
-                            ? ZString.Concat("「", failedItems[0].Name, "」の削除に失敗しました。").ToString()
-                            : ZString.Concat(failedItems.Count, "個の項目の削除に失敗しました。").ToString();
+                            ? LocalizationHelper.GetString("DeleteFailed", failedItems[0].Name)
+                            : LocalizationHelper.GetString("DeleteFailedMultiple", failedItems.Count);
 
                         var errorMessageBox = new Wpf.Ui.Controls.MessageBox
                         {
-                            Title = "エラー",
+                            Title = LocalizationHelper.GetString("Error"),
                             Content = errorMessage,
                             CloseButtonText = "OK",
                             Owner = errorOwnerWindow
@@ -2537,7 +2537,7 @@ namespace FastExplorer.ViewModels.Pages
             var invalidChars = Path.GetInvalidFileNameChars();
             if (newName.IndexOfAny(invalidChars) >= 0)
             {
-                await ShowErrorMessageAsync("ファイル名に使用できない文字が含まれています。");
+                await ShowErrorMessageAsync(LocalizationHelper.GetString("InvalidFileNameCharacters"));
                 return;
             }
 
@@ -2553,7 +2553,7 @@ namespace FastExplorer.ViewModels.Pages
                 if ((File.Exists(newPath) || Directory.Exists(newPath)) && 
                     !string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase))
                 {
-                    await ShowErrorMessageAsync("同じ名前のファイルまたはフォルダーが既に存在します。");
+                    await ShowErrorMessageAsync(LocalizationHelper.GetString("ItemAlreadyExists"));
                     return;
                 }
 
@@ -2561,7 +2561,7 @@ namespace FastExplorer.ViewModels.Pages
                 var success = _fileSystemService.RenameItem(oldPath, newName);
                 if (!success)
                 {
-                    await ShowErrorMessageAsync("名前の変更に失敗しました。");
+                    await ShowErrorMessageAsync(LocalizationHelper.GetString("RenameFailed"));
                     return;
                 }
 
@@ -2579,7 +2579,7 @@ namespace FastExplorer.ViewModels.Pages
             }
             catch (Exception ex)
             {
-                await ShowErrorMessageAsync($"名前の変更に失敗しました: {ex.Message}");
+                await ShowErrorMessageAsync(LocalizationHelper.GetString("RenameFailedWithError", ex.Message));
             }
         }
 
@@ -2602,7 +2602,7 @@ namespace FastExplorer.ViewModels.Pages
 
                 var messageBox = new Wpf.Ui.Controls.MessageBox
                 {
-                    Title = "エラー",
+                    Title = LocalizationHelper.GetString("Error"),
                     Content = message,
                     CloseButtonText = "OK",
                     Owner = ownerWindow
@@ -2830,7 +2830,7 @@ namespace FastExplorer.ViewModels.Pages
                 {
                     if (!cancellationToken.IsCancellationRequested)
                     {
-                        PreviewText = $"ファイルサイズが大きすぎます（{fileInfo.Length / 1024 / 1024}MB）。プレビューを表示できません。";
+                        PreviewText = LocalizationHelper.GetString("FileTooLargeForPreview", fileInfo.Length / 1024 / 1024);
                     }
                     return;
                 }
@@ -2868,7 +2868,7 @@ namespace FastExplorer.ViewModels.Pages
                 {
                     if (lineCount >= 1000)
                     {
-                        PreviewText = text + Environment.NewLine + "...（1000行以降は表示されません）";
+                        PreviewText = text + Environment.NewLine + LocalizationHelper.GetString("PreviewLinesTruncated");
                     }
                     else
                     {

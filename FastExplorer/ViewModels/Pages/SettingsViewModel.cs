@@ -518,8 +518,8 @@ namespace FastExplorer.ViewModels.Pages
                         // メッセージボックスを表示
                         var messageBox = new Wpf.Ui.Controls.MessageBox
                         {
-                            Title = LocalizationHelper.GetString("LanguageChangedTitle", "言語設定が変更されました"),
-                            Content = LocalizationHelper.GetString("LanguageChangedMessage", "言語設定を変更しました。変更を反映するには、アプリケーションを再起動してください。")
+                            Title = LocalizationHelper.GetString("LanguageChangedTitle"),
+                            Content = LocalizationHelper.GetString("LanguageChangedMessage")
                         };
 
                         if (settingsWindow != null)
@@ -1092,7 +1092,7 @@ namespace FastExplorer.ViewModels.Pages
         private void InitializeViewModel()
         {
             CurrentTheme = ApplicationThemeManager.GetAppTheme();
-            AppVersion = $"{LocalizationHelper.GetString("Version", "バージョン")} - {GetAssemblyVersion()}";
+            AppVersion = $"{LocalizationHelper.GetString("Version")} - {GetAssemblyVersion()}";
             CursorVersion = "2.2.43";
             WpfUiVersion = "4.1.0";
 
@@ -1197,7 +1197,7 @@ namespace FastExplorer.ViewModels.Pages
 
                 // 利用可能な言語を追加
                 // 言語名称は直接読み込む（CurrentLanguageCodeを変更しない）
-                var jaName = LoadLanguageName("ja", "日本語");
+                var jaName = LoadLanguageName("ja", LocalizationHelper.GetString("LanguageName"));
                 var jaLanguage = new LanguageItem("ja", jaName);
                 System.Diagnostics.Debug.WriteLine($"日本語の言語名称: {jaName}");
                 AvailableLanguages.Add(jaLanguage);
@@ -1706,7 +1706,7 @@ namespace FastExplorer.ViewModels.Pages
             var openFileDialog = new OpenFileDialog
             {
                 Filter = "画像ファイル|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tiff;*.webp|すべてのファイル|*.*",
-                Title = "背景画像を選択"
+                Title = LocalizationHelper.GetString("SelectBackgroundImage")
             };
 
             if (openFileDialog.ShowDialog() == true)

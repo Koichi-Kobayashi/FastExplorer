@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows.Data;
+using FastExplorer.Helpers;
 
 namespace FastExplorer.Helpers
 {
@@ -20,9 +21,11 @@ namespace FastExplorer.Helpers
         {
             if (value is bool isEnabled)
             {
-                return isEnabled ? "分割ペインを無効にする" : "分割ペインを有効にする";
+                return isEnabled 
+                    ? LocalizationHelper.GetString("DisableSplitPane") 
+                    : LocalizationHelper.GetString("EnableSplitPane");
             }
-            return "分割ペインを有効にする";
+            return LocalizationHelper.GetString("EnableSplitPane");
         }
 
         /// <summary>

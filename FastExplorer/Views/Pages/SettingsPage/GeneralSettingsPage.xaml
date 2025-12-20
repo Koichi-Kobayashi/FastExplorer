@@ -35,9 +35,9 @@
                 Margin="0,8,0,0"
                 HorizontalAlignment="Left"
                 SelectionChanged="ContextMenuTypeComboBox_SelectionChanged">
-                <ComboBoxItem Content="OS標準の右クリックメニュー" />
-                <ComboBoxItem Content="テーマカラー適用の右クリックメニュー" />
-                <ComboBoxItem Content="独自右クリックメニュー" />
+                <ComboBoxItem Content="{localization:LocalizationHelperExtension Key=ContextMenuTypeOSStandard}" />
+                <ComboBoxItem Content="{localization:LocalizationHelperExtension Key=ContextMenuTypeThemed}" />
+                <ComboBoxItem Content="{localization:LocalizationHelperExtension Key=ContextMenuTypeCustom}" />
             </ComboBox>
 
             <!--  言語設定  -->

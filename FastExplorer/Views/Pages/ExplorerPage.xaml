@@ -745,7 +745,7 @@
                             Appearance="Secondary"
                             Command="{Binding ViewModel.TogglePreviewPaneCommand, Mode=OneWay}"
                             Style="{StaticResource HoverableButtonStyle}"
-                            ToolTip="{localization:LocalizationHelperExtension Preview, DefaultValue=プレビュー}">
+                            ToolTip="{localization:LocalizationHelperExtension Key=Preview}">
                             <ui:Button.Icon>
                                 <ui:SymbolIcon Symbol="Document24" />
                             </ui:Button.Icon>
@@ -1314,14 +1314,14 @@
                                     Grid.Column="0"
                                     VerticalAlignment="Center"
                                     FontWeight="SemiBold"
-                                    Text="{localization:LocalizationHelperExtension Preview, DefaultValue=プレビュー}" />
+                                    Text="{localization:LocalizationHelperExtension Key=Preview}" />
                                 <ui:Button
                                     Grid.Column="1"
                                     Padding="4,2"
                                     Appearance="Secondary"
                                     Command="{Binding ViewModel.TogglePreviewPaneCommand, Mode=OneWay}"
                                     Style="{StaticResource HoverableButtonStyle}"
-                                    ToolTip="{localization:LocalizationHelperExtension Close, DefaultValue=閉じる}">
+                                    ToolTip="{localization:LocalizationHelperExtension Key=Close}">
                                     <ui:SymbolIcon Symbol="Dismiss24" />
                                 </ui:Button>
                             </Grid>
@@ -1354,7 +1354,7 @@
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
                                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                    Text="{localization:LocalizationHelperExtension NoPreview, DefaultValue=プレビューを表示できません}"
+                                    Text="{localization:LocalizationHelperExtension Key=NoPreview}"
                                     TextWrapping="Wrap"
                                     Visibility="{Binding ViewModel.PreviewType, Mode=OneWay, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=None}" />
                             </Grid>
@@ -1871,8 +1871,7 @@
                                     Appearance="Secondary"
                                     Command="{Binding ViewModel.TogglePreviewPaneCommand, Mode=OneWay}"
                                     Style="{StaticResource HoverableButtonStyle}"
-                                    ToolTip="{localization:LocalizationHelperExtension Preview,
-                                                                                       DefaultValue=プレビュー}">
+                                    ToolTip="{localization:LocalizationHelperExtension Key=Preview}">
                                     <ui:Button.Icon>
                                         <ui:SymbolIcon Symbol="Document24" />
                                     </ui:Button.Icon>
@@ -2443,14 +2442,14 @@
                                             Grid.Column="0"
                                             VerticalAlignment="Center"
                                             FontWeight="SemiBold"
-                                            Text="{localization:LocalizationHelperExtension Preview, DefaultValue=プレビュー}" />
+                                            Text="{localization:LocalizationHelperExtension Key=Preview}" />
                                         <ui:Button
                                             Grid.Column="1"
                                             Padding="4,2"
                                             Appearance="Secondary"
                                             Command="{Binding ViewModel.TogglePreviewPaneCommand, Mode=OneWay}"
                                             Style="{StaticResource HoverableButtonStyle}"
-                                            ToolTip="{localization:LocalizationHelperExtension Close, DefaultValue=閉じる}">
+                                            ToolTip="{localization:LocalizationHelperExtension Key=Close}">
                                             <ui:SymbolIcon Symbol="Dismiss24" />
                                         </ui:Button>
                                     </Grid>
@@ -2483,7 +2482,7 @@
                                             HorizontalAlignment="Center"
                                             VerticalAlignment="Center"
                                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                            Text="{localization:LocalizationHelperExtension NoPreview, DefaultValue=プレビューを表示できません}"
+                                            Text="{localization:LocalizationHelperExtension Key=NoPreview}"
                                             TextWrapping="Wrap"
                                             Visibility="{Binding ViewModel.PreviewType, Mode=OneWay, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=None}" />
                                     </Grid>
