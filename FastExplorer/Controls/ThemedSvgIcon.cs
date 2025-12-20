@@ -347,7 +347,15 @@ namespace FastExplorer.Controls
         public static void RefreshAllInstances()
         {
             var currentTheme = ApplicationThemeManager.GetAppTheme();
-            foreach (var instance in _instances.ToArray())
+            // 容量を事前に確保してメモリ再割り当てを削減（高速化）
+            // ループ中にコレクションが変更される可能性があるため、配列に変換
+            var instancesCount = _instances.Count;
+            var instancesArray = new ThemedSvgIcon[instancesCount];
+            for (int i = 0; i < instancesCount; i++)
+            {
+                instancesArray[i] = _instances[i];
+            }
+            foreach (var instance in instancesArray)
             {
                 if (instance != null)
                 {

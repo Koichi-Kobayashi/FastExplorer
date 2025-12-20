@@ -1475,8 +1475,10 @@ namespace FastExplorer.ViewModels.Pages
         /// <returns>アイテムのコレクション</returns>
         private IEnumerable<FileSystemItem> GetShellFolderItems(string shellPath)
         {
-            var items = new List<FileSystemItem>();
-
+            // 容量を事前に確保してメモリ再割り当てを削減（高速化）
+            // 初期容量は平均的なShellフォルダーのサイズを想定
+            var items = new List<FileSystemItem>(32);
+            
             try
             {
                 // Shell32 COMを使用してShellフォルダーにアクセス
@@ -1512,6 +1514,12 @@ namespace FastExplorer.ViewModels.Pages
                                     null,
                                     folderItems,
                                     null);
+
+                                // 容量を事前に確保（既に初期化されているが、必要に応じて拡張される）
+                                if (count > items.Capacity)
+                                {
+                                    items.Capacity = count;
+                                }
 
                                 for (int i = 0; i < count; i++)
                                 {
@@ -1814,7 +1822,13 @@ namespace FastExplorer.ViewModels.Pages
                 // 正しく認識される
                 System.Windows.Clipboard.SetFileDropList(fileList);
                 
-                var fileArray = fileList.Cast<string>().ToArray();
+                // 容量を事前に確保してメモリ再割り当てを削減（高速化）
+                var fileListCount = fileList.Count;
+                var fileArray = new string[fileListCount];
+                for (int i = 0; i < fileListCount; i++)
+                {
+                    fileArray[i] = fileList[i] ?? string.Empty;
+                }
                 
                 // クリップボードの内容を確認
                 var clipboardData = System.Windows.Clipboard.GetDataObject();
@@ -1884,7 +1898,13 @@ namespace FastExplorer.ViewModels.Pages
                 // 正しく認識される
                 System.Windows.Clipboard.SetFileDropList(fileList);
                 
-                var fileArray = fileList.Cast<string>().ToArray();
+                // 容量を事前に確保してメモリ再割り当てを削減（高速化）
+                var fileListCount = fileList.Count;
+                var fileArray = new string[fileListCount];
+                for (int i = 0; i < fileListCount; i++)
+                {
+                    fileArray[i] = fileList[i] ?? string.Empty;
+                }
                 
                 // クリップボードの内容を確認
                 var clipboardData = System.Windows.Clipboard.GetDataObject();
@@ -2353,16 +2373,35 @@ namespace FastExplorer.ViewModels.Pages
             }
             else if (parameter is ObservableCollection<FileSystemItem> observableItems)
             {
-                itemsToDelete = observableItems.ToList();
+                // 容量を事前に確保してメモリ再割り当てを削減（高速化）
+                var count = observableItems.Count;
+                itemsToDelete = new List<FileSystemItem>(count);
+                foreach (var item in observableItems)
+                {
+                    itemsToDelete.Add(item);
+                }
             }
             else
             {
                 // 複数選択を優先、なければ単一選択を使用
-                itemsToDelete = SelectedItems.Count > 0 
-                    ? SelectedItems.ToList() 
-                    : (SelectedItem != null 
-                        ? new List<FileSystemItem> { SelectedItem } 
-                        : new List<FileSystemItem>());
+                if (SelectedItems.Count > 0)
+                {
+                    // 容量を事前に確保してメモリ再割り当てを削減（高速化）
+                    var selectedCount = SelectedItems.Count;
+                    itemsToDelete = new List<FileSystemItem>(selectedCount);
+                    foreach (var item in SelectedItems)
+                    {
+                        itemsToDelete.Add(item);
+                    }
+                }
+                else if (SelectedItem != null)
+                {
+                    itemsToDelete = new List<FileSystemItem>(1) { SelectedItem };
+                }
+                else
+                {
+                    itemsToDelete = new List<FileSystemItem>();
+                }
             }
 
             if (itemsToDelete.Count == 0)
@@ -2802,9 +2841,26 @@ namespace FastExplorer.ViewModels.Pages
                 var (text, lineCount) = await Task.Run(() =>
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    var lines = File.ReadLines(filePath).Take(1000).ToList();
-                    var txt = string.Join(Environment.NewLine, lines);
-                    return (txt, lines.Count);
+                    // 容量を事前に確保してメモリ再割り当てを削減（高速化）
+                    const int maxLines = 1000;
+                    var lines = new List<string>(maxLines);
+                    foreach (var line in File.ReadLines(filePath))
+                    {
+                        if (lines.Count >= maxLines)
+                            break;
+                        lines.Add(line);
+                    }
+                    // ZStringを使用してメモリ割り当てを削減（高速化）
+                    using var sb = ZString.CreateStringBuilder();
+                    var lineCount = lines.Count;
+                    for (int i = 0; i < lineCount; i++)
+                    {
+                        if (i > 0)
+                            sb.Append(Environment.NewLine);
+                        sb.Append(lines[i]);
+                    }
+                    var txt = sb.ToString();
+                    return (txt, lineCount);
                 }, cancellationToken);
 
                 // UIスレッドで更新
