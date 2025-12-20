@@ -13,6 +13,7 @@
     xmlns:sys="clr-namespace:System;assembly=mscorlib"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:uiControls="clr-namespace:Wpf.Ui.Controls;assembly=Wpf.Ui"
+    xmlns:diag="clr-namespace:System.Diagnostics;assembly=WindowsBase"
     d:DataContext="{d:DesignInstance local:ExplorerPage,
                                      IsDesignTimeCreatable=False}"
     d:DesignHeight="450"
@@ -29,6 +30,8 @@
         <!--  コンバーター  -->
         <helpers:SymbolRegularConverter x:Key="SymbolRegularConverter" />
         <helpers:StringToVisibilityConverter x:Key="StringToVisibilityConverter" />
+        <helpers:EnumToVisibilityConverter x:Key="EnumToVisibilityConverter" />
+        <helpers:BooleanToGridLengthConverter x:Key="BooleanToGridLengthConverter" />
 
         <!--  ListView用の共通スタイル（重複を削減）  -->
         <Style x:Key="FileListViewGridViewColumnHeaderStyle" TargetType="GridViewColumnHeader">
@@ -525,10 +528,17 @@
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="{Binding ViewModel.IsPreviewPaneVisible, Mode=OneWay, Converter={StaticResource BooleanToGridLengthConverter}, ConverterParameter=350}" />
+                </Grid.ColumnDefinitions>
 
                 <!--  パスインジケーター（ブレッドクラム）  -->
                 <Border
                     Grid.Row="0"
+                    Grid.Column="0"
+                    Grid.ColumnSpan="3"
                     Margin="0,0,0,1"
                     Background="{DynamicResource ControlFillColorDefaultBrush}"
                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
@@ -623,6 +633,8 @@
                 <!--  ツールバー  -->
                 <Border
                     Grid.Row="1"
+                    Grid.Column="0"
+                    Grid.ColumnSpan="3"
                     Margin="0,0,0,1"
                     Background="{DynamicResource ControlFillColorDefaultBrush}"
                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
@@ -718,6 +730,7 @@
 
                         <ui:Button
                             Grid.Column="6"
+                            Margin="0,0,4,0"
                             Appearance="Secondary"
                             Click="CopyPathButton_Click"
                             Style="{StaticResource HoverableButtonStyle}"
@@ -727,10 +740,22 @@
                             </ui:Button.Icon>
                         </ui:Button>
 
+                        <ui:Button
+                            Grid.Column="7"
+                            Margin="0,0,4,0"
+                            Appearance="Secondary"
+                            Command="{Binding ViewModel.TogglePreviewPaneCommand, Mode=OneWay}"
+                            Style="{StaticResource HoverableButtonStyle}"
+                            ToolTip="{localization:LocalizationHelperExtension Preview, DefaultValue=プレビュー}">
+                            <ui:Button.Icon>
+                                <ui:SymbolIcon Symbol="Document24" />
+                            </ui:Button.Icon>
+                        </ui:Button>
+
                         <!--  表示モード切り替えボタン  -->
                         <ui:Button
                             x:Name="ViewModeButton"
-                            Grid.Column="7"
+                            Grid.Column="8"
                             Margin="4,0,0,0"
                             Appearance="Secondary"
                             Click="ViewModeButton_Click"
@@ -925,7 +950,7 @@
 
                         <!--  検索ボックス  -->
                         <Border
-                            Grid.Column="8"
+                            Grid.Column="9"
                             Width="100"
                             Margin="8,0,0,0"
                             Padding="8,4"
@@ -1080,6 +1105,7 @@
                 <ListView
                     x:Name="FileListView"
                     Grid.Row="2"
+                    Grid.Column="0"
                     AllowDrop="True"
                     Background="Transparent"
                     DragOver="ListView_DragOver"
@@ -1242,6 +1268,7 @@
                 <!--  ローディング表示  -->
                 <Grid
                     Grid.Row="2"
+                    Grid.Column="0"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Visibility="{Binding ViewModel.IsLoading, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -1258,9 +1285,101 @@
                     </StackPanel>
                 </Grid>
 
+                <!--  プレビューペイン  -->
+                <Border
+                    Grid.Row="2"
+                    Grid.Column="2"
+                    Background="{DynamicResource ControlFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                    BorderThickness="1,0,0,0"
+                    Visibility="{Binding ViewModel.IsPreviewPaneVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed, diag:PresentationTraceSources.TraceLevel=High}"
+                    x:Name="PreviewPaneBorder">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <!--  プレビューヘッダー  -->
+                        <Border
+                            Grid.Row="0"
+                            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="0,0,0,1">
+                            <Grid Margin="12,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Grid.Column="0"
+                                    VerticalAlignment="Center"
+                                    FontWeight="SemiBold"
+                                    Text="{localization:LocalizationHelperExtension Preview, DefaultValue=プレビュー}" />
+                                <ui:Button
+                                    Grid.Column="1"
+                                    Padding="4,2"
+                                    Appearance="Secondary"
+                                    Command="{Binding ViewModel.TogglePreviewPaneCommand, Mode=OneWay}"
+                                    Style="{StaticResource HoverableButtonStyle}"
+                                    ToolTip="{localization:LocalizationHelperExtension Close, DefaultValue=閉じる}">
+                                    <ui:SymbolIcon Symbol="Dismiss24" />
+                                </ui:Button>
+                            </Grid>
+                        </Border>
+
+                        <!--  プレビューコンテンツ  -->
+                        <ScrollViewer
+                            Grid.Row="1"
+                            HorizontalScrollBarVisibility="Auto"
+                            VerticalScrollBarVisibility="Auto">
+                            <Grid Margin="12">
+                                <!--  画像プレビュー  -->
+                                <Image
+                                    RenderOptions.BitmapScalingMode="HighQuality"
+                                    Source="{Binding ViewModel.PreviewImage, Mode=OneWay}"
+                                    Stretch="Uniform"
+                                    Visibility="{Binding ViewModel.PreviewType, Mode=OneWay, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=Image}" />
+
+                                <!--  テキストプレビュー  -->
+                                <TextBlock
+                                    FontFamily="Consolas, Courier New"
+                                    FontSize="12"
+                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                    Text="{Binding ViewModel.PreviewText, Mode=OneWay}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{Binding ViewModel.PreviewType, Mode=OneWay, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=Text}" />
+
+                                <!--  プレビューなし  -->
+                                <TextBlock
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    Text="{localization:LocalizationHelperExtension NoPreview, DefaultValue=プレビューを表示できません}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{Binding ViewModel.PreviewType, Mode=OneWay, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=None}" />
+                            </Grid>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+
+                <!--  プレビューペインの区切り線  -->
+                <GridSplitter
+                    Grid.Row="2"
+                    Grid.Column="1"
+                    Width="4"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch"
+                    Background="Transparent"
+                    ResizeBehavior="PreviousAndNext"
+                    ResizeDirection="Columns"
+                    Visibility="{Binding ViewModel.IsPreviewPaneVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}" />
+
                 <!--  ステータスバー  -->
                 <Border
                     Grid.Row="3"
+                    Grid.Column="0"
+                    Grid.ColumnSpan="3"
                     Background="{DynamicResource StatusBarBackgroundBrush}"
                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                     BorderThickness="0,1,0,0">
@@ -1513,10 +1632,17 @@
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="{Binding ViewModel.IsPreviewPaneVisible, Mode=OneWay, Converter={StaticResource BooleanToGridLengthConverter}, ConverterParameter=350}" />
+                        </Grid.ColumnDefinitions>
 
                         <!--  パスインジケーター（ブレッドクラム）  -->
                         <Border
                             Grid.Row="0"
+                            Grid.Column="0"
+                            Grid.ColumnSpan="3"
                             Margin="0,0,0,1"
                             Background="{DynamicResource ControlFillColorDefaultBrush}"
                             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
@@ -1632,12 +1758,15 @@
                         <!--  ツールバー  -->
                         <Border
                             Grid.Row="1"
+                            Grid.Column="0"
+                            Grid.ColumnSpan="3"
                             Margin="0,0,0,1"
                             Background="{DynamicResource ControlFillColorDefaultBrush}"
                             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                             BorderThickness="0,0,0,1">
                             <Grid Margin="8,6">
                                 <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
@@ -1727,6 +1856,7 @@
 
                                 <ui:Button
                                     Grid.Column="6"
+                                    Margin="0,0,4,0"
                                     Appearance="Secondary"
                                     Click="CopyPathButton_Click"
                                     Style="{StaticResource HoverableButtonStyle}"
@@ -1736,10 +1866,23 @@
                                     </ui:Button.Icon>
                                 </ui:Button>
 
+                                <ui:Button
+                                    Grid.Column="7"
+                                    Margin="0,0,4,0"
+                                    Appearance="Secondary"
+                                    Command="{Binding ViewModel.TogglePreviewPaneCommand, Mode=OneWay}"
+                                    Style="{StaticResource HoverableButtonStyle}"
+                                    ToolTip="{localization:LocalizationHelperExtension Preview,
+                                                                                       DefaultValue=プレビュー}">
+                                    <ui:Button.Icon>
+                                        <ui:SymbolIcon Symbol="Document24" />
+                                    </ui:Button.Icon>
+                                </ui:Button>
+
                                 <!--  表示モード切り替えボタン  -->
                                 <ui:Button
                                     x:Name="ViewModeButtonNormal"
-                                    Grid.Column="7"
+                                    Grid.Column="8"
                                     Margin="4,0,0,0"
                                     Appearance="Secondary"
                                     Click="ViewModeButton_Click"
@@ -1934,7 +2077,7 @@
 
                                 <!--  検索ボックス  -->
                                 <Border
-                                    Grid.Column="8"
+                                    Grid.Column="9"
                                     Width="100"
                                     Margin="8,0,0,0"
                                     Padding="8,4"
@@ -2089,6 +2232,7 @@
                         <ListView
                             x:Name="FileListView"
                             Grid.Row="2"
+                            Grid.Column="0"
                             AllowDrop="True"
                             Background="Transparent"
                             DragOver="ListView_DragOver"
@@ -2255,6 +2399,7 @@
                         <!--  ローディング表示  -->
                         <Grid
                             Grid.Row="2"
+                            Grid.Column="0"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             Visibility="{Binding ViewModel.IsLoading, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -2270,9 +2415,100 @@
                             </StackPanel>
                         </Grid>
 
+                        <!--  プレビューペイン  -->
+                        <Border
+                            Grid.Row="2"
+                            Grid.Column="2"
+                            Background="{DynamicResource ControlFillColorDefaultBrush}"
+                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="1,0,0,0"
+                            Visibility="{Binding ViewModel.IsPreviewPaneVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <!--  プレビューヘッダー  -->
+                                <Border
+                                    Grid.Row="0"
+                                    Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                    BorderThickness="0,0,0,1">
+                                    <Grid Margin="12,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            Grid.Column="0"
+                                            VerticalAlignment="Center"
+                                            FontWeight="SemiBold"
+                                            Text="{localization:LocalizationHelperExtension Preview, DefaultValue=プレビュー}" />
+                                        <ui:Button
+                                            Grid.Column="1"
+                                            Padding="4,2"
+                                            Appearance="Secondary"
+                                            Command="{Binding ViewModel.TogglePreviewPaneCommand, Mode=OneWay}"
+                                            Style="{StaticResource HoverableButtonStyle}"
+                                            ToolTip="{localization:LocalizationHelperExtension Close, DefaultValue=閉じる}">
+                                            <ui:SymbolIcon Symbol="Dismiss24" />
+                                        </ui:Button>
+                                    </Grid>
+                                </Border>
+
+                                <!--  プレビューコンテンツ  -->
+                                <ScrollViewer
+                                    Grid.Row="1"
+                                    HorizontalScrollBarVisibility="Auto"
+                                    VerticalScrollBarVisibility="Auto">
+                                    <Grid Margin="12">
+                                        <!--  画像プレビュー  -->
+                                        <Image
+                                            RenderOptions.BitmapScalingMode="HighQuality"
+                                            Source="{Binding ViewModel.PreviewImage, Mode=OneWay}"
+                                            Stretch="Uniform"
+                                            Visibility="{Binding ViewModel.PreviewType, Mode=OneWay, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=Image}" />
+
+                                        <!--  テキストプレビュー  -->
+                                        <TextBlock
+                                            FontFamily="Consolas, Courier New"
+                                            FontSize="12"
+                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                            Text="{Binding ViewModel.PreviewText, Mode=OneWay}"
+                                            TextWrapping="Wrap"
+                                            Visibility="{Binding ViewModel.PreviewType, Mode=OneWay, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=Text}" />
+
+                                        <!--  プレビューなし  -->
+                                        <TextBlock
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Text="{localization:LocalizationHelperExtension NoPreview, DefaultValue=プレビューを表示できません}"
+                                            TextWrapping="Wrap"
+                                            Visibility="{Binding ViewModel.PreviewType, Mode=OneWay, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=None}" />
+                                    </Grid>
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+
+                        <!--  プレビューペインの区切り線  -->
+                        <GridSplitter
+                            Grid.Row="2"
+                            Grid.Column="1"
+                            Width="4"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Stretch"
+                            Background="Transparent"
+                            ResizeBehavior="PreviousAndNext"
+                            ResizeDirection="Columns"
+                            Visibility="{Binding ViewModel.IsPreviewPaneVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}" />
+
                         <!--  ステータスバー  -->
                         <Border
                             Grid.Row="3"
+                            Grid.Column="0"
+                            Grid.ColumnSpan="3"
                             Background="{DynamicResource StatusBarBackgroundBrush}"
                             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                             BorderThickness="0,1,0,0">

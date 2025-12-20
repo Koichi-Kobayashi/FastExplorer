@@ -1,3 +1,4 @@
+using System;
 using System.Collections.ObjectModel;
 using System.Collections.Generic;
 using System.Buffers;
@@ -7,6 +8,8 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Data;
+using System.Windows.Media.Imaging;
+using System.Windows.Media;
 using Cysharp.Text;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
@@ -83,10 +86,56 @@ namespace FastExplorer.ViewModels.Pages
         private FileSystemItem? _selectedItem;
 
         /// <summary>
+        /// SelectedItemが変更されたときに呼び出されます
+        /// </summary>
+        partial void OnSelectedItemChanged(FileSystemItem? value)
+        {
+            UpdatePreview();
+        }
+
+        /// <summary>
         /// 選択されているアイテムのコレクション（複数選択用）
         /// </summary>
         [ObservableProperty]
         private ObservableCollection<FileSystemItem> _selectedItems = new();
+
+        /// <summary>
+        /// SelectedItemsが変更されたときに呼び出されます
+        /// </summary>
+        partial void OnSelectedItemsChanged(ObservableCollection<FileSystemItem> value)
+        {
+            UpdatePreview();
+        }
+
+        /// <summary>
+        /// プレビューペインを表示するかどうか
+        /// </summary>
+        [ObservableProperty]
+        private bool _isPreviewPaneVisible = false;
+
+        /// <summary>
+        /// プレビュー対象のアイテム
+        /// </summary>
+        [ObservableProperty]
+        private FileSystemItem? _previewItem;
+
+        /// <summary>
+        /// プレビューコンテンツ（画像）
+        /// </summary>
+        [ObservableProperty]
+        private BitmapImage? _previewImage;
+
+        /// <summary>
+        /// プレビューテキストコンテンツ
+        /// </summary>
+        [ObservableProperty]
+        private string _previewText = string.Empty;
+
+        /// <summary>
+        /// プレビュータイプ（Image, Text, None）
+        /// </summary>
+        [ObservableProperty]
+        private PreviewType _previewType = PreviewType.None;
 
         /// <summary>
         /// 読み込み中かどうかを示す値
@@ -2563,6 +2612,170 @@ namespace FastExplorer.ViewModels.Pages
             SearchText = string.Empty;
             ShowFilesOnly = false;
             ShowFoldersOnly = false;
+        }
+
+        #endregion
+
+        #region プレビュー機能
+
+        /// <summary>
+        /// プレビューを更新します
+        /// </summary>
+        private void UpdatePreview()
+        {
+            // プレビューペインが非表示の場合は何もしない
+            if (!IsPreviewPaneVisible)
+            {
+                PreviewItem = null;
+                PreviewType = PreviewType.None;
+                PreviewImage = null;
+                PreviewText = string.Empty;
+                return;
+            }
+
+            // 選択されたアイテムを取得（複数選択の場合は最初のアイテム）
+            var item = SelectedItems.Count > 0 ? SelectedItems[0] : SelectedItem;
+
+            // アイテムが選択されていない、またはフォルダーの場合はプレビューをクリア
+            if (item == null || item.IsDirectory || string.IsNullOrEmpty(item.FullPath))
+            {
+                PreviewItem = null;
+                PreviewType = PreviewType.None;
+                PreviewImage = null;
+                PreviewText = string.Empty;
+                return;
+            }
+
+            PreviewItem = item;
+
+            // ファイル拡張子を取得
+            var extension = Path.GetExtension(item.FullPath).ToLowerInvariant();
+
+            // 画像ファイルの拡張子リスト
+            var imageExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".ico", ".webp", ".svg", ".tiff", ".tif" };
+
+            // テキストファイルの拡張子リスト
+            var textExtensions = new[] { ".txt", ".log", ".json", ".xml", ".csv", ".md", ".cs", ".cpp", ".h", ".hpp", ".js", ".ts", ".html", ".css", ".py", ".java", ".rb", ".php", ".sh", ".bat", ".ps1", ".yml", ".yaml", ".ini", ".cfg", ".conf" };
+
+            // 画像ファイルの場合
+            if (imageExtensions.Contains(extension))
+            {
+                LoadImagePreview(item.FullPath);
+            }
+            // テキストファイルの場合
+            else if (textExtensions.Contains(extension))
+            {
+                LoadTextPreview(item.FullPath);
+            }
+            // その他のファイルの場合
+            else
+            {
+                PreviewType = PreviewType.None;
+                PreviewImage = null;
+                PreviewText = string.Empty;
+            }
+        }
+
+        /// <summary>
+        /// 画像プレビューを読み込みます
+        /// </summary>
+        private void LoadImagePreview(string filePath)
+        {
+            try
+            {
+                PreviewType = PreviewType.Image;
+                PreviewText = string.Empty;
+
+                // 既存の画像を解放
+                PreviewImage?.Freeze();
+                PreviewImage = null;
+
+                // 新しい画像を読み込み
+                var bitmap = new BitmapImage();
+                bitmap.BeginInit();
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                bitmap.UriSource = new Uri(filePath);
+                bitmap.DecodePixelWidth = 800; // プレビューサイズを制限してメモリ使用量を削減
+                bitmap.EndInit();
+                bitmap.Freeze();
+
+                PreviewImage = bitmap;
+            }
+            catch
+            {
+                // 画像の読み込みに失敗した場合はプレビューをクリア
+                PreviewType = PreviewType.None;
+                PreviewImage = null;
+                PreviewText = string.Empty;
+            }
+        }
+
+        /// <summary>
+        /// テキストプレビューを読み込みます
+        /// </summary>
+        private void LoadTextPreview(string filePath)
+        {
+            try
+            {
+                PreviewType = PreviewType.Text;
+                PreviewImage = null;
+
+                // ファイルサイズをチェック（大きすぎるファイルは読み込まない）
+                var fileInfo = new FileInfo(filePath);
+                const long maxFileSize = 10 * 1024 * 1024; // 10MB
+
+                if (fileInfo.Length > maxFileSize)
+                {
+                    PreviewText = $"ファイルサイズが大きすぎます（{fileInfo.Length / 1024 / 1024}MB）。プレビューを表示できません。";
+                    return;
+                }
+
+                // テキストファイルを読み込み（最初の1000行まで）
+                var lines = File.ReadLines(filePath).Take(1000).ToList();
+                var text = string.Join(Environment.NewLine, lines);
+
+                // 行数が1000行を超える場合はメッセージを追加
+                if (lines.Count >= 1000)
+                {
+                    text += Environment.NewLine + "...（1000行以降は表示されません）";
+                }
+
+                PreviewText = text;
+            }
+            catch
+            {
+                // テキストの読み込みに失敗した場合はプレビューをクリア
+                PreviewType = PreviewType.None;
+                PreviewText = string.Empty;
+            }
+        }
+
+        /// <summary>
+        /// プレビューペインの表示/非表示を切り替えます
+        /// </summary>
+        [RelayCommand]
+        private void TogglePreviewPane()
+        {
+            System.Diagnostics.Debug.WriteLine($"TogglePreviewPane: IsPreviewPaneVisible before = {IsPreviewPaneVisible}");
+            var newValue = !IsPreviewPaneVisible;
+            IsPreviewPaneVisible = newValue;
+            System.Diagnostics.Debug.WriteLine($"TogglePreviewPane: IsPreviewPaneVisible after = {IsPreviewPaneVisible}");
+            System.Diagnostics.Debug.WriteLine($"TogglePreviewPane: PropertyChanged event should fire for IsPreviewPaneVisible = {IsPreviewPaneVisible}");
+            
+            // 強制的にPropertyChangedイベントを発生させる
+            OnPropertyChanged(nameof(IsPreviewPaneVisible));
+            
+            if (IsPreviewPaneVisible)
+            {
+                UpdatePreview();
+            }
+            else
+            {
+                PreviewItem = null;
+                PreviewType = PreviewType.None;
+                PreviewImage = null;
+                PreviewText = string.Empty;
+            }
         }
 
         #endregion
