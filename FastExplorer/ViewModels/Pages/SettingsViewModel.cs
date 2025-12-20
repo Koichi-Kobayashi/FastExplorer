@@ -384,9 +384,25 @@ namespace FastExplorer.ViewModels.Pages
             // 設定を即座に保存
             System.Diagnostics.Debug.WriteLine($"SettingsViewModel: ContextMenuType changed to {value} ({(int)value})");
             var settings = _windowSettingsService.GetSettings();
+            var oldValue = settings.ContextMenuType;
             settings.ContextMenuType = value;
             _windowSettingsService.SaveSettings(settings);
-            System.Diagnostics.Debug.WriteLine($"SettingsViewModel: ContextMenuType saved: {settings.ContextMenuType} ({(int)settings.ContextMenuType})");
+            
+            // 保存後の値を確認
+            var savedSettings = _windowSettingsService.GetSettings();
+            System.Diagnostics.Debug.WriteLine($"SettingsViewModel: ContextMenuType saved: {savedSettings.ContextMenuType} ({(int)savedSettings.ContextMenuType})");
+            System.Diagnostics.Debug.WriteLine($"SettingsViewModel: Old value was: {oldValue} ({(int)oldValue}), New value is: {value} ({(int)value})");
+            
+            // キャッシュを無効化（パフォーマンス改善のため）
+            try
+            {
+                FastExplorer.ShellContextMenu.FilesContextMenuWrapper.InvalidateContextMenuTypeCache();
+                System.Diagnostics.Debug.WriteLine($"SettingsViewModel: ContextMenuType cache invalidated successfully");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"SettingsViewModel: Error invalidating cache: {ex.Message}");
+            }
         }
 
         /// <summary>

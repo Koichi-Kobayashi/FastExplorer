@@ -221,18 +221,10 @@ namespace FastExplorer
                 // メインアプリケーションのLocalizationHelperに言語コードを設定
                 LocalizationHelper.CurrentLanguageCode = languageCode;
 
-                // ShellContextMenuプロジェクトのLocalizationHelperにも言語コードを設定
+                // ShellContextMenuのLocalizationHelperにも言語コードを設定
                 try
                 {
-                    var shellContextMenuLocalizationHelperType = Type.GetType("FastExplorer.ShellContextMenu.LocalizationHelper, FastExplorer.ShellContextMenu");
-                    if (shellContextMenuLocalizationHelperType != null)
-                    {
-                        var currentLanguageCodeProperty = shellContextMenuLocalizationHelperType.GetProperty("CurrentLanguageCode");
-                        if (currentLanguageCodeProperty != null)
-                        {
-                            currentLanguageCodeProperty.SetValue(null, languageCode);
-                        }
-                    }
+                    FastExplorer.ShellContextMenu.LocalizationHelper.CurrentLanguageCode = languageCode;
                 }
                 catch (Exception ex)
                 {
@@ -244,18 +236,10 @@ namespace FastExplorer
                 // エラーが発生した場合はシステム言語から初期化
                 LocalizationHelper.InitializeFromSystemLanguage();
                 
-                // ShellContextMenuプロジェクトのLocalizationHelperにも設定
+                // ShellContextMenuのLocalizationHelperにも設定
                 try
                 {
-                    var shellContextMenuLocalizationHelperType = Type.GetType("FastExplorer.ShellContextMenu.LocalizationHelper, FastExplorer.ShellContextMenu");
-                    if (shellContextMenuLocalizationHelperType != null)
-                    {
-                        var initializeFromSystemLanguageMethod = shellContextMenuLocalizationHelperType.GetMethod("InitializeFromSystemLanguage");
-                        if (initializeFromSystemLanguageMethod != null)
-                        {
-                            initializeFromSystemLanguageMethod.Invoke(null, null);
-                        }
-                    }
+                    FastExplorer.ShellContextMenu.LocalizationHelper.InitializeFromSystemLanguage();
                 }
                 catch (Exception ex)
                 {

@@ -23,6 +23,9 @@
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.1" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0 " />
     <PackageReference Include="ZString" Version="2.6.0" />
+    <PackageReference Include="SharpCompress" Version="0.42.1" />
+    <PackageReference Include="Vanara.Windows.Extensions" Version="4.2.1" />
+    <PackageReference Include="Vanara.Windows.Shell" Version="4.2.1" />
   </ItemGroup>
 
   <ItemGroup>
@@ -44,11 +47,15 @@
 
   <ItemGroup>
     <EmbeddedResource Include="lang\*.json" />
+    <EmbeddedResource Include="ShellContextMenu\lang\*.json" />
+  </ItemGroup>
+  
+  <ItemGroup>
+    <None Include="ShellContextMenu\lang\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\FastExplorer.ShellContextMenu\FastExplorer.ShellContextMenu.csproj" />
-  </ItemGroup>
 
   <ItemGroup>
     <Reference Include="Wpf.Ui">

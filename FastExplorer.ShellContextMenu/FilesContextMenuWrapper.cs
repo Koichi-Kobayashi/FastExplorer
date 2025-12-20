@@ -36,6 +36,10 @@ namespace FastExplorer.ShellContextMenu
 	private static readonly object _lockObject = new object();
 	private static bool _isShowingMenu = false;
 	private static ContextMenu? _currentContextMenu = null; // 現在表示中のメニューを保持
+	
+	// ContextMenuTypeのキャッシュ（パフォーマンス改善のため）
+	private static ContextMenuType? _cachedContextMenuType = null;
+	private static readonly object _cacheLock = new object();
 		
 		// メニュー項目実行中のタスクを追跡するためのクラス
 		private class MenuInvocationTracker
@@ -156,16 +160,10 @@ namespace FastExplorer.ShellContextMenu
 			return;
 
 		// 設定を取得して、どちらのメニューを表示するか判定
-		var contextMenuTypeValue = GetContextMenuType();
-		System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: contextMenuType = {contextMenuTypeValue}");
+		var contextMenuType = GetContextMenuType();
+		System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: contextMenuType = {contextMenuType}");
 
-		// enum値を数値として比較
-		int menuTypeInt = Convert.ToInt32(contextMenuTypeValue);
-		const int OSStandard = 0;
-		const int ThemedShell = 1;
-		const int Custom = 2;
-
-		if (menuTypeInt == OSStandard)
+		if (contextMenuType == ContextMenuType.OSStandard)
 		{
 			// OS標準のメニューを表示
 			System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Using OS standard context menu");
@@ -200,7 +198,7 @@ namespace FastExplorer.ShellContextMenu
 			}
 			return;
 		}
-		else if (menuTypeInt == Custom)
+		else if (contextMenuType == ContextMenuType.Custom)
 		{
 			// 独自右クリックメニューを表示（カスタムメニュー項目）
 			System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Using custom context menu");
@@ -256,78 +254,33 @@ namespace FastExplorer.ShellContextMenu
 	}
 
 	/// <summary>
-	/// ContextMenuType設定を取得します
+	/// ContextMenuType設定を取得します（キャッシュ付き）
 	/// </summary>
-	private static object GetContextMenuType()
+	private static ContextMenuType GetContextMenuType()
 	{
+		// キャッシュを確認
+		lock (_cacheLock)
+		{
+			if (_cachedContextMenuType.HasValue)
+			{
+				return _cachedContextMenuType.Value;
+			}
+		}
+
+		// キャッシュがない場合は取得
+		ContextMenuType result = ContextMenuType.OSStandard; // デフォルト値
+		
 		try
 		{
-			// App.ServicesからWindowSettingsServiceを取得
-			// AppクラスはFastExplorer名前空間にあるため、リフレクションを使用
-			var appType = Application.Current.GetType();
-			if (appType.Namespace == "FastExplorer")
+			// App.ServicesからWindowSettingsServiceを直接取得（リフレクション不要）
+			if (Application.Current is App app)
 			{
-				// App.Servicesプロパティを取得
-				var servicesProperty = appType.GetProperty("Services", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-				if (servicesProperty != null)
+				var windowSettingsService = App.Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
+				if (windowSettingsService != null)
 				{
-					var services = servicesProperty.GetValue(null);
-					if (services != null)
-					{
-						// GetServiceメソッドを呼び出す
-						var getServiceMethod = services.GetType().GetMethod("GetService", new[] { typeof(Type) });
-						if (getServiceMethod != null)
-						{
-							// WindowSettingsServiceの型を取得
-							var windowSettingsServiceType = System.Reflection.Assembly.GetAssembly(appType)
-								?.GetType("FastExplorer.Services.WindowSettingsService");
-							if (windowSettingsServiceType != null)
-							{
-								var windowSettingsService = getServiceMethod.Invoke(services, new[] { windowSettingsServiceType });
-								if (windowSettingsService != null)
-								{
-									// GetSettingsメソッドを呼び出す
-									var getSettingsMethod = windowSettingsServiceType.GetMethod("GetSettings");
-									if (getSettingsMethod != null)
-									{
-										var settings = getSettingsMethod.Invoke(windowSettingsService, null);
-										if (settings != null)
-										{
-											// ContextMenuTypeプロパティを取得
-											var contextMenuTypeProperty = settings.GetType().GetProperty("ContextMenuType");
-											if (contextMenuTypeProperty != null)
-											{
-												var value = contextMenuTypeProperty.GetValue(settings);
-												if (value != null)
-												{
-													// enum値を数値に変換して返す（比較しやすくするため）
-													var intValue = Convert.ToInt32(value);
-													System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: ContextMenuType value = {intValue} (from property)");
-													return intValue;
-												}
-											}
-											// 後方互換性: UseFastExplorerContextMenuプロパティを確認
-											var useFastExplorerContextMenuProperty = settings.GetType().GetProperty("UseFastExplorerContextMenu");
-											if (useFastExplorerContextMenuProperty != null)
-											{
-												var value = useFastExplorerContextMenuProperty.GetValue(settings);
-												if (value is bool boolValue)
-												{
-													// enum値を取得（ThemedShell = 1, OSStandard = 0）
-													var menuTypeForBackwardCompat = contextMenuTypeProperty?.PropertyType ?? 
-														System.Reflection.Assembly.GetAssembly(appType)?.GetType("FastExplorer.Services.ContextMenuType");
-													if (menuTypeForBackwardCompat != null)
-													{
-														return Enum.ToObject(menuTypeForBackwardCompat, boolValue ? 1 : 0);
-													}
-												}
-											}
-										}
-									}
-								}
-							}
-						}
-					}
+					var settings = windowSettingsService.GetSettings();
+					result = settings.ContextMenuType;
+					System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: ContextMenuType value = {result} ({(int)result})");
 				}
 			}
 		}
@@ -336,14 +289,25 @@ namespace FastExplorer.ShellContextMenu
 			System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error getting ContextMenuType setting: {ex.Message}");
 		}
 
-		// デフォルトはOS標準のメニュー（0）
-		var defaultMenuType = System.Reflection.Assembly.GetAssembly(Application.Current.GetType())
-			?.GetType("FastExplorer.Services.ContextMenuType");
-		if (defaultMenuType != null)
+		// キャッシュに保存
+		lock (_cacheLock)
 		{
-			return Enum.ToObject(defaultMenuType, 0);
+			_cachedContextMenuType = result;
 		}
-		return 0; // フォールバック
+
+		return result;
+	}
+
+	/// <summary>
+	/// ContextMenuTypeのキャッシュを無効化します（設定が変更されたときに呼び出す）
+	/// </summary>
+	public static void InvalidateContextMenuTypeCache()
+	{
+		lock (_cacheLock)
+		{
+			_cachedContextMenuType = null;
+			System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: ContextMenuType cache invalidated");
+		}
 	}
 
 	/// <summary>
