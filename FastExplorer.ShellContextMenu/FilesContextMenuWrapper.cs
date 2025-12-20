@@ -666,8 +666,11 @@ namespace FastExplorer.ShellContextMenu
 		{
 			var targetElement = placementTarget ?? (ownerWindow.Content as System.Windows.FrameworkElement) ?? ownerWindow;
 			wpfContextMenu.PlacementTarget = targetElement;
-			wpfContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.AbsolutePoint;
-			wpfContextMenu.PlacementRectangle = new Rect(x, y, 0, 0);
+			
+			// MousePointモードを使用して、マウスの位置に自動的に表示されるようにする
+			// これにより、座標変換の問題を回避し、マルチモニター環境でも正しく動作する
+			wpfContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+			System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Using MousePoint placement at screen ({x}, {y}), PlacementTarget: {targetElement.GetType().Name}");
 			
 			if (ownerWindow != null)
 			{
@@ -1030,42 +1033,10 @@ namespace FastExplorer.ShellContextMenu
 					var targetElement = placementTarget ?? (ownerWindow.Content as System.Windows.FrameworkElement) ?? ownerWindow;
 					wpfContextMenu.PlacementTarget = targetElement;
 					
-					// 常にAbsolutePointモードを使用して、screenPointを直接使用
-					// これにより、マウスの位置に確実に表示される
-					var screenHeight = System.Windows.SystemParameters.PrimaryScreenHeight;
-					var screenWidth = System.Windows.SystemParameters.PrimaryScreenWidth;
-					
-					// メニューの推定最大サイズ（実際のメニューの高さはもっと小さい可能性がある）
-					var estimatedMenuHeight = 500; // メニューの推定高さ
-					var maxMenuWidth = screenWidth * 0.5;
-					
-					// 位置を調整（指定された座標を使用）
-					double adjustedX = x;
-					double adjustedY = y;
-					
-					System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Original coordinates: x={x}, y={y}, screenHeight={screenHeight}, screenWidth={screenWidth}");
-					
-					// メニューが画面の下端を超える場合は、上方向に表示する
-					if (y + estimatedMenuHeight > screenHeight)
-					{
-						adjustedY = Math.Max(10, y - estimatedMenuHeight);
-						System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Menu would exceed bottom, adjusting Y to {adjustedY}");
-					}
-					else
-					{
-						adjustedY = y;
-						System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Menu fits on screen, using Y={adjustedY}");
-					}
-					
-					// メニューが画面の右端を超える場合は、左方向に表示する
-					if (x + maxMenuWidth > screenWidth)
-					{
-						adjustedX = Math.Max(0, x - maxMenuWidth);
-					}
-					
-					wpfContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.AbsolutePoint;
-					wpfContextMenu.PlacementRectangle = new Rect(adjustedX, adjustedY, 0, 0);
-					System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Using AbsolutePoint placement at ({adjustedX}, {adjustedY}), PlacementTarget: {targetElement.GetType().Name}");
+					// MousePointモードを使用して、マウスの位置に自動的に表示されるようにする
+					// これにより、座標変換の問題を回避し、マルチモニター環境でも正しく動作する
+					wpfContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+					System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Using MousePoint placement at screen ({x}, {y}), PlacementTarget: {targetElement.GetType().Name}");
 					
 					// メニューを表示する前に、ウィンドウをアクティブにする
 					if (ownerWindow != null)

@@ -4084,13 +4084,14 @@ namespace FastExplorer.Views.Pages
                         }
                     };
 
-                    // 画面上の座標をスクリーン座標に変換
-                    var point = e.GetPosition(this);
-                    var screenPoint = PointToScreen(point);
-                    System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseRightButtonDown: screenPoint = ({screenPoint.X}, {screenPoint.Y})");
-
                     // ウィンドウハンドルを取得
                     var window = Window.GetWindow(this);
+                    
+                    // 画面上の座標をスクリーン座標に変換
+                    // windowを基準に座標を取得してから、スクリーン座標に変換
+                    var point = window != null ? e.GetPosition(window) : e.GetPosition(this);
+                    var screenPoint = window != null ? window.PointToScreen(point) : PointToScreen(point);
+                    System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseRightButtonDown: screenPoint = ({screenPoint.X}, {screenPoint.Y})");
 
                     // メニューを表示
                     if (window != null)
@@ -4205,12 +4206,13 @@ namespace FastExplorer.Views.Pages
                     e.Handled = true;
                     System.Diagnostics.Debug.WriteLine($"ListViewItem_MouseRightButtonUp: Event handled, showing Windows shell context menu for {(isDirectory ? "folder" : "file")}");
 
-                    // 画面上の座標をスクリーン座標に変換
-                    var point = e.GetPosition(this);
-                    var screenPoint = PointToScreen(point);
-
                     // ウィンドウハンドルを取得
                     var window = Window.GetWindow(this);
+                    
+                    // 画面上の座標をスクリーン座標に変換
+                    // windowを基準に座標を取得してから、スクリーン座標に変換
+                    var point = window != null ? e.GetPosition(window) : e.GetPosition(this);
+                    var screenPoint = window != null ? window.PointToScreen(point) : PointToScreen(point);
 
                     // メニューを表示
                     if (window != null)
@@ -4342,8 +4344,10 @@ namespace FastExplorer.Views.Pages
                     _isShowingContextMenu = true;
                     System.Diagnostics.Debug.WriteLine($"ListView_MouseRightButtonUp: Showing folder context menu for empty area, path = {path}");
                     
-                    var point = e.GetPosition(this);
-                    var screenPoint = PointToScreen(point);
+                    // 画面上の座標をスクリーン座標に変換
+                    // windowを基準に座標を取得してから、スクリーン座標に変換
+                    var point = window != null ? e.GetPosition(window) : e.GetPosition(this);
+                    var screenPoint = window != null ? window.PointToScreen(point) : PointToScreen(point);
                     ShowFolderContextMenu(path, window, screenPoint, targetTab, listView);
                 }
             }
