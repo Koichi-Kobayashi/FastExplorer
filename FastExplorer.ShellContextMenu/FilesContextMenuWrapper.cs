@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -13,6 +14,11 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using SharpCompress.Archives;
+using SharpCompress.Archives.Zip;
+using SharpCompress.Common;
+using SharpCompress.Writers;
+using SharpCompress.Writers.Zip;
 using Wpf.Ui.Controls;
 using MenuItem = Wpf.Ui.Controls.MenuItem;
 using TextBlock = System.Windows.Controls.TextBlock;
@@ -395,6 +401,148 @@ namespace FastExplorer.ShellContextMenu
 		}
 
 		// カスタムメニュー項目を追加
+		// 圧縮/解凍メニュー項目を追加
+		var firstPath = filePaths.Length > 0 ? filePaths[0] : string.Empty;
+		var isZipFile = !string.IsNullOrEmpty(firstPath) && File.Exists(firstPath) && IsZipFile(firstPath);
+		var isDirectory = !string.IsNullOrEmpty(firstPath) && Directory.Exists(firstPath);
+		var hasFilesOrFolders = filePaths.Length > 0 && filePaths.All(p => File.Exists(p) || Directory.Exists(p));
+
+		// 解凍メニュー項目（ZIPファイルの場合のみ）
+		if (isZipFile)
+		{
+			var extractMenuItem = new MenuItem
+			{
+				Header = new TextBlock
+				{
+					Text = "ここに展開(&E)",
+					FontSize = 14,
+					Foreground = foregroundBrush
+				},
+				Padding = new Thickness(8, 6, 8, 6),
+				MinHeight = 32,
+				Foreground = foregroundBrush
+			};
+			extractMenuItem.Click += async (s, e) =>
+			{
+				e.Handled = true;
+				onMenuItemClicked?.Invoke();
+				wpfContextMenu.IsOpen = false;
+
+				await Task.Run(async () =>
+				{
+					try
+					{
+						ExtractZipFile(firstPath, Path.GetDirectoryName(firstPath) ?? string.Empty);
+						await Application.Current.Dispatcher.InvokeAsync(async () =>
+						{
+							var messageBox = new Wpf.Ui.Controls.MessageBox
+							{
+								Title = "情報",
+								Content = "展開が完了しました。",
+								CloseButtonText = "OK",
+								Owner = ownerWindow
+							};
+							await messageBox.ShowDialogAsync();
+						});
+					}
+					catch (Exception ex)
+					{
+						System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error extracting zip file: {ex.Message}");
+						await Application.Current.Dispatcher.InvokeAsync(async () =>
+						{
+							var messageBox = new Wpf.Ui.Controls.MessageBox
+							{
+								Title = "エラー",
+								Content = $"展開中にエラーが発生しました。\n{ex.Message}",
+								CloseButtonText = "OK",
+								Owner = ownerWindow
+							};
+							await messageBox.ShowDialogAsync();
+						});
+					}
+				});
+			};
+			wpfContextMenu.Items.Add(extractMenuItem);
+		}
+
+		// 圧縮メニュー項目（ファイルまたはフォルダーが選択されている場合）
+		if (hasFilesOrFolders && !isZipFile)
+		{
+			var compressMenuItem = new MenuItem
+			{
+				Header = new TextBlock
+				{
+					Text = "圧縮(&C)",
+					FontSize = 14,
+					Foreground = foregroundBrush
+				},
+				Padding = new Thickness(8, 6, 8, 6),
+				MinHeight = 32,
+				Foreground = foregroundBrush
+			};
+			compressMenuItem.Click += async (s, e) =>
+			{
+				e.Handled = true;
+				onMenuItemClicked?.Invoke();
+				wpfContextMenu.IsOpen = false;
+
+				await Task.Run(() =>
+				{
+					try
+					{
+						var parentDir = Path.GetDirectoryName(firstPath) ?? string.Empty;
+						var baseName = Path.GetFileNameWithoutExtension(firstPath);
+						if (string.IsNullOrEmpty(baseName))
+							baseName = Path.GetFileName(firstPath);
+						var zipPath = Path.Combine(parentDir, $"{baseName}.zip");
+
+						// 同じ名前のファイルが存在する場合、番号を追加
+						var counter = 1;
+						while (File.Exists(zipPath))
+						{
+							zipPath = Path.Combine(parentDir, $"{baseName} ({counter}).zip");
+							counter++;
+						}
+
+						CompressToZip(filePaths, zipPath);
+						Application.Current.Dispatcher.InvokeAsync(async () =>
+						{
+							var messageBox = new Wpf.Ui.Controls.MessageBox
+							{
+								Title = "情報",
+								Content = "圧縮が完了しました。",
+								CloseButtonText = "OK",
+								Owner = ownerWindow
+							};
+							await messageBox.ShowDialogAsync();
+						});
+					}
+					catch (Exception ex)
+					{
+						System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error compressing files: {ex.Message}");
+						Application.Current.Dispatcher.InvokeAsync(async () =>
+						{
+							var messageBox = new Wpf.Ui.Controls.MessageBox
+							{
+								Title = "エラー",
+								Content = $"圧縮中にエラーが発生しました。\n{ex.Message}",
+								CloseButtonText = "OK",
+								Owner = ownerWindow
+							};
+							await messageBox.ShowDialogAsync();
+						});
+					}
+				});
+			};
+			wpfContextMenu.Items.Add(compressMenuItem);
+		}
+
+		// セパレーターを追加（圧縮/解凍メニューとプロパティメニューの間）
+		if ((isZipFile || hasFilesOrFolders) && wpfContextMenu.Items.Count > 0)
+		{
+			wpfContextMenu.Items.Add(new System.Windows.Controls.Separator());
+		}
+
 		// プロパティメニュー項目
 		var propertiesMenuItem = new MenuItem
 		{
@@ -1488,6 +1636,116 @@ namespace FastExplorer.ShellContextMenu
 				// その他の予期しない例外も無視してアプリケーションをクラッシュさせない
 				System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: Error invoking menu item ({menuItem.Label}): {ex.GetType().Name} - {ex.Message}");
 				System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: Stack trace: {ex.StackTrace}");
+			}
+		}
+
+		/// <summary>
+		/// ZIPファイルかどうかを判定します
+		/// </summary>
+		private static bool IsZipFile(string filePath)
+		{
+			try
+			{
+				var extension = Path.GetExtension(filePath).ToLowerInvariant();
+				if (extension == ".zip")
+				{
+					// ファイルのマジックナンバーを確認
+					using (var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read))
+					{
+						if (fileStream.Length < 4)
+							return false;
+
+						var header = new byte[4];
+						fileStream.Read(header, 0, 4);
+						// ZIPファイルのマジックナンバーは "PK" (0x50 0x4B)
+						return header[0] == 0x50 && header[1] == 0x4B;
+					}
+				}
+				return false;
+			}
+			catch
+			{
+				return false;
+			}
+		}
+
+		/// <summary>
+		/// ZIPファイルを展開します
+		/// </summary>
+		private static void ExtractZipFile(string zipPath, string extractToPath)
+		{
+			using (var archive = SharpCompress.Archives.Zip.ZipArchive.Open(zipPath))
+			{
+				foreach (var entry in archive.Entries.Where(e => !e.IsDirectory))
+				{
+					var destinationPath = Path.Combine(extractToPath, entry.Key);
+					var destinationDir = Path.GetDirectoryName(destinationPath);
+					if (!string.IsNullOrEmpty(destinationDir) && !Directory.Exists(destinationDir))
+					{
+						Directory.CreateDirectory(destinationDir);
+					}
+
+					using (var entryStream = entry.OpenEntryStream())
+					using (var fileStream = new FileStream(destinationPath, FileMode.Create, FileAccess.Write))
+					{
+						entryStream.CopyTo(fileStream);
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// ファイルまたはフォルダーをZIPファイルに圧縮します
+		/// </summary>
+		private static void CompressToZip(string[] paths, string zipPath)
+		{
+			using (var fileStream = new FileStream(zipPath, FileMode.Create, FileAccess.Write))
+			using (var writer = new ZipWriter(fileStream, new ZipWriterOptions(CompressionType.Deflate)))
+			{
+				foreach (var path in paths)
+				{
+					if (File.Exists(path))
+					{
+						// ファイルを追加
+						using (var entryStream = File.OpenRead(path))
+						{
+							writer.Write(Path.GetFileName(path), entryStream);
+						}
+					}
+					else if (Directory.Exists(path))
+					{
+						// フォルダー内のすべてのファイルを追加
+						var dirName = Path.GetFileName(path);
+						if (string.IsNullOrEmpty(dirName))
+							dirName = Path.GetDirectoryName(path);
+						
+						AddDirectoryToArchive(writer, path, dirName);
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// ディレクトリ内のすべてのファイルをアーカイブに追加します（再帰的）
+		/// </summary>
+		private static void AddDirectoryToArchive(ZipWriter writer, string directoryPath, string archivePathPrefix)
+		{
+			// ディレクトリ内のファイルを追加
+			foreach (var file in Directory.GetFiles(directoryPath))
+			{
+				var relativePath = Path.Combine(archivePathPrefix, Path.GetFileName(file)).Replace('\\', '/');
+				using (var entryStream = File.OpenRead(file))
+				{
+					writer.Write(relativePath, entryStream);
+				}
+			}
+
+			// サブディレクトリを再帰的に処理
+			foreach (var subDir in Directory.GetDirectories(directoryPath))
+			{
+				var subDirName = Path.GetFileName(subDir);
+				var subDirArchivePath = Path.Combine(archivePathPrefix, subDirName).Replace('\\', '/');
+				AddDirectoryToArchive(writer, subDir, subDirArchivePath);
 			}
 		}
 	}
