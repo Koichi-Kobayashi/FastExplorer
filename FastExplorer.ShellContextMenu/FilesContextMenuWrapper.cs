@@ -22,6 +22,7 @@ using SharpCompress.Writers.Zip;
 using Wpf.Ui.Controls;
 using MenuItem = Wpf.Ui.Controls.MenuItem;
 using TextBlock = System.Windows.Controls.TextBlock;
+using FastExplorer.Services;
 
 namespace FastExplorer.ShellContextMenu
 {
@@ -374,6 +375,11 @@ namespace FastExplorer.ShellContextMenu
 			IsOpen = false
 		};
 
+		// MenuItemのスタイルを設定（フォントサイズ14を適用）
+		var menuItemStyle = new System.Windows.Style(typeof(MenuItem));
+		menuItemStyle.Setters.Add(new System.Windows.Setter(System.Windows.Controls.Control.FontSizeProperty, 14.0));
+		wpfContextMenu.Resources.Add(typeof(MenuItem), menuItemStyle);
+
 		// 現在表示中のメニューとして保存
 		lock (_lockObject)
 		{
@@ -401,25 +407,203 @@ namespace FastExplorer.ShellContextMenu
 		}
 
 		// カスタムメニュー項目を追加
-		// 圧縮/解凍メニュー項目を追加
+		// メニューの順序：新規作成、圧縮、プロパティ
 		var firstPath = filePaths.Length > 0 ? filePaths[0] : string.Empty;
 		var isZipFile = !string.IsNullOrEmpty(firstPath) && File.Exists(firstPath) && IsZipFile(firstPath);
 		var isDirectory = !string.IsNullOrEmpty(firstPath) && Directory.Exists(firstPath);
 		var hasFilesOrFolders = filePaths.Length > 0 && filePaths.All(p => File.Exists(p) || Directory.Exists(p));
+
+		// 新規作成メニュー項目（フォルダーまたはファイルが選択されている場合は、その親ディレクトリに作成）
+		var parentDirectory = !string.IsNullOrEmpty(firstPath) 
+			? (isDirectory ? firstPath : Path.GetDirectoryName(firstPath))
+			: null;
+		
+		// 親ディレクトリが存在する場合のみ新規作成メニューを表示
+		if (!string.IsNullOrEmpty(parentDirectory) && Directory.Exists(parentDirectory))
+		{
+			// 新規作成メニュー（サブメニュー付き）
+			var newMenuItem = new MenuItem
+			{
+				// Headerに直接文字列を設定すると、&の後の文字にアンダースコアが自動的に付く
+				Header = "新規作成(&N)",
+				Padding = new Thickness(8, 6, 8, 6),
+				MinHeight = 32,
+				Background = backgroundBrush,
+				Foreground = foregroundBrush
+			};
+
+			// サブメニューのスタイルを設定
+			newMenuItem.SubmenuOpened += (s, e) =>
+			{
+				// サブメニューが開いた後にスタイルを適用
+				Application.Current.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
+				{
+					ApplySubmenuStyle(newMenuItem, backgroundBrush, borderBrush, foregroundBrush);
+				}));
+			};
+
+			// フォルダーメニュー項目
+			var newFolderMenuItem = new MenuItem
+			{
+				Header = "フォルダー(&F)",
+				Padding = new Thickness(8, 6, 8, 6),
+				MinHeight = 32,
+				Background = backgroundBrush,
+				Foreground = foregroundBrush
+			};
+			newFolderMenuItem.Click += async (s, e) =>
+			{
+				e.Handled = true;
+				onMenuItemClicked?.Invoke();
+				wpfContextMenu.IsOpen = false;
+
+				await Task.Run(() =>
+				{
+					try
+					{
+						// FileSystemServiceを使用してフォルダーを作成
+						var fileSystemServiceType = System.Reflection.Assembly.GetAssembly(ownerWindow.GetType())
+							?.GetType("FastExplorer.Services.FileSystemService");
+						if (fileSystemServiceType != null)
+						{
+							// FileSystemServiceのインスタンスを取得（シングルトンまたはDIコンテナから）
+							var getServiceMethod = Application.Current.GetType()
+								.GetProperty("Services", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+								?.GetValue(null)
+								?.GetType()
+								?.GetMethod("GetService", new[] { typeof(Type) });
+							
+							if (getServiceMethod != null)
+							{
+								var fileSystemService = getServiceMethod.Invoke(null, new[] { fileSystemServiceType });
+								if (fileSystemService != null)
+								{
+									var createFolderMethod = fileSystemServiceType.GetMethod("CreateFolder", new[] { typeof(string), typeof(string) });
+									if (createFolderMethod != null)
+									{
+										var folderPath = createFolderMethod.Invoke(fileSystemService, new object[] { parentDirectory, null });
+										if (folderPath != null)
+										{
+											Application.Current.Dispatcher.InvokeAsync(() =>
+											{
+												// リフレッシュをトリガー
+												onMenuItemClicked?.Invoke();
+											});
+										}
+									}
+								}
+							}
+						}
+					}
+					catch (Exception ex)
+					{
+						System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error creating folder: {ex.Message}");
+						Application.Current.Dispatcher.InvokeAsync(async () =>
+						{
+							var messageBox = new Wpf.Ui.Controls.MessageBox
+							{
+								Title = "エラー",
+								Content = $"フォルダーの作成中にエラーが発生しました。\n{ex.Message}",
+								CloseButtonText = "OK",
+								Owner = ownerWindow
+							};
+							await messageBox.ShowDialogAsync();
+						});
+					}
+				});
+			};
+			newMenuItem.Items.Add(newFolderMenuItem);
+
+			// テキストファイルメニュー項目
+			var newTextFileMenuItem = new MenuItem
+			{
+				Header = "テキストファイル(&T)",
+				Padding = new Thickness(8, 6, 8, 6),
+				MinHeight = 32,
+				Background = backgroundBrush,
+				Foreground = foregroundBrush
+			};
+			newTextFileMenuItem.Click += async (s, e) =>
+			{
+				e.Handled = true;
+				onMenuItemClicked?.Invoke();
+				wpfContextMenu.IsOpen = false;
+
+				await Task.Run(() =>
+				{
+					try
+					{
+						// FileSystemServiceを使用してテキストファイルを作成
+						var fileSystemServiceType = System.Reflection.Assembly.GetAssembly(ownerWindow.GetType())
+							?.GetType("FastExplorer.Services.FileSystemService");
+						if (fileSystemServiceType != null)
+						{
+							// FileSystemServiceのインスタンスを取得（シングルトンまたはDIコンテナから）
+							var getServiceMethod = Application.Current.GetType()
+								.GetProperty("Services", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+								?.GetValue(null)
+								?.GetType()
+								?.GetMethod("GetService", new[] { typeof(Type) });
+							
+							if (getServiceMethod != null)
+							{
+								var fileSystemService = getServiceMethod.Invoke(null, new[] { fileSystemServiceType });
+								if (fileSystemService != null)
+								{
+									var createFileMethod = fileSystemServiceType.GetMethod("CreateFile", new[] { typeof(string), typeof(string) });
+									if (createFileMethod != null)
+									{
+										var filePath = createFileMethod.Invoke(fileSystemService, new object[] { parentDirectory, null });
+										if (filePath != null)
+										{
+											Application.Current.Dispatcher.InvokeAsync(() =>
+											{
+												// リフレッシュをトリガー
+												onMenuItemClicked?.Invoke();
+											});
+										}
+									}
+								}
+							}
+						}
+					}
+					catch (Exception ex)
+					{
+						System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error creating text file: {ex.Message}");
+						Application.Current.Dispatcher.InvokeAsync(async () =>
+						{
+							var messageBox = new Wpf.Ui.Controls.MessageBox
+							{
+								Title = "エラー",
+								Content = $"テキストファイルの作成中にエラーが発生しました。\n{ex.Message}",
+								CloseButtonText = "OK",
+								Owner = ownerWindow
+							};
+							await messageBox.ShowDialogAsync();
+						});
+					}
+				});
+			};
+			newMenuItem.Items.Add(newTextFileMenuItem);
+
+			wpfContextMenu.Items.Add(newMenuItem);
+		}
+
+		// セパレーターを追加（新規作成メニューと圧縮メニューの間）
+		if (wpfContextMenu.Items.Count > 0)
+		{
+			wpfContextMenu.Items.Add(new System.Windows.Controls.Separator());
+		}
 
 		// 解凍メニュー項目（ZIPファイルの場合のみ）
 		if (isZipFile)
 		{
 			var extractMenuItem = new MenuItem
 			{
-				Header = new TextBlock
-				{
-					Text = "ここに展開(&E)",
-					FontSize = 14,
-					Foreground = foregroundBrush
-				},
+				Header = "ここに展開(&E)",
 				Padding = new Thickness(8, 6, 8, 6),
 				MinHeight = 32,
+				Background = backgroundBrush,
 				Foreground = foregroundBrush
 			};
 			extractMenuItem.Click += async (s, e) =>
@@ -470,14 +654,10 @@ namespace FastExplorer.ShellContextMenu
 		{
 			var compressMenuItem = new MenuItem
 			{
-				Header = new TextBlock
-				{
-					Text = "圧縮(&C)",
-					FontSize = 14,
-					Foreground = foregroundBrush
-				},
+				Header = "圧縮(&C)",
 				Padding = new Thickness(8, 6, 8, 6),
 				MinHeight = 32,
+				Background = backgroundBrush,
 				Foreground = foregroundBrush
 			};
 			compressMenuItem.Click += async (s, e) =>
@@ -537,8 +717,8 @@ namespace FastExplorer.ShellContextMenu
 			wpfContextMenu.Items.Add(compressMenuItem);
 		}
 
-		// セパレーターを追加（圧縮/解凍メニューとプロパティメニューの間）
-		if ((isZipFile || hasFilesOrFolders) && wpfContextMenu.Items.Count > 0)
+		// セパレーターを追加（圧縮メニューとプロパティメニューの間）
+		if (wpfContextMenu.Items.Count > 0)
 		{
 			wpfContextMenu.Items.Add(new System.Windows.Controls.Separator());
 		}
@@ -546,14 +726,10 @@ namespace FastExplorer.ShellContextMenu
 		// プロパティメニュー項目
 		var propertiesMenuItem = new MenuItem
 		{
-			Header = new TextBlock
-			{
-				Text = "プロパティ(&R)",
-				FontSize = 14,
-				Foreground = foregroundBrush
-			},
+			Header = "プロパティ(&R)",
 			Padding = new Thickness(8, 6, 8, 6),
 			MinHeight = 32,
+			Background = backgroundBrush,
 			Foreground = foregroundBrush
 		};
 		propertiesMenuItem.Click += (s, e) =>
@@ -1141,7 +1317,8 @@ namespace FastExplorer.ShellContextMenu
 				else
 				{
 					// Filesアプリのような見た目にする
-					var labelText = menuItem.Label?.Replace("&", "") ?? "";
+					// &を&&にエスケープして正しく表示する
+					var labelText = menuItem.Label?.Replace("&", "&&") ?? "";
 					var headerPanel = new StackPanel
 					{
 						Orientation = Orientation.Horizontal,
@@ -1340,7 +1517,8 @@ namespace FastExplorer.ShellContextMenu
 					else
 					{
 					// Filesアプリのような見た目にする
-					var subLabelText = subItem.Label?.Replace("&", "") ?? "";
+					// &を&&にエスケープして正しく表示する
+					var subLabelText = subItem.Label?.Replace("&", "&&") ?? "";
 					var subHeaderPanel = new StackPanel
 					{
 						Orientation = Orientation.Horizontal,
@@ -1522,6 +1700,56 @@ namespace FastExplorer.ShellContextMenu
 			{
 				System.Diagnostics.Debug.WriteLine($"LoadSubMenuAsync: Error loading submenu: {ex}");
 			}
+		}
+
+		/// <summary>
+		/// サブメニューのスタイルを適用します
+		/// </summary>
+		private static void ApplySubmenuStyle(MenuItem menuItem, System.Windows.Media.Brush backgroundBrush, System.Windows.Media.Brush borderBrush, System.Windows.Media.Brush foregroundBrush)
+		{
+			// サブメニューのPopupを取得
+			var popup = FindVisualChild<System.Windows.Controls.Primitives.Popup>(menuItem);
+			if (popup != null && popup.Child is System.Windows.FrameworkElement popupChild)
+			{
+				// Popup内のBorderを探してスタイルを適用
+				var border = FindVisualChild<System.Windows.Controls.Border>(popupChild);
+				if (border != null)
+				{
+					border.Background = backgroundBrush;
+					border.BorderBrush = borderBrush;
+					border.BorderThickness = new Thickness(1);
+					border.CornerRadius = new CornerRadius(8);
+					border.Effect = new System.Windows.Media.Effects.DropShadowEffect
+					{
+						BlurRadius = 18,
+						Opacity = 0.8,
+						ShadowDepth = 0,
+						Color = System.Windows.Media.Color.FromArgb(0x40, 0x00, 0x00, 0x00)
+					};
+				}
+			}
+		}
+
+		/// <summary>
+		/// ビジュアルツリーから指定された型の子要素を検索します
+		/// </summary>
+		private static T? FindVisualChild<T>(System.Windows.DependencyObject parent) where T : System.Windows.DependencyObject
+		{
+			if (parent == null)
+				return null;
+
+			for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+			{
+				var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+				if (child is T result)
+					return result;
+
+				var childOfChild = FindVisualChild<T>(child);
+				if (childOfChild != null)
+					return childOfChild;
+			}
+
+			return null;
 		}
 
 		/// <summary>
