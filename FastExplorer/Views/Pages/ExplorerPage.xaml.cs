@@ -519,51 +519,32 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ShowFileContextMenu(string filePath, System.Windows.Window window, System.Windows.Point screenPoint, System.Windows.FrameworkElement? placementTarget = null)
         {
-            System.Diagnostics.Debug.WriteLine($"ShowFileContextMenu: filePath = {filePath}");
-
             // アクティブなタブを取得（リフレッシュ用）
-            Models.ExplorerTab? targetTab = null;
-            if (ViewModel.IsSplitPaneEnabled)
-            {
-                targetTab = GetActiveTab();
-            }
-            else
-            {
-                targetTab = ViewModel.SelectedTab;
-            }
+            var targetTab = ViewModel.IsSplitPaneEnabled ? GetActiveTab() : ViewModel.SelectedTab;
+            var viewModel = targetTab?.ViewModel;
 
-            // リフレッシュ用のコールバック
+            // リフレッシュ用のコールバック（高速化のため、最小限の処理のみ）
             Action? onClosed = null;
             Action? onMenuItemClicked = null;
-            if (targetTab?.ViewModel != null)
+            if (viewModel != null)
             {
-                var viewModel = targetTab.ViewModel;
                 // メニューが閉じたときのコールバック（フラグのリセットのみ）
                 onClosed = () =>
                 {
-                    System.Diagnostics.Debug.WriteLine("ShowFileContextMenu: onClosed callback called");
-                    // フラグをリセット
                     _isShowingContextMenu = false;
                     _previewMouseRightButtonDownHandled = false;
                     _clickedOnEmptyColumnArea = false;
-                    // メニューが閉じただけではRefreshしない（メニュー項目をクリックした場合のみRefreshする）
                 };
                 // メニュー項目がクリックされたときのコールバック（Refreshを実行）
                 onMenuItemClicked = () =>
                 {
-                    System.Diagnostics.Debug.WriteLine("ShowFileContextMenu: onMenuItemClicked callback called");
                     // 非同期処理をFire-and-Forgetで実行
                     _ = Task.Run(async () =>
                     {
-                        // メニュー項目がクリックされた後に少し待ってからリフレッシュ（コマンド実行の完了を待つ）
-                        System.Diagnostics.Debug.WriteLine("ShowFileContextMenu: Waiting 500ms before refresh");
                         await Task.Delay(500);
-                        // UIスレッドでRefreshメソッドを実行
                         await Application.Current.Dispatcher.InvokeAsync(async () =>
                         {
-                            System.Diagnostics.Debug.WriteLine("ShowFileContextMenu: Calling Refresh");
                             await viewModel.Refresh();
-                            System.Diagnostics.Debug.WriteLine("ShowFileContextMenu: Refresh completed");
                         });
                     });
                 };
@@ -573,7 +554,6 @@ namespace FastExplorer.Views.Pages
                 // ViewModelがない場合でも、フラグをリセットするコールバックを設定
                 onClosed = () =>
                 {
-                    System.Diagnostics.Debug.WriteLine("ShowFileContextMenu: onClosed callback called (no ViewModel)");
                     _isShowingContextMenu = false;
                     _previewMouseRightButtonDownHandled = false;
                     _clickedOnEmptyColumnArea = false;
@@ -598,10 +578,8 @@ namespace FastExplorer.Views.Pages
                     placementTarget,
                     onMenuItemClicked);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                System.Diagnostics.Debug.WriteLine($"ShowFileContextMenu: Error showing context menu: {ex.Message}");
-                System.Diagnostics.Debug.WriteLine($"ShowFileContextMenu: Stack trace: {ex.StackTrace}");
                 // エラーが発生した場合はフラグをリセット
                 _isShowingContextMenu = false;
                 _previewMouseRightButtonDownHandled = false;
@@ -615,40 +593,29 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ShowFolderContextMenu(string folderPath, System.Windows.Window window, System.Windows.Point screenPoint, Models.ExplorerTab targetTab, System.Windows.Controls.ListView listView)
         {
-            System.Diagnostics.Debug.WriteLine($"ShowFolderContextMenu: folderPath = {folderPath}");
-
-            // リフレッシュ用のコールバック
+            // リフレッシュ用のコールバック（高速化のため、最小限の処理のみ）
+            var viewModel = targetTab?.ViewModel;
             Action? onClosed = null;
             Action? onMenuItemClicked = null;
-            if (targetTab?.ViewModel != null)
+            if (viewModel != null)
             {
-                var viewModel = targetTab.ViewModel;
                 // メニューが閉じたときのコールバック（フラグのリセットのみ）
                 onClosed = () =>
                 {
-                    System.Diagnostics.Debug.WriteLine("ShowFolderContextMenu: onClosed callback called");
-                    // フラグをリセット
                     _isShowingContextMenu = false;
                     _previewMouseRightButtonDownHandled = false;
                     _clickedOnEmptyColumnArea = false;
-                    // メニューが閉じただけではRefreshしない（メニュー項目をクリックした場合のみRefreshする）
                 };
                 // メニュー項目がクリックされたときのコールバック（Refreshを実行）
                 onMenuItemClicked = () =>
                 {
-                    System.Diagnostics.Debug.WriteLine("ShowFolderContextMenu: onMenuItemClicked callback called");
                     // 非同期処理をFire-and-Forgetで実行
                     _ = Task.Run(async () =>
                     {
-                        // メニュー項目がクリックされた後に少し待ってからリフレッシュ（コマンド実行の完了を待つ）
-                        System.Diagnostics.Debug.WriteLine("ShowFolderContextMenu: Waiting 500ms before refresh");
                         await Task.Delay(500);
-                        // UIスレッドでRefreshメソッドを実行
                         await Application.Current.Dispatcher.InvokeAsync(async () =>
                         {
-                            System.Diagnostics.Debug.WriteLine("ShowFolderContextMenu: Calling Refresh");
                             await viewModel.Refresh();
-                            System.Diagnostics.Debug.WriteLine("ShowFolderContextMenu: Refresh completed");
                         });
                     });
                 };
@@ -658,7 +625,6 @@ namespace FastExplorer.Views.Pages
                 // ViewModelがない場合でも、フラグをリセットするコールバックを設定
                 onClosed = () =>
                 {
-                    System.Diagnostics.Debug.WriteLine("ShowFolderContextMenu: onClosed callback called (no ViewModel)");
                     _isShowingContextMenu = false;
                     _previewMouseRightButtonDownHandled = false;
                     _clickedOnEmptyColumnArea = false;
@@ -680,10 +646,8 @@ namespace FastExplorer.Views.Pages
                     listView,
                     onMenuItemClicked);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                System.Diagnostics.Debug.WriteLine($"ShowFolderContextMenu: Error showing context menu: {ex.Message}");
-                System.Diagnostics.Debug.WriteLine($"ShowFolderContextMenu: Stack trace: {ex.StackTrace}");
                 // エラーが発生した場合はフラグをリセット
                 _isShowingContextMenu = false;
                 _previewMouseRightButtonDownHandled = false;
@@ -4186,13 +4150,14 @@ namespace FastExplorer.Views.Pages
         {
             System.Diagnostics.Debug.WriteLine("ListViewItem_PreviewMouseRightButtonDown called");
 
-            // 既にメニューを表示中の場合は処理しない（重複実行を防ぐ）
+            // 既にメニューを表示中の場合は、既存のメニューを閉じて新しいメニューを表示する
             if (_isShowingContextMenu)
             {
-                System.Diagnostics.Debug.WriteLine("ListViewItem_PreviewMouseRightButtonDown: Context menu is already showing, skipping");
-                e.Handled = true; // イベントを処理済みとしてマークして、ListView_MouseRightButtonUpが呼ばれないようにする
-                _previewMouseRightButtonDownHandled = true; // フラグを設定
-                return;
+                System.Diagnostics.Debug.WriteLine("ListViewItem_PreviewMouseRightButtonDown: Context menu is already showing, closing existing menu");
+                // 既存のメニューを閉じる（FilesContextMenuWrapperが自動的に処理する）
+                // 新しいメニューを表示するため、フラグはリセットしない（新しいメニュー表示時に設定される）
+                // ただし、一時的にフラグをfalseにして、新しいメニューの表示を許可する
+                _isShowingContextMenu = false;
             }
             
             // フラグをリセット（新しいクリックの開始）
@@ -4242,8 +4207,6 @@ namespace FastExplorer.Views.Pages
             if (listViewItem != null && listViewItem.DataContext is FileSystemItem fileItem)
             {
                 var filePath = fileItem.FullPath;
-                var isDirectory = fileItem.IsDirectory;
-                System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseRightButtonDown: File path = {filePath}, IsDirectory = {isDirectory}");
 
                 // ファイルパスが有効な場合はメニューを表示（存在確認はスキップして速度を改善）
                 if (!string.IsNullOrEmpty(filePath))
@@ -4253,69 +4216,20 @@ namespace FastExplorer.Views.Pages
                     // 重要：e.Handled = trueを設定する前にフラグを設定する必要がある
                     _isShowingContextMenu = true;
                     _previewMouseRightButtonDownHandled = true; // PreviewMouseRightButtonDownで処理済みであることを記録
-                    System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseRightButtonDown: _isShowingContextMenu set to true, _previewMouseRightButtonDownHandled set to true");
 
                     // イベントを処理済みとしてマーク（重要：これによりListView_MouseRightButtonUpが呼ばれないようにする）
                     e.Handled = true;
-                    System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseRightButtonDown: Event handled, showing Windows shell context menu for {(isDirectory ? "folder" : "file")}");
-                    
-                    // すぐにPreviewMouseRightButtonUpとMouseRightButtonUpを処理済みにするため、
-                    // ListViewItemにイベントハンドラーを追加（既にXAMLで設定されているが、念のため）
-                    listViewItem.PreviewMouseRightButtonUp += (s, args) =>
-                    {
-                        if (_isShowingContextMenu)
-                        {
-                            args.Handled = true;
-                            System.Diagnostics.Debug.WriteLine("ListViewItem_PreviewMouseRightButtonDown: PreviewMouseRightButtonUp handled in inline handler");
-                        }
-                    };
-                    listViewItem.MouseRightButtonUp += (s, args) =>
-                    {
-                        if (_isShowingContextMenu)
-                        {
-                            args.Handled = true;
-                            System.Diagnostics.Debug.WriteLine("ListViewItem_PreviewMouseRightButtonDown: MouseRightButtonUp handled in inline handler");
-                        }
-                    };
 
                     // ウィンドウハンドルを取得
                     var window = Window.GetWindow(this);
-                    
-                    // 画面上の座標をスクリーン座標に変換
-                    // windowを基準に座標を取得してから、スクリーン座標に変換
-                    var point = window != null ? e.GetPosition(window) : e.GetPosition(this);
-                    var screenPoint = window != null ? window.PointToScreen(point) : PointToScreen(point);
-
-                    // メニューを表示（非同期で開始してUIスレッドをブロックしない）
                     if (window != null)
                     {
-                        // MouseRightButtonUpイベントも処理済みにする（XAMLでPreviewMouseRightButtonUpは設定済み）
-                        // メニューを表示する前にイベントハンドラーを追加して、OSのメニューが表示されるのを防ぐ
-                        listViewItem.MouseRightButtonUp += (s, args) =>
-                        {
-                            if (_isShowingContextMenu)
-                            {
-                                args.Handled = true;
-                            }
-                        };
-                        
-                        // メニューを表示（ShowFileContextMenu内で既に非同期処理が行われている）
+                        // 画面上の座標をスクリーン座標に変換（高速化のため、window基準のみを使用）
+                        var point = e.GetPosition(window);
+                        var screenPoint = window.PointToScreen(point);
+
+                        // メニューを表示
                         ShowFileContextMenu(filePath, window, screenPoint, listViewItem);
-                        
-                        // メニューが閉じられたときにフラグをリセットするためのタイマーを設定
-                        // メニューが表示されない場合のフォールバック（500ms後にリセット）
-                        var timer = new DispatcherTimer
-                        {
-                            Interval = TimeSpan.FromMilliseconds(500)
-                        };
-                        timer.Tick += (s, args) =>
-                        {
-                            timer.Stop();
-                            _isShowingContextMenu = false;
-                            _previewMouseRightButtonDownHandled = false;
-                            _clickedOnEmptyColumnArea = false;
-                        };
-                        timer.Start();
                     }
                     else
                     {
@@ -4356,10 +4270,19 @@ namespace FastExplorer.Views.Pages
                 return;
             }
             
-            // PreviewMouseRightButtonDownで既に処理済みの場合は処理しない
-            if (_isShowingContextMenu || _previewMouseRightButtonDownHandled)
+            // 既にメニューを表示中の場合は、既存のメニューを閉じて新しいメニューを表示する
+            // （FilesContextMenuWrapperが既存のメニューを閉じる処理を持っているため）
+            if (_isShowingContextMenu)
             {
-                System.Diagnostics.Debug.WriteLine($"ListViewItem_MouseRightButtonUp: Context menu is already showing (handled by PreviewMouseRightButtonDown), marking as handled (menu: {_isShowingContextMenu}, preview: {_previewMouseRightButtonDownHandled})");
+                System.Diagnostics.Debug.WriteLine("ListViewItem_MouseRightButtonUp: Context menu is already showing, closing existing menu for new menu");
+                // 新しいメニューを表示するため、フラグを一時的にfalseにして新しいメニューの表示を許可する
+                _isShowingContextMenu = false;
+            }
+            
+            // PreviewMouseRightButtonDownで既に処理済みの場合は処理しない（ただし、空領域をクリックした場合は除く）
+            if (_previewMouseRightButtonDownHandled && !_clickedOnEmptyColumnArea)
+            {
+                System.Diagnostics.Debug.WriteLine($"ListViewItem_MouseRightButtonUp: Already handled by PreviewMouseRightButtonDown (column content clicked), skipping");
                 e.Handled = true; // OSのメニューを防ぐために、イベントを処理済みとしてマーク
                 return;
             }
@@ -4385,8 +4308,6 @@ namespace FastExplorer.Views.Pages
             if (listViewItem != null && listViewItem.DataContext is FileSystemItem fileItem)
             {
                 var filePath = fileItem.FullPath;
-                var isDirectory = fileItem.IsDirectory;
-                System.Diagnostics.Debug.WriteLine($"ListViewItem_MouseRightButtonUp: File path = {filePath}, IsDirectory = {isDirectory}");
 
                 // ファイルパスが有効な場合はメニューを表示（存在確認はスキップして速度を改善）
                 if (!string.IsNullOrEmpty(filePath))
@@ -4394,7 +4315,6 @@ namespace FastExplorer.Views.Pages
                     // 既にメニューを表示中の場合は処理しない（重複実行を防ぐ）
                     if (_isShowingContextMenu)
                     {
-                        System.Diagnostics.Debug.WriteLine("ListViewItem_MouseRightButtonUp: Context menu is already showing, skipping");
                         e.Handled = true;
                         return;
                     }
@@ -4404,53 +4324,26 @@ namespace FastExplorer.Views.Pages
 
                     // イベントを処理済みとしてマーク（重要：これによりListView_MouseRightButtonUpが呼ばれないようにする）
                     e.Handled = true;
-                    System.Diagnostics.Debug.WriteLine($"ListViewItem_MouseRightButtonUp: Event handled, showing Windows shell context menu for {(isDirectory ? "folder" : "file")}");
 
                     // ウィンドウハンドルを取得
                     var window = Window.GetWindow(this);
-                    
-                    // 画面上の座標をスクリーン座標に変換
-                    // windowを基準に座標を取得してから、スクリーン座標に変換
-                    var point = window != null ? e.GetPosition(window) : e.GetPosition(this);
-                    var screenPoint = window != null ? window.PointToScreen(point) : PointToScreen(point);
-
-                    // メニューを表示（非同期で開始してUIスレッドをブロックしない）
                     if (window != null)
                     {
-                        // メニューを表示（ShowFileContextMenu内で既に非同期処理が行われている）
+                        // 画面上の座標をスクリーン座標に変換（高速化のため、window基準のみを使用）
+                        var point = e.GetPosition(window);
+                        var screenPoint = window.PointToScreen(point);
+
+                        // メニューを表示
                         ShowFileContextMenu(filePath, window, screenPoint, listViewItem);
-                        
-                        // メニューが閉じられたときにフラグをリセットするためのタイマーを設定
-                        // メニューが表示されない場合のフォールバック（2秒後にリセット）
-                        var timer = new DispatcherTimer
-                        {
-                            Interval = TimeSpan.FromSeconds(2)
-                        };
-                        timer.Tick += (s, args) =>
-                        {
-                            timer.Stop();
-                            _isShowingContextMenu = false;
-                            _previewMouseRightButtonDownHandled = false;
-                            _clickedOnEmptyColumnArea = false;
-                        };
-                        timer.Start();
                     }
                     else
                     {
-                        System.Diagnostics.Debug.WriteLine("ListViewItem_MouseRightButtonUp: Window is null");
-                        _isShowingContextMenu = false; // エラー時はフラグをリセット
+                        // エラー時はフラグをリセット
+                        _isShowingContextMenu = false;
                         _previewMouseRightButtonDownHandled = false;
                         _clickedOnEmptyColumnArea = false;
                     }
                 }
-                else
-                {
-                    System.Diagnostics.Debug.WriteLine($"ListViewItem_MouseRightButtonUp: File path is invalid or doesn't exist: {filePath}");
-                }
-            }
-            else
-            {
-                System.Diagnostics.Debug.WriteLine($"ListViewItem_MouseRightButtonUp: DataContext is not FileSystemItem. Sender type: {sender?.GetType().Name}, ListViewItem: {listViewItem?.GetType().Name}");
             }
         }
 
@@ -4461,14 +4354,18 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスボタンイベント引数</param>
         private void ListView_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
-            System.Diagnostics.Debug.WriteLine($"ListView_MouseRightButtonUp called: _isShowingContextMenu={_isShowingContextMenu}, _previewMouseRightButtonDownHandled={_previewMouseRightButtonDownHandled}, _clickedOnEmptyColumnArea={_clickedOnEmptyColumnArea}");
-            
-            // PreviewMouseRightButtonDownまたはListViewItem_MouseRightButtonUpで既に処理済みの場合は処理しない
-            // ただし、空領域（アイテムのない列）をクリックした場合は処理を続行する
-            // また、余白（ListViewItemの外側）をクリックした場合も処理を続行する
-            if (_isShowingContextMenu && _previewMouseRightButtonDownHandled && !_clickedOnEmptyColumnArea)
+            // 既にメニューを表示中の場合は、既存のメニューを閉じて新しいメニューを表示する
+            // （FilesContextMenuWrapperが既存のメニューを閉じる処理を持っているため）
+            if (_isShowingContextMenu && !_clickedOnEmptyColumnArea)
             {
-                System.Diagnostics.Debug.WriteLine("ListView_MouseRightButtonUp: Context menu is already showing (handled by ListViewItem), skipping");
+                System.Diagnostics.Debug.WriteLine("ListView_MouseRightButtonUp: Context menu is already showing, closing existing menu for new menu");
+                // 新しいメニューを表示するため、フラグを一時的にfalseにして新しいメニューの表示を許可する
+                _isShowingContextMenu = false;
+            }
+            
+            // PreviewMouseRightButtonDownで既に処理済み（列コンテンツをクリック）の場合は処理をスキップ
+            if (_previewMouseRightButtonDownHandled && !_clickedOnEmptyColumnArea)
+            {
                 return;
             }
 
@@ -4493,21 +4390,10 @@ namespace FastExplorer.Views.Pages
             // PreviewMouseRightButtonDownで処理済み（列コンテンツをクリック）の場合は処理をスキップ
             if (isOnListViewItem)
             {
-                // 空領域をクリックした場合は処理を続行（フォルダーのコンテキストメニューを表示）
-                if (_clickedOnEmptyColumnArea)
-                {
-                    System.Diagnostics.Debug.WriteLine("ListView_MouseRightButtonUp: Clicked on ListViewItem empty column area, continuing to show folder context menu");
-                }
                 // 列コンテンツをクリックした場合は処理をスキップ（既にPreviewMouseRightButtonDownで処理済み）
-                else if (_previewMouseRightButtonDownHandled)
+                if (!_clickedOnEmptyColumnArea && _previewMouseRightButtonDownHandled)
                 {
-                    System.Diagnostics.Debug.WriteLine("ListView_MouseRightButtonUp: Clicked on ListViewItem column content, skipping (already handled by PreviewMouseRightButtonDown)");
                     return;
-                }
-                // その他の場合は処理を続行（フォルダーのコンテキストメニューを表示）
-                else
-                {
-                    System.Diagnostics.Debug.WriteLine("ListView_MouseRightButtonUp: Clicked on ListViewItem (unknown area), continuing to show folder context menu");
                 }
             }
 
@@ -4573,12 +4459,11 @@ namespace FastExplorer.Views.Pages
                     // 空領域フラグをリセット（メニューを表示するため）
                     _clickedOnEmptyColumnArea = false;
                     
-                    // 画面上の座標をスクリーン座標に変換
-                    // windowを基準に座標を取得してから、スクリーン座標に変換
-                    var point = window != null ? e.GetPosition(window) : e.GetPosition(this);
-                    var screenPoint = window != null ? window.PointToScreen(point) : PointToScreen(point);
+                    // 画面上の座標をスクリーン座標に変換（高速化のため、window基準のみを使用）
+                    var point = e.GetPosition(window);
+                    var screenPoint = window.PointToScreen(point);
                     
-                    // メニューを表示（ShowFolderContextMenu内で_isShowingContextMenuフラグを設定）
+                    // メニューを表示
                     ShowFolderContextMenu(path, window, screenPoint, targetTab, listView);
                 }
             }

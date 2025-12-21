@@ -888,14 +888,12 @@ namespace FastExplorer.ShellContextMenu
             FilesContextMenu? contextMenu = null;
             try
             {
-                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Getting context menu for: {string.Join(", ", filePaths)}");
-
                 // Get context menu from Files implementation
+                // UIスレッドでContextMenuを作成する必要があるため、ConfigureAwait(false)は使用しない
                 contextMenu = await FilesContextMenu.GetContextMenuForFiles(filePaths, 0x00000000); // CMF_NORMAL
 
                 if (contextMenu == null)
                 {
-                    System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Context menu is null");
                     lock (_lockObject)
                     {
                         _isShowingMenu = false;
@@ -904,67 +902,68 @@ namespace FastExplorer.ShellContextMenu
                     return;
                 }
 
-                System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Building WPF context menu");
-
-                // テーマカラーを取得
-                var backgroundBrush = ownerWindow.TryFindResource("ApplicationBackgroundBrush") as System.Windows.Media.Brush
-                    ?? ownerWindow.TryFindResource("ControlFillColorDefaultBrush") as System.Windows.Media.Brush
-                    ?? System.Windows.Media.Brushes.White;
-                var borderBrush = ownerWindow.TryFindResource("ControlStrokeColorDefaultBrush") as System.Windows.Media.Brush
-                    ?? System.Windows.Media.Brushes.LightGray;
-                var foregroundBrush = ownerWindow.TryFindResource("TextFillColorPrimaryBrush") as System.Windows.Media.Brush
-                    ?? System.Windows.Media.Brushes.Black;
-
-                // Build WPF ContextMenu from Win32 context menu items
-                var wpfContextMenu = new ContextMenu
+                // UIスレッドでメニューを構築（ContextMenuはUIスレッドで作成する必要がある）
+                // Invokeを使用して同期的に実行し、メニューの構築が確実に完了するまで待つ
+                ContextMenu wpfContextMenu = null;
+                Application.Current.Dispatcher.Invoke(() =>
                 {
-                    // Filesアプリのような見た目にするためのスタイル設定（テーマカラーを使用）
-                    Background = backgroundBrush,
-                    BorderBrush = borderBrush,
-                    BorderThickness = new Thickness(1),
-                    Padding = new Thickness(4),
-                    MinWidth = 200,
-                    MaxHeight = System.Windows.SystemParameters.PrimaryScreenHeight * 0.8, // 画面の80%を超えないようにする
-                    PlacementTarget = placementTarget ?? (ownerWindow.Content as System.Windows.FrameworkElement) ?? ownerWindow,
-                    // メニューが確実に表示されるようにする設定
-                    StaysOpen = true, // メニューが開いた直後に閉じるのを防ぐため、一時的にtrueに設定
-                    Focusable = true, // フォーカス可能にする
-                    IsOpen = false // 初期状態は閉じている
-                };
+                    // テーマカラーを取得
+                    var backgroundBrush = ownerWindow.TryFindResource("ApplicationBackgroundBrush") as System.Windows.Media.Brush
+                        ?? ownerWindow.TryFindResource("ControlFillColorDefaultBrush") as System.Windows.Media.Brush
+                        ?? System.Windows.Media.Brushes.White;
+                    var borderBrush = ownerWindow.TryFindResource("ControlStrokeColorDefaultBrush") as System.Windows.Media.Brush
+                        ?? System.Windows.Media.Brushes.LightGray;
+                    var foregroundBrush = ownerWindow.TryFindResource("TextFillColorPrimaryBrush") as System.Windows.Media.Brush
+                        ?? System.Windows.Media.Brushes.Black;
 
-                // 現在表示中のメニューとして保存
-                lock (_lockObject)
-                {
-                    _currentContextMenu = wpfContextMenu;
-                }
-
-                // PreviewMouseRightButtonUpが発生してもメニューが閉じないようにする
-                // メニューが開いている間は、PreviewMouseRightButtonUpを無視する
-                wpfContextMenu.PreviewMouseRightButtonUp += (s, e) =>
-                {
-                    if (wpfContextMenu.IsOpen)
+                    // Build WPF ContextMenu from Win32 context menu items
+                    wpfContextMenu = new ContextMenu
                     {
-                        e.Handled = true;
-                        System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: PreviewMouseRightButtonUp handled to prevent menu from closing");
+                        // Filesアプリのような見た目にするためのスタイル設定（テーマカラーを使用）
+                        Background = backgroundBrush,
+                        BorderBrush = borderBrush,
+                        BorderThickness = new Thickness(1),
+                        Padding = new Thickness(4),
+                        MinWidth = 200,
+                        MaxHeight = System.Windows.SystemParameters.PrimaryScreenHeight * 0.8, // 画面の80%を超えないようにする
+                        PlacementTarget = placementTarget ?? (ownerWindow.Content as System.Windows.FrameworkElement) ?? ownerWindow,
+                        // メニューが確実に表示されるようにする設定
+                        StaysOpen = true, // メニューが開いた直後に閉じるのを防ぐため、一時的にtrueに設定
+                        Focusable = true, // フォーカス可能にする
+                        IsOpen = false // 初期状態は閉じている
+                    };
+
+                    // 現在表示中のメニューとして保存
+                    lock (_lockObject)
+                    {
+                        _currentContextMenu = wpfContextMenu;
                     }
-                };
 
+                    // PreviewMouseRightButtonUpが発生してもメニューが閉じないようにする
+                    // メニューが開いている間は、PreviewMouseRightButtonUpを無視する
+                    wpfContextMenu.PreviewMouseRightButtonUp += (s, e) =>
+                    {
+                        if (wpfContextMenu.IsOpen)
+                        {
+                            e.Handled = true;
+                        }
+                    };
 
-                // メニュー項目実行の追跡用オブジェクトを作成
-                var invocationTracker = new MenuInvocationTracker();
+                    // メニュー項目実行の追跡用オブジェクトを作成
+                    var invocationTracker = new MenuInvocationTracker();
 
-                // contextMenuとinvocationTrackerをTagに保存
-                wpfContextMenu.Tag = new Tuple<FilesContextMenu, MenuInvocationTracker>(contextMenu, invocationTracker);
-                contextMenu = null; // 所有権をwpfContextMenuに移す
+                    // contextMenuとinvocationTrackerをTagに保存
+                    wpfContextMenu.Tag = new Tuple<FilesContextMenu, MenuInvocationTracker>(contextMenu, invocationTracker);
+                    var filesContextMenuLocal = contextMenu; // ローカル変数に保存
 
-                var filesContextMenu = ((Tuple<FilesContextMenu, MenuInvocationTracker>)wpfContextMenu.Tag).Item1;
-                BuildMenuItems(wpfContextMenu.Items, filesContextMenu, filesContextMenu.Items, foregroundBrush, invocationTracker, onMenuItemClicked);
+                    var filesContextMenu = filesContextMenuLocal;
+                    BuildMenuItems(wpfContextMenu.Items, filesContextMenu, filesContextMenu.Items, foregroundBrush, invocationTracker, onMenuItemClicked);
 
-                // メニューが閉じられたときにcontextMenuを破棄し、フラグをリセット
-                // ただし、StaysOpenがtrueの場合で、開いてから300ms以内に閉じた場合は、再オープンする
-                var menuOpenTime = DateTime.Now;
-                wpfContextMenu.Closed += async (s, e) =>
-                {
+                    // メニューが閉じられたときにcontextMenuを破棄し、フラグをリセット
+                    // ただし、StaysOpenがtrueの場合で、開いてから300ms以内に閉じた場合は、再オープンする
+                    var menuOpenTime = DateTime.Now;
+                    wpfContextMenu.Closed += async (s, e) =>
+                    {
                     try
                     {
                         var timeSinceOpen = DateTime.Now - menuOpenTime;
@@ -1223,12 +1222,7 @@ namespace FastExplorer.ShellContextMenu
                     wpfContextMenu.Closed += closedHandler;
                 };
 
-                // Show WPF context menu
-                // PlacementTargetが設定されている場合は、MousePointモードを使用
-                // これにより、マウスの位置に確実に表示される
-                // UIスレッドでメニューを表示（同期的に実行して、メニューが表示されるまで待つ）
-                Application.Current.Dispatcher.Invoke(() =>
-                {
+                    // Show WPF context menu
                     // PlacementTargetを設定（メニューの表示に必要）
                     // placementTargetが指定されている場合はそれを使用し、そうでない場合はownerWindowのContentを使用
                     var targetElement = placementTarget ?? (ownerWindow.Content as System.Windows.FrameworkElement) ?? ownerWindow;
@@ -1237,7 +1231,6 @@ namespace FastExplorer.ShellContextMenu
                     // MousePointモードを使用して、マウスの位置に自動的に表示されるようにする
                     // これにより、座標変換の問題を回避し、マルチモニター環境でも正しく動作する
                     wpfContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
-                    System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Using MousePoint placement at screen ({x}, {y}), PlacementTarget: {targetElement.GetType().Name}");
 
                     // メニューを表示する前に、ウィンドウをアクティブにする
                     if (ownerWindow != null)
@@ -1246,56 +1239,20 @@ namespace FastExplorer.ShellContextMenu
                         ownerWindow.Focus();
                     }
 
-                    System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Opening context menu, PlacementTarget: {wpfContextMenu.PlacementTarget?.GetType().Name ?? "null"}, Placement: {wpfContextMenu.Placement}");
-
                     // メニューを表示
                     wpfContextMenu.IsOpen = true;
-
-                    System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Context menu IsOpen set to true, Actual IsOpen: {wpfContextMenu.IsOpen}");
-
-                    // メニューが実際に開かれたかどうかを確認（少し待ってから確認）
-                    // DispatcherTimerを使用して、メニューが表示されるまで待つ
-                    var checkTimer = new System.Windows.Threading.DispatcherTimer
-                    {
-                        Interval = TimeSpan.FromMilliseconds(50)
-                    };
-                    checkTimer.Tick += (s, e) =>
-                    {
-                        checkTimer.Stop();
-                        if (wpfContextMenu.IsOpen)
-                        {
-                            System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Context menu is actually open");
-
-                            // メニューの実際の位置を確認
-                            if (wpfContextMenu.PlacementTarget is System.Windows.FrameworkElement target)
-                            {
-                                var menuPoint = wpfContextMenu.PlacementRectangle;
-                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Menu placement rectangle: {menuPoint}");
-                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Menu placement target: {target.GetType().Name}, ActualWidth: {target.ActualWidth}, ActualHeight: {target.ActualHeight}");
-                            }
-
-                            // メニューのPopupを取得して、Visibilityを確認
-                            // ContextMenuは内部的にPopupを使用しているため、PopupのVisibilityを確認する
-                            var popup = System.Windows.Media.VisualTreeHelper.GetParent(wpfContextMenu) as System.Windows.Controls.Primitives.Popup;
-                            if (popup != null)
-                            {
-                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Popup found, IsOpen: {popup.IsOpen}, Visibility: {popup.Visibility}");
-                            }
-                            else
-                            {
-                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Popup not found in visual tree");
-                            }
-                        }
-                        else
-                        {
-                            System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: WARNING - Context menu IsOpen is false after setting to true!");
-                            // メニューが閉じている場合は、再度開く
-                            wpfContextMenu.IsOpen = true;
-                            System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Attempting to reopen context menu");
-                        }
-                    };
-                    checkTimer.Start();
                 }, System.Windows.Threading.DispatcherPriority.Normal);
+                
+                // メニューが正常に作成されたことを確認
+                if (wpfContextMenu == null)
+                {
+                    lock (_lockObject)
+                    {
+                        _isShowingMenu = false;
+                    }
+                    onClosed?.Invoke();
+                    return;
+                }
             }
             catch (OperationCanceledException)
             {
