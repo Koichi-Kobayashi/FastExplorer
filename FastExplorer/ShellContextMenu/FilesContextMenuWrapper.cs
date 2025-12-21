@@ -463,6 +463,31 @@ namespace FastExplorer.ShellContextMenu
                 wpfContextMenu.Items.Add(new System.Windows.Controls.Separator());
             }
 
+            // 「ターミナルで開く」メニュー項目を追加（フォルダーまたはファイルが選択されている場合）
+            var targetDirectory = !string.IsNullOrEmpty(firstPath)
+                ? (isDirectory ? firstPath : Path.GetDirectoryName(firstPath))
+                : null;
+            if (!string.IsNullOrEmpty(targetDirectory) && Directory.Exists(targetDirectory))
+            {
+                var openTerminalMenuItem = CreateOpenTerminalMenuItem(targetDirectory, backgroundBrush, foregroundBrush, ownerWindow, onMenuItemClicked, wpfContextMenu);
+                if (openTerminalMenuItem != null)
+                {
+                    // ファイルが選択されている場合は「開く」の下に、フォルダーが選択されている場合は最上部に追加
+                    if (selectedFiles.Length > 0)
+                    {
+                        // ファイルが選択されている場合、「開く」の下に追加
+                        var insertIndex = wpfContextMenu.Items.Count;
+                        wpfContextMenu.Items.Insert(insertIndex, openTerminalMenuItem);
+                    }
+                    else
+                    {
+                        // フォルダーが選択されている場合、最上部に追加
+                        wpfContextMenu.Items.Insert(0, openTerminalMenuItem);
+                        wpfContextMenu.Items.Insert(1, new System.Windows.Controls.Separator());
+                    }
+                }
+            }
+
             // 新規作成メニュー項目（フォルダーまたはファイルが選択されている場合は、その親ディレクトリに作成）
             var parentDirectory = !string.IsNullOrEmpty(firstPath)
                 ? (isDirectory ? firstPath : Path.GetDirectoryName(firstPath))
@@ -2399,6 +2424,144 @@ namespace FastExplorer.ShellContextMenu
                 System.Diagnostics.Debug.WriteLine($"CreateOpenWithMenuItem: Error creating open with menu item: {ex.Message}");
                 return null;
             }
+        }
+
+        /// <summary>
+        /// 「ターミナルで開く」メニュー項目を作成します
+        /// </summary>
+        private static MenuItem? CreateOpenTerminalMenuItem(string directoryPath, System.Windows.Media.Brush backgroundBrush, System.Windows.Media.Brush foregroundBrush, Window ownerWindow, Action? onMenuItemClicked, ContextMenu contextMenu)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(directoryPath) || !Directory.Exists(directoryPath))
+                    return null;
+
+                var openTerminalMenuItem = new MenuItem
+                {
+                    Header = "ターミナルで開く",
+                    Padding = new Thickness(8, 6, 8, 6),
+                    MinHeight = 32,
+                    Background = backgroundBrush,
+                    Foreground = foregroundBrush
+                };
+
+                openTerminalMenuItem.Click += (s, e) =>
+                {
+                    e.Handled = true;
+                    onMenuItemClicked?.Invoke();
+                    contextMenu.IsOpen = false;
+
+                    try
+                    {
+                        // PowerShellを優先的に使用
+                        var powershellPath = GetPowerShellPath();
+                        if (!string.IsNullOrEmpty(powershellPath))
+                        {
+                            var processStartInfo = new ProcessStartInfo
+                            {
+                                FileName = powershellPath,
+                                WorkingDirectory = directoryPath,
+                                UseShellExecute = true
+                            };
+                            Process.Start(processStartInfo);
+                        }
+                        else
+                        {
+                            // PowerShellが見つからない場合はコマンドプロンプトを使用
+                            var cmdPath = Environment.GetEnvironmentVariable("COMSPEC") ?? "cmd.exe";
+                            var processStartInfo = new ProcessStartInfo
+                            {
+                                FileName = cmdPath,
+                                Arguments = $"/K cd /d \"{directoryPath}\"",
+                                WorkingDirectory = directoryPath,
+                                UseShellExecute = true
+                            };
+                            Process.Start(processStartInfo);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"CreateOpenTerminalMenuItem: Error opening terminal: {ex.Message}");
+                        Application.Current.Dispatcher.InvokeAsync(async () =>
+                        {
+                            var messageBox = new Wpf.Ui.Controls.MessageBox
+                            {
+                                Title = "エラー",
+                                Content = $"ターミナルを開く際にエラーが発生しました。\n{ex.Message}",
+                                CloseButtonText = "OK",
+                                Owner = ownerWindow
+                            };
+                            await messageBox.ShowDialogAsync();
+                        });
+                    }
+                };
+
+                return openTerminalMenuItem;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"CreateOpenTerminalMenuItem: Error creating open terminal menu item: {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// PowerShellのパスを取得します
+        /// </summary>
+        private static string? GetPowerShellPath()
+        {
+            try
+            {
+                // PowerShell 7 (pwsh.exe) を優先的に探す
+                var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+                var programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+                var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+                // PowerShell 7の一般的なパス
+                var possiblePaths = new[]
+                {
+                    Path.Combine(programFiles, "PowerShell", "7", "pwsh.exe"),
+                    Path.Combine(programFilesX86, "PowerShell", "7", "pwsh.exe"),
+                    Path.Combine(localAppData, "Microsoft", "WindowsApps", "pwsh.exe"),
+                    @"C:\Program Files\PowerShell\7\pwsh.exe",
+                    @"C:\Program Files (x86)\PowerShell\7\pwsh.exe"
+                };
+
+                foreach (var path in possiblePaths)
+                {
+                    if (File.Exists(path))
+                        return path;
+                }
+
+                // PowerShell 5.1 (powershell.exe) を探す
+                var system32 = Environment.GetFolderPath(Environment.SpecialFolder.System);
+                var powershellPath = Path.Combine(system32, "WindowsPowerShell", "v1.0", "powershell.exe");
+                if (File.Exists(powershellPath))
+                    return powershellPath;
+
+                // 環境変数PATHから探す
+                var pathEnv = Environment.GetEnvironmentVariable("PATH");
+                if (!string.IsNullOrEmpty(pathEnv))
+                {
+                    var paths = pathEnv.Split(Path.PathSeparator);
+                    foreach (var path in paths)
+                    {
+                        var pwshPath = Path.Combine(path, "pwsh.exe");
+                        if (File.Exists(pwshPath))
+                            return pwshPath;
+
+                        var psPath = Path.Combine(path, "powershell.exe");
+                        if (File.Exists(psPath))
+                            return psPath;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"GetPowerShellPath: Error getting PowerShell path: {ex.Message}");
+            }
+
+            return null;
         }
 
         /// <summary>
