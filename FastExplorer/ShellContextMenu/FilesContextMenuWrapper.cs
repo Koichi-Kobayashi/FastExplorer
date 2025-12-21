@@ -487,37 +487,46 @@ namespace FastExplorer.ShellContextMenu
                         try
                         {
                             // FileSystemServiceを使用してフォルダーを作成
-                            var fileSystemServiceType = System.Reflection.Assembly.GetAssembly(ownerWindow.GetType())
-                                ?.GetType("FastExplorer.Services.FileSystemService");
-                            if (fileSystemServiceType != null)
+                            var fileSystemService = App.Services?.GetService(typeof(FileSystemService)) as FileSystemService;
+                            if (fileSystemService != null)
                             {
-                                // FileSystemServiceのインスタンスを取得（シングルトンまたはDIコンテナから）
-                                var getServiceMethod = Application.Current.GetType()
-                                    .GetProperty("Services", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
-                                    ?.GetValue(null)
-                                    ?.GetType()
-                                    ?.GetMethod("GetService", new[] { typeof(Type) });
-
-                                if (getServiceMethod != null)
+                                var folderPath = fileSystemService.CreateFolder(parentDirectory, null);
+                                if (folderPath != null)
                                 {
-                                    var fileSystemService = getServiceMethod.Invoke(null, new[] { fileSystemServiceType });
-                                    if (fileSystemService != null)
+                                    Application.Current.Dispatcher.InvokeAsync(() =>
                                     {
-                                        var createFolderMethod = fileSystemServiceType.GetMethod("CreateFolder", new[] { typeof(string), typeof(string) });
-                                        if (createFolderMethod != null)
-                                        {
-                                            var folderPath = createFolderMethod.Invoke(fileSystemService, new object[] { parentDirectory, null });
-                                            if (folderPath != null)
-                                            {
-                                                Application.Current.Dispatcher.InvokeAsync(() =>
-                                                {
-                                                    // リフレッシュをトリガー
-                                                    onMenuItemClicked?.Invoke();
-                                                });
-                                            }
-                                        }
-                                    }
+                                        // リフレッシュをトリガー
+                                        onMenuItemClicked?.Invoke();
+                                    });
                                 }
+                                else
+                                {
+                                    Application.Current.Dispatcher.InvokeAsync(async () =>
+                                    {
+                                        var messageBox = new Wpf.Ui.Controls.MessageBox
+                                        {
+                                            Title = "エラー",
+                                            Content = "フォルダーの作成に失敗しました。",
+                                            CloseButtonText = "OK",
+                                            Owner = ownerWindow
+                                        };
+                                        await messageBox.ShowDialogAsync();
+                                    });
+                                }
+                            }
+                            else
+                            {
+                                Application.Current.Dispatcher.InvokeAsync(async () =>
+                                {
+                                    var messageBox = new Wpf.Ui.Controls.MessageBox
+                                    {
+                                        Title = "エラー",
+                                        Content = "FileSystemServiceを取得できませんでした。",
+                                        CloseButtonText = "OK",
+                                        Owner = ownerWindow
+                                    };
+                                    await messageBox.ShowDialogAsync();
+                                });
                             }
                         }
                         catch (Exception ex)
@@ -559,37 +568,46 @@ namespace FastExplorer.ShellContextMenu
                         try
                         {
                             // FileSystemServiceを使用してテキストファイルを作成
-                            var fileSystemServiceType = System.Reflection.Assembly.GetAssembly(ownerWindow.GetType())
-                                ?.GetType("FastExplorer.Services.FileSystemService");
-                            if (fileSystemServiceType != null)
+                            var fileSystemService = App.Services?.GetService(typeof(FileSystemService)) as FileSystemService;
+                            if (fileSystemService != null)
                             {
-                                // FileSystemServiceのインスタンスを取得（シングルトンまたはDIコンテナから）
-                                var getServiceMethod = Application.Current.GetType()
-                                    .GetProperty("Services", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
-                                    ?.GetValue(null)
-                                    ?.GetType()
-                                    ?.GetMethod("GetService", new[] { typeof(Type) });
-
-                                if (getServiceMethod != null)
+                                var filePath = fileSystemService.CreateFile(parentDirectory, null);
+                                if (filePath != null)
                                 {
-                                    var fileSystemService = getServiceMethod.Invoke(null, new[] { fileSystemServiceType });
-                                    if (fileSystemService != null)
+                                    Application.Current.Dispatcher.InvokeAsync(() =>
                                     {
-                                        var createFileMethod = fileSystemServiceType.GetMethod("CreateFile", new[] { typeof(string), typeof(string) });
-                                        if (createFileMethod != null)
-                                        {
-                                            var filePath = createFileMethod.Invoke(fileSystemService, new object[] { parentDirectory, null });
-                                            if (filePath != null)
-                                            {
-                                                Application.Current.Dispatcher.InvokeAsync(() =>
-                                                {
-                                                    // リフレッシュをトリガー
-                                                    onMenuItemClicked?.Invoke();
-                                                });
-                                            }
-                                        }
-                                    }
+                                        // リフレッシュをトリガー
+                                        onMenuItemClicked?.Invoke();
+                                    });
                                 }
+                                else
+                                {
+                                    Application.Current.Dispatcher.InvokeAsync(async () =>
+                                    {
+                                        var messageBox = new Wpf.Ui.Controls.MessageBox
+                                        {
+                                            Title = "エラー",
+                                            Content = "テキストファイルの作成に失敗しました。",
+                                            CloseButtonText = "OK",
+                                            Owner = ownerWindow
+                                        };
+                                        await messageBox.ShowDialogAsync();
+                                    });
+                                }
+                            }
+                            else
+                            {
+                                Application.Current.Dispatcher.InvokeAsync(async () =>
+                                {
+                                    var messageBox = new Wpf.Ui.Controls.MessageBox
+                                    {
+                                        Title = "エラー",
+                                        Content = "FileSystemServiceを取得できませんでした。",
+                                        CloseButtonText = "OK",
+                                        Owner = ownerWindow
+                                    };
+                                    await messageBox.ShowDialogAsync();
+                                });
                             }
                         }
                         catch (Exception ex)
