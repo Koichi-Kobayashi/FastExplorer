@@ -9,6 +9,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <SupportedOSPlatformVersion>10.0.22621.0</SupportedOSPlatformVersion>
+    <RuntimeIdentifiers>win-x64;win-x86;win-arm64</RuntimeIdentifiers>
   </PropertyGroup>
 
   <!-- Ensure ApplicationIcon is always set -->
@@ -61,5 +62,16 @@
       <HintPath>..\..\wpfui\src\Wpf.Ui.DependencyInjection\bin\Debug\net10.0\Wpf.Ui.DependencyInjection.dll</HintPath>
     </Reference>
   </ItemGroup>
+
+  <!-- Ensure project.assets.json exists in wappublish directory for MSIX packaging -->
+  <Target Name="EnsureWappublishAssetsFile" BeforeTargets="PrepareForPublish">
+    <PropertyGroup>
+      <WappublishAssetsDir>$(MSBuildProjectDirectory)\obj\wappublish\$(RuntimeIdentifier)</WappublishAssetsDir>
+      <SourceAssetsFile>$(MSBuildProjectDirectory)\obj\project.assets.json</SourceAssetsFile>
+      <TargetAssetsFile>$(WappublishAssetsDir)\project.assets.json</TargetAssetsFile>
+    </PropertyGroup>
+    <MakeDir Directories="$(WappublishAssetsDir)" Condition="!Exists('$(WappublishAssetsDir)')" />
+    <Copy SourceFiles="$(SourceAssetsFile)" DestinationFiles="$(TargetAssetsFile)" Condition="Exists('$(SourceAssetsFile)')" SkipUnchangedFiles="true" />
+  </Target>
 
 </Project>
