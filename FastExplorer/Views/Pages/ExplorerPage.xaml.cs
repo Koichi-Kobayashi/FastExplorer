@@ -82,6 +82,9 @@ namespace FastExplorer.Views.Pages
         
         // PreviewMouseRightButtonDownで処理済みかどうかを追跡するフラグ
         private bool _previewMouseRightButtonDownHandled = false;
+        
+        // 空領域（アイテムのない列）をクリックしたかどうかを追跡するフラグ
+        private bool _clickedOnEmptyColumnArea = false;
 
         // ShellContextMenuServiceのインスタンスを共有（パフォーマンス向上）
         private static readonly FastExplorer.ShellContextMenu.ShellContextMenuService s_shellContextMenuService = new FastExplorer.ShellContextMenu.ShellContextMenuService();
@@ -542,6 +545,7 @@ namespace FastExplorer.Views.Pages
                     // フラグをリセット
                     _isShowingContextMenu = false;
                     _previewMouseRightButtonDownHandled = false;
+                    _clickedOnEmptyColumnArea = false;
                     // メニューが閉じただけではRefreshしない（メニュー項目をクリックした場合のみRefreshする）
                 };
                 // メニュー項目がクリックされたときのコールバック（Refreshを実行）
@@ -572,6 +576,7 @@ namespace FastExplorer.Views.Pages
                     System.Diagnostics.Debug.WriteLine("ShowFileContextMenu: onClosed callback called (no ViewModel)");
                     _isShowingContextMenu = false;
                     _previewMouseRightButtonDownHandled = false;
+                    _clickedOnEmptyColumnArea = false;
                 };
             }
 
@@ -594,6 +599,7 @@ namespace FastExplorer.Views.Pages
                 // エラーが発生した場合はフラグをリセット
                 _isShowingContextMenu = false;
                 _previewMouseRightButtonDownHandled = false;
+                _clickedOnEmptyColumnArea = false;
                 onClosed?.Invoke();
             }
         }
@@ -618,6 +624,7 @@ namespace FastExplorer.Views.Pages
                     // フラグをリセット
                     _isShowingContextMenu = false;
                     _previewMouseRightButtonDownHandled = false;
+                    _clickedOnEmptyColumnArea = false;
                     // メニューが閉じただけではRefreshしない（メニュー項目をクリックした場合のみRefreshする）
                 };
                 // メニュー項目がクリックされたときのコールバック（Refreshを実行）
@@ -648,6 +655,7 @@ namespace FastExplorer.Views.Pages
                     System.Diagnostics.Debug.WriteLine("ShowFolderContextMenu: onClosed callback called (no ViewModel)");
                     _isShowingContextMenu = false;
                     _previewMouseRightButtonDownHandled = false;
+                    _clickedOnEmptyColumnArea = false;
                 };
             }
 
@@ -670,6 +678,7 @@ namespace FastExplorer.Views.Pages
                 // エラーが発生した場合はフラグをリセット
                 _isShowingContextMenu = false;
                 _previewMouseRightButtonDownHandled = false;
+                _clickedOnEmptyColumnArea = false;
                 onClosed?.Invoke();
             }
         }
@@ -3987,10 +3996,15 @@ namespace FastExplorer.Views.Pages
         {
             // PreviewMouseRightButtonDownで処理済みの場合は、PreviewMouseRightButtonUpも処理済みにする
             // これにより、OSのメニューが表示されるのを防ぐ
-            if (_isShowingContextMenu || _previewMouseRightButtonDownHandled)
+            // ただし、空領域（アイテムのない列）をクリックした場合は、ListView_MouseRightButtonUpで処理するため、処理済みにしない
+            if (_isShowingContextMenu || (_previewMouseRightButtonDownHandled && !_clickedOnEmptyColumnArea))
             {
                 e.Handled = true;
-                System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseRightButtonUp_Handler: Event handled to prevent OS menu (menu is showing: {_isShowingContextMenu}, preview handled: {_previewMouseRightButtonDownHandled})");
+                System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseRightButtonUp_Handler: Event handled to prevent OS menu (menu is showing: {_isShowingContextMenu}, preview handled: {_previewMouseRightButtonDownHandled}, empty column: {_clickedOnEmptyColumnArea})");
+            }
+            else if (_clickedOnEmptyColumnArea)
+            {
+                System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseRightButtonUp_Handler: Empty column area clicked, allowing ListView_MouseRightButtonUp to handle");
             }
             else
             {
@@ -3999,6 +4013,158 @@ namespace FastExplorer.Views.Pages
                 // ただし、メニューが開く直前の場合は、イベントを処理済みとしてマークする
                 System.Diagnostics.Debug.WriteLine("ListViewItem_PreviewMouseRightButtonUp_Handler: Menu is not showing, but checking if menu is about to show");
             }
+        }
+
+        /// <summary>
+        /// クリック位置が実際の列コンテンツ（TextBlock、Image、StackPanelなど）の上にあるかどうかを判定します
+        /// GridViewRowPresenterやListViewItem自体をクリックした場合、または列の右端の空き領域をクリックした場合は、空領域として扱います
+        /// </summary>
+        /// <param name="originalSource">クリックされた要素</param>
+        /// <param name="listViewItem">クリックされたListViewItem（nullの場合はoriginalSourceから判定）</param>
+        /// <param name="e">マウスイベント引数（nullの場合は位置判定をスキップ）</param>
+        /// <returns>列コンテンツの上にある場合はtrue、それ以外（空領域）の場合はfalse</returns>
+        private bool IsClickOnColumnContent(object? originalSource, System.Windows.Controls.ListViewItem? listViewItem = null, MouseButtonEventArgs? e = null)
+        {
+            if (originalSource == null)
+                return false;
+
+            var elementType = originalSource.GetType();
+            var typeName = elementType.Name;
+            System.Diagnostics.Debug.WriteLine($"IsClickOnColumnContent: Checking element type: {typeName}, FullName: {elementType.FullName}");
+
+            // ListViewItemとクリック位置が指定されている場合、位置ベースの判定を最初に行う（最も確実）
+            if (listViewItem != null && e != null)
+            {
+                // ListViewItem内のクリック位置を取得
+                var clickPosition = e.GetPosition(listViewItem);
+                
+                // GridViewを使用している場合、列の幅の合計を計算
+                var listView = ItemsControl.ItemsControlFromItemContainer(listViewItem) as System.Windows.Controls.ListView;
+                if (listView != null && listView.View is System.Windows.Controls.GridView gridView)
+                {
+                    double totalColumnWidth = 0;
+                    foreach (System.Windows.Controls.GridViewColumn column in gridView.Columns)
+                    {
+                        double width = column.ActualWidth;
+                        // ActualWidthが無効な場合はWidthプロパティを使用
+                        if (double.IsNaN(width) || width <= 0 || double.IsInfinity(width))
+                        {
+                            width = column.Width;
+                            if (double.IsNaN(width) || double.IsInfinity(width))
+                            {
+                                // デフォルト幅を使用
+                                width = 100;
+                            }
+                        }
+                        totalColumnWidth += width;
+                        System.Diagnostics.Debug.WriteLine($"IsClickOnColumnContent: Column width: {width} (ActualWidth: {column.ActualWidth}, Width: {column.Width})");
+                    }
+                    
+                    // GridViewRowPresenterのMargin（8,4）を考慮
+                    totalColumnWidth += 8; // 左マージン
+                    
+                    System.Diagnostics.Debug.WriteLine($"IsClickOnColumnContent: Click position X: {clickPosition.X}, Total column width: {totalColumnWidth}, ListViewItem width: {listViewItem.ActualWidth}, ListViewItem RenderSize: {listViewItem.RenderSize.Width}");
+                    
+                    // クリック位置が列の幅の合計を超えている場合は空領域
+                    // 少し余裕を持たせて判定（5ピクセル程度の誤差を許容）
+                    if (clickPosition.X > totalColumnWidth + 5)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"IsClickOnColumnContent: Click position X ({clickPosition.X}) exceeds total column width ({totalColumnWidth}), treating as empty column area");
+                        return false;
+                    }
+                }
+            }
+
+            // ListViewItem自体をクリックした場合は空領域として扱う
+            if (originalSource is System.Windows.Controls.ListViewItem)
+            {
+                System.Diagnostics.Debug.WriteLine("IsClickOnColumnContent: Clicked on ListViewItem itself (empty column area)");
+                return false;
+            }
+
+            // GridViewRowPresenter自体をクリックした場合は空領域として扱う（列の右端の空き領域）
+            if (typeName == "GridViewRowPresenter")
+            {
+                System.Diagnostics.Debug.WriteLine("IsClickOnColumnContent: Clicked on GridViewRowPresenter (empty column area)");
+                return false;
+            }
+
+            // 実際のコンテンツ要素の場合（直接クリック）
+            if (originalSource is System.Windows.Controls.TextBlock ||
+                originalSource is System.Windows.Controls.Image ||
+                originalSource is System.Windows.Controls.StackPanel ||
+                originalSource is System.Windows.Controls.Grid ||
+                originalSource is System.Windows.Controls.TextBox)
+            {
+                System.Diagnostics.Debug.WriteLine($"IsClickOnColumnContent: Clicked on actual column content ({typeName})");
+                return true;
+            }
+
+            // Borderの場合は、子要素があるかどうかで判定
+            if (originalSource is System.Windows.Controls.Border border)
+            {
+                // Borderに子要素があればコンテンツとして扱う
+                if (VisualTreeHelper.GetChildrenCount(border) > 0)
+                {
+                    System.Diagnostics.Debug.WriteLine("IsClickOnColumnContent: Clicked on Border with children (column content)");
+                    return true;
+                }
+                // 子要素がないBorderは空領域として扱う
+                System.Diagnostics.Debug.WriteLine("IsClickOnColumnContent: Clicked on Border without children (empty column area)");
+                return false;
+            }
+
+            // その他の場合は、親要素を遡って確認
+            if (originalSource is DependencyObject depObj)
+            {
+                var current = depObj;
+                // ListViewItemに到達するまで親要素を遡る
+                while (current != null)
+                {
+                    var currentTypeName = current.GetType().Name;
+                    
+                    // ListViewItemに到達した場合は空領域
+                    if (current is System.Windows.Controls.ListViewItem)
+                    {
+                        System.Diagnostics.Debug.WriteLine("IsClickOnColumnContent: Reached ListViewItem without finding content (empty column area)");
+                        return false;
+                    }
+
+                    // GridViewRowPresenterに到達した場合は空領域（列の右端の空き領域）
+                    if (currentTypeName == "GridViewRowPresenter")
+                    {
+                        System.Diagnostics.Debug.WriteLine("IsClickOnColumnContent: Reached GridViewRowPresenter without finding content (empty column area)");
+                        return false;
+                    }
+
+                    // 実際のコンテンツ要素が見つかった場合は列コンテンツ
+                    if (current is System.Windows.Controls.TextBlock ||
+                        current is System.Windows.Controls.Image ||
+                        current is System.Windows.Controls.StackPanel ||
+                        current is System.Windows.Controls.Grid ||
+                        current is System.Windows.Controls.TextBox)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"IsClickOnColumnContent: Found content element in parent ({currentTypeName})");
+                        return true;
+                    }
+
+                    // Borderの場合は、子要素があるかどうかで判定
+                    if (current is System.Windows.Controls.Border borderParent)
+                    {
+                        if (VisualTreeHelper.GetChildrenCount(borderParent) > 0)
+                        {
+                            System.Diagnostics.Debug.WriteLine("IsClickOnColumnContent: Found Border with children in parent (column content)");
+                            return true;
+                        }
+                    }
+
+                    current = VisualTreeHelper.GetParent(current);
+                }
+            }
+
+            // デフォルトは空領域として扱う
+            System.Diagnostics.Debug.WriteLine($"IsClickOnColumnContent: Default to empty column area for {typeName}");
+            return false;
         }
 
         /// <summary>
@@ -4022,6 +4188,7 @@ namespace FastExplorer.Views.Pages
             
             // フラグをリセット（新しいクリックの開始）
             _previewMouseRightButtonDownHandled = false;
+            _clickedOnEmptyColumnArea = false;
 
             // senderがListViewItemでない場合（子要素でイベントが発生した場合）、親のListViewItemを探す
             System.Windows.Controls.ListViewItem? listViewItem = sender as System.Windows.Controls.ListViewItem;
@@ -4038,6 +4205,28 @@ namespace FastExplorer.Views.Pages
                         listViewItem = current as System.Windows.Controls.ListViewItem;
                     }
                 }
+            }
+
+            // アイテムのない列（空領域）をクリックした場合は、ファイルのコンテキストメニューを表示せず、
+            // ListView_MouseRightButtonUpで空領域のメニューを表示させる
+            if (listViewItem != null && !IsClickOnColumnContent(e.OriginalSource, listViewItem, e))
+            {
+                System.Diagnostics.Debug.WriteLine("ListViewItem_PreviewMouseRightButtonDown: Clicked on empty column area, allowing ListView_MouseRightButtonUp to handle");
+                // 空領域をクリックしたことを記録（ListViewItem_MouseRightButtonUpで処理をスキップするため）
+                _clickedOnEmptyColumnArea = true;
+                _previewMouseRightButtonDownHandled = true; // 処理済みとしてマーク（ただしメニューは表示しない）
+                // イベントを処理済みにしない（ListView_MouseRightButtonUpで処理させる）
+                return;
+            }
+            
+            // 空領域でない場合はフラグをリセット
+            _clickedOnEmptyColumnArea = false;
+
+            // listViewItemがnullの場合は、元の処理に戻る
+            if (listViewItem == null)
+            {
+                System.Diagnostics.Debug.WriteLine("ListViewItem_PreviewMouseRightButtonDown: listViewItem is null, skipping");
+                return;
             }
 
             // DataContextからファイルパスを取得
@@ -4120,6 +4309,7 @@ namespace FastExplorer.Views.Pages
                             timer.Stop();
                             _isShowingContextMenu = false;
                             _previewMouseRightButtonDownHandled = false;
+                            _clickedOnEmptyColumnArea = false;
                         };
                         timer.Start();
                     }
@@ -4128,6 +4318,7 @@ namespace FastExplorer.Views.Pages
                         System.Diagnostics.Debug.WriteLine("ListViewItem_PreviewMouseRightButtonDown: Window is null");
                         _isShowingContextMenu = false; // エラー時はフラグをリセット
                         _previewMouseRightButtonDownHandled = false;
+                        _clickedOnEmptyColumnArea = false;
                     }
                 }
                 else
@@ -4152,6 +4343,15 @@ namespace FastExplorer.Views.Pages
         {
             System.Diagnostics.Debug.WriteLine("ListViewItem_MouseRightButtonUp called");
 
+            // 空領域（アイテムのない列）をクリックした場合は処理しない（ListView_MouseRightButtonUpで処理する）
+            // ただし、イベントを処理済みにしない（ListView_MouseRightButtonUpが呼ばれるようにする）
+            if (_clickedOnEmptyColumnArea)
+            {
+                System.Diagnostics.Debug.WriteLine("ListViewItem_MouseRightButtonUp: Clicked on empty column area, skipping (will be handled by ListView_MouseRightButtonUp)");
+                // e.Handled = true; を設定しない（ListView_MouseRightButtonUpで処理するため）
+                return;
+            }
+            
             // PreviewMouseRightButtonDownで既に処理済みの場合は処理しない
             if (_isShowingContextMenu || _previewMouseRightButtonDownHandled)
             {
@@ -4230,6 +4430,7 @@ namespace FastExplorer.Views.Pages
                             timer.Stop();
                             _isShowingContextMenu = false;
                             _previewMouseRightButtonDownHandled = false;
+                            _clickedOnEmptyColumnArea = false;
                         };
                         timer.Start();
                     }
@@ -4238,6 +4439,7 @@ namespace FastExplorer.Views.Pages
                         System.Diagnostics.Debug.WriteLine("ListViewItem_MouseRightButtonUp: Window is null");
                         _isShowingContextMenu = false; // エラー時はフラグをリセット
                         _previewMouseRightButtonDownHandled = false;
+                        _clickedOnEmptyColumnArea = false;
                     }
                 }
                 else
@@ -4258,16 +4460,20 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスボタンイベント引数</param>
         private void ListView_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
+            System.Diagnostics.Debug.WriteLine($"ListView_MouseRightButtonUp called: _isShowingContextMenu={_isShowingContextMenu}, _previewMouseRightButtonDownHandled={_previewMouseRightButtonDownHandled}, _clickedOnEmptyColumnArea={_clickedOnEmptyColumnArea}");
+            
             // PreviewMouseRightButtonDownまたはListViewItem_MouseRightButtonUpで既に処理済みの場合は処理しない
-            // ただし、空領域を右クリックした場合は、_isShowingContextMenuがtrueでも処理を続行する
-            // （空領域を右クリックした場合は、ListViewItem_PreviewMouseRightButtonDownは呼ばれないため）
-            if (_isShowingContextMenu && _previewMouseRightButtonDownHandled)
+            // ただし、空領域（アイテムのない列）をクリックした場合は処理を続行する
+            // また、余白（ListViewItemの外側）をクリックした場合も処理を続行する
+            if (_isShowingContextMenu && _previewMouseRightButtonDownHandled && !_clickedOnEmptyColumnArea)
             {
                 System.Diagnostics.Debug.WriteLine("ListView_MouseRightButtonUp: Context menu is already showing (handled by ListViewItem), skipping");
                 return;
             }
 
             // ListViewItem上でクリックされた場合は処理しない
+            // ただし、空領域（アイテムのない列）をクリックした場合は処理を続行する
+            bool isOnListViewItem = false;
             if (e.OriginalSource is DependencyObject source)
             {
                 DependencyObject? current = source;
@@ -4275,10 +4481,32 @@ namespace FastExplorer.Views.Pages
                 {
                     if (current is System.Windows.Controls.ListViewItem)
                     {
-                        System.Diagnostics.Debug.WriteLine("ListView_MouseRightButtonUp: Clicked on ListViewItem, skipping");
-                        return;
+                        isOnListViewItem = true;
+                        break;
                     }
                     current = VisualTreeHelper.GetParent(current);
+                }
+            }
+            
+            // ListViewItem上でクリックした場合、空領域（アイテムのない列）をクリックした場合は処理を続行
+            // PreviewMouseRightButtonDownで処理済み（列コンテンツをクリック）の場合は処理をスキップ
+            if (isOnListViewItem)
+            {
+                // 空領域をクリックした場合は処理を続行（フォルダーのコンテキストメニューを表示）
+                if (_clickedOnEmptyColumnArea)
+                {
+                    System.Diagnostics.Debug.WriteLine("ListView_MouseRightButtonUp: Clicked on ListViewItem empty column area, continuing to show folder context menu");
+                }
+                // 列コンテンツをクリックした場合は処理をスキップ（既にPreviewMouseRightButtonDownで処理済み）
+                else if (_previewMouseRightButtonDownHandled)
+                {
+                    System.Diagnostics.Debug.WriteLine("ListView_MouseRightButtonUp: Clicked on ListViewItem column content, skipping (already handled by PreviewMouseRightButtonDown)");
+                    return;
+                }
+                // その他の場合は処理を続行（フォルダーのコンテキストメニューを表示）
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine("ListView_MouseRightButtonUp: Clicked on ListViewItem (unknown area), continuing to show folder context menu");
                 }
             }
 
@@ -4342,6 +4570,8 @@ namespace FastExplorer.Views.Pages
                 {
                     // 空領域を右クリックした場合は、_isShowingContextMenuフラグを設定
                     _isShowingContextMenu = true;
+                    // 空領域フラグをリセット（メニューを表示するため）
+                    _clickedOnEmptyColumnArea = false;
                     System.Diagnostics.Debug.WriteLine($"ListView_MouseRightButtonUp: Showing folder context menu for empty area, path = {path}");
                     
                     // 画面上の座標をスクリーン座標に変換
