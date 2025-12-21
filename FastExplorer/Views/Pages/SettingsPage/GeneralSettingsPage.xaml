@@ -77,16 +77,6 @@
                 <ComboBoxItem Content="{localization:LocalizationHelperExtension System}" />
                 <ComboBoxItem Content="{localization:LocalizationHelperExtension Universal}" />
             </ComboBox>
-
-            <!--  起動時の設定  -->
-            <TextBlock
-                Margin="0,24,0,8"
-                FontSize="16"
-                FontWeight="Medium"
-                Text="{localization:LocalizationHelperExtension StartupSettings}" />
-            <ComboBox Width="300" HorizontalAlignment="Left">
-                <ComboBoxItem Content="{localization:LocalizationHelperExtension ContinueLastOperation}" IsSelected="True" />
-            </ComboBox>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

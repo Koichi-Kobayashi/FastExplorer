@@ -20,8 +20,6 @@
   "ContextMenuDescription": "Unchecking this will display the OS standard context menu.",
   "DateFormat": "Date format",
   "DateFormatExample": "Example: 5 seconds ago, December 31, 2020",
-  "StartupSettings": "Startup settings",
-  "ContinueLastOperation": "Continue last operation",
   "App": "App",
   "Operation": "Operation",
   "Theme": "Theme",

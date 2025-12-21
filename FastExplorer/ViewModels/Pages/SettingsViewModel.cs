@@ -872,8 +872,6 @@ namespace FastExplorer.ViewModels.Pages
                      currentText.StartsWith("例:") || 
                      currentText.StartsWith("Example:"))
                 key = "DateFormatExample";
-            else if (currentText == "起動時の設定" || currentText == "Startup settings")
-                key = "StartupSettings";
             else if (currentText == "外観" || currentText == "Appearance")
                 key = "Appearance";
             else if (currentText == "レイアウト" || currentText == "Layout")
@@ -937,8 +935,6 @@ namespace FastExplorer.ViewModels.Pages
             string? key = null;
             if (currentContent == "アプリ" || currentContent == "App")
                 key = "App";
-            else if (currentContent == "最後の操作を続行" || currentContent == "Continue last operation")
-                key = "ContinueLastOperation";
 
             if (key != null)
             {
