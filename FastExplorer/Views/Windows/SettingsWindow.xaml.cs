@@ -129,6 +129,13 @@ namespace FastExplorer.Views.Windows
         {
             // 非同期処理はfire-and-forgetで実行（ウィンドウを閉じる処理をブロックしない）
             _ = ViewModel.OnNavigatedFromAsync();
+            
+            // SettingsWindowが閉じられる前に、メッセージフックを再有効化
+            // これにより、閉じるボタンが正常に動作するようになる
+            if (Owner is MainWindow mainWindow)
+            {
+                mainWindow.EnableMessageHook();
+            }
         }
 
         /// <summary>
@@ -138,16 +145,6 @@ namespace FastExplorer.Views.Windows
         {
             // イベントハンドラーを解除してメモリリークを防ぐ
             TitleBar.CloseClicked -= TitleBar_CloseClicked;
-            
-            // SettingsWindowが閉じた後、メッセージフックを再有効化
-            // Dispatcherで実行して、確実に再有効化されるようにする
-            if (Owner is MainWindow mainWindow)
-            {
-                Dispatcher.BeginInvoke(new System.Action(() =>
-                {
-                    mainWindow.EnableMessageHook();
-                }), System.Windows.Threading.DispatcherPriority.Normal);
-            }
             
             // ページキャッシュをクリア
             _pageCache.Clear();

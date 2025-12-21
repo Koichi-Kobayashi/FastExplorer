@@ -225,13 +225,12 @@ namespace FastExplorer.ViewModels.Pages
                     // DateFormatHelperも更新
                     Helpers.DateFormatHelper.CurrentDateFormat = DateFormat;
                     
-                    // プロパティを設定（値が同じ場合でも変更通知を発火）
+                    // プロパティを設定（値が変更された場合のみ変更通知を発火）
                     var newPath = settings.BackgroundImagePath;
                     if (BackgroundImagePath != newPath)
                     {
                         BackgroundImagePath = newPath;
                     }
-                    OnPropertyChanged(nameof(BackgroundImagePath));
                     
                     var newOpacity = settings.BackgroundImageOpacity;
                     if (newOpacity <= 0)
@@ -242,9 +241,8 @@ namespace FastExplorer.ViewModels.Pages
                     {
                         BackgroundImageOpacity = newOpacity;
                     }
-                    OnPropertyChanged(nameof(BackgroundImageOpacity));
                     
-                    // enumプロパティを更新し、文字列プロパティの変更通知も発火
+                    // enumプロパティを更新（値が変更された場合のみ変更通知を発火）
                     BackgroundImageStretch stretchValue;
                     if (!string.IsNullOrEmpty(settings.BackgroundImageStretch) && Enum.TryParse<BackgroundImageStretch>(settings.BackgroundImageStretch, out stretchValue))
                     {
@@ -261,8 +259,6 @@ namespace FastExplorer.ViewModels.Pages
                             BackgroundImageStretch = stretchValue;
                         }
                     }
-                    OnPropertyChanged(nameof(BackgroundImageStretch));
-                    OnPropertyChanged(nameof(BackgroundImageStretchString));
                     
                     BackgroundImageAlignment vAlignValue;
                     if (!string.IsNullOrEmpty(settings.BackgroundImageVerticalAlignment) && Enum.TryParse<BackgroundImageAlignment>(settings.BackgroundImageVerticalAlignment, out vAlignValue))
@@ -280,8 +276,6 @@ namespace FastExplorer.ViewModels.Pages
                             BackgroundImageVerticalAlignment = vAlignValue;
                         }
                     }
-                    OnPropertyChanged(nameof(BackgroundImageVerticalAlignment));
-                    OnPropertyChanged(nameof(BackgroundImageVerticalAlignmentString));
                     
                     BackgroundImageAlignment hAlignValue;
                     if (!string.IsNullOrEmpty(settings.BackgroundImageHorizontalAlignment) && Enum.TryParse<BackgroundImageAlignment>(settings.BackgroundImageHorizontalAlignment, out hAlignValue))
@@ -299,8 +293,6 @@ namespace FastExplorer.ViewModels.Pages
                             BackgroundImageHorizontalAlignment = hAlignValue;
                         }
                     }
-                    OnPropertyChanged(nameof(BackgroundImageHorizontalAlignment));
-                    OnPropertyChanged(nameof(BackgroundImageHorizontalAlignmentString));
                 }
                 finally
                 {
