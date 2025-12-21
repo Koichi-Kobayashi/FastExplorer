@@ -28,6 +28,7 @@
   "Light": "Light",
   "Dark": "Dark",
   "System": "System",
+  "Universal": "Universal",
   "ThemeColor": "Theme Color",
   "ThemeColorDescription": "Select an accent color to use in light theme.",
   "BackgroundImage": "Background Image",

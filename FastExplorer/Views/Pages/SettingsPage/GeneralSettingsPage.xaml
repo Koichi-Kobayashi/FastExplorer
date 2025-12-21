@@ -61,12 +61,21 @@
                 FontSize="16"
                 FontWeight="Medium"
                 Text="{localization:LocalizationHelperExtension DateFormat}" />
-            <TextBlock Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{localization:LocalizationHelperExtension DateFormatExample}" />
+            <TextBlock
+                x:Name="DateFormatExampleTextBlock"
+                Margin="0,0,0,8"
+                FontSize="12"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                Text="例: 5秒前, 2020年12月31日" />
             <ComboBox
+                x:Name="DateFormatComboBox"
                 Width="200"
-                Margin="0,8,0,0"
-                HorizontalAlignment="Left">
-                <ComboBoxItem Content="{localization:LocalizationHelperExtension App}" IsSelected="True" />
+                Margin="0,0,0,0"
+                HorizontalAlignment="Left"
+                SelectionChanged="DateFormatComboBox_SelectionChanged">
+                <ComboBoxItem Content="{localization:LocalizationHelperExtension App}" />
+                <ComboBoxItem Content="{localization:LocalizationHelperExtension System}" />
+                <ComboBoxItem Content="{localization:LocalizationHelperExtension Universal}" />
             </ComboBox>
 
             <!--  起動時の設定  -->

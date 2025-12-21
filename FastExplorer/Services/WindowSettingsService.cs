@@ -27,6 +27,27 @@ namespace FastExplorer.Services
     }
 
     /// <summary>
+    /// 日付形式のタイプを表す列挙型
+    /// </summary>
+    public enum DateFormatType
+    {
+        /// <summary>
+        /// アプリ形式（相対時間と日本語形式、例: 5秒前, 2020年12月31日）
+        /// </summary>
+        App = 0,
+
+        /// <summary>
+        /// システム形式（yyyy/MM/dd HH:mm形式、例: 2025/12/21 16:10）
+        /// </summary>
+        System = 1,
+
+        /// <summary>
+        /// ユニバーサル形式（yyyy-MM-dd HH:mm:ss形式、例: 2025-12-21 16:10:52）
+        /// </summary>
+        Universal = 2
+    }
+
+    /// <summary>
     /// ウィンドウ設定の管理を行うサービス
     /// </summary>
     public class WindowSettingsService
@@ -261,6 +282,11 @@ namespace FastExplorer.Services
                 ContextMenuType = value ? ContextMenuType.ThemedShell : ContextMenuType.OSStandard;
             }
         }
+
+        /// <summary>
+        /// 日付形式のタイプを取得または設定します
+        /// </summary>
+        public DateFormatType DateFormat { get; set; } = DateFormatType.App;
 
         #endregion
     }

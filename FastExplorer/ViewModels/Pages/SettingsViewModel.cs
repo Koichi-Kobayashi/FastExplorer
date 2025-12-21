@@ -165,6 +165,12 @@ namespace FastExplorer.ViewModels.Pages
         [ObservableProperty]
         private bool _useFastExplorerContextMenu = false;
 
+        /// <summary>
+        /// 日付形式のタイプを取得または設定します
+        /// </summary>
+        [ObservableProperty]
+        private Services.DateFormatType _dateFormat = Services.DateFormatType.App;
+
         #endregion
 
         #region ナビゲーション
@@ -213,6 +219,9 @@ namespace FastExplorer.ViewModels.Pages
                     {
                         _isLoadingSettings = false;
                     }
+                    
+                    // 日付形式の設定を読み込む
+                    DateFormat = settings.DateFormat;
                     
                     // プロパティを設定（値が同じ場合でも変更通知を発火）
                     var newPath = settings.BackgroundImagePath;
@@ -324,6 +333,9 @@ namespace FastExplorer.ViewModels.Pages
                 // UseFastExplorerContextMenuは、ContextMenuTypeに基づいて自動的に計算されるため、明示的に設定する必要はない
                 // ただし、古い設定ファイルとの互換性のため、UseFastExplorerContextMenuプロパティは残している
                 
+                // 日付形式の設定を保存
+                settings.DateFormat = DateFormat;
+                
                 // 背景画像の設定を保存
                 settings.BackgroundImagePath = BackgroundImagePath;
                 settings.BackgroundImageOpacity = BackgroundImageOpacity;
@@ -426,6 +438,26 @@ namespace FastExplorer.ViewModels.Pages
             // ContextMenuTypeを更新
             System.Diagnostics.Debug.WriteLine($"SettingsViewModel: UseFastExplorerContextMenu changed to {value}, updating ContextMenuType");
             ContextMenuType = value ? Services.ContextMenuType.ThemedShell : Services.ContextMenuType.OSStandard;
+        }
+
+        /// <summary>
+        /// DateFormatが変更されたときに呼び出されます
+        /// </summary>
+        partial void OnDateFormatChanged(Services.DateFormatType value)
+        {
+            // 設定読み込み中は、設定を保存しない（無限ループを防ぐため）
+            if (_isLoadingSettings)
+            {
+                return;
+            }
+            
+            // 設定を即座に保存
+            var settings = _windowSettingsService.GetSettings();
+            settings.DateFormat = value;
+            _windowSettingsService.SaveSettings(settings);
+            
+            // DateFormatHelperを更新
+            Helpers.DateFormatHelper.CurrentDateFormat = value;
         }
 
         /// <summary>
@@ -1124,6 +1156,11 @@ namespace FastExplorer.ViewModels.Pages
             
             // 右クリックメニューの設定を読み込む
             UseFastExplorerContextMenu = settings.UseFastExplorerContextMenu;
+            
+            // 日付形式の設定を読み込む
+            DateFormat = settings.DateFormat;
+            // DateFormatHelperも更新
+            Helpers.DateFormatHelper.CurrentDateFormat = DateFormat;
             
             // 背景画像の設定を読み込む
             _isLoadingSettings = true; // 設定読み込み中フラグを設定

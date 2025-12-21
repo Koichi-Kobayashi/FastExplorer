@@ -1,5 +1,6 @@
 using System.IO;
 using Cysharp.Text;
+using FastExplorer.Helpers;
 
 namespace FastExplorer.Models
 {
@@ -54,9 +55,9 @@ namespace FastExplorer.Models
         public string FormattedSize => IsDirectory ? "<DIR>" : FormatFileSize(Size);
 
         /// <summary>
-        /// フォーマット済みの日時文字列を取得します（yyyy/MM/dd HH:mm形式）
+        /// フォーマット済みの日時文字列を取得します（現在の日付形式設定に基づく）
         /// </summary>
-        public string FormattedDate => LastModified.ToString("yyyy/MM/dd HH:mm");
+        public string FormattedDate => DateFormatHelper.FormatDate(LastModified);
 
         /// <summary>
         /// バイト数を人間が読みやすい形式（B, KB, MB, GB, TB）に変換します

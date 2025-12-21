@@ -2,9 +2,11 @@ using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Cysharp.Text;
+using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using Wpf.Ui.Abstractions.Controls;
@@ -153,6 +155,62 @@ namespace FastExplorer.ViewModels.Pages
             _fileSystemService = fileSystemService;
             _favoriteService = favoriteService;
             _windowSettingsService = windowSettingsService;
+            
+            // 日付形式の変更を監視
+            DateFormatHelper.DateFormatChanged += OnDateFormatChanged;
+        }
+
+        /// <summary>
+        /// 日付形式が変更されたときに呼び出されます
+        /// </summary>
+        private void OnDateFormatChanged()
+        {
+            // UIスレッドで実行
+            System.Windows.Application.Current.Dispatcher.BeginInvoke(new System.Action(() =>
+            {
+                // すべてのタブのItemsコレクションを更新
+                // FormattedDateプロパティは計算プロパティなので、Itemsコレクションを再設定することで更新をトリガー
+                foreach (var tab in Tabs)
+                {
+                    if (tab.ViewModel?.Items != null && tab.ViewModel.Items.Count > 0)
+                    {
+                        // Itemsコレクションを一時的にクリアして再追加することで、ListViewを更新
+                        var items = tab.ViewModel.Items.ToList();
+                        tab.ViewModel.Items.Clear();
+                        foreach (var item in items)
+                        {
+                            tab.ViewModel.Items.Add(item);
+                        }
+                    }
+                }
+                
+                // 分割ペインモードの場合も更新
+                foreach (var tab in LeftPaneTabs)
+                {
+                    if (tab.ViewModel?.Items != null && tab.ViewModel.Items.Count > 0)
+                    {
+                        var items = tab.ViewModel.Items.ToList();
+                        tab.ViewModel.Items.Clear();
+                        foreach (var item in items)
+                        {
+                            tab.ViewModel.Items.Add(item);
+                        }
+                    }
+                }
+                
+                foreach (var tab in RightPaneTabs)
+                {
+                    if (tab.ViewModel?.Items != null && tab.ViewModel.Items.Count > 0)
+                    {
+                        var items = tab.ViewModel.Items.ToList();
+                        tab.ViewModel.Items.Clear();
+                        foreach (var item in items)
+                        {
+                            tab.ViewModel.Items.Add(item);
+                        }
+                    }
+                }
+            }), System.Windows.Threading.DispatcherPriority.Background);
         }
 
         #endregion
