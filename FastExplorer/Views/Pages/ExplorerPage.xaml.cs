@@ -583,6 +583,12 @@ namespace FastExplorer.Views.Pages
             // FilesContextMenuWrapper内で設定を判定して、適切なメニューを表示する
             try
             {
+                // メニューを表示する直前にフラグを設定（既にPreviewMouseRightButtonDownで設定されている場合はスキップ）
+                if (!_isShowingContextMenu)
+                {
+                    _isShowingContextMenu = true;
+                }
+                
                 FastExplorer.ShellContextMenu.FilesContextMenuWrapper.ShowContextMenu(
                     new[] { filePath },
                     window,
@@ -662,6 +668,9 @@ namespace FastExplorer.Views.Pages
             // FilesContextMenuWrapper内で設定を判定して、適切なメニューを表示する
             try
             {
+                // メニューを表示する直前にフラグを設定
+                _isShowingContextMenu = true;
+                
                 FastExplorer.ShellContextMenu.FilesContextMenuWrapper.ShowContextMenu(
                     new[] { folderPath },
                     window,
@@ -4236,12 +4245,8 @@ namespace FastExplorer.Views.Pages
                 var isDirectory = fileItem.IsDirectory;
                 System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseRightButtonDown: File path = {filePath}, IsDirectory = {isDirectory}");
 
-                // ファイルまたはフォルダーが存在することを確認
-                bool exists = isDirectory 
-                    ? System.IO.Directory.Exists(filePath) 
-                    : System.IO.File.Exists(filePath);
-
-                if (!string.IsNullOrEmpty(filePath) && exists)
+                // ファイルパスが有効な場合はメニューを表示（存在確認はスキップして速度を改善）
+                if (!string.IsNullOrEmpty(filePath))
                 {
                     // フラグを設定して重複実行を防ぐ（メニューを表示する前に設定）
                     // これにより、PreviewMouseRightButtonUpやMouseRightButtonUpでOSのメニューが表示されるのを防ぐ
@@ -4280,9 +4285,8 @@ namespace FastExplorer.Views.Pages
                     // windowを基準に座標を取得してから、スクリーン座標に変換
                     var point = window != null ? e.GetPosition(window) : e.GetPosition(this);
                     var screenPoint = window != null ? window.PointToScreen(point) : PointToScreen(point);
-                    System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseRightButtonDown: screenPoint = ({screenPoint.X}, {screenPoint.Y})");
 
-                    // メニューを表示
+                    // メニューを表示（非同期で開始してUIスレッドをブロックしない）
                     if (window != null)
                     {
                         // MouseRightButtonUpイベントも処理済みにする（XAMLでPreviewMouseRightButtonUpは設定済み）
@@ -4292,10 +4296,10 @@ namespace FastExplorer.Views.Pages
                             if (_isShowingContextMenu)
                             {
                                 args.Handled = true;
-                                System.Diagnostics.Debug.WriteLine("ListViewItem_PreviewMouseRightButtonDown: MouseRightButtonUp handled to prevent OS menu");
                             }
                         };
                         
+                        // メニューを表示（ShowFileContextMenu内で既に非同期処理が行われている）
                         ShowFileContextMenu(filePath, window, screenPoint, listViewItem);
                         
                         // メニューが閉じられたときにフラグをリセットするためのタイマーを設定
@@ -4384,12 +4388,8 @@ namespace FastExplorer.Views.Pages
                 var isDirectory = fileItem.IsDirectory;
                 System.Diagnostics.Debug.WriteLine($"ListViewItem_MouseRightButtonUp: File path = {filePath}, IsDirectory = {isDirectory}");
 
-                // ファイルまたはフォルダーが存在することを確認
-                bool exists = isDirectory 
-                    ? System.IO.Directory.Exists(filePath) 
-                    : System.IO.File.Exists(filePath);
-
-                if (!string.IsNullOrEmpty(filePath) && exists)
+                // ファイルパスが有効な場合はメニューを表示（存在確認はスキップして速度を改善）
+                if (!string.IsNullOrEmpty(filePath))
                 {
                     // 既にメニューを表示中の場合は処理しない（重複実行を防ぐ）
                     if (_isShowingContextMenu)
@@ -4414,9 +4414,10 @@ namespace FastExplorer.Views.Pages
                     var point = window != null ? e.GetPosition(window) : e.GetPosition(this);
                     var screenPoint = window != null ? window.PointToScreen(point) : PointToScreen(point);
 
-                    // メニューを表示
+                    // メニューを表示（非同期で開始してUIスレッドをブロックしない）
                     if (window != null)
                     {
+                        // メニューを表示（ShowFileContextMenu内で既に非同期処理が行われている）
                         ShowFileContextMenu(filePath, window, screenPoint, listViewItem);
                         
                         // メニューが閉じられたときにフラグをリセットするためのタイマーを設定
@@ -4562,22 +4563,22 @@ namespace FastExplorer.Views.Pages
                 path = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             }
 
-            if (!string.IsNullOrEmpty(path) && System.IO.Directory.Exists(path))
+            // ディレクトリの存在確認をスキップして速度を改善（パスが有効な場合は表示）
+            if (!string.IsNullOrEmpty(path))
             {
                 var window = Window.GetWindow(this);
                 var listView = sender as System.Windows.Controls.ListView;
                 if (window != null && listView != null)
                 {
-                    // 空領域を右クリックした場合は、_isShowingContextMenuフラグを設定
-                    _isShowingContextMenu = true;
                     // 空領域フラグをリセット（メニューを表示するため）
                     _clickedOnEmptyColumnArea = false;
-                    System.Diagnostics.Debug.WriteLine($"ListView_MouseRightButtonUp: Showing folder context menu for empty area, path = {path}");
                     
                     // 画面上の座標をスクリーン座標に変換
                     // windowを基準に座標を取得してから、スクリーン座標に変換
                     var point = window != null ? e.GetPosition(window) : e.GetPosition(this);
                     var screenPoint = window != null ? window.PointToScreen(point) : PointToScreen(point);
+                    
+                    // メニューを表示（ShowFolderContextMenu内で_isShowingContextMenuフラグを設定）
                     ShowFolderContextMenu(path, window, screenPoint, targetTab, listView);
                 }
             }
