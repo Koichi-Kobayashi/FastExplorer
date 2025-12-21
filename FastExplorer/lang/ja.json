@@ -11,7 +11,7 @@
   "Settings": "設定",
   "General": "全般",
   "Appearance": "外観",
-  "AboutApplication": "FastExplorer について",
+  "AboutApplication": "Fast Explorer について",
   "Language": "言語",
   "LanguageChangedTitle": "言語設定が変更されました",
   "LanguageChangedMessage": "言語設定を変更しました。変更を反映するには、アプリケーションを再起動してください。",
@@ -66,6 +66,7 @@
   "Columns": "列",
   "Adaptive": "適応",
   "Group": "グループで表示",
+  "Sort": "並べ替え",
   "Layout": "レイアウト",
   "Tags": "タグ",
   "Developer": "開発者",
@@ -91,6 +92,8 @@
   "PasteShortcut": "ショートカットを貼り付け",
   "PinToSidebar": "サイドバーにピン留めする",
   "PinToStart": "スタートメニューにピン留めする",
+  "Open": "開く",
+  "OpenWith": "アプリを指定して開く",
   "OpenTerminal": "ターミナルで開く",
   "AddToFavorites": "お気に入りに追加",
   "CopyPathToClipboard": "パスをクリップボードにコピー",
@@ -182,5 +185,11 @@
   "NewFolderWithNumber": "新しいフォルダー ({0})",
   "NewTextDocument": "新しいテキスト ドキュメント.txt",
   "NewTextDocumentWithNumber": "新しいテキスト ドキュメント ({0}).txt",
-  "ShortcutDescription": "ショートカット: {0}"
+  "ShortcutDescription": "ショートカット: {0}",
+  "Today": "今日",
+  "Yesterday": "昨日",
+  "ThisWeek": "今週",
+  "ThisMonth": "今月",
+  "ThisYear": "今年",
+  "Older": "それ以前"
 }

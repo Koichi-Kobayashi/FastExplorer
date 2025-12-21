@@ -11,7 +11,7 @@
   "Settings": "Settings",
   "General": "General",
   "Appearance": "Appearance",
-  "AboutApplication": "About FastExplorer",
+  "AboutApplication": "About Fast Explorer",
   "Language": "Language",
   "LanguageChangedTitle": "Language setting changed",
   "LanguageChangedMessage": "The language setting has been changed. Please restart the application to apply the changes.",
@@ -66,6 +66,7 @@
   "Columns": "Columns",
   "Adaptive": "Adaptive",
   "Group": "Group by",
+  "Sort": "Sort",
   "Layout": "Layout",
   "Tags": "Tags",
   "Developer": "Developer",
@@ -91,6 +92,8 @@
   "PasteShortcut": "Paste shortcut",
   "PinToSidebar": "Pin to sidebar",
   "PinToStart": "Pin to Start menu",
+  "Open": "Open",
+  "OpenWith": "Open with",
   "OpenTerminal": "Open in terminal",
   "AddToFavorites": "Add to favorites",
   "CopyPathToClipboard": "Copy path to clipboard",
@@ -182,5 +185,11 @@
   "NewFolderWithNumber": "New folder ({0})",
   "NewTextDocument": "New Text Document.txt",
   "NewTextDocumentWithNumber": "New Text Document ({0}).txt",
-  "ShortcutDescription": "Shortcut: {0}"
+  "ShortcutDescription": "Shortcut: {0}",
+  "Today": "Today",
+  "Yesterday": "Yesterday",
+  "ThisWeek": "This week",
+  "ThisMonth": "This month",
+  "ThisYear": "This year",
+  "Older": "Older"
 }

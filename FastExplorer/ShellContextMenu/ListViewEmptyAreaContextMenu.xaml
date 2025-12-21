@@ -40,7 +40,7 @@
         MinHeight="32"
         Padding="-8,6,8,6">
         <ui:MenuItem.Header>
-            <StackPanel Orientation="Horizontal" Background="Transparent">
+            <StackPanel Background="Transparent" Orientation="Horizontal">
                 <ui:SymbolIcon
                     x:Name="LayoutIcon"
                     Width="16"
@@ -62,7 +62,7 @@
         MinHeight="32"
         Padding="-8,6,8,6">
         <ui:MenuItem.Header>
-            <StackPanel Orientation="Horizontal" Background="Transparent">
+            <StackPanel Background="Transparent" Orientation="Horizontal">
                 <ui:SymbolIcon
                     x:Name="SortIcon"
                     Width="16"
@@ -92,7 +92,7 @@
         MinHeight="32"
         Padding="-8,6,8,6">
         <ui:MenuItem.Header>
-            <StackPanel Orientation="Horizontal" Background="Transparent">
+            <StackPanel Background="Transparent" Orientation="Horizontal">
                 <ui:SymbolIcon
                     x:Name="GroupIcon"
                     Width="16"
@@ -111,6 +111,52 @@
         <ui:MenuItem x:Name="GroupByTypeMenuItem" />
         <ui:MenuItem x:Name="GroupByDateModifiedMenuItem" />
     </ui:MenuItem>
+
+    <!--  開く  -->
+    <ui:MenuItem
+        x:Name="OpenMenuItem"
+        MinHeight="32"
+        Padding="-8,6,8,6">
+        <ui:MenuItem.Header>
+            <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon
+                    x:Name="OpenIcon"
+                    Width="16"
+                    Height="16"
+                    Margin="-8,0,12,0"
+                    VerticalAlignment="Center"
+                    Symbol="Open24" />
+                <TextBlock
+                    x:Name="OpenText"
+                    VerticalAlignment="Center"
+                    FontSize="14" />
+            </StackPanel>
+        </ui:MenuItem.Header>
+    </ui:MenuItem>
+
+    <!--  アプリを指定して開く  -->
+    <ui:MenuItem
+        x:Name="OpenWithMenuItem"
+        MinHeight="32"
+        Padding="-8,6,8,6">
+        <ui:MenuItem.Header>
+            <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon
+                    x:Name="OpenWithIcon"
+                    Width="16"
+                    Height="16"
+                    Margin="-8,0,12,0"
+                    VerticalAlignment="Center"
+                    Symbol="Document24" />
+                <TextBlock
+                    x:Name="OpenWithText"
+                    VerticalAlignment="Center"
+                    FontSize="14" />
+            </StackPanel>
+        </ui:MenuItem.Header>
+    </ui:MenuItem>
+
+    <Separator />
 
     <!--  最新の情報に更新  -->
     <ui:MenuItem
@@ -148,7 +194,7 @@
         MinHeight="32"
         Padding="-8,6,8,6">
         <ui:MenuItem.Header>
-            <StackPanel Orientation="Horizontal" Background="Transparent">
+            <StackPanel Background="Transparent" Orientation="Horizontal">
                 <ui:SymbolIcon
                     x:Name="NewIcon"
                     Width="16"
@@ -259,6 +305,30 @@
                     VerticalAlignment="Center"
                     FontSize="12"
                     Text="Ctrl+@" />
+            </StackPanel>
+        </ui:MenuItem.Header>
+    </ui:MenuItem>
+
+    <Separator />
+
+    <!--  プロパティ  -->
+    <ui:MenuItem
+        x:Name="PropertiesMenuItem"
+        MinHeight="32"
+        Padding="-8,6,8,6">
+        <ui:MenuItem.Header>
+            <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon
+                    x:Name="PropertiesIcon"
+                    Width="16"
+                    Height="16"
+                    Margin="-8,0,12,0"
+                    VerticalAlignment="Center"
+                    Symbol="Settings24" />
+                <TextBlock
+                    x:Name="PropertiesText"
+                    VerticalAlignment="Center"
+                    FontSize="14" />
             </StackPanel>
         </ui:MenuItem.Header>
     </ui:MenuItem>

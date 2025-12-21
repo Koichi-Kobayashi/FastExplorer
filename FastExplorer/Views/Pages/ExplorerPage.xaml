@@ -48,7 +48,7 @@
         <!--  詳細表示用のListViewItemスタイル（GridViewRowPresenter使用）  -->
         <Style x:Key="FileListViewItemStyle" TargetType="ListViewItem">
             <Setter Property="Padding" Value="0" />
-            <Setter Property="MinHeight" Value="{Binding DataContext.ViewModel.ListViewItemHeight, RelativeSource={RelativeSource AncestorType=ItemsControl}, FallbackValue=32}" />
+            <Setter Property="MinHeight" Value="32" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
             <EventSetter Event="PreviewMouseLeftButtonDown" Handler="ListViewItem_PreviewMouseLeftButtonDown" />
             <EventSetter Event="PreviewMouseMove" Handler="ListViewItem_PreviewMouseMove" />
@@ -266,7 +266,7 @@
                     <TextBlock
                         x:Name="FileNameTextBlock"
                         VerticalAlignment="Center"
-                        FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ItemsControl}, FallbackValue=12}"
+                        FontSize="12"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
                         TextOptions.TextFormattingMode="Display"
@@ -289,7 +289,7 @@
             <TextBlock
                 Padding="8,0"
                 HorizontalAlignment="Right"
-                FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ItemsControl}, FallbackValue=12}"
+                FontSize="12"
                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                 Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
                 TextOptions.TextFormattingMode="Display"
@@ -299,7 +299,7 @@
         <DataTemplate x:Key="FileExtensionCellTemplate" DataType="{x:Type models:FileSystemItem}">
             <TextBlock
                 Padding="8,0"
-                FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ItemsControl}, FallbackValue=12}"
+                FontSize="12"
                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                 Text="{Binding Extension, Mode=OneWay, FallbackValue=''}"
                 TextOptions.TextFormattingMode="Display"
@@ -309,7 +309,7 @@
         <DataTemplate x:Key="FileDateCellTemplate" DataType="{x:Type models:FileSystemItem}">
             <TextBlock
                 Padding="8,0"
-                FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ItemsControl}, FallbackValue=12}"
+                FontSize="12"
                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                 Text="{Binding FormattedDate, Mode=OneWay, FallbackValue=''}"
                 TextOptions.TextFormattingMode="Display"
@@ -332,7 +332,7 @@
                     Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                 <TextBlock
                     VerticalAlignment="Center"
-                    FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ItemsControl}, FallbackValue=12}"
+                    FontSize="12"
                     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                     Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
                     TextTrimming="CharacterEllipsis" />
@@ -355,15 +355,15 @@
                     </Grid.ColumnDefinitions>
                     <Image
                         Grid.Column="0"
-                        Width="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ItemsControl}, FallbackValue=48}"
-                        Height="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ItemsControl}, FallbackValue=48}"
+                        Width="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
+                        Height="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
                         Margin="0,0,12,0"
                         VerticalAlignment="Center"
                         RenderOptions.BitmapScalingMode="HighQuality"
                         Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock
-                            FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ItemsControl}, FallbackValue=12}"
+                            FontSize="12"
                             FontWeight="SemiBold"
                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                             Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
@@ -396,13 +396,13 @@
                 CornerRadius="4">
                 <StackPanel HorizontalAlignment="Center">
                     <Image
-                        Width="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ItemsControl}, FallbackValue=48}"
-                        Height="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ItemsControl}, FallbackValue=48}"
+                        Width="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
+                        Height="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
                         HorizontalAlignment="Center"
                         RenderOptions.BitmapScalingMode="HighQuality"
                         Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                     <TextBlock
-                        MaxWidth="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ItemsControl}, FallbackValue=48}"
+                        MaxWidth="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
                         Margin="0,4,0,0"
                         HorizontalAlignment="Center"
                         FontSize="11"
@@ -431,8 +431,8 @@
                     </Grid.ColumnDefinitions>
                     <Image
                         Grid.Column="0"
-                        Width="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ItemsControl}, FallbackValue=128}"
-                        Height="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ItemsControl}, FallbackValue=128}"
+                        Width="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=128}"
+                        Height="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=128}"
                         Margin="0,0,16,0"
                         VerticalAlignment="Center"
                         RenderOptions.BitmapScalingMode="HighQuality"
@@ -640,6 +640,7 @@
                     BorderThickness="0,0,0,1">
                     <Grid Margin="8,6">
                         <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
@@ -1128,8 +1129,6 @@
                     SelectionMode="Extended"
                     UseLayoutRounding="True"
                     VirtualizingStackPanel.CacheLength="0,1000"
-                    VirtualizingStackPanel.IsVirtualizing="True"
-                    VirtualizingStackPanel.VirtualizationMode="Recycling"
                     Visibility="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
                     <ListView.Resources>
                         <Style BasedOn="{StaticResource FileListViewGridViewColumnHeaderStyle}" TargetType="GridViewColumnHeader" />
@@ -1142,18 +1141,92 @@
                             x:Key="ListViewItemStyleDetails"
                             BasedOn="{StaticResource FileListViewItemStyle}"
                             TargetType="ListViewItem">
+                            <EventSetter Event="Loaded" Handler="ListViewItem_Loaded" />
+                            <EventSetter Event="Unloaded" Handler="ListViewItem_Unloaded" />
                             <EventSetter Event="MouseRightButtonUp" Handler="ListViewItem_MouseRightButtonUp" />
                         </Style>
                         <Style
                             x:Key="ListViewItemStyleNonDetails"
                             BasedOn="{StaticResource FileListViewItemStyleNonDetails}"
                             TargetType="ListViewItem">
+                            <EventSetter Event="Loaded" Handler="ListViewItem_Loaded" />
+                            <EventSetter Event="Unloaded" Handler="ListViewItem_Unloaded" />
                             <EventSetter Event="MouseRightButtonUp" Handler="ListViewItem_MouseRightButtonUp" />
                         </Style>
                     </ListView.Resources>
+                    <ListView.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate>
+                                    <Border
+                                        Margin="0,12,0,8"
+                                        Padding="12,8,12,8"
+                                        Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="4">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock
+                                                Grid.Column="0"
+                                                VerticalAlignment="Center"
+                                                FontSize="13"
+                                                FontWeight="SemiBold"
+                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                Text="{Binding Name}" />
+                                            <TextBlock
+                                                Grid.Column="2"
+                                                Margin="8,0,0,0"
+                                                VerticalAlignment="Center"
+                                                FontSize="11"
+                                                FontWeight="Normal"
+                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                Text="{Binding ItemCount, StringFormat='({0})'}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                            <GroupStyle.ContainerStyle>
+                                <Style TargetType="{x:Type GroupItem}">
+                                    <Setter Property="Margin" Value="0,0,0,4" />
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="{x:Type GroupItem}">
+                                                <StackPanel Orientation="Vertical">
+                                                    <ContentPresenter />
+                                                    <ItemsPresenter Margin="12,4,0,0" />
+                                                </StackPanel>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </GroupStyle.ContainerStyle>
+                        </GroupStyle>
+                    </ListView.GroupStyle>
                     <ListView.Style>
                         <Style TargetType="ListView">
                             <Style.Triggers>
+                                <!--  グループ化が有効な場合、仮想化を無効にし、ItemsPanelをStackPanelに設定  -->
+                                <DataTrigger Binding="{Binding ViewModel.IsGroupingEnabled}" Value="True">
+                                    <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="False" />
+                                    <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Standard" />
+                                    <Setter Property="ItemsPanel">
+                                        <Setter.Value>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Vertical" />
+                                            </ItemsPanelTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </DataTrigger>
+                                <!--  グループ化が無効な場合、仮想化を有効にする  -->
+                                <DataTrigger Binding="{Binding ViewModel.IsGroupingEnabled}" Value="False">
+                                    <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
+                                    <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
+                                </DataTrigger>
                                 <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
                                     <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleDetails}" />
                                     <Setter Property="View">
@@ -1176,14 +1249,6 @@
                                                     CellTemplate="{StaticResource FileDateCellTemplate}"
                                                     Header="{localization:LocalizationHelperExtension LastModified}" />
                                             </GridView>
-                                        </Setter.Value>
-                                    </Setter>
-                                    <Setter Property="ItemTemplate" Value="{StaticResource FileNameCellTemplate}" />
-                                    <Setter Property="ItemsPanel">
-                                        <Setter.Value>
-                                            <ItemsPanelTemplate>
-                                                <VirtualizingStackPanel Orientation="Vertical" />
-                                            </ItemsPanelTemplate>
                                         </Setter.Value>
                                     </Setter>
                                 </DataTrigger>
@@ -1286,13 +1351,13 @@
 
                 <!--  プレビューペイン  -->
                 <Border
+                    x:Name="PreviewPaneBorder"
                     Grid.Row="2"
                     Grid.Column="2"
                     Background="{DynamicResource ControlFillColorDefaultBrush}"
                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                     BorderThickness="1,0,0,0"
-                    Visibility="{Binding ViewModel.IsPreviewPaneVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}"
-                    x:Name="PreviewPaneBorder">
+                    Visibility="{Binding ViewModel.IsPreviewPaneVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -2268,6 +2333,8 @@
                                     x:Key="ListViewItemStyleDetailsNormal"
                                     BasedOn="{StaticResource FileListViewItemStyle}"
                                     TargetType="ListViewItem">
+                                    <EventSetter Event="Loaded" Handler="ListViewItem_Loaded" />
+                                    <EventSetter Event="Unloaded" Handler="ListViewItem_Unloaded" />
                                     <EventSetter Event="PreviewMouseLeftButtonDown" Handler="ListViewItem_PreviewMouseLeftButtonDown" />
                                     <EventSetter Event="PreviewMouseMove" Handler="ListViewItem_PreviewMouseMove" />
                                     <EventSetter Event="MouseRightButtonUp" Handler="ListViewItem_MouseRightButtonUp" />
@@ -2276,14 +2343,86 @@
                                     x:Key="ListViewItemStyleNonDetailsNormal"
                                     BasedOn="{StaticResource FileListViewItemStyleNonDetails}"
                                     TargetType="ListViewItem">
+                                    <EventSetter Event="Loaded" Handler="ListViewItem_Loaded" />
+                                    <EventSetter Event="Unloaded" Handler="ListViewItem_Unloaded" />
                                     <EventSetter Event="PreviewMouseLeftButtonDown" Handler="ListViewItem_PreviewMouseLeftButtonDown" />
                                     <EventSetter Event="PreviewMouseMove" Handler="ListViewItem_PreviewMouseMove" />
                                     <EventSetter Event="MouseRightButtonUp" Handler="ListViewItem_MouseRightButtonUp" />
                                 </Style>
                             </ListView.Resources>
+                            <ListView.GroupStyle>
+                                <GroupStyle>
+                                    <GroupStyle.HeaderTemplate>
+                                        <DataTemplate>
+                                            <Border
+                                                Margin="0,12,0,8"
+                                                Padding="12,8,12,8"
+                                                Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="4">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock
+                                                        Grid.Column="0"
+                                                        VerticalAlignment="Center"
+                                                        FontSize="13"
+                                                        FontWeight="SemiBold"
+                                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                        Text="{Binding Name}" />
+                                                    <TextBlock
+                                                        Grid.Column="2"
+                                                        Margin="8,0,0,0"
+                                                        VerticalAlignment="Center"
+                                                        FontSize="11"
+                                                        FontWeight="Normal"
+                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                        Text="{Binding ItemCount, StringFormat='({0})'}" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </GroupStyle.HeaderTemplate>
+                                    <GroupStyle.ContainerStyle>
+                                        <Style TargetType="{x:Type GroupItem}">
+                                            <Setter Property="Margin" Value="0,0,0,4" />
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="{x:Type GroupItem}">
+                                                        <StackPanel Orientation="Vertical">
+                                                            <ContentPresenter />
+                                                            <ItemsPresenter Margin="12,4,0,0" />
+                                                        </StackPanel>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </GroupStyle.ContainerStyle>
+                                </GroupStyle>
+                            </ListView.GroupStyle>
                             <ListView.Style>
                                 <Style TargetType="ListView">
                                     <Style.Triggers>
+                                        <!--  グループ化が有効な場合、仮想化を無効にし、ItemsPanelをStackPanelに設定  -->
+                                        <DataTrigger Binding="{Binding ViewModel.IsGroupingEnabled}" Value="True">
+                                            <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="False" />
+                                            <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Standard" />
+                                            <Setter Property="ItemsPanel">
+                                                <Setter.Value>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Orientation="Vertical" />
+                                                    </ItemsPanelTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </DataTrigger>
+                                        <!--  グループ化が無効な場合、仮想化を有効にする  -->
+                                        <DataTrigger Binding="{Binding ViewModel.IsGroupingEnabled}" Value="False">
+                                            <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
+                                            <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
+                                        </DataTrigger>
                                         <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
                                             <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleDetailsNormal}" />
                                             <Setter Property="View">
@@ -2308,14 +2447,7 @@
                                                     </GridView>
                                                 </Setter.Value>
                                             </Setter>
-                                            <Setter Property="ItemTemplate" Value="{StaticResource FileNameCellTemplate}" />
-                                            <Setter Property="ItemsPanel">
-                                                <Setter.Value>
-                                                    <ItemsPanelTemplate>
-                                                        <VirtualizingStackPanel Orientation="Vertical" />
-                                                    </ItemsPanelTemplate>
-                                                </Setter.Value>
-                                            </Setter>
+                                            <!--  ItemTemplateはGridViewを使用する場合は設定しない  -->
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.List}">
                                             <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetailsNormal}" />

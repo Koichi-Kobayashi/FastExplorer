@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
@@ -7,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using Wpf.Ui.Controls;
 using MenuItem = Wpf.Ui.Controls.MenuItem;
+using LocalizationHelper = FastExplorer.Helpers.LocalizationHelper;
 
 namespace FastExplorer.ShellContextMenu
 {
@@ -19,12 +21,17 @@ namespace FastExplorer.ShellContextMenu
         private readonly Action<string>? _sortByColumnAction;
         private readonly Action<string>? _setLayoutAction;
         private readonly Action<string, System.Windows.Controls.ListView>? _startRenameAction;
+        private readonly Action<string>? _groupByAction;
+        private readonly Action<string>? _openAction;
+        private readonly Action<string>? _openWithAction;
+        private readonly Action<string>? _showPropertiesAction;
         private readonly System.Windows.Media.Brush _backgroundBrush;
         private readonly System.Windows.Media.Brush _borderBrush;
         private readonly System.Windows.Media.Brush _foregroundBrush;
         private readonly string? _currentPath;
         private readonly ICommand? _refreshCommand;
         private System.Windows.Controls.ListView? _listView;
+        private readonly Func<Models.ViewMode>? _getCurrentViewMode;
 
         /// <summary>
         /// コンテキストメニューを構築します
@@ -35,24 +42,36 @@ namespace FastExplorer.ShellContextMenu
         /// <param name="sortByColumnAction">並べ替えアクション（列名を指定）</param>
         /// <param name="setLayoutAction">レイアウト設定アクション（レイアウト名を指定）</param>
         /// <param name="startRenameAction">新規作成後の名前変更開始アクション（作成したアイテムのパスとListViewを指定）</param>
+        /// <param name="groupByAction">グループ化アクション（グループ化の種類を指定）</param>
+        /// <param name="openAction">開くアクション（パスを指定）</param>
+        /// <param name="openWithAction">アプリを指定して開くアクション（パスを指定）</param>
+        /// <param name="showPropertiesAction">プロパティ表示アクション（パスを指定）</param>
+        /// <param name="getCurrentViewMode">現在のViewModeを取得する関数</param>
         public ListViewEmptyAreaContextMenu(
             ICommand? refreshCommand = null,
             ICommand? addToFavoritesCommand = null,
             string? currentPath = null,
             Action<string>? sortByColumnAction = null,
             Action<string>? setLayoutAction = null,
-            Action<string, System.Windows.Controls.ListView>? startRenameAction = null)
+            Action<string, System.Windows.Controls.ListView>? startRenameAction = null,
+            Action<string>? groupByAction = null,
+            Action<string>? openAction = null,
+            Action<string>? openWithAction = null,
+            Action<string>? showPropertiesAction = null,
+            Func<Models.ViewMode>? getCurrentViewMode = null)
         {
             InitializeComponent();
 
             _sortByColumnAction = sortByColumnAction;
             _setLayoutAction = setLayoutAction;
             _startRenameAction = startRenameAction;
+            _groupByAction = groupByAction;
+            _openAction = openAction;
+            _openWithAction = openWithAction;
+            _showPropertiesAction = showPropertiesAction;
             _currentPath = currentPath;
             _refreshCommand = refreshCommand;
-
-            // 多言語化テキストを設定
-            SetLocalizedTexts();
+            _getCurrentViewMode = getCurrentViewMode;
 
             // テーマカラーを取得（Application.Currentから取得）
             _backgroundBrush = Application.Current.TryFindResource("ApplicationBackgroundBrush") as System.Windows.Media.Brush
@@ -69,6 +88,11 @@ namespace FastExplorer.ShellContextMenu
             Background = _backgroundBrush;
             BorderBrush = _borderBrush;
 
+            // 多言語化テキストを設定（テーマカラー設定後に実行）
+            // LocalizationHelperが正しく初期化されていることを確認
+            System.Diagnostics.Debug.WriteLine($"ListViewEmptyAreaContextMenu: CurrentLanguageCode = {LocalizationHelper.CurrentLanguageCode}");
+            SetLocalizedTexts();
+
             // 各要素のForegroundを設定
             LayoutIcon.Foreground = _foregroundBrush;
             LayoutText.Foreground = _foregroundBrush;
@@ -77,6 +101,10 @@ namespace FastExplorer.ShellContextMenu
             SortMenuItem.Background = _backgroundBrush;
             GroupIcon.Foreground = _foregroundBrush;
             GroupText.Foreground = _foregroundBrush;
+            OpenIcon.Foreground = _foregroundBrush;
+            OpenText.Foreground = _foregroundBrush;
+            OpenWithIcon.Foreground = _foregroundBrush;
+            OpenWithText.Foreground = _foregroundBrush;
             RefreshIcon.Foreground = _foregroundBrush;
             RefreshText.Foreground = _foregroundBrush;
             RefreshShortcutText.Foreground = secondaryForegroundBrush; // ショートカットキー表示用の色を設定
@@ -91,16 +119,21 @@ namespace FastExplorer.ShellContextMenu
             OpenTerminalIcon.Foreground = _foregroundBrush;
             OpenTerminalText.Foreground = _foregroundBrush;
             OpenTerminalShortcutText.Foreground = secondaryForegroundBrush; // ショートカットキー表示用の色を設定
+            PropertiesIcon.Foreground = _foregroundBrush;
+            PropertiesText.Foreground = _foregroundBrush;
             LoadingIcon.Foreground = _foregroundBrush;
             LoadingText.Foreground = _foregroundBrush;
 
-            // レイアウト（サブメニュー）の子項目を追加
-            LayoutMenuItem.Items.Add(CreateLayoutSubItem(LocalizationHelper.GetString("Details"), "Details"));
-            LayoutMenuItem.Items.Add(CreateLayoutSubItem(LocalizationHelper.GetString("Cards"), "Cards"));
-            LayoutMenuItem.Items.Add(CreateLayoutSubItem(LocalizationHelper.GetString("List"), "List"));
-            LayoutMenuItem.Items.Add(CreateLayoutSubItem(LocalizationHelper.GetString("Grid"), "Grid"));
-            LayoutMenuItem.Items.Add(CreateLayoutSubItem(LocalizationHelper.GetString("Columns"), "Columns"));
-            LayoutMenuItem.Items.Add(CreateLayoutSubItem(LocalizationHelper.GetString("Adaptive"), "Adaptive"));
+            // レイアウト（サブメニュー）の子項目を追加（ViewModeContextMenuと同じ項目）
+            LayoutMenuItem.Items.Add(CreateViewModeLayoutSubItem(LocalizationHelper.GetString("ViewModeDetails", "詳細表示"), "Details", Models.ViewMode.Details));
+            LayoutMenuItem.Items.Add(CreateViewModeLayoutSubItem(LocalizationHelper.GetString("ViewModeList", "リスト表示"), "List", Models.ViewMode.List));
+            LayoutMenuItem.Items.Add(CreateViewModeLayoutSubItem(LocalizationHelper.GetString("ViewModeTiles", "タイル表示"), "Tiles", Models.ViewMode.Tiles));
+            LayoutMenuItem.Items.Add(new System.Windows.Controls.Separator());
+            LayoutMenuItem.Items.Add(CreateViewModeLayoutSubItem(LocalizationHelper.GetString("ViewModeLargeIcons", "アイコン表示（大）"), "LargeIcons", Models.ViewMode.LargeIcons));
+            LayoutMenuItem.Items.Add(CreateViewModeLayoutSubItem(LocalizationHelper.GetString("ViewModeMediumIcons", "アイコン表示（中）"), "MediumIcons", Models.ViewMode.MediumIcons));
+            LayoutMenuItem.Items.Add(CreateViewModeLayoutSubItem(LocalizationHelper.GetString("ViewModeSmallIcons", "アイコン表示（小）"), "SmallIcons", Models.ViewMode.SmallIcons));
+            LayoutMenuItem.Items.Add(new System.Windows.Controls.Separator());
+            LayoutMenuItem.Items.Add(CreateViewModeLayoutSubItem(LocalizationHelper.GetString("ViewModeContent", "コンテンツ表示"), "Content", Models.ViewMode.Content));
 
             // 並べ替え（サブメニュー）の子項目にイベントハンドラーを設定
             SortByNameMenuItem.Click += (s, e) => _sortByColumnAction?.Invoke("Name");
@@ -128,10 +161,30 @@ namespace FastExplorer.ShellContextMenu
             SortDescendingMenuItem.Foreground = _foregroundBrush;
 
             // グループメニューのイベントハンドラーを設定
-            GroupNoneMenuItem.Click += (s, e) => { /* グループなしの処理 */ };
-            GroupByNameMenuItem.Click += (s, e) => { /* 名前でグループ化の処理 */ };
-            GroupByTypeMenuItem.Click += (s, e) => { /* 種類でグループ化の処理 */ };
-            GroupByDateModifiedMenuItem.Click += (s, e) => { /* 変更日時でグループ化の処理 */ };
+            GroupNoneMenuItem.Click += (s, e) =>
+            {
+                System.Diagnostics.Debug.WriteLine($"GroupNoneMenuItem.Click: _groupByAction = {_groupByAction != null}");
+                _groupByAction?.Invoke("None");
+                this.IsOpen = false;
+            };
+            GroupByNameMenuItem.Click += (s, e) =>
+            {
+                System.Diagnostics.Debug.WriteLine($"GroupByNameMenuItem.Click: _groupByAction = {_groupByAction != null}");
+                _groupByAction?.Invoke("Name");
+                this.IsOpen = false;
+            };
+            GroupByTypeMenuItem.Click += (s, e) =>
+            {
+                System.Diagnostics.Debug.WriteLine($"GroupByTypeMenuItem.Click: _groupByAction = {_groupByAction != null}");
+                _groupByAction?.Invoke("Type");
+                this.IsOpen = false;
+            };
+            GroupByDateModifiedMenuItem.Click += (s, e) =>
+            {
+                System.Diagnostics.Debug.WriteLine($"GroupByDateModifiedMenuItem.Click: _groupByAction = {_groupByAction != null}");
+                _groupByAction?.Invoke("DateModified");
+                this.IsOpen = false;
+            };
 
             // グループメニュー項目のスタイルを設定
             GroupNoneMenuItem.Background = _backgroundBrush;
@@ -146,6 +199,32 @@ namespace FastExplorer.ShellContextMenu
             // コマンドの設定
             RefreshMenuItem.Command = refreshCommand;
             PinToSidebarMenuItem.Command = addToFavoritesCommand;
+
+            // 開く、アプリを指定して開く、プロパティメニューのクリックイベントを設定
+            OpenMenuItem.Click += (s, e) =>
+            {
+                if (!string.IsNullOrEmpty(_currentPath))
+                {
+                    _openAction?.Invoke(_currentPath);
+                }
+                this.IsOpen = false;
+            };
+            OpenWithMenuItem.Click += (s, e) =>
+            {
+                if (!string.IsNullOrEmpty(_currentPath))
+                {
+                    _openWithAction?.Invoke(_currentPath);
+                }
+                this.IsOpen = false;
+            };
+            PropertiesMenuItem.Click += (s, e) =>
+            {
+                if (!string.IsNullOrEmpty(_currentPath))
+                {
+                    _showPropertiesAction?.Invoke(_currentPath);
+                }
+                this.IsOpen = false;
+            };
 
             // 新規作成メニューのクリックイベントを設定
             NewFolderMenuItem.Click += NewFolderMenuItem_Click;
@@ -167,16 +246,25 @@ namespace FastExplorer.ShellContextMenu
             SetupSubmenuMouseEnter(GroupMenuItem);
             SetupSubmenuMouseEnter(NewMenuItem);
 
+            // レイアウトサブメニューが開かれたときに、RadioButtonのチェック状態を更新
+            LayoutMenuItem.SubmenuOpened += (s, e) =>
+            {
+                UpdateLayoutSubmenuCheckState();
+            };
+
             // メインのMenuItemにもForegroundを設定
             LayoutMenuItem.Foreground = _foregroundBrush;
             SortMenuItem.Foreground = _foregroundBrush;
             GroupMenuItem.Foreground = _foregroundBrush;
+            OpenMenuItem.Foreground = _foregroundBrush;
+            OpenWithMenuItem.Foreground = _foregroundBrush;
             RefreshMenuItem.Foreground = _foregroundBrush;
             NewMenuItem.Foreground = _foregroundBrush;
             PasteShortcutMenuItem.Foreground = _foregroundBrush;
             PinToSidebarMenuItem.Foreground = _foregroundBrush;
             PinToStartMenuItem.Foreground = _foregroundBrush;
             OpenTerminalMenuItem.Foreground = _foregroundBrush;
+            PropertiesMenuItem.Foreground = _foregroundBrush;
             LoadingMenuItem.Foreground = _foregroundBrush;
 
             // サブメニューのスタイルを設定
@@ -191,37 +279,44 @@ namespace FastExplorer.ShellContextMenu
         /// </summary>
         private void SetLocalizedTexts()
         {
-            // メインメニューのテキストを設定
-            LayoutText.Text = LocalizationHelper.GetString("Layout");
-            SortText.Text = LocalizationHelper.GetString("Sort");
-            GroupText.Text = LocalizationHelper.GetString("Group");
-            RefreshText.Text = LocalizationHelper.GetString("Refresh");
-            NewText.Text = LocalizationHelper.GetString("New");
-            PasteShortcutText.Text = LocalizationHelper.GetString("PasteShortcut");
-            PinToSidebarText.Text = LocalizationHelper.GetString("PinToSidebar");
-            PinToStartText.Text = LocalizationHelper.GetString("PinToStart");
-            OpenTerminalText.Text = LocalizationHelper.GetString("OpenTerminal");
-            LoadingText.Text = LocalizationHelper.GetString("Loading");
+            // デバッグ: 言語コードと取得値を確認
+            var layoutText = LocalizationHelper.GetString("Layout", "レイアウト");
+            System.Diagnostics.Debug.WriteLine($"ListViewEmptyAreaContextMenu.SetLocalizedTexts: Layout = '{layoutText}'");
+            
+            // メインメニューのテキストを設定（デフォルト値を明示的に指定）
+            LayoutText.Text = layoutText;
+            SortText.Text = LocalizationHelper.GetString("Sort", "並べ替え");
+            GroupText.Text = LocalizationHelper.GetString("Group", "グループで表示");
+            OpenText.Text = LocalizationHelper.GetString("Open", "開く");
+            OpenWithText.Text = LocalizationHelper.GetString("OpenWith", "アプリを指定して開く");
+            RefreshText.Text = LocalizationHelper.GetString("Refresh", "最新の情報に更新");
+            NewText.Text = LocalizationHelper.GetString("New", "新規作成");
+            PasteShortcutText.Text = LocalizationHelper.GetString("PasteShortcut", "ショートカットを貼り付け");
+            PinToSidebarText.Text = LocalizationHelper.GetString("PinToSidebar", "サイドバーにピン留めする");
+            PinToStartText.Text = LocalizationHelper.GetString("PinToStart", "スタートメニューにピン留めする");
+            OpenTerminalText.Text = LocalizationHelper.GetString("OpenTerminal", "ターミナルで開く");
+            PropertiesText.Text = LocalizationHelper.GetString("Properties", "プロパティ");
+            LoadingText.Text = LocalizationHelper.GetString("Loading", "読み込み中...");
 
             // 並べ替えサブメニューのテキストを設定
-            SortByNameMenuItem.Header = LocalizationHelper.GetString("Name");
-            SortByDateModifiedMenuItem.Header = LocalizationHelper.GetString("DateModified");
-            SortByDateCreatedMenuItem.Header = LocalizationHelper.GetString("DateCreated");
-            SortByTypeMenuItem.Header = LocalizationHelper.GetString("Type");
-            SortBySizeMenuItem.Header = LocalizationHelper.GetString("Size");
-            SortAscendingMenuItem.Header = LocalizationHelper.GetString("Ascending");
-            SortDescendingMenuItem.Header = LocalizationHelper.GetString("Descending");
+            SortByNameMenuItem.Header = LocalizationHelper.GetString("Name", "名前");
+            SortByDateModifiedMenuItem.Header = LocalizationHelper.GetString("DateModified", "変更日時");
+            SortByDateCreatedMenuItem.Header = LocalizationHelper.GetString("DateCreated", "作成日時");
+            SortByTypeMenuItem.Header = LocalizationHelper.GetString("Type", "種類");
+            SortBySizeMenuItem.Header = LocalizationHelper.GetString("Size", "サイズ");
+            SortAscendingMenuItem.Header = LocalizationHelper.GetString("Ascending", "昇順");
+            SortDescendingMenuItem.Header = LocalizationHelper.GetString("Descending", "降順");
 
             // グループサブメニューのテキストを設定
-            GroupNoneMenuItem.Header = LocalizationHelper.GetString("None");
-            GroupByNameMenuItem.Header = LocalizationHelper.GetString("Name");
-            GroupByTypeMenuItem.Header = LocalizationHelper.GetString("Type");
-            GroupByDateModifiedMenuItem.Header = LocalizationHelper.GetString("DateModified");
+            GroupNoneMenuItem.Header = LocalizationHelper.GetString("None", "なし");
+            GroupByNameMenuItem.Header = LocalizationHelper.GetString("Name", "名前");
+            GroupByTypeMenuItem.Header = LocalizationHelper.GetString("Type", "種類");
+            GroupByDateModifiedMenuItem.Header = LocalizationHelper.GetString("DateModified", "変更日時");
 
             // 新規作成サブメニューのテキストを設定
-            NewFolderMenuItem.Header = LocalizationHelper.GetString("Folder");
-            NewTextDocumentMenuItem.Header = LocalizationHelper.GetString("TextDocument");
-            NewShortcutMenuItem.Header = LocalizationHelper.GetString("Shortcut");
+            NewFolderMenuItem.Header = LocalizationHelper.GetString("Folder", "フォルダー");
+            NewTextDocumentMenuItem.Header = LocalizationHelper.GetString("TextDocument", "テキスト ドキュメント");
+            NewShortcutMenuItem.Header = LocalizationHelper.GetString("Shortcut", "ショートカット");
         }
 
         /// <summary>
@@ -349,6 +444,91 @@ namespace FastExplorer.ShellContextMenu
         private MenuItem CreateLayoutSubItem(string text, string layoutName)
         {
             var item = new MenuItem { Header = text, Background = _backgroundBrush, Foreground = _foregroundBrush };
+            item.Click += (s, e) => _setLayoutAction?.Invoke(layoutName);
+            return item;
+        }
+
+        /// <summary>
+        /// レイアウトサブメニューのRadioButtonのチェック状態を更新します
+        /// </summary>
+        private void UpdateLayoutSubmenuCheckState()
+        {
+            if (_getCurrentViewMode == null)
+                return;
+
+            var currentViewMode = _getCurrentViewMode();
+
+            foreach (var item in LayoutMenuItem.Items)
+            {
+                if (item is MenuItem menuItem && menuItem.Header is System.Windows.Controls.Grid grid)
+                {
+                    var radioButton = grid.Children.OfType<System.Windows.Controls.RadioButton>().FirstOrDefault();
+                    if (radioButton != null)
+                    {
+                        var viewMode = GetViewModeFromMenuItem(menuItem);
+                        if (viewMode.HasValue)
+                        {
+                            radioButton.IsChecked = viewMode.Value == currentViewMode;
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// MenuItemからViewModeを取得します
+        /// </summary>
+        private Models.ViewMode? GetViewModeFromMenuItem(MenuItem menuItem)
+        {
+            if (menuItem.Tag is Models.ViewMode viewMode)
+            {
+                return viewMode;
+            }
+            return null;
+        }
+
+        private MenuItem CreateViewModeLayoutSubItem(string text, string layoutName, Models.ViewMode viewMode)
+        {
+            var item = new MenuItem
+            {
+                Background = _backgroundBrush,
+                Foreground = _foregroundBrush,
+                Padding = new Thickness(0, 0, 0, 0),
+                VerticalContentAlignment = VerticalAlignment.Center,
+                Tag = viewMode // ViewModeをTagに保存
+            };
+
+            // RadioButtonを含むGridヘッダーを作成
+            var grid = new System.Windows.Controls.Grid();
+            grid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(30) });
+            grid.ColumnDefinitions.Add(new System.Windows.Controls.ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            var radioButton = new System.Windows.Controls.RadioButton
+            {
+                Margin = new Thickness(0, 0, 4, 0),
+                Padding = new Thickness(0),
+                VerticalAlignment = VerticalAlignment.Center,
+                IsHitTestVisible = false
+            };
+            System.Windows.Controls.Grid.SetColumn(radioButton, 0);
+
+            // 現在のViewModeと比較してチェック状態を設定
+            if (_getCurrentViewMode != null)
+            {
+                radioButton.IsChecked = _getCurrentViewMode() == viewMode;
+            }
+
+            var textBlock = new System.Windows.Controls.TextBlock
+            {
+                Text = text,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            System.Windows.Controls.Grid.SetColumn(textBlock, 1);
+
+            grid.Children.Add(radioButton);
+            grid.Children.Add(textBlock);
+
+            item.Header = grid;
             item.Click += (s, e) => _setLayoutAction?.Invoke(layoutName);
             return item;
         }

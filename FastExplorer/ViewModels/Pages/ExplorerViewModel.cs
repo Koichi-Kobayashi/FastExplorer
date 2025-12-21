@@ -246,6 +246,17 @@ namespace FastExplorer.ViewModels.Pages
         private bool _sortAscending = true;
 
         /// <summary>
+        /// グループ化の種類（"None", "Name", "Type", "DateModified"）
+        /// </summary>
+        private string _groupBy = "None";
+
+        /// <summary>
+        /// グループ化が有効かどうかを示す値
+        /// </summary>
+        [ObservableProperty]
+        private bool _isGroupingEnabled = false;
+
+        /// <summary>
         /// ListViewのフォントサイズ（デフォルト: 14）
         /// </summary>
         [ObservableProperty]
@@ -365,6 +376,9 @@ namespace FastExplorer.ViewModels.Pages
             
             // Itemsコレクションが変更されたときにフィルターを再適用
             Items.CollectionChanged += (s, e) => ApplyFilter();
+            
+            // グループ化を初期化
+            UpdateGrouping();
         }
 
         #endregion
@@ -1466,6 +1480,187 @@ namespace FastExplorer.ViewModels.Pages
                 // ソート方向を適用（三項演算子で分岐を削減）
                 return _sortAscending ? result : -result;
             });
+        }
+
+        /// <summary>
+        /// グループ化を設定します
+        /// </summary>
+        /// <param name="groupBy">グループ化の種類（"None", "Name", "Type", "DateModified"）</param>
+        public void SetGroupBy(string groupBy)
+        {
+            System.Diagnostics.Debug.WriteLine($"SetGroupBy called with: {groupBy}");
+            _groupBy = groupBy;
+            IsGroupingEnabled = groupBy != "None";
+            UpdateGrouping();
+        }
+
+        /// <summary>
+        /// グループ化を更新します
+        /// </summary>
+        private void UpdateGrouping()
+        {
+            System.Diagnostics.Debug.WriteLine($"UpdateGrouping called, _groupBy = {_groupBy}");
+            
+            if (_itemsViewSource?.View == null)
+            {
+                System.Diagnostics.Debug.WriteLine("UpdateGrouping: _itemsViewSource or View is null");
+                return;
+            }
+
+            var view = _itemsViewSource.View;
+
+            // 既存のグループ化をクリア
+            view.GroupDescriptions.Clear();
+            System.Diagnostics.Debug.WriteLine($"UpdateGrouping: Cleared existing group descriptions. Current count: {view.GroupDescriptions.Count}");
+
+            // グループ化が"None"の場合は何もしない
+            if (_groupBy == "None")
+            {
+                System.Diagnostics.Debug.WriteLine("UpdateGrouping: GroupBy is None, skipping grouping");
+                view.Refresh();
+                IsGroupingEnabled = false; // グループ化が無効になったことを通知
+                // FilteredItemsViewの変更通知を発生させてListViewを更新
+                OnPropertyChanged(nameof(FilteredItemsView));
+                return;
+            }
+
+            // グループ化の種類に応じてGroupDescriptionを追加
+            PropertyGroupDescription? groupDescription = _groupBy switch
+            {
+                "Name" => new PropertyGroupDescription("Name", new NameGroupConverter()),
+                "Type" => new PropertyGroupDescription("Extension", new TypeGroupConverter()),
+                "DateModified" => new PropertyGroupDescription("LastModified", new DateModifiedGroupConverter()),
+                _ => null
+            };
+
+            if (groupDescription != null)
+            {
+                System.Diagnostics.Debug.WriteLine($"UpdateGrouping: Adding group description for {_groupBy}");
+                view.GroupDescriptions.Add(groupDescription);
+                System.Diagnostics.Debug.WriteLine($"UpdateGrouping: Group description added. Current count: {view.GroupDescriptions.Count}");
+                
+                // グループ化を適用するためにViewを更新
+                view.Refresh();
+                System.Diagnostics.Debug.WriteLine("UpdateGrouping: View refreshed");
+                
+                IsGroupingEnabled = true; // グループ化が有効になったことを通知
+                System.Diagnostics.Debug.WriteLine($"UpdateGrouping: IsGroupingEnabled set to {IsGroupingEnabled}");
+                
+                // FilteredItemsViewの変更通知を発生させてListViewを更新
+                OnPropertyChanged(nameof(FilteredItemsView));
+                
+                // 更新後のグループ情報を確認
+                if (view.Groups != null)
+                {
+                    System.Diagnostics.Debug.WriteLine($"UpdateGrouping: After refresh, Groups count: {view.Groups.Count}");
+                    foreach (CollectionViewGroup group in view.Groups)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"UpdateGrouping: After refresh, Group name: {group.Name}, Item count: {group.ItemCount}");
+                    }
+                }
+                else
+                {
+                    System.Diagnostics.Debug.WriteLine("UpdateGrouping: view.Groups is null");
+                }
+            }
+            else
+            {
+                System.Diagnostics.Debug.WriteLine($"UpdateGrouping: No group description created for {_groupBy}");
+                IsGroupingEnabled = false; // グループ化が無効になったことを通知
+                // FilteredItemsViewの変更通知を発生させてListViewを更新
+                OnPropertyChanged(nameof(FilteredItemsView));
+            }
+        }
+
+        /// <summary>
+        /// 名前によるグループ化用のコンバーター
+        /// </summary>
+        private class NameGroupConverter : System.Windows.Data.IValueConverter
+        {
+            public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+            {
+                System.Diagnostics.Debug.WriteLine($"NameGroupConverter.Convert called with value: {value}, type: {value?.GetType().Name}");
+                if (value is string name && !string.IsNullOrEmpty(name))
+                {
+                    // 最初の文字でグループ化（大文字小文字を区別しない）
+                    char firstChar = char.ToUpperInvariant(name[0]);
+                    string result = char.IsLetter(firstChar) ? firstChar.ToString() :
+                                    char.IsDigit(firstChar) ? "0-9" : "#";
+                    System.Diagnostics.Debug.WriteLine($"NameGroupConverter.Convert returning: {result}");
+                    return result;
+                }
+                System.Diagnostics.Debug.WriteLine($"NameGroupConverter.Convert returning: ?");
+                return "?";
+            }
+
+            public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+            {
+                throw new NotImplementedException();
+            }
+        }
+
+        /// <summary>
+        /// 種類によるグループ化用のコンバーター
+        /// </summary>
+        private class TypeGroupConverter : System.Windows.Data.IValueConverter
+        {
+            public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+            {
+                if (value is string extension)
+                {
+                    if (string.IsNullOrEmpty(extension))
+                        return LocalizationHelper.GetString("Folder");
+                    
+                    // 拡張子を大文字にして返す（例: .txt -> .TXT）
+                    return extension.ToUpperInvariant();
+                }
+                return LocalizationHelper.GetString("Folder");
+            }
+
+            public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+            {
+                throw new NotImplementedException();
+            }
+        }
+
+        /// <summary>
+        /// 変更日時によるグループ化用のコンバーター
+        /// </summary>
+        private class DateModifiedGroupConverter : System.Windows.Data.IValueConverter
+        {
+            public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+            {
+                if (value is DateTime dateModified)
+                {
+                    var now = DateTime.Now;
+                    var today = now.Date;
+                    var yesterday = today.AddDays(-1);
+                    var thisWeek = today.AddDays(-(int)today.DayOfWeek);
+                    var thisMonth = new DateTime(now.Year, now.Month, 1);
+                    var thisYear = new DateTime(now.Year, 1, 1);
+
+                    var dateModifiedDate = dateModified.Date;
+
+                    if (dateModifiedDate == today)
+                        return LocalizationHelper.GetString("Today");
+                    else if (dateModifiedDate == yesterday)
+                        return LocalizationHelper.GetString("Yesterday");
+                    else if (dateModifiedDate >= thisWeek)
+                        return LocalizationHelper.GetString("ThisWeek");
+                    else if (dateModifiedDate >= thisMonth)
+                        return LocalizationHelper.GetString("ThisMonth");
+                    else if (dateModifiedDate >= thisYear)
+                        return LocalizationHelper.GetString("ThisYear");
+                    else
+                        return LocalizationHelper.GetString("Older");
+                }
+                return "?";
+            }
+
+            public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
+            {
+                throw new NotImplementedException();
+            }
         }
 
         /// <summary>

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -61,6 +62,8 @@ namespace FastExplorer.Views.Pages
         // TabControlのキャッシュ（ビジュアルツリー走査を削減）
         private System.Windows.Controls.TabControl? _cachedLeftTabControl;
         private System.Windows.Controls.TabControl? _cachedRightTabControl;
+        // パフォーマンス最適化: ListViewItemのViewModel情報をキャッシュ（メモリリークを防ぐため）
+        private readonly Dictionary<System.Windows.Controls.ListViewItem, (double itemHeight, double fontSize)> _listViewItemCache = new();
         private System.Windows.Controls.TabControl? _cachedSingleTabControl;
 
         // 選択タブのViewModelのPropertyChangedイベントハンドラーを追跡
@@ -631,28 +634,161 @@ namespace FastExplorer.Views.Pages
                 };
             }
 
-            // FilesContextMenuWrapper内で設定を判定して、適切なメニューを表示する
-            try
+            // 設定を取得して、どちらのメニューを表示するか判定
+            // 一時的にカスタムメニューを使用してグループ化機能を有効にする
+            // TODO: 設定に応じて適切なメニューを表示するように修正
+            var useCustomMenu = true; // グループ化機能を有効にするため、一時的にtrueに設定
+            if (useCustomMenu)
             {
-                // メニューを表示する直前にフラグを設定
-                _isShowingContextMenu = true;
-                
-                FastExplorer.ShellContextMenu.FilesContextMenuWrapper.ShowContextMenu(
-                    new[] { folderPath },
-                    window,
-                    (int)screenPoint.X,
-                    (int)screenPoint.Y,
-                    onClosed,
-                    listView,
-                    onMenuItemClicked);
+                // カスタムメニューの場合、ListViewEmptyAreaContextMenuを使用
+                try
+                {
+                    // メニューを表示する直前にフラグを設定
+                    _isShowingContextMenu = true;
+                    
+                    var contextMenu = new FastExplorer.ShellContextMenu.ListViewEmptyAreaContextMenu(
+                        refreshCommand: null, // RefreshCommandが存在しない場合はnull
+                        addToFavoritesCommand: null, // AddToFavoritesCommandが存在しない場合はnull
+                        currentPath: folderPath,
+                        sortByColumnAction: (columnName) =>
+                        {
+                            if (viewModel != null)
+                            {
+                                viewModel.SortByColumn(columnName);
+                            }
+                        },
+                        setLayoutAction: (layoutName) =>
+                        {
+                            // レイアウト名をViewModeに変換して設定
+                            if (viewModel != null)
+                            {
+                                var viewMode = layoutName switch
+                                {
+                                    "Details" => Models.ViewMode.Details,
+                                    "List" => Models.ViewMode.List,
+                                    "Tiles" => Models.ViewMode.Tiles,
+                                    "LargeIcons" => Models.ViewMode.LargeIcons,
+                                    "MediumIcons" => Models.ViewMode.MediumIcons,
+                                    "SmallIcons" => Models.ViewMode.SmallIcons,
+                                    "Content" => Models.ViewMode.Content,
+                                    _ => Models.ViewMode.Details
+                                };
+                                viewModel.ViewMode = viewMode;
+                            }
+                        },
+                        getCurrentViewMode: () => viewModel?.ViewMode ?? Models.ViewMode.Details,
+                        startRenameAction: null,
+                        groupByAction: (groupBy) =>
+                        {
+                            SetGroupBy(groupBy);
+                        },
+                        openAction: (path) =>
+                        {
+                            try
+                            {
+                                if (System.IO.Directory.Exists(path))
+                                {
+                                    // フォルダーをエクスプローラーで開く
+                                    var processStartInfo = new System.Diagnostics.ProcessStartInfo
+                                    {
+                                        FileName = path,
+                                        UseShellExecute = true,
+                                        Verb = "open"
+                                    };
+                                    System.Diagnostics.Process.Start(processStartInfo);
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                System.Diagnostics.Debug.WriteLine($"ShowFolderContextMenu: Error opening folder: {ex.Message}");
+                            }
+                        },
+                        openWithAction: (path) =>
+                        {
+                            try
+                            {
+                                if (System.IO.Directory.Exists(path) || System.IO.File.Exists(path))
+                                {
+                                    // 「アプリを指定して開く」ダイアログを表示
+                                    var processStartInfo = new System.Diagnostics.ProcessStartInfo
+                                    {
+                                        FileName = "rundll32.exe",
+                                        Arguments = $"shell32.dll,OpenAs_RunDLL {path}",
+                                        UseShellExecute = true
+                                    };
+                                    System.Diagnostics.Process.Start(processStartInfo);
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                System.Diagnostics.Debug.WriteLine($"ShowFolderContextMenu: Error showing OpenWith dialog: {ex.Message}");
+                            }
+                        },
+                        showPropertiesAction: (path) =>
+                        {
+                            try
+                            {
+                                if (System.IO.Directory.Exists(path) || System.IO.File.Exists(path))
+                                {
+                                    // プロパティダイアログを表示
+                                    var propertiesDialog = new FastExplorer.Views.Windows.PropertiesDialog(path);
+                                    propertiesDialog.Owner = window;
+                                    propertiesDialog.ShowDialog();
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                System.Diagnostics.Debug.WriteLine($"ShowFolderContextMenu: Error showing properties: {ex.Message}");
+                            }
+                        });
+                    
+                    contextMenu.PlacementTarget = listView;
+                    contextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+                    contextMenu.IsOpen = true;
+                    
+                    contextMenu.Closed += (s, e) =>
+                    {
+                        _isShowingContextMenu = false;
+                        _previewMouseRightButtonDownHandled = false;
+                        _clickedOnEmptyColumnArea = false;
+                        onClosed?.Invoke();
+                    };
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"ShowFolderContextMenu: Error showing custom menu: {ex.Message}");
+                    // エラーが発生した場合はフラグをリセット
+                    _isShowingContextMenu = false;
+                    _previewMouseRightButtonDownHandled = false;
+                    _clickedOnEmptyColumnArea = false;
+                    onClosed?.Invoke();
+                }
             }
-            catch (Exception)
+            else
             {
-                // エラーが発生した場合はフラグをリセット
-                _isShowingContextMenu = false;
-                _previewMouseRightButtonDownHandled = false;
-                _clickedOnEmptyColumnArea = false;
-                onClosed?.Invoke();
+                // FilesContextMenuWrapper内で設定を判定して、適切なメニューを表示する
+                try
+                {
+                    // メニューを表示する直前にフラグを設定
+                    _isShowingContextMenu = true;
+                    
+                    FastExplorer.ShellContextMenu.FilesContextMenuWrapper.ShowContextMenu(
+                        new[] { folderPath },
+                        window,
+                        (int)screenPoint.X,
+                        (int)screenPoint.Y,
+                        onClosed,
+                        listView,
+                        onMenuItemClicked);
+                }
+                catch (Exception)
+                {
+                    // エラーが発生した場合はフラグをリセット
+                    _isShowingContextMenu = false;
+                    _previewMouseRightButtonDownHandled = false;
+                    _clickedOnEmptyColumnArea = false;
+                    onClosed?.Invoke();
+                }
             }
         }
 
@@ -4257,6 +4393,63 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">マウスボタンイベント引数</param>
+        private void ListViewItem_Loaded(object sender, System.Windows.RoutedEventArgs e)
+        {
+            if (sender is not System.Windows.Controls.ListViewItem item) return;
+
+            var listView = System.Windows.Controls.ItemsControl.ItemsControlFromItemContainer(item) as System.Windows.Controls.ListView;
+            if (listView?.DataContext is not ExplorerTab tab || tab.ViewModel == null) return;
+
+            var itemHeight = tab.ViewModel.ListViewItemHeight;
+            var fontSize = tab.ViewModel.ListViewFontSize;
+
+            // キャッシュをチェックして、値が変更された場合のみ更新
+            if (_listViewItemCache.TryGetValue(item, out var cached) && 
+                Math.Abs(cached.itemHeight - itemHeight) < 0.01 && 
+                Math.Abs(cached.fontSize - fontSize) < 0.01)
+            {
+                return;
+            }
+
+            // 値を更新
+            item.MinHeight = itemHeight;
+            _listViewItemCache[item] = (itemHeight, fontSize);
+
+            // DataTemplate内のTextBlockのFontSizeを設定（初回のみ、または値が変更された場合のみ）
+            SetTextBlockFontSize(item, fontSize);
+        }
+
+        private void ListViewItem_Unloaded(object sender, System.Windows.RoutedEventArgs e)
+        {
+            // メモリリークを防ぐため、アンロードされたListViewItemをキャッシュから削除
+            if (sender is System.Windows.Controls.ListViewItem item)
+            {
+                _listViewItemCache.Remove(item);
+            }
+        }
+
+        private void SetTextBlockFontSize(System.Windows.DependencyObject parent, double fontSize)
+        {
+            var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent);
+            for (int i = 0; i < count; i++)
+            {
+                var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+                if (child is System.Windows.Controls.TextBlock textBlock)
+                {
+                    // 既に同じ値が設定されている場合はスキップ（パフォーマンス最適化）
+                    if (Math.Abs(textBlock.FontSize - fontSize) > 0.01)
+                    {
+                        textBlock.FontSize = fontSize;
+                    }
+                }
+                else
+                {
+                    // TextBlockでない場合のみ再帰的に処理（パフォーマンス最適化）
+                    SetTextBlockFontSize(child, fontSize);
+                }
+            }
+        }
+
         private void ListViewItem_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
             System.Diagnostics.Debug.WriteLine("ListViewItem_MouseRightButtonUp called");
@@ -4573,6 +4766,39 @@ namespace FastExplorer.Views.Pages
             if (!string.IsNullOrEmpty(columnName))
             {
                 targetTab.ViewModel.SortByColumn(columnName);
+            }
+        }
+
+        /// <summary>
+        /// グループ化を設定します
+        /// </summary>
+        /// <param name="groupBy">グループ化の種類（"None", "Name", "Type", "DateModified"）</param>
+        public void SetGroupBy(string groupBy)
+        {
+            System.Diagnostics.Debug.WriteLine($"ExplorerPage.SetGroupBy called with: {groupBy}");
+            
+            // 現在のタブを取得
+            Models.ExplorerTab? targetTab = null;
+
+            if (ViewModel.IsSplitPaneEnabled)
+            {
+                // 分割ペインモードの場合、アクティブなペインのタブを使用
+                targetTab = ViewModel.ActivePane == 0 ? ViewModel.SelectedLeftPaneTab : ViewModel.SelectedRightPaneTab;
+            }
+            else
+            {
+                // 通常モード
+                targetTab = ViewModel.SelectedTab;
+            }
+
+            if (targetTab?.ViewModel != null)
+            {
+                System.Diagnostics.Debug.WriteLine($"ExplorerPage.SetGroupBy: Calling ViewModel.SetGroupBy on tab");
+                targetTab.ViewModel.SetGroupBy(groupBy);
+            }
+            else
+            {
+                System.Diagnostics.Debug.WriteLine($"ExplorerPage.SetGroupBy: targetTab or ViewModel is null. targetTab = {targetTab != null}");
             }
         }
 
