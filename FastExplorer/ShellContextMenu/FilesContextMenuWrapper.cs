@@ -3,6 +3,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -15,6 +16,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Microsoft.Win32;
 using SharpCompress.Archives;
 using SharpCompress.Archives.Zip;
 using SharpCompress.Common;
@@ -432,11 +434,26 @@ namespace FastExplorer.ShellContextMenu
             }
 
             // カスタムメニュー項目を追加
-            // メニューの順序：新規作成、圧縮、プロパティ
+            // メニューの順序：開く、新規作成、圧縮、プロパティ
             var firstPath = filePaths.Length > 0 ? filePaths[0] : string.Empty;
             var isZipFile = !string.IsNullOrEmpty(firstPath) && File.Exists(firstPath) && IsZipFile(firstPath);
             var isDirectory = !string.IsNullOrEmpty(firstPath) && Directory.Exists(firstPath);
             var hasFilesOrFolders = filePaths.Length > 0 && filePaths.All(p => File.Exists(p) || Directory.Exists(p));
+
+            // 「開く」メニュー項目を一番上に追加（ファイルの場合のみ）
+            // 複数ファイルが選択されている場合は、すべてのファイルを開く
+            var selectedFiles = filePaths.Where(p => !string.IsNullOrEmpty(p) && File.Exists(p) && !Directory.Exists(p)).ToArray();
+            if (selectedFiles.Length > 0)
+            {
+                // 最初のファイルの関連付け情報を使用
+                var openMenuItem = CreateOpenMenuItem(selectedFiles, backgroundBrush, foregroundBrush, ownerWindow, onMenuItemClicked, wpfContextMenu);
+                if (openMenuItem != null)
+                {
+                    wpfContextMenu.Items.Add(openMenuItem);
+                    // セパレーターを追加
+                    wpfContextMenu.Items.Add(new System.Windows.Controls.Separator());
+                }
+            }
 
             // 新規作成メニュー項目（フォルダーまたはファイルが選択されている場合は、その親ディレクトリに作成）
             var parentDirectory = !string.IsNullOrEmpty(firstPath)
@@ -1921,6 +1938,141 @@ namespace FastExplorer.ShellContextMenu
                         AddDirectoryToArchive(writer, path, dirName);
                     }
                 }
+            }
+        }
+
+        /// <summary>
+        /// ファイルの拡張子から関連付けられたプログラム名を取得します
+        /// </summary>
+        private static string? GetAssociatedProgramName(string filePath)
+        {
+            try
+            {
+                var extension = Path.GetExtension(filePath);
+                if (string.IsNullOrEmpty(extension))
+                    return null;
+
+                // レジストリから関連付け情報を取得
+                using (var key = Registry.ClassesRoot.OpenSubKey(extension))
+                {
+                    if (key == null)
+                        return null;
+
+                    var progId = key.GetValue(null) as string;
+                    if (string.IsNullOrEmpty(progId))
+                        return null;
+
+                    // プログラムIDから表示名を取得
+                    using (var progIdKey = Registry.ClassesRoot.OpenSubKey(progId))
+                    {
+                        if (progIdKey == null)
+                            return null;
+
+                        var displayName = progIdKey.GetValue(null) as string;
+                        if (!string.IsNullOrEmpty(displayName))
+                            return displayName;
+
+                        // 表示名が取得できない場合は、デフォルトのプログラムを取得
+                        using (var shellKey = progIdKey.OpenSubKey("shell\\open\\command"))
+                        {
+                            if (shellKey == null)
+                                return null;
+
+                            var command = shellKey.GetValue(null) as string;
+                            if (!string.IsNullOrEmpty(command))
+                            {
+                                // コマンドラインから実行ファイル名を抽出
+                                var exePath = command.Trim('"').Split(' ')[0];
+                                if (File.Exists(exePath))
+                                {
+                                    var fileInfo = FileVersionInfo.GetVersionInfo(exePath);
+                                    if (!string.IsNullOrEmpty(fileInfo.FileDescription))
+                                        return fileInfo.FileDescription;
+                                    return Path.GetFileNameWithoutExtension(exePath);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"GetAssociatedProgramName: Error getting program name: {ex.Message}");
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// 「開く」メニュー項目を作成します
+        /// </summary>
+        private static MenuItem? CreateOpenMenuItem(string[] filePaths, System.Windows.Media.Brush backgroundBrush, System.Windows.Media.Brush foregroundBrush, Window ownerWindow, Action? onMenuItemClicked, ContextMenu contextMenu)
+        {
+            try
+            {
+                if (filePaths == null || filePaths.Length == 0)
+                    return null;
+
+                // 最初のファイルの関連付け情報を使用
+                var firstFilePath = filePaths[0];
+                var programName = GetAssociatedProgramName(firstFilePath);
+                var menuHeader = string.IsNullOrEmpty(programName) ? "開く" : $"開く ({programName})";
+
+                var openMenuItem = new MenuItem
+                {
+                    Header = menuHeader,
+                    Padding = new Thickness(8, 6, 8, 6),
+                    MinHeight = 32,
+                    Background = backgroundBrush,
+                    Foreground = foregroundBrush
+                };
+
+                openMenuItem.Click += (s, e) =>
+                {
+                    e.Handled = true;
+                    onMenuItemClicked?.Invoke();
+                    contextMenu.IsOpen = false;
+
+                    try
+                    {
+                        // すべてのファイルを関連付けられたプログラムで開く
+                        foreach (var filePath in filePaths)
+                        {
+                            if (File.Exists(filePath))
+                            {
+                                var processStartInfo = new ProcessStartInfo
+                                {
+                                    FileName = filePath,
+                                    UseShellExecute = true,
+                                    Verb = "open"
+                                };
+                                Process.Start(processStartInfo);
+                            }
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"CreateOpenMenuItem: Error opening file: {ex.Message}");
+                        Application.Current.Dispatcher.InvokeAsync(async () =>
+                        {
+                            var messageBox = new Wpf.Ui.Controls.MessageBox
+                            {
+                                Title = "エラー",
+                                Content = $"ファイルを開く際にエラーが発生しました。\n{ex.Message}",
+                                CloseButtonText = "OK",
+                                Owner = ownerWindow
+                            };
+                            await messageBox.ShowDialogAsync();
+                        });
+                    }
+                };
+
+                return openMenuItem;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"CreateOpenMenuItem: Error creating open menu item: {ex.Message}");
+                return null;
             }
         }
 
