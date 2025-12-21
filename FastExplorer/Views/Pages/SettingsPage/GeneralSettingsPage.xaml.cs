@@ -14,6 +14,13 @@ namespace FastExplorer.Views.Pages.SettingsPage
     {
         private bool _isUpdatingFromViewModel = false;
 
+        // 日付形式の例で使用する定数（メモリ割り当てを削減）
+        private static readonly DateTime ExampleOldDate = new DateTime(2020, 12, 31, 14, 30, 0);
+        private static readonly DateTime ExampleSystemDate1 = new DateTime(2025, 12, 21, 16, 10, 0);
+        private static readonly DateTime ExampleSystemDate2 = new DateTime(2020, 12, 31, 14, 30, 0);
+        private static readonly DateTime ExampleUniversalDate1 = new DateTime(2025, 12, 21, 16, 10, 52);
+        private static readonly DateTime ExampleUniversalDate2 = new DateTime(2020, 12, 31, 14, 30, 0);
+
         /// <summary>
         /// 設定ページのViewModelを取得または設定します
         /// </summary>
@@ -57,38 +64,33 @@ namespace FastExplorer.Views.Pages.SettingsPage
 
         private void UpdateComboBoxSelection()
         {
-            if (!_isUpdatingFromViewModel)
+            if (_isUpdatingFromViewModel)
+                return;
+
+            _isUpdatingFromViewModel = true;
+            try
             {
-                _isUpdatingFromViewModel = true;
-                try
+                var expectedIndex = (int)ViewModel.ContextMenuType;
+                if (ContextMenuTypeComboBox.SelectedIndex != expectedIndex)
                 {
-                    var expectedIndex = (int)ViewModel.ContextMenuType;
-                    if (ContextMenuTypeComboBox.SelectedIndex != expectedIndex)
-                    {
-                        System.Diagnostics.Debug.WriteLine($"GeneralSettingsPage: Updating ComboBox selection to index {expectedIndex} (value = {ViewModel.ContextMenuType})");
-                        ContextMenuTypeComboBox.SelectedIndex = expectedIndex;
-                    }
+                    ContextMenuTypeComboBox.SelectedIndex = expectedIndex;
                 }
-                finally
-                {
-                    _isUpdatingFromViewModel = false;
-                }
+            }
+            finally
+            {
+                _isUpdatingFromViewModel = false;
             }
         }
 
         private void ContextMenuTypeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_isUpdatingFromViewModel)
-            {
-                return; // ViewModelからの更新の場合は処理しない
-            }
+                return;
 
-            if (ContextMenuTypeComboBox.SelectedIndex >= 0 && ContextMenuTypeComboBox.SelectedIndex <= 2)
+            var selectedIndex = ContextMenuTypeComboBox.SelectedIndex;
+            if (selectedIndex >= 0 && selectedIndex <= 2)
             {
-                var newValue = (Services.ContextMenuType)ContextMenuTypeComboBox.SelectedIndex;
-                System.Diagnostics.Debug.WriteLine($"GeneralSettingsPage: ComboBox selection changed to index {ContextMenuTypeComboBox.SelectedIndex}, value = {newValue}");
-                
-                // ViewModelの値と異なる場合のみ更新
+                var newValue = (Services.ContextMenuType)selectedIndex;
                 if (ViewModel.ContextMenuType != newValue)
                 {
                     ViewModel.ContextMenuType = newValue;
@@ -99,44 +101,37 @@ namespace FastExplorer.Views.Pages.SettingsPage
         private void DateFormatComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_isUpdatingFromViewModel)
-            {
-                return; // ViewModelからの更新の場合は処理しない
-            }
+                return;
 
-            if (DateFormatComboBox.SelectedIndex >= 0 && DateFormatComboBox.SelectedIndex <= 2)
+            var selectedIndex = DateFormatComboBox.SelectedIndex;
+            if (selectedIndex >= 0 && selectedIndex <= 2)
             {
-                var newValue = (DateFormatType)DateFormatComboBox.SelectedIndex;
-                System.Diagnostics.Debug.WriteLine($"GeneralSettingsPage: DateFormat ComboBox selection changed to index {DateFormatComboBox.SelectedIndex}, value = {newValue}");
-                
-                // ViewModelの値と異なる場合のみ更新
+                var newValue = (DateFormatType)selectedIndex;
                 if (ViewModel.DateFormat != newValue)
                 {
                     ViewModel.DateFormat = newValue;
                 }
-                
-                // 日付形式の例を更新
                 UpdateDateFormatExample();
             }
         }
 
         private void UpdateDateFormatComboBoxSelection()
         {
-            if (!_isUpdatingFromViewModel)
+            if (_isUpdatingFromViewModel)
+                return;
+
+            _isUpdatingFromViewModel = true;
+            try
             {
-                _isUpdatingFromViewModel = true;
-                try
+                var expectedIndex = (int)ViewModel.DateFormat;
+                if (DateFormatComboBox.SelectedIndex != expectedIndex)
                 {
-                    var expectedIndex = (int)ViewModel.DateFormat;
-                    if (DateFormatComboBox.SelectedIndex != expectedIndex)
-                    {
-                        System.Diagnostics.Debug.WriteLine($"GeneralSettingsPage: Updating DateFormat ComboBox selection to index {expectedIndex} (value = {ViewModel.DateFormat})");
-                        DateFormatComboBox.SelectedIndex = expectedIndex;
-                    }
+                    DateFormatComboBox.SelectedIndex = expectedIndex;
                 }
-                finally
-                {
-                    _isUpdatingFromViewModel = false;
-                }
+            }
+            finally
+            {
+                _isUpdatingFromViewModel = false;
             }
         }
 
@@ -145,33 +140,15 @@ namespace FastExplorer.Views.Pages.SettingsPage
         /// </summary>
         private void UpdateDateFormatExample()
         {
-            // 選択された形式に基づいて例を生成
-            string exampleText;
-            switch (ViewModel.DateFormat)
+            // 選択された形式に基づいて例を生成（定数を使用してメモリ割り当てを削減）
+            var format = ViewModel.DateFormat;
+            string exampleText = format switch
             {
-                case DateFormatType.App:
-                    // アプリ形式の例: 相対時間と日本語形式
-                    var now = DateTime.Now;
-                    var recentDate = now.AddSeconds(-5);
-                    var oldDate = new DateTime(2020, 12, 31, 14, 30, 0);
-                    exampleText = $"例: {DateFormatHelper.FormatDate(recentDate, DateFormatType.App)}, {DateFormatHelper.FormatDate(oldDate, DateFormatType.App)}";
-                    break;
-                case DateFormatType.System:
-                    // システム形式の例
-                    var systemDate1 = new DateTime(2025, 12, 21, 16, 10, 0);
-                    var systemDate2 = new DateTime(2020, 12, 31, 14, 30, 0);
-                    exampleText = $"例: {DateFormatHelper.FormatDate(systemDate1, DateFormatType.System)}, {DateFormatHelper.FormatDate(systemDate2, DateFormatType.System)}";
-                    break;
-                case DateFormatType.Universal:
-                    // ユニバーサル形式の例
-                    var universalDate1 = new DateTime(2025, 12, 21, 16, 10, 52);
-                    var universalDate2 = new DateTime(2020, 12, 31, 14, 30, 0);
-                    exampleText = $"例: {DateFormatHelper.FormatDate(universalDate1, DateFormatType.Universal)}, {DateFormatHelper.FormatDate(universalDate2, DateFormatType.Universal)}";
-                    break;
-                default:
-                    exampleText = "例: 2025/12/21 16:10, 2020/12/31 14:30";
-                    break;
-            }
+                DateFormatType.App => $"例: {DateFormatHelper.FormatDate(DateTime.Now.AddSeconds(-5), DateFormatType.App)}, {DateFormatHelper.FormatDate(ExampleOldDate, DateFormatType.App)}",
+                DateFormatType.System => $"例: {DateFormatHelper.FormatDate(ExampleSystemDate1, DateFormatType.System)}, {DateFormatHelper.FormatDate(ExampleSystemDate2, DateFormatType.System)}",
+                DateFormatType.Universal => $"例: {DateFormatHelper.FormatDate(ExampleUniversalDate1, DateFormatType.Universal)}, {DateFormatHelper.FormatDate(ExampleUniversalDate2, DateFormatType.Universal)}",
+                _ => "例: 2025/12/21 16:10, 2020/12/31 14:30"
+            };
             
             DateFormatExampleTextBlock.Text = exampleText;
         }

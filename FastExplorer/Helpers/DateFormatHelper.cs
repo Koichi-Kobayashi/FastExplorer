@@ -49,12 +49,17 @@ namespace FastExplorer.Helpers
         /// <returns>フォーマット済みの日時文字列</returns>
         public static string FormatDate(DateTime dateTime, DateFormatType formatType)
         {
-            var now = DateTime.Now;
-            var timeSpan = now - dateTime;
+            // App形式の場合のみ相対時間の計算が必要
+            if (formatType == DateFormatType.App)
+            {
+                var now = DateTime.Now;
+                var timeSpan = now - dateTime;
+                return FormatAppDate(dateTime, timeSpan, now);
+            }
 
+            // System/Universal形式の場合は直接フォーマット（DateTime.Nowの取得を回避）
             return formatType switch
             {
-                DateFormatType.App => FormatAppDate(dateTime, timeSpan, now),
                 DateFormatType.System => dateTime.ToString("yyyy/MM/dd HH:mm"),
                 DateFormatType.Universal => dateTime.ToString("yyyy-MM-dd HH:mm:ss"),
                 _ => dateTime.ToString("yyyy/MM/dd HH:mm")

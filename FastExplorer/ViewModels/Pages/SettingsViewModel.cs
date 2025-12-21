@@ -222,6 +222,8 @@ namespace FastExplorer.ViewModels.Pages
                     
                     // 日付形式の設定を読み込む
                     DateFormat = settings.DateFormat;
+                    // DateFormatHelperも更新
+                    Helpers.DateFormatHelper.CurrentDateFormat = DateFormat;
                     
                     // プロパティを設定（値が同じ場合でも変更通知を発火）
                     var newPath = settings.BackgroundImagePath;
@@ -1155,7 +1157,18 @@ namespace FastExplorer.ViewModels.Pages
             IsSplitPaneEnabled = settings.IsSplitPaneEnabled;
             
             // 右クリックメニューの設定を読み込む
-            UseFastExplorerContextMenu = settings.UseFastExplorerContextMenu;
+            // ContextMenuTypeを直接読み込む（UseFastExplorerContextMenuを読み込むと、OnUseFastExplorerContextMenuChangedが呼ばれてContextMenuTypeがリセットされるため）
+            _isLoadingSettings = true; // 設定読み込み中フラグを設定
+            try
+            {
+                System.Diagnostics.Debug.WriteLine($"SettingsViewModel: InitializeViewModel - Loading ContextMenuType from settings: {settings.ContextMenuType} ({(int)settings.ContextMenuType})");
+                ContextMenuType = settings.ContextMenuType;
+                System.Diagnostics.Debug.WriteLine($"SettingsViewModel: InitializeViewModel - ContextMenuType loaded: {ContextMenuType} ({(int)ContextMenuType})");
+            }
+            finally
+            {
+                _isLoadingSettings = false;
+            }
             
             // 日付形式の設定を読み込む
             DateFormat = settings.DateFormat;

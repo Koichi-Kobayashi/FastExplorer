@@ -390,6 +390,10 @@ namespace FastExplorer
                     }
                 }
 
+                // 日付形式の設定を読み込んでDateFormatHelperを初期化
+                var dateFormat = settings?.DateFormat ?? FastExplorer.Services.DateFormatType.App;
+                Helpers.DateFormatHelper.CurrentDateFormat = dateFormat;
+
                 // リソースを即座に更新（ウィンドウ表示前に確実に適用するため）
                 UpdateThemeResourcesInternal();
             }
@@ -399,6 +403,9 @@ namespace FastExplorer
                 ApplicationThemeManager.Apply(ApplicationTheme.Unknown);
                 // エラー時もリソースを更新
                 UpdateThemeResourcesInternal();
+                
+                // エラー時もDateFormatHelperをデフォルト値で初期化
+                Helpers.DateFormatHelper.CurrentDateFormat = FastExplorer.Services.DateFormatType.App;
             }
         }
 
