@@ -208,7 +208,7 @@ namespace FastExplorer
                     // ファイルが存在しない、またはJSONの読み込みに失敗した場合はシステム言語から初期化
                     var culture = System.Globalization.CultureInfo.CurrentUICulture;
                     var systemLanguageCode = culture.TwoLetterISOLanguageName.ToLowerInvariant();
-                    if (systemLanguageCode == "ja" || systemLanguageCode == "en" || systemLanguageCode == "es" || systemLanguageCode == "de")
+                    if (systemLanguageCode == "ja" || systemLanguageCode == "en" || systemLanguageCode == "es" || systemLanguageCode == "de" || systemLanguageCode == "fr")
                     {
                         languageCode = systemLanguageCode;
                     }
