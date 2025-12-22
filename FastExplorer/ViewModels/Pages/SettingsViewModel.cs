@@ -1271,6 +1271,11 @@ namespace FastExplorer.ViewModels.Pages
                 System.Diagnostics.Debug.WriteLine($"スペイン語の言語名称: {esName}");
                 AvailableLanguages.Add(esLanguage);
 
+                var deName = LoadLanguageName("de", "Deutsch");
+                var deLanguage = new LanguageItem("de", deName);
+                System.Diagnostics.Debug.WriteLine($"ドイツ語の言語名称: {deName}");
+                AvailableLanguages.Add(deLanguage);
+
                 System.Diagnostics.Debug.WriteLine($"利用可能な言語数: {AvailableLanguages.Count}");
                 foreach (var lang in AvailableLanguages)
                 {
