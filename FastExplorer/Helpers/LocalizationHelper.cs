@@ -143,9 +143,17 @@ namespace FastExplorer.Helpers
             var languageCode = culture.TwoLetterISOLanguageName.ToLowerInvariant();
             
             // サポートされている言語のみを読み込む
-            if (languageCode == "ja" || languageCode == "en")
+            if (languageCode == "ja" || languageCode == "en" || languageCode == "zh")
             {
-                CurrentLanguageCode = languageCode;
+                // 中国語の場合はzh-CNを使用
+                if (languageCode == "zh")
+                {
+                    CurrentLanguageCode = "zh-CN";
+                }
+                else
+                {
+                    CurrentLanguageCode = languageCode;
+                }
             }
             else
             {

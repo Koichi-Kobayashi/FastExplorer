@@ -212,6 +212,10 @@ namespace FastExplorer
                     {
                         languageCode = systemLanguageCode;
                     }
+                    else if (systemLanguageCode == "zh")
+                    {
+                        languageCode = "zh-CN"; // 中国語（簡体字）
+                    }
                     else
                     {
                         languageCode = "en"; // デフォルトは英語

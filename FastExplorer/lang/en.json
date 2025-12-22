@@ -192,5 +192,10 @@
   "ThisWeek": "This week",
   "ThisMonth": "This month",
   "ThisYear": "This year",
-  "Older": "Older"
+  "Older": "Older",
+  "SecondsAgo": "{0} seconds ago",
+  "MinutesAgo": "{0} minutes ago",
+  "DateFormatYear": "",
+  "DateFormatMonth": "/",
+  "DateFormatDay": ""
 }

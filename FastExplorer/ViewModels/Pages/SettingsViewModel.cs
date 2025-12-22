@@ -1261,6 +1261,11 @@ namespace FastExplorer.ViewModels.Pages
                 System.Diagnostics.Debug.WriteLine($"英語の言語名称: {enName}");
                 AvailableLanguages.Add(enLanguage);
 
+                var zhCNName = LoadLanguageName("zh-CN", "简体中文");
+                var zhCNLanguage = new LanguageItem("zh-CN", zhCNName);
+                System.Diagnostics.Debug.WriteLine($"中国語（簡体字）の言語名称: {zhCNName}");
+                AvailableLanguages.Add(zhCNLanguage);
+
                 System.Diagnostics.Debug.WriteLine($"利用可能な言語数: {AvailableLanguages.Count}");
                 foreach (var lang in AvailableLanguages)
                 {

@@ -1,4 +1,5 @@
 using System;
+using FastExplorer.Helpers;
 using FastExplorer.Services;
 
 namespace FastExplorer.Helpers
@@ -67,7 +68,7 @@ namespace FastExplorer.Helpers
         }
 
         /// <summary>
-        /// アプリ形式で日付をフォーマットします（相対時間と日本語形式）
+        /// アプリ形式で日付をフォーマットします（相対時間と多言語対応形式）
         /// </summary>
         private static string FormatAppDate(DateTime dateTime, TimeSpan timeSpan, DateTime now)
         {
@@ -78,14 +79,14 @@ namespace FastExplorer.Helpers
             if (timeSpan.TotalSeconds < 60 && timeSpan.TotalSeconds >= 0)
             {
                 var seconds = (int)timeSpan.TotalSeconds;
-                return $"{seconds}秒前";
+                return LocalizationHelper.GetString("SecondsAgo", "{0}秒前", seconds);
             }
             
             // 1時間未満の場合
             if (timeSpan.TotalMinutes < 60 && timeSpan.TotalMinutes >= 0)
             {
                 var minutes = (int)timeSpan.TotalMinutes;
-                return $"{minutes}分前";
+                return LocalizationHelper.GetString("MinutesAgo", "{0}分前", minutes);
             }
             
             // 今日の場合、時刻のみ表示
@@ -94,8 +95,22 @@ namespace FastExplorer.Helpers
                 return dateTime.ToString("HH:mm");
             }
             
-            // それ以外の場合は日本語形式で表示
-            return dateTime.ToString("yyyy年MM月dd日");
+            // それ以外の場合は多言語対応形式で表示
+            var year = LocalizationHelper.GetString("DateFormatYear", "年");
+            var month = LocalizationHelper.GetString("DateFormatMonth", "月");
+            var day = LocalizationHelper.GetString("DateFormatDay", "日");
+            
+            // 英語の場合は異なる形式を使用
+            if (string.IsNullOrEmpty(year) && string.IsNullOrEmpty(month) && string.IsNullOrEmpty(day))
+            {
+                // 英語形式: yyyy/MM/dd
+                return dateTime.ToString("yyyy/MM/dd");
+            }
+            else
+            {
+                // 日本語・中国語形式: yyyy年MM月dd日
+                return $"{dateTime:yyyy}{year}{dateTime:MM}{month}{dateTime:dd}{day}";
+            }
         }
     }
 }

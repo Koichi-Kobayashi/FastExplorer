@@ -192,5 +192,10 @@
   "ThisWeek": "今週",
   "ThisMonth": "今月",
   "ThisYear": "今年",
-  "Older": "それ以前"
+  "Older": "それ以前",
+  "SecondsAgo": "{0}秒前",
+  "MinutesAgo": "{0}分前",
+  "DateFormatYear": "年",
+  "DateFormatMonth": "月",
+  "DateFormatDay": "日"
 }
