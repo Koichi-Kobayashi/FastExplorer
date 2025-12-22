@@ -142,12 +142,13 @@ namespace FastExplorer.Views.Pages.SettingsPage
         {
             // 選択された形式に基づいて例を生成（定数を使用してメモリ割り当てを削減）
             var format = ViewModel.DateFormat;
+            var examplePrefix = LocalizationHelper.GetString("Example", "例: ");
             string exampleText = format switch
             {
-                DateFormatType.App => $"例: {DateFormatHelper.FormatDate(DateTime.Now.AddSeconds(-5), DateFormatType.App)}, {DateFormatHelper.FormatDate(ExampleOldDate, DateFormatType.App)}",
-                DateFormatType.System => $"例: {DateFormatHelper.FormatDate(ExampleSystemDate1, DateFormatType.System)}, {DateFormatHelper.FormatDate(ExampleSystemDate2, DateFormatType.System)}",
-                DateFormatType.Universal => $"例: {DateFormatHelper.FormatDate(ExampleUniversalDate1, DateFormatType.Universal)}, {DateFormatHelper.FormatDate(ExampleUniversalDate2, DateFormatType.Universal)}",
-                _ => "例: 2025/12/21 16:10, 2020/12/31 14:30"
+                DateFormatType.App => $"{examplePrefix}{DateFormatHelper.FormatDate(DateTime.Now.AddSeconds(-5), DateFormatType.App)}, {DateFormatHelper.FormatDate(ExampleOldDate, DateFormatType.App)}",
+                DateFormatType.System => $"{examplePrefix}{DateFormatHelper.FormatDate(ExampleSystemDate1, DateFormatType.System)}, {DateFormatHelper.FormatDate(ExampleSystemDate2, DateFormatType.System)}",
+                DateFormatType.Universal => $"{examplePrefix}{DateFormatHelper.FormatDate(ExampleUniversalDate1, DateFormatType.Universal)}, {DateFormatHelper.FormatDate(ExampleUniversalDate2, DateFormatType.Universal)}",
+                _ => $"{examplePrefix}2025/12/21 16:10, 2020/12/31 14:30"
             };
             
             DateFormatExampleTextBlock.Text = exampleText;

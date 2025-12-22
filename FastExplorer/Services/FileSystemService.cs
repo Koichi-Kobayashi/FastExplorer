@@ -543,7 +543,7 @@ namespace FastExplorer.Services
                 // フォルダー名が指定されていない場合はデフォルト名を使用
                 if (string.IsNullOrWhiteSpace(folderName))
                 {
-                    folderName = GetUniqueFolderName(parentDirectory, "新しいフォルダー");
+                    folderName = GetUniqueFolderName(parentDirectory, LocalizationHelper.GetString("NewFolder", "新しいフォルダー"));
                 }
                 else
                 {
@@ -592,7 +592,12 @@ namespace FastExplorer.Services
                 // ファイル名が指定されていない場合はデフォルト名を使用
                 if (string.IsNullOrWhiteSpace(fileName))
                 {
-                    fileName = GetUniqueFileName(parentDirectory, "新しいテキスト ドキュメント", ".txt");
+                    var newTextDocumentName = LocalizationHelper.GetString("NewTextDocument", "新しいテキスト ドキュメント.txt");
+                    // .txt拡張子を除いた部分を取得
+                    var baseName = newTextDocumentName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) 
+                        ? newTextDocumentName.Substring(0, newTextDocumentName.Length - 4) 
+                        : newTextDocumentName;
+                    fileName = GetUniqueFileName(parentDirectory, baseName, ".txt");
                 }
                 else
                 {

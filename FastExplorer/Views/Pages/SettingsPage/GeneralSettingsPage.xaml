@@ -66,7 +66,7 @@
                 Margin="0,0,0,8"
                 FontSize="12"
                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                Text="例: 5秒前, 2020年12月31日" />
+                Text="" />
             <ComboBox
                 x:Name="DateFormatComboBox"
                 Width="200"

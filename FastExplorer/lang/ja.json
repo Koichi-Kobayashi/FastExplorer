@@ -20,6 +20,7 @@
   "ContextMenuDescription": "チェックを外すと、OS標準の右クリックメニューが表示されます。",
   "DateFormat": "日付の形式",
   "DateFormatExample": "例: 5秒前, 2020年12月31日",
+  "Example": "例: ",
   "App": "アプリ",
   "Operation": "操作",
   "Theme": "テーマ",

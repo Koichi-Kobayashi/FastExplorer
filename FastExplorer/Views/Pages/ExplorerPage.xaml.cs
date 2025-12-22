@@ -5077,12 +5077,18 @@ namespace FastExplorer.Views.Pages
             // より正確には、CellTemplateの内容を解析する必要がある
             if (column.Header is string headerText)
             {
+                // 多言語化されたヘッダーテキストと比較
+                var nameHeader = LocalizationHelper.GetString("Name", "名前");
+                var sizeHeader = LocalizationHelper.GetString("Size", "サイズ");
+                var typeHeader = LocalizationHelper.GetString("Type", "種類");
+                var lastModifiedHeader = LocalizationHelper.GetString("LastModified", "更新日時");
+                
                 return headerText switch
                 {
-                    "名前" => item.Name,
-                    "サイズ" => item.FormattedSize,
-                    "種類" => item.Extension,
-                    "更新日時" => item.FormattedDate,
+                    _ when headerText == nameHeader => item.Name,
+                    _ when headerText == sizeHeader => item.FormattedSize,
+                    _ when headerText == typeHeader => item.Extension,
+                    _ when headerText == lastModifiedHeader => item.FormattedDate,
                     _ => item.Name
                 };
             }
@@ -5099,18 +5105,18 @@ namespace FastExplorer.Views.Pages
             if (header?.Content is not string headerText)
                 return string.Empty;
 
-            // 定数を使用してメモリ割り当てを削減
-            const string NameHeader = "名前";
-            const string SizeHeader = "サイズ";
-            const string ExtensionHeader = "種類";
-            const string LastModifiedHeader = "更新日時";
+            // 多言語化されたヘッダーテキストと比較
+            var nameHeader = LocalizationHelper.GetString("Name", "名前");
+            var sizeHeader = LocalizationHelper.GetString("Size", "サイズ");
+            var typeHeader = LocalizationHelper.GetString("Type", "種類");
+            var lastModifiedHeader = LocalizationHelper.GetString("LastModified", "更新日時");
 
             return headerText switch
             {
-                NameHeader => "Name",
-                SizeHeader => "Size",
-                ExtensionHeader => "Extension",
-                LastModifiedHeader => "LastModified",
+                _ when headerText == nameHeader => "Name",
+                _ when headerText == sizeHeader => "Size",
+                _ when headerText == typeHeader => "Extension",
+                _ when headerText == lastModifiedHeader => "LastModified",
                 _ => string.Empty
             };
         }

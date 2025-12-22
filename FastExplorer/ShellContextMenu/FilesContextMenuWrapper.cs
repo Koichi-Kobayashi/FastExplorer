@@ -26,6 +26,7 @@ using Wpf.Ui.Controls;
 using MenuItem = Wpf.Ui.Controls.MenuItem;
 using TextBlock = System.Windows.Controls.TextBlock;
 using FastExplorer;
+using FastExplorer.Helpers;
 using FastExplorer.Services;
 
 namespace FastExplorer.ShellContextMenu
@@ -500,7 +501,7 @@ namespace FastExplorer.ShellContextMenu
                 var newMenuItem = new MenuItem
                 {
                     // Wpf.Ui.Controls.MenuItemでは&がアクセスキーとして機能しないため、&を削除
-                    Header = "新規作成",
+                    Header = LocalizationHelper.GetString("New", "新規作成"),
                     Padding = new Thickness(8, 6, 8, 6),
                     MinHeight = 32,
                     Background = backgroundBrush,
