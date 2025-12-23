@@ -787,10 +787,10 @@ namespace FastExplorer.ViewModels.Pages
                 return;
             }
 
-            // UIスレッドでバッチ更新（ListView表示の高速化：バッチサイズを最適化）
-            // バッチサイズを小さくして、より頻繁にUI更新を行い、ListViewの表示を高速化
-            // 50件ずつ追加して、UIの応答性を向上
-            int batchSize = 50;
+            // UIスレッドでバッチ更新（ListView表示の超高速化：バッチサイズを最適化）
+            // バッチサイズを大きくして、UI更新回数を削減し、ListViewの表示を超高速化
+            // 100件ずつ追加して、UI更新回数を削減（起動時の高速化）
+            int batchSize = 100;
             if (dispatcher == null)
             {
                 IsLoading = false;
@@ -834,11 +834,11 @@ namespace FastExplorer.ViewModels.Pages
                                 }
                             }
                         }
-                    }, System.Windows.Threading.DispatcherPriority.Loaded);
+                    }, System.Windows.Threading.DispatcherPriority.Render);
                 }
                 else
                 {
-                    // 大量の場合はバッチ更新（ListView表示の高速化：小さいバッチで頻繁に更新）
+                    // 大量の場合はバッチ更新（ListView表示の超高速化：バッチサイズを最適化）
                     // 中間リストを作成せず、直接インデックスアクセスでメモリ割り当てを削減
                     // itemList.Countを一度だけ取得してキャッシュ（パフォーマンス向上）
                     var totalCount = itemList.Count;
@@ -886,11 +886,14 @@ namespace FastExplorer.ViewModels.Pages
                                     }
                                 }
                             }
-                        }, System.Windows.Threading.DispatcherPriority.Loaded);
+                        }, System.Windows.Threading.DispatcherPriority.Render);
                         
-                        // バッチ処理の間にUIスレッドに処理を戻して、UIの応答性を保つ（ListView表示の高速化）
-                        // 各バッチの後に待機してUI更新を確実に行う
-                        await Task.Yield();
+                        // バッチ処理の間にUIスレッドに処理を戻して、UIの応答性を保つ（ListView表示の超高速化）
+                        // 5バッチごとに1回だけ待機してUI更新回数を削減（起動時の超高速化）
+                        if (i + batchSize < totalCount && (i / batchSize) % 5 == 0)
+                        {
+                            await Task.Yield();
+                        }
                     }
                 }
 
@@ -917,7 +920,7 @@ namespace FastExplorer.ViewModels.Pages
                     {
                         IsLoading = false;
                         _isNavigating = false;
-                    }, System.Windows.Threading.DispatcherPriority.Loaded);
+                    }, System.Windows.Threading.DispatcherPriority.Render);
                 }
             }
         }

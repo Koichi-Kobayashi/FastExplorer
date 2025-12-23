@@ -520,10 +520,14 @@ namespace FastExplorer.Views.Pages
         /// <summary>
         /// ファイルまたはフォルダーの右クリックメニューを表示します
         /// </summary>
-        private void ShowFileContextMenu(string filePath, System.Windows.Window window, System.Windows.Point screenPoint, System.Windows.FrameworkElement? placementTarget = null)
+        private void ShowFileContextMenu(string filePath, System.Windows.Window window, System.Windows.Point screenPoint, System.Windows.FrameworkElement? placementTarget = null, Models.ExplorerTab? targetTab = null)
         {
             // アクティブなタブを取得（リフレッシュ用）
-            var targetTab = ViewModel.IsSplitPaneEnabled ? GetActiveTab() : ViewModel.SelectedTab;
+            // targetTabが指定されていない場合は、GetActiveTab()またはSelectedTabを使用
+            if (targetTab == null)
+            {
+                targetTab = ViewModel.IsSplitPaneEnabled ? GetActiveTab() : ViewModel.SelectedTab;
+            }
             var viewModel = targetTab?.ViewModel;
 
             // リフレッシュ用のコールバック（高速化のため、最小限の処理のみ）
@@ -539,15 +543,21 @@ namespace FastExplorer.Views.Pages
                     _clickedOnEmptyColumnArea = false;
                 };
                 // メニュー項目がクリックされたときのコールバック（Refreshを実行）
+                // 反対側のListViewが再表示されないように、特定のViewModelのみを更新
+                var targetViewModel = viewModel; // クロージャでキャプチャ
                 onMenuItemClicked = () =>
                 {
                     // 非同期処理をFire-and-Forgetで実行
                     _ = Task.Run(async () =>
                     {
                         await Task.Delay(500);
-                        await Application.Current.Dispatcher.InvokeAsync(async () =>
+                        await Application.Current!.Dispatcher.InvokeAsync(async () =>
                         {
-                            await viewModel.Refresh();
+                            // 特定のViewModelのみを更新（反対側のListViewが再表示されないように）
+                            if (targetViewModel != null)
+                            {
+                                await targetViewModel.Refresh();
+                            }
                         });
                     });
                 };
@@ -4364,6 +4374,19 @@ namespace FastExplorer.Views.Pages
                 // ファイルパスが有効な場合はメニューを表示（存在確認はスキップして速度を改善）
                 if (!string.IsNullOrEmpty(filePath))
                 {
+                    // ListViewから正確なタブを取得（反対側のListViewが再表示されないように）
+                    var listView = System.Windows.Controls.ItemsControl.ItemsControlFromItemContainer(listViewItem) as System.Windows.Controls.ListView;
+                    Models.ExplorerTab? targetTab = null;
+                    if (listView?.DataContext is Models.ExplorerTab tab)
+                    {
+                        targetTab = tab;
+                    }
+                    else
+                    {
+                        // DataContextから取得できない場合は、GetActiveTab()またはSelectedTabを使用
+                        targetTab = ViewModel.IsSplitPaneEnabled ? GetActiveTab() : ViewModel.SelectedTab;
+                    }
+
                     // フラグを設定して重複実行を防ぐ（メニューを表示する前に設定）
                     // これにより、PreviewMouseRightButtonUpやMouseRightButtonUpでOSのメニューが表示されるのを防ぐ
                     // 重要：e.Handled = trueを設定する前にフラグを設定する必要がある
@@ -4381,8 +4404,8 @@ namespace FastExplorer.Views.Pages
                         var point = e.GetPosition(window);
                         var screenPoint = window.PointToScreen(point);
 
-                        // メニューを表示
-                        ShowFileContextMenu(filePath, window, screenPoint, listViewItem);
+                        // メニューを表示（正確なタブを渡す）
+                        ShowFileContextMenu(filePath, window, screenPoint, listViewItem, targetTab);
                     }
                     else
                     {

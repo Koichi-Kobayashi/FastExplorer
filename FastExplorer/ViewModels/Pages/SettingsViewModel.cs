@@ -1428,12 +1428,13 @@ namespace FastExplorer.ViewModels.Pages
         }
 
         /// <summary>
-        /// アセンブリのバージョンを取得します
+        /// 実行中のアセンブリのバージョンを取得します
         /// </summary>
         /// <returns>アセンブリのバージョン文字列</returns>
         private string GetAssemblyVersion()
         {
             // パフォーマンス最適化：アセンブリバージョンは変更されないのでキャッシュ
+            // 実行中のアセンブリ（FastExplorer.exe）のバージョン情報を取得
             return _cachedAssemblyVersion ??= 
                 System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? String.Empty;
         }
