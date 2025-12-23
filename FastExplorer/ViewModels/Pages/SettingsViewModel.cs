@@ -1294,6 +1294,11 @@ namespace FastExplorer.ViewModels.Pages
                 System.Diagnostics.Debug.WriteLine($"韓国語の言語名称: {koName}");
                 AvailableLanguages.Add(koLanguage);
 
+                var hiName = LoadLanguageName("hi", "हिन्दी");
+                var hiLanguage = new LanguageItem("hi", hiName);
+                System.Diagnostics.Debug.WriteLine($"ヒンディー語の言語名称: {hiName}");
+                AvailableLanguages.Add(hiLanguage);
+
                 System.Diagnostics.Debug.WriteLine($"利用可能な言語数: {AvailableLanguages.Count}");
                 foreach (var lang in AvailableLanguages)
                 {
