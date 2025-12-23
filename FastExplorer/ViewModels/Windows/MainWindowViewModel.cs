@@ -250,11 +250,12 @@ namespace FastExplorer.ViewModels.Windows
                         var driveInfo = new DriveInfo(drive);
                         if (driveInfo.IsReady)
                         {
+                            var driveLetter = drive.TrimEnd('\\');
                             var driveModel = new DriveInfoModel
                             {
                                 Name = string.IsNullOrEmpty(driveInfo.VolumeLabel)
-                                    ? $"ローカルディスク ({drive.TrimEnd('\\')})"
-                                    : $"{driveInfo.VolumeLabel} ({drive.TrimEnd('\\')})",
+                                    ? LocalizationHelper.GetString("LocalDisk", new object[] { driveLetter })
+                                    : $"{driveInfo.VolumeLabel} ({driveLetter})",
                                 Path = driveInfo.RootDirectory.FullName,
                                 VolumeLabel = driveInfo.VolumeLabel,
                                 TotalSize = driveInfo.TotalSize,

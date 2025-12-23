@@ -210,7 +210,7 @@ namespace FastExplorer.Helpers
                             var volumeLabel = driveInfo.VolumeLabel;
                             if (string.IsNullOrEmpty(volumeLabel))
                             {
-                                return LocalizationHelper.GetString("LocalDisk", driveLetter);
+                                return LocalizationHelper.GetString("LocalDisk", new object[] { driveLetter });
                             }
                             return $"{volumeLabel} ({driveLetter})";
                         }

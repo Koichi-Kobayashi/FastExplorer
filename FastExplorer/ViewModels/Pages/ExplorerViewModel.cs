@@ -1216,7 +1216,7 @@ namespace FastExplorer.ViewModels.Pages
                                     // 文字列操作を最適化（ZString.Concatを使用してボクシングを回避）
                                     var driveLetter = drive.TrimEnd('\\');
                                     var driveName = string.IsNullOrEmpty(volumeLabel)
-                                        ? LocalizationHelper.GetString("LocalDisk", driveLetter)
+                                        ? LocalizationHelper.GetString("LocalDisk", new object[] { driveLetter })
                                         : ZString.Concat(volumeLabel, " (", driveLetter, ")");
                                     
                                     return new DriveInfoModel

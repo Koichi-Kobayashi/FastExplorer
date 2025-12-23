@@ -207,7 +207,7 @@ namespace FastExplorer.Services
                             // 文字列補間を最適化（ZString.Concatを使用してボクシングを回避）
                             var driveLetter = drive.TrimEnd('\\');
                             var driveName = string.IsNullOrEmpty(driveInfo.VolumeLabel) 
-                                ? LocalizationHelper.GetString("LocalDisk", driveLetter)
+                                ? LocalizationHelper.GetString("LocalDisk", new object[] { driveLetter })
                                 : ZString.Concat(driveInfo.VolumeLabel, " (", driveLetter, ")");
                             AddDefaultFolder(driveName, drive);
                         }
