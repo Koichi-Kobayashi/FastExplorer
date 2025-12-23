@@ -17,6 +17,7 @@ using FastExplorer.ViewModels.Pages;
 using Wpf.Ui.Abstractions.Controls;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
+using Wpf.Ui;
 using Button = Wpf.Ui.Controls.Button;
 using ListView = Wpf.Ui.Controls.ListView;
 using ListViewItem = Wpf.Ui.Controls.ListViewItem;
@@ -91,6 +92,10 @@ namespace FastExplorer.Views.Pages
 
         // ShellContextMenuServiceのインスタンスを共有（パフォーマンス向上）
         private static readonly FastExplorer.ShellContextMenu.ShellContextMenuService s_shellContextMenuService = new FastExplorer.ShellContextMenu.ShellContextMenuService();
+
+        // スペースキー2回押下検出用のタイマー
+        private System.Windows.Threading.DispatcherTimer? _spaceKeyDoublePressTimer = null;
+        private int _spaceKeyPressCount = 0;
 
         #endregion
 
@@ -1970,15 +1975,15 @@ namespace FastExplorer.Views.Pages
         private void ExplorerPage_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             System.Diagnostics.Debug.WriteLine($"ExplorerPage_PreviewKeyDown: Key={e.Key}, Modifiers={Keyboard.Modifiers}, FocusedElement={Keyboard.FocusedElement?.GetType().Name}");
-            
+
             // Ctrl+Cが押された場合、コピー操作を実行
             if (e.Key == Key.C && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
             {
                 System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: Ctrl+C detected");
-                
+
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or 
+                if (source is System.Windows.Controls.TextBox or
                     System.Windows.Controls.RichTextBox)
                 {
                     System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: TextBox/RichTextBox has focus, ignoring");
@@ -1989,7 +1994,19 @@ namespace FastExplorer.Views.Pages
                 Models.ExplorerTab? targetTab = null;
                 if (ViewModel.IsSplitPaneEnabled)
                 {
-                    targetTab = GetActiveTab();
+                    // ActivePaneを使用して正しいタブを取得
+                    if (ViewModel.ActivePane == 0)
+                    {
+                        targetTab = ViewModel.SelectedLeftPaneTab;
+                    }
+                    else if (ViewModel.ActivePane == 2)
+                    {
+                        targetTab = ViewModel.SelectedRightPaneTab;
+                    }
+                    else
+                    {
+                        targetTab = GetActiveTab();
+                    }
                 }
                 else
                 {
@@ -2002,7 +2019,7 @@ namespace FastExplorer.Views.Pages
                 {
                     var selectedItem = targetTab.ViewModel.SelectedItem;
                     System.Diagnostics.Debug.WriteLine($"ExplorerPage_PreviewKeyDown: SelectedItem={selectedItem?.FullPath ?? "null"}");
-                    
+
                     if (selectedItem != null)
                     {
                         System.Diagnostics.Debug.WriteLine($"ExplorerPage_PreviewKeyDown: Ctrl+C pressed, copying: {selectedItem.FullPath}");
@@ -2028,7 +2045,7 @@ namespace FastExplorer.Views.Pages
             {
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or 
+                if (source is System.Windows.Controls.TextBox or
                     System.Windows.Controls.RichTextBox)
                 {
                     return;
@@ -2038,7 +2055,19 @@ namespace FastExplorer.Views.Pages
                 Models.ExplorerTab? targetTab = null;
                 if (ViewModel.IsSplitPaneEnabled)
                 {
-                    targetTab = GetActiveTab();
+                    // ActivePaneを使用して正しいタブを取得
+                    if (ViewModel.ActivePane == 0)
+                    {
+                        targetTab = ViewModel.SelectedLeftPaneTab;
+                    }
+                    else if (ViewModel.ActivePane == 2)
+                    {
+                        targetTab = ViewModel.SelectedRightPaneTab;
+                    }
+                    else
+                    {
+                        targetTab = GetActiveTab();
+                    }
                 }
                 else
                 {
@@ -2060,10 +2089,10 @@ namespace FastExplorer.Views.Pages
             if (e.Key == Key.V && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
             {
                 System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: Ctrl+V detected");
-                
+
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or 
+                if (source is System.Windows.Controls.TextBox or
                     System.Windows.Controls.RichTextBox)
                 {
                     System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: TextBox/RichTextBox has focus, ignoring");
@@ -2074,7 +2103,19 @@ namespace FastExplorer.Views.Pages
                 Models.ExplorerTab? targetTab = null;
                 if (ViewModel.IsSplitPaneEnabled)
                 {
-                    targetTab = GetActiveTab();
+                    // ActivePaneを使用して正しいタブを取得
+                    if (ViewModel.ActivePane == 0)
+                    {
+                        targetTab = ViewModel.SelectedLeftPaneTab;
+                    }
+                    else if (ViewModel.ActivePane == 2)
+                    {
+                        targetTab = ViewModel.SelectedRightPaneTab;
+                    }
+                    else
+                    {
+                        targetTab = GetActiveTab();
+                    }
                 }
                 else
                 {
@@ -2105,7 +2146,7 @@ namespace FastExplorer.Views.Pages
             {
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or 
+                if (source is System.Windows.Controls.TextBox or
                     System.Windows.Controls.RichTextBox)
                 {
                     return;
@@ -2115,7 +2156,19 @@ namespace FastExplorer.Views.Pages
                 Models.ExplorerTab? targetTab = null;
                 if (ViewModel.IsSplitPaneEnabled)
                 {
-                    targetTab = GetActiveTab();
+                    // ActivePaneを使用して正しいタブを取得
+                    if (ViewModel.ActivePane == 0)
+                    {
+                        targetTab = ViewModel.SelectedLeftPaneTab;
+                    }
+                    else if (ViewModel.ActivePane == 2)
+                    {
+                        targetTab = ViewModel.SelectedRightPaneTab;
+                    }
+                    else
+                    {
+                        targetTab = GetActiveTab();
+                    }
                 }
                 else
                 {
@@ -2143,7 +2196,7 @@ namespace FastExplorer.Views.Pages
             {
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or 
+                if (source is System.Windows.Controls.TextBox or
                     System.Windows.Controls.RichTextBox)
                 {
                     return;
@@ -2152,20 +2205,34 @@ namespace FastExplorer.Views.Pages
                 // アクティブなタブのViewModelを取得
                 Models.ExplorerTab? targetTab = null;
                 System.Windows.Controls.ListView? targetListView = null;
-                
+
                 if (ViewModel.IsSplitPaneEnabled)
                 {
-                    targetTab = GetActiveTab();
-                    if (targetTab != null)
+                    // ActivePaneを使用して正しいタブを取得
+                    if (ViewModel.ActivePane == 0)
                     {
-                        // アクティブなペインのListViewを取得
-                        if (ViewModel.ActivePane == 0)
+                        targetTab = ViewModel.SelectedLeftPaneTab;
+                        targetListView = _cachedLeftListView ?? FindListViewInPane(0);
+                    }
+                    else if (ViewModel.ActivePane == 2)
+                    {
+                        targetTab = ViewModel.SelectedRightPaneTab;
+                        targetListView = _cachedRightListView ?? FindListViewInPane(2);
+                    }
+                    else
+                    {
+                        targetTab = GetActiveTab();
+                        if (targetTab != null)
                         {
-                            targetListView = _cachedLeftListView ?? FindListViewInPane(0);
-                        }
-                        else if (ViewModel.ActivePane == 2)
-                        {
-                            targetListView = _cachedRightListView ?? FindListViewInPane(2);
+                            // アクティブなペインのListViewを取得
+                            if (ViewModel.ActivePane == 0)
+                            {
+                                targetListView = _cachedLeftListView ?? FindListViewInPane(0);
+                            }
+                            else if (ViewModel.ActivePane == 2)
+                            {
+                                targetListView = _cachedRightListView ?? FindListViewInPane(2);
+                            }
                         }
                     }
                 }
@@ -2183,10 +2250,10 @@ namespace FastExplorer.Views.Pages
                     {
                         targetListView.SelectedItems.Add(item);
                     }
-                    
+
                     // ViewModelのSelectedItemsも更新
                     UpdateViewModelSelectedItems(targetListView, targetTab);
-                    
+
                     e.Handled = true;
                 }
                 return;
@@ -2211,7 +2278,7 @@ namespace FastExplorer.Views.Pages
                     {
                         tasks.Add(rightTab.ViewModel.Refresh());
                     }
-                    
+
                     // 両方のペインの読み込みが完了するまで待つ
                     if (tasks.Count > 0)
                     {
@@ -2231,6 +2298,7 @@ namespace FastExplorer.Views.Pages
                         e.Handled = true;
                     }
                 }
+                return;
             }
         }
 
@@ -2301,7 +2369,7 @@ namespace FastExplorer.Views.Pages
         private void ListView_KeyDown(object sender, KeyEventArgs e)
         {
             System.Diagnostics.Debug.WriteLine($"ListView_KeyDown: Key={e.Key}, Modifiers={Keyboard.Modifiers}");
-            
+
             var listView = sender as System.Windows.Controls.ListView;
             if (listView == null)
                 return;
@@ -2327,10 +2395,21 @@ namespace FastExplorer.Views.Pages
             {
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or 
+                if (source is System.Windows.Controls.TextBox or
                     System.Windows.Controls.RichTextBox)
                 {
                     return;
+                }
+
+                // 分割ペインモードの場合、アクティブなペインのListViewのみ処理する
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    var pane = GetPaneForElement(listView);
+                    if (pane != ViewModel.ActivePane)
+                    {
+                        // アクティブでないペインのListViewの場合は処理しない
+                        return;
+                    }
                 }
 
                 // アクティブなタブのViewModelを取得
@@ -2382,10 +2461,21 @@ namespace FastExplorer.Views.Pages
             {
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or 
+                if (source is System.Windows.Controls.TextBox or
                     System.Windows.Controls.RichTextBox)
                 {
                     return;
+                }
+
+                // 分割ペインモードの場合、アクティブなペインのListViewのみ処理する
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    var pane = GetPaneForElement(listView);
+                    if (pane != ViewModel.ActivePane)
+                    {
+                        // アクティブでないペインのListViewの場合は処理しない
+                        return;
+                    }
                 }
 
                 // アクティブなタブのViewModelを取得
@@ -2424,10 +2514,21 @@ namespace FastExplorer.Views.Pages
             {
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or 
+                if (source is System.Windows.Controls.TextBox or
                     System.Windows.Controls.RichTextBox)
                 {
                     return;
+                }
+
+                // 分割ペインモードの場合、アクティブなペインのListViewのみ処理する
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    var pane = GetPaneForElement(listView);
+                    if (pane != ViewModel.ActivePane)
+                    {
+                        // アクティブでないペインのListViewの場合は処理しない
+                        return;
+                    }
                 }
 
                 // アクティブなタブのViewModelを取得
@@ -2480,7 +2581,7 @@ namespace FastExplorer.Views.Pages
                     {
                         tasks.Add(rightTab.ViewModel.Refresh());
                     }
-                    
+
                     // 両方のペインの読み込みが完了するまで待つ
                     if (tasks.Count > 0)
                     {
