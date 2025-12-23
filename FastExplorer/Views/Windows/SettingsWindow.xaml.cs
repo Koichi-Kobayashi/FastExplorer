@@ -17,8 +17,6 @@ namespace FastExplorer.Views.Windows
         /// </summary>
         public SettingsViewModel ViewModel { get; }
 
-        private Type? _cachedArgsType;
-        private PropertyInfo? _cachedInvokedItemContainerProperty;
         private readonly Dictionary<Type, UserControl> _pageCache = new();
         private readonly Dictionary<string, Type> _tagToPageTypeMap = new()
         {

@@ -512,7 +512,7 @@ namespace FastExplorer.ShellContextMenu
                 newMenuItem.SubmenuOpened += (s, e) =>
                 {
                     // サブメニューが開いた後にスタイルを適用
-                    Application.Current.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
+                    Application.Current!.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
                     {
                         ApplySubmenuStyle(newMenuItem, backgroundBrush, borderBrush, foregroundBrush);
                     }));
@@ -544,7 +544,7 @@ namespace FastExplorer.ShellContextMenu
                                 var folderPath = fileSystemService.CreateFolder(parentDirectory, null);
                                 if (folderPath != null)
                                 {
-                                    Application.Current.Dispatcher.InvokeAsync(() =>
+                                    Application.Current!.Dispatcher.InvokeAsync(() =>
                                     {
                                         // リフレッシュをトリガー
                                         onMenuItemClicked?.Invoke();
@@ -552,7 +552,7 @@ namespace FastExplorer.ShellContextMenu
                                 }
                                 else
                                 {
-                                    Application.Current.Dispatcher.InvokeAsync(async () =>
+                                    Application.Current!.Dispatcher.InvokeAsync(async () =>
                                     {
                                         var messageBox = new Wpf.Ui.Controls.MessageBox
                                         {
@@ -567,7 +567,7 @@ namespace FastExplorer.ShellContextMenu
                             }
                             else
                             {
-                                Application.Current.Dispatcher.InvokeAsync(async () =>
+                                Application.Current!.Dispatcher.InvokeAsync(async () =>
                                 {
                                     var messageBox = new Wpf.Ui.Controls.MessageBox
                                     {
@@ -583,7 +583,7 @@ namespace FastExplorer.ShellContextMenu
                         catch (Exception ex)
                         {
                             System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error creating folder: {ex.Message}");
-                            Application.Current.Dispatcher.InvokeAsync(async () =>
+                            Application.Current!.Dispatcher.InvokeAsync(async () =>
                             {
                                 var messageBox = new Wpf.Ui.Controls.MessageBox
                                 {
@@ -625,7 +625,7 @@ namespace FastExplorer.ShellContextMenu
                                 var filePath = fileSystemService.CreateFile(parentDirectory, null);
                                 if (filePath != null)
                                 {
-                                    Application.Current.Dispatcher.InvokeAsync(() =>
+                                    Application.Current!.Dispatcher.InvokeAsync(() =>
                                     {
                                         // リフレッシュをトリガー
                                         onMenuItemClicked?.Invoke();
@@ -633,7 +633,7 @@ namespace FastExplorer.ShellContextMenu
                                 }
                                 else
                                 {
-                                    Application.Current.Dispatcher.InvokeAsync(async () =>
+                                    Application.Current!.Dispatcher.InvokeAsync(async () =>
                                     {
                                         var messageBox = new Wpf.Ui.Controls.MessageBox
                                         {
@@ -648,7 +648,7 @@ namespace FastExplorer.ShellContextMenu
                             }
                             else
                             {
-                                Application.Current.Dispatcher.InvokeAsync(async () =>
+                                Application.Current!.Dispatcher.InvokeAsync(async () =>
                                 {
                                     var messageBox = new Wpf.Ui.Controls.MessageBox
                                     {
@@ -664,7 +664,7 @@ namespace FastExplorer.ShellContextMenu
                         catch (Exception ex)
                         {
                             System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error creating text file: {ex.Message}");
-                            Application.Current.Dispatcher.InvokeAsync(async () =>
+                            Application.Current!.Dispatcher.InvokeAsync(async () =>
                             {
                                 var messageBox = new Wpf.Ui.Controls.MessageBox
                                 {
@@ -711,7 +711,7 @@ namespace FastExplorer.ShellContextMenu
                         try
                         {
                             ExtractZipFile(firstPath, Path.GetDirectoryName(firstPath) ?? string.Empty);
-                            await Application.Current.Dispatcher.InvokeAsync(async () =>
+                            await Application.Current!.Dispatcher.InvokeAsync(async () =>
                             {
                                 var messageBox = new Wpf.Ui.Controls.MessageBox
                                 {
@@ -726,7 +726,7 @@ namespace FastExplorer.ShellContextMenu
                         catch (Exception ex)
                         {
                             System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error extracting zip file: {ex.Message}");
-                            await Application.Current.Dispatcher.InvokeAsync(async () =>
+                            await Application.Current!.Dispatcher.InvokeAsync(async () =>
                             {
                                 var messageBox = new Wpf.Ui.Controls.MessageBox
                                 {
@@ -779,7 +779,7 @@ namespace FastExplorer.ShellContextMenu
                             }
 
                             CompressToZip(filePaths, zipPath);
-                            Application.Current.Dispatcher.InvokeAsync(async () =>
+                            Application.Current!.Dispatcher.InvokeAsync(async () =>
                             {
                                 var messageBox = new Wpf.Ui.Controls.MessageBox
                                 {
@@ -794,7 +794,7 @@ namespace FastExplorer.ShellContextMenu
                         catch (Exception ex)
                         {
                             System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error compressing files: {ex.Message}");
-                            Application.Current.Dispatcher.InvokeAsync(async () =>
+                            Application.Current!.Dispatcher.InvokeAsync(async () =>
                             {
                                 var messageBox = new Wpf.Ui.Controls.MessageBox
                                 {
@@ -919,7 +919,7 @@ namespace FastExplorer.ShellContextMenu
                 }
             };
 
-            var mainWindow = Application.Current.MainWindow ?? ownerWindow;
+            var mainWindow = Application.Current!.MainWindow ?? ownerWindow;
             mainWindow.PreviewMouseDown += closeMenuHandler;
 
             wpfContextMenu.Closed += (s, e) =>
@@ -932,7 +932,7 @@ namespace FastExplorer.ShellContextMenu
             };
 
             // メニューを表示
-            Application.Current.Dispatcher.Invoke(() =>
+            Application.Current!.Dispatcher.Invoke(() =>
             {
                 var targetElement = placementTarget ?? (ownerWindow.Content as System.Windows.FrameworkElement) ?? ownerWindow;
                 wpfContextMenu.PlacementTarget = targetElement;
@@ -973,8 +973,8 @@ namespace FastExplorer.ShellContextMenu
 
                 // UIスレッドでメニューを構築（ContextMenuはUIスレッドで作成する必要がある）
                 // Invokeを使用して同期的に実行し、メニューの構築が確実に完了するまで待つ
-                ContextMenu wpfContextMenu = null;
-                Application.Current.Dispatcher.Invoke(() =>
+                ContextMenu? wpfContextMenu = null;
+                Application.Current!.Dispatcher.Invoke(() =>
                 {
                     // テーマカラーを取得
                     var backgroundBrush = ownerWindow.TryFindResource("ApplicationBackgroundBrush") as System.Windows.Media.Brush
@@ -1026,7 +1026,10 @@ namespace FastExplorer.ShellContextMenu
                     var filesContextMenuLocal = contextMenu; // ローカル変数に保存
 
                     var filesContextMenu = filesContextMenuLocal;
-                    BuildMenuItems(wpfContextMenu.Items, filesContextMenu, filesContextMenu.Items, foregroundBrush, invocationTracker, onMenuItemClicked);
+                    if (filesContextMenu.Items is not null)
+                    {
+                        BuildMenuItems(wpfContextMenu.Items, filesContextMenu, filesContextMenu.Items, foregroundBrush, invocationTracker, onMenuItemClicked);
+                    }
 
                     // メニューが閉じられたときにcontextMenuを破棄し、フラグをリセット
                     // ただし、StaysOpenがtrueの場合で、開いてから300ms以内に閉じた場合は、再オープンする
@@ -1047,7 +1050,7 @@ namespace FastExplorer.ShellContextMenu
                                 var dispatcher = Application.Current?.Dispatcher;
                                 if (dispatcher != null && !dispatcher.HasShutdownStarted)
                                 {
-                                    dispatcher.BeginInvoke(new Action(() =>
+                                    _ = dispatcher.BeginInvoke(new Action(() =>
                                     {
                                         if (!wpfContextMenu.IsOpen)
                                         {
@@ -1266,7 +1269,7 @@ namespace FastExplorer.ShellContextMenu
                     // ownerWindowのPreviewMouseDownイベントを登録
                     // ただし、イベントが処理される前にListViewのイベントハンドラーが実行される可能性があるため、
                     // より早い段階で処理するために、Application.Current.MainWindowを使用
-                    var mainWindow = Application.Current.MainWindow ?? ownerWindow;
+                    var mainWindow = Application.Current!.MainWindow ?? ownerWindow;
                     mainWindow.PreviewMouseDown += closeMenuHandler;
 
                     // メニューが閉じたときにイベントハンドラーを削除
@@ -1278,7 +1281,7 @@ namespace FastExplorer.ShellContextMenu
                     {
                         if (closeMenuHandler != null)
                         {
-                            var mainWindow = Application.Current.MainWindow ?? ownerWindow;
+                            var mainWindow = Application.Current!.MainWindow ?? ownerWindow;
                             mainWindow.PreviewMouseDown -= closeMenuHandler;
                             System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: PreviewMouseDown handler removed on menu close");
                             // イベントハンドラーを削除
@@ -1906,7 +1909,9 @@ namespace FastExplorer.ShellContextMenu
                             return false;
 
                         var header = new byte[4];
-                        fileStream.Read(header, 0, 4);
+                        var bytesRead = fileStream.Read(header, 0, 4);
+                        if (bytesRead < 4)
+                            return false;
                         // ZIPファイルのマジックナンバーは "PK" (0x50 0x4B)
                         return header[0] == 0x50 && header[1] == 0x4B;
                     }
@@ -1928,6 +1933,10 @@ namespace FastExplorer.ShellContextMenu
             {
                 foreach (var entry in archive.Entries.Where(e => !e.IsDirectory))
                 {
+                    if (entry.Key is null)
+                    {
+                        continue;
+                    }
                     var destinationPath = Path.Combine(extractToPath, entry.Key);
                     var destinationDir = Path.GetDirectoryName(destinationPath);
                     if (!string.IsNullOrEmpty(destinationDir) && !Directory.Exists(destinationDir))
@@ -1969,7 +1978,10 @@ namespace FastExplorer.ShellContextMenu
                         if (string.IsNullOrEmpty(dirName))
                             dirName = Path.GetDirectoryName(path);
 
-                        AddDirectoryToArchive(writer, path, dirName);
+                        if (dirName is not null)
+                        {
+                            AddDirectoryToArchive(writer, path, dirName);
+                        }
                     }
                 }
             }
@@ -2401,7 +2413,7 @@ namespace FastExplorer.ShellContextMenu
                         catch (Exception ex)
                         {
                             System.Diagnostics.Debug.WriteLine($"CreateOpenWithMenuItem: Error opening file with program: {ex.Message}");
-                            Application.Current.Dispatcher.InvokeAsync(async () =>
+                            Application.Current!.Dispatcher.InvokeAsync(async () =>
                             {
                                 var messageBox = new Wpf.Ui.Controls.MessageBox
                                 {

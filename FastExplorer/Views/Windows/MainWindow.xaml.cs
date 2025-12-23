@@ -20,7 +20,6 @@ using Wpf.Ui;
 using Wpf.Ui.Abstractions;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
-using FastExplorer.Services;
 
 namespace FastExplorer.Views.Windows
 {
@@ -55,7 +54,6 @@ namespace FastExplorer.Views.Windows
         private static readonly Type ExplorerPageViewModelType = typeof(ViewModels.Pages.ExplorerPageViewModel);
 
         // 開閉状態
-        private bool _isUserClosedPane;
         private bool _isPaneOpenedOrClosedFromCode;
 
         #endregion
@@ -1010,9 +1008,6 @@ namespace FastExplorer.Views.Windows
                 return;
             }
 
-            // ユーザーがペインを開いたことを記録
-            _isUserClosedPane = false;
-
             // すべてのグループを展開
             ViewModel.ExpandAllGroups();
         }
@@ -1030,8 +1025,6 @@ namespace FastExplorer.Views.Windows
                 return;
             }
 
-            // ユーザーがペインを閉じたことを記録
-            _isUserClosedPane = true;
         }
 
         #endregion

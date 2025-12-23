@@ -2270,7 +2270,10 @@ namespace FastExplorer.Views.Pages
                 targetTab = ViewModel.SelectedTab;
             }
 
-            UpdateViewModelSelectedItems(listView, targetTab);
+            if (targetTab is not null)
+            {
+                UpdateViewModelSelectedItems(listView, targetTab);
+            }
         }
 
         /// <summary>
@@ -3767,10 +3770,10 @@ namespace FastExplorer.Views.Pages
                 }
             }
 
-            if (anySuccess)
+            if (anySuccess && dropTargetTab is not null)
             {
                 // 操作成功後、ドロップ先のタブを更新
-                dropTargetTab.ViewModel.RefreshCommand.Execute(null);
+                dropTargetTab.ViewModel?.RefreshCommand.Execute(null);
                 
                 // ドラッグ元のタブが異なる場合（ペイン間のドラッグ＆ドロップ）、ドラッグ元のタブも更新
                 if (sourceTab != null && sourceTab != dropTargetTab)

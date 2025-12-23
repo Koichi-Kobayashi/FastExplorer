@@ -3,6 +3,7 @@
 
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Linq;
 using System.Runtime.InteropServices;
 using Vanara.InteropServices;
 using Vanara.PInvoke;
@@ -22,9 +23,9 @@ namespace FastExplorer.ShellContextMenu
     /// </summary>
     public partial class FilesContextMenu : Win32ContextMenu, IDisposable
     {
-        private Shell32.IContextMenu _cMenu;
+        private Shell32.IContextMenu? _cMenu;
 
-        private User32.SafeHMENU _hMenu;
+        private User32.SafeHMENU? _hMenu;
 
         private readonly ThreadWithMessageQueue _owningThread;
 
@@ -37,7 +38,7 @@ namespace FastExplorer.ShellContextMenu
 
         public List<string> ItemsPath { get; }
 
-        public User32.SafeHMENU MenuHandle => _hMenu;
+        public User32.SafeHMENU? MenuHandle => _hMenu;
 
         private FilesContextMenu(Shell32.IContextMenu cMenu, User32.SafeHMENU hMenu, IEnumerable<string> itemsPath, ThreadWithMessageQueue owningThread, Func<string, bool>? itemFilter)
         {
@@ -63,7 +64,7 @@ namespace FastExplorer.ShellContextMenu
             if (string.IsNullOrEmpty(verb))
                 return false;
 
-            var item = Items.FirstOrDefault(x => x.CommandString == verb);
+            var item = Items?.FirstOrDefault(x => x.CommandString == verb);
             if (item is not null && item.ID >= 0)
                 // Prefer invocation by ID
                 return await InvokeItem(item.ID).ConfigureAwait(false);
@@ -77,6 +78,11 @@ namespace FastExplorer.ShellContextMenu
                 };
 
                 pici.cbSize = (uint)Marshal.SizeOf(pici);
+
+                if (_cMenu is null)
+                {
+                    return false;
+                }
 
                 await _owningThread.PostMethod(() => _cMenu.InvokeCommand(pici)).ConfigureAwait(false);
 
@@ -246,13 +252,18 @@ namespace FastExplorer.ShellContextMenu
                     const uint idCmdFirst = 1;
 
                     // Show native Windows context menu
+                    if (_hMenu is null)
+                    {
+                        return 0;
+                    }
+
                     uint selected = User32.TrackPopupMenuEx(
                         _hMenu,
                         User32.TrackPopupMenuFlags.TPM_RETURNCMD,
                         x,
                         y,
                         ownerHwnd,
-                        null);
+                        null!);
 
                     if (selected != 0)
                     {
@@ -350,12 +361,19 @@ namespace FastExplorer.ShellContextMenu
             {
                 // NOTE: The items are all in the same folder
                 using var sf = shellItems[0].Parent;
+                if (sf is null)
+                {
+                    return null;
+                }
 
                 Shell32.IContextMenu menu = sf.GetChildrenUIObjects<Shell32.IContextMenu>(default, shellItems);
                 var hMenu = User32.CreatePopupMenu();
                 menu.QueryContextMenu(hMenu, 0, 1, 0x7FFF, (Shell32.CMF)flags);
-                var contextMenu = new FilesContextMenu(menu, hMenu, shellItems.Select(x => x.ParsingName), owningThread, itemFilter);
-                contextMenu.EnumMenuItems(hMenu, contextMenu.Items);
+                var contextMenu = new FilesContextMenu(menu, hMenu, shellItems.Select(x => x.ParsingName).Where(x => x is not null)!, owningThread, itemFilter);
+                if (contextMenu.Items is not null)
+                {
+                    contextMenu.EnumMenuItems(hMenu, contextMenu.Items);
+                }
 
                 return contextMenu;
             }
@@ -411,9 +429,12 @@ namespace FastExplorer.ShellContextMenu
                     System.Diagnostics.Debug.WriteLine("Item {0} ({1}): {2}", index, menuItemInfo.wID, menuItemInfo.dwTypeData);
 
                     menuItem.Label = menuItemInfo.dwTypeData;
-                    menuItem.CommandString = GetCommandString(_cMenu, menuItemInfo.wID - 1);
+                    if (_cMenu is not null)
+                    {
+                        menuItem.CommandString = GetCommandString(_cMenu, menuItemInfo.wID - 1);
+                    }
 
-                    if (_itemFilter is not null && (_itemFilter(menuItem.CommandString) || _itemFilter(menuItem.Label)))
+                    if (_itemFilter is not null && menuItem.CommandString is not null && menuItem.Label is not null && (_itemFilter(menuItem.CommandString) || _itemFilter(menuItem.Label)))
                     {
                         // Skip items implemented in UWP
                         container.Dispose();
@@ -429,8 +450,11 @@ namespace FastExplorer.ShellContextMenu
                             // Make the icon background transparent
                             bitmap.MakeTransparent();
 
-                            byte[] bitmapData = (byte[])new System.Drawing.ImageConverter().ConvertTo(bitmap, typeof(byte[]));
-                            menuItem.Icon = bitmapData;
+                            byte[]? bitmapData = new System.Drawing.ImageConverter().ConvertTo(bitmap, typeof(byte[])) as byte[];
+                            if (bitmapData is not null)
+                            {
+                                menuItem.Icon = bitmapData;
+                            }
                         }
                     }
 

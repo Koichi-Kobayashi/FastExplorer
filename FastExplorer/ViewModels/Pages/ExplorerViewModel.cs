@@ -1677,14 +1677,14 @@ namespace FastExplorer.ViewModels.Pages
             try
             {
                 // Shell32 COMを使用してShellフォルダーにアクセス
-                Type shellType = Type.GetTypeFromProgID("Shell.Application");
+                Type? shellType = Type.GetTypeFromProgID("Shell.Application");
                 if (shellType != null)
                 {
-                    object shell = Activator.CreateInstance(shellType);
+                    object? shell = Activator.CreateInstance(shellType);
                     if (shell != null)
                     {
                         // Shellフォルダーを取得
-                        object shellFolder = shellType.InvokeMember(
+                        object? shellFolder = shellType.InvokeMember(
                             "NameSpace",
                             System.Reflection.BindingFlags.InvokeMethod,
                             null,
@@ -1694,7 +1694,7 @@ namespace FastExplorer.ViewModels.Pages
                         if (shellFolder != null)
                         {
                             // フォルダー内のアイテムを取得
-                            object folderItems = shellFolder.GetType().InvokeMember(
+                            object? folderItems = shellFolder.GetType().InvokeMember(
                                 "Items",
                                 System.Reflection.BindingFlags.GetProperty,
                                 null,
@@ -1703,12 +1703,17 @@ namespace FastExplorer.ViewModels.Pages
 
                             if (folderItems != null)
                             {
-                                int count = (int)folderItems.GetType().InvokeMember(
+                                var countResult = folderItems.GetType().InvokeMember(
                                     "Count",
                                     System.Reflection.BindingFlags.GetProperty,
                                     null,
                                     folderItems,
                                     null);
+                                if (countResult is null)
+                                {
+                                    return items;
+                                }
+                                int count = (int)countResult!;
 
                                 // 容量を事前に確保（既に初期化されているが、必要に応じて拡張される）
                                 if (count > items.Capacity)
@@ -1720,7 +1725,7 @@ namespace FastExplorer.ViewModels.Pages
                                 {
                                     try
                                     {
-                                        object item = folderItems.GetType().InvokeMember(
+                                        object? item = folderItems.GetType().InvokeMember(
                                             "Item",
                                             System.Reflection.BindingFlags.InvokeMethod,
                                             null,
@@ -1730,26 +1735,36 @@ namespace FastExplorer.ViewModels.Pages
                                         if (item != null)
                                         {
                                             // パスを取得
-                                            string path = (string)item.GetType().InvokeMember(
+                                            var pathResult = item.GetType().InvokeMember(
                                                 "Path",
                                                 System.Reflection.BindingFlags.GetProperty,
                                                 null,
                                                 item,
                                                 null);
+                                            if (pathResult is null)
+                                            {
+                                                continue;
+                                            }
+                                            string path = (string)pathResult;
 
                                             // 名前を取得
-                                            string name = (string)item.GetType().InvokeMember(
+                                            var nameResult = item.GetType().InvokeMember(
                                                 "Name",
                                                 System.Reflection.BindingFlags.GetProperty,
                                                 null,
                                                 item,
                                                 null);
+                                            if (nameResult is null)
+                                            {
+                                                continue;
+                                            }
+                                            string name = (string)nameResult;
 
                                             // サイズを取得（ファイルの場合）
                                             long size = 0;
                                             try
                                             {
-                                                object sizeObj = item.GetType().InvokeMember(
+                                                object? sizeObj = item.GetType().InvokeMember(
                                                     "Size",
                                                     System.Reflection.BindingFlags.GetProperty,
                                                     null,
@@ -1769,7 +1784,7 @@ namespace FastExplorer.ViewModels.Pages
                                             DateTime lastModified = DateTime.MinValue;
                                             try
                                             {
-                                                object dateObj = item.GetType().InvokeMember(
+                                                object? dateObj = item.GetType().InvokeMember(
                                                     "ModifyDate",
                                                     System.Reflection.BindingFlags.GetProperty,
                                                     null,
@@ -2215,7 +2230,7 @@ namespace FastExplorer.ViewModels.Pages
                 if (dispatcher == null)
                     return;
 
-                foreach (string sourcePath in fileList)
+                foreach (string sourcePath in fileList!)
                 {
                     System.Diagnostics.Debug.WriteLine($"PasteItems: Processing sourcePath={sourcePath}");
                     
