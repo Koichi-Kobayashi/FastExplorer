@@ -94,25 +94,21 @@ namespace FastExplorer.Helpers
         /// <returns>翻訳された文字列</returns>
         public static string GetString(string key, string? defaultValue = null)
         {
-            try
+            // 高速化：nullチェックを削減（_currentLanguageはnullの可能性が低い）
+            var language = _currentLanguage;
+            if (language == null)
             {
-                if (_currentLanguage == null)
-                {
-                    LoadLanguage(_currentLanguageCode);
-                }
-
-                if (_currentLanguage != null && _currentLanguage.TryGetValue(key, out var value))
-                {
-                    return value;
-                }
-
-                return defaultValue ?? key;
+                LoadLanguage(_currentLanguageCode);
+                language = _currentLanguage;
             }
-            catch (Exception ex)
+
+            // 高速化：TryGetValueを直接使用（nullチェックを削減）
+            if (language != null && language.TryGetValue(key, out var value))
             {
-                System.Diagnostics.Debug.WriteLine($"LocalizationHelper.GetString エラー: {ex.Message}");
-                return defaultValue ?? key;
+                return value;
             }
+
+            return defaultValue ?? key;
         }
 
         /// <summary>

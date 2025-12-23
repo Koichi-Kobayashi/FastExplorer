@@ -1,6 +1,7 @@
 using System.IO;
 using Cysharp.Text;
 using FastExplorer.Helpers;
+using FastExplorer.Services;
 
 namespace FastExplorer.Models
 {
@@ -44,6 +45,13 @@ namespace FastExplorer.Models
         /// </summary>
         public FileAttributes Attributes { get; set; }
 
+        // キャッシュ用フィールド（ListView表示の高速化）
+        private string? _cachedFormattedSize;
+        private string? _cachedFormattedDate;
+        private long _cachedSize = -1;
+        private DateTime _cachedLastModified = DateTime.MinValue;
+        private DateFormatType _cachedDateFormat = DateFormatType.App;
+
         /// <summary>
         /// 表示用の名前を取得します（ディレクトリの場合は名前、ファイルの場合は拡張子を除いた名前）
         /// </summary>
@@ -52,12 +60,43 @@ namespace FastExplorer.Models
         /// <summary>
         /// フォーマット済みのサイズ文字列を取得します（ディレクトリの場合は"&lt;DIR&gt;"）
         /// </summary>
-        public string FormattedSize => IsDirectory ? "<DIR>" : FormatFileSize(Size);
+        public string FormattedSize
+        {
+            get
+            {
+                // キャッシュが有効な場合はキャッシュを返す（ListView表示の高速化）
+                if (_cachedFormattedSize != null && _cachedSize == Size && IsDirectory == (_cachedFormattedSize == "<DIR>"))
+                {
+                    return _cachedFormattedSize;
+                }
+                
+                _cachedFormattedSize = IsDirectory ? "<DIR>" : FormatFileSize(Size);
+                _cachedSize = Size;
+                return _cachedFormattedSize;
+            }
+        }
 
         /// <summary>
         /// フォーマット済みの日時文字列を取得します（現在の日付形式設定に基づく）
         /// </summary>
-        public string FormattedDate => DateFormatHelper.FormatDate(LastModified);
+        public string FormattedDate
+        {
+            get
+            {
+                // キャッシュが有効な場合はキャッシュを返す（ListView表示の高速化）
+                // 日付形式が変更された場合も再計算が必要
+                var currentDateFormat = DateFormatHelper.CurrentDateFormat;
+                if (_cachedFormattedDate != null && _cachedLastModified == LastModified && _cachedDateFormat == currentDateFormat)
+                {
+                    return _cachedFormattedDate;
+                }
+                
+                _cachedFormattedDate = DateFormatHelper.FormatDate(LastModified);
+                _cachedLastModified = LastModified;
+                _cachedDateFormat = currentDateFormat;
+                return _cachedFormattedDate;
+            }
+        }
 
         /// <summary>
         /// バイト数を人間が読みやすい形式（B, KB, MB, GB, TB）に変換します

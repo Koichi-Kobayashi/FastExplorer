@@ -10,6 +10,12 @@ namespace FastExplorer.Helpers
     public static class DateFormatHelper
     {
         private static DateFormatType _currentDateFormat = DateFormatType.App;
+        
+        // キャッシュ用フィールド（ListView表示の高速化：LocalizationHelper.GetString()の呼び出しを削減）
+        private static string? _cachedYear;
+        private static string? _cachedMonth;
+        private static string? _cachedDay;
+        private static string? _cachedLanguageCode;
 
         /// <summary>
         /// 現在の日付形式を取得または設定します
@@ -32,6 +38,29 @@ namespace FastExplorer.Helpers
         /// </summary>
         public static event Action? DateFormatChanged;
 
+        // キャッシュ用フィールド（ListView表示の高速化：DateTime.Nowの取得を削減）
+        private static DateTime _cachedNow = DateTime.MinValue;
+        private static readonly object _nowLock = new object();
+        private const int NowCacheMilliseconds = 1000; // 1秒間キャッシュ
+
+        /// <summary>
+        /// 現在時刻を取得します（キャッシュを使用してパフォーマンスを向上）
+        /// </summary>
+        private static DateTime GetCachedNow()
+        {
+            var now = DateTime.Now;
+            lock (_nowLock)
+            {
+                // 1秒以内の場合はキャッシュを使用（ListView表示の高速化）
+                if ((now - _cachedNow).TotalMilliseconds < NowCacheMilliseconds)
+                {
+                    return _cachedNow;
+                }
+                _cachedNow = now;
+                return now;
+            }
+        }
+
         /// <summary>
         /// 指定された日時を現在の日付形式に基づいてフォーマットします
         /// </summary>
@@ -53,7 +82,7 @@ namespace FastExplorer.Helpers
             // App形式の場合のみ相対時間の計算が必要
             if (formatType == DateFormatType.App)
             {
-                var now = DateTime.Now;
+                var now = GetCachedNow(); // キャッシュを使用（ListView表示の高速化）
                 var timeSpan = now - dateTime;
                 return FormatAppDate(dateTime, timeSpan, now);
             }
@@ -95,10 +124,20 @@ namespace FastExplorer.Helpers
                 return dateTime.ToString("HH:mm");
             }
             
-            // それ以外の場合は多言語対応形式で表示
-            var year = LocalizationHelper.GetString("DateFormatYear", "年");
-            var month = LocalizationHelper.GetString("DateFormatMonth", "月");
-            var day = LocalizationHelper.GetString("DateFormatDay", "日");
+            // それ以外の場合は多言語対応形式で表示（キャッシュを使用して高速化）
+            var currentLanguageCode = LocalizationHelper.CurrentLanguageCode;
+            if (_cachedLanguageCode != currentLanguageCode)
+            {
+                // 言語が変更された場合はキャッシュを更新
+                _cachedYear = LocalizationHelper.GetString("DateFormatYear", "年");
+                _cachedMonth = LocalizationHelper.GetString("DateFormatMonth", "月");
+                _cachedDay = LocalizationHelper.GetString("DateFormatDay", "日");
+                _cachedLanguageCode = currentLanguageCode;
+            }
+            
+            var year = _cachedYear ?? "年";
+            var month = _cachedMonth ?? "月";
+            var day = _cachedDay ?? "日";
             
             // 英語の場合は異なる形式を使用
             if (string.IsNullOrEmpty(year) && string.IsNullOrEmpty(month) && string.IsNullOrEmpty(day))

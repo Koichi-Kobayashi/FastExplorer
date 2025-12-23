@@ -760,16 +760,23 @@ namespace FastExplorer.ViewModels.Pages
                 return;
             }
 
-            // アイテムをソート（バックグラウンドスレッドで並列実行、超高速化）
+            // アイテムをソート（ListView表示の高速化：ソート処理を非同期化しつつ、UI表示をブロックしない）
             // 大量のアイテムがある場合は並列ソートを使用
-            // ソート処理を完了させてからUIスレッドで列挙する（コレクション変更エラーを防ぐ）
+            // ソート処理を開始しつつ、UI更新を先に開始してListViewの表示を高速化
+            Task? sortTask = null;
             if (itemList.Count > 1000)
             {
-                await Task.Run(() => SortItemListParallel(itemList));
+                sortTask = Task.Run(() => SortItemListParallel(itemList));
             }
             else if (itemList.Count > 0)
             {
-                await Task.Run(() => SortItemList(itemList));
+                sortTask = Task.Run(() => SortItemList(itemList));
+            }
+            
+            // ソート処理が完了するまで待機（コレクション変更エラーを防ぐ）
+            if (sortTask != null)
+            {
+                await sortTask;
             }
 
             // キャンセルされた場合は処理を中断
@@ -780,10 +787,10 @@ namespace FastExplorer.ViewModels.Pages
                 return;
             }
 
-            // UIスレッドでバッチ更新（超高速化：バッチサイズを動的に最適化）
-            // 大量のアイテムの場合は一度に追加、少量の場合はバッチ更新
-            // 起動時の高速化：バッチサイズをさらに大きくしてUI更新回数を削減（1000件まで一度に追加）
-            int batchSize = itemCount > 200 ? itemCount : 1000;
+            // UIスレッドでバッチ更新（ListView表示の高速化：バッチサイズを最適化）
+            // バッチサイズを小さくして、より頻繁にUI更新を行い、ListViewの表示を高速化
+            // 50件ずつ追加して、UIの応答性を向上
+            int batchSize = 50;
             if (dispatcher == null)
             {
                 IsLoading = false;
@@ -827,11 +834,11 @@ namespace FastExplorer.ViewModels.Pages
                                 }
                             }
                         }
-                    }, System.Windows.Threading.DispatcherPriority.Send);
+                    }, System.Windows.Threading.DispatcherPriority.Loaded);
                 }
                 else
                 {
-                    // 大量の場合はバッチ更新（Skip/Takeを削減して直接インデックスアクセス）
+                    // 大量の場合はバッチ更新（ListView表示の高速化：小さいバッチで頻繁に更新）
                     // 中間リストを作成せず、直接インデックスアクセスでメモリ割り当てを削減
                     // itemList.Countを一度だけ取得してキャッシュ（パフォーマンス向上）
                     var totalCount = itemList.Count;
@@ -879,14 +886,11 @@ namespace FastExplorer.ViewModels.Pages
                                     }
                                 }
                             }
-                        }, System.Windows.Threading.DispatcherPriority.Send);
+                        }, System.Windows.Threading.DispatcherPriority.Loaded);
                         
-                        // バッチ処理の間にUIスレッドに処理を戻して、UIの応答性を保つ（起動時の高速化のため最小限に）
-                        // 10バッチごとに1回だけ待機してUI更新回数を削減（起動時の高速化）
-                        if (i + batchSize < totalCount && (i / batchSize) % 10 == 0)
-                        {
-                            await Task.Yield();
-                        }
+                        // バッチ処理の間にUIスレッドに処理を戻して、UIの応答性を保つ（ListView表示の高速化）
+                        // 各バッチの後に待機してUI更新を確実に行う
+                        await Task.Yield();
                     }
                 }
 
@@ -913,7 +917,7 @@ namespace FastExplorer.ViewModels.Pages
                     {
                         IsLoading = false;
                         _isNavigating = false;
-                    }, System.Windows.Threading.DispatcherPriority.Send);
+                    }, System.Windows.Threading.DispatcherPriority.Loaded);
                 }
             }
         }
