@@ -557,11 +557,13 @@ namespace FastExplorer.ViewModels.Pages
                             }
                         }
 
-                        // メッセージボックスを表示
+                        // 再起動確認メッセージボックスを表示
                         var messageBox = new Wpf.Ui.Controls.MessageBox
                         {
                             Title = LocalizationHelper.GetString("LanguageChangedTitle"),
-                            Content = LocalizationHelper.GetString("LanguageChangedMessage")
+                            Content = LocalizationHelper.GetString("RestartNowQuestion"),
+                            PrimaryButtonText = LocalizationHelper.GetString("Yes"),
+                            CloseButtonText = LocalizationHelper.GetString("No")
                         };
 
                         if (settingsWindow != null)
@@ -569,7 +571,13 @@ namespace FastExplorer.ViewModels.Pages
                             messageBox.Owner = settingsWindow;
                         }
 
-                        await messageBox.ShowDialogAsync();
+                        var result = await messageBox.ShowDialogAsync();
+                        
+                        // Yesが選択された場合はアプリケーションを再起動
+                        if (result == Wpf.Ui.Controls.MessageBoxResult.Primary)
+                        {
+                            RestartApplication();
+                        }
                     }
                     catch (Exception ex)
                     {
@@ -1891,6 +1899,53 @@ namespace FastExplorer.ViewModels.Pages
             {
                 var child = System.Windows.Media.VisualTreeHelper.GetChild(element, i);
                 InvalidateResourcesRecursive(child);
+            }
+        }
+
+        #endregion
+
+        #region アプリケーション再起動
+
+        /// <summary>
+        /// アプリケーションを再起動します
+        /// </summary>
+        private void RestartApplication()
+        {
+            try
+            {
+                // 実行ファイルパスを取得（.NET 6以降のEnvironment.ProcessPathを使用、フォールバックあり）
+                string? exePath = null;
+                
+                // .NET 6以降の場合
+                if (Environment.ProcessPath != null)
+                {
+                    exePath = Environment.ProcessPath;
+                }
+                // フォールバック: アセンブリの場所から取得
+                else
+                {
+                    var assemblyLocation = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                    if (!string.IsNullOrEmpty(assemblyLocation))
+                    {
+                        exePath = assemblyLocation;
+                    }
+                    // さらにフォールバック: プロセスのメインモジュールから取得
+                    else
+                    {
+                        exePath = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName;
+                    }
+                }
+
+                if (!string.IsNullOrEmpty(exePath) && System.IO.File.Exists(exePath))
+                {
+                    // 新しいプロセスを起動してから現在のプロセスを終了
+                    System.Diagnostics.Process.Start(exePath);
+                    Application.Current.Shutdown();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"アプリケーション再起動エラー: {ex.Message}");
             }
         }
 
