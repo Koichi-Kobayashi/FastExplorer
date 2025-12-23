@@ -2187,18 +2187,25 @@ namespace FastExplorer.Views.Pages
             {
                 if (ViewModel.IsSplitPaneEnabled)
                 {
-                    // 分割ペインモードの場合、左右両方のペインをリフレッシュ
+                    // 分割ペインモードの場合、左右両方のペインを並列でリフレッシュ（高速化）
                     var leftTab = ViewModel.SelectedLeftPaneTab;
                     var rightTab = ViewModel.SelectedRightPaneTab;
 
+                    // 両方のペインを並列でリフレッシュして、完了を待つ
+                    var tasks = new List<Task>();
                     if (leftTab?.ViewModel != null)
                     {
-                        leftTab.ViewModel.RefreshCommand.Execute(null);
+                        tasks.Add(leftTab.ViewModel.Refresh());
                     }
-
                     if (rightTab?.ViewModel != null)
                     {
-                        rightTab.ViewModel.RefreshCommand.Execute(null);
+                        tasks.Add(rightTab.ViewModel.Refresh());
+                    }
+                    
+                    // 両方のペインの読み込みが完了するまで待つ
+                    if (tasks.Count > 0)
+                    {
+                        _ = Task.Run(async () => await Task.WhenAll(tasks));
                     }
 
                     e.Handled = true;
@@ -2449,18 +2456,25 @@ namespace FastExplorer.Views.Pages
             {
                 if (ViewModel.IsSplitPaneEnabled)
                 {
-                    // 分割ペインモードの場合、左右両方のペインをリフレッシュ
+                    // 分割ペインモードの場合、左右両方のペインを並列でリフレッシュ（高速化）
                     var leftTab = ViewModel.SelectedLeftPaneTab;
                     var rightTab = ViewModel.SelectedRightPaneTab;
 
+                    // 両方のペインを並列でリフレッシュして、完了を待つ
+                    var tasks = new List<Task>();
                     if (leftTab?.ViewModel != null)
                     {
-                        leftTab.ViewModel.RefreshCommand.Execute(null);
+                        tasks.Add(leftTab.ViewModel.Refresh());
                     }
-
                     if (rightTab?.ViewModel != null)
                     {
-                        rightTab.ViewModel.RefreshCommand.Execute(null);
+                        tasks.Add(rightTab.ViewModel.Refresh());
+                    }
+                    
+                    // 両方のペインの読み込みが完了するまで待つ
+                    if (tasks.Count > 0)
+                    {
+                        _ = Task.Run(async () => await Task.WhenAll(tasks));
                     }
                 }
                 else

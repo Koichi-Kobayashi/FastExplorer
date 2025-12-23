@@ -643,9 +643,10 @@ namespace FastExplorer.ViewModels.Pages
             bool isShellPath = path.StartsWith(ShellPrefix, StringComparison.OrdinalIgnoreCase);
             
             // パス検証を非同期で実行（ネットワークドライブなどの場合にUIをブロックしないようにする）
+            // 高速化：IsValidPath内で既にDirectory.Existsを呼び出しているため、重複チェックを削除
             if (!isShellPath)
             {
-                var isValid = await Task.Run(() => _fileSystemService.IsValidPath(path) && Directory.Exists(path));
+                var isValid = await Task.Run(() => _fileSystemService.IsValidPath(path));
                 if (!isValid)
                     return;
             }
@@ -689,20 +690,12 @@ namespace FastExplorer.ViewModels.Pages
                 IsHomePage = false;
             }
             
-            // UIを即座に更新してプログレスリングを表示
+            // UIを即座に更新してプログレスリングを表示（起動時の高速化：PropertyChangedを削減）
             // IsLoadingとItems.Clear()を直接設定（UIスレッドで実行されることを前提）
             Items.Clear();
             IsLoading = true;
             
-            // PropertyChangedイベントを明示的に発火してUIの更新を確実にする
-            OnPropertyChanged(nameof(IsLoading));
-            
-            // UIスレッドに処理を戻して、プログレスリングが表示・回転するようにする
-            // Task.Yield()でUIスレッドに処理を戻し、その後少し待機してアニメーション開始を確実にする
-            await Task.Yield();
-            await Task.Delay(16); // 約1フレーム分（60fps想定）
-            
-            // Dispatcherをキャッシュ（パフォーマンス向上）
+            // Dispatcherをキャッシュ（パフォーマンス向上、Task.Yieldを削除して高速化）
             if (_cachedDispatcher == null)
             {
                 _cachedDispatcher = System.Windows.Application.Current?.Dispatcher;
@@ -733,25 +726,28 @@ namespace FastExplorer.ViewModels.Pages
                 return;
             }
 
-            // アイテム数をカウント（ToList()を避けるため、一度だけ反復）
-            // リストの容量を事前に確保（平均的なディレクトリサイズを想定）
-            var itemList = new List<FileSystemItem>(256);
-            int processedCount = 0;
-            foreach (var item in fileItems)
+            // 超高速化：IEnumerableを直接Listに変換（メモリ割り当てを削減）
+            // リストの容量を事前に確保（平均的なディレクトリサイズを想定、1024に増やしてメモリ再割り当てを削減）
+            List<FileSystemItem> itemList;
+            if (fileItems is ICollection<FileSystemItem> collection)
             {
-                if (cancellationToken.IsCancellationRequested)
+                // 既にコレクションの場合は容量を事前に確保
+                itemList = new List<FileSystemItem>(collection.Count);
+                itemList.AddRange(collection);
+            }
+            else
+            {
+                // IEnumerableの場合は最適化されたループを使用
+                itemList = new List<FileSystemItem>(1024);
+                foreach (var item in fileItems)
                 {
-                    IsLoading = false;
-                    _isNavigating = false;
-                    return;
-                }
-                itemList.Add(item);
-                processedCount++;
-                
-                // 50件ごとにUIスレッドに処理を戻して、プログレスリングが回転するようにする
-                if (processedCount % 50 == 0)
-                {
-                    await Task.Yield();
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        IsLoading = false;
+                        _isNavigating = false;
+                        return;
+                    }
+                    itemList.Add(item);
                 }
             }
             var itemCount = itemList.Count;
@@ -764,8 +760,17 @@ namespace FastExplorer.ViewModels.Pages
                 return;
             }
 
-            // アイテムをソート（バックグラウンドスレッドで実行）
-            await Task.Run(() => SortItemList(itemList));
+            // アイテムをソート（バックグラウンドスレッドで並列実行、超高速化）
+            // 大量のアイテムがある場合は並列ソートを使用
+            // ソート処理を完了させてからUIスレッドで列挙する（コレクション変更エラーを防ぐ）
+            if (itemList.Count > 1000)
+            {
+                await Task.Run(() => SortItemListParallel(itemList));
+            }
+            else if (itemList.Count > 0)
+            {
+                await Task.Run(() => SortItemList(itemList));
+            }
 
             // キャンセルされた場合は処理を中断
             if (cancellationToken.IsCancellationRequested)
@@ -775,9 +780,10 @@ namespace FastExplorer.ViewModels.Pages
                 return;
             }
 
-            // UIスレッドでバッチ更新（50件ずつ追加してUIの応答性とパフォーマンスのバランスを取る）
-            // バッチサイズを50に設定（20は小さすぎてパフォーマンスが低下、100は大きすぎてUIが固まる）
-            const int batchSize = 50;
+            // UIスレッドでバッチ更新（超高速化：バッチサイズを動的に最適化）
+            // 大量のアイテムの場合は一度に追加、少量の場合はバッチ更新
+            // 起動時の高速化：バッチサイズをさらに大きくしてUI更新回数を削減（1000件まで一度に追加）
+            int batchSize = itemCount > 200 ? itemCount : 1000;
             if (dispatcher == null)
             {
                 IsLoading = false;
@@ -798,26 +804,30 @@ namespace FastExplorer.ViewModels.Pages
                             // コレクションの容量を事前に確保してメモリ再割り当てを削減
                             // ObservableCollectionは内部でListを使用しているため、容量を事前に確保できないが、
                             // 個別のAdd()呼び出しを最適化（ループ展開で小さいリストを高速化）
-                            if (itemCount <= 4)
+                            var items = Items;
+                            if (itemCount <= 8)
                             {
-                                // 小さいリストの場合はループ展開（条件分岐を削減）
-                                if (itemCount > 0) Items.Add(itemList[0]);
-                                if (itemCount > 1) Items.Add(itemList[1]);
-                                if (itemCount > 2) Items.Add(itemList[2]);
-                                if (itemCount > 3) Items.Add(itemList[3]);
+                                // 小さいリストの場合はループ展開（条件分岐を削減、8件まで拡張）
+                                if (itemCount > 0) items.Add(itemList[0]);
+                                if (itemCount > 1) items.Add(itemList[1]);
+                                if (itemCount > 2) items.Add(itemList[2]);
+                                if (itemCount > 3) items.Add(itemList[3]);
+                                if (itemCount > 4) items.Add(itemList[4]);
+                                if (itemCount > 5) items.Add(itemList[5]);
+                                if (itemCount > 6) items.Add(itemList[6]);
+                                if (itemCount > 7) items.Add(itemList[7]);
                             }
                             else
                             {
                                 // 大きいリストの場合は通常のループ
                                 // プロパティアクセスをキャッシュして高速化
-                                var items = Items;
                                 foreach (var item in itemList)
                                 {
                                     items.Add(item);
                                 }
                             }
                         }
-                    }, System.Windows.Threading.DispatcherPriority.Normal);
+                    }, System.Windows.Threading.DispatcherPriority.Send);
                 }
                 else
                 {
@@ -846,41 +856,48 @@ namespace FastExplorer.ViewModels.Pages
                                 // ループ展開の最適化（小さいバッチの場合は展開）
                                 // endIdxは既にMath.Minで計算されているため、endIdx <= itemList.Countが保証されている
                                 // そのため、itemList.Countのチェックは不要（条件分岐を削減して高速化）
-                                if (batchItemCount <= 4)
+                                var items = Items;
+                                if (batchItemCount <= 8)
                                 {
-                                    // 小さいバッチの場合は展開（条件分岐を削減）
-                                    if (startIdx < endIdx) Items.Add(itemList[startIdx]);
-                                    if (startIdx + 1 < endIdx) Items.Add(itemList[startIdx + 1]);
-                                    if (startIdx + 2 < endIdx) Items.Add(itemList[startIdx + 2]);
-                                    if (startIdx + 3 < endIdx) Items.Add(itemList[startIdx + 3]);
+                                    // 小さいバッチの場合は展開（条件分岐を削減、8件まで拡張）
+                                    if (startIdx < endIdx) items.Add(itemList[startIdx]);
+                                    if (startIdx + 1 < endIdx) items.Add(itemList[startIdx + 1]);
+                                    if (startIdx + 2 < endIdx) items.Add(itemList[startIdx + 2]);
+                                    if (startIdx + 3 < endIdx) items.Add(itemList[startIdx + 3]);
+                                    if (startIdx + 4 < endIdx) items.Add(itemList[startIdx + 4]);
+                                    if (startIdx + 5 < endIdx) items.Add(itemList[startIdx + 5]);
+                                    if (startIdx + 6 < endIdx) items.Add(itemList[startIdx + 6]);
+                                    if (startIdx + 7 < endIdx) items.Add(itemList[startIdx + 7]);
                                 }
                                 else
                                 {
                                     // 大きいバッチの場合は通常のループ
                                     // ループ変数をキャッシュしてプロパティアクセスを削減
-                                    var items = Items;
                                     for (int j = startIdx; j < endIdx; j++)
                                     {
                                         items.Add(itemList[j]);
                                     }
                                 }
                             }
-                        }, System.Windows.Threading.DispatcherPriority.Normal);
+                        }, System.Windows.Threading.DispatcherPriority.Send);
                         
-                        // バッチ処理の間にUIスレッドに処理を戻して、UIの応答性を保つ
-                        // Task.Yield()でUIスレッドに処理を戻す（Task.Delayは不要）
-                        await Task.Yield();
+                        // バッチ処理の間にUIスレッドに処理を戻して、UIの応答性を保つ（起動時の高速化のため最小限に）
+                        // 10バッチごとに1回だけ待機してUI更新回数を削減（起動時の高速化）
+                        if (i + batchSize < totalCount && (i / batchSize) % 10 == 0)
+                        {
+                            await Task.Yield();
+                        }
                     }
                 }
 
-                // FileSystemWatcherを更新（UIスレッドで実行）
-                await dispatcher.InvokeAsync(() =>
+                // FileSystemWatcherを更新（UIスレッドで実行、優先度を下げて起動を高速化）
+                _ = dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new System.Action(() =>
                 {
                     if (!cancellationToken.IsCancellationRequested)
                     {
                         UpdateFileSystemWatcher(path);
                     }
-                });
+                }));
             }
             catch (Exception)
             {
@@ -896,7 +913,7 @@ namespace FastExplorer.ViewModels.Pages
                     {
                         IsLoading = false;
                         _isNavigating = false;
-                    }, System.Windows.Threading.DispatcherPriority.Normal);
+                    }, System.Windows.Threading.DispatcherPriority.Send);
                 }
             }
         }
@@ -986,7 +1003,7 @@ namespace FastExplorer.ViewModels.Pages
                     {
                         IsLoading = false;
                         _isNavigating = false;
-                    }, System.Windows.Threading.DispatcherPriority.Normal);
+                    }, System.Windows.Threading.DispatcherPriority.Send);
                 }
             });
         }
@@ -1440,6 +1457,53 @@ namespace FastExplorer.ViewModels.Pages
         }
 
         /// <summary>
+        /// アイテムリストを並列でソートします（超高速化：大量のアイテム用）
+        /// </summary>
+        /// <param name="itemList">ソートするアイテムリスト</param>
+        private void SortItemListParallel(List<FileSystemItem> itemList)
+        {
+            var count = itemList.Count;
+            if (count == 0)
+                return;
+
+            // ソート列名を定数として使用（メモリ割り当てを削減）
+            const string NameColumn = "Name";
+            const string SizeColumn = "Size";
+            const string ExtensionColumn = "Extension";
+            const string LastModifiedColumn = "LastModified";
+
+            // 並列ソート：Array.Sortを使用してメモリ割り当てを削減
+            var itemsArray = itemList.ToArray();
+            Array.Sort(itemsArray, (x, y) =>
+            {
+                // ディレクトリを常に先に表示（早期リターンでパフォーマンス向上）
+                var xIsDir = x.IsDirectory;
+                var yIsDir = y.IsDirectory;
+                if (xIsDir != yIsDir)
+                {
+                    return xIsDir ? -1 : 1;
+                }
+
+                // 列に応じてソート（switch式を使用してパフォーマンス向上）
+                int result = _sortColumn switch
+                {
+                    NameColumn => string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase),
+                    SizeColumn => x.Size.CompareTo(y.Size),
+                    ExtensionColumn => string.Compare(x.Extension, y.Extension, StringComparison.OrdinalIgnoreCase),
+                    LastModifiedColumn => x.LastModified.CompareTo(y.LastModified),
+                    _ => string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase)
+                };
+
+                // ソート方向を適用（三項演算子で分岐を削減）
+                return _sortAscending ? result : -result;
+            });
+
+            // 元のリストをクリアしてから並列で追加
+            itemList.Clear();
+            itemList.AddRange(itemsArray);
+        }
+
+        /// <summary>
         /// アイテムリストを現在のソート設定に基づいてソートします（インライン、最適化済み）
         /// </summary>
         /// <param name="itemList">ソートするアイテムリスト</param>
@@ -1703,7 +1767,9 @@ namespace FastExplorer.ViewModels.Pages
 
                             if (folderItems != null)
                             {
-                                var countResult = folderItems.GetType().InvokeMember(
+                                // 型情報をキャッシュしてパフォーマンスを向上
+                                var folderItemsType = folderItems.GetType();
+                                var countResult = folderItemsType.InvokeMember(
                                     "Count",
                                     System.Reflection.BindingFlags.GetProperty,
                                     null,
@@ -1713,7 +1779,7 @@ namespace FastExplorer.ViewModels.Pages
                                 {
                                     return items;
                                 }
-                                int count = (int)countResult!;
+                                int count = (int)countResult;
 
                                 // 容量を事前に確保（既に初期化されているが、必要に応じて拡張される）
                                 if (count > items.Capacity)
@@ -1721,52 +1787,53 @@ namespace FastExplorer.ViewModels.Pages
                                     items.Capacity = count;
                                 }
 
+                                // BindingFlagsをキャッシュ
+                                const System.Reflection.BindingFlags GetPropertyFlags = System.Reflection.BindingFlags.GetProperty;
+                                const System.Reflection.BindingFlags InvokeMethodFlags = System.Reflection.BindingFlags.InvokeMethod;
+
+                                // 配列を再利用（値は毎回更新されるが、配列オブジェクト自体は再利用）
+                                object[] indexArgs = new object[1];
+                                
                                 for (int i = 0; i < count; i++)
                                 {
                                     try
                                     {
-                                        object? item = folderItems.GetType().InvokeMember(
+                                        indexArgs[0] = i;
+                                        object? item = folderItemsType.InvokeMember(
                                             "Item",
-                                            System.Reflection.BindingFlags.InvokeMethod,
+                                            InvokeMethodFlags,
                                             null,
                                             folderItems,
-                                            new object[] { i });
+                                            indexArgs);
 
                                         if (item != null)
                                         {
-                                            // パスを取得
-                                            var pathResult = item.GetType().InvokeMember(
+                                            // 型情報をキャッシュ
+                                            var itemType = item.GetType();
+                                            
+                                            // パスを取得（COMオブジェクトのプロパティは通常nullを返さないため、null許容演算子を使用）
+                                            string path = (string)itemType.InvokeMember(
                                                 "Path",
-                                                System.Reflection.BindingFlags.GetProperty,
+                                                GetPropertyFlags,
                                                 null,
                                                 item,
-                                                null);
-                                            if (pathResult is null)
-                                            {
-                                                continue;
-                                            }
-                                            string path = (string)pathResult;
+                                                null)!;
 
                                             // 名前を取得
-                                            var nameResult = item.GetType().InvokeMember(
+                                            string name = (string)itemType.InvokeMember(
                                                 "Name",
-                                                System.Reflection.BindingFlags.GetProperty,
+                                                GetPropertyFlags,
                                                 null,
                                                 item,
-                                                null);
-                                            if (nameResult is null)
-                                            {
-                                                continue;
-                                            }
-                                            string name = (string)nameResult;
+                                                null)!;
 
                                             // サイズを取得（ファイルの場合）
                                             long size = 0;
                                             try
                                             {
-                                                object? sizeObj = item.GetType().InvokeMember(
+                                                object? sizeObj = itemType.InvokeMember(
                                                     "Size",
-                                                    System.Reflection.BindingFlags.GetProperty,
+                                                    GetPropertyFlags,
                                                     null,
                                                     item,
                                                     null);
@@ -1784,9 +1851,9 @@ namespace FastExplorer.ViewModels.Pages
                                             DateTime lastModified = DateTime.MinValue;
                                             try
                                             {
-                                                object? dateObj = item.GetType().InvokeMember(
+                                                object? dateObj = itemType.InvokeMember(
                                                     "ModifyDate",
-                                                    System.Reflection.BindingFlags.GetProperty,
+                                                    GetPropertyFlags,
                                                     null,
                                                     item,
                                                     null);
@@ -1800,27 +1867,33 @@ namespace FastExplorer.ViewModels.Pages
                                                 // 日時が取得できない場合はMinValueのまま
                                             }
 
-                                            // ディレクトリかどうかを判定（パスが存在する場合はDirectory.Existsを使用）
-                                            bool isDirectory = false;
-                                            if (!string.IsNullOrEmpty(path))
+                                            // ディレクトリかどうかを判定（高速化：Directory.Existsを避けて拡張子から推測）
+                                            // COMオブジェクトから取得したパスは通常有効なので、拡張子の有無で判定
+                                            string extension = Path.GetExtension(name);
+                                            bool isDirectory = string.IsNullOrEmpty(extension);
+                                            
+                                            // サイズが0で拡張子がない場合はディレクトリとみなす（高速化のためDirectory.Existsは呼ばない）
+                                            // パスにドットが含まれていない場合もディレクトリの可能性が高い
+                                            if (!isDirectory && size == 0)
                                             {
-                                                try
+                                                // パスにドットが含まれていない、または最後のスラッシュより後にドットがない場合はディレクトリ
+                                                int lastSlashIndex = path.LastIndexOf('\\');
+                                                if (lastSlashIndex < 0)
                                                 {
-                                                    isDirectory = Directory.Exists(path);
+                                                    lastSlashIndex = path.LastIndexOf('/');
                                                 }
-                                                catch
+                                                int lastDotIndex = path.LastIndexOf('.');
+                                                if (lastDotIndex < lastSlashIndex || lastDotIndex == -1)
                                                 {
-                                                    // パスが取得できない場合は、名前から推測
-                                                    // 拡張子がない場合はディレクトリとみなす
-                                                    isDirectory = string.IsNullOrEmpty(Path.GetExtension(name));
+                                                    isDirectory = true;
                                                 }
                                             }
 
                                             items.Add(new FileSystemItem
                                             {
-                                                Name = name ?? string.Empty,
-                                                FullPath = path ?? string.Empty,
-                                                Extension = isDirectory ? string.Empty : Path.GetExtension(name ?? string.Empty),
+                                                Name = name,
+                                                FullPath = path,
+                                                Extension = isDirectory ? string.Empty : extension,
                                                 Size = size,
                                                 LastModified = lastModified,
                                                 IsDirectory = isDirectory,

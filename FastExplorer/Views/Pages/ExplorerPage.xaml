@@ -1283,10 +1283,12 @@
                                     <Setter Property="ItemsPanel">
                                         <Setter.Value>
                                             <ItemsPanelTemplate>
-                                                <WrapPanel Orientation="Horizontal" />
+                                                <VirtualizingStackPanel Orientation="Vertical" />
                                             </ItemsPanelTemplate>
                                         </Setter.Value>
                                     </Setter>
+                                    <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
+                                    <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.MediumIcons}">
                                     <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetails}" />
@@ -1295,10 +1297,12 @@
                                     <Setter Property="ItemsPanel">
                                         <Setter.Value>
                                             <ItemsPanelTemplate>
-                                                <WrapPanel Orientation="Horizontal" />
+                                                <VirtualizingStackPanel Orientation="Vertical" />
                                             </ItemsPanelTemplate>
                                         </Setter.Value>
                                     </Setter>
+                                    <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
+                                    <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.SmallIcons}">
                                     <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetails}" />
@@ -1307,10 +1311,12 @@
                                     <Setter Property="ItemsPanel">
                                         <Setter.Value>
                                             <ItemsPanelTemplate>
-                                                <WrapPanel Orientation="Horizontal" />
+                                                <VirtualizingStackPanel Orientation="Vertical" />
                                             </ItemsPanelTemplate>
                                         </Setter.Value>
                                     </Setter>
+                                    <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
+                                    <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Content}">
                                     <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetails}" />

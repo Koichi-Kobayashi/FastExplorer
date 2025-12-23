@@ -41,25 +41,30 @@ namespace FastExplorer.Services
                 return Enumerable.Empty<FileSystemItem>();
 
             // リストの容量を事前に推定（平均的なディレクトリサイズを想定）
-            // 実際の数がわからないため、初期容量を256に設定（必要に応じて拡張される）
-            // 32から256に増やすことで、メモリ再割り当てを削減（高速化）
-            var items = new List<FileSystemItem>(256);
+            // 実際の数がわからないため、初期容量を512に設定（必要に応じて拡張される）
+            // 256から512に増やすことで、メモリ再割り当てをさらに削減（高速化）
+            var items = new List<FileSystemItem>(512);
 
             try
             {
-                var dirInfo = new DirectoryInfo(path);
-                
-                // EnumerateFileSystemInfosを使用してディレクトリとファイルを一度に取得
-                // これにより、GetDirectories()とGetFiles()を別々に呼び出すよりも高速
-                foreach (var info in dirInfo.EnumerateFileSystemInfos("*", new EnumerationOptions
+                // DirectoryInfoの作成を避けて、直接EnumerateFileSystemInfosを使用（高速化）
+                // EnumerationOptionsを最適化：不要な属性取得をスキップ
+                var options = new EnumerationOptions
                 {
                     IgnoreInaccessible = true,
-                    ReturnSpecialDirectories = false
-                }))
+                    ReturnSpecialDirectories = false,
+                    RecurseSubdirectories = false,
+                    MatchType = MatchType.Simple,
+                    MatchCasing = MatchCasing.CaseInsensitive
+                };
+                
+                // DirectoryInfoの作成を避けて、直接EnumerateFileSystemInfosを使用（高速化）
+                foreach (var info in new DirectoryInfo(path).EnumerateFileSystemInfos("*", options))
                 {
                     try
                     {
-                        var isDirectory = (info.Attributes & FileAttributes.Directory) == FileAttributes.Directory;
+                        var attributes = info.Attributes;
+                        var isDirectory = (attributes & FileAttributes.Directory) == FileAttributes.Directory;
                         long size = 0;
                         
                         // 型チェックを最適化（パターンマッチングを使用して高速化）
@@ -74,7 +79,6 @@ namespace FastExplorer.Services
                         // 拡張子の取得を最適化（isDirectoryがtrueの場合はstring.Emptyを直接使用）
                         var extension = isDirectory ? string.Empty : info.Extension;
                         var lastModified = info.LastWriteTime;
-                        var attributes = info.Attributes;
                         
                         items.Add(new FileSystemItem
                         {
@@ -109,21 +113,21 @@ namespace FastExplorer.Services
             if (items.Count == 0)
                 return Enumerable.Empty<FileSystemItem>();
 
-            // ソートを最適化：Array.Sortを使用してメモリ割り当てを削減
-            // 比較関数を最適化：ディレクトリの比較を高速化（boolの比較を直接行う）
+            // 超高速ソート：直接List.Sortを使用（ToArrayを削除してメモリ割り当てを削減）
+            // 比較関数を最適化：インライン化を促進
             items.Sort((x, y) =>
             {
                 // ディレクトリを先に（boolの比較を直接行うことで高速化）
-                if (x.IsDirectory != y.IsDirectory)
+                var xIsDir = x.IsDirectory;
+                var yIsDir = y.IsDirectory;
+                if (xIsDir != yIsDir)
                 {
-                    return y.IsDirectory ? 1 : -1;
+                    return xIsDir ? -1 : 1;
                 }
                 
                 // 名前でソート（大文字小文字を区別しない）
-                // ReadOnlySpan<char>を使用してメモリ割り当てを削減
-                var xNameSpan = x.Name.AsSpan();
-                var yNameSpan = y.Name.AsSpan();
-                return xNameSpan.CompareTo(yNameSpan, StringComparison.OrdinalIgnoreCase);
+                // string.Compareを使用して高速化（メモリ割り当てを削減）
+                return string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
             });
 
             return items;

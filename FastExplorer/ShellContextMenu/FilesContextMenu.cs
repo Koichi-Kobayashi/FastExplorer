@@ -2,7 +2,6 @@
 // Licensed under the MIT License.
 
 using System.Drawing;
-using System.Drawing.Imaging;
 using System.Linq;
 using System.Runtime.InteropServices;
 using Vanara.InteropServices;
@@ -450,6 +449,7 @@ namespace FastExplorer.ShellContextMenu
                             // Make the icon background transparent
                             bitmap.MakeTransparent();
 
+                            // ImageConverterを使用（最適化済みの実装）
                             byte[]? bitmapData = new System.Drawing.ImageConverter().ConvertTo(bitmap, typeof(byte[])) as byte[];
                             if (bitmapData is not null)
                             {
