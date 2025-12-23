@@ -97,6 +97,9 @@ namespace FastExplorer.Views.Pages
         private System.Windows.Threading.DispatcherTimer? _spaceKeyDoublePressTimer = null;
         private int _spaceKeyPressCount = 0;
 
+        // 起動時の初期化中かどうかを追跡（フォーカス移動を抑制）
+        private bool _isInitializing = true;
+
         #endregion
 
         #region コンストラクタ
@@ -322,6 +325,10 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void FocusListViewForActivePane()
         {
+            // 起動時の初期化中はフォーカスを設定しない（右ペインにフォーカスが移るのを防ぐ）
+            if (_isInitializing)
+                return;
+
             var activePane = ViewModel.ActivePane;
             System.Windows.Controls.ListView? listView = null;
 
@@ -499,6 +506,15 @@ namespace FastExplorer.Views.Pages
 
             // 初期の選択タブのViewModelのPropertyChangedイベントを購読（Loaded後に実行）
             SubscribeToSelectedTabViewModel();
+
+            // 初期化完了を遅延実行（ListViewの表示が完了した後）
+            Dispatcher.BeginInvoke(
+                System.Windows.Threading.DispatcherPriority.Loaded,
+                new System.Action(() =>
+                {
+                    // 初期化完了後、フラグを解除（これ以降はフォーカス移動が有効になる）
+                    _isInitializing = false;
+                }));
         }
 
 
@@ -2278,7 +2294,7 @@ namespace FastExplorer.Views.Pages
                     {
                         tasks.Add(rightTab.ViewModel.Refresh());
                     }
-
+                    
                     // 両方のペインの読み込みが完了するまで待つ
                     if (tasks.Count > 0)
                     {
@@ -2299,6 +2315,93 @@ namespace FastExplorer.Views.Pages
                     }
                 }
                 return;
+            }
+
+            // スペースキーが押された場合、2回押下を検出
+            if (e.Key == Key.Space)
+            {
+                // テキストボックスにフォーカスがある場合は処理しない
+                var source = e.OriginalSource;
+                if (source is System.Windows.Controls.TextBox or 
+                    System.Windows.Controls.RichTextBox)
+                {
+                    return;
+                }
+
+                // フォーカスされている要素からListViewを探す
+                System.Windows.Controls.ListView? focusedListView = null;
+                var focusedElement = Keyboard.FocusedElement as DependencyObject;
+                if (focusedElement != null)
+                {
+                    focusedListView = FindAncestor<System.Windows.Controls.ListView>(focusedElement);
+                }
+
+                // アクティブなタブのViewModelを取得
+                Models.ExplorerTab? targetTab = null;
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    // 分割ペインモードの場合、フォーカスされているListViewからペインを判定
+                    if (focusedListView != null)
+                    {
+                        var pane = GetPaneForElement(focusedListView);
+                        if (pane == 0)
+                        {
+                            targetTab = ViewModel.SelectedLeftPaneTab;
+                        }
+                        else if (pane == 2)
+                        {
+                            targetTab = ViewModel.SelectedRightPaneTab;
+                        }
+                        else
+                        {
+                            // 判定できない場合は、GetActiveTab()を使用
+                            targetTab = GetActiveTab();
+                        }
+                    }
+                    else
+                    {
+                        // ListViewが見つからない場合は、GetActiveTab()を使用
+                        targetTab = GetActiveTab();
+                    }
+                }
+                else
+                {
+                    targetTab = ViewModel.SelectedTab;
+                }
+
+                if (targetTab?.ViewModel != null && targetTab.ViewModel.SelectedItem != null)
+                {
+                    _spaceKeyPressCount++;
+                    
+                    // タイマーが既に存在する場合は停止
+                    if (_spaceKeyDoublePressTimer != null)
+                    {
+                        _spaceKeyDoublePressTimer.Stop();
+                        _spaceKeyDoublePressTimer = null;
+                    }
+
+                    // 2回押下された場合
+                    if (_spaceKeyPressCount >= 2)
+                    {
+                        _spaceKeyPressCount = 0;
+                        e.Handled = true;
+                        ShowFileSortDialog(targetTab.ViewModel.SelectedItem.FullPath);
+                        return;
+                    }
+
+                    // タイマーを開始（500ms以内に2回目が押されなかった場合はリセット）
+                    _spaceKeyDoublePressTimer = new System.Windows.Threading.DispatcherTimer
+                    {
+                        Interval = TimeSpan.FromMilliseconds(500)
+                    };
+                    _spaceKeyDoublePressTimer.Tick += (s, args) =>
+                    {
+                        _spaceKeyDoublePressTimer?.Stop();
+                        _spaceKeyDoublePressTimer = null;
+                        _spaceKeyPressCount = 0;
+                    };
+                    _spaceKeyDoublePressTimer.Start();
+                }
             }
         }
 
@@ -2581,7 +2684,7 @@ namespace FastExplorer.Views.Pages
                     {
                         tasks.Add(rightTab.ViewModel.Refresh());
                     }
-
+                    
                     // 両方のペインの読み込みが完了するまで待つ
                     if (tasks.Count > 0)
                     {
@@ -2600,6 +2703,75 @@ namespace FastExplorer.Views.Pages
                 }
                 e.Handled = true;
                 return;
+            }
+
+            // スペースキーが押された場合、2回押下を検出
+            if (e.Key == Key.Space)
+            {
+                // テキストボックスにフォーカスがある場合は処理しない
+                var source = e.OriginalSource;
+                if (source is System.Windows.Controls.TextBox or 
+                    System.Windows.Controls.RichTextBox)
+                {
+                    return;
+                }
+
+                // アクティブなタブのViewModelを取得
+                Models.ExplorerTab? targetTab = null;
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    var pane = GetPaneForElement(listView);
+                    if (pane == 0)
+                    {
+                        targetTab = ViewModel.SelectedLeftPaneTab;
+                    }
+                    else if (pane == 2)
+                    {
+                        targetTab = ViewModel.SelectedRightPaneTab;
+                    }
+                    else
+                    {
+                        targetTab = GetActiveTab();
+                    }
+                }
+                else
+                {
+                    targetTab = ViewModel.SelectedTab;
+                }
+
+                if (targetTab?.ViewModel != null && targetTab.ViewModel.SelectedItem != null)
+                {
+                    _spaceKeyPressCount++;
+                    
+                    // タイマーが既に存在する場合は停止
+                    if (_spaceKeyDoublePressTimer != null)
+                    {
+                        _spaceKeyDoublePressTimer.Stop();
+                        _spaceKeyDoublePressTimer = null;
+                    }
+
+                    // 2回押下された場合
+                    if (_spaceKeyPressCount >= 2)
+                    {
+                        _spaceKeyPressCount = 0;
+                        e.Handled = true;
+                        ShowFileSortDialog(targetTab.ViewModel.SelectedItem.FullPath);
+                        return;
+                    }
+
+                    // タイマーを開始（500ms以内に2回目が押されなかった場合はリセット）
+                    _spaceKeyDoublePressTimer = new System.Windows.Threading.DispatcherTimer
+                    {
+                        Interval = TimeSpan.FromMilliseconds(500)
+                    };
+                    _spaceKeyDoublePressTimer.Tick += (s, args) =>
+                    {
+                        _spaceKeyDoublePressTimer?.Stop();
+                        _spaceKeyDoublePressTimer = null;
+                        _spaceKeyPressCount = 0;
+                    };
+                    _spaceKeyDoublePressTimer.Start();
+                }
             }
 
             // Ctrl+Zが押された場合、Undo操作を実行
@@ -7453,6 +7625,354 @@ namespace FastExplorer.Views.Pages
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// ファイル仕分けダイアログを表示します（パフォーマンス改善版）
+        /// </summary>
+        /// <param name="sourceFilePath">移動するファイルのパス</param>
+        private async void ShowFileSortDialog(string sourceFilePath)
+        {
+            try
+            {
+                // 移動前にアクティブなタブとペインを保存（移動後にフォーカスを戻すため）
+                Models.ExplorerTab? activeTabBeforeMove = null;
+                int activePaneBeforeMove = ViewModel.ActivePane;
+                
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    // 分割ペインモードの場合、ActivePaneに基づいてタブを取得
+                    if (ViewModel.ActivePane == 0)
+                    {
+                        activeTabBeforeMove = ViewModel.SelectedLeftPaneTab;
+                    }
+                    else if (ViewModel.ActivePane == 2)
+                    {
+                        activeTabBeforeMove = ViewModel.SelectedRightPaneTab;
+                    }
+                }
+                else
+                {
+                    activeTabBeforeMove = ViewModel.SelectedTab;
+                }
+
+                // サービスを取得
+                var fileSystemService = App.Services.GetService(typeof(FileSystemService)) as FileSystemService;
+                var favoriteService = App.Services.GetService(typeof(FavoriteService)) as FavoriteService;
+
+                if (fileSystemService == null)
+                    return;
+
+                // ViewModelを作成
+                var viewModel = new FileSortDialogViewModel(fileSystemService, favoriteService)
+                {
+                    SourceFilePath = sourceFilePath
+                };
+
+                // データが読み込まれているか確認
+                if (viewModel.SortFolders.Count == 0)
+                {
+                    System.Windows.MessageBox.Show(
+                        System.Windows.Application.Current.MainWindow,
+                        "仕分け候補フォルダーが見つかりませんでした。",
+                        "情報",
+                        System.Windows.MessageBoxButton.OK,
+                        System.Windows.MessageBoxImage.Information);
+                    return;
+                }
+
+                // メインウィンドウを取得
+                var mainWindow = System.Windows.Application.Current.MainWindow;
+                if (mainWindow == null)
+                    return;
+
+                // シンプルなPopupコンテンツを作成（パフォーマンス最適化）
+                var border = new System.Windows.Controls.Border
+                {
+                    Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 255, 255)),
+                    BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(200, 200, 200)),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(4),
+                    Padding = new Thickness(15),
+                    Effect = new System.Windows.Media.Effects.DropShadowEffect
+                    {
+                        Color = System.Windows.Media.Colors.Black,
+                        Direction = 315,
+                        ShadowDepth = 5,
+                        Opacity = 0.3,
+                        BlurRadius = 10
+                    },
+                    Width = 450,
+                    MaxHeight = 500
+                };
+
+                var grid = new System.Windows.Controls.Grid();
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+                grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+                // タイトル
+                var title = new System.Windows.Controls.TextBlock
+                {
+                    Text = "ファイルを仕分け",
+                    FontSize = 18,
+                    FontWeight = FontWeights.Bold,
+                    Margin = new Thickness(0, 0, 0, 15)
+                };
+                Grid.SetRow(title, 0);
+                grid.Children.Add(title);
+
+                // シンプルなListBoxを使用（ListViewより軽量）
+                var listBox = new System.Windows.Controls.ListBox
+                {
+                    Margin = new Thickness(0, 0, 0, 15),
+                    MinHeight = 250,
+                    MaxHeight = 350,
+                    Focusable = true
+                };
+                listBox.SetBinding(System.Windows.Controls.ListBox.ItemsSourceProperty,
+                    new Binding("SortFolders") { Source = viewModel });
+                listBox.SetBinding(System.Windows.Controls.ListBox.SelectedItemProperty,
+                    new Binding("SelectedFolder") { Source = viewModel, Mode = BindingMode.TwoWay });
+
+                // シンプルなItemTemplate（パフォーマンス最適化）
+                var itemTemplate = new DataTemplate(typeof(SortFolderItem));
+                var stackPanel = new System.Windows.FrameworkElementFactory(typeof(System.Windows.Controls.StackPanel));
+                stackPanel.SetValue(System.Windows.Controls.StackPanel.OrientationProperty, System.Windows.Controls.Orientation.Vertical);
+                stackPanel.SetValue(System.Windows.Controls.StackPanel.MarginProperty, new Thickness(8, 4, 8, 4));
+
+                var nameBlock = new System.Windows.FrameworkElementFactory(typeof(System.Windows.Controls.TextBlock));
+                nameBlock.SetBinding(System.Windows.Controls.TextBlock.TextProperty, new Binding("Name"));
+                nameBlock.SetValue(System.Windows.Controls.TextBlock.FontWeightProperty, FontWeights.Bold);
+                nameBlock.SetValue(System.Windows.Controls.TextBlock.FontSizeProperty, 14.0);
+
+                var pathBlock = new System.Windows.FrameworkElementFactory(typeof(System.Windows.Controls.TextBlock));
+                pathBlock.SetBinding(System.Windows.Controls.TextBlock.TextProperty, new Binding("Path"));
+                pathBlock.SetValue(System.Windows.Controls.TextBlock.FontSizeProperty, 11.0);
+                pathBlock.SetValue(System.Windows.Controls.TextBlock.ForegroundProperty,
+                    new SolidColorBrush(System.Windows.Media.Color.FromRgb(128, 128, 128)));
+
+                stackPanel.AppendChild(nameBlock);
+                stackPanel.AppendChild(pathBlock);
+                itemTemplate.VisualTree = stackPanel;
+                listBox.ItemTemplate = itemTemplate;
+
+                Grid.SetRow(listBox, 1);
+                grid.Children.Add(listBox);
+
+                // ボタン
+                var buttonPanel = new System.Windows.Controls.StackPanel
+                {
+                    Orientation = System.Windows.Controls.Orientation.Horizontal,
+                    HorizontalAlignment = HorizontalAlignment.Right
+                };
+
+                var moveButton = new System.Windows.Controls.Button
+                {
+                    Content = "移動",
+                    Margin = new Thickness(0, 0, 10, 0),
+                    Padding = new Thickness(15, 8, 15, 8),
+                    MinWidth = 100
+                };
+
+                var cancelButton = new System.Windows.Controls.Button
+                {
+                    Content = "キャンセル",
+                    Padding = new Thickness(15, 8, 15, 8),
+                    MinWidth = 100
+                };
+
+                buttonPanel.Children.Add(moveButton);
+                buttonPanel.Children.Add(cancelButton);
+                Grid.SetRow(buttonPanel, 2);
+                grid.Children.Add(buttonPanel);
+
+                border.Child = grid;
+
+                // Popupを作成
+                var popup = new System.Windows.Controls.Primitives.Popup
+                {
+                    Placement = System.Windows.Controls.Primitives.PlacementMode.Center,
+                    PlacementTarget = mainWindow,
+                    StaysOpen = true,
+                    AllowsTransparency = true,
+                    PopupAnimation = System.Windows.Controls.Primitives.PopupAnimation.Fade,
+                    Child = border
+                };
+
+                // ボタンのイベントハンドラー
+                var tcs = new TaskCompletionSource<bool>();
+                bool dialogResult = false;
+                bool isClosed = false;
+
+                moveButton.Click += (s, e) =>
+                {
+                    e.Handled = true;
+                    if (viewModel.SelectedFolder != null && !isClosed)
+                    {
+                        dialogResult = true;
+                        isClosed = true;
+                        popup.IsOpen = false;
+                        // Closedイベントが発火しない場合に備えて、直接SetResultを呼ぶ
+                        if (!tcs.Task.IsCompleted)
+                        {
+                            tcs.SetResult(true);
+                        }
+                    }
+                };
+                cancelButton.Click += (s, e) =>
+                {
+                    e.Handled = true;
+                    if (!isClosed)
+                    {
+                        dialogResult = false;
+                        isClosed = true;
+                        popup.IsOpen = false;
+                        // Closedイベントが発火しない場合に備えて、直接SetResultを呼ぶ
+                        if (!tcs.Task.IsCompleted)
+                        {
+                            tcs.SetResult(false);
+                        }
+                    }
+                };
+
+                // Popupが閉じられたときの処理（二重にSetResultが呼ばれないようにチェック）
+                popup.Closed += (s, e) =>
+                {
+                    if (!tcs.Task.IsCompleted)
+                    {
+                        tcs.SetResult(dialogResult);
+                    }
+                };
+
+                // Popupを表示
+                popup.IsOpen = true;
+
+                // キーボードイベントハンドラー（EnterキーとEscキー）
+                // Popup全体でキーボードイベントを処理するため、BorderにPreviewKeyDownを設定
+                border.PreviewKeyDown += (s, e) =>
+                {
+                    if (e.Key == Key.Enter)
+                    {
+                        e.Handled = true;
+                        // 移動ボタンをクリック（直接クリックハンドラーのロジックを実行）
+                        if (viewModel.SelectedFolder != null && !isClosed)
+                        {
+                            dialogResult = true;
+                            isClosed = true;
+                            popup.IsOpen = false;
+                            if (!tcs.Task.IsCompleted)
+                            {
+                                tcs.SetResult(true);
+                            }
+                        }
+                    }
+                    else if (e.Key == Key.Escape)
+                    {
+                        e.Handled = true;
+                        // キャンセルボタンをクリック（直接クリックハンドラーのロジックを実行）
+                        if (!isClosed)
+                        {
+                            dialogResult = false;
+                            isClosed = true;
+                            popup.IsOpen = false;
+                            if (!tcs.Task.IsCompleted)
+                            {
+                                tcs.SetResult(false);
+                            }
+                        }
+                    }
+                };
+
+                // Popupが表示された後にListBoxにフォーカスを設定
+                popup.Dispatcher.BeginInvoke(
+                    System.Windows.Threading.DispatcherPriority.Loaded,
+                    new System.Action(() =>
+                    {
+                        if (listBox.IsLoaded)
+                        {
+                            // 最初のアイテムを選択
+                            if (listBox.Items.Count > 0)
+                            {
+                                listBox.SelectedIndex = 0;
+                                // 選択されたアイテムにフォーカスを設定
+                                if (listBox.ItemContainerGenerator.ContainerFromIndex(0) is System.Windows.Controls.ListBoxItem firstItem)
+                                {
+                                    firstItem.Focus();
+                                }
+                                else
+                                {
+                                    listBox.Focus();
+                                }
+                            }
+                            else
+                            {
+                                listBox.Focus();
+                            }
+                        }
+                    }));
+
+                // Popupが閉じられるまで待機
+                await tcs.Task;
+
+                // 移動ボタンが押された場合、ファイルを移動
+                if (dialogResult && viewModel.SelectedFolder != null)
+                {
+                    viewModel.MoveToSelectedFolderCommand.Execute(null);
+                    
+                    // 移動後、保存したタブのListViewをリフレッシュ
+                    if (activeTabBeforeMove?.ViewModel != null)
+                    {
+                        await activeTabBeforeMove.ViewModel.Refresh();
+                        
+                        // 保存したペインのListViewにフォーカスを戻す
+                        if (ViewModel.IsSplitPaneEnabled)
+                        {
+                            // ActivePaneを元に戻す
+                            ViewModel.ActivePane = activePaneBeforeMove;
+                            
+                            // 対応するListViewにフォーカスを設定
+                            Dispatcher.BeginInvoke(
+                                System.Windows.Threading.DispatcherPriority.Input,
+                                new System.Action(() =>
+                                {
+                                    System.Windows.Controls.ListView? listView = null;
+                                    if (activePaneBeforeMove == 0)
+                                    {
+                                        listView = _cachedLeftListView ?? FindListViewInPane(0);
+                                    }
+                                    else if (activePaneBeforeMove == 2)
+                                    {
+                                        listView = _cachedRightListView ?? FindListViewInPane(2);
+                                    }
+                                    
+                                    if (listView != null && listView.IsVisible && listView.IsLoaded)
+                                    {
+                                        listView.Focus();
+                                    }
+                                }));
+                        }
+                        else
+                        {
+                            // 通常モードの場合、ListViewにフォーカスを戻す
+                            Dispatcher.BeginInvoke(
+                                System.Windows.Threading.DispatcherPriority.Input,
+                                new System.Action(() =>
+                                {
+                                    var listView = _cachedSinglePaneListView ?? FindListViewInPane(1);
+                                    if (listView != null && listView.IsVisible && listView.IsLoaded)
+                                    {
+                                        listView.Focus();
+                                    }
+                                }));
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"ShowFileSortDialog error: {ex.Message}");
+            }
         }
 
         #endregion

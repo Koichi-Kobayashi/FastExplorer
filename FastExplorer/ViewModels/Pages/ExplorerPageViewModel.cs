@@ -54,6 +54,9 @@ namespace FastExplorer.ViewModels.Pages
         // OnNavigatedToAsyncが初回実行されたかどうかを追跡
         private bool _hasNavigatedTo = false;
 
+        // 起動時の初期化中かどうかを追跡（ActivePaneの自動変更を抑制）
+        private bool _isInitializing = false;
+
         // ActivePaneの定数（パフォーマンス向上）
         private const int ActivePaneLeft = 0;
         private const int ActivePaneRight = 2;
@@ -408,6 +411,10 @@ namespace FastExplorer.ViewModels.Pages
 
                 if (IsSplitPaneEnabled)
                 {
+                    // 起動時の初期化中フラグを設定（ActivePaneの自動変更を抑制）
+                    // RestoreTabsAsync()の前に設定することで、タブ復元時のActivePane変更を抑制
+                    _isInitializing = true;
+
                     if (LeftPaneTabs.Count == 0 && RightPaneTabs.Count == 0)
                     {
                         // 保存されたタブ情報を復元（設定の読み込みだけを非同期化、タブの追加はUIスレッドで実行）
@@ -427,18 +434,18 @@ namespace FastExplorer.ViewModels.Pages
                             CreateNewRightPaneTab();
                         }
                     }
-                }
 
-                // UIスレッドに処理を戻して、タブが表示されるようにする
-                await Task.Yield();
+                    // UIスレッドに処理を戻して、タブが表示されるようにする
+                    await Task.Yield();
 
-                if (IsSplitPaneEnabled)
-                {
                     // 選択タブが設定されていない場合は、最初のタブを選択
                     InitializeSelectedTabsForSplitPane();
 
                     // 起動時に分割ペインモードが有効な場合、ActivePaneを左ペインに設定
                     SetDefaultActivePane();
+
+                    // 初期化完了後、フラグを解除
+                    _isInitializing = false;
 
                     // コマンドライン引数で指定されたパスがある場合は、左ペインのタブに移動（非同期）
                     await NavigateToStartupPathIfExistsAsync(startupPath, SelectedLeftPaneTab);
@@ -1163,7 +1170,8 @@ namespace FastExplorer.ViewModels.Pages
                 return;
 
             // アクティブペインの設定（分割ペインモードの場合）
-            if (tab != null && activePaneToSet.HasValue && IsSplitPaneEnabled && ActivePane != activePaneToSet.Value)
+            // 起動時の初期化中はActivePaneの自動変更を抑制（SetDefaultActivePaneで明示的に設定するため）
+            if (tab != null && activePaneToSet.HasValue && IsSplitPaneEnabled && ActivePane != activePaneToSet.Value && !_isInitializing)
             {
                 var paneToSet = activePaneToSet.Value;
                 System.Action? setActivePaneAction = paneToSet switch

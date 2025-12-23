@@ -1,0 +1,158 @@
+using System;
+using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using FastExplorer.Models;
+using FastExplorer.Services;
+
+namespace FastExplorer.ViewModels.Pages
+{
+    /// <summary>
+    /// ファイル仕分けダイアログのViewModel
+    /// </summary>
+    public partial class FileSortDialogViewModel : ObservableObject
+    {
+        private readonly FavoriteService? _favoriteService;
+        private readonly FileSystemService _fileSystemService;
+
+        /// <summary>
+        /// 仕分け候補フォルダーのコレクション
+        /// </summary>
+        [ObservableProperty]
+        private ObservableCollection<SortFolderItem> _sortFolders = new();
+
+        /// <summary>
+        /// 選択されたフォルダー
+        /// </summary>
+        [ObservableProperty]
+        private SortFolderItem? _selectedFolder;
+
+        /// <summary>
+        /// 移動するファイルのパス
+        /// </summary>
+        public string? SourceFilePath { get; set; }
+
+        public FileSortDialogViewModel(FileSystemService fileSystemService, FavoriteService? favoriteService = null)
+        {
+            _fileSystemService = fileSystemService;
+            _favoriteService = favoriteService;
+            LoadSortFolders();
+        }
+
+        /// <summary>
+        /// 仕分け候補フォルダーを読み込みます
+        /// </summary>
+        private void LoadSortFolders()
+        {
+            SortFolders.Clear();
+
+            // よく使うフォルダー（お気に入りから取得、最大5つ）
+            if (_favoriteService != null)
+            {
+                var favorites = _favoriteService.GetFavorites()
+                    .Where(f => !string.IsNullOrEmpty(f.Path) && 
+                                !f.Path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) &&
+                                Directory.Exists(f.Path))
+                    .Take(5)
+                    .ToList();
+
+                foreach (var favorite in favorites)
+                {
+                    SortFolders.Add(new SortFolderItem
+                    {
+                        Name = favorite.Name,
+                        Path = favorite.Path,
+                        Category = "よく使うフォルダー"
+                    });
+                }
+            }
+
+            // ドキュメントフォルダー
+            var documentsPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            if (Directory.Exists(documentsPath))
+            {
+                SortFolders.Add(new SortFolderItem
+                {
+                    Name = "ドキュメント",
+                    Path = documentsPath,
+                    Category = "システムフォルダー"
+                });
+            }
+
+            // デスクトップの「今日だけ」フォルダー
+            var desktopPath = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+            var todayFolderName = $"今日だけ ({DateTime.Now:yyyy-MM-dd})";
+            var todayFolderPath = Path.Combine(desktopPath, todayFolderName);
+            
+            // フォルダーが存在しない場合は作成
+            if (!Directory.Exists(todayFolderPath))
+            {
+                try
+                {
+                    Directory.CreateDirectory(todayFolderPath);
+                }
+                catch
+                {
+                    // フォルダー作成に失敗した場合はスキップ
+                }
+            }
+
+            if (Directory.Exists(todayFolderPath))
+            {
+                SortFolders.Add(new SortFolderItem
+                {
+                    Name = todayFolderName,
+                    Path = todayFolderPath,
+                    Category = "今日だけ"
+                });
+            }
+        }
+
+        /// <summary>
+        /// 選択されたフォルダーにファイルを移動します
+        /// </summary>
+        [RelayCommand]
+        private void MoveToSelectedFolder()
+        {
+            if (SelectedFolder == null || string.IsNullOrEmpty(SourceFilePath))
+                return;
+
+            if (!File.Exists(SourceFilePath) && !Directory.Exists(SourceFilePath))
+                return;
+
+            if (string.IsNullOrEmpty(SelectedFolder.Path))
+                return;
+
+            // 同じフォルダーに移動しようとしている場合は何もしない
+            var sourceDirectory = Path.GetDirectoryName(SourceFilePath);
+            if (!string.IsNullOrEmpty(sourceDirectory) && 
+                string.Equals(sourceDirectory, SelectedFolder.Path, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            // 移動先に同じ名前のファイル/フォルダーが既に存在する場合は何もしない
+            var sourceFileName = Path.GetFileName(SourceFilePath);
+            var destinationPath = Path.Combine(SelectedFolder.Path, sourceFileName);
+            if (File.Exists(destinationPath) || Directory.Exists(destinationPath))
+            {
+                return;
+            }
+
+            // ファイルを移動
+            _fileSystemService.MoveItem(SourceFilePath, SelectedFolder.Path);
+        }
+    }
+
+    /// <summary>
+    /// 仕分けフォルダーアイテム
+    /// </summary>
+    public class SortFolderItem
+    {
+        public string Name { get; set; } = string.Empty;
+        public string Path { get; set; } = string.Empty;
+        public string Category { get; set; } = string.Empty;
+    }
+}
