@@ -200,5 +200,6 @@
   "MinutesAgo": "{0} minutes ago",
   "DateFormatYear": "",
   "DateFormatMonth": "/",
-  "DateFormatDay": ""
+  "DateFormatDay": "",
+  "ItemsSuffix": " items"
 }

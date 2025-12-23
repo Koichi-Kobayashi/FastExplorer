@@ -200,5 +200,6 @@
   "MinutesAgo": "{0}분 전",
   "DateFormatYear": "년",
   "DateFormatMonth": "월",
-  "DateFormatDay": "일"
+  "DateFormatDay": "일",
+  "ItemsSuffix": "개 항목"
 }

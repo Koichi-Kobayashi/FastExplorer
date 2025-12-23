@@ -34,7 +34,6 @@ namespace FastExplorer.ViewModels.Pages
         // 文字列定数（メモリ割り当てを削減）
         private const string HomeTitle = "ホーム";
         private const string ReadyStatus = "準備完了";
-        private const string ItemSuffix = "個の項目";
 
         // Dispatcherをキャッシュ（パフォーマンス向上）
         private System.Windows.Threading.Dispatcher? _cachedDispatcher;
@@ -1366,7 +1365,8 @@ namespace FastExplorer.ViewModels.Pages
 
             // 文字列補間を最適化（ZString.Concatを使用してメモリ割り当てを削減）
             // 項目数のみを表示（パスはパンくずリストで確認可能）
-            var statusText = ZString.Concat(itemCount, ItemSuffix);
+            var itemSuffix = LocalizationHelper.GetString("ItemsSuffix", "個の項目");
+            var statusText = ZString.Concat(itemCount, itemSuffix);
 
             // 値が変更された場合のみ更新（不要なPropertyChangedイベントを削減）
             // 文字列比較を最適化（参照等価性チェックを先に実行）

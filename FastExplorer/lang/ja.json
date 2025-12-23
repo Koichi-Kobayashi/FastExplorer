@@ -200,5 +200,6 @@
   "MinutesAgo": "{0}分前",
   "DateFormatYear": "年",
   "DateFormatMonth": "月",
-  "DateFormatDay": "日"
+  "DateFormatDay": "日",
+  "ItemsSuffix": "個の項目"
 }

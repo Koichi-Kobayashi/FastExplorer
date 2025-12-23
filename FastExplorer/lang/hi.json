@@ -200,6 +200,7 @@
   "MinutesAgo": "{0} मिनट पहले",
   "DateFormatYear": "",
   "DateFormatMonth": "/",
-  "DateFormatDay": ""
+  "DateFormatDay": "",
+  "ItemsSuffix": " आइटम"
 }
 
