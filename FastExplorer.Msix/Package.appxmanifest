@@ -10,7 +10,7 @@
   <Identity
     Name="FastExplorerStudio.FastExplorer"
     Publisher="CN=9006F72B-0B3B-47AD-BF23-A0D351017457"
-    Version="1.0.4.0" />
+    Version="1.0.5.0" />
 
   <Properties>
     <DisplayName>Fast Explorer</DisplayName>
@@ -25,11 +25,17 @@
 
   <Resources>
     <Resource Language="ja-JP" />
+    <Resource Language="de" />
     <Resource Language="de-DE" />
+    <Resource Language="en" />
     <Resource Language="en-US" />
+    <Resource Language="es" />
     <Resource Language="es-ES" />
+    <Resource Language="fr" />
     <Resource Language="fr-FR" />
+    <Resource Language="hi" />
     <Resource Language="hi-IN" />
+    <Resource Language="ko" />
     <Resource Language="ko-KR" />
     <Resource Language="zh-CN" />
     <Resource Language="zh-Hans" />
