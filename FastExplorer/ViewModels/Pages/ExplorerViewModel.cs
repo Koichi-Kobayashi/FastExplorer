@@ -788,9 +788,9 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             // UIスレッドでバッチ更新（ListView表示の超高速化：バッチサイズを最適化）
-            // バッチサイズを大きくして、UI更新回数を削減し、ListViewの表示を超高速化
-            // 100件ずつ追加して、UI更新回数を削減（起動時の高速化）
-            int batchSize = 100;
+            // バッチサイズを小さくして、UIの応答性を向上（ユーザー操作を可能にする）
+            // 50件ずつ追加して、UIの応答性を最大限に保つ
+            int batchSize = 50;
             if (dispatcher == null)
             {
                 IsLoading = false;
@@ -804,7 +804,9 @@ namespace FastExplorer.ViewModels.Pages
                 if (itemCount <= batchSize)
                 {
                     // 少量の場合は一度に追加
-                    await dispatcher.InvokeAsync(() =>
+                    // BeginInvokeを使用して、UIスレッドをブロックしない
+                    // 優先度をBackgroundに下げて、ユーザー入力の優先度を上げる
+                    var operation = dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new System.Action(() =>
                     {
                         if (!cancellationToken.IsCancellationRequested)
                         {
@@ -833,8 +835,28 @@ namespace FastExplorer.ViewModels.Pages
                                     items.Add(item);
                                 }
                             }
+                            
+                            // アイテム追加完了時に即座にIsLoading = falseを設定
+                            // UIスレッドで直接実行されるため、確実に動作する
+                            IsLoading = false;
                         }
-                    }, System.Windows.Threading.DispatcherPriority.Render);
+                    }));
+                    
+                    // すべてのアイテム追加が完了したら、_isNavigating = falseを設定
+                    _ = operation.Task.ContinueWith(t =>
+                    {
+                        if (!cancellationToken.IsCancellationRequested)
+                        {
+                            var dispatcher3 = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
+                            if (dispatcher3 != null)
+                            {
+                                dispatcher3.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new System.Action(() =>
+                                {
+                                    _isNavigating = false;
+                                }));
+                            }
+                        }
+                    }, TaskScheduler.Default);
                 }
                 else
                 {
@@ -855,7 +877,13 @@ namespace FastExplorer.ViewModels.Pages
                         // バッチサイズを事前計算（ループ内での計算を削減）
                         var batchItemCount = endIdx - startIdx;
                         
-                        await dispatcher.InvokeAsync(() =>
+                        // 最初のバッチかどうかを判定
+                        bool isFirstBatch = (i == 0);
+                        
+                        // BeginInvokeを使用して、UIスレッドをブロックしない
+                        // 優先度をBackgroundに下げて、ユーザー入力の優先度を上げる
+                        // これにより、ユーザー操作（ファイル選択など）が可能になる
+                        var operation = dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new System.Action(() =>
                         {
                             if (!cancellationToken.IsCancellationRequested)
                             {
@@ -885,16 +913,30 @@ namespace FastExplorer.ViewModels.Pages
                                         items.Add(itemList[j]);
                                     }
                                 }
+                                
+                                // 最初のバッチが追加されたら、即座にIsLoading = falseを設定
+                                // これにより、ユーザーはすぐにアイテムを見ることができ、プログレスリングも消える
+                                // UIスレッドで直接実行されるため、確実に動作する
+                                if (isFirstBatch)
+                                {
+                                    IsLoading = false;
+                                }
                             }
-                        }, System.Windows.Threading.DispatcherPriority.Render);
+                        }));
                         
-                        // バッチ処理の間にUIスレッドに処理を戻して、UIの応答性を保つ（ListView表示の超高速化）
-                        // 5バッチごとに1回だけ待機してUI更新回数を削減（起動時の超高速化）
-                        if (i + batchSize < totalCount && (i / batchSize) % 5 == 0)
-                        {
-                            await Task.Yield();
-                        }
+                        // 各バッチ追加後にUIスレッドに処理を戻して、ユーザー操作を可能にする
+                        // 待機時間を長めにして、UIスレッドに他の処理（ユーザー入力など）を処理する機会を与える
+                        // 完了を待たないことで、UIスレッドが他の処理を処理できる
+                        // より長い待機時間で、UI操作（ファイル選択など）を確実に可能にする
+                        await Task.Delay(20);
                     }
+                    
+                    // すべてのバッチ追加が完了したら、_isNavigating = falseを設定
+                    var dispatcher4 = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
+                    dispatcher4?.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new System.Action(() =>
+                    {
+                        _isNavigating = false;
+                    }));
                 }
 
                 // FileSystemWatcherを更新（UIスレッドで実行、優先度を下げて起動を高速化）
@@ -912,16 +954,9 @@ namespace FastExplorer.ViewModels.Pages
             }
             finally
             {
-                if (!cancellationToken.IsCancellationRequested)
-                {
-                    // Dispatcherをキャッシュから使用
-                    var dispatcher2 = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
-                    dispatcher2?.Invoke(() =>
-                    {
-                        IsLoading = false;
-                        _isNavigating = false;
-                    }, System.Windows.Threading.DispatcherPriority.Render);
-                }
+                // IsLoading = falseは、各ケース（少量/大量）でContinueWithを使用して
+                // 非同期に設定されるため、ここでは設定しない
+                // これにより、他のペインの処理をブロックしない
             }
         }
 

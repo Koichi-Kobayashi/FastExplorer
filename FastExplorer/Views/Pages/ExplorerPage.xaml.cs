@@ -33,6 +33,16 @@ namespace FastExplorer.Views.Pages
     /// </summary>
     public partial class ExplorerPage : UserControl, INavigableView<ExplorerPageViewModel>
     {
+        /// <summary>
+        /// 静的コンストラクタ：アニメーションのフレームレートを上げて滑らかにする
+        /// </summary>
+        static ExplorerPage()
+        {
+            // アニメーションのフレームレートを60fpsに設定（デフォルトは30fps）
+            System.Windows.Media.Animation.Timeline.DesiredFrameRateProperty.OverrideMetadata(
+                typeof(System.Windows.Media.Animation.Timeline),
+                new System.Windows.FrameworkPropertyMetadata { DefaultValue = 60 });
+        }
 
         #region プロパティ
 
@@ -7885,32 +7895,30 @@ namespace FastExplorer.Views.Pages
                 };
 
                 // Popupが表示された後にListBoxにフォーカスを設定
-                popup.Dispatcher.BeginInvoke(
-                    System.Windows.Threading.DispatcherPriority.Loaded,
-                    new System.Action(() =>
+                _ = popup.Dispatcher.InvokeAsync(() =>
+                {
+                    if (listBox.IsLoaded)
                     {
-                        if (listBox.IsLoaded)
+                        // 最初のアイテムを選択
+                        if (listBox.Items.Count > 0)
                         {
-                            // 最初のアイテムを選択
-                            if (listBox.Items.Count > 0)
+                            listBox.SelectedIndex = 0;
+                            // 選択されたアイテムにフォーカスを設定
+                            if (listBox.ItemContainerGenerator.ContainerFromIndex(0) is System.Windows.Controls.ListBoxItem firstItem)
                             {
-                                listBox.SelectedIndex = 0;
-                                // 選択されたアイテムにフォーカスを設定
-                                if (listBox.ItemContainerGenerator.ContainerFromIndex(0) is System.Windows.Controls.ListBoxItem firstItem)
-                                {
-                                    firstItem.Focus();
-                                }
-                                else
-                                {
-                                    listBox.Focus();
-                                }
+                                firstItem.Focus();
                             }
                             else
                             {
                                 listBox.Focus();
                             }
                         }
-                    }));
+                        else
+                        {
+                            listBox.Focus();
+                        }
+                    }
+                }, System.Windows.Threading.DispatcherPriority.Loaded);
 
                 // Popupが閉じられるまで待機
                 await tcs.Task;
@@ -7932,39 +7940,35 @@ namespace FastExplorer.Views.Pages
                             ViewModel.ActivePane = activePaneBeforeMove;
                             
                             // 対応するListViewにフォーカスを設定
-                            Dispatcher.BeginInvoke(
-                                System.Windows.Threading.DispatcherPriority.Input,
-                                new System.Action(() =>
+                            _ = Dispatcher.InvokeAsync(() =>
+                            {
+                                System.Windows.Controls.ListView? listView = null;
+                                if (activePaneBeforeMove == 0)
                                 {
-                                    System.Windows.Controls.ListView? listView = null;
-                                    if (activePaneBeforeMove == 0)
-                                    {
-                                        listView = _cachedLeftListView ?? FindListViewInPane(0);
-                                    }
-                                    else if (activePaneBeforeMove == 2)
-                                    {
-                                        listView = _cachedRightListView ?? FindListViewInPane(2);
-                                    }
-                                    
-                                    if (listView != null && listView.IsVisible && listView.IsLoaded)
-                                    {
-                                        listView.Focus();
-                                    }
-                                }));
+                                    listView = _cachedLeftListView ?? FindListViewInPane(0);
+                                }
+                                else if (activePaneBeforeMove == 2)
+                                {
+                                    listView = _cachedRightListView ?? FindListViewInPane(2);
+                                }
+                                
+                                if (listView != null && listView.IsVisible && listView.IsLoaded)
+                                {
+                                    listView.Focus();
+                                }
+                            }, System.Windows.Threading.DispatcherPriority.Input);
                         }
                         else
                         {
                             // 通常モードの場合、ListViewにフォーカスを戻す
-                            Dispatcher.BeginInvoke(
-                                System.Windows.Threading.DispatcherPriority.Input,
-                                new System.Action(() =>
+                            _ = Dispatcher.InvokeAsync(() =>
+                            {
+                                var listView = _cachedSinglePaneListView ?? FindListViewInPane(1);
+                                if (listView != null && listView.IsVisible && listView.IsLoaded)
                                 {
-                                    var listView = _cachedSinglePaneListView ?? FindListViewInPane(1);
-                                    if (listView != null && listView.IsVisible && listView.IsLoaded)
-                                    {
-                                        listView.Focus();
-                                    }
-                                }));
+                                    listView.Focus();
+                                }
+                            }, System.Windows.Threading.DispatcherPriority.Input);
                         }
                     }
                 }

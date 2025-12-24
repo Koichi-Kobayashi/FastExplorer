@@ -1369,6 +1369,7 @@ namespace FastExplorer.ViewModels.Pages
             UpdateTabTitleIfNeeded(tab);
 
             // ViewModelのプロパティを一度だけ取得してキャッシュ（パフォーマンス向上）
+            // Items.CountはObservableCollectionのプロパティでO(1)のため、即座に取得可能
             var itemCount = viewModel.Items.Count;
 
             // 文字列補間を最適化（ZString.Concatを使用してメモリ割り当てを削減）

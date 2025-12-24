@@ -109,6 +109,9 @@ namespace FastExplorer
         /// <param name="e">スタートアップイベント引数</param>
         private async void OnStartup(object sender, StartupEventArgs e)
         {
+            // DLLの先読み（初回使用時の遅延を防ぐ）
+            PreloadRequiredDlls();
+            
             // 設定から言語を読み込んで初期化（設定ファイルから直接読み込む）
             LoadLanguageOnStartup();
 
@@ -177,6 +180,44 @@ namespace FastExplorer
 
             // ウィンドウを表示
             await _host.StartAsync();
+        }
+
+        /// <summary>
+        /// 必要なDLLを事前に読み込んで、初回使用時の遅延を防ぎます
+        /// </summary>
+        private void PreloadRequiredDlls()
+        {
+            try
+            {
+                // バックグラウンドスレッドで実行して、起動をブロックしない
+                _ = Task.Run(() =>
+                {
+                    try
+                    {
+                        // System.Drawing関連のDLLを読み込む
+                        // 実際に使用される型を初期化することで、DLLが読み込まれる
+                        _ = typeof(System.Drawing.Bitmap).Assembly;
+                        _ = typeof(System.Drawing.Icon).Assembly;
+                        
+                        // System.Windows.Media.Imaging関連のDLLを読み込む
+                        _ = typeof(System.Windows.Media.Imaging.BitmapImage).Assembly;
+                        
+                        // System.Reflection.Metadata.dllを読み込む
+                        _ = typeof(System.Reflection.Metadata.MetadataReader).Assembly;
+                        
+                        // System.Runtime.Intrinsics.dllを読み込む
+                        _ = typeof(System.Runtime.Intrinsics.Vector128<>).Assembly;
+                    }
+                    catch
+                    {
+                        // DLLの読み込みに失敗しても、アプリケーションの起動は続行
+                    }
+                });
+            }
+            catch
+            {
+                // エラーが発生しても、アプリケーションの起動は続行
+            }
         }
 
         /// <summary>

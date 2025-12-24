@@ -1122,6 +1122,7 @@
                     PreviewMouseMove="ListView_PreviewMouseMove"
                     PreviewMouseWheel="ListView_PreviewMouseWheel"
                     RenderOptions.ClearTypeHint="Enabled"
+                    ScrollViewer.CanContentScroll="True"
                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
                     ScrollViewer.VerticalScrollBarVisibility="Auto"
                     SelectedItem="{Binding ViewModel.SelectedItem, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -1209,6 +1210,9 @@
                     </ListView.GroupStyle>
                     <ListView.Style>
                         <Style TargetType="ListView">
+                            <!--  デフォルトで仮想化を有効にする  -->
+                            <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
+                            <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
                             <Style.Triggers>
                                 <!--  グループ化が有効な場合、仮想化を無効にし、ItemsPanelをStackPanelに設定  -->
                                 <DataTrigger Binding="{Binding ViewModel.IsGroupingEnabled}" Value="True">
@@ -1222,13 +1226,15 @@
                                         </Setter.Value>
                                     </Setter>
                                 </DataTrigger>
-                                <!--  グループ化が無効な場合、仮想化を有効にする  -->
+                                <!--  グループ化が無効な場合、仮想化を有効にする（明示的に設定）  -->
                                 <DataTrigger Binding="{Binding ViewModel.IsGroupingEnabled}" Value="False">
                                     <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
                                     <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
                                     <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleDetails}" />
+                                    <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
+                                    <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
                                     <Setter Property="View">
                                         <Setter.Value>
                                             <GridView>
@@ -1347,7 +1353,9 @@
                             Width="50"
                             Height="50"
                             IsEnabled="True"
-                            IsIndeterminate="True" />
+                            IsIndeterminate="True"
+                            RenderOptions.BitmapScalingMode="HighQuality"
+                            RenderOptions.EdgeMode="Aliased" />
                         <TextBlock
                             Margin="0,8,0,0"
                             HorizontalAlignment="Center"
@@ -2318,6 +2326,7 @@
                             PreviewMouseMove="ListView_PreviewMouseMove"
                             PreviewMouseWheel="ListView_PreviewMouseWheel"
                             RenderOptions.ClearTypeHint="Enabled"
+                            ScrollViewer.CanContentScroll="True"
                             ScrollViewer.HorizontalScrollBarVisibility="Auto"
                             ScrollViewer.VerticalScrollBarVisibility="Auto"
                             SelectedItem="{Binding ViewModel.SelectedItem, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -2411,6 +2420,9 @@
                             </ListView.GroupStyle>
                             <ListView.Style>
                                 <Style TargetType="ListView">
+                                    <!--  デフォルトで仮想化を有効にする  -->
+                                    <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
+                                    <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
                                     <Style.Triggers>
                                         <!--  グループ化が有効な場合、仮想化を無効にし、ItemsPanelをStackPanelに設定  -->
                                         <DataTrigger Binding="{Binding ViewModel.IsGroupingEnabled}" Value="True">
@@ -2424,13 +2436,15 @@
                                                 </Setter.Value>
                                             </Setter>
                                         </DataTrigger>
-                                        <!--  グループ化が無効な場合、仮想化を有効にする  -->
+                                        <!--  グループ化が無効な場合、仮想化を有効にする（明示的に設定）  -->
                                         <DataTrigger Binding="{Binding ViewModel.IsGroupingEnabled}" Value="False">
                                             <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
                                             <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
                                             <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleDetailsNormal}" />
+                                            <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
+                                            <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
                                             <Setter Property="View">
                                                 <Setter.Value>
                                                     <GridView>
@@ -2543,7 +2557,9 @@
                                 <ui:ProgressRing
                                     Width="50"
                                     Height="50"
-                                    IsIndeterminate="True" />
+                                    IsIndeterminate="True"
+                                    RenderOptions.BitmapScalingMode="HighQuality"
+                                    RenderOptions.EdgeMode="Aliased" />
                                 <TextBlock
                                     Margin="0,8,0,0"
                                     HorizontalAlignment="Center"
