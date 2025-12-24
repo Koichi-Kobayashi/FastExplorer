@@ -1259,13 +1259,13 @@ namespace FastExplorer.ViewModels.Pages
 
                 // 利用可能な言語を追加
                 // 言語名称は直接読み込む（CurrentLanguageCodeを変更しない）
-                var jaName = LoadLanguageName("ja", LocalizationHelper.GetString("LanguageName"));
-                var jaLanguage = new LanguageItem("ja", jaName);
+                var jaName = LoadLanguageName("ja-JP", LocalizationHelper.GetString("LanguageName"));
+                var jaLanguage = new LanguageItem("ja-JP", jaName);
                 System.Diagnostics.Debug.WriteLine($"日本語の言語名称: {jaName}");
                 AvailableLanguages.Add(jaLanguage);
 
-                var enName = LoadLanguageName("en", "English");
-                var enLanguage = new LanguageItem("en", enName);
+                var enName = LoadLanguageName("en-US", "English");
+                var enLanguage = new LanguageItem("en-US", enName);
                 System.Diagnostics.Debug.WriteLine($"英語の言語名称: {enName}");
                 AvailableLanguages.Add(enLanguage);
 
@@ -1274,28 +1274,28 @@ namespace FastExplorer.ViewModels.Pages
                 System.Diagnostics.Debug.WriteLine($"中国語（簡体字）の言語名称: {zhCNName}");
                 AvailableLanguages.Add(zhCNLanguage);
 
-                var esName = LoadLanguageName("es", "Español");
-                var esLanguage = new LanguageItem("es", esName);
+                var esName = LoadLanguageName("es-ES", "Español");
+                var esLanguage = new LanguageItem("es-ES", esName);
                 System.Diagnostics.Debug.WriteLine($"スペイン語の言語名称: {esName}");
                 AvailableLanguages.Add(esLanguage);
 
-                var deName = LoadLanguageName("de", "Deutsch");
-                var deLanguage = new LanguageItem("de", deName);
+                var deName = LoadLanguageName("de-DE", "Deutsch");
+                var deLanguage = new LanguageItem("de-DE", deName);
                 System.Diagnostics.Debug.WriteLine($"ドイツ語の言語名称: {deName}");
                 AvailableLanguages.Add(deLanguage);
 
-                var frName = LoadLanguageName("fr", "Français");
-                var frLanguage = new LanguageItem("fr", frName);
+                var frName = LoadLanguageName("fr-FR", "Français");
+                var frLanguage = new LanguageItem("fr-FR", frName);
                 System.Diagnostics.Debug.WriteLine($"フランス語の言語名称: {frName}");
                 AvailableLanguages.Add(frLanguage);
 
-                var koName = LoadLanguageName("ko", "한국어");
-                var koLanguage = new LanguageItem("ko", koName);
+                var koName = LoadLanguageName("ko-KR", "한국어");
+                var koLanguage = new LanguageItem("ko-KR", koName);
                 System.Diagnostics.Debug.WriteLine($"韓国語の言語名称: {koName}");
                 AvailableLanguages.Add(koLanguage);
 
-                var hiName = LoadLanguageName("hi", "हिन्दी");
-                var hiLanguage = new LanguageItem("hi", hiName);
+                var hiName = LoadLanguageName("hi-IN", "हिन्दी");
+                var hiLanguage = new LanguageItem("hi-IN", hiName);
                 System.Diagnostics.Debug.WriteLine($"ヒンディー語の言語名称: {hiName}");
                 AvailableLanguages.Add(hiLanguage);
 
@@ -1307,7 +1307,7 @@ namespace FastExplorer.ViewModels.Pages
 
                 // 現在の言語を設定から読み込んで選択
                 var settings = _windowSettingsService.GetSettings();
-                var currentLanguageCode = settings.LanguageCode ?? "ja";
+                var currentLanguageCode = settings.LanguageCode ?? "ja-JP";
                 var selectedLang = AvailableLanguages.FirstOrDefault(l => l.Code == currentLanguageCode) ?? AvailableLanguages.First();
                 
                 // SelectedLanguageを設定する（_isLoadingSettingsがtrueの間はOnSelectedLanguageChangedが実行されない）
@@ -1323,7 +1323,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// 指定された言語コードの言語名称を読み込みます（CurrentLanguageCodeを変更せずに）
         /// </summary>
-        /// <param name="languageCode">言語コード</param>
+        /// <param name="languageCode">言語コード（例: "ja-JP", "en-US"）</param>
         /// <param name="defaultName">デフォルト名称</param>
         /// <returns>言語名称</returns>
         private string LoadLanguageName(string languageCode, string defaultName)

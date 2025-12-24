@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Windows;
 
@@ -13,7 +14,7 @@ namespace FastExplorer.Helpers
     public static class LocalizationHelper
     {
         private static Dictionary<string, string>? _currentLanguage;
-        private static string _currentLanguageCode = "ja";
+        private static string _currentLanguageCode = "ja-JP";
 
         /// <summary>
         /// 言語が変更されたときに発火するイベント
@@ -41,7 +42,7 @@ namespace FastExplorer.Helpers
         /// <summary>
         /// 言語ファイルを読み込みます
         /// </summary>
-        /// <param name="languageCode">言語コード（例: "ja", "en"）</param>
+        /// <param name="languageCode">言語コード（例: "ja-JP", "en-US"）</param>
         public static void LoadLanguage(string languageCode)
         {
             try
@@ -136,25 +137,33 @@ namespace FastExplorer.Helpers
         public static void InitializeFromSystemLanguage()
         {
             var culture = CultureInfo.CurrentUICulture;
-            var languageCode = culture.TwoLetterISOLanguageName.ToLowerInvariant();
+            var cultureName = culture.Name; // 例: "ja-JP", "en-US"
             
             // サポートされている言語のみを読み込む
-            if (languageCode == "ja" || languageCode == "en" || languageCode == "zh" || languageCode == "es" || languageCode == "de" || languageCode == "fr" || languageCode == "ko")
+            var supportedLanguages = new[] { "ja-JP", "en-US", "zh-CN", "es-ES", "de-DE", "fr-FR", "ko-KR", "hi-IN" };
+            
+            // 完全一致を試す
+            if (supportedLanguages.Contains(cultureName))
             {
-                // 中国語の場合はzh-CNを使用
-                if (languageCode == "zh")
-                {
-                    CurrentLanguageCode = "zh-CN";
-                }
-                else
-                {
-                    CurrentLanguageCode = languageCode;
-                }
+                CurrentLanguageCode = cultureName;
             }
             else
             {
-                // デフォルトは英語
-                CurrentLanguageCode = "en";
+                // 言語コードのみで一致するものを探す
+                var languageCode = culture.TwoLetterISOLanguageName.ToLowerInvariant();
+                var matchedLanguage = languageCode switch
+                {
+                    "ja" => "ja-JP",
+                    "en" => "en-US",
+                    "zh" => "zh-CN",
+                    "es" => "es-ES",
+                    "de" => "de-DE",
+                    "fr" => "fr-FR",
+                    "ko" => "ko-KR",
+                    "hi" => "hi-IN",
+                    _ => "en-US" // デフォルトは英語
+                };
+                CurrentLanguageCode = matchedLanguage;
             }
         }
 
