@@ -1,0 +1,661 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace"/>
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0"/>
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string"/>
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType/>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1"/>
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2"/>
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1"/>
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1"/>
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required"/>
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="About" xml:space="preserve">
+    <value>के बारे में</value>
+  </data>
+  <data name="AboutApplication" xml:space="preserve">
+    <value>Fast Explorer के बारे में</value>
+  </data>
+  <data name="AccessType" xml:space="preserve">
+    <value>पहुंच प्रकार</value>
+  </data>
+  <data name="Accessed" xml:space="preserve">
+    <value>एक्सेस किया गया</value>
+  </data>
+  <data name="Adaptive" xml:space="preserve">
+    <value>अनुकूली</value>
+  </data>
+  <data name="AddToFavorites" xml:space="preserve">
+    <value>पसंदीदा में जोड़ें</value>
+  </data>
+  <data name="AdvancedSettings" xml:space="preserve">
+    <value>उन्नत सेटिंग्स</value>
+  </data>
+  <data name="AllFiles" xml:space="preserve">
+    <value>सभी फ़ाइलें (*.*)|*.*</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>अनुमति दें</value>
+  </data>
+  <data name="App" xml:space="preserve">
+    <value>ऐप</value>
+  </data>
+  <data name="AppMadeWithAI" xml:space="preserve">
+    <value>यह ऐप 90% AI से बनाया गया है।</value>
+  </data>
+  <data name="Appearance" xml:space="preserve">
+    <value>दिखावट</value>
+  </data>
+  <data name="ApplicationDescription" xml:space="preserve">
+    <value>एक तेज़ और उपयोग में आसान फ़ाइल एक्सप्लोरर बनने का लक्ष्य।</value>
+  </data>
+  <data name="ApplicationTitle" xml:space="preserve">
+    <value>Fast Explorer</value>
+  </data>
+  <data name="Apply" xml:space="preserve">
+    <value>लागू करें</value>
+  </data>
+  <data name="Archive" xml:space="preserve">
+    <value>आर्काइव</value>
+  </data>
+  <data name="Ascending" xml:space="preserve">
+    <value>आरोही</value>
+  </data>
+  <data name="AttributeSaveError" xml:space="preserve">
+    <value>विशेषताएं सहेजने में विफल: {0}</value>
+  </data>
+  <data name="BackgroundImage" xml:space="preserve">
+    <value>पृष्ठभूमि छवि</value>
+  </data>
+  <data name="Bottom" xml:space="preserve">
+    <value>नीचे</value>
+  </data>
+  <data name="Browse" xml:space="preserve">
+    <value>ब्राउज़ करें</value>
+  </data>
+  <data name="Cards" xml:space="preserve">
+    <value>कार्ड</value>
+  </data>
+  <data name="Center" xml:space="preserve">
+    <value>केंद्र</value>
+  </data>
+  <data name="ClearBackgroundImage" xml:space="preserve">
+    <value>पृष्ठभूमि छवि साफ़ करें</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>खोज साफ़ करें</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>बंद करें</value>
+  </data>
+  <data name="CloseOtherTabs" xml:space="preserve">
+    <value>अन्य टैब बंद करें</value>
+  </data>
+  <data name="CloseTabsToLeft" xml:space="preserve">
+    <value>बाएं की ओर टैब बंद करें</value>
+  </data>
+  <data name="CloseTabsToRight" xml:space="preserve">
+    <value>दाएं की ओर टैब बंद करें</value>
+  </data>
+  <data name="CloudDrives" xml:space="preserve">
+    <value>क्लाउड ड्राइव</value>
+  </data>
+  <data name="Columns" xml:space="preserve">
+    <value>कॉलम</value>
+  </data>
+  <data name="ContextMenu" xml:space="preserve">
+    <value>संदर्भ मेनू</value>
+  </data>
+  <data name="ContextMenuDescription" xml:space="preserve">
+    <value>इसे अनचेक करने पर OS मानक संदर्भ मेनू प्रदर्शित होगा।</value>
+  </data>
+  <data name="ContextMenuTypeCustom" xml:space="preserve">
+    <value>कस्टम संदर्भ मेनू</value>
+  </data>
+  <data name="ContextMenuTypeOSStandard" xml:space="preserve">
+    <value>OS मानक संदर्भ मेनू</value>
+  </data>
+  <data name="ContextMenuTypeThemed" xml:space="preserve">
+    <value>थीम वाला संदर्भ मेनू</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>कॉपी करें</value>
+  </data>
+  <data name="CopyFailed" xml:space="preserve">
+    <value>कॉपी करने में विफल।</value>
+  </data>
+  <data name="CopyPathToClipboard" xml:space="preserve">
+    <value>क्लिपबोर्ड पर पथ कॉपी करें</value>
+  </data>
+  <data name="CopySuffix" xml:space="preserve">
+    <value> - कॉपी</value>
+  </data>
+  <data name="Created" xml:space="preserve">
+    <value>निर्मित</value>
+  </data>
+  <data name="CursorVersion" xml:space="preserve">
+    <value>Cursor संस्करण</value>
+  </data>
+  <data name="Cut" xml:space="preserve">
+    <value>कट करें</value>
+  </data>
+  <data name="CutFailed" xml:space="preserve">
+    <value>कट करने में विफल।</value>
+  </data>
+  <data name="Dark" xml:space="preserve">
+    <value>डार्क</value>
+  </data>
+  <data name="DateCreated" xml:space="preserve">
+    <value>निर्मित दिनांक</value>
+  </data>
+  <data name="DateFormat" xml:space="preserve">
+    <value>दिनांक प्रारूप</value>
+  </data>
+  <data name="DateFormatDay" xml:space="preserve">
+    <value/>
+  </data>
+  <data name="DateFormatExample" xml:space="preserve">
+    <value>उदाहरण: 5 सेकंड पहले, 31 दिसंबर 2020</value>
+  </data>
+  <data name="DateFormatMonth" xml:space="preserve">
+    <value>/</value>
+  </data>
+  <data name="DateFormatYear" xml:space="preserve">
+    <value/>
+  </data>
+  <data name="DateModified" xml:space="preserve">
+    <value>संशोधित दिनांक</value>
+  </data>
+  <data name="DeleteConfirmMessage" xml:space="preserve">
+    <value>&amp;quot;{0}&amp;quot; हटाएं?</value>
+  </data>
+  <data name="DeleteConfirmMessageMultiple" xml:space="preserve">
+    <value>{0} आइटम हटाएं?</value>
+  </data>
+  <data name="DeleteConfirmTitle" xml:space="preserve">
+    <value>हटाने की पुष्टि</value>
+  </data>
+  <data name="DeleteFailed" xml:space="preserve">
+    <value>&amp;quot;{0}&amp;quot; हटाने में विफल।</value>
+  </data>
+  <data name="DeleteFailedMultiple" xml:space="preserve">
+    <value>{0} आइटम हटाने में विफल।</value>
+  </data>
+  <data name="Deny" xml:space="preserve">
+    <value>अस्वीकार करें</value>
+  </data>
+  <data name="Descending" xml:space="preserve">
+    <value>अवरोही</value>
+  </data>
+  <data name="Desktop" xml:space="preserve">
+    <value>डेस्कटॉप</value>
+  </data>
+  <data name="Details" xml:space="preserve">
+    <value>विवरण</value>
+  </data>
+  <data name="Developer" xml:space="preserve">
+    <value>डेवलपर</value>
+  </data>
+  <data name="DeveloperTools" xml:space="preserve">
+    <value>डेवलपर टूल्स</value>
+  </data>
+  <data name="DisableSplitPane" xml:space="preserve">
+    <value>स्प्लिट पेन अक्षम करें</value>
+  </data>
+  <data name="Documents" xml:space="preserve">
+    <value>दस्तावेज़</value>
+  </data>
+  <data name="Downloads" xml:space="preserve">
+    <value>डाउनलोड</value>
+  </data>
+  <data name="Drives" xml:space="preserve">
+    <value>ड्राइव</value>
+  </data>
+  <data name="DuplicateTab" xml:space="preserve">
+    <value>टैब डुप्लिकेट करें</value>
+  </data>
+  <data name="DuplicateTabInNewWindow" xml:space="preserve">
+    <value>नई विंडो में टैब डुप्लिकेट करें</value>
+  </data>
+  <data name="EditPath" xml:space="preserve">
+    <value>पथ संपादित करें</value>
+  </data>
+  <data name="EnableSplitPane" xml:space="preserve">
+    <value>स्प्लिट पेन सक्षम करें</value>
+  </data>
+  <data name="End" xml:space="preserve">
+    <value>अंत</value>
+  </data>
+  <data name="Error" xml:space="preserve">
+    <value>त्रुटि</value>
+  </data>
+  <data name="Example" xml:space="preserve">
+    <value>उदाहरण: </value>
+  </data>
+  <data name="FailedToCreateFolder" xml:space="preserve">
+    <value>फ़ोल्डर बनाने में विफल।</value>
+  </data>
+  <data name="FailedToCreateShortcut" xml:space="preserve">
+    <value>शॉर्टकट बनाने में विफल।</value>
+  </data>
+  <data name="FailedToCreateTextFile" xml:space="preserve">
+    <value>टेक्स्ट फ़ाइल बनाने में विफल।</value>
+  </data>
+  <data name="File" xml:space="preserve">
+    <value>फ़ाइल</value>
+  </data>
+  <data name="FileOverwriteConfirmMessage" xml:space="preserve">
+    <value>समान नाम वाली फ़ाइल पहले से मौजूद है।&amp;#xA;&amp;#xA;स्रोत: {0}&amp;#xA;गंतव्य: {1}&amp;#xA;&amp;#xA;क्या आप इसे अधिलेखित करना चाहते हैं?</value>
+  </data>
+  <data name="FileOverwriteConfirmMessageFallback" xml:space="preserve">
+    <value>समान नाम वाली फ़ाइल पहले से मौजूद है।&amp;#xA;&amp;#xA;स्रोत: {0}&amp;#xA;गंतव्य: {1}&amp;#xA;&amp;#xA;क्या आप इसे अधिलेखित करना चाहते हैं?&amp;#xA;&amp;#xA;(सभी फ़ाइलों को अधिलेखित करने के लिए &amp;quot;हाँ&amp;quot; चुनें)</value>
+  </data>
+  <data name="FileOverwriteConfirmTitle" xml:space="preserve">
+    <value>फ़ाइल अधिलेखन पुष्टि</value>
+  </data>
+  <data name="FileTooLargeForPreview" xml:space="preserve">
+    <value>फ़ाइल का आकार बहुत बड़ा है ({0}MB)। पूर्वावलोकन प्रदर्शित नहीं कर सकते।</value>
+  </data>
+  <data name="Fill" xml:space="preserve">
+    <value>भरें</value>
+  </data>
+  <data name="FillWindow" xml:space="preserve">
+    <value>विंडो भरें</value>
+  </data>
+  <data name="FitToWindow" xml:space="preserve">
+    <value>विंडो में फिट करें</value>
+  </data>
+  <data name="FitToWindowSize" xml:space="preserve">
+    <value>विंडो आकार में फिट करें</value>
+  </data>
+  <data name="Folder" xml:space="preserve">
+    <value>फ़ोल्डर</value>
+  </data>
+  <data name="FolderSize" xml:space="preserve">
+    <value>&amp;lt;फ़ोल्डर&amp;gt;</value>
+  </data>
+  <data name="FreeSpace" xml:space="preserve">
+    <value>खाली स्थान</value>
+  </data>
+  <data name="General" xml:space="preserve">
+    <value>सामान्य</value>
+  </data>
+  <data name="GoBack" xml:space="preserve">
+    <value>पीछे जाएं</value>
+  </data>
+  <data name="GoForward" xml:space="preserve">
+    <value>आगे जाएं</value>
+  </data>
+  <data name="GoToParentDirectory" xml:space="preserve">
+    <value>पैरेंट डायरेक्टरी पर जाएं</value>
+  </data>
+  <data name="Grid" xml:space="preserve">
+    <value>ग्रिड</value>
+  </data>
+  <data name="Group" xml:space="preserve">
+    <value>समूह बनाएं</value>
+  </data>
+  <data name="HalfSize" xml:space="preserve">
+    <value>आधा आकार</value>
+  </data>
+  <data name="Hidden" xml:space="preserve">
+    <value>छुपा हुआ</value>
+  </data>
+  <data name="Home" xml:space="preserve">
+    <value>होम</value>
+  </data>
+  <data name="HorizontalAlignment" xml:space="preserve">
+    <value>क्षैतिज संरेखण</value>
+  </data>
+  <data name="InvalidFileNameCharacters" xml:space="preserve">
+    <value>फ़ाइल नाम में अमान्य वर्ण हैं।</value>
+  </data>
+  <data name="ItemAlreadyExists" xml:space="preserve">
+    <value>समान नाम वाली फ़ाइल या फ़ोल्डर पहले से मौजूद है।</value>
+  </data>
+  <data name="ItemsSuffix" xml:space="preserve">
+    <value> आइटम</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>भाषा</value>
+  </data>
+  <data name="LanguageChangedMessage" xml:space="preserve">
+    <value>भाषा सेटिंग बदल दी गई है। कृपया परिवर्तन लागू करने के लिए एप्लिकेशन को पुनः आरंभ करें।</value>
+  </data>
+  <data name="LanguageChangedTitle" xml:space="preserve">
+    <value>भाषा सेटिंग बदली गई</value>
+  </data>
+  <data name="LanguageName" xml:space="preserve">
+    <value>हिन्दी</value>
+  </data>
+  <data name="LastModified" xml:space="preserve">
+    <value>अंतिम संशोधित</value>
+  </data>
+  <data name="Layout" xml:space="preserve">
+    <value>लेआउट</value>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>बाएं</value>
+  </data>
+  <data name="Light" xml:space="preserve">
+    <value>लाइट</value>
+  </data>
+  <data name="List" xml:space="preserve">
+    <value>सूची</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>लोड हो रहा है...</value>
+  </data>
+  <data name="LocalDisk" xml:space="preserve">
+    <value>लोकल डिस्क ({0})</value>
+  </data>
+  <data name="Location" xml:space="preserve">
+    <value>स्थान</value>
+  </data>
+  <data name="MinutesAgo" xml:space="preserve">
+    <value>{0} मिनट पहले</value>
+  </data>
+  <data name="Modified" xml:space="preserve">
+    <value>संशोधित</value>
+  </data>
+  <data name="MoveTabToNewWindow" xml:space="preserve">
+    <value>टैब को नई विंडो में ले जाएं</value>
+  </data>
+  <data name="Music" xml:space="preserve">
+    <value>संगीत</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>नाम</value>
+  </data>
+  <data name="Network" xml:space="preserve">
+    <value>नेटवर्क</value>
+  </data>
+  <data name="NetworkPlaces" xml:space="preserve">
+    <value>नेटवर्क स्थान</value>
+  </data>
+  <data name="New" xml:space="preserve">
+    <value>नया</value>
+  </data>
+  <data name="NewFolder" xml:space="preserve">
+    <value>नया फ़ोल्डर</value>
+  </data>
+  <data name="NewFolderWithNumber" xml:space="preserve">
+    <value>नया फ़ोल्डर ({0})</value>
+  </data>
+  <data name="NewTextDocument" xml:space="preserve">
+    <value>नया टेक्स्ट दस्तावेज़.txt</value>
+  </data>
+  <data name="NewTextDocumentWithNumber" xml:space="preserve">
+    <value>नया टेक्स्ट दस्तावेज़ ({0}).txt</value>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>नहीं</value>
+  </data>
+  <data name="NoNetworkPlaces" xml:space="preserve">
+    <value>कोई नेटवर्क स्थान नहीं। यदि आप नेटवर्क स्थान का उपयोग नहीं करते हैं तो आप विजेट को अक्षम कर सकते हैं।</value>
+  </data>
+  <data name="NoPreview" xml:space="preserve">
+    <value>पूर्वावलोकन प्रदर्शित नहीं कर सकते</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>कोई नहीं</value>
+  </data>
+  <data name="NotAvailable" xml:space="preserve">
+    <value>उपलब्ध नहीं</value>
+  </data>
+  <data name="Older" xml:space="preserve">
+    <value>पुराना</value>
+  </data>
+  <data name="Opacity" xml:space="preserve">
+    <value>अपारदर्शिता</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>खोलें</value>
+  </data>
+  <data name="OpenTerminal" xml:space="preserve">
+    <value>टर्मिनल में खोलें</value>
+  </data>
+  <data name="OpenWith" xml:space="preserve">
+    <value>के साथ खोलें</value>
+  </data>
+  <data name="Operation" xml:space="preserve">
+    <value>ऑपरेशन</value>
+  </data>
+  <data name="OriginalSize" xml:space="preserve">
+    <value>मूल आकार में प्रदर्शित करें</value>
+  </data>
+  <data name="Paste" xml:space="preserve">
+    <value>पेस्ट करें</value>
+  </data>
+  <data name="PasteFailed" xml:space="preserve">
+    <value>पेस्ट करने में विफल।</value>
+  </data>
+  <data name="PasteShortcut" xml:space="preserve">
+    <value>शॉर्टकट पेस्ट करें</value>
+  </data>
+  <data name="Permissions" xml:space="preserve">
+    <value>अनुमतियां</value>
+  </data>
+  <data name="Pictures" xml:space="preserve">
+    <value>चित्र</value>
+  </data>
+  <data name="PinToSidebar" xml:space="preserve">
+    <value>साइडबार में पिन करें</value>
+  </data>
+  <data name="PinToStart" xml:space="preserve">
+    <value>स्टार्ट मेनू में पिन करें</value>
+  </data>
+  <data name="Pinned" xml:space="preserve">
+    <value>पिन किया गया</value>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>पूर्वावलोकन</value>
+  </data>
+  <data name="PreviewLinesTruncated" xml:space="preserve">
+    <value>... (1000 के बाद की पंक्तियां प्रदर्शित नहीं की जातीं)</value>
+  </data>
+  <data name="Properties" xml:space="preserve">
+    <value>गुण</value>
+  </data>
+  <data name="QuickAccess" xml:space="preserve">
+    <value>त्वरित पहुंच</value>
+  </data>
+  <data name="ReadOnly" xml:space="preserve">
+    <value>केवल पढ़ने के लिए</value>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>तैयार</value>
+  </data>
+  <data name="RecycleBin" xml:space="preserve">
+    <value>रीसाइकिल बिन</value>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>रीफ़्रेश करें</value>
+  </data>
+  <data name="RenameFailed" xml:space="preserve">
+    <value>नाम बदलने में विफल।</value>
+  </data>
+  <data name="RenameFailedWithError" xml:space="preserve">
+    <value>नाम बदलने में विफल: {0}</value>
+  </data>
+  <data name="RestartNowQuestion" xml:space="preserve">
+    <value>अभी पुनः आरंभ करें?</value>
+  </data>
+  <data name="Right" xml:space="preserve">
+    <value>दाएं</value>
+  </data>
+  <data name="SecondsAgo" xml:space="preserve">
+    <value>{0} सेकंड पहले</value>
+  </data>
+  <data name="Security" xml:space="preserve">
+    <value>सुरक्षा</value>
+  </data>
+  <data name="SecurityLoadError" xml:space="preserve">
+    <value>सुरक्षा जानकारी लोड करने में विफल: {0}</value>
+  </data>
+  <data name="SelectBackgroundImage" xml:space="preserve">
+    <value>पृष्ठभूमि छवि चुनें</value>
+  </data>
+  <data name="SelectShortcutTarget" xml:space="preserve">
+    <value>शॉर्टकट लक्ष्य चुनें</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>सेटिंग्स</value>
+  </data>
+  <data name="Shortcut" xml:space="preserve">
+    <value>शॉर्टकट</value>
+  </data>
+  <data name="ShortcutDescription" xml:space="preserve">
+    <value>शॉर्टकट: {0}</value>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>आकार</value>
+  </data>
+  <data name="Sort" xml:space="preserve">
+    <value>क्रमबद्ध करें</value>
+  </data>
+  <data name="SplitPaneDescription" xml:space="preserve">
+    <value>सक्षम होने पर, आप फ़ोल्डर को दो पेन में, बाएं और दाएं प्रदर्शित कर सकते हैं। परिवर्तन लागू करने के लिए एप्लिकेशन को पुनः आरंभ करें।</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>शुरू</value>
+  </data>
+  <data name="Stretch" xml:space="preserve">
+    <value>खींचें</value>
+  </data>
+  <data name="System" xml:space="preserve">
+    <value>सिस्टम</value>
+  </data>
+  <data name="Tags" xml:space="preserve">
+    <value>टैग</value>
+  </data>
+  <data name="TextDocument" xml:space="preserve">
+    <value>टेक्स्ट दस्तावेज़</value>
+  </data>
+  <data name="Theme" xml:space="preserve">
+    <value>थीम</value>
+  </data>
+  <data name="ThemeColor" xml:space="preserve">
+    <value>थीम रंग</value>
+  </data>
+  <data name="ThemeColorDescription" xml:space="preserve">
+    <value>लाइट थीम में उपयोग करने के लिए एक एक्सेंट रंग चुनें।</value>
+  </data>
+  <data name="ThisMonth" xml:space="preserve">
+    <value>इस महीने</value>
+  </data>
+  <data name="ThisWeek" xml:space="preserve">
+    <value>इस सप्ताह</value>
+  </data>
+  <data name="ThisYear" xml:space="preserve">
+    <value>इस वर्ष</value>
+  </data>
+  <data name="Tile" xml:space="preserve">
+    <value>टाइल</value>
+  </data>
+  <data name="TileRepeat" xml:space="preserve">
+    <value>टाइल दोहराएं</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>आज</value>
+  </data>
+  <data name="Top" xml:space="preserve">
+    <value>शीर्ष</value>
+  </data>
+  <data name="Type" xml:space="preserve">
+    <value>प्रकार</value>
+  </data>
+  <data name="Universal" xml:space="preserve">
+    <value>यूनिवर्सल</value>
+  </data>
+  <data name="UseFastExplorerContextMenu" xml:space="preserve">
+    <value>FastExplorer संदर्भ मेनू का उपयोग करें</value>
+  </data>
+  <data name="UserOrGroup" xml:space="preserve">
+    <value>उपयोगकर्ता या समूह</value>
+  </data>
+  <data name="Version" xml:space="preserve">
+    <value>संस्करण</value>
+  </data>
+  <data name="VerticalAlignment" xml:space="preserve">
+    <value>ऊर्ध्वाधर संरेखण</value>
+  </data>
+  <data name="Videos" xml:space="preserve">
+    <value>वीडियो</value>
+  </data>
+  <data name="ViewMode" xml:space="preserve">
+    <value>दृश्य मोड</value>
+  </data>
+  <data name="ViewModeContent" xml:space="preserve">
+    <value>सामग्री</value>
+  </data>
+  <data name="ViewModeDetails" xml:space="preserve">
+    <value>विवरण</value>
+  </data>
+  <data name="ViewModeLargeIcons" xml:space="preserve">
+    <value>बड़े आइकन</value>
+  </data>
+  <data name="ViewModeList" xml:space="preserve">
+    <value>सूची</value>
+  </data>
+  <data name="ViewModeMediumIcons" xml:space="preserve">
+    <value>मध्यम आइकन</value>
+  </data>
+  <data name="ViewModeSmallIcons" xml:space="preserve">
+    <value>छोटे आइकन</value>
+  </data>
+  <data name="ViewModeTiles" xml:space="preserve">
+    <value>टाइल्स</value>
+  </data>
+  <data name="WpfUiVersion" xml:space="preserve">
+    <value>WPF-UI संस्करण</value>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>हाँ</value>
+  </data>
+  <data name="YesToAll" xml:space="preserve">
+    <value>सभी के लिए हाँ</value>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>कल</value>
+  </data>
+</root>

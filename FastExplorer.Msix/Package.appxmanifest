@@ -25,20 +25,13 @@
 
   <Resources>
     <Resource Language="ja-JP" />
-    <Resource Language="de" />
     <Resource Language="de-DE" />
-    <Resource Language="en" />
     <Resource Language="en-US" />
-    <Resource Language="es" />
     <Resource Language="es-ES" />
-    <Resource Language="fr" />
     <Resource Language="fr-FR" />
-    <Resource Language="hi" />
     <Resource Language="hi-IN" />
-    <Resource Language="ko" />
     <Resource Language="ko-KR" />
     <Resource Language="zh-CN" />
-    <Resource Language="zh-Hans" />
   </Resources>
 
   <Applications>

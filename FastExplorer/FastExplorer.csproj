@@ -56,13 +56,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="lang\*.json">
+    <None Include="Strings\**\*.resw">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-  </ItemGroup>
-
-  <ItemGroup>
-    <EmbeddedResource Include="lang\*.json" />
   </ItemGroup>
 
   <ItemGroup>
@@ -75,6 +71,16 @@
     <Reference Include="Wpf.Ui.DependencyInjection">
       <HintPath>..\..\wpfui\src\Wpf.Ui.DependencyInjection\bin\Debug\net10.0\Wpf.Ui.DependencyInjection.dll</HintPath>
     </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Strings\de-DE\" />
+    <Folder Include="Strings\en-US\" />
+    <Folder Include="Strings\fr-FR\" />
+    <Folder Include="Strings\hi-IN\" />
+    <Folder Include="Strings\ja-JP\" />
+    <Folder Include="Strings\ko-KR\" />
+    <Folder Include="Strings\zh-CN\" />
   </ItemGroup>
 
   <!-- Ensure project.assets.json and NuGet generated files exist in wappublish directory for MSIX packaging -->

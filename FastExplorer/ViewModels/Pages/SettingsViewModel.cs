@@ -10,6 +10,7 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Media;
+using System.Xml.Linq;
 using Microsoft.Win32;
 using Wpf.Ui.Abstractions.Controls;
 using Wpf.Ui.Appearance;
@@ -1330,32 +1331,7 @@ namespace FastExplorer.ViewModels.Pages
         {
             try
             {
-                // リソース名の候補を試す
                 var assembly = System.Reflection.Assembly.GetExecutingAssembly();
-                var resourceNames = new[]
-                {
-                    $"FastExplorer.lang.{languageCode}.json",
-                    $"FastExplorer.lang\\{languageCode}.json",
-                    $"FastExplorer.lang/{languageCode}.json"
-                };
-
-                foreach (var resourceName in resourceNames)
-                {
-                    var resourceStream = assembly.GetManifestResourceStream(resourceName);
-                    if (resourceStream != null)
-                    {
-                        using var reader = new StreamReader(resourceStream);
-                        var json = reader.ReadToEnd();
-                        var languageDict = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(json);
-                        if (languageDict != null && languageDict.TryGetValue("LanguageName", out var name) && !string.IsNullOrEmpty(name))
-                        {
-                            System.Diagnostics.Debug.WriteLine($"リソースから言語名称を読み込みました ({languageCode}): {name} (リソース名: {resourceName})");
-                            return name;
-                        }
-                    }
-                }
-
-                // リソースから読み込めない場合は、ファイルシステムから読み込む
                 var assemblyLocation = assembly.Location;
                 var assemblyDirectory = Path.GetDirectoryName(assemblyLocation);
                 if (string.IsNullOrEmpty(assemblyDirectory))
@@ -1363,21 +1339,33 @@ namespace FastExplorer.ViewModels.Pages
                     assemblyDirectory = AppDomain.CurrentDomain.BaseDirectory;
                 }
 
-                var langFilePath = Path.Combine(assemblyDirectory, "lang", $"{languageCode}.json");
+                // まず指定された言語の.reswファイルを試す
+                var reswFilePath = Path.Combine(assemblyDirectory, "Strings", languageCode, "Resources.resw");
                 
-                if (File.Exists(langFilePath))
+                if (File.Exists(reswFilePath))
                 {
-                    var json = File.ReadAllText(langFilePath);
-                    var languageDict = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(json);
+                    var languageDict = LoadFromReswFile(reswFilePath);
                     if (languageDict != null && languageDict.TryGetValue("LanguageName", out var name) && !string.IsNullOrEmpty(name))
                     {
-                        System.Diagnostics.Debug.WriteLine($"ファイルから言語名称を読み込みました ({languageCode}): {name} (ファイルパス: {langFilePath})");
+                        System.Diagnostics.Debug.WriteLine($"ResWファイルから言語名称を読み込みました ({languageCode}): {name}");
                         return name;
                     }
                 }
-                else
+
+                // .reswファイルが見つからない場合は英語を試す
+                if (languageCode != "en-US")
                 {
-                    System.Diagnostics.Debug.WriteLine($"言語ファイルが見つかりません: {langFilePath}");
+                    var englishReswFilePath = Path.Combine(assemblyDirectory, "Strings", "en-US", "Resources.resw");
+                    
+                    if (File.Exists(englishReswFilePath))
+                    {
+                        var languageDict = LoadFromReswFile(englishReswFilePath);
+                        if (languageDict != null && languageDict.TryGetValue("LanguageName", out var name) && !string.IsNullOrEmpty(name))
+                        {
+                            System.Diagnostics.Debug.WriteLine($"言語ファイルが見つからないため、英語の言語名称を使用します: {languageCode}");
+                            return name;
+                        }
+                    }
                 }
             }
             catch (Exception ex)
@@ -1388,6 +1376,82 @@ namespace FastExplorer.ViewModels.Pages
 
             System.Diagnostics.Debug.WriteLine($"デフォルト名称を使用します ({languageCode}): {defaultName}");
             return defaultName;
+        }
+
+        /// <summary>
+        /// .reswファイルからリソースを読み込みます
+        /// </summary>
+        /// <param name="reswFilePath">.reswファイルのパス</param>
+        /// <returns>リソースの辞書</returns>
+        private Dictionary<string, string>? LoadFromReswFile(string reswFilePath)
+        {
+            try
+            {
+                var result = new Dictionary<string, string>();
+                var doc = XDocument.Load(reswFilePath);
+                var root = doc.Root;
+                if (root == null)
+                {
+                    return null;
+                }
+
+                // XNamespaceを定義
+                XNamespace ns = "";
+
+                // data要素を取得
+                var dataElements = root.Elements(ns + "data");
+                
+                foreach (var dataElement in dataElements)
+                {
+                    var nameAttribute = dataElement.Attribute("name");
+                    if (nameAttribute == null)
+                    {
+                        continue;
+                    }
+
+                    var key = nameAttribute.Value;
+                    var valueElement = dataElement.Element(ns + "value");
+                    if (valueElement != null)
+                    {
+                        var value = valueElement.Value;
+                        // XMLエスケープを解除
+                        value = UnescapeXml(value);
+                        result[key] = value;
+                    }
+                }
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"ResWファイルの読み込みエラー: {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// XMLエスケープを解除します
+        /// </summary>
+        /// <param name="text">エスケープされたテキスト</param>
+        /// <returns>エスケープ解除されたテキスト</returns>
+        private static string UnescapeXml(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return text;
+            }
+
+            // XMLエンティティをデコード
+            text = text.Replace("&amp;", "&");
+            text = text.Replace("&lt;", "<");
+            text = text.Replace("&gt;", ">");
+            text = text.Replace("&quot;", "\"");
+            text = text.Replace("&apos;", "'");
+            // XMLの改行エンティティを実際の改行に変換
+            text = text.Replace("&#xA;", "\n");
+            text = text.Replace("&#xD;", "\r");
+            
+            return text;
         }
 
         /// <summary>

@@ -3,8 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
-using System.Windows;
+using System.Xml.Linq;
 
 namespace FastExplorer.Helpers
 {
@@ -56,35 +55,144 @@ namespace FastExplorer.Helpers
                     assemblyDirectory = AppDomain.CurrentDomain.BaseDirectory;
                 }
 
-                var langFilePath = Path.Combine(assemblyDirectory, "lang", $"{languageCode}.json");
+                // まず指定された言語の.reswファイルを試す
+                var reswFilePath = Path.Combine(assemblyDirectory, "Strings", languageCode, "Resources.resw");
                 
-                // ファイルが存在しない場合は、アセンブリのリソースから読み込む
-                if (!File.Exists(langFilePath))
+                if (File.Exists(reswFilePath))
                 {
-                    // リソースから読み込む試み
-                    var resourceStream = System.Reflection.Assembly.GetExecutingAssembly()
-                        .GetManifestResourceStream($"FastExplorer.lang.{languageCode}.json");
-                    
-                    if (resourceStream != null)
+                    _currentLanguage = LoadFromReswFile(reswFilePath);
+                    if (_currentLanguage != null && _currentLanguage.Count > 0)
                     {
-                        using var reader = new StreamReader(resourceStream);
-                        var json = reader.ReadToEnd();
-                        _currentLanguage = JsonSerializer.Deserialize<Dictionary<string, string>>(json);
                         return;
                     }
                 }
-                else
+
+                // .reswファイルが見つからない、または読み込みに失敗した場合は英語を試す
+                if (languageCode != "en-US")
                 {
-                    var json = File.ReadAllText(langFilePath);
-                    _currentLanguage = JsonSerializer.Deserialize<Dictionary<string, string>>(json);
+                    var englishReswFilePath = Path.Combine(assemblyDirectory, "Strings", "en-US", "Resources.resw");
+                    
+                    if (File.Exists(englishReswFilePath))
+                    {
+                        _currentLanguage = LoadFromReswFile(englishReswFilePath);
+                        if (_currentLanguage != null && _currentLanguage.Count > 0)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"言語ファイルが見つからないため、英語を使用します: {languageCode}");
+                            return;
+                        }
+                    }
                 }
+
+                // 英語も見つからない場合はnull
+                System.Diagnostics.Debug.WriteLine($"言語ファイルが見つかりません: {languageCode}");
+                _currentLanguage = null;
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"言語ファイルの読み込みエラー: {ex.Message}");
-                // エラーが発生した場合は、デフォルトの日本語を使用
-                _currentLanguage = null;
+                // エラーが発生した場合は、英語を試す
+                if (languageCode != "en-US")
+                {
+                    try
+                    {
+                        var assemblyLocation = System.Reflection.Assembly.GetExecutingAssembly().Location;
+                        var assemblyDirectory = Path.GetDirectoryName(assemblyLocation);
+                        if (string.IsNullOrEmpty(assemblyDirectory))
+                        {
+                            assemblyDirectory = AppDomain.CurrentDomain.BaseDirectory;
+                        }
+                        var englishReswFilePath = Path.Combine(assemblyDirectory, "Strings", "en-US", "Resources.resw");
+                        if (File.Exists(englishReswFilePath))
+                        {
+                            _currentLanguage = LoadFromReswFile(englishReswFilePath);
+                        }
+                    }
+                    catch
+                    {
+                        _currentLanguage = null;
+                    }
+                }
+                else
+                {
+                    _currentLanguage = null;
+                }
             }
+        }
+
+        /// <summary>
+        /// .reswファイルからリソースを読み込みます
+        /// </summary>
+        /// <param name="reswFilePath">.reswファイルのパス</param>
+        /// <returns>リソースの辞書</returns>
+        private static Dictionary<string, string>? LoadFromReswFile(string reswFilePath)
+        {
+            try
+            {
+                var result = new Dictionary<string, string>();
+                var doc = XDocument.Load(reswFilePath);
+                var root = doc.Root;
+                if (root == null)
+                {
+                    return null;
+                }
+
+                // XNamespaceを定義
+                XNamespace ns = "";
+
+                // data要素を取得
+                var dataElements = root.Elements(ns + "data");
+                
+                foreach (var dataElement in dataElements)
+                {
+                    var nameAttribute = dataElement.Attribute("name");
+                    if (nameAttribute == null)
+                    {
+                        continue;
+                    }
+
+                    var key = nameAttribute.Value;
+                    var valueElement = dataElement.Element(ns + "value");
+                    if (valueElement != null)
+                    {
+                        var value = valueElement.Value;
+                        // XMLエスケープを解除
+                        value = UnescapeXml(value);
+                        result[key] = value;
+                    }
+                }
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"ResWファイルの読み込みエラー: {ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// XMLエスケープを解除します
+        /// </summary>
+        /// <param name="text">エスケープされたテキスト</param>
+        /// <returns>エスケープ解除されたテキスト</returns>
+        private static string UnescapeXml(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return text;
+            }
+
+            // XMLエンティティをデコード
+            text = text.Replace("&amp;", "&");
+            text = text.Replace("&lt;", "<");
+            text = text.Replace("&gt;", ">");
+            text = text.Replace("&quot;", "\"");
+            text = text.Replace("&apos;", "'");
+            // XMLの改行エンティティを実際の改行に変換
+            text = text.Replace("&#xA;", "\n");
+            text = text.Replace("&#xD;", "\r");
+            
+            return text;
         }
 
         /// <summary>

@@ -1,0 +1,661 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace"/>
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0"/>
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string"/>
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType/>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1"/>
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2"/>
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1"/>
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1"/>
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required"/>
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="About" xml:space="preserve">
+    <value>について</value>
+  </data>
+  <data name="AboutApplication" xml:space="preserve">
+    <value>Fast Explorer について</value>
+  </data>
+  <data name="AccessType" xml:space="preserve">
+    <value>アクセスの種類</value>
+  </data>
+  <data name="Accessed" xml:space="preserve">
+    <value>アクセス日時</value>
+  </data>
+  <data name="Adaptive" xml:space="preserve">
+    <value>適応</value>
+  </data>
+  <data name="AddToFavorites" xml:space="preserve">
+    <value>お気に入りに追加</value>
+  </data>
+  <data name="AdvancedSettings" xml:space="preserve">
+    <value>高度な設定</value>
+  </data>
+  <data name="AllFiles" xml:space="preserve">
+    <value>すべてのファイル (*.*)|*.*</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>許可</value>
+  </data>
+  <data name="App" xml:space="preserve">
+    <value>アプリ</value>
+  </data>
+  <data name="AppMadeWithAI" xml:space="preserve">
+    <value>このアプリは9割AIで作られています。</value>
+  </data>
+  <data name="Appearance" xml:space="preserve">
+    <value>外観</value>
+  </data>
+  <data name="ApplicationDescription" xml:space="preserve">
+    <value>高速で使いやすいファイルエクスプローラーを目指しています。</value>
+  </data>
+  <data name="ApplicationTitle" xml:space="preserve">
+    <value>Fast Explorer</value>
+  </data>
+  <data name="Apply" xml:space="preserve">
+    <value>適用</value>
+  </data>
+  <data name="Archive" xml:space="preserve">
+    <value>アーカイブ</value>
+  </data>
+  <data name="Ascending" xml:space="preserve">
+    <value>昇順</value>
+  </data>
+  <data name="AttributeSaveError" xml:space="preserve">
+    <value>属性の保存に失敗しました: {0}</value>
+  </data>
+  <data name="BackgroundImage" xml:space="preserve">
+    <value>背景画像</value>
+  </data>
+  <data name="Bottom" xml:space="preserve">
+    <value>下</value>
+  </data>
+  <data name="Browse" xml:space="preserve">
+    <value>参照</value>
+  </data>
+  <data name="Cards" xml:space="preserve">
+    <value>カード</value>
+  </data>
+  <data name="Center" xml:space="preserve">
+    <value>中央</value>
+  </data>
+  <data name="ClearBackgroundImage" xml:space="preserve">
+    <value>背景画像をクリア</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>検索をクリア</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>閉じる</value>
+  </data>
+  <data name="CloseOtherTabs" xml:space="preserve">
+    <value>他のタブをすべて閉じる</value>
+  </data>
+  <data name="CloseTabsToLeft" xml:space="preserve">
+    <value>これより左のタブを閉じる</value>
+  </data>
+  <data name="CloseTabsToRight" xml:space="preserve">
+    <value>これより右のタブを閉じる</value>
+  </data>
+  <data name="CloudDrives" xml:space="preserve">
+    <value>クラウドドライブ</value>
+  </data>
+  <data name="Columns" xml:space="preserve">
+    <value>列</value>
+  </data>
+  <data name="ContextMenu" xml:space="preserve">
+    <value>右クリックメニュー</value>
+  </data>
+  <data name="ContextMenuDescription" xml:space="preserve">
+    <value>チェックを外すと、OS標準の右クリックメニューが表示されます。</value>
+  </data>
+  <data name="ContextMenuTypeCustom" xml:space="preserve">
+    <value>独自右クリックメニュー</value>
+  </data>
+  <data name="ContextMenuTypeOSStandard" xml:space="preserve">
+    <value>OS標準の右クリックメニュー</value>
+  </data>
+  <data name="ContextMenuTypeThemed" xml:space="preserve">
+    <value>テーマカラー適用の右クリックメニュー</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>コピー</value>
+  </data>
+  <data name="CopyFailed" xml:space="preserve">
+    <value>コピーに失敗しました。</value>
+  </data>
+  <data name="CopyPathToClipboard" xml:space="preserve">
+    <value>パスをクリップボードにコピー</value>
+  </data>
+  <data name="CopySuffix" xml:space="preserve">
+    <value> - コピー</value>
+  </data>
+  <data name="Created" xml:space="preserve">
+    <value>作成日時</value>
+  </data>
+  <data name="CursorVersion" xml:space="preserve">
+    <value>Cursor バージョン</value>
+  </data>
+  <data name="Cut" xml:space="preserve">
+    <value>切り取り</value>
+  </data>
+  <data name="CutFailed" xml:space="preserve">
+    <value>切り取りに失敗しました。</value>
+  </data>
+  <data name="Dark" xml:space="preserve">
+    <value>ダーク</value>
+  </data>
+  <data name="DateCreated" xml:space="preserve">
+    <value>作成日時</value>
+  </data>
+  <data name="DateFormat" xml:space="preserve">
+    <value>日付の形式</value>
+  </data>
+  <data name="DateFormatDay" xml:space="preserve">
+    <value>日</value>
+  </data>
+  <data name="DateFormatExample" xml:space="preserve">
+    <value>例: 5秒前, 2020年12月31日</value>
+  </data>
+  <data name="DateFormatMonth" xml:space="preserve">
+    <value>月</value>
+  </data>
+  <data name="DateFormatYear" xml:space="preserve">
+    <value>年</value>
+  </data>
+  <data name="DateModified" xml:space="preserve">
+    <value>変更日時</value>
+  </data>
+  <data name="DeleteConfirmMessage" xml:space="preserve">
+    <value>「{0}」を削除しますか？</value>
+  </data>
+  <data name="DeleteConfirmMessageMultiple" xml:space="preserve">
+    <value>{0}個の項目を削除しますか？</value>
+  </data>
+  <data name="DeleteConfirmTitle" xml:space="preserve">
+    <value>削除の確認</value>
+  </data>
+  <data name="DeleteFailed" xml:space="preserve">
+    <value>「{0}」の削除に失敗しました。</value>
+  </data>
+  <data name="DeleteFailedMultiple" xml:space="preserve">
+    <value>{0}個の項目の削除に失敗しました。</value>
+  </data>
+  <data name="Deny" xml:space="preserve">
+    <value>拒否</value>
+  </data>
+  <data name="Descending" xml:space="preserve">
+    <value>降順</value>
+  </data>
+  <data name="Desktop" xml:space="preserve">
+    <value>デスクトップ</value>
+  </data>
+  <data name="Details" xml:space="preserve">
+    <value>詳細</value>
+  </data>
+  <data name="Developer" xml:space="preserve">
+    <value>開発者</value>
+  </data>
+  <data name="DeveloperTools" xml:space="preserve">
+    <value>開発者向けツール</value>
+  </data>
+  <data name="DisableSplitPane" xml:space="preserve">
+    <value>分割ペインを無効にする</value>
+  </data>
+  <data name="Documents" xml:space="preserve">
+    <value>ドキュメント</value>
+  </data>
+  <data name="Downloads" xml:space="preserve">
+    <value>ダウンロード</value>
+  </data>
+  <data name="Drives" xml:space="preserve">
+    <value>ドライブ</value>
+  </data>
+  <data name="DuplicateTab" xml:space="preserve">
+    <value>タブを複製</value>
+  </data>
+  <data name="DuplicateTabInNewWindow" xml:space="preserve">
+    <value>新しいウィンドウにタブを複製</value>
+  </data>
+  <data name="EditPath" xml:space="preserve">
+    <value>パスを編集</value>
+  </data>
+  <data name="EnableSplitPane" xml:space="preserve">
+    <value>分割ペインを有効にする</value>
+  </data>
+  <data name="End" xml:space="preserve">
+    <value>終了</value>
+  </data>
+  <data name="Error" xml:space="preserve">
+    <value>エラー</value>
+  </data>
+  <data name="Example" xml:space="preserve">
+    <value>例: </value>
+  </data>
+  <data name="FailedToCreateFolder" xml:space="preserve">
+    <value>フォルダーの作成に失敗しました。</value>
+  </data>
+  <data name="FailedToCreateShortcut" xml:space="preserve">
+    <value>ショートカットの作成に失敗しました。</value>
+  </data>
+  <data name="FailedToCreateTextFile" xml:space="preserve">
+    <value>テキストファイルの作成に失敗しました。</value>
+  </data>
+  <data name="File" xml:space="preserve">
+    <value>ファイル</value>
+  </data>
+  <data name="FileOverwriteConfirmMessage" xml:space="preserve">
+    <value>同じ名前のファイルが既に存在します。&amp;#xA;&amp;#xA;コピー元: {0}&amp;#xA;コピー先: {1}&amp;#xA;&amp;#xA;上書きしますか？</value>
+  </data>
+  <data name="FileOverwriteConfirmMessageFallback" xml:space="preserve">
+    <value>同じ名前のファイルが既に存在します。&amp;#xA;&amp;#xA;コピー元: {0}&amp;#xA;コピー先: {1}&amp;#xA;&amp;#xA;上書きしますか？&amp;#xA;&amp;#xA;（すべて上書きする場合は「はい」を選択してください）</value>
+  </data>
+  <data name="FileOverwriteConfirmTitle" xml:space="preserve">
+    <value>ファイルの上書き確認</value>
+  </data>
+  <data name="FileTooLargeForPreview" xml:space="preserve">
+    <value>ファイルサイズが大きすぎます（{0}MB）。プレビューを表示できません。</value>
+  </data>
+  <data name="Fill" xml:space="preserve">
+    <value>塗りつぶし</value>
+  </data>
+  <data name="FillWindow" xml:space="preserve">
+    <value>ウィンドウを埋める</value>
+  </data>
+  <data name="FitToWindow" xml:space="preserve">
+    <value>ウィンドウに合わせる</value>
+  </data>
+  <data name="FitToWindowSize" xml:space="preserve">
+    <value>ウィンドウのサイズに合わせる</value>
+  </data>
+  <data name="Folder" xml:space="preserve">
+    <value>フォルダー</value>
+  </data>
+  <data name="FolderSize" xml:space="preserve">
+    <value>&amp;lt;フォルダー&amp;gt;</value>
+  </data>
+  <data name="FreeSpace" xml:space="preserve">
+    <value>空き領域</value>
+  </data>
+  <data name="General" xml:space="preserve">
+    <value>全般</value>
+  </data>
+  <data name="GoBack" xml:space="preserve">
+    <value>戻る</value>
+  </data>
+  <data name="GoForward" xml:space="preserve">
+    <value>進む</value>
+  </data>
+  <data name="GoToParentDirectory" xml:space="preserve">
+    <value>親フォルダーへ</value>
+  </data>
+  <data name="Grid" xml:space="preserve">
+    <value>グリッド</value>
+  </data>
+  <data name="Group" xml:space="preserve">
+    <value>グループで表示</value>
+  </data>
+  <data name="HalfSize" xml:space="preserve">
+    <value>半分の大きさ</value>
+  </data>
+  <data name="Hidden" xml:space="preserve">
+    <value>隠しファイル</value>
+  </data>
+  <data name="Home" xml:space="preserve">
+    <value>ホーム</value>
+  </data>
+  <data name="HorizontalAlignment" xml:space="preserve">
+    <value>水平方向の配置</value>
+  </data>
+  <data name="InvalidFileNameCharacters" xml:space="preserve">
+    <value>ファイル名に使用できない文字が含まれています。</value>
+  </data>
+  <data name="ItemAlreadyExists" xml:space="preserve">
+    <value>同じ名前のファイルまたはフォルダーが既に存在します。</value>
+  </data>
+  <data name="ItemsSuffix" xml:space="preserve">
+    <value>個の項目</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>言語</value>
+  </data>
+  <data name="LanguageChangedMessage" xml:space="preserve">
+    <value>言語設定を変更しました。変更を反映するには、アプリケーションを再起動してください。</value>
+  </data>
+  <data name="LanguageChangedTitle" xml:space="preserve">
+    <value>言語設定が変更されました</value>
+  </data>
+  <data name="LanguageName" xml:space="preserve">
+    <value>日本語</value>
+  </data>
+  <data name="LastModified" xml:space="preserve">
+    <value>更新日時</value>
+  </data>
+  <data name="Layout" xml:space="preserve">
+    <value>レイアウト</value>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>左</value>
+  </data>
+  <data name="Light" xml:space="preserve">
+    <value>ライト</value>
+  </data>
+  <data name="List" xml:space="preserve">
+    <value>リスト</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>読み込み中...</value>
+  </data>
+  <data name="LocalDisk" xml:space="preserve">
+    <value>ローカルディスク ({0})</value>
+  </data>
+  <data name="Location" xml:space="preserve">
+    <value>場所</value>
+  </data>
+  <data name="MinutesAgo" xml:space="preserve">
+    <value>{0}分前</value>
+  </data>
+  <data name="Modified" xml:space="preserve">
+    <value>変更日時</value>
+  </data>
+  <data name="MoveTabToNewWindow" xml:space="preserve">
+    <value>新しいウィンドウにタブを移動</value>
+  </data>
+  <data name="Music" xml:space="preserve">
+    <value>ミュージック</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>名前</value>
+  </data>
+  <data name="Network" xml:space="preserve">
+    <value>ネットワーク</value>
+  </data>
+  <data name="NetworkPlaces" xml:space="preserve">
+    <value>ネットワークの場所</value>
+  </data>
+  <data name="New" xml:space="preserve">
+    <value>新規作成</value>
+  </data>
+  <data name="NewFolder" xml:space="preserve">
+    <value>新しいフォルダー</value>
+  </data>
+  <data name="NewFolderWithNumber" xml:space="preserve">
+    <value>新しいフォルダー ({0})</value>
+  </data>
+  <data name="NewTextDocument" xml:space="preserve">
+    <value>新しいテキスト ドキュメント.txt</value>
+  </data>
+  <data name="NewTextDocumentWithNumber" xml:space="preserve">
+    <value>新しいテキスト ドキュメント ({0}).txt</value>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>いいえ</value>
+  </data>
+  <data name="NoNetworkPlaces" xml:space="preserve">
+    <value>ネットワークの場所がありません。ネットワークの場所を使用しない場合は、ウィジェットを無効にすることができます。</value>
+  </data>
+  <data name="NoPreview" xml:space="preserve">
+    <value>プレビューを表示できません</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>なし</value>
+  </data>
+  <data name="NotAvailable" xml:space="preserve">
+    <value>利用不可</value>
+  </data>
+  <data name="Older" xml:space="preserve">
+    <value>それ以前</value>
+  </data>
+  <data name="Opacity" xml:space="preserve">
+    <value>不透明度</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>開く</value>
+  </data>
+  <data name="OpenTerminal" xml:space="preserve">
+    <value>ターミナルで開く</value>
+  </data>
+  <data name="OpenWith" xml:space="preserve">
+    <value>アプリを指定して開く</value>
+  </data>
+  <data name="Operation" xml:space="preserve">
+    <value>操作</value>
+  </data>
+  <data name="OriginalSize" xml:space="preserve">
+    <value>元のサイズで表示</value>
+  </data>
+  <data name="Paste" xml:space="preserve">
+    <value>貼り付け</value>
+  </data>
+  <data name="PasteFailed" xml:space="preserve">
+    <value>貼り付けに失敗しました。</value>
+  </data>
+  <data name="PasteShortcut" xml:space="preserve">
+    <value>ショートカットを貼り付け</value>
+  </data>
+  <data name="Permissions" xml:space="preserve">
+    <value>アクセス許可</value>
+  </data>
+  <data name="Pictures" xml:space="preserve">
+    <value>ピクチャ</value>
+  </data>
+  <data name="PinToSidebar" xml:space="preserve">
+    <value>サイドバーにピン留めする</value>
+  </data>
+  <data name="PinToStart" xml:space="preserve">
+    <value>スタートメニューにピン留めする</value>
+  </data>
+  <data name="Pinned" xml:space="preserve">
+    <value>ピン留め</value>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>プレビュー</value>
+  </data>
+  <data name="PreviewLinesTruncated" xml:space="preserve">
+    <value>...（1000行以降は表示されません）</value>
+  </data>
+  <data name="Properties" xml:space="preserve">
+    <value>プロパティ</value>
+  </data>
+  <data name="QuickAccess" xml:space="preserve">
+    <value>クイック アクセス</value>
+  </data>
+  <data name="ReadOnly" xml:space="preserve">
+    <value>読み取り専用</value>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>準備完了</value>
+  </data>
+  <data name="RecycleBin" xml:space="preserve">
+    <value>ごみ箱</value>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>最新の情報に更新</value>
+  </data>
+  <data name="RenameFailed" xml:space="preserve">
+    <value>名前の変更に失敗しました。</value>
+  </data>
+  <data name="RenameFailedWithError" xml:space="preserve">
+    <value>名前の変更に失敗しました: {0}</value>
+  </data>
+  <data name="RestartNowQuestion" xml:space="preserve">
+    <value>今すぐ再起動しますか？</value>
+  </data>
+  <data name="Right" xml:space="preserve">
+    <value>右</value>
+  </data>
+  <data name="SecondsAgo" xml:space="preserve">
+    <value>{0}秒前</value>
+  </data>
+  <data name="Security" xml:space="preserve">
+    <value>セキュリティ</value>
+  </data>
+  <data name="SecurityLoadError" xml:space="preserve">
+    <value>セキュリティ情報の読み込みに失敗しました: {0}</value>
+  </data>
+  <data name="SelectBackgroundImage" xml:space="preserve">
+    <value>背景画像を選択</value>
+  </data>
+  <data name="SelectShortcutTarget" xml:space="preserve">
+    <value>ショートカットの作成先を選択</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>設定</value>
+  </data>
+  <data name="Shortcut" xml:space="preserve">
+    <value>ショートカット</value>
+  </data>
+  <data name="ShortcutDescription" xml:space="preserve">
+    <value>ショートカット: {0}</value>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>サイズ</value>
+  </data>
+  <data name="Sort" xml:space="preserve">
+    <value>並べ替え</value>
+  </data>
+  <data name="SplitPaneDescription" xml:space="preserve">
+    <value>有効にすると、左右2つのペインでそれぞれフォルダーを表示できます。アプリケーションを再起動すると反映されます。</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>開始</value>
+  </data>
+  <data name="Stretch" xml:space="preserve">
+    <value>調整方法</value>
+  </data>
+  <data name="System" xml:space="preserve">
+    <value>システム</value>
+  </data>
+  <data name="Tags" xml:space="preserve">
+    <value>タグ</value>
+  </data>
+  <data name="TextDocument" xml:space="preserve">
+    <value>テキスト ドキュメント</value>
+  </data>
+  <data name="Theme" xml:space="preserve">
+    <value>テーマ</value>
+  </data>
+  <data name="ThemeColor" xml:space="preserve">
+    <value>テーマカラー</value>
+  </data>
+  <data name="ThemeColorDescription" xml:space="preserve">
+    <value>ライトテーマで使用するアクセントカラーを選択してください。</value>
+  </data>
+  <data name="ThisMonth" xml:space="preserve">
+    <value>今月</value>
+  </data>
+  <data name="ThisWeek" xml:space="preserve">
+    <value>今週</value>
+  </data>
+  <data name="ThisYear" xml:space="preserve">
+    <value>今年</value>
+  </data>
+  <data name="Tile" xml:space="preserve">
+    <value>タイル</value>
+  </data>
+  <data name="TileRepeat" xml:space="preserve">
+    <value>タイル状に繰り返す</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>今日</value>
+  </data>
+  <data name="Top" xml:space="preserve">
+    <value>上</value>
+  </data>
+  <data name="Type" xml:space="preserve">
+    <value>種類</value>
+  </data>
+  <data name="Universal" xml:space="preserve">
+    <value>ユニバーサル</value>
+  </data>
+  <data name="UseFastExplorerContextMenu" xml:space="preserve">
+    <value>FastExplorerの右クリックメニューを使用する</value>
+  </data>
+  <data name="UserOrGroup" xml:space="preserve">
+    <value>ユーザーまたはグループ</value>
+  </data>
+  <data name="Version" xml:space="preserve">
+    <value>バージョン</value>
+  </data>
+  <data name="VerticalAlignment" xml:space="preserve">
+    <value>垂直方向の配置</value>
+  </data>
+  <data name="Videos" xml:space="preserve">
+    <value>ビデオ</value>
+  </data>
+  <data name="ViewMode" xml:space="preserve">
+    <value>表示モード</value>
+  </data>
+  <data name="ViewModeContent" xml:space="preserve">
+    <value>コンテンツ表示</value>
+  </data>
+  <data name="ViewModeDetails" xml:space="preserve">
+    <value>詳細表示</value>
+  </data>
+  <data name="ViewModeLargeIcons" xml:space="preserve">
+    <value>アイコン表示（大）</value>
+  </data>
+  <data name="ViewModeList" xml:space="preserve">
+    <value>リスト表示</value>
+  </data>
+  <data name="ViewModeMediumIcons" xml:space="preserve">
+    <value>アイコン表示（中）</value>
+  </data>
+  <data name="ViewModeSmallIcons" xml:space="preserve">
+    <value>アイコン表示（小）</value>
+  </data>
+  <data name="ViewModeTiles" xml:space="preserve">
+    <value>タイル表示</value>
+  </data>
+  <data name="WpfUiVersion" xml:space="preserve">
+    <value>WPF-UI バージョン</value>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>はい</value>
+  </data>
+  <data name="YesToAll" xml:space="preserve">
+    <value>すべて『はい』</value>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>昨日</value>
+  </data>
+</root>

@@ -1,0 +1,661 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace"/>
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0"/>
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string"/>
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType/>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1"/>
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2"/>
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1"/>
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1"/>
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required"/>
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="About" xml:space="preserve">
+    <value>Acerca de</value>
+  </data>
+  <data name="AboutApplication" xml:space="preserve">
+    <value>Acerca de Fast Explorer</value>
+  </data>
+  <data name="AccessType" xml:space="preserve">
+    <value>Tipo de acceso</value>
+  </data>
+  <data name="Accessed" xml:space="preserve">
+    <value>Accedido</value>
+  </data>
+  <data name="Adaptive" xml:space="preserve">
+    <value>Adaptativo</value>
+  </data>
+  <data name="AddToFavorites" xml:space="preserve">
+    <value>Agregar a favoritos</value>
+  </data>
+  <data name="AdvancedSettings" xml:space="preserve">
+    <value>Configuración avanzada</value>
+  </data>
+  <data name="AllFiles" xml:space="preserve">
+    <value>Todos los archivos (*.*)|*.*</value>
+  </data>
+  <data name="Allow" xml:space="preserve">
+    <value>Permitir</value>
+  </data>
+  <data name="App" xml:space="preserve">
+    <value>Aplicación</value>
+  </data>
+  <data name="AppMadeWithAI" xml:space="preserve">
+    <value>Esta aplicación está hecha en un 90% con IA.</value>
+  </data>
+  <data name="Appearance" xml:space="preserve">
+    <value>Apariencia</value>
+  </data>
+  <data name="ApplicationDescription" xml:space="preserve">
+    <value>Aspirando a ser un explorador de archivos rápido y fácil de usar.</value>
+  </data>
+  <data name="ApplicationTitle" xml:space="preserve">
+    <value>Fast Explorer</value>
+  </data>
+  <data name="Apply" xml:space="preserve">
+    <value>Aplicar</value>
+  </data>
+  <data name="Archive" xml:space="preserve">
+    <value>Archivo</value>
+  </data>
+  <data name="Ascending" xml:space="preserve">
+    <value>Ascendente</value>
+  </data>
+  <data name="AttributeSaveError" xml:space="preserve">
+    <value>Error al guardar atributos: {0}</value>
+  </data>
+  <data name="BackgroundImage" xml:space="preserve">
+    <value>Imagen de fondo</value>
+  </data>
+  <data name="Bottom" xml:space="preserve">
+    <value>Inferior</value>
+  </data>
+  <data name="Browse" xml:space="preserve">
+    <value>Examinar</value>
+  </data>
+  <data name="Cards" xml:space="preserve">
+    <value>Tarjetas</value>
+  </data>
+  <data name="Center" xml:space="preserve">
+    <value>Centro</value>
+  </data>
+  <data name="ClearBackgroundImage" xml:space="preserve">
+    <value>Limpiar imagen de fondo</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>Limpiar búsqueda</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Cerrar</value>
+  </data>
+  <data name="CloseOtherTabs" xml:space="preserve">
+    <value>Cerrar otras pestañas</value>
+  </data>
+  <data name="CloseTabsToLeft" xml:space="preserve">
+    <value>Cerrar pestañas a la izquierda</value>
+  </data>
+  <data name="CloseTabsToRight" xml:space="preserve">
+    <value>Cerrar pestañas a la derecha</value>
+  </data>
+  <data name="CloudDrives" xml:space="preserve">
+    <value>Unidades en la nube</value>
+  </data>
+  <data name="Columns" xml:space="preserve">
+    <value>Columnas</value>
+  </data>
+  <data name="ContextMenu" xml:space="preserve">
+    <value>Menú contextual</value>
+  </data>
+  <data name="ContextMenuDescription" xml:space="preserve">
+    <value>Si desmarca esto, se mostrará el menú contextual estándar del sistema operativo.</value>
+  </data>
+  <data name="ContextMenuTypeCustom" xml:space="preserve">
+    <value>Menú contextual personalizado</value>
+  </data>
+  <data name="ContextMenuTypeOSStandard" xml:space="preserve">
+    <value>Menú contextual estándar del SO</value>
+  </data>
+  <data name="ContextMenuTypeThemed" xml:space="preserve">
+    <value>Menú contextual con tema</value>
+  </data>
+  <data name="Copy" xml:space="preserve">
+    <value>Copiar</value>
+  </data>
+  <data name="CopyFailed" xml:space="preserve">
+    <value>Error al copiar.</value>
+  </data>
+  <data name="CopyPathToClipboard" xml:space="preserve">
+    <value>Copiar ruta al portapapeles</value>
+  </data>
+  <data name="CopySuffix" xml:space="preserve">
+    <value> - Copia</value>
+  </data>
+  <data name="Created" xml:space="preserve">
+    <value>Creado</value>
+  </data>
+  <data name="CursorVersion" xml:space="preserve">
+    <value>Versión de Cursor</value>
+  </data>
+  <data name="Cut" xml:space="preserve">
+    <value>Cortar</value>
+  </data>
+  <data name="CutFailed" xml:space="preserve">
+    <value>Error al cortar.</value>
+  </data>
+  <data name="Dark" xml:space="preserve">
+    <value>Oscuro</value>
+  </data>
+  <data name="DateCreated" xml:space="preserve">
+    <value>Fecha de creación</value>
+  </data>
+  <data name="DateFormat" xml:space="preserve">
+    <value>Formato de fecha</value>
+  </data>
+  <data name="DateFormatDay" xml:space="preserve">
+    <value/>
+  </data>
+  <data name="DateFormatExample" xml:space="preserve">
+    <value>Ejemplo: hace 5 segundos, 31 de diciembre de 2020</value>
+  </data>
+  <data name="DateFormatMonth" xml:space="preserve">
+    <value>/</value>
+  </data>
+  <data name="DateFormatYear" xml:space="preserve">
+    <value/>
+  </data>
+  <data name="DateModified" xml:space="preserve">
+    <value>Fecha de modificación</value>
+  </data>
+  <data name="DeleteConfirmMessage" xml:space="preserve">
+    <value>¿Eliminar &amp;quot;{0}&amp;quot;?</value>
+  </data>
+  <data name="DeleteConfirmMessageMultiple" xml:space="preserve">
+    <value>¿Eliminar {0} elementos?</value>
+  </data>
+  <data name="DeleteConfirmTitle" xml:space="preserve">
+    <value>Confirmación de eliminación</value>
+  </data>
+  <data name="DeleteFailed" xml:space="preserve">
+    <value>Error al eliminar &amp;quot;{0}&amp;quot;.</value>
+  </data>
+  <data name="DeleteFailedMultiple" xml:space="preserve">
+    <value>Error al eliminar {0} elementos.</value>
+  </data>
+  <data name="Deny" xml:space="preserve">
+    <value>Denegar</value>
+  </data>
+  <data name="Descending" xml:space="preserve">
+    <value>Descendente</value>
+  </data>
+  <data name="Desktop" xml:space="preserve">
+    <value>Escritorio</value>
+  </data>
+  <data name="Details" xml:space="preserve">
+    <value>Detalles</value>
+  </data>
+  <data name="Developer" xml:space="preserve">
+    <value>Desarrollador</value>
+  </data>
+  <data name="DeveloperTools" xml:space="preserve">
+    <value>Herramientas de desarrollador</value>
+  </data>
+  <data name="DisableSplitPane" xml:space="preserve">
+    <value>Deshabilitar panel dividido</value>
+  </data>
+  <data name="Documents" xml:space="preserve">
+    <value>Documentos</value>
+  </data>
+  <data name="Downloads" xml:space="preserve">
+    <value>Descargas</value>
+  </data>
+  <data name="Drives" xml:space="preserve">
+    <value>Unidades</value>
+  </data>
+  <data name="DuplicateTab" xml:space="preserve">
+    <value>Duplicar pestaña</value>
+  </data>
+  <data name="DuplicateTabInNewWindow" xml:space="preserve">
+    <value>Duplicar pestaña en nueva ventana</value>
+  </data>
+  <data name="EditPath" xml:space="preserve">
+    <value>Editar ruta</value>
+  </data>
+  <data name="EnableSplitPane" xml:space="preserve">
+    <value>Habilitar panel dividido</value>
+  </data>
+  <data name="End" xml:space="preserve">
+    <value>Final</value>
+  </data>
+  <data name="Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Example" xml:space="preserve">
+    <value>Ejemplo: </value>
+  </data>
+  <data name="FailedToCreateFolder" xml:space="preserve">
+    <value>Error al crear carpeta.</value>
+  </data>
+  <data name="FailedToCreateShortcut" xml:space="preserve">
+    <value>Error al crear acceso directo.</value>
+  </data>
+  <data name="FailedToCreateTextFile" xml:space="preserve">
+    <value>Error al crear archivo de texto.</value>
+  </data>
+  <data name="File" xml:space="preserve">
+    <value>Archivo</value>
+  </data>
+  <data name="FileOverwriteConfirmMessage" xml:space="preserve">
+    <value>Ya existe un archivo con el mismo nombre.&amp;#xA;&amp;#xA;Origen: {0}&amp;#xA;Destino: {1}&amp;#xA;&amp;#xA;¿Desea sobrescribirlo?</value>
+  </data>
+  <data name="FileOverwriteConfirmMessageFallback" xml:space="preserve">
+    <value>Ya existe un archivo con el mismo nombre.&amp;#xA;&amp;#xA;Origen: {0}&amp;#xA;Destino: {1}&amp;#xA;&amp;#xA;¿Desea sobrescribirlo?&amp;#xA;&amp;#xA;(Seleccione &amp;quot;Sí&amp;quot; para sobrescribir todos los archivos)</value>
+  </data>
+  <data name="FileOverwriteConfirmTitle" xml:space="preserve">
+    <value>Confirmación de sobrescritura de archivo</value>
+  </data>
+  <data name="FileTooLargeForPreview" xml:space="preserve">
+    <value>El tamaño del archivo es demasiado grande ({0}MB). No se puede mostrar la vista previa.</value>
+  </data>
+  <data name="Fill" xml:space="preserve">
+    <value>Llenar</value>
+  </data>
+  <data name="FillWindow" xml:space="preserve">
+    <value>Llenar ventana</value>
+  </data>
+  <data name="FitToWindow" xml:space="preserve">
+    <value>Ajustar a la ventana</value>
+  </data>
+  <data name="FitToWindowSize" xml:space="preserve">
+    <value>Ajustar al tamaño de la ventana</value>
+  </data>
+  <data name="Folder" xml:space="preserve">
+    <value>Carpeta</value>
+  </data>
+  <data name="FolderSize" xml:space="preserve">
+    <value>&amp;lt;Carpeta&amp;gt;</value>
+  </data>
+  <data name="FreeSpace" xml:space="preserve">
+    <value>Espacio libre</value>
+  </data>
+  <data name="General" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="GoBack" xml:space="preserve">
+    <value>Atrás</value>
+  </data>
+  <data name="GoForward" xml:space="preserve">
+    <value>Adelante</value>
+  </data>
+  <data name="GoToParentDirectory" xml:space="preserve">
+    <value>Ir al directorio padre</value>
+  </data>
+  <data name="Grid" xml:space="preserve">
+    <value>Cuadrícula</value>
+  </data>
+  <data name="Group" xml:space="preserve">
+    <value>Agrupar por</value>
+  </data>
+  <data name="HalfSize" xml:space="preserve">
+    <value>Mitad del tamaño</value>
+  </data>
+  <data name="Hidden" xml:space="preserve">
+    <value>Oculto</value>
+  </data>
+  <data name="Home" xml:space="preserve">
+    <value>Inicio</value>
+  </data>
+  <data name="HorizontalAlignment" xml:space="preserve">
+    <value>Alineación horizontal</value>
+  </data>
+  <data name="InvalidFileNameCharacters" xml:space="preserve">
+    <value>El nombre del archivo contiene caracteres no válidos.</value>
+  </data>
+  <data name="ItemAlreadyExists" xml:space="preserve">
+    <value>Ya existe un archivo o carpeta con el mismo nombre.</value>
+  </data>
+  <data name="ItemsSuffix" xml:space="preserve">
+    <value> elementos</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>Idioma</value>
+  </data>
+  <data name="LanguageChangedMessage" xml:space="preserve">
+    <value>La configuración de idioma ha sido cambiada. Por favor, reinicie la aplicación para aplicar los cambios.</value>
+  </data>
+  <data name="LanguageChangedTitle" xml:space="preserve">
+    <value>Configuración de idioma cambiada</value>
+  </data>
+  <data name="LanguageName" xml:space="preserve">
+    <value>Español</value>
+  </data>
+  <data name="LastModified" xml:space="preserve">
+    <value>Última modificación</value>
+  </data>
+  <data name="Layout" xml:space="preserve">
+    <value>Diseño</value>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>Izquierda</value>
+  </data>
+  <data name="Light" xml:space="preserve">
+    <value>Claro</value>
+  </data>
+  <data name="List" xml:space="preserve">
+    <value>Lista</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Cargando...</value>
+  </data>
+  <data name="LocalDisk" xml:space="preserve">
+    <value>Disco local ({0})</value>
+  </data>
+  <data name="Location" xml:space="preserve">
+    <value>Ubicación</value>
+  </data>
+  <data name="MinutesAgo" xml:space="preserve">
+    <value>hace {0} minutos</value>
+  </data>
+  <data name="Modified" xml:space="preserve">
+    <value>Modificado</value>
+  </data>
+  <data name="MoveTabToNewWindow" xml:space="preserve">
+    <value>Mover pestaña a nueva ventana</value>
+  </data>
+  <data name="Music" xml:space="preserve">
+    <value>Música</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Nombre</value>
+  </data>
+  <data name="Network" xml:space="preserve">
+    <value>Red</value>
+  </data>
+  <data name="NetworkPlaces" xml:space="preserve">
+    <value>Ubicaciones de red</value>
+  </data>
+  <data name="New" xml:space="preserve">
+    <value>Nuevo</value>
+  </data>
+  <data name="NewFolder" xml:space="preserve">
+    <value>Nueva carpeta</value>
+  </data>
+  <data name="NewFolderWithNumber" xml:space="preserve">
+    <value>Nueva carpeta ({0})</value>
+  </data>
+  <data name="NewTextDocument" xml:space="preserve">
+    <value>Nuevo documento de texto.txt</value>
+  </data>
+  <data name="NewTextDocumentWithNumber" xml:space="preserve">
+    <value>Nuevo documento de texto ({0}).txt</value>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="NoNetworkPlaces" xml:space="preserve">
+    <value>No hay ubicaciones de red. Puede deshabilitar el widget si no usa ubicaciones de red.</value>
+  </data>
+  <data name="NoPreview" xml:space="preserve">
+    <value>No se puede mostrar la vista previa</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>Ninguno</value>
+  </data>
+  <data name="NotAvailable" xml:space="preserve">
+    <value>No disponible</value>
+  </data>
+  <data name="Older" xml:space="preserve">
+    <value>Más antiguo</value>
+  </data>
+  <data name="Opacity" xml:space="preserve">
+    <value>Opacidad</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Abrir</value>
+  </data>
+  <data name="OpenTerminal" xml:space="preserve">
+    <value>Abrir en terminal</value>
+  </data>
+  <data name="OpenWith" xml:space="preserve">
+    <value>Abrir con</value>
+  </data>
+  <data name="Operation" xml:space="preserve">
+    <value>Operación</value>
+  </data>
+  <data name="OriginalSize" xml:space="preserve">
+    <value>Mostrar en tamaño original</value>
+  </data>
+  <data name="Paste" xml:space="preserve">
+    <value>Pegar</value>
+  </data>
+  <data name="PasteFailed" xml:space="preserve">
+    <value>Error al pegar.</value>
+  </data>
+  <data name="PasteShortcut" xml:space="preserve">
+    <value>Pegar acceso directo</value>
+  </data>
+  <data name="Permissions" xml:space="preserve">
+    <value>Permisos</value>
+  </data>
+  <data name="Pictures" xml:space="preserve">
+    <value>Imágenes</value>
+  </data>
+  <data name="PinToSidebar" xml:space="preserve">
+    <value>Fijar a la barra lateral</value>
+  </data>
+  <data name="PinToStart" xml:space="preserve">
+    <value>Fijar al menú Inicio</value>
+  </data>
+  <data name="Pinned" xml:space="preserve">
+    <value>Fijado</value>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>Vista previa</value>
+  </data>
+  <data name="PreviewLinesTruncated" xml:space="preserve">
+    <value>... (Las líneas después de 1000 no se muestran)</value>
+  </data>
+  <data name="Properties" xml:space="preserve">
+    <value>Propiedades</value>
+  </data>
+  <data name="QuickAccess" xml:space="preserve">
+    <value>Acceso rápido</value>
+  </data>
+  <data name="ReadOnly" xml:space="preserve">
+    <value>Solo lectura</value>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>Listo</value>
+  </data>
+  <data name="RecycleBin" xml:space="preserve">
+    <value>Papelera de reciclaje</value>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>Actualizar</value>
+  </data>
+  <data name="RenameFailed" xml:space="preserve">
+    <value>Error al renombrar.</value>
+  </data>
+  <data name="RenameFailedWithError" xml:space="preserve">
+    <value>Error al renombrar: {0}</value>
+  </data>
+  <data name="RestartNowQuestion" xml:space="preserve">
+    <value>¿Reiniciar ahora?</value>
+  </data>
+  <data name="Right" xml:space="preserve">
+    <value>Derecha</value>
+  </data>
+  <data name="SecondsAgo" xml:space="preserve">
+    <value>hace {0} segundos</value>
+  </data>
+  <data name="Security" xml:space="preserve">
+    <value>Seguridad</value>
+  </data>
+  <data name="SecurityLoadError" xml:space="preserve">
+    <value>Error al cargar información de seguridad: {0}</value>
+  </data>
+  <data name="SelectBackgroundImage" xml:space="preserve">
+    <value>Seleccionar imagen de fondo</value>
+  </data>
+  <data name="SelectShortcutTarget" xml:space="preserve">
+    <value>Seleccionar destino del acceso directo</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Configuración</value>
+  </data>
+  <data name="Shortcut" xml:space="preserve">
+    <value>Acceso directo</value>
+  </data>
+  <data name="ShortcutDescription" xml:space="preserve">
+    <value>Acceso directo: {0}</value>
+  </data>
+  <data name="Size" xml:space="preserve">
+    <value>Tamaño</value>
+  </data>
+  <data name="Sort" xml:space="preserve">
+    <value>Ordenar</value>
+  </data>
+  <data name="SplitPaneDescription" xml:space="preserve">
+    <value>Cuando está habilitado, puede mostrar carpetas en dos paneles, izquierdo y derecho. Reinicie la aplicación para aplicar los cambios.</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Inicio</value>
+  </data>
+  <data name="Stretch" xml:space="preserve">
+    <value>Ajuste</value>
+  </data>
+  <data name="System" xml:space="preserve">
+    <value>Sistema</value>
+  </data>
+  <data name="Tags" xml:space="preserve">
+    <value>Etiquetas</value>
+  </data>
+  <data name="TextDocument" xml:space="preserve">
+    <value>Documento de texto</value>
+  </data>
+  <data name="Theme" xml:space="preserve">
+    <value>Tema</value>
+  </data>
+  <data name="ThemeColor" xml:space="preserve">
+    <value>Color del tema</value>
+  </data>
+  <data name="ThemeColorDescription" xml:space="preserve">
+    <value>Seleccione un color de acento para usar en el tema claro.</value>
+  </data>
+  <data name="ThisMonth" xml:space="preserve">
+    <value>Este mes</value>
+  </data>
+  <data name="ThisWeek" xml:space="preserve">
+    <value>Esta semana</value>
+  </data>
+  <data name="ThisYear" xml:space="preserve">
+    <value>Este año</value>
+  </data>
+  <data name="Tile" xml:space="preserve">
+    <value>Mosaico</value>
+  </data>
+  <data name="TileRepeat" xml:space="preserve">
+    <value>Repetir en mosaico</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>Hoy</value>
+  </data>
+  <data name="Top" xml:space="preserve">
+    <value>Superior</value>
+  </data>
+  <data name="Type" xml:space="preserve">
+    <value>Tipo</value>
+  </data>
+  <data name="Universal" xml:space="preserve">
+    <value>Universal</value>
+  </data>
+  <data name="UseFastExplorerContextMenu" xml:space="preserve">
+    <value>Usar menú contextual de FastExplorer</value>
+  </data>
+  <data name="UserOrGroup" xml:space="preserve">
+    <value>Usuario o grupo</value>
+  </data>
+  <data name="Version" xml:space="preserve">
+    <value>Versión</value>
+  </data>
+  <data name="VerticalAlignment" xml:space="preserve">
+    <value>Alineación vertical</value>
+  </data>
+  <data name="Videos" xml:space="preserve">
+    <value>Videos</value>
+  </data>
+  <data name="ViewMode" xml:space="preserve">
+    <value>Modo de visualización</value>
+  </data>
+  <data name="ViewModeContent" xml:space="preserve">
+    <value>Contenido</value>
+  </data>
+  <data name="ViewModeDetails" xml:space="preserve">
+    <value>Detalles</value>
+  </data>
+  <data name="ViewModeLargeIcons" xml:space="preserve">
+    <value>Iconos grandes</value>
+  </data>
+  <data name="ViewModeList" xml:space="preserve">
+    <value>Lista</value>
+  </data>
+  <data name="ViewModeMediumIcons" xml:space="preserve">
+    <value>Iconos medianos</value>
+  </data>
+  <data name="ViewModeSmallIcons" xml:space="preserve">
+    <value>Iconos pequeños</value>
+  </data>
+  <data name="ViewModeTiles" xml:space="preserve">
+    <value>Mosaicos</value>
+  </data>
+  <data name="WpfUiVersion" xml:space="preserve">
+    <value>Versión de WPF-UI</value>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>Sí</value>
+  </data>
+  <data name="YesToAll" xml:space="preserve">
+    <value>Sí a todo</value>
+  </data>
+  <data name="Yesterday" xml:space="preserve">
+    <value>Ayer</value>
+  </data>
+</root>
