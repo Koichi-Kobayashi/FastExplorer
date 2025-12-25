@@ -40,8 +40,8 @@
     <PackageReference Include="SharpCompress" Version="0.42.1" />
     <PackageReference Include="Vanara.Windows.Extensions" Version="4.2.1" />
     <PackageReference Include="Vanara.Windows.Shell" Version="4.2.1" />
-    <PackageReference Include="System.Configuration.ConfigurationManager" Version="9.0.7" />
-    <PackageReference Include="System.Security.Permissions" Version="9.0.7" />
+    <PackageReference Include="System.Configuration.ConfigurationManager" Version="10.0.1" />
+    <PackageReference Include="System.Security.Permissions" Version="10.0.1" />
   </ItemGroup>
 
   <ItemGroup>
@@ -59,6 +59,10 @@
     <None Include="Strings\**\*.resw">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ContextMenuLibrary\ContextMenuLibrary.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -170,49 +170,6 @@ namespace FastExplorer.ShellContextMenu
             }
         }
 
-        private async Task<bool> InvokeItemInternal(Shell32.CMINVOKECOMMANDINFOEX pici, List<Vanara.PInvoke.HWND> currentWindows)
-        {
-            // currentWindowsパラメータは未使用（BringToForegroundを削除したため）
-            try
-            {
-                await _owningThread.PostMethod(() =>
-                {
-                    // 実行中に破棄された場合は例外をスロー
-                    if (disposedValue || _cMenu == null)
-                    {
-                        throw new ObjectDisposedException(nameof(FilesContextMenu));
-                    }
-                    _cMenu.InvokeCommand(pici);
-                }).ConfigureAwait(false);
-
-                // BringToForegroundは削除（不要なウィンドウが表示される問題を回避）
-
-                return true;
-            }
-            catch (OperationCanceledException)
-            {
-                // 操作がキャンセルされた場合は無視
-                System.Diagnostics.Debug.WriteLine("InvokeItemInternal: Operation was canceled");
-                return false;
-            }
-            catch (ObjectDisposedException)
-            {
-                // 既に破棄されている場合は無視
-                System.Diagnostics.Debug.WriteLine("InvokeItemInternal: FilesContextMenu was disposed");
-                return false;
-            }
-            catch (Exception ex) when (ex is COMException or UnauthorizedAccessException)
-            {
-                System.Diagnostics.Debug.WriteLine($"InvokeItemInternal: {ex}");
-                return false;
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"InvokeItemInternal: Unexpected error: {ex}");
-                return false;
-            }
-        }
-
         /// <summary>
         /// メニュー関連のWindowsメッセージをIContextMenu2/3に転送します。
         /// </summary>
@@ -393,7 +350,6 @@ namespace FastExplorer.ShellContextMenu
                 {
                     // 1) folderPath -> PIDL
                     // SHParseDisplayName は "パス文字列" を PIDL に変換できる
-                    IBindCtx? bindCtx = null; // IntPtr.Zero ではなく null
                     HRESULT hr = SHParseDisplayName(
                         folderPath,
                         IntPtr.Zero,
@@ -419,7 +375,7 @@ namespace FastExplorer.ShellContextMenu
                     {
                         // 3) Desktop から目的フォルダに Bind（IShellFolder を得る）
                         Guid iidIShellFolder = typeof(IShellFolder).GUID;
-                        hr = desktop.BindToObject(pidl, null, ref iidIShellFolder, out object folderObj);
+                        hr = desktop.BindToObject(pidl, null, in iidIShellFolder, out object folderObj);
                         if (hr.Failed || folderObj == null)
                         {
                             return null;
@@ -432,7 +388,7 @@ namespace FastExplorer.ShellContextMenu
                             // 4) "フォルダー自身（背景）" の IContextMenu を CreateViewObject で取得
                             //    ※ GetUIObjectOf は "子アイテム" 用が主。背景は CreateViewObject が定番。
                             Guid iidIContextMenu = typeof(IContextMenu).GUID;
-                            hr = folder.CreateViewObject(ownerHwnd, ref iidIContextMenu, out object cmObj);
+                            hr = folder.CreateViewObject(ownerHwnd, in iidIContextMenu, out object cmObj);
                             if (hr.Failed || cmObj == null)
                             {
                                 return null;

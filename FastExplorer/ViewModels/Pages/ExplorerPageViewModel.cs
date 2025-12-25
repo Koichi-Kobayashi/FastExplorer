@@ -995,14 +995,12 @@ namespace FastExplorer.ViewModels.Pages
                         }
                         else
                         {
-                            // ボリュームラベルがない場合は、ドライブ名のみを使用
-                            name = name;
+                            // ボリュームラベルがない場合は、ドライブ名のみを使用（nameは既に設定済み）
                         }
                     }
                     catch
                     {
-                        // DriveInfoの取得に失敗した場合は、ドライブ名のみを使用
-                        name = name;
+                        // DriveInfoの取得に失敗した場合は、ドライブ名のみを使用（nameは既に設定済み）
                     }
                 }
                 else

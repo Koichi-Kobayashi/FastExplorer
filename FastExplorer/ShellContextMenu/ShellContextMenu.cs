@@ -2,6 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using ContextMenuLibrary;
 
 namespace FastExplorer.ShellContextMenu
 {
@@ -11,12 +12,11 @@ namespace FastExplorer.ShellContextMenu
     /// </summary>
     /// <remarks>
     /// <para>
-    /// このクラスは、WindowsシェルのCOMインターフェース（<see cref="IContextMenu"/>、<see cref="IContextMenu2"/>、<see cref="IContextMenu3"/>）を使用して、
-    /// 指定されたファイルまたはフォルダーに対する標準的なコンテキストメニューを表示します。
+    /// このクラスは、ContextMenuLibraryを使用して、指定されたファイルまたはフォルダーに対する標準的なコンテキストメニューを表示します。
     /// </para>
     /// <para>
     /// メニューの表示には、メインウィンドウのメッセージフック（<see cref="ProcessWindowMessage"/>）を設定する必要があります。
-    /// これにより、<see cref="IContextMenu3"/>が提供する高度なメニュー描画機能が正しく動作します。
+    /// これにより、IContextMenu3が提供する高度なメニュー描画機能が正しく動作します。
     /// </para>
     /// <para>
     /// 使用例：
@@ -28,9 +28,8 @@ namespace FastExplorer.ShellContextMenu
     /// </remarks>
     public class ShellContextMenuService
     {
-        // 現在のIContextMenu3インスタンスを保持（メッセージフック用）
-        private static IContextMenu3? s_currentContextMenu3;
-        private static IntPtr s_currentContextMenuPtr = IntPtr.Zero;
+        // 現在のContextMenuインスタンスを保持（メッセージフック用）
+        private static ContextMenu? s_currentContextMenu;
         private static bool s_isMenuShowing = false; // メニューが表示中かどうかのフラグ
 
         // メッセージフック用の定数
@@ -38,9 +37,6 @@ namespace FastExplorer.ShellContextMenu
         private const int WM_DRAWITEM = 0x002B;
         private const int WM_MEASUREITEM = 0x002C;
         private const int WM_MENUCHAR = 0x0120;
-
-        // Marshal.SizeOfの結果をキャッシュ（構造体サイズは不変）
-        private static readonly int s_cmiSize = Marshal.SizeOf<CMINVOKECOMMANDINFOEX>();
 
         /// <summary>
         /// 現在コンテキストメニューが表示中かどうかを示す値を取得します。
@@ -58,22 +54,18 @@ namespace FastExplorer.ShellContextMenu
         /// </summary>
         /// <remarks>
         /// メニュー表示中にシステムコマンドが処理された場合など、メニューが閉じられた後に状態が残る可能性がある場合に使用します。
-        /// このメソッドは、メニュー表示フラグと<see cref="IContextMenu3"/>の参照をリセットします。
+        /// このメソッドは、メニュー表示フラグとContextMenuの参照をリセットします。
         /// </remarks>
         public static void ResetMenuState()
         {
             s_isMenuShowing = false;
-            s_currentContextMenu3 = null;
-            if (s_currentContextMenuPtr != IntPtr.Zero)
-            {
-                Marshal.Release(s_currentContextMenuPtr);
-                s_currentContextMenuPtr = IntPtr.Zero;
-            }
+            s_currentContextMenu?.Dispose();
+            s_currentContextMenu = null;
         }
 
         /// <summary>
         /// フォルダーやファイルを右クリックした場合に呼ばれる
-        /// ウィンドウメッセージを処理し、コンテキストメニュー関連のメッセージを<see cref="IContextMenu3"/>に転送します。
+        /// ウィンドウメッセージを処理し、コンテキストメニュー関連のメッセージをContextMenuLibraryに転送します。
         /// </summary>
         /// <param name="hwnd">メッセージを受信したウィンドウのハンドル。</param>
         /// <param name="msg">メッセージID。</param>
@@ -98,17 +90,17 @@ namespace FastExplorer.ShellContextMenu
         /// </list>
         /// </para>
         /// <para>
-        /// メニューが表示されていない場合、または<see cref="IContextMenu3"/>が利用できない場合は、メッセージを処理せずに<paramref name="handled"/>を<see langword="false"/>のままにします。
+        /// メニューが表示されていない場合、またはContextMenuが利用できない場合は、メッセージを処理せずに<paramref name="handled"/>を<see langword="false"/>のままにします。
         /// これにより、ウィンドウの通常のメッセージ処理（最大化、閉じるボタンなど）が妨げられません。
         /// </para>
         /// </remarks>
         public static IntPtr ProcessWindowMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
-            // 高速パス: メニューが表示されていない、またはIContextMenu3が存在しない場合は即座に終了
+            // 高速パス: メニューが表示されていない、またはContextMenuが存在しない場合は即座に終了
             if (!s_isMenuShowing)
             {
-                // メニューが表示されていないのにIContextMenu3の参照が残っている場合はクリア
-                if (s_currentContextMenu3 != null || s_currentContextMenuPtr != IntPtr.Zero)
+                // メニューが表示されていないのにContextMenuの参照が残っている場合はクリア
+                if (s_currentContextMenu != null)
                 {
                     ResetMenuState();
                 }
@@ -116,8 +108,8 @@ namespace FastExplorer.ShellContextMenu
                 return IntPtr.Zero;
             }
 
-            // IContextMenu3が存在しない場合は、メニュー状態をリセット
-            if (s_currentContextMenu3 == null)
+            // ContextMenuが存在しない場合は、メニュー状態をリセット
+            if (s_currentContextMenu == null)
             {
                 ResetMenuState();
                 handled = false;
@@ -140,17 +132,11 @@ namespace FastExplorer.ShellContextMenu
                 return IntPtr.Zero;
             }
 
-            // IContextMenu3でメッセージを処理
+            // ContextMenuLibraryでメッセージを処理
             try
             {
-                IntPtr result;
-                int hr = s_currentContextMenu3.HandleMenuMsg2(
-                    (uint)msg,
-                    wParam,
-                    lParam,
-                    out result);
-
-                if (hr == 0) // S_OK
+                IntPtr result = s_currentContextMenu.HandleMenuMsg((uint)msg, wParam, lParam);
+                if (result != IntPtr.Zero)
                 {
                     handled = true;
                     return result;
@@ -218,104 +204,91 @@ namespace FastExplorer.ShellContextMenu
 
             int fileCount = filePaths.Length;
             IntPtr[] pidls = new IntPtr[fileCount];
-            IShellFolder? parentFolder = null;
-            IContextMenu? iContextMenu = null;
+            ContextMenuLibrary.IShellFolder? parentFolder = null;
+            ContextMenu? contextMenu = null;
+            IntPtr hMenu = IntPtr.Zero;
 
             try
             {
-                // 各ファイルパス → PIDL に変換（最適化: ループ展開の可能性を考慮）
+                // 各ファイルパス → PIDL に変換
                 for (int i = 0; i < fileCount; i++)
                 {
                     IntPtr pidl = GetPIDLFromPath(filePaths[i]);
                     if (pidl == IntPtr.Zero)
                     {
-                        // 最適化: 文字列補間の代わりにstring.Concatを使用（例外は稀なので影響は小さいが最適化）
                         throw new InvalidOperationException("PIDL 取得に失敗: " + filePaths[i]);
                     }
                     pidls[i] = pidl;
                 }
 
-                // 親フォルダーの IShellFolder と、子 PIDL 群を取得（最適化：1回の呼び出しで取得）
-                // Guidは値型なので、ローカル変数にコピーしてからrefで渡す（最適化：static readonlyを直接使用できないため）
+                // 親フォルダーの IShellFolder と、子 PIDL 群を取得
                 Guid iidShellFolder = IID_IShellFolder;
-                int hr = Win32.SHBindToParent(pidls[0], ref iidShellFolder, out parentFolder, out IntPtr parentPidl);
-                if (hr != 0 || parentFolder == null)
+                int hr = Win32.SHBindToParent(pidls[0], ref iidShellFolder, out IShellFolder tempParentFolder, out IntPtr parentPidl);
+                if (hr != 0 || tempParentFolder == null)
                 {
                     throw new InvalidOperationException("親フォルダー取得に失敗");
                 }
 
-                // 相対PIDL配列を構築（高速化：ILFindLastIDを使用、配列サイズを事前に確保）
+                // IShellFolderをContextMenuLibrary.IShellFolderに変換
+                var punk = Marshal.GetIUnknownForObject(tempParentFolder);
+                try
+                {
+                    var guidIShellFolder = new Guid("000214E6-0000-0000-C000-000000000046");
+#pragma warning disable CS9191 // Marshal.QueryInterfaceはrefを要求するため
+                    Marshal.QueryInterface(punk, ref guidIShellFolder, out var ppv);
+#pragma warning restore CS9191
+                    if (ppv != IntPtr.Zero)
+                    {
+                        try
+                        {
+                            parentFolder = (ContextMenuLibrary.IShellFolder)Marshal.GetObjectForIUnknown(ppv);
+                        }
+                        finally
+                        {
+                            Marshal.Release(ppv);
+                        }
+                    }
+                }
+                finally
+                {
+                    Marshal.Release(punk);
+                    Marshal.ReleaseComObject(tempParentFolder);
+                }
+
+                if (parentFolder == null)
+                {
+                    throw new InvalidOperationException("IShellFolderの変換に失敗");
+                }
+
+                // 相対PIDL配列を構築
                 IntPtr[] relativePidls = new IntPtr[fileCount];
                 relativePidls[0] = parentPidl; // 最初のPIDLは既に取得済み
-                // 最適化: ループの境界チェックを削減（fileCountは既に計算済み）
                 for (int i = 1; i < fileCount; i++)
                 {
                     relativePidls[i] = Win32.ILFindLastID(pidls[i]);
                 }
 
-                // IContextMenu を取得
-                Guid iidContextMenu = IID_IContextMenu;
-                uint reserved = 0;
-                parentFolder.GetUIObjectOf(
-                    IntPtr.Zero,
-                    (uint)fileCount,
-                    relativePidls,
-                    ref iidContextMenu,
-                    ref reserved,
-                    out object ppv);
+                // ContextMenuLibraryを使用してコンテキストメニューを作成
+                contextMenu = ContextMenu.CreateFromShellItems(
+                    ownerHwnd,
+                    parentFolder,
+                    relativePidls);
 
-                // parentFolder を即座に解放（不要になったため）
-                Marshal.ReleaseComObject(parentFolder);
-                parentFolder = null;
-
-                if (ppv == null)
+                if (contextMenu == null)
                 {
                     return;
                 }
 
-                iContextMenu = (IContextMenu)ppv;
-
-                // 前回のインスタンスをクリア（最適化: 条件チェックを削減）
-                s_currentContextMenu3 = null;
-                s_isMenuShowing = false;
-                IntPtr oldPtr = s_currentContextMenuPtr;
-                if (oldPtr != IntPtr.Zero)
-                {
-                    Marshal.Release(oldPtr);
-                    s_currentContextMenuPtr = IntPtr.Zero;
-                }
-
-                // IContextMenu3にキャストを試す
-                s_currentContextMenu3 = iContextMenu as IContextMenu3;
-                if (s_currentContextMenu3 != null)
-                {
-                    s_currentContextMenuPtr = Marshal.GetIUnknownForObject(iContextMenu);
-#if DEBUG
-                    System.Diagnostics.Debug.WriteLine("[ShellContextMenu] IContextMenu3を取得しました");
-#endif
-                }
-#if DEBUG
-                else
-                {
-                    System.Diagnostics.Debug.WriteLine("[ShellContextMenu] IContextMenu3へのキャストに失敗しました（IContextMenuのみ使用）");
-                }
-#endif
-
-                // メニュー表示開始
+                // 前回のインスタンスをクリア
+                ResetMenuState();
+                s_currentContextMenu = contextMenu;
                 s_isMenuShowing = true;
 
                 // ポップアップメニュー作成
-                IntPtr hMenu = Win32.CreatePopupMenu();
+                hMenu = Win32.CreatePopupMenu();
                 if (hMenu == IntPtr.Zero)
                 {
-                    // メニュー作成に失敗した場合、フラグをリセット
-                    s_isMenuShowing = false;
-                    s_currentContextMenu3 = null;
-                    if (s_currentContextMenuPtr != IntPtr.Zero)
-                    {
-                        Marshal.Release(s_currentContextMenuPtr);
-                        s_currentContextMenuPtr = IntPtr.Zero;
-                    }
+                    ResetMenuState();
                     return;
                 }
 
@@ -323,62 +296,104 @@ namespace FastExplorer.ShellContextMenu
                 {
                     // メニュー構築
                     const uint idCmdFirst = 1;
-                    iContextMenu.QueryContextMenu(
+                    const uint idCmdLast = 0x7FFF;
+                    int menuItemCount = contextMenu.QueryContextMenu(
                         hMenu,
                         0,
                         idCmdFirst,
-                        0x7FFF,
-                        CMF.NORMAL);
+                        idCmdLast,
+                        ContextMenuLibrary.CMF.CMF_NORMAL | ContextMenuLibrary.CMF.CMF_EXPLORE);
 
-                    // メニューを表示
-                    // TrackPopupMenuExはモーダルなメッセージループを開始するため、
-                    // メニュー表示中にシステムコマンドが処理されると、メニューが閉じられる
-                    uint selected = Win32.TrackPopupMenuEx(
-                        hMenu,
-                        TPM.RETURNCMD,
-                        x,
-                        y,
-                        ownerHwnd,
-                        IntPtr.Zero);
-
-#if DEBUG
-                    System.Diagnostics.Debug.WriteLine($"[ShellContextMenu] TrackPopupMenuEx returned: {selected}");
-#endif
-
-                    if (selected != 0)
+                    if (menuItemCount < 0)
                     {
 #if DEBUG
-                        System.Diagnostics.Debug.WriteLine($"[ShellContextMenu] Invoking command: {selected - idCmdFirst}");
+                        System.Diagnostics.Debug.WriteLine($"[ShellContextMenu] QueryContextMenu failed: {menuItemCount}");
 #endif
-                        // メニュー項目がクリックされたことを通知
-                        onMenuItemClicked?.Invoke();
-
-                        // 選択されたコマンドを IContextMenu に伝える（構造体の初期化を最適化）
-                        CMINVOKECOMMANDINFOEX ici = default;
-                        ici.cbSize = s_cmiSize; // キャッシュされたサイズを使用
-                        ici.fMask = CMIC.UNICODE | CMIC.PTINVOKE;
-                        ici.hwnd = ownerHwnd;
-                        ici.lpVerb = (IntPtr)(selected - idCmdFirst);
-                        ici.nShow = SW.SHOWNORMAL;
-                        ici.ptInvoke = new POINT { X = x, Y = y };
-                        // その他のフィールドはdefault値（null/0）のまま
-                        iContextMenu.InvokeCommand(ref ici);
-#if DEBUG
-                        System.Diagnostics.Debug.WriteLine($"[ShellContextMenu] InvokeCommand completed");
-#endif
+                        return;
                     }
-                    else
+
+                    // メニューメッセージハンドラを設定（サブメニュー表示のため）
+                    var source = HwndSource.FromHwnd(ownerHwnd);
+                    if (source != null)
                     {
+                        HwndSourceHook hook = (IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
+                        {
+                            if (s_currentContextMenu != null && (msg == WM_INITMENUPOPUP || msg == WM_DRAWITEM || msg == WM_MEASUREITEM || msg == WM_MENUCHAR))
+                            {
+                                var result = s_currentContextMenu.HandleMenuMsg((uint)msg, wParam, lParam);
+                                if (result != IntPtr.Zero)
+                                {
+                                    handled = true;
+                                    return result;
+                                }
+                            }
+                            return IntPtr.Zero;
+                        };
+                        source.AddHook(hook);
+
+                        try
+                        {
+                            // メニューを表示
+                            // TrackPopupMenuExはモーダルなメッセージループを開始するため、
+                            // メニュー表示中にシステムコマンドが処理されると、メニューが閉じられる
+                            uint selected = Win32.TrackPopupMenuEx(
+                                hMenu,
+                                TPM.RETURNCMD,
+                                x,
+                                y,
+                                ownerHwnd,
+                                IntPtr.Zero);
+
 #if DEBUG
-                        System.Diagnostics.Debug.WriteLine($"[ShellContextMenu] No command selected (selected == 0)");
+                            System.Diagnostics.Debug.WriteLine($"[ShellContextMenu] TrackPopupMenuEx returned: {selected}");
 #endif
+
+                            if (selected != 0)
+                            {
+#if DEBUG
+                                System.Diagnostics.Debug.WriteLine($"[ShellContextMenu] Invoking command: {selected - idCmdFirst}");
+#endif
+                                // メニュー項目がクリックされたことを通知
+                                onMenuItemClicked?.Invoke();
+
+                                // 選択されたコマンドを実行
+                                var verbId = (selected - idCmdFirst).ToString();
+                                hr = contextMenu.InvokeCommand(
+                                    ownerHwnd,
+                                    verbId,
+                                    null,
+                                    null,
+                                    ContextMenuLibrary.CMIC.CMIC_MASK_UNICODE | ContextMenuLibrary.CMIC.CMIC_MASK_PTINVOKE);
+
+                                if (hr != 0)
+                                {
+#if DEBUG
+                                    System.Diagnostics.Debug.WriteLine($"[ShellContextMenu] InvokeCommand failed: 0x{hr:X8}");
+#endif
+                                }
+                                else
+                                {
+#if DEBUG
+                                    System.Diagnostics.Debug.WriteLine($"[ShellContextMenu] InvokeCommand completed");
+#endif
+                                }
+                            }
+                            else
+                            {
+#if DEBUG
+                                System.Diagnostics.Debug.WriteLine($"[ShellContextMenu] No command selected (selected == 0)");
+#endif
+                            }
+                        }
+                        finally
+                        {
+                            source.RemoveHook(hook);
+                        }
                     }
 
                     // メニュー表示終了（InvokeCommand実行後にメッセージ処理を停止）
                     // TrackPopupMenuExが返った時点でメニューは閉じられているため、
                     // InvokeCommand実行後にメニュー状態をリセットする
-                    // 重要: InvokeCommand実行後にリセットすることで、
-                    // メッセージフックが干渉しないようにする
                     ResetMenuState();
                 }
                 finally
@@ -386,8 +401,6 @@ namespace FastExplorer.ShellContextMenu
                     Win32.DestroyMenu(hMenu);
 
                     // メニュー表示終了（念のため再度メニュー状態をリセット）
-                    // TrackPopupMenuExが返った時点で既にリセットしているが、
-                    // 例外が発生した場合に備えて再度リセット
                     ResetMenuState();
                 }
             }
@@ -416,25 +429,16 @@ namespace FastExplorer.ShellContextMenu
             finally
             {
                 // メニュー表示フラグを確実にリセット（例外が発生した場合でも確実にリセット）
-                s_isMenuShowing = false;
-                s_currentContextMenu3 = null;
-                if (s_currentContextMenuPtr != IntPtr.Zero)
-                {
-                    Marshal.Release(s_currentContextMenuPtr);
-                    s_currentContextMenuPtr = IntPtr.Zero;
-                }
+                ResetMenuState();
 
                 // COMオブジェクトの解放
-                if (iContextMenu != null)
-                {
-                    Marshal.ReleaseComObject(iContextMenu);
-                }
+                contextMenu?.Dispose();
                 if (parentFolder != null)
                 {
                     Marshal.ReleaseComObject(parentFolder);
                 }
 
-                // PIDL 解放（最適化: foreachの代わりにforループを使用）
+                // PIDL 解放
                 for (int i = 0; i < pidls.Length; i++)
                 {
                     IntPtr pidl = pidls[i];
@@ -541,12 +545,16 @@ namespace FastExplorer.ShellContextMenu
         /// TrackPopupMenuEx関数で使用するフラグ。
         /// </summary>
         [Flags]
-        private enum TPM : uint
+        internal enum TPM : uint
         {
             /// <summary>
             /// メニュー項目が選択された場合、コマンドIDを返します。
             /// </summary>
-            RETURNCMD = 0x0100
+            RETURNCMD = 0x0100,
+            /// <summary>
+            /// 左ボタンを使用します。
+            /// </summary>
+            LEFTBUTTON = 0x0000
         }
 
         /// <summary>
@@ -818,7 +826,7 @@ namespace FastExplorer.ShellContextMenu
         [ComImport]
         [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         [Guid("000214E6-0000-0000-C000-000000000046")]
-        private interface IShellFolder
+        internal interface IShellFolder
         {
             /// <summary>
             /// 表示名を解析してPIDLを取得します。
@@ -924,7 +932,7 @@ namespace FastExplorer.ShellContextMenu
         /// <summary>
         /// Windows API（Win32）のP/Invoke定義を提供するクラス。
         /// </summary>
-        private static class Win32
+        internal static class Win32
         {
             /// <summary>
             /// ファイルパスをPIDLに変換します。
@@ -948,6 +956,19 @@ namespace FastExplorer.ShellContextMenu
             /// <returns>成功した場合は0（S_OK）、それ以外の場合はエラーコード。</returns>
             [DllImport("shell32.dll")]
             public static extern int SHBindToParent(IntPtr pidl, [In] ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out IShellFolder ppv, out IntPtr ppidlLast);
+
+            /// <summary>
+            /// PIDLの最後のID（相対PIDL）を取得します。
+            /// </summary>
+            /// <param name="pidl">PIDLへのポインタ。</param>
+            /// <returns>最後のIDへのポインタ。</returns>
+            /// <summary>
+            /// デスクトップフォルダーを取得します。
+            /// </summary>
+            /// <param name="ppshf">取得したIShellFolderインターフェースへのポインタ。</param>
+            /// <returns>成功した場合は0（S_OK）、それ以外の場合はエラーコード。</returns>
+            [DllImport("shell32.dll")]
+            public static extern int SHGetDesktopFolder(out IntPtr ppshf);
 
             /// <summary>
             /// PIDLの最後のID（相対PIDL）を取得します。
