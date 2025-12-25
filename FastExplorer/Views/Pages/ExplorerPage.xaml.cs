@@ -549,6 +549,26 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
+        /// ContextMenuType設定を取得します（毎回最新の設定を読み込む）
+        /// </summary>
+        private Services.ContextMenuType GetContextMenuType()
+        {
+            // WindowSettingsServiceを取得（キャッシュがあれば使用）
+            if (_cachedWindowSettingsService == null)
+            {
+                _cachedWindowSettingsService = App.Services.GetService(typeof(Services.WindowSettingsService)) as Services.WindowSettingsService;
+            }
+
+            if (_cachedWindowSettingsService != null)
+            {
+                var settings = _cachedWindowSettingsService.GetSettings();
+                return settings?.ContextMenuType ?? Services.ContextMenuType.OSStandard;
+            }
+
+            return Services.ContextMenuType.OSStandard;
+        }
+
+        /// <summary>
         /// ファイルまたはフォルダーの右クリックメニューを表示します
         /// </summary>
         private void ShowFileContextMenu(string filePath, System.Windows.Window window, System.Windows.Point screenPoint, System.Windows.FrameworkElement? placementTarget = null, Models.ExplorerTab? targetTab = null)
@@ -676,10 +696,10 @@ namespace FastExplorer.Views.Pages
             }
 
             // 設定を取得して、どちらのメニューを表示するか判定
-            // 一時的にカスタムメニューを使用してグループ化機能を有効にする
-            // TODO: 設定に応じて適切なメニューを表示するように修正
-            var useCustomMenu = true; // グループ化機能を有効にするため、一時的にtrueに設定
-            if (useCustomMenu)
+            var contextMenuType = GetContextMenuType();
+            System.Diagnostics.Debug.WriteLine($"ShowFolderContextMenu: contextMenuType = {contextMenuType}");
+            
+            if (contextMenuType == Services.ContextMenuType.Custom)
             {
                 // カスタムメニューの場合、ListViewEmptyAreaContextMenuを使用
                 try
@@ -811,6 +831,7 @@ namespace FastExplorer.Views.Pages
             }
             else
             {
+                // OS標準またはテーマカラー適用のメニューを表示
                 // FilesContextMenuWrapper内で設定を判定して、適切なメニューを表示する
                 try
                 {
