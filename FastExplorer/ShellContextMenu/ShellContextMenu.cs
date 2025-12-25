@@ -72,6 +72,7 @@ namespace FastExplorer.ShellContextMenu
         }
 
         /// <summary>
+        /// フォルダーやファイルを右クリックした場合に呼ばれる
         /// ウィンドウメッセージを処理し、コンテキストメニュー関連のメッセージを<see cref="IContextMenu3"/>に転送します。
         /// </summary>
         /// <param name="hwnd">メッセージを受信したウィンドウのハンドル。</param>

@@ -832,14 +832,14 @@ namespace FastExplorer.Views.Pages
             else
             {
                 // OS標準またはテーマカラー適用のメニューを表示
-                // FilesContextMenuWrapper内で設定を判定して、適切なメニューを表示する
+                // 背景メニューを表示するため、ShowBackgroundContextMenuを使用
                 try
                 {
                     // メニューを表示する直前にフラグを設定
                     _isShowingContextMenu = true;
                     
-                    FastExplorer.ShellContextMenu.FilesContextMenuWrapper.ShowContextMenu(
-                        new[] { folderPath },
+                    FastExplorer.ShellContextMenu.FilesContextMenuWrapper.ShowBackgroundContextMenu(
+                        folderPath,
                         window,
                         (int)screenPoint.X,
                         (int)screenPoint.Y,

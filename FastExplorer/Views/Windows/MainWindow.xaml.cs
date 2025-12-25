@@ -1,3 +1,10 @@
+using FastExplorer.Helpers;
+using FastExplorer.Models;
+using FastExplorer.Services;
+using FastExplorer.ShellContextMenu;
+using FastExplorer.ViewModels.Windows;
+using FastExplorer.Views.Pages;
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.IO;
 using System.Linq;
@@ -9,13 +16,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using FastExplorer.Helpers;
-using FastExplorer.Models;
-using FastExplorer.Services;
-using FastExplorer.ShellContextMenu;
-using FastExplorer.ViewModels.Windows;
-using FastExplorer.Views.Pages;
-using Microsoft.Extensions.DependencyInjection;
+using Vanara.PInvoke;
 using Wpf.Ui;
 using Wpf.Ui.Abstractions;
 using Wpf.Ui.Appearance;
@@ -1312,20 +1313,9 @@ namespace FastExplorer.Views.Windows
         /// </summary>
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
-            // メニュー関連のメッセージIDを定義（高速チェック用）
-            const int WM_INITMENUPOPUP = 0x0117;
-            const int WM_DRAWITEM = 0x002B;
-            const int WM_MEASUREITEM = 0x002C;
-            const int WM_MENUCHAR = 0x0120;
-            
-            // 重要: WindowChromeが非クライアント領域のメッセージを処理するため、
-            // これらのメッセージはメッセージフックで処理せず、完全にスキップする
-            // メッセージフックが呼ばれるだけで、WindowChromeの処理に影響を与える可能性があるため、
-            // これらのメッセージは即座にスキップする
-            // 特に、WM_NCHITTESTはWindowChromeが頻繁に呼び出すメッセージのため、
-            // メッセージフックで処理するとWindowChromeの処理が妨げられる可能性がある
-            // メッセージIDを直接チェックして、高速にスキップする
-            // メニュー表示中でも、非クライアント領域のメッセージはWindowChromeに完全に委譲する
+            // =========================
+            // ① WindowChrome / WPF が必須なものは即スキップ
+            // =========================
             switch (msg)
             {
                 // 非クライアント領域のメッセージを即座にスキップ
@@ -1351,41 +1341,84 @@ namespace FastExplorer.Views.Windows
                     return IntPtr.Zero;
             }
 
-            // メニュー関連のメッセージかどうかをチェック
-            // メニュー関連のメッセージのみを処理し、それ以外は即座にスキップする
-            if (msg != WM_INITMENUPOPUP && 
-                msg != WM_DRAWITEM && 
-                msg != WM_MEASUREITEM && 
-                msg != WM_MENUCHAR)
+            // =========================
+            // ② メニュー系メッセージだけ処理
+            // =========================
+            const int WM_INITMENUPOPUP = 0x0117;
+            const int WM_UNINITMENUPOPUP = 0x0125;
+            const int WM_MENUSELECT = 0x011F;
+            const int WM_DRAWITEM = 0x002B;
+            const int WM_MEASUREITEM = 0x002C;
+            const int WM_MENUCHAR = 0x0120;
+
+            if (msg == WM_INITMENUPOPUP ||
+                msg == WM_UNINITMENUPOPUP ||
+                msg == WM_MENUSELECT ||
+                msg == WM_DRAWITEM ||
+                msg == WM_MEASUREITEM ||
+                msg == WM_MENUCHAR)
             {
-                // メニュー関連のメッセージでない場合は、メッセージフックで処理しない
-                // WindowChromeやその他のWPFの処理に委譲する
+                System.Diagnostics.Debug.WriteLine($"WndProc hwnd=0x{hwnd.ToInt64():X} msg=0x{msg:X}");
+
+                var bg = FilesContextMenuWrapper.GetCurrentBackgroundMenu();
+
+                bool bgHandled = false;
+                IntPtr bgResult = IntPtr.Zero;
+                if (bg != null)
+                    bgResult = bg.ForwardMenuMessage(hwnd, msg, wParam, lParam, ref bgHandled);
+
+                bool svcHandled = false;
+                IntPtr svcResult = ShellContextMenuService
+                    .ProcessWindowMessage(hwnd, msg, wParam, lParam, ref svcHandled);
+
+                // ★ WM_MENUCHAR だけは戻り値が必要
+                if (msg == WM_MENUCHAR)
+                {
+                    handled = bgHandled || svcHandled;
+
+                    if (bgHandled && bgResult != IntPtr.Zero) return bgResult;
+                    if (svcHandled && svcResult != IntPtr.Zero) return svcResult;
+                    return IntPtr.Zero;
+                }
+
+                // ★ それ以外は Explorer と同じく止めない
                 handled = false;
                 return IntPtr.Zero;
             }
 
-            // メニュー関連のメッセージの場合のみ、メニューが表示中かチェック
-            if (!FastExplorer.ShellContextMenu.ShellContextMenuService.IsMenuShowing)
-            {
-                // メニューが表示されていない場合は、メッセージを通常処理に任せる
-                handled = false;
-                return IntPtr.Zero;
-            }
-
-            // メニューが表示中で、メニュー関連のメッセージの場合のみProcessWindowMessageを呼び出す
-            bool wasHandled = false;
-            IntPtr result = FastExplorer.ShellContextMenu.ShellContextMenuService.ProcessWindowMessage(hwnd, msg, wParam, lParam, ref wasHandled);
-            
-            // ProcessWindowMessageがメッセージを処理した場合のみhandledをtrueにする
-            if (wasHandled)
-            {
-                handled = true;
-                return result;
-            }
-
-            // 処理されなかった場合は、通常処理に任せる
+            // =========================
+            // ③ それ以外は完全スルー
+            // =========================
             handled = false;
             return IntPtr.Zero;
+        }
+
+
+        private static bool IsSubMenuOf(User32.SafeHMENU root, IntPtr target)
+        {
+            if (root.IsInvalid) return false;
+
+            IntPtr rootPtr = root.DangerousGetHandle();
+            if (rootPtr == target) return true;
+
+            int count = User32.GetMenuItemCount(root);
+            for (uint i = 0; i < count; i++)
+            {
+                var mii = new User32.MENUITEMINFO
+                {
+                    cbSize = (uint)Marshal.SizeOf<User32.MENUITEMINFO>(),
+                    fMask = User32.MenuItemInfoMask.MIIM_SUBMENU
+                };
+                if (!User32.GetMenuItemInfo(root, i, true, ref mii)) continue;
+
+                if (mii.hSubMenu != Vanara.PInvoke.HMENU.NULL)
+                {
+                    var sub = new User32.SafeHMENU((IntPtr)mii.hSubMenu, false);
+                    if (sub.DangerousGetHandle() == target) return true;
+                    if (IsSubMenuOf(sub, target)) return true;
+                }
+            }
+            return false;
         }
 
         #endregion

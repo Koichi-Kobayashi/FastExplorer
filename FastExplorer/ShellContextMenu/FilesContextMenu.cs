@@ -4,12 +4,14 @@
 using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
 using Vanara.InteropServices;
 using Vanara.PInvoke;
 using Vanara.Windows.Shell;
 using Windows.Win32;
 using Windows.Win32.Graphics.Gdi;
 using Windows.Win32.UI.WindowsAndMessaging;
+using static Vanara.PInvoke.Shell32;
 using Bitmap = System.Drawing.Bitmap;
 using Image = System.Drawing.Image;
 
@@ -212,6 +214,43 @@ namespace FastExplorer.ShellContextMenu
         }
 
         /// <summary>
+        /// メニュー関連のWindowsメッセージをIContextMenu2/3に転送します。
+        /// </summary>
+        /// <param name="hwnd">ウィンドウハンドル</param>
+        /// <param name="msg">メッセージID</param>
+        /// <param name="wParam">WPARAM</param>
+        /// <param name="lParam">LPARAM</param>
+        /// <param name="handled">メッセージが処理されたかどうか</param>
+        /// <returns>メッセージ処理の結果</returns>
+        public IntPtr ForwardMenuMessage(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            handled = false;
+
+            // IContextMenu3 優先（TortoiseGit 等はこちらが重要）
+            if (_cMenu is Shell32.IContextMenu3 cm3)
+            {
+                // Vanara の IContextMenu3 は out nint (IntPtr) を要求する
+                nint result;
+                cm3.HandleMenuMsg2((uint)msg, wParam, lParam, out result);
+
+                // ★WM_MENUCHAR などは result が意味を持つ
+                // ★それ以外は「処理した」とみなして true にするのが実用上OK
+                handled = true;
+                return (IntPtr)result;
+            }
+
+            // IContextMenu2
+            if (_cMenu is Shell32.IContextMenu2 cm2)
+            {
+                cm2.HandleMenuMsg((uint)msg, wParam, lParam);
+                handled = true;
+                return IntPtr.Zero;
+            }
+
+            return IntPtr.Zero;
+        }
+
+        /// <summary>
         /// Shows the native Windows context menu using TrackPopupMenuEx
         /// </summary>
         /// <param name="ownerHwnd">Owner window handle</param>
@@ -220,90 +259,71 @@ namespace FastExplorer.ShellContextMenu
         /// <returns>Selected menu item ID, or 0 if cancelled</returns>
         public async Task<uint> ShowNativeMenu(IntPtr ownerHwnd, int x, int y)
         {
-            if (_hMenu == null || _hMenu.IsInvalid)
-                return 0;
+            System.Diagnostics.Debug.WriteLine(
+                $"ShowNativeMenu: ownerHwnd=0x{ownerHwnd.ToInt64():X}, x={x}, y={y}");
 
-            // 既に破棄されている場合は処理しない
-            if (disposedValue)
+            if (disposedValue || _hMenu == null || _hMenu.IsInvalid || _cMenu == null)
             {
-                System.Diagnostics.Debug.WriteLine("ShowNativeMenu: FilesContextMenu is already disposed");
-                return 0;
-            }
-
-            // _cMenuがnullの場合は処理しない
-            if (_cMenu == null)
-            {
-                System.Diagnostics.Debug.WriteLine("ShowNativeMenu: _cMenu is null");
+                System.Diagnostics.Debug.WriteLine("ShowNativeMenu: invalid state");
                 return 0;
             }
 
-            return await _owningThread.PostMethod<uint>(() =>
-            {
-                try
+            const uint idCmdFirst = 1;
+
+            // ★ 1) TrackPopupMenuEx は必ず UI スレッドで
+            uint selected = await System.Windows.Application.Current.Dispatcher
+                .InvokeAsync(() =>
                 {
-                    // 実行中に破棄された場合は処理しない
-                    if (disposedValue || _cMenu == null)
-                    {
-                        System.Diagnostics.Debug.WriteLine("ShowNativeMenu: FilesContextMenu was disposed during execution");
-                        return 0;
-                    }
+                    System.Diagnostics.Debug.WriteLine(
+                        $"ShowNativeMenu: TrackPopupMenuEx hMenu=0x{_hMenu.DangerousGetHandle().ToInt64():X}");
 
-                    const uint idCmdFirst = 1;
-
-                    // Show native Windows context menu
-                    if (_hMenu is null)
-                    {
-                        return 0;
-                    }
-
-                    uint selected = User32.TrackPopupMenuEx(
+                    return User32.TrackPopupMenuEx(
                         _hMenu,
-                        User32.TrackPopupMenuFlags.TPM_RETURNCMD,
+                        User32.TrackPopupMenuFlags.TPM_RETURNCMD |
+                        User32.TrackPopupMenuFlags.TPM_RIGHTBUTTON,
                         x,
                         y,
                         ownerHwnd,
                         null!);
+                });
 
-                    if (selected != 0)
+            System.Diagnostics.Debug.WriteLine($"ShowNativeMenu: selected={selected}");
+
+            if (selected == 0)
+                return 0;
+
+            // 実行中に破棄されていないか再確認
+            if (disposedValue || _cMenu == null)
+                return 0;
+
+            // ★ 2) InvokeCommand は COM 所有スレッドで
+            int itemID = (int)(selected - idCmdFirst);
+
+            var pici = new Shell32.CMINVOKECOMMANDINFOEX
+            {
+                lpVerb = Macros.MAKEINTRESOURCE(itemID),
+                nShow = ShowWindowCommand.SW_SHOWNORMAL,
+                cbSize = (uint)Marshal.SizeOf<Shell32.CMINVOKECOMMANDINFOEX>(),
+            };
+
+            try
+            {
+                await _owningThread.PostMethod(() =>
+                {
+                    if (!disposedValue && _cMenu != null)
                     {
-                        // 実行中に破棄された場合は処理しない
-                        if (disposedValue || _cMenu == null)
-                        {
-                            System.Diagnostics.Debug.WriteLine("ShowNativeMenu: FilesContextMenu was disposed after menu selection");
-                            return 0;
-                        }
-
-                        // Invoke the selected command
-                        var itemID = (int)(selected - idCmdFirst);
-                        var pici = new Shell32.CMINVOKECOMMANDINFOEX
-                        {
-                            lpVerb = Macros.MAKEINTRESOURCE(itemID),
-                            nShow = ShowWindowCommand.SW_SHOWNORMAL,
-                        };
-                        pici.cbSize = (uint)Marshal.SizeOf(pici);
                         _cMenu.InvokeCommand(pici);
                     }
+                }).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is COMException or UnauthorizedAccessException)
+            {
+                System.Diagnostics.Debug.WriteLine($"ShowNativeMenu: InvokeCommand failed: {ex}");
+            }
 
-                    return selected;
-                }
-                catch (ObjectDisposedException)
-                {
-                    // 既に破棄されている場合は無視
-                    System.Diagnostics.Debug.WriteLine("ShowNativeMenu: FilesContextMenu was disposed");
-                    return 0;
-                }
-                catch (Exception ex) when (ex is COMException or UnauthorizedAccessException)
-                {
-                    System.Diagnostics.Debug.WriteLine($"ShowNativeMenu: {ex}");
-                    return 0;
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"Error showing native menu: {ex}");
-                    return 0;
-                }
-            });
+            return selected;
         }
+
 
         /// <summary>
         /// Gets the Windows shell context menu for the specified file paths.
@@ -340,6 +360,120 @@ namespace FastExplorer.ShellContextMenu
                 {
                     foreach (var item in shellItems)
                         item.Dispose();
+                }
+            });
+        }
+
+        /// <summary>
+        /// フォルダーの空領域（背景）を右クリックしたときのコンテキストメニューを取得します。
+        /// 新規作成などのメニュー項目が含まれます。
+        /// CreateViewObjectを使用して背景メニューを取得します。
+        /// </summary>
+        /// <param name="folderPath">メニューを取得するフォルダーのパス。</param>
+        /// <param name="ownerHwnd">オーナーウィンドウのハンドル。</param>
+        /// <param name="flags">コンテキストメニューフラグ。</param>
+        /// <param name="itemFilter">メニュー項目のフィルター（オプション）。</param>
+        /// <returns>FilesContextMenuインスタンスまたはnull。</returns>
+        public async static Task<FilesContextMenu?> GetContextMenuForFolderBackground(
+            string folderPath,
+            IntPtr ownerHwnd,
+            uint flags = 0x00000000,
+            Func<string, bool>? itemFilter = null)
+        {
+            System.Diagnostics.Debug.WriteLine($"flags={(CMF)flags}");
+            if (string.IsNullOrEmpty(folderPath))
+                return null;
+
+            var owningThread = new ThreadWithMessageQueue();
+
+            return await owningThread.PostMethod<FilesContextMenu>(() =>
+            {
+                PIDL? pidlFolder = null;
+                try
+                {
+                    // 1) folderPath -> PIDL
+                    // SHParseDisplayName は "パス文字列" を PIDL に変換できる
+                    IBindCtx? bindCtx = null; // IntPtr.Zero ではなく null
+                    HRESULT hr = SHParseDisplayName(
+                        folderPath,
+                        IntPtr.Zero,
+                        out PIDL pidl,        // out IntPtr ではなく out PIDL
+                        0,
+                        out SFGAO attrs);
+                    
+                    if (hr.Failed)
+                    {
+                        return null;
+                    }
+                    
+                    pidlFolder = pidl;
+
+                    // 2) Desktop IShellFolder
+                    hr = SHGetDesktopFolder(out IShellFolder desktop);
+                    if (hr.Failed)
+                    {
+                        return null;
+                    }
+
+                    try
+                    {
+                        // 3) Desktop から目的フォルダに Bind（IShellFolder を得る）
+                        Guid iidIShellFolder = typeof(IShellFolder).GUID;
+                        hr = desktop.BindToObject(pidl, null, ref iidIShellFolder, out object folderObj);
+                        if (hr.Failed || folderObj == null)
+                        {
+                            return null;
+                        }
+
+                        var folder = (IShellFolder)folderObj;
+
+                        try
+                        {
+                            // 4) "フォルダー自身（背景）" の IContextMenu を CreateViewObject で取得
+                            //    ※ GetUIObjectOf は "子アイテム" 用が主。背景は CreateViewObject が定番。
+                            Guid iidIContextMenu = typeof(IContextMenu).GUID;
+                            hr = folder.CreateViewObject(ownerHwnd, ref iidIContextMenu, out object cmObj);
+                            if (hr.Failed || cmObj == null)
+                            {
+                                return null;
+                            }
+
+                            IContextMenu menu = (IContextMenu)cmObj;
+                            var hMenu = User32.CreatePopupMenu();
+                            menu.QueryContextMenu(hMenu, 0, 1, 0x7FFF, (CMF)flags);
+                            var contextMenu = new FilesContextMenu(menu, hMenu, new[] { folderPath }, owningThread, itemFilter);
+                            if (contextMenu.Items is not null)
+                            {
+                                contextMenu.EnumMenuItems(hMenu, contextMenu.Items);
+                            }
+
+                            return contextMenu;
+                        }
+                        finally
+                        {
+                            if (folder != null && Marshal.IsComObject(folder))
+                            {
+                                Marshal.ReleaseComObject(folder);
+                            }
+                        }
+                    }
+                    finally
+                    {
+                        if (desktop != null && Marshal.IsComObject(desktop))
+                        {
+                            Marshal.ReleaseComObject(desktop);
+                        }
+                    }
+                }
+                catch (COMException)
+                {
+                    // Return empty context menu
+                    return null;
+                }
+                finally
+                {
+                    // PIDL 解放
+                    pidlFolder?.Dispose();
                 }
             });
         }
