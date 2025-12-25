@@ -70,7 +70,17 @@ namespace FastExplorer.Views.Pages.SettingsPage
             _isUpdatingFromViewModel = true;
             try
             {
-                var expectedIndex = (int)ViewModel.ContextMenuType;
+                // ThemedShellは削除されたため、OSStandardにマッピング
+                var menuType = ViewModel.ContextMenuType;
+                if (menuType == Services.ContextMenuType.ThemedShell)
+                {
+                    // ThemedShellが選択されていた場合はOSStandardに変換
+                    ViewModel.ContextMenuType = Services.ContextMenuType.OSStandard;
+                    menuType = Services.ContextMenuType.OSStandard;
+                }
+
+                // インデックス0=OSStandard、1=Custom
+                var expectedIndex = menuType == Services.ContextMenuType.Custom ? 1 : 0;
                 if (ContextMenuTypeComboBox.SelectedIndex != expectedIndex)
                 {
                     ContextMenuTypeComboBox.SelectedIndex = expectedIndex;
@@ -88,9 +98,10 @@ namespace FastExplorer.Views.Pages.SettingsPage
                 return;
 
             var selectedIndex = ContextMenuTypeComboBox.SelectedIndex;
-            if (selectedIndex >= 0 && selectedIndex <= 2)
+            // インデックス0=OSStandard、1=Custom（ThemedShellは削除されたため）
+            if (selectedIndex >= 0 && selectedIndex <= 1)
             {
-                var newValue = (Services.ContextMenuType)selectedIndex;
+                var newValue = selectedIndex == 0 ? Services.ContextMenuType.OSStandard : Services.ContextMenuType.Custom;
                 if (ViewModel.ContextMenuType != newValue)
                 {
                     ViewModel.ContextMenuType = newValue;

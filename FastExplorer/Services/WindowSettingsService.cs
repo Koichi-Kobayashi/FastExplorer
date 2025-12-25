@@ -266,20 +266,16 @@ namespace FastExplorer.Services
         /// <summary>
         /// FastExplorerの右クリックメニューを使用するかどうかを取得または設定します（後方互換性のため）
         /// このプロパティは、ContextMenuTypeに基づいて自動的に計算されます
+        /// テーマカラー適用のメニュー（ThemedShell）は削除されたため、Customのみをサポートします
         /// </summary>
         [System.Text.Json.Serialization.JsonIgnore]
         public bool UseFastExplorerContextMenu
         {
-            get => ContextMenuType != ContextMenuType.OSStandard;
+            get => ContextMenuType == ContextMenuType.Custom;
             set
             {
-                // ContextMenuTypeがCustomの場合は変更しない（CustomはUseFastExplorerContextMenuの範囲外）
-                if (ContextMenuType == ContextMenuType.Custom)
-                {
-                    return;
-                }
-                // それ以外の場合は、ThemedShellまたはOSStandardに設定
-                ContextMenuType = value ? ContextMenuType.ThemedShell : ContextMenuType.OSStandard;
+                // ContextMenuTypeをCustomまたはOSStandardに設定（ThemedShellは削除されたため）
+                ContextMenuType = value ? ContextMenuType.Custom : ContextMenuType.OSStandard;
             }
         }
 

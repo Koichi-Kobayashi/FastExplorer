@@ -1358,8 +1358,6 @@ namespace FastExplorer.Views.Windows
                 msg == WM_MEASUREITEM ||
                 msg == WM_MENUCHAR)
             {
-                System.Diagnostics.Debug.WriteLine($"WndProc hwnd=0x{hwnd.ToInt64():X} msg=0x{msg:X}");
-
                 var bg = FilesContextMenuWrapper.GetCurrentBackgroundMenu();
 
                 bool bgHandled = false;

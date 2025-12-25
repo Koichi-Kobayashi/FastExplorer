@@ -169,42 +169,7 @@ namespace FastExplorer.ShellContextMenu
             var contextMenuType = GetContextMenuType();
             System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: contextMenuType = {contextMenuType}");
 
-            if (contextMenuType == ContextMenuType.OSStandard)
-            {
-                // OS標準のメニューを表示
-                System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Using OS standard context menu");
-                var hwnd = new WindowInteropHelper(ownerWindow).Handle;
-                var shellContextMenuService = new ShellContextMenuService();
-
-                // OS標準メニューもラッパー内で統一して処理
-                // メニュー項目がクリックされたときにコールバックを呼び出す
-                shellContextMenuService.ShowContextMenu(
-                    filePaths,
-                    hwnd,
-                    x,
-                    y,
-                    onMenuItemClicked);
-
-                // OS標準メニューの場合は、TrackPopupMenuExが返った時点でメニューが閉じられているため、
-                // タイマーでリフレッシュ（メニュー項目がクリックされた場合はonMenuItemClickedで既にリフレッシュされている）
-                if (onClosed != null)
-                {
-                    System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Setting up timer for OS standard menu refresh");
-                    var timer = new System.Windows.Threading.DispatcherTimer
-                    {
-                        Interval = TimeSpan.FromMilliseconds(1500) // コマンド実行の完了を待つ
-                    };
-                    timer.Tick += (s, e) =>
-                    {
-                        System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Timer ticked, calling onClosed");
-                        timer.Stop();
-                        onClosed();
-                    };
-                    timer.Start();
-                }
-                return;
-            }
-            else if (contextMenuType == ContextMenuType.Custom)
+            if (contextMenuType == ContextMenuType.Custom)
             {
                 // 独自右クリックメニューを表示（カスタムメニュー項目）
                 System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Using custom context menu");
@@ -212,51 +177,38 @@ namespace FastExplorer.ShellContextMenu
                 return;
             }
 
-            // テーマカラー適用のメニューを表示（WindowsシェルメニューをWPFでラップ）
-            // 既にメニューを表示中の場合は、前のメニューを閉じて新しいメニューを表示する
-            lock (_lockObject)
-            {
-                if (_isShowingMenu && _currentContextMenu != null)
-                {
-                    System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Closing previous menu to show new one");
-                    // UIスレッドで前のメニューを閉じる
-                    try
-                    {
-                        var dispatcher = Application.Current?.Dispatcher;
-                        if (dispatcher != null && !dispatcher.HasShutdownStarted)
-                        {
-                            dispatcher.Invoke(() =>
-                            {
-                                if (_currentContextMenu != null && _currentContextMenu.IsOpen)
-                                {
-                                    _currentContextMenu.IsOpen = false;
-                                    System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Previous menu closed");
-                                }
-                            }, System.Windows.Threading.DispatcherPriority.Normal);
-                        }
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        // 操作がキャンセルされた場合は無視
-                        System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Dispatcher.Invoke was canceled when closing previous menu");
-                    }
-                    catch (InvalidOperationException)
-                    {
-                        // Dispatcherが無効な場合は無視
-                        System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Dispatcher is invalid when closing previous menu");
-                    }
-                    catch (Exception ex)
-                    {
-                        System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error closing previous menu: {ex.GetType().Name} - {ex.Message}");
-                    }
-                }
-                _isShowingMenu = true;
-                _currentContextMenu = null; // 新しいメニューを表示する前にクリア
-                System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: _isShowingMenu set to true");
-            }
+            // OS標準のメニューを表示（OSStandardまたはThemedShellのフォールバック）
+            // ThemedShellは既にGetContextMenuTypeでOSStandardに変換されているため、ここではOSStandardとして処理される
+            System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Using OS standard context menu");
+            var hwnd = new WindowInteropHelper(ownerWindow).Handle;
+            var shellContextMenuService = new ShellContextMenuService();
 
-            // UIスレッドで非同期処理を実行
-            _ = ShowContextMenuAsync(filePaths, ownerWindow, x, y, onClosed, placementTarget);
+            // OS標準メニューもラッパー内で統一して処理
+            // メニュー項目がクリックされたときにコールバックを呼び出す
+            shellContextMenuService.ShowContextMenu(
+                filePaths,
+                hwnd,
+                x,
+                y,
+                onMenuItemClicked);
+
+            // OS標準メニューの場合は、TrackPopupMenuExが返った時点でメニューが閉じられているため、
+            // タイマーでリフレッシュ（メニュー項目がクリックされた場合はonMenuItemClickedで既にリフレッシュされている）
+            if (onClosed != null)
+            {
+                System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Setting up timer for OS standard menu refresh");
+                var timer = new System.Windows.Threading.DispatcherTimer
+                {
+                    Interval = TimeSpan.FromMilliseconds(1500) // コマンド実行の完了を待つ
+                };
+                timer.Tick += (s, e) =>
+                {
+                    System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Timer ticked, calling onClosed");
+                    timer.Stop();
+                    onClosed();
+                };
+                timer.Start();
+            }
         }
 
         /// <summary>
@@ -296,8 +248,10 @@ namespace FastExplorer.ShellContextMenu
                 return;
             }
 
-            // テーマカラー適用のメニューを表示
-            _ = ShowBackgroundContextMenuAsync(folderPath, ownerWindow, x, y, onClosed, placementTarget, onMenuItemClicked);
+            // ThemedShellが選択されていた場合はOSStandardにフォールバック（テーマカラー適用のメニューは削除されたため）
+            // OS標準のメニューを表示
+            System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Using OS standard background context menu (ThemedShell fallback)");
+            _ = ShowBackgroundContextMenuNativeAsync(folderPath, ownerWindow, x, y, onClosed, onMenuItemClicked);
         }
 
         private static async Task ShowBackgroundContextMenuNativeAsync(string folderPath, Window ownerWindow, int x, int y, Action? onClosed = null, Action? onMenuItemClicked = null)
@@ -412,6 +366,10 @@ namespace FastExplorer.ShellContextMenu
             }
         }
 
+        /// <summary>
+        /// テーマカラー適用の背景メニューを表示します（廃止済み：ThemedShellは削除されました）
+        /// </summary>
+        [Obsolete("ThemedShell機能は削除されました。このメソッドは使用されていません。", true)]
         private static async Task ShowBackgroundContextMenuAsync(string folderPath, Window ownerWindow, int x, int y, Action? onClosed = null, System.Windows.FrameworkElement? placementTarget = null, Action? onMenuItemClicked = null)
         {
             FilesContextMenu? contextMenu = null;
@@ -748,6 +706,13 @@ namespace FastExplorer.ShellContextMenu
                 }
             }
 
+            // ThemedShellが選択されていた場合はOSStandardに変換（テーマカラー適用のメニューは削除されたため）
+            if (result == ContextMenuType.ThemedShell)
+            {
+                System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: ThemedShell is deprecated, converting to OSStandard");
+                result = ContextMenuType.OSStandard;
+            }
+
             // キャッシュに保存
             lock (_cacheLock)
             {
@@ -773,12 +738,19 @@ namespace FastExplorer.ShellContextMenu
                 if (File.Exists(settingsFilePath))
                 {
                     var json = File.ReadAllText(settingsFilePath);
-                    var settings = JsonSerializer.Deserialize<WindowSettings>(json);
-                    if (settings != null)
-                    {
-                        System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: ContextMenuType value = {settings.ContextMenuType} ({(int)settings.ContextMenuType}) from file");
-                        return settings.ContextMenuType;
-                    }
+                        var settings = JsonSerializer.Deserialize<WindowSettings>(json);
+                        if (settings != null)
+                        {
+                            var menuType = settings.ContextMenuType;
+                            System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: ContextMenuType value = {menuType} ({(int)menuType}) from file");
+                            // ThemedShellが選択されていた場合はOSStandardに変換
+                            if (menuType == ContextMenuType.ThemedShell)
+                            {
+                                System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: ThemedShell is deprecated, converting to OSStandard");
+                                return ContextMenuType.OSStandard;
+                            }
+                            return menuType;
+                        }
                 }
             }
             catch (Exception ex)
@@ -1382,6 +1354,10 @@ namespace FastExplorer.ShellContextMenu
             }, System.Windows.Threading.DispatcherPriority.Normal);
         }
 
+        /// <summary>
+        /// テーマカラー適用のメニューを表示します（廃止済み：ThemedShellは削除されました）
+        /// </summary>
+        [Obsolete("ThemedShell機能は削除されました。このメソッドは使用されていません。", true)]
         private static async Task ShowContextMenuAsync(string[] filePaths, Window ownerWindow, int x, int y, Action? onClosed = null, System.Windows.FrameworkElement? placementTarget = null, Action? onMenuItemClicked = null)
         {
             FilesContextMenu? contextMenu = null;
@@ -1789,6 +1765,10 @@ namespace FastExplorer.ShellContextMenu
             }
         }
 
+        /// <summary>
+        /// メニュー項目を構築します（廃止済み：ThemedShellで使用されていました）
+        /// </summary>
+        [Obsolete("ThemedShell機能は削除されました。このメソッドは使用されていません。", true)]
         private static void BuildMenuItems(ItemCollection items, FilesContextMenu contextMenu, List<Win32ContextMenuItem> menuItems, System.Windows.Media.Brush? foregroundBrush = null, MenuInvocationTracker? invocationTracker = null, Action? onMenuItemClicked = null)
         {
             foreach (var menuItem in menuItems)
@@ -1971,6 +1951,10 @@ namespace FastExplorer.ShellContextMenu
             }
         }
 
+        /// <summary>
+        /// サブメニューを非同期で読み込みます（廃止済み：ThemedShellで使用されていました）
+        /// </summary>
+        [Obsolete("ThemedShell機能は削除されました。このメソッドは使用されていません。", true)]
         private static async Task LoadSubMenuAsync(MenuItem parentMenuItem, FilesContextMenu contextMenu, List<Win32ContextMenuItem> subItems, System.Windows.Media.Brush? foregroundBrush = null, MenuInvocationTracker? invocationTracker = null, Action? onMenuItemClicked = null)
         {
             try

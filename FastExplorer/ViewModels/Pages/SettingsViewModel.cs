@@ -207,8 +207,18 @@ namespace FastExplorer.ViewModels.Pages
                     _isLoadingSettings = true; // 一時的にフラグを設定して、OnUseFastExplorerContextMenuChangedでの更新を防ぐ
                     try
                     {
-                        System.Diagnostics.Debug.WriteLine($"SettingsViewModel: Loading ContextMenuType from settings: {settings.ContextMenuType} ({(int)settings.ContextMenuType})");
-                        ContextMenuType = settings.ContextMenuType;
+                        var menuType = settings.ContextMenuType;
+                        System.Diagnostics.Debug.WriteLine($"SettingsViewModel: Loading ContextMenuType from settings: {menuType} ({(int)menuType})");
+                        // ThemedShellは削除されたため、OSStandardに変換
+                        if (menuType == Services.ContextMenuType.ThemedShell)
+                        {
+                            System.Diagnostics.Debug.WriteLine("SettingsViewModel: ThemedShell is deprecated, converting to OSStandard");
+                            menuType = Services.ContextMenuType.OSStandard;
+                            // 設定ファイルにも保存
+                            settings.ContextMenuType = menuType;
+                            _windowSettingsService.SaveSettings(settings);
+                        }
+                        ContextMenuType = menuType;
                         System.Diagnostics.Debug.WriteLine($"SettingsViewModel: ContextMenuType loaded: {ContextMenuType} ({(int)ContextMenuType})");
                         // UseFastExplorerContextMenuは後方互換性のため読み込むが、ContextMenuTypeが既に設定されている場合は更新しない
                         // UseFastExplorerContextMenuプロパティは、ContextMenuTypeに基づいて自動的に計算されるため、明示的に設定する必要はない
@@ -430,9 +440,9 @@ namespace FastExplorer.ViewModels.Pages
                 return;
             }
             
-            // ContextMenuTypeを更新
+            // ContextMenuTypeを更新（ThemedShellは削除されたため、Customのみをサポート）
             System.Diagnostics.Debug.WriteLine($"SettingsViewModel: UseFastExplorerContextMenu changed to {value}, updating ContextMenuType");
-            ContextMenuType = value ? Services.ContextMenuType.ThemedShell : Services.ContextMenuType.OSStandard;
+            ContextMenuType = value ? Services.ContextMenuType.Custom : Services.ContextMenuType.OSStandard;
         }
 
         /// <summary>
@@ -1158,8 +1168,18 @@ namespace FastExplorer.ViewModels.Pages
             _isLoadingSettings = true; // 設定読み込み中フラグを設定
             try
             {
-                System.Diagnostics.Debug.WriteLine($"SettingsViewModel: InitializeViewModel - Loading ContextMenuType from settings: {settings.ContextMenuType} ({(int)settings.ContextMenuType})");
-                ContextMenuType = settings.ContextMenuType;
+                var menuType = settings.ContextMenuType;
+                System.Diagnostics.Debug.WriteLine($"SettingsViewModel: InitializeViewModel - Loading ContextMenuType from settings: {menuType} ({(int)menuType})");
+                // ThemedShellは削除されたため、OSStandardに変換
+                if (menuType == Services.ContextMenuType.ThemedShell)
+                {
+                    System.Diagnostics.Debug.WriteLine("SettingsViewModel: InitializeViewModel - ThemedShell is deprecated, converting to OSStandard");
+                    menuType = Services.ContextMenuType.OSStandard;
+                    // 設定ファイルにも保存
+                    settings.ContextMenuType = menuType;
+                    _windowSettingsService.SaveSettings(settings);
+                }
+                ContextMenuType = menuType;
                 System.Diagnostics.Debug.WriteLine($"SettingsViewModel: InitializeViewModel - ContextMenuType loaded: {ContextMenuType} ({(int)ContextMenuType})");
             }
             finally
