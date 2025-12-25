@@ -93,6 +93,9 @@ namespace FastExplorer.ShellContextMenu
             System.Diagnostics.Debug.WriteLine($"ListViewEmptyAreaContextMenu: CurrentLanguageCode = {LocalizationHelper.CurrentLanguageCode}");
             SetLocalizedTexts();
 
+            // 言語変更イベントに購読して、言語が変更されたときにテキストを更新
+            FastExplorer.Helpers.LocalizationHelper.LanguageChanged += OnLanguageChanged;
+
             // 各要素のForegroundを設定
             LayoutIcon.Foreground = _foregroundBrush;
             LayoutText.Foreground = _foregroundBrush;
@@ -240,6 +243,12 @@ namespace FastExplorer.ShellContextMenu
                 }
             };
 
+            // Unloadedイベントで言語変更イベントの購読を解除
+            this.Unloaded += (s, e) =>
+            {
+                FastExplorer.Helpers.LocalizationHelper.LanguageChanged -= OnLanguageChanged;
+            };
+
             // サブメニューを持つMenuItemのMouseEnterイベントを設定
             SetupSubmenuMouseEnter(LayoutMenuItem);
             SetupSubmenuMouseEnter(SortMenuItem);
@@ -272,6 +281,56 @@ namespace FastExplorer.ShellContextMenu
             SetupSubmenuStyle(SortMenuItem);
             SetupSubmenuStyle(GroupMenuItem);
             SetupSubmenuStyle(NewMenuItem);
+        }
+
+        /// <summary>
+        /// 言語変更イベントハンドラー
+        /// </summary>
+        private void OnLanguageChanged(object? sender, string languageCode)
+        {
+            // UIスレッドで実行
+            if (Dispatcher.CheckAccess())
+            {
+                SetLocalizedTexts();
+                UpdateLayoutSubmenuTexts();
+            }
+            else
+            {
+                Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(() =>
+                {
+                    SetLocalizedTexts();
+                    UpdateLayoutSubmenuTexts();
+                }));
+            }
+        }
+
+        /// <summary>
+        /// レイアウトサブメニューのテキストを更新します
+        /// </summary>
+        private void UpdateLayoutSubmenuTexts()
+        {
+            foreach (var item in LayoutMenuItem.Items)
+            {
+                if (item is MenuItem menuItem && menuItem.Header is System.Windows.Controls.Grid grid)
+                {
+                    var textBlock = grid.Children.OfType<System.Windows.Controls.TextBlock>().FirstOrDefault();
+                    if (textBlock != null && menuItem.Tag is Models.ViewMode viewMode)
+                    {
+                        var text = viewMode switch
+                        {
+                            Models.ViewMode.Details => LocalizationHelper.GetString("ViewModeDetails", "詳細表示"),
+                            Models.ViewMode.List => LocalizationHelper.GetString("ViewModeList", "リスト表示"),
+                            Models.ViewMode.Tiles => LocalizationHelper.GetString("ViewModeTiles", "タイル表示"),
+                            Models.ViewMode.LargeIcons => LocalizationHelper.GetString("ViewModeLargeIcons", "アイコン表示（大）"),
+                            Models.ViewMode.MediumIcons => LocalizationHelper.GetString("ViewModeMediumIcons", "アイコン表示（中）"),
+                            Models.ViewMode.SmallIcons => LocalizationHelper.GetString("ViewModeSmallIcons", "アイコン表示（小）"),
+                            Models.ViewMode.Content => LocalizationHelper.GetString("ViewModeContent", "コンテンツ表示"),
+                            _ => textBlock.Text
+                        };
+                        textBlock.Text = text;
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -573,7 +632,7 @@ namespace FastExplorer.ShellContextMenu
                         {
                             Title = title,
                             Content = message,
-                            CloseButtonText = LocalizationHelper.GetString("Close")
+                            CloseButtonText = LocalizationHelper.GetString("Close", "閉じる")
                         };
 
                         await contentDialog.ShowAsync();
@@ -632,8 +691,8 @@ namespace FastExplorer.ShellContextMenu
             {
                 System.Diagnostics.Debug.WriteLine($"フォルダー作成エラー: {ex.Message}");
                 await ShowErrorDialogAsync(
-                    LocalizationHelper.GetString("Error"),
-                    $"{LocalizationHelper.GetString("FailedToCreateFolder")}\n{ex.Message}");
+                    LocalizationHelper.GetString("Error", "エラー"),
+                    $"{LocalizationHelper.GetString("FailedToCreateFolder", "フォルダーの作成に失敗しました。")}\n{ex.Message}");
             }
         }
 
@@ -689,8 +748,8 @@ namespace FastExplorer.ShellContextMenu
             {
                 System.Diagnostics.Debug.WriteLine($"テキストファイル作成エラー: {ex.Message}");
                 await ShowErrorDialogAsync(
-                    LocalizationHelper.GetString("Error"),
-                    $"{LocalizationHelper.GetString("FailedToCreateTextFile")}\n{ex.Message}");
+                    LocalizationHelper.GetString("Error", "エラー"),
+                    $"{LocalizationHelper.GetString("FailedToCreateTextFile", "テキストファイルの作成に失敗しました。")}\n{ex.Message}");
             }
         }
 
@@ -715,7 +774,7 @@ namespace FastExplorer.ShellContextMenu
 
                 var dialog = new Microsoft.Win32.OpenFileDialog
                 {
-                    Title = LocalizationHelper.GetString("SelectShortcutTarget"),
+                    Title = LocalizationHelper.GetString("SelectShortcutTarget", "ショートカットの作成先を選択"),
                     Filter = allFilesFilter,
                     CheckFileExists = true
                 };
@@ -746,8 +805,8 @@ namespace FastExplorer.ShellContextMenu
             {
                 System.Diagnostics.Debug.WriteLine($"ショートカット作成エラー: {ex.Message}");
                 await ShowErrorDialogAsync(
-                    LocalizationHelper.GetString("Error"),
-                    $"{LocalizationHelper.GetString("FailedToCreateShortcut")}\n{ex.Message}");
+                    LocalizationHelper.GetString("Error", "エラー"),
+                    $"{LocalizationHelper.GetString("FailedToCreateShortcut", "ショートカットの作成に失敗しました。")}\n{ex.Message}");
             }
         }
 
@@ -760,7 +819,7 @@ namespace FastExplorer.ShellContextMenu
             var shellLinkType = Type.GetTypeFromProgID("WScript.Shell");
             if (shellLinkType == null)
             {
-                throw new InvalidOperationException("WScript.Shell COMオブジェクトを作成できませんでした。");
+                throw new InvalidOperationException(LocalizationHelper.GetString("WScriptShellCreationError", "WScript.Shell COMオブジェクトを作成できませんでした。"));
             }
 
             dynamic? shell = Activator.CreateInstance(shellLinkType);

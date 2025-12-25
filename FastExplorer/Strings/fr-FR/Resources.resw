@@ -658,4 +658,61 @@
   <data name="Yesterday" xml:space="preserve">
     <value>Hier</value>
   </data>
+  <data name="RenameTitle" xml:space="preserve">
+    <value>Renommer</value>
+  </data>
+  <data name="SortFoldersNotFound" xml:space="preserve">
+    <value>Aucun dossier de tri trouvé.</value>
+  </data>
+  <data name="Information" xml:space="preserve">
+    <value>Information</value>
+  </data>
+  <data name="SortFiles" xml:space="preserve">
+    <value>Trier les fichiers</value>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>Déplacer</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="FileSystemServiceNotAvailable" xml:space="preserve">
+    <value>Impossible d'obtenir FileSystemService.</value>
+  </data>
+  <data name="FolderCreationError" xml:space="preserve">
+    <value>Une erreur s'est produite lors de la création du dossier.&#xA;{0}</value>
+  </data>
+  <data name="TextFileCreationError" xml:space="preserve">
+    <value>Une erreur s'est produite lors de la création du fichier texte.&#xA;{0}</value>
+  </data>
+  <data name="ExtractHere" xml:space="preserve">
+    <value>Extraire ici</value>
+  </data>
+  <data name="ExtractionCompleted" xml:space="preserve">
+    <value>Extraction terminée.</value>
+  </data>
+  <data name="ExtractionError" xml:space="preserve">
+    <value>Une erreur s'est produite lors de l'extraction.&#xA;{0}</value>
+  </data>
+  <data name="Compress" xml:space="preserve">
+    <value>Compresser</value>
+  </data>
+  <data name="CompressionCompleted" xml:space="preserve">
+    <value>Compression terminée.</value>
+  </data>
+  <data name="CompressionError" xml:space="preserve">
+    <value>Une erreur s'est produite lors de la compression.&#xA;{0}</value>
+  </data>
+  <data name="OpenFileError" xml:space="preserve">
+    <value>Une erreur s'est produite lors de l'ouverture du fichier.&#xA;{0}</value>
+  </data>
+  <data name="OpenWithProgramError" xml:space="preserve">
+    <value>Une erreur s'est produite lors de l'ouverture du fichier avec le programme.&#xA;{0}</value>
+  </data>
+  <data name="OpenTerminalError" xml:space="preserve">
+    <value>Une erreur s'est produite lors de l'ouverture du terminal.&#xA;{0}</value>
+  </data>
+  <data name="WScriptShellCreationError" xml:space="preserve">
+    <value>Impossible de créer l'objet COM WScript.Shell.</value>
+  </data>
 </root>

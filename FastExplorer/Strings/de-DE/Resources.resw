@@ -658,4 +658,61 @@
   <data name="Yesterday" xml:space="preserve">
     <value>Gestern</value>
   </data>
+  <data name="RenameTitle" xml:space="preserve">
+    <value>Umbenennen</value>
+  </data>
+  <data name="SortFoldersNotFound" xml:space="preserve">
+    <value>Keine Sortierordner gefunden.</value>
+  </data>
+  <data name="Information" xml:space="preserve">
+    <value>Information</value>
+  </data>
+  <data name="SortFiles" xml:space="preserve">
+    <value>Dateien sortieren</value>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>Verschieben</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="FileSystemServiceNotAvailable" xml:space="preserve">
+    <value>FileSystemService konnte nicht abgerufen werden.</value>
+  </data>
+  <data name="FolderCreationError" xml:space="preserve">
+    <value>Beim Erstellen des Ordners ist ein Fehler aufgetreten.&#xA;{0}</value>
+  </data>
+  <data name="TextFileCreationError" xml:space="preserve">
+    <value>Beim Erstellen der Textdatei ist ein Fehler aufgetreten.&#xA;{0}</value>
+  </data>
+  <data name="ExtractHere" xml:space="preserve">
+    <value>Hier entpacken</value>
+  </data>
+  <data name="ExtractionCompleted" xml:space="preserve">
+    <value>Entpacken abgeschlossen.</value>
+  </data>
+  <data name="ExtractionError" xml:space="preserve">
+    <value>Beim Entpacken ist ein Fehler aufgetreten.&#xA;{0}</value>
+  </data>
+  <data name="Compress" xml:space="preserve">
+    <value>Komprimieren</value>
+  </data>
+  <data name="CompressionCompleted" xml:space="preserve">
+    <value>Komprimierung abgeschlossen.</value>
+  </data>
+  <data name="CompressionError" xml:space="preserve">
+    <value>Beim Komprimieren ist ein Fehler aufgetreten.&#xA;{0}</value>
+  </data>
+  <data name="OpenFileError" xml:space="preserve">
+    <value>Beim Öffnen der Datei ist ein Fehler aufgetreten.&#xA;{0}</value>
+  </data>
+  <data name="OpenWithProgramError" xml:space="preserve">
+    <value>Beim Öffnen der Datei mit dem Programm ist ein Fehler aufgetreten.&#xA;{0}</value>
+  </data>
+  <data name="OpenTerminalError" xml:space="preserve">
+    <value>Beim Öffnen des Terminals ist ein Fehler aufgetreten.&#xA;{0}</value>
+  </data>
+  <data name="WScriptShellCreationError" xml:space="preserve">
+    <value>WScript.Shell COM-Objekt konnte nicht erstellt werden.</value>
+  </data>
 </root>

@@ -154,7 +154,7 @@ def main():
         'fr-FR.json': 'fr-FR',
         'hi-IN.json': 'hi-IN',
         'ko-KR.json': 'ko-KR',
-        'zh-CN.json': 'zh-CN'
+        'zh-Hans.json': 'zh-Hans'
     }
     
     # 各言語ファイルを変換

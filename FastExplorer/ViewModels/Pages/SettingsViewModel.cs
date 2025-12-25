@@ -1270,10 +1270,10 @@ namespace FastExplorer.ViewModels.Pages
                 System.Diagnostics.Debug.WriteLine($"英語の言語名称: {enName}");
                 AvailableLanguages.Add(enLanguage);
 
-                var zhCNName = LoadLanguageName("zh-CN", "简体中文");
-                var zhCNLanguage = new LanguageItem("zh-CN", zhCNName);
-                System.Diagnostics.Debug.WriteLine($"中国語（簡体字）の言語名称: {zhCNName}");
-                AvailableLanguages.Add(zhCNLanguage);
+                var zhHansName = LoadLanguageName("zh-Hans", "简体中文");
+                var zhHansLanguage = new LanguageItem("zh-Hans", zhHansName);
+                System.Diagnostics.Debug.WriteLine($"中国語（簡体字）の言語名称: {zhHansName}");
+                AvailableLanguages.Add(zhHansLanguage);
 
                 var esName = LoadLanguageName("es-ES", "Español");
                 var esLanguage = new LanguageItem("es-ES", esName);

@@ -248,7 +248,7 @@ namespace FastExplorer.Helpers
             var cultureName = culture.Name; // 例: "ja-JP", "en-US"
             
             // サポートされている言語のみを読み込む
-            var supportedLanguages = new[] { "ja-JP", "en-US", "zh-CN", "es-ES", "de-DE", "fr-FR", "ko-KR", "hi-IN" };
+            var supportedLanguages = new[] { "ja-JP", "en-US", "zh-Hans", "es-ES", "de-DE", "fr-FR", "ko-KR", "hi-IN" };
             
             // 完全一致を試す
             if (supportedLanguages.Contains(cultureName))
@@ -263,7 +263,7 @@ namespace FastExplorer.Helpers
                 {
                     "ja" => "ja-JP",
                     "en" => "en-US",
-                    "zh" => "zh-CN",
+                    "zh" => "zh-Hans",
                     "es" => "es-ES",
                     "de" => "de-DE",
                     "fr" => "fr-FR",

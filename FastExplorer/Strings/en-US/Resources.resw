@@ -658,4 +658,61 @@
   <data name="Yesterday" xml:space="preserve">
     <value>Yesterday</value>
   </data>
+  <data name="RenameTitle" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="SortFoldersNotFound" xml:space="preserve">
+    <value>Sort candidate folders not found.</value>
+  </data>
+  <data name="Information" xml:space="preserve">
+    <value>Information</value>
+  </data>
+  <data name="SortFiles" xml:space="preserve">
+    <value>Sort Files</value>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="FileSystemServiceNotAvailable" xml:space="preserve">
+    <value>Could not get FileSystemService.</value>
+  </data>
+  <data name="FolderCreationError" xml:space="preserve">
+    <value>An error occurred while creating the folder.&#xA;{0}</value>
+  </data>
+  <data name="TextFileCreationError" xml:space="preserve">
+    <value>An error occurred while creating the text file.&#xA;{0}</value>
+  </data>
+  <data name="ExtractHere" xml:space="preserve">
+    <value>Extract here</value>
+  </data>
+  <data name="ExtractionCompleted" xml:space="preserve">
+    <value>Extraction completed.</value>
+  </data>
+  <data name="ExtractionError" xml:space="preserve">
+    <value>An error occurred while extracting.&#xA;{0}</value>
+  </data>
+  <data name="Compress" xml:space="preserve">
+    <value>Compress</value>
+  </data>
+  <data name="CompressionCompleted" xml:space="preserve">
+    <value>Compression completed.</value>
+  </data>
+  <data name="CompressionError" xml:space="preserve">
+    <value>An error occurred while compressing.&#xA;{0}</value>
+  </data>
+  <data name="OpenFileError" xml:space="preserve">
+    <value>An error occurred while opening the file.&#xA;{0}</value>
+  </data>
+  <data name="OpenWithProgramError" xml:space="preserve">
+    <value>An error occurred while opening the file with the program.&#xA;{0}</value>
+  </data>
+  <data name="OpenTerminalError" xml:space="preserve">
+    <value>An error occurred while opening the terminal.&#xA;{0}</value>
+  </data>
+  <data name="WScriptShellCreationError" xml:space="preserve">
+    <value>Could not create WScript.Shell COM object.</value>
+  </data>
 </root>

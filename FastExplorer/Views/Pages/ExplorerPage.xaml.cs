@@ -5300,7 +5300,7 @@ namespace FastExplorer.Views.Pages
 
             var cellTemplate = column.CellTemplate;
             var columnHeader = column.Header as string;
-            var isNameColumn = columnHeader == "名前";
+            var isNameColumn = columnHeader == LocalizationHelper.GetString("Name", "名前");
 
             // ListViewのフォントプロパティをキャッシュ（パフォーマンス向上）
             var fontFamily = listView.FontFamily;
@@ -7171,7 +7171,7 @@ namespace FastExplorer.Views.Pages
                 }
                 catch (Exception ex)
                 {
-                    await ShowRenameErrorMessageAsync($"名前の変更に失敗しました: {ex.Message}");
+                    await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailedWithError", "名前の変更に失敗しました: {0}", ex.Message));
                     _renameTextBox?.Focus();
                 }
             }
@@ -7337,7 +7337,7 @@ namespace FastExplorer.Views.Pages
         {
             var messageBox = new Wpf.Ui.Controls.MessageBox
             {
-                Title = "名前の変更",
+                Title = LocalizationHelper.GetString("RenameTitle", "名前の変更"),
                 Content = message,
                 CloseButtonText = "OK",
                 Owner = Window.GetWindow(this)
@@ -7688,8 +7688,8 @@ namespace FastExplorer.Views.Pages
                 {
                     System.Windows.MessageBox.Show(
                         System.Windows.Application.Current.MainWindow,
-                        "仕分け候補フォルダーが見つかりませんでした。",
-                        "情報",
+                        LocalizationHelper.GetString("SortFoldersNotFound", "仕分け候補フォルダーが見つかりませんでした。"),
+                        LocalizationHelper.GetString("Information", "情報"),
                         System.Windows.MessageBoxButton.OK,
                         System.Windows.MessageBoxImage.Information);
                     return;
@@ -7728,7 +7728,7 @@ namespace FastExplorer.Views.Pages
                 // タイトル
                 var title = new System.Windows.Controls.TextBlock
                 {
-                    Text = "ファイルを仕分け",
+                    Text = LocalizationHelper.GetString("SortFiles", "ファイルを仕分け"),
                     FontSize = 18,
                     FontWeight = FontWeights.Bold,
                     Margin = new Thickness(0, 0, 0, 15)
@@ -7783,7 +7783,7 @@ namespace FastExplorer.Views.Pages
 
                 var moveButton = new System.Windows.Controls.Button
                 {
-                    Content = "移動",
+                    Content = LocalizationHelper.GetString("Move", "移動"),
                     Margin = new Thickness(0, 0, 10, 0),
                     Padding = new Thickness(15, 8, 15, 8),
                     MinWidth = 100
@@ -7791,7 +7791,7 @@ namespace FastExplorer.Views.Pages
 
                 var cancelButton = new System.Windows.Controls.Button
                 {
-                    Content = "キャンセル",
+                    Content = LocalizationHelper.GetString("Cancel", "キャンセル"),
                     Padding = new Thickness(15, 8, 15, 8),
                     MinWidth = 100
                 };

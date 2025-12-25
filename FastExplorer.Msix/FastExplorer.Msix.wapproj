@@ -149,9 +149,13 @@
   <PropertyGroup>
     <NoWarn>$(NoWarn);NU1701</NoWarn>
   </PropertyGroup>
+  <!-- StringsフォルダーをMSIXパッケージに含める -->
+  <ItemGroup>
+    <PRIResource Include="..\FastExplorer\Strings\**\*.resw">
+      <Link>Strings\%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </PRIResource>
+  </ItemGroup>
   <Target Name="SetAppxManifestVersion" BeforeTargets="Build">
-    <XmlPoke XmlInputPath="Package.appxmanifest"
-             Query="/Package/Identity/@Version"
-             Value="$(AppVersion).0" />
-	</Target>
+    <XmlPoke XmlInputPath="Package.appxmanifest" Query="/Package/Identity/@Version" Value="$(AppVersion).0" />
+  </Target>
 </Project>

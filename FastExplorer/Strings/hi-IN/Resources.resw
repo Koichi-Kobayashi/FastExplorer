@@ -658,4 +658,61 @@
   <data name="Yesterday" xml:space="preserve">
     <value>कल</value>
   </data>
+  <data name="RenameTitle" xml:space="preserve">
+    <value>नाम बदलें</value>
+  </data>
+  <data name="SortFoldersNotFound" xml:space="preserve">
+    <value>क्रमबद्ध फ़ोल्डर नहीं मिले।</value>
+  </data>
+  <data name="Information" xml:space="preserve">
+    <value>जानकारी</value>
+  </data>
+  <data name="SortFiles" xml:space="preserve">
+    <value>फ़ाइलें क्रमबद्ध करें</value>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>स्थानांतरित करें</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>रद्द करें</value>
+  </data>
+  <data name="FileSystemServiceNotAvailable" xml:space="preserve">
+    <value>FileSystemService प्राप्त नहीं किया जा सका।</value>
+  </data>
+  <data name="FolderCreationError" xml:space="preserve">
+    <value>फ़ोल्डर बनाते समय एक त्रुटि हुई।&#xA;{0}</value>
+  </data>
+  <data name="TextFileCreationError" xml:space="preserve">
+    <value>टेक्स्ट फ़ाइल बनाते समय एक त्रुटि हुई।&#xA;{0}</value>
+  </data>
+  <data name="ExtractHere" xml:space="preserve">
+    <value>यहाँ निकालें</value>
+  </data>
+  <data name="ExtractionCompleted" xml:space="preserve">
+    <value>निष्कर्षण पूर्ण हो गया।</value>
+  </data>
+  <data name="ExtractionError" xml:space="preserve">
+    <value>निकालते समय एक त्रुटि हुई।&#xA;{0}</value>
+  </data>
+  <data name="Compress" xml:space="preserve">
+    <value>संपीड़ित करें</value>
+  </data>
+  <data name="CompressionCompleted" xml:space="preserve">
+    <value>संपीड़न पूर्ण हो गया।</value>
+  </data>
+  <data name="CompressionError" xml:space="preserve">
+    <value>संपीड़ित करते समय एक त्रुटि हुई।&#xA;{0}</value>
+  </data>
+  <data name="OpenFileError" xml:space="preserve">
+    <value>फ़ाइल खोलते समय एक त्रुटि हुई।&#xA;{0}</value>
+  </data>
+  <data name="OpenWithProgramError" xml:space="preserve">
+    <value>प्रोग्राम के साथ फ़ाइल खोलते समय एक त्रुटि हुई।&#xA;{0}</value>
+  </data>
+  <data name="OpenTerminalError" xml:space="preserve">
+    <value>टर्मिनल खोलते समय एक त्रुटि हुई।&#xA;{0}</value>
+  </data>
+  <data name="WScriptShellCreationError" xml:space="preserve">
+    <value>WScript.Shell COM ऑब्जेक्ट नहीं बना सका।</value>
+  </data>
 </root>

@@ -255,7 +255,7 @@ namespace FastExplorer
                     }
                     else if (systemLanguageCode == "zh")
                     {
-                        languageCode = "zh-CN"; // 中国語（簡体字）
+                        languageCode = "zh-Hans"; // 中国語（簡体字）
                     }
                     else
                     {
@@ -265,31 +265,11 @@ namespace FastExplorer
 
                 // メインアプリケーションのLocalizationHelperに言語コードを設定
                 LocalizationHelper.CurrentLanguageCode = languageCode;
-
-                // ShellContextMenuのLocalizationHelperにも言語コードを設定
-                try
-                {
-                    FastExplorer.ShellContextMenu.LocalizationHelper.CurrentLanguageCode = languageCode;
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"ShellContextMenuのLocalizationHelper設定エラー: {ex.Message}");
-                }
             }
             catch
             {
                 // エラーが発生した場合はシステム言語から初期化
                 LocalizationHelper.InitializeFromSystemLanguage();
-                
-                // ShellContextMenuのLocalizationHelperにも設定
-                try
-                {
-                    FastExplorer.ShellContextMenu.LocalizationHelper.InitializeFromSystemLanguage();
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"ShellContextMenuのLocalizationHelper初期化エラー: {ex.Message}");
-                }
             }
         }
 

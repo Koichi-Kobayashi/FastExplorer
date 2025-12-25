@@ -521,7 +521,7 @@ namespace FastExplorer.ShellContextMenu
                 // フォルダーメニュー項目
                 var newFolderMenuItem = new MenuItem
                 {
-                    Header = "フォルダー",
+                    Header = LocalizationHelper.GetString("Folder", "フォルダー"),
                     Padding = new Thickness(8, 6, 8, 6),
                     MinHeight = 32,
                     Background = backgroundBrush,
@@ -556,8 +556,8 @@ namespace FastExplorer.ShellContextMenu
                                     {
                                         var messageBox = new Wpf.Ui.Controls.MessageBox
                                         {
-                                            Title = "エラー",
-                                            Content = "フォルダーの作成に失敗しました。",
+                                            Title = LocalizationHelper.GetString("Error", "エラー"),
+                                            Content = LocalizationHelper.GetString("FailedToCreateFolder", "フォルダーの作成に失敗しました。"),
                                             CloseButtonText = "OK",
                                             Owner = ownerWindow
                                         };
@@ -571,8 +571,8 @@ namespace FastExplorer.ShellContextMenu
                                 {
                                     var messageBox = new Wpf.Ui.Controls.MessageBox
                                     {
-                                        Title = "エラー",
-                                        Content = "FileSystemServiceを取得できませんでした。",
+                                        Title = LocalizationHelper.GetString("Error", "エラー"),
+                                        Content = LocalizationHelper.GetString("FileSystemServiceNotAvailable", "FileSystemServiceを取得できませんでした。"),
                                         CloseButtonText = "OK",
                                         Owner = ownerWindow
                                     };
@@ -587,8 +587,8 @@ namespace FastExplorer.ShellContextMenu
                             {
                                 var messageBox = new Wpf.Ui.Controls.MessageBox
                                 {
-                                    Title = "エラー",
-                                    Content = $"フォルダーの作成中にエラーが発生しました。\n{ex.Message}",
+                                    Title = LocalizationHelper.GetString("Error", "エラー"),
+                                    Content = LocalizationHelper.GetString("FolderCreationError", "フォルダーの作成中にエラーが発生しました。\n{0}", ex.Message),
                                     CloseButtonText = "OK",
                                     Owner = ownerWindow
                                 };
@@ -602,7 +602,7 @@ namespace FastExplorer.ShellContextMenu
                 // テキストファイルメニュー項目
                 var newTextFileMenuItem = new MenuItem
                 {
-                    Header = "テキストファイル",
+                    Header = LocalizationHelper.GetString("TextDocument", "テキストファイル"),
                     Padding = new Thickness(8, 6, 8, 6),
                     MinHeight = 32,
                     Background = backgroundBrush,
@@ -637,8 +637,8 @@ namespace FastExplorer.ShellContextMenu
                                     {
                                         var messageBox = new Wpf.Ui.Controls.MessageBox
                                         {
-                                            Title = "エラー",
-                                            Content = "テキストファイルの作成に失敗しました。",
+                                            Title = LocalizationHelper.GetString("Error", "エラー"),
+                                            Content = LocalizationHelper.GetString("FailedToCreateTextFile", "テキストファイルの作成に失敗しました。"),
                                             CloseButtonText = "OK",
                                             Owner = ownerWindow
                                         };
@@ -652,8 +652,8 @@ namespace FastExplorer.ShellContextMenu
                                 {
                                     var messageBox = new Wpf.Ui.Controls.MessageBox
                                     {
-                                        Title = "エラー",
-                                        Content = "FileSystemServiceを取得できませんでした。",
+                                        Title = LocalizationHelper.GetString("Error", "エラー"),
+                                        Content = LocalizationHelper.GetString("FileSystemServiceNotAvailable", "FileSystemServiceを取得できませんでした。"),
                                         CloseButtonText = "OK",
                                         Owner = ownerWindow
                                     };
@@ -668,8 +668,8 @@ namespace FastExplorer.ShellContextMenu
                             {
                                 var messageBox = new Wpf.Ui.Controls.MessageBox
                                 {
-                                    Title = "エラー",
-                                    Content = $"テキストファイルの作成中にエラーが発生しました。\n{ex.Message}",
+                                    Title = LocalizationHelper.GetString("Error", "エラー"),
+                                    Content = LocalizationHelper.GetString("TextFileCreationError", "テキストファイルの作成中にエラーが発生しました。\n{0}", ex.Message),
                                     CloseButtonText = "OK",
                                     Owner = ownerWindow
                                 };
@@ -694,7 +694,7 @@ namespace FastExplorer.ShellContextMenu
             {
                 var extractMenuItem = new MenuItem
                 {
-                    Header = "ここに展開",
+                    Header = LocalizationHelper.GetString("ExtractHere", "ここに展開"),
                     Padding = new Thickness(8, 6, 8, 6),
                     MinHeight = 32,
                     Background = backgroundBrush,
@@ -715,8 +715,8 @@ namespace FastExplorer.ShellContextMenu
                             {
                                 var messageBox = new Wpf.Ui.Controls.MessageBox
                                 {
-                                    Title = "情報",
-                                    Content = "展開が完了しました。",
+                                    Title = LocalizationHelper.GetString("Information", "情報"),
+                                    Content = LocalizationHelper.GetString("ExtractionCompleted", "展開が完了しました。"),
                                     CloseButtonText = "OK",
                                     Owner = ownerWindow
                                 };
@@ -730,8 +730,8 @@ namespace FastExplorer.ShellContextMenu
                             {
                                 var messageBox = new Wpf.Ui.Controls.MessageBox
                                 {
-                                    Title = "エラー",
-                                    Content = $"展開中にエラーが発生しました。\n{ex.Message}",
+                                    Title = LocalizationHelper.GetString("Error", "エラー"),
+                                    Content = LocalizationHelper.GetString("ExtractionError", "展開中にエラーが発生しました。\n{0}", ex.Message),
                                     CloseButtonText = "OK",
                                     Owner = ownerWindow
                                 };
@@ -748,7 +748,7 @@ namespace FastExplorer.ShellContextMenu
             {
                 var compressMenuItem = new MenuItem
                 {
-                    Header = "圧縮",
+                    Header = LocalizationHelper.GetString("Compress", "圧縮"),
                     Padding = new Thickness(8, 6, 8, 6),
                     MinHeight = 32,
                     Background = backgroundBrush,
@@ -783,8 +783,8 @@ namespace FastExplorer.ShellContextMenu
                             {
                                 var messageBox = new Wpf.Ui.Controls.MessageBox
                                 {
-                                    Title = "情報",
-                                    Content = "圧縮が完了しました。",
+                                    Title = LocalizationHelper.GetString("Information", "情報"),
+                                    Content = LocalizationHelper.GetString("CompressionCompleted", "圧縮が完了しました。"),
                                     CloseButtonText = "OK",
                                     Owner = ownerWindow
                                 };
@@ -798,8 +798,8 @@ namespace FastExplorer.ShellContextMenu
                             {
                                 var messageBox = new Wpf.Ui.Controls.MessageBox
                                 {
-                                    Title = "エラー",
-                                    Content = $"圧縮中にエラーが発生しました。\n{ex.Message}",
+                                    Title = LocalizationHelper.GetString("Error", "エラー"),
+                                    Content = LocalizationHelper.GetString("CompressionError", "圧縮中にエラーが発生しました。\n{0}", ex.Message),
                                     CloseButtonText = "OK",
                                     Owner = ownerWindow
                                 };
@@ -820,7 +820,7 @@ namespace FastExplorer.ShellContextMenu
             // プロパティメニュー項目
             var propertiesMenuItem = new MenuItem
             {
-                Header = "プロパティ",
+                Header = LocalizationHelper.GetString("Properties", "プロパティ"),
                 Padding = new Thickness(8, 6, 8, 6),
                 MinHeight = 32,
                 Background = backgroundBrush,
@@ -2062,7 +2062,9 @@ namespace FastExplorer.ShellContextMenu
                 // 最初のファイルの関連付け情報を使用
                 var firstFilePath = filePaths[0];
                 var programName = GetAssociatedProgramName(firstFilePath);
-                var menuHeader = string.IsNullOrEmpty(programName) ? "開く" : $"開く ({programName})";
+                var menuHeader = string.IsNullOrEmpty(programName) 
+                    ? LocalizationHelper.GetString("Open", "開く") 
+                    : $"{LocalizationHelper.GetString("Open", "開く")} ({programName})";
 
                 var openMenuItem = new MenuItem
                 {
@@ -2103,8 +2105,8 @@ namespace FastExplorer.ShellContextMenu
                         {
                             var messageBox = new Wpf.Ui.Controls.MessageBox
                             {
-                                Title = "エラー",
-                                Content = $"ファイルを開く際にエラーが発生しました。\n{ex.Message}",
+                                Title = LocalizationHelper.GetString("Error", "エラー"),
+                                Content = LocalizationHelper.GetString("OpenFileError", "ファイルを開く際にエラーが発生しました。\n{0}", ex.Message),
                                 CloseButtonText = "OK",
                                 Owner = ownerWindow
                             };
@@ -2354,7 +2356,7 @@ namespace FastExplorer.ShellContextMenu
 
                 var openWithMenuItem = new MenuItem
                 {
-                    Header = "プログラムを指定して開く",
+                    Header = LocalizationHelper.GetString("OpenWith", "プログラムを指定して開く"),
                     Padding = new Thickness(8, 6, 8, 6),
                     MinHeight = 32,
                     Background = backgroundBrush,
@@ -2417,8 +2419,8 @@ namespace FastExplorer.ShellContextMenu
                             {
                                 var messageBox = new Wpf.Ui.Controls.MessageBox
                                 {
-                                    Title = "エラー",
-                                    Content = $"プログラムでファイルを開く際にエラーが発生しました。\n{ex.Message}",
+                                    Title = LocalizationHelper.GetString("Error", "エラー"),
+                                    Content = LocalizationHelper.GetString("OpenWithProgramError", "プログラムでファイルを開く際にエラーが発生しました。\n{0}", ex.Message),
                                     CloseButtonText = "OK",
                                     Owner = ownerWindow
                                 };
@@ -2451,7 +2453,7 @@ namespace FastExplorer.ShellContextMenu
 
                 var openTerminalMenuItem = new MenuItem
                 {
-                    Header = "ターミナルで開く",
+                    Header = LocalizationHelper.GetString("OpenTerminal", "ターミナルで開く"),
                     Padding = new Thickness(8, 6, 8, 6),
                     MinHeight = 32,
                     Background = backgroundBrush,
@@ -2499,8 +2501,8 @@ namespace FastExplorer.ShellContextMenu
                         {
                             var messageBox = new Wpf.Ui.Controls.MessageBox
                             {
-                                Title = "エラー",
-                                Content = $"ターミナルを開く際にエラーが発生しました。\n{ex.Message}",
+                                Title = LocalizationHelper.GetString("Error", "エラー"),
+                                Content = LocalizationHelper.GetString("OpenTerminalError", "ターミナルを開く際にエラーが発生しました。\n{0}", ex.Message),
                                 CloseButtonText = "OK",
                                 Owner = ownerWindow
                             };

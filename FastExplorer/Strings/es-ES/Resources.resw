@@ -658,4 +658,61 @@
   <data name="Yesterday" xml:space="preserve">
     <value>Ayer</value>
   </data>
+  <data name="RenameTitle" xml:space="preserve">
+    <value>Renombrar</value>
+  </data>
+  <data name="SortFoldersNotFound" xml:space="preserve">
+    <value>No se encontraron carpetas candidatas para clasificar.</value>
+  </data>
+  <data name="Information" xml:space="preserve">
+    <value>Información</value>
+  </data>
+  <data name="SortFiles" xml:space="preserve">
+    <value>Clasificar archivos</value>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>Mover</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="FileSystemServiceNotAvailable" xml:space="preserve">
+    <value>No se pudo obtener FileSystemService.</value>
+  </data>
+  <data name="FolderCreationError" xml:space="preserve">
+    <value>Ocurrió un error al crear la carpeta.&#xA;{0}</value>
+  </data>
+  <data name="TextFileCreationError" xml:space="preserve">
+    <value>Ocurrió un error al crear el archivo de texto.&#xA;{0}</value>
+  </data>
+  <data name="ExtractHere" xml:space="preserve">
+    <value>Extraer aquí</value>
+  </data>
+  <data name="ExtractionCompleted" xml:space="preserve">
+    <value>Extracción completada.</value>
+  </data>
+  <data name="ExtractionError" xml:space="preserve">
+    <value>Ocurrió un error al extraer.&#xA;{0}</value>
+  </data>
+  <data name="Compress" xml:space="preserve">
+    <value>Comprimir</value>
+  </data>
+  <data name="CompressionCompleted" xml:space="preserve">
+    <value>Compresión completada.</value>
+  </data>
+  <data name="CompressionError" xml:space="preserve">
+    <value>Ocurrió un error al comprimir.&#xA;{0}</value>
+  </data>
+  <data name="OpenFileError" xml:space="preserve">
+    <value>Ocurrió un error al abrir el archivo.&#xA;{0}</value>
+  </data>
+  <data name="OpenWithProgramError" xml:space="preserve">
+    <value>Ocurrió un error al abrir el archivo con el programa.&#xA;{0}</value>
+  </data>
+  <data name="OpenTerminalError" xml:space="preserve">
+    <value>Ocurrió un error al abrir la terminal.&#xA;{0}</value>
+  </data>
+  <data name="WScriptShellCreationError" xml:space="preserve">
+    <value>No se pudo crear el objeto COM WScript.Shell.</value>
+  </data>
 </root>

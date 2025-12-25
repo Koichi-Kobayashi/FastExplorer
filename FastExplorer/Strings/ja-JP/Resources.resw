@@ -658,4 +658,61 @@
   <data name="Yesterday" xml:space="preserve">
     <value>昨日</value>
   </data>
+  <data name="RenameTitle" xml:space="preserve">
+    <value>名前の変更</value>
+  </data>
+  <data name="SortFoldersNotFound" xml:space="preserve">
+    <value>仕分け候補フォルダーが見つかりませんでした。</value>
+  </data>
+  <data name="Information" xml:space="preserve">
+    <value>情報</value>
+  </data>
+  <data name="SortFiles" xml:space="preserve">
+    <value>ファイルを仕分け</value>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>移動</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>キャンセル</value>
+  </data>
+  <data name="FileSystemServiceNotAvailable" xml:space="preserve">
+    <value>FileSystemServiceを取得できませんでした。</value>
+  </data>
+  <data name="FolderCreationError" xml:space="preserve">
+    <value>フォルダーの作成中にエラーが発生しました。&#xA;{0}</value>
+  </data>
+  <data name="TextFileCreationError" xml:space="preserve">
+    <value>テキストファイルの作成中にエラーが発生しました。&#xA;{0}</value>
+  </data>
+  <data name="ExtractHere" xml:space="preserve">
+    <value>ここに展開</value>
+  </data>
+  <data name="ExtractionCompleted" xml:space="preserve">
+    <value>展開が完了しました。</value>
+  </data>
+  <data name="ExtractionError" xml:space="preserve">
+    <value>展開中にエラーが発生しました。&#xA;{0}</value>
+  </data>
+  <data name="Compress" xml:space="preserve">
+    <value>圧縮</value>
+  </data>
+  <data name="CompressionCompleted" xml:space="preserve">
+    <value>圧縮が完了しました。</value>
+  </data>
+  <data name="CompressionError" xml:space="preserve">
+    <value>圧縮中にエラーが発生しました。&#xA;{0}</value>
+  </data>
+  <data name="OpenFileError" xml:space="preserve">
+    <value>ファイルを開く際にエラーが発生しました。&#xA;{0}</value>
+  </data>
+  <data name="OpenWithProgramError" xml:space="preserve">
+    <value>プログラムでファイルを開く際にエラーが発生しました。&#xA;{0}</value>
+  </data>
+  <data name="OpenTerminalError" xml:space="preserve">
+    <value>ターミナルを開く際にエラーが発生しました。&#xA;{0}</value>
+  </data>
+  <data name="WScriptShellCreationError" xml:space="preserve">
+    <value>WScript.Shell COMオブジェクトを作成できませんでした。</value>
+  </data>
 </root>

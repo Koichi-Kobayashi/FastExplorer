@@ -73,16 +73,6 @@
     </Reference>
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Strings\de-DE\" />
-    <Folder Include="Strings\en-US\" />
-    <Folder Include="Strings\fr-FR\" />
-    <Folder Include="Strings\hi-IN\" />
-    <Folder Include="Strings\ja-JP\" />
-    <Folder Include="Strings\ko-KR\" />
-    <Folder Include="Strings\zh-CN\" />
-  </ItemGroup>
-
   <!-- Ensure project.assets.json and NuGet generated files exist in wappublish directory for MSIX packaging -->
   <Target Name="EnsureWappublishAssetsFile" AfterTargets="Restore" BeforeTargets="PrepareResourceFiles">
     <PropertyGroup>

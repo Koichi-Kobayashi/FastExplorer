@@ -658,4 +658,61 @@
   <data name="Yesterday" xml:space="preserve">
     <value>어제</value>
   </data>
+  <data name="RenameTitle" xml:space="preserve">
+    <value>이름 바꾸기</value>
+  </data>
+  <data name="SortFoldersNotFound" xml:space="preserve">
+    <value>정렬 후보 폴더를 찾을 수 없습니다.</value>
+  </data>
+  <data name="Information" xml:space="preserve">
+    <value>정보</value>
+  </data>
+  <data name="SortFiles" xml:space="preserve">
+    <value>파일 정렬</value>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>이동</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>취소</value>
+  </data>
+  <data name="FileSystemServiceNotAvailable" xml:space="preserve">
+    <value>FileSystemService를 가져올 수 없습니다.</value>
+  </data>
+  <data name="FolderCreationError" xml:space="preserve">
+    <value>폴더를 만드는 중 오류가 발생했습니다.&#xA;{0}</value>
+  </data>
+  <data name="TextFileCreationError" xml:space="preserve">
+    <value>텍스트 파일을 만드는 중 오류가 발생했습니다.&#xA;{0}</value>
+  </data>
+  <data name="ExtractHere" xml:space="preserve">
+    <value>여기에 압축 풀기</value>
+  </data>
+  <data name="ExtractionCompleted" xml:space="preserve">
+    <value>압축 풀기가 완료되었습니다.</value>
+  </data>
+  <data name="ExtractionError" xml:space="preserve">
+    <value>압축을 푸는 중 오류가 발생했습니다.&#xA;{0}</value>
+  </data>
+  <data name="Compress" xml:space="preserve">
+    <value>압축</value>
+  </data>
+  <data name="CompressionCompleted" xml:space="preserve">
+    <value>압축이 완료되었습니다.</value>
+  </data>
+  <data name="CompressionError" xml:space="preserve">
+    <value>압축하는 중 오류가 발생했습니다.&#xA;{0}</value>
+  </data>
+  <data name="OpenFileError" xml:space="preserve">
+    <value>파일을 여는 중 오류가 발생했습니다.&#xA;{0}</value>
+  </data>
+  <data name="OpenWithProgramError" xml:space="preserve">
+    <value>프로그램으로 파일을 여는 중 오류가 발생했습니다.&#xA;{0}</value>
+  </data>
+  <data name="OpenTerminalError" xml:space="preserve">
+    <value>터미널을 여는 중 오류가 발생했습니다.&#xA;{0}</value>
+  </data>
+  <data name="WScriptShellCreationError" xml:space="preserve">
+    <value>WScript.Shell COM 개체를 만들 수 없습니다.</value>
+  </data>
 </root>
