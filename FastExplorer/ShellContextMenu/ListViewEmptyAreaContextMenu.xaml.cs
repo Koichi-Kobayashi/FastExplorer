@@ -607,13 +607,14 @@ namespace FastExplorer.ShellContextMenu
             try
             {
                 // 新しいフォルダー名を生成（既存のフォルダー名と重複しないようにする）
-                string newFolderName = LocalizationHelper.GetString("NewFolder");
+                string newFolderName = LocalizationHelper.GetString("NewFolder", "新しいフォルダー");
                 string newFolderPath = Path.Combine(_currentPath, newFolderName);
                 int counter = 1;
 
                 while (Directory.Exists(newFolderPath))
                 {
-                    newFolderName = LocalizationHelper.GetString("NewFolderWithNumber", counter);
+                    var format = LocalizationHelper.GetString("NewFolderWithNumber", "新しいフォルダー ({0})");
+                    newFolderName = string.Format(format, counter);
                     newFolderPath = Path.Combine(_currentPath, newFolderName);
                     counter++;
                 }
@@ -649,13 +650,28 @@ namespace FastExplorer.ShellContextMenu
             try
             {
                 // 新しいテキストファイル名を生成（既存のファイル名と重複しないようにする）
-                string newFileName = LocalizationHelper.GetString("NewTextDocument");
+                string newFileName = LocalizationHelper.GetString("NewTextDocument", "新しいテキスト ドキュメント.txt");
+                
+                // .txt拡張子が含まれていない場合は追加
+                if (!newFileName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
+                {
+                    newFileName += ".txt";
+                }
+                
                 string newFilePath = Path.Combine(_currentPath, newFileName);
                 int counter = 1;
 
                 while (File.Exists(newFilePath))
                 {
-                    newFileName = LocalizationHelper.GetString("NewTextDocumentWithNumber", counter);
+                    var format = LocalizationHelper.GetString("NewTextDocumentWithNumber", "新しいテキスト ドキュメント ({0}).txt");
+                    newFileName = string.Format(format, counter);
+                    
+                    // .txt拡張子が含まれていない場合は追加
+                    if (!newFileName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
+                    {
+                        newFileName += ".txt";
+                    }
+                    
                     newFilePath = Path.Combine(_currentPath, newFileName);
                     counter++;
                 }
@@ -691,10 +707,16 @@ namespace FastExplorer.ShellContextMenu
             try
             {
                 // ショートカットの作成先を選択するダイアログを表示
+                var allFilesFilter = LocalizationHelper.GetString("AllFiles", "All files (*.*)|*.*");
+                if (!allFilesFilter.Contains("|"))
+                {
+                    allFilesFilter = "All files (*.*)|*.*";
+                }
+
                 var dialog = new Microsoft.Win32.OpenFileDialog
                 {
                     Title = LocalizationHelper.GetString("SelectShortcutTarget"),
-                    Filter = LocalizationHelper.GetString("AllFiles"),
+                    Filter = allFilesFilter,
                     CheckFileExists = true
                 };
 

@@ -688,7 +688,7 @@ namespace FastExplorer.Views.Pages
                     _isShowingContextMenu = true;
                     
                     var contextMenu = new FastExplorer.ShellContextMenu.ListViewEmptyAreaContextMenu(
-                        refreshCommand: null, // RefreshCommandが存在しない場合はnull
+                        refreshCommand: viewModel?.RefreshCommand, // RefreshCommandを渡す
                         addToFavoritesCommand: null, // AddToFavoritesCommandが存在しない場合はnull
                         currentPath: folderPath,
                         sortByColumnAction: (columnName) =>
@@ -718,7 +718,11 @@ namespace FastExplorer.Views.Pages
                             }
                         },
                         getCurrentViewMode: () => viewModel?.ViewMode ?? Models.ViewMode.Details,
-                        startRenameAction: null,
+                        startRenameAction: (itemPath, listView) =>
+                        {
+                            // 新規作成したアイテムの名前変更モードを開始
+                            StartRenameForNewItem(itemPath, listView, targetTab);
+                        },
                         groupByAction: (groupBy) =>
                         {
                             SetGroupBy(groupBy);
