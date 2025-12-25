@@ -830,7 +830,7 @@ namespace FastExplorer.ShellContextMenu
             dynamic? shell = Activator.CreateInstance(shellLinkType);
             dynamic? shortcut = shell?.CreateShortcut(shortcutPath);
             shortcut?.TargetPath = targetPath;
-            shortcut?.Description = LocalizationHelper.GetString("ShortcutDescription", targetPath);
+            shortcut?.Description = LocalizationHelper.GetString("ShortcutDescription", new object[] { targetPath });
             shortcut?.WorkingDirectory = Path.GetDirectoryName(targetPath) ?? "";
             shortcut?.Save();
         }

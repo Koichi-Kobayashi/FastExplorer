@@ -2813,8 +2813,8 @@ namespace FastExplorer.ViewModels.Pages
                         }
 
                         string errorMessage = failedItems.Count == 1
-                            ? LocalizationHelper.GetString("DeleteFailed", failedItems[0].Name)
-                            : LocalizationHelper.GetString("DeleteFailedMultiple", failedItems.Count);
+                            ? LocalizationHelper.GetString("DeleteFailed", new object[] { failedItems[0].Name })
+                            : LocalizationHelper.GetString("DeleteFailedMultiple", new object[] { failedItems.Count });
 
                         var errorMessageBox = new Wpf.Ui.Controls.MessageBox
                         {
@@ -2904,7 +2904,7 @@ namespace FastExplorer.ViewModels.Pages
             }
             catch (Exception ex)
             {
-                await ShowErrorMessageAsync(LocalizationHelper.GetString("RenameFailedWithError", ex.Message));
+                await ShowErrorMessageAsync(LocalizationHelper.GetString("RenameFailedWithError", new object[] { ex.Message }));
             }
         }
 
@@ -3155,7 +3155,7 @@ namespace FastExplorer.ViewModels.Pages
                 {
                     if (!cancellationToken.IsCancellationRequested)
                     {
-                        PreviewText = LocalizationHelper.GetString("FileTooLargeForPreview", fileInfo.Length / 1024 / 1024);
+                        PreviewText = LocalizationHelper.GetString("FileTooLargeForPreview", new object[] { fileInfo.Length / 1024 / 1024 });
                     }
                     return;
                 }

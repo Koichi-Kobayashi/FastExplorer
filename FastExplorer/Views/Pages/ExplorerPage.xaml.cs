@@ -7171,7 +7171,7 @@ namespace FastExplorer.Views.Pages
                 }
                 catch (Exception ex)
                 {
-                    await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailedWithError", "名前の変更に失敗しました: {0}", ex.Message));
+                    await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailedWithError", new object[] { ex.Message }));
                     _renameTextBox?.Focus();
                 }
             }

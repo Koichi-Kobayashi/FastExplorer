@@ -108,14 +108,14 @@ namespace FastExplorer.Helpers
             if (timeSpan.TotalSeconds < 60 && timeSpan.TotalSeconds >= 0)
             {
                 var seconds = (int)timeSpan.TotalSeconds;
-                return LocalizationHelper.GetString("SecondsAgo", "{0}秒前", seconds);
+                return LocalizationHelper.GetString("SecondsAgo", new object[] { seconds });
             }
             
             // 1時間未満の場合
             if (timeSpan.TotalMinutes < 60 && timeSpan.TotalMinutes >= 0)
             {
                 var minutes = (int)timeSpan.TotalMinutes;
-                return LocalizationHelper.GetString("MinutesAgo", "{0}分前", minutes);
+                return LocalizationHelper.GetString("MinutesAgo", new object[] { minutes });
             }
             
             // 今日の場合、時刻のみ表示
