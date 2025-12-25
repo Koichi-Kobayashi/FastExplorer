@@ -489,13 +489,14 @@ namespace FastExplorer.ShellContextMenu
                 }
             }
 
-            // 新規作成メニュー項目（フォルダーまたはファイルが選択されている場合は、その親ディレクトリに作成）
-            var parentDirectory = !string.IsNullOrEmpty(firstPath)
-                ? (isDirectory ? firstPath : Path.GetDirectoryName(firstPath))
+            // 新規作成メニュー項目（ファイルが選択されている場合は、その親ディレクトリに作成）
+            // フォルダーを選択した場合は新規作成メニューを表示しない（空領域を右クリックした場合のメニューを使用）
+            var parentDirectory = !string.IsNullOrEmpty(firstPath) && !isDirectory
+                ? Path.GetDirectoryName(firstPath)
                 : null;
 
-            // 親ディレクトリが存在する場合のみ新規作成メニューを表示
-            if (!string.IsNullOrEmpty(parentDirectory) && Directory.Exists(parentDirectory))
+            // 親ディレクトリが存在し、フォルダーが選択されていない場合のみ新規作成メニューを表示
+            if (!isDirectory && !string.IsNullOrEmpty(parentDirectory) && Directory.Exists(parentDirectory))
             {
                 // 新規作成メニュー（サブメニュー付き）
                 var newMenuItem = new MenuItem
