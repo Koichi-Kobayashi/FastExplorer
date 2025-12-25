@@ -482,7 +482,7 @@
     <value>An Seitenleiste anheften</value>
   </data>
   <data name="PinToStart" xml:space="preserve">
-    <value>An Startmenü anheften</value>
+    <value>Verknüpfung im Startmenü erstellen</value>
   </data>
   <data name="Pinned" xml:space="preserve">
     <value>Angeheftet</value>

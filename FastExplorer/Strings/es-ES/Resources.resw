@@ -482,7 +482,7 @@
     <value>Fijar a la barra lateral</value>
   </data>
   <data name="PinToStart" xml:space="preserve">
-    <value>Fijar al menú Inicio</value>
+    <value>Crear acceso directo en el menú Inicio</value>
   </data>
   <data name="Pinned" xml:space="preserve">
     <value>Fijado</value>

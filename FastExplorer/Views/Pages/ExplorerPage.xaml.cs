@@ -689,7 +689,7 @@ namespace FastExplorer.Views.Pages
                     
                     var contextMenu = new FastExplorer.ShellContextMenu.ListViewEmptyAreaContextMenu(
                         refreshCommand: viewModel?.RefreshCommand, // RefreshCommandを渡す
-                        addToFavoritesCommand: null, // AddToFavoritesCommandが存在しない場合はnull
+                        addToFavoritesCommand: ViewModel?.AddCurrentPathToFavoritesCommand, // AddCurrentPathToFavoritesCommandを渡す（ExplorerPageViewModelから取得）
                         currentPath: folderPath,
                         sortByColumnAction: (columnName) =>
                         {

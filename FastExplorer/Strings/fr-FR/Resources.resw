@@ -482,7 +482,7 @@
     <value>Épingler à la barre latérale</value>
   </data>
   <data name="PinToStart" xml:space="preserve">
-    <value>Épingler au menu Démarrer</value>
+    <value>Créer un raccourci dans le menu Démarrer</value>
   </data>
   <data name="Pinned" xml:space="preserve">
     <value>Épinglé</value>

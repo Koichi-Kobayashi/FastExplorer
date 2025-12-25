@@ -482,7 +482,7 @@
     <value>사이드바에 고정</value>
   </data>
   <data name="PinToStart" xml:space="preserve">
-    <value>시작 메뉴에 고정</value>
+    <value>시작 메뉴에 바로 가기 만들기</value>
   </data>
   <data name="Pinned" xml:space="preserve">
     <value>고정됨</value>

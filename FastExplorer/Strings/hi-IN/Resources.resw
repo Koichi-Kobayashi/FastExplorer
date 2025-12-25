@@ -482,7 +482,7 @@
     <value>साइडबार में पिन करें</value>
   </data>
   <data name="PinToStart" xml:space="preserve">
-    <value>स्टार्ट मेनू में पिन करें</value>
+    <value>स्टार्ट मेनू में शॉर्टकट बनाएं</value>
   </data>
   <data name="Pinned" xml:space="preserve">
     <value>पिन किया गया</value>

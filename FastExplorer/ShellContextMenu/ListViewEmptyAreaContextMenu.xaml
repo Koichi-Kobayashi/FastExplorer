@@ -257,7 +257,7 @@
         </ui:MenuItem.Header>
     </ui:MenuItem>
 
-    <!--  スタートメニューにピン留めする  -->
+    <!--  スタートメニューにショートカットを作る  -->
     <ui:MenuItem
         x:Name="PinToStartMenuItem"
         MinHeight="32"

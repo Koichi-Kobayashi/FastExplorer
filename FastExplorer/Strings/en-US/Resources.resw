@@ -482,7 +482,7 @@
     <value>Pin to sidebar</value>
   </data>
   <data name="PinToStart" xml:space="preserve">
-    <value>Pin to Start menu</value>
+    <value>Create shortcut in Start menu</value>
   </data>
   <data name="Pinned" xml:space="preserve">
     <value>Pinned</value>

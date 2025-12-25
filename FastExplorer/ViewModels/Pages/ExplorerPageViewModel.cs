@@ -975,7 +975,41 @@ namespace FastExplorer.ViewModels.Pages
             var path = targetTab.ViewModel.CurrentPath;
             if (string.IsNullOrEmpty(path))
                 return;
-            var name = Path.GetFileName(path) ?? path;
+            
+            // ドライブのルートの場合、Path.GetFileNameは空文字列を返すため、ドライブ名を使用
+            var name = Path.GetFileName(path);
+            if (string.IsNullOrEmpty(name))
+            {
+                // ルートディレクトリの場合は、ドライブ名を使用
+                var root = Path.GetPathRoot(path);
+                if (!string.IsNullOrEmpty(root))
+                {
+                    name = root.TrimEnd('\\', '/');
+                    // より良い表示名を取得するためにDriveInfoを使用
+                    try
+                    {
+                        var driveInfo = new System.IO.DriveInfo(name);
+                        if (driveInfo.IsReady && !string.IsNullOrEmpty(driveInfo.VolumeLabel))
+                        {
+                            name = $"{driveInfo.VolumeLabel} ({name})";
+                        }
+                        else
+                        {
+                            // ボリュームラベルがない場合は、ドライブ名のみを使用
+                            name = name;
+                        }
+                    }
+                    catch
+                    {
+                        // DriveInfoの取得に失敗した場合は、ドライブ名のみを使用
+                        name = name;
+                    }
+                }
+                else
+                {
+                    name = path;
+                }
+            }
 
             if (_favoriteService == null)
                 return;

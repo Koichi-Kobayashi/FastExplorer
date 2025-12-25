@@ -482,7 +482,7 @@
     <value>サイドバーにピン留めする</value>
   </data>
   <data name="PinToStart" xml:space="preserve">
-    <value>スタートメニューにピン留めする</value>
+    <value>スタートメニューにショートカットを作る</value>
   </data>
   <data name="Pinned" xml:space="preserve">
     <value>ピン留め</value>
