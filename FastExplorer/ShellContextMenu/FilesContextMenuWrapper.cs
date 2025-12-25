@@ -2294,6 +2294,15 @@ namespace FastExplorer.ShellContextMenu
             {
                 if (File.Exists(exePath))
                 {
+                    // まず、Windows Shell APIを使用してローカライズされた表示名を取得を試みる
+                    string? localizedName = GetLocalizedDisplayName(exePath);
+                    
+                    if (!string.IsNullOrEmpty(localizedName))
+                    {
+                        return (localizedName, exePath);
+                    }
+
+                    // Shell APIで取得できない場合は、FileVersionInfoから取得
                     var fileInfo = FileVersionInfo.GetVersionInfo(exePath);
                     var name = !string.IsNullOrEmpty(fileInfo.FileDescription) 
                         ? fileInfo.FileDescription 
@@ -2308,6 +2317,88 @@ namespace FastExplorer.ShellContextMenu
 
             return null;
         }
+
+        /// <summary>
+        /// Windows Shell APIを使用してローカライズされた表示名を取得します
+        /// </summary>
+        private static string? GetLocalizedDisplayName(string filePath)
+        {
+            try
+            {
+                // IShellItemインターフェースを使用してローカライズされた表示名を取得
+                var result = SHCreateItemFromParsingName(filePath, IntPtr.Zero, typeof(IShellItem).GUID, out var shellItem);
+                if (result == 0 && shellItem != null)
+                {
+                    var hr = shellItem.GetDisplayName(SIGDN.NORMALDISPLAY, out var ppszName);
+                    if (hr == 0 && ppszName != IntPtr.Zero)
+                    {
+                        try
+                        {
+                            var displayName = Marshal.PtrToStringUni(ppszName);
+                            Marshal.FreeCoTaskMem(ppszName);
+                            
+                            if (!string.IsNullOrEmpty(displayName) && displayName != filePath)
+                            {
+                                // 表示名が取得できた場合、ファイル名のみを返す（パス全体ではなく）
+                                // ただし、表示名がパス全体の場合は、ファイル名部分のみを返す
+                                if (displayName.Contains("\\"))
+                                {
+                                    return Path.GetFileName(displayName);
+                                }
+                                return displayName;
+                            }
+                        }
+                        catch
+                        {
+                            // メモリ解放に失敗した場合は無視
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"GetLocalizedDisplayName: Error getting localized display name: {ex.Message}");
+            }
+
+            return null;
+        }
+
+        // IShellItemインターフェースの定義
+        [ComImport]
+        [Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe")]
+        [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IShellItem
+        {
+            [PreserveSig]
+            int BindToHandler(IntPtr pbc, [MarshalAs(UnmanagedType.LPStruct)] Guid bhid, [MarshalAs(UnmanagedType.LPStruct)] Guid riid, out IntPtr ppv);
+            [PreserveSig]
+            int GetParent(out IShellItem ppsi);
+            [PreserveSig]
+            int GetDisplayName(SIGDN sigdnName, out IntPtr ppszName);
+            [PreserveSig]
+            int GetAttributes(uint sfgaoMask, out uint psfgaoAttribs);
+            [PreserveSig]
+            int Compare(IShellItem psi, uint hint, out int piOrder);
+        }
+
+        private enum SIGDN : uint
+        {
+            NORMALDISPLAY = 0x00000000,
+            PARENTRELATIVEPARSING = 0x80018001,
+            PARENTRELATIVEFORADDRESSBAR = 0x8001c001,
+            DESKTOPABSOLUTEPARSING = 0x80028000,
+            PARENTRELATIVEEDITING = 0x80031001,
+            DESKTOPABSOLUTEEDITING = 0x8004c001,
+            FILESYSPATH = 0x80058000,
+            URL = 0x80068000
+        }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+        private static extern int SHCreateItemFromParsingName(
+            [MarshalAs(UnmanagedType.LPWStr)] string pszPath,
+            IntPtr pbc,
+            [MarshalAs(UnmanagedType.LPStruct)] Guid riid,
+            [MarshalAs(UnmanagedType.Interface, IidParameterIndex = 2)] out IShellItem ppv);
 
         /// <summary>
         /// コマンドライン文字列から実行ファイルパスを抽出します
