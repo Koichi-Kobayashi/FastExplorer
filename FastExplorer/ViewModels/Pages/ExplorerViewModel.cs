@@ -2737,11 +2737,11 @@ namespace FastExplorer.ViewModels.Pages
             if (itemsToDelete.Count == 1)
             {
                 var itemName = itemsToDelete[0].Name;
-                message = LocalizationHelper.GetString("DeleteConfirmMessage", itemName);
+                message = LocalizationHelper.GetString("DeleteConfirmMessage", new object[] { itemName });
             }
             else
             {
-                message = LocalizationHelper.GetString("DeleteConfirmMessageMultiple", itemsToDelete.Count);
+                message = LocalizationHelper.GetString("DeleteConfirmMessageMultiple", new object[] { itemsToDelete.Count });
             }
 
             // メッセージボックスを表示（UIスレッドで実行）
