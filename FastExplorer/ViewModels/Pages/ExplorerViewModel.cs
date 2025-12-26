@@ -10,11 +10,14 @@ using System.Threading.Tasks;
 using System.Windows.Data;
 using System.Windows.Media.Imaging;
 using System.Windows.Media;
+using System.Windows;
+using System.Windows.Controls;
 using Cysharp.Text;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using Wpf.Ui.Abstractions.Controls;
+using Wpf.Ui.Controls;
 using ViewMode = FastExplorer.Models.ViewMode;
 
 namespace FastExplorer.ViewModels.Pages
@@ -3282,6 +3285,666 @@ namespace FastExplorer.ViewModels.Pages
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"ShowProperties: Error - {ex.Message}");
+            }
+        }
+
+        #endregion
+
+        #region ファイル・フォルダー作成
+
+        /// <summary>
+        /// 新しいフォルダーを作成します
+        /// </summary>
+        /// <returns>作成されたフォルダーのパス。失敗した場合はnull</returns>
+        public async Task<string?> CreateNewFolderAsync()
+        {
+            if (string.IsNullOrEmpty(CurrentPath) || !Directory.Exists(CurrentPath))
+            {
+                return null;
+            }
+
+            try
+            {
+                // 新しいフォルダー名を生成（既存のフォルダー名と重複しないようにする）
+                string newFolderName = LocalizationHelper.GetString("NewFolder", "新しいフォルダー");
+                string newFolderPath = Path.Combine(CurrentPath, newFolderName);
+                int counter = 1;
+
+                while (Directory.Exists(newFolderPath))
+                {
+                    var format = LocalizationHelper.GetString("NewFolderWithNumber", "新しいフォルダー ({0})");
+                    newFolderName = string.Format(format, counter);
+                    newFolderPath = Path.Combine(CurrentPath, newFolderName);
+                    counter++;
+                }
+
+                // フォルダーを作成
+                Directory.CreateDirectory(newFolderPath);
+
+                // リストを更新
+                await Refresh();
+
+                return newFolderPath;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"フォルダー作成エラー: {ex.Message}");
+                await ShowErrorDialogAsync(
+                    LocalizationHelper.GetString("Error", "エラー"),
+                    $"{LocalizationHelper.GetString("FailedToCreateFolder", "フォルダーの作成に失敗しました。")}\n{ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// 新しいテキストファイルを作成します
+        /// </summary>
+        /// <returns>作成されたファイルのパス。失敗した場合はnull</returns>
+        public async Task<string?> CreateNewTextFileAsync()
+        {
+            if (string.IsNullOrEmpty(CurrentPath) || !Directory.Exists(CurrentPath))
+            {
+                return null;
+            }
+
+            try
+            {
+                // 新しいテキストファイル名を生成（既存のファイル名と重複しないようにする）
+                string newFileName = LocalizationHelper.GetString("NewTextDocument", "新しいテキスト ドキュメント.txt");
+                
+                // .txt拡張子が含まれていない場合は追加
+                if (!newFileName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
+                {
+                    newFileName += ".txt";
+                }
+                
+                string newFilePath = Path.Combine(CurrentPath, newFileName);
+                int counter = 1;
+
+                while (File.Exists(newFilePath))
+                {
+                    var format = LocalizationHelper.GetString("NewTextDocumentWithNumber", "新しいテキスト ドキュメント ({0}).txt");
+                    newFileName = string.Format(format, counter);
+                    
+                    // .txt拡張子が含まれていない場合は追加
+                    if (!newFileName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
+                    {
+                        newFileName += ".txt";
+                    }
+                    
+                    newFilePath = Path.Combine(CurrentPath, newFileName);
+                    counter++;
+                }
+
+                // テキストファイルを作成（空のファイル）
+                File.Create(newFilePath).Dispose();
+
+                // リストを更新
+                await Refresh();
+
+                return newFilePath;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"テキストファイル作成エラー: {ex.Message}");
+                await ShowErrorDialogAsync(
+                    LocalizationHelper.GetString("Error", "エラー"),
+                    $"{LocalizationHelper.GetString("FailedToCreateTextFile", "テキストファイルの作成に失敗しました。")}\n{ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// 新しいショートカットを作成します
+        /// </summary>
+        /// <returns>作成されたショートカットのパス。失敗した場合はnull</returns>
+        public async Task<string?> CreateNewShortcutAsync()
+        {
+            if (string.IsNullOrEmpty(CurrentPath) || !Directory.Exists(CurrentPath))
+            {
+                return null;
+            }
+
+            try
+            {
+                // ショートカットの作成先を選択するダイアログを表示
+                var allFilesFilter = LocalizationHelper.GetString("AllFiles", "All files (*.*)|*.*");
+                if (!allFilesFilter.Contains("|"))
+                {
+                    allFilesFilter = "All files (*.*)|*.*";
+                }
+
+                var dialog = new Microsoft.Win32.OpenFileDialog
+                {
+                    Title = LocalizationHelper.GetString("SelectShortcutTarget", "ショートカットの作成先を選択"),
+                    Filter = allFilesFilter,
+                    CheckFileExists = true
+                };
+
+                if (dialog.ShowDialog() == true)
+                {
+                    string targetPath = dialog.FileName;
+                    string shortcutName = Path.GetFileNameWithoutExtension(targetPath) + ".lnk";
+                    string shortcutPath = Path.Combine(CurrentPath, shortcutName);
+                    int counter = 1;
+
+                    // 既存のショートカット名と重複しないようにする
+                    while (File.Exists(shortcutPath))
+                    {
+                        shortcutName = $"{Path.GetFileNameWithoutExtension(targetPath)} ({counter}).lnk";
+                        shortcutPath = Path.Combine(CurrentPath, shortcutName);
+                        counter++;
+                    }
+
+                    // ショートカットを作成
+                    CreateShortcut(shortcutPath, targetPath);
+
+                    // リストを更新
+                    await Refresh();
+
+                    return shortcutPath;
+                }
+
+                return null;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"ショートカット作成エラー: {ex.Message}");
+                await ShowErrorDialogAsync(
+                    LocalizationHelper.GetString("Error", "エラー"),
+                    $"{LocalizationHelper.GetString("FailedToCreateShortcut", "ショートカットの作成に失敗しました。")}\n{ex.Message}");
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// ショートカット（.lnkファイル）を作成します
+        /// </summary>
+        /// <param name="shortcutPath">ショートカットファイルのパス</param>
+        /// <param name="targetPath">ショートカットのターゲットパス</param>
+        public void CreateShortcut(string shortcutPath, string targetPath)
+        {
+            // WScript.Shell COMオブジェクトを使用してショートカットを作成
+            var shellLinkType = Type.GetTypeFromProgID("WScript.Shell");
+            if (shellLinkType == null)
+            {
+                throw new InvalidOperationException(LocalizationHelper.GetString("WScriptShellCreationError", "WScript.Shell COMオブジェクトを作成できませんでした。"));
+            }
+
+            dynamic? shell = Activator.CreateInstance(shellLinkType);
+            dynamic? shortcut = shell?.CreateShortcut(shortcutPath);
+            shortcut?.TargetPath = targetPath;
+            shortcut?.Description = LocalizationHelper.GetString("ShortcutDescription", new object[] { targetPath });
+            shortcut?.WorkingDirectory = Path.GetDirectoryName(targetPath) ?? "";
+            shortcut?.Save();
+        }
+
+        /// <summary>
+        /// クリップボードからショートカットを貼り付けます
+        /// </summary>
+        public async Task<bool> PasteShortcutAsync()
+        {
+            if (string.IsNullOrEmpty(CurrentPath) || !Directory.Exists(CurrentPath))
+            {
+                return false;
+            }
+
+            try
+            {
+                // クリップボードからデータを取得
+                var dataObject = System.Windows.Clipboard.GetDataObject();
+                if (dataObject == null)
+                {
+                    return false;
+                }
+
+                // ファイルドロップリストを取得
+                System.Collections.Specialized.StringCollection? fileList = null;
+                if (dataObject is System.Windows.DataObject dataObj)
+                {
+                    try
+                    {
+                        fileList = dataObj.GetFileDropList();
+                    }
+                    catch
+                    {
+                        // GetFileDropListが失敗した場合は、GetDataを使用
+                    }
+                }
+
+                if (fileList == null || fileList.Count == 0)
+                {
+                    if (dataObject.GetDataPresent(System.Windows.DataFormats.FileDrop))
+                    {
+                        try
+                        {
+                            var data = dataObject.GetData(System.Windows.DataFormats.FileDrop);
+                            if (data is string[] files)
+                            {
+                                fileList = new System.Collections.Specialized.StringCollection();
+                                fileList.AddRange(files);
+                            }
+                        }
+                        catch
+                        {
+                            // データ取得に失敗
+                        }
+                    }
+                }
+
+                // ファイルドロップリストからショートカットを作成
+                bool hasShortcut = false;
+                if (fileList != null && fileList.Count > 0)
+                {
+                    foreach (string sourcePath in fileList)
+                    {
+                        if (string.IsNullOrEmpty(sourcePath))
+                            continue;
+
+                        // ファイルまたはフォルダーが存在することを確認
+                        bool isFile = File.Exists(sourcePath);
+                        bool isDirectory = Directory.Exists(sourcePath);
+                        
+                        if (!isFile && !isDirectory)
+                            continue;
+
+                        // .lnkファイルの場合は、そのままコピー
+                        if (isFile && sourcePath.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
+                        {
+                            hasShortcut = true;
+                            string fileName = Path.GetFileName(sourcePath);
+                            string destinationPath = Path.Combine(CurrentPath, fileName);
+                            int counter = 1;
+
+                            // 既存のファイル名と重複しないようにする
+                            while (File.Exists(destinationPath))
+                            {
+                                string nameWithoutExt = Path.GetFileNameWithoutExtension(fileName);
+                                string extension = Path.GetExtension(fileName);
+                                fileName = $"{nameWithoutExt} ({counter}){extension}";
+                                destinationPath = Path.Combine(CurrentPath, fileName);
+                                counter++;
+                            }
+
+                            // ファイルをコピー
+                            File.Copy(sourcePath, destinationPath, false);
+                        }
+                        else
+                        {
+                            // 通常のファイルまたはフォルダーの場合は、ショートカットを作成
+                            hasShortcut = true;
+                            
+                            // ショートカット名を決定
+                            string shortcutName = Path.GetFileName(sourcePath);
+                            if (string.IsNullOrEmpty(shortcutName))
+                            {
+                                // ドライブのルートの場合
+                                var root = Path.GetPathRoot(sourcePath);
+                                if (!string.IsNullOrEmpty(root))
+                                {
+                                    shortcutName = root.TrimEnd('\\', '/');
+                                }
+                                else
+                                {
+                                    shortcutName = isDirectory ? "フォルダー" : "ファイル";
+                                }
+                            }
+                            shortcutName += ".lnk";
+                            
+                            string shortcutPath = Path.Combine(CurrentPath, shortcutName);
+                            int counter = 1;
+
+                            // 既存のファイル名と重複しないようにする
+                            while (File.Exists(shortcutPath))
+                            {
+                                string nameWithoutExt = Path.GetFileNameWithoutExtension(shortcutName);
+                                shortcutName = $"{nameWithoutExt} ({counter}).lnk";
+                                shortcutPath = Path.Combine(CurrentPath, shortcutName);
+                                counter++;
+                            }
+
+                            // ショートカットを作成
+                            CreateShortcut(shortcutPath, sourcePath);
+                        }
+                    }
+                }
+
+                // ショートカットファイルが見つからない場合、クリップボードからテキスト（パス）を取得してショートカットを作成
+                if (!hasShortcut)
+                {
+                    // クリップボードからテキストを取得
+                    string? clipboardText = null;
+                    if (dataObject.GetDataPresent(System.Windows.DataFormats.Text))
+                    {
+                        try
+                        {
+                            clipboardText = dataObject.GetData(System.Windows.DataFormats.Text) as string;
+                        }
+                        catch
+                        {
+                            // テキスト取得に失敗
+                        }
+                    }
+
+                    // UnicodeText形式も試す
+                    if (string.IsNullOrEmpty(clipboardText) && dataObject.GetDataPresent(System.Windows.DataFormats.UnicodeText))
+                    {
+                        try
+                        {
+                            clipboardText = dataObject.GetData(System.Windows.DataFormats.UnicodeText) as string;
+                        }
+                        catch
+                        {
+                            // テキスト取得に失敗
+                        }
+                    }
+
+                    if (!string.IsNullOrEmpty(clipboardText))
+                    {
+                        // 改行や空白を削除
+                        clipboardText = clipboardText.Trim().Replace("\r\n", "\n").Replace("\n", " ").Trim();
+                        
+                        // 複数のパスが含まれている場合、最初のパスのみを使用
+                        var paths = clipboardText.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                        string? targetPath = null;
+                        
+                        foreach (var path in paths)
+                        {
+                            var trimmedPath = path.Trim('"', '\''); // 引用符を削除
+                            if (File.Exists(trimmedPath) || Directory.Exists(trimmedPath))
+                            {
+                                targetPath = trimmedPath;
+                                break;
+                            }
+                        }
+
+                        if (!string.IsNullOrEmpty(targetPath))
+                        {
+                            // ショートカット名を決定
+                            string shortcutName = Path.GetFileName(targetPath);
+                            if (string.IsNullOrEmpty(shortcutName))
+                            {
+                                // ドライブのルートの場合
+                                var root = Path.GetPathRoot(targetPath);
+                                if (!string.IsNullOrEmpty(root))
+                                {
+                                    shortcutName = root.TrimEnd('\\', '/');
+                                }
+                                else
+                                {
+                                    shortcutName = "ショートカット";
+                                }
+                            }
+                            shortcutName += ".lnk";
+                            
+                            string shortcutPath = Path.Combine(CurrentPath, shortcutName);
+                            int counter = 1;
+
+                            // 既存のファイル名と重複しないようにする
+                            while (File.Exists(shortcutPath))
+                            {
+                                string nameWithoutExt = Path.GetFileNameWithoutExtension(shortcutName);
+                                shortcutName = $"{nameWithoutExt} ({counter}).lnk";
+                                shortcutPath = Path.Combine(CurrentPath, shortcutName);
+                                counter++;
+                            }
+
+                            // ショートカットを作成
+                            CreateShortcut(shortcutPath, targetPath);
+                            hasShortcut = true;
+                        }
+                    }
+                }
+
+                if (!hasShortcut)
+                {
+                    await ShowErrorDialogAsync(
+                        LocalizationHelper.GetString("Error", "エラー"),
+                        LocalizationHelper.GetString("NoShortcutInClipboard", "クリップボードにショートカットファイルまたは有効なパスがありません。"));
+                    return false;
+                }
+
+                // リストを更新
+                await Refresh();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"ショートカット貼り付けエラー: {ex.Message}");
+                await ShowErrorDialogAsync(
+                    LocalizationHelper.GetString("Error", "エラー"),
+                    $"{LocalizationHelper.GetString("FailedToPasteShortcut", "ショートカットの貼り付けに失敗しました。")}\n{ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// スタートメニューにショートカットを作成します
+        /// </summary>
+        /// <param name="path">ショートカットを作成するパス</param>
+        public async Task<bool> PinToStartMenuAsync(string path)
+        {
+            if (string.IsNullOrEmpty(path))
+            {
+                return false;
+            }
+
+            try
+            {
+                // スタートメニューのショートカットフォルダーのパスを取得
+                // Environment.SpecialFolder.StartMenu はユーザー用のスタートメニューを指します
+                // パス: %AppData%\Roaming\Microsoft\Windows\Start Menu\Programs\
+                string startMenuPath = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.StartMenu),
+                    "Programs");
+
+                // フォルダーの場合は、そのフォルダーへのショートカットを作成
+                if (Directory.Exists(path))
+                {
+                    string shortcutName = Path.GetFileName(path);
+                    if (string.IsNullOrEmpty(shortcutName))
+                    {
+                        shortcutName = "Folder";
+                    }
+                    string shortcutPath = Path.Combine(startMenuPath, $"{shortcutName}.lnk");
+                    int counter = 1;
+
+                    // 既存のショートカット名と重複しないようにする
+                    while (File.Exists(shortcutPath))
+                    {
+                        shortcutPath = Path.Combine(startMenuPath, $"{shortcutName} ({counter}).lnk");
+                        counter++;
+                    }
+
+                    // ショートカットを作成
+                    CreateShortcut(shortcutPath, path);
+                }
+                // ファイルの場合は、そのファイルへのショートカットを作成
+                else if (File.Exists(path))
+                {
+                    string shortcutName = Path.GetFileNameWithoutExtension(path);
+                    if (string.IsNullOrEmpty(shortcutName))
+                    {
+                        shortcutName = "File";
+                    }
+                    string shortcutPath = Path.Combine(startMenuPath, $"{shortcutName}.lnk");
+                    int counter = 1;
+
+                    // 既存のショートカット名と重複しないようにする
+                    while (File.Exists(shortcutPath))
+                    {
+                        shortcutPath = Path.Combine(startMenuPath, $"{shortcutName} ({counter}).lnk");
+                        counter++;
+                    }
+
+                    // ショートカットを作成
+                    CreateShortcut(shortcutPath, path);
+                }
+                else
+                {
+                    await ShowErrorDialogAsync(
+                        LocalizationHelper.GetString("Error", "エラー"),
+                        LocalizationHelper.GetString("PathNotFound", "指定されたパスが見つかりません。"));
+                    return false;
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"スタートメニューにショートカット作成エラー: {ex.Message}");
+                await ShowErrorDialogAsync(
+                    LocalizationHelper.GetString("Error", "エラー"),
+                    $"{LocalizationHelper.GetString("FailedToPinToStart", "スタートメニューにショートカットの作成に失敗しました。")}\n{ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// ターミナルで開きます
+        /// </summary>
+        public async Task<bool> OpenTerminalAsync()
+        {
+            if (string.IsNullOrEmpty(CurrentPath) || !Directory.Exists(CurrentPath))
+            {
+                return false;
+            }
+
+            try
+            {
+                // PowerShellを優先的に使用
+                var powershellPath = GetPowerShellPath();
+                if (!string.IsNullOrEmpty(powershellPath))
+                {
+                    var processStartInfo = new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = powershellPath,
+                        WorkingDirectory = CurrentPath,
+                        UseShellExecute = true
+                    };
+                    System.Diagnostics.Process.Start(processStartInfo);
+                }
+                else
+                {
+                    // PowerShellが見つからない場合はコマンドプロンプトを使用
+                    var cmdPath = Environment.GetEnvironmentVariable("COMSPEC") ?? "cmd.exe";
+                    var processStartInfo = new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = cmdPath,
+                        Arguments = $"/K cd /d \"{CurrentPath}\"",
+                        WorkingDirectory = CurrentPath,
+                        UseShellExecute = true
+                    };
+                    System.Diagnostics.Process.Start(processStartInfo);
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"ターミナルで開くエラー: {ex.Message}");
+                await ShowErrorDialogAsync(
+                    LocalizationHelper.GetString("Error", "エラー"),
+                    $"{LocalizationHelper.GetString("OpenTerminalError", "ターミナルを開く際にエラーが発生しました。")}\n{ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// PowerShellのパスを取得します
+        /// </summary>
+        private static string? GetPowerShellPath()
+        {
+            try
+            {
+                // PowerShell 7 (pwsh.exe) を優先的に探す
+                var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+                var programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+                var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+                // PowerShell 7の一般的なパス
+                var possiblePaths = new[]
+                {
+                    Path.Combine(programFiles, "PowerShell", "7", "pwsh.exe"),
+                    Path.Combine(programFilesX86, "PowerShell", "7", "pwsh.exe"),
+                    Path.Combine(localAppData, "Microsoft", "WindowsApps", "pwsh.exe"),
+                    @"C:\Program Files\PowerShell\7\pwsh.exe",
+                    @"C:\Program Files (x86)\PowerShell\7\pwsh.exe"
+                };
+
+                foreach (var path in possiblePaths)
+                {
+                    if (File.Exists(path))
+                        return path;
+                }
+
+                // PowerShell 5.1 (powershell.exe) を探す
+                var system32 = Environment.GetFolderPath(Environment.SpecialFolder.System);
+                var powershellPath = Path.Combine(system32, "WindowsPowerShell", "v1.0", "powershell.exe");
+                if (File.Exists(powershellPath))
+                    return powershellPath;
+
+                // 環境変数PATHから探す
+                var pathEnv = Environment.GetEnvironmentVariable("PATH");
+                if (!string.IsNullOrEmpty(pathEnv))
+                {
+                    var paths = pathEnv.Split(Path.PathSeparator);
+                    foreach (var path in paths)
+                    {
+                        var pwshPath = Path.Combine(path, "pwsh.exe");
+                        if (File.Exists(pwshPath))
+                            return pwshPath;
+
+                        var psPath = Path.Combine(path, "powershell.exe");
+                        if (File.Exists(psPath))
+                            return psPath;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"GetPowerShellPath: Error getting PowerShell path: {ex.Message}");
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// エラーダイアログを表示します
+        /// </summary>
+        private async Task ShowErrorDialogAsync(string title, string message)
+        {
+            try
+            {
+                // MainWindowからRootContentDialogを取得
+                var mainWindow = System.Windows.Application.Current?.MainWindow;
+                if (mainWindow != null)
+                {
+                    var contentPresenter = mainWindow.FindName("RootContentDialog") as System.Windows.Controls.ContentPresenter;
+                    if (contentPresenter != null)
+                    {
+                        var contentDialog = new Wpf.Ui.Controls.ContentDialog(contentPresenter)
+                        {
+                            Title = title,
+                            Content = message,
+                            CloseButtonText = LocalizationHelper.GetString("Close", "閉じる")
+                        };
+
+                        await contentDialog.ShowAsync();
+                        return;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"エラーダイアログ表示エラー: {ex.Message}");
+                var messageBox = new Wpf.Ui.Controls.MessageBox
+                {
+                    Title = title,
+                    Content = message,
+                    CloseButtonText = LocalizationHelper.GetString("Close")
+                };
+                await messageBox.ShowDialogAsync();
             }
         }
 

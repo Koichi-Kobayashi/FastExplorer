@@ -711,6 +711,7 @@ namespace FastExplorer.Views.Pages
                         refreshCommand: viewModel?.RefreshCommand, // RefreshCommandを渡す
                         addToFavoritesCommand: ViewModel?.AddCurrentPathToFavoritesCommand, // AddCurrentPathToFavoritesCommandを渡す（ExplorerPageViewModelから取得）
                         currentPath: folderPath,
+                        explorerViewModel: viewModel, // ExplorerViewModelを渡す（ファイル作成などの操作に使用）
                         sortByColumnAction: (columnName) =>
                         {
                             if (viewModel != null)

@@ -32,6 +32,7 @@ namespace FastExplorer.ShellContextMenu
         private readonly ICommand? _refreshCommand;
         private System.Windows.Controls.ListView? _listView;
         private readonly Func<Models.ViewMode>? _getCurrentViewMode;
+        private readonly ViewModels.Pages.ExplorerViewModel? _explorerViewModel;
 
         /// <summary>
         /// コンテキストメニューを構築します
@@ -47,6 +48,7 @@ namespace FastExplorer.ShellContextMenu
         /// <param name="openWithAction">アプリを指定して開くアクション（パスを指定）</param>
         /// <param name="showPropertiesAction">プロパティ表示アクション（パスを指定）</param>
         /// <param name="getCurrentViewMode">現在のViewModeを取得する関数</param>
+        /// <param name="explorerViewModel">ExplorerViewModel（ファイル作成などの操作に使用）</param>
         public ListViewEmptyAreaContextMenu(
             ICommand? refreshCommand = null,
             ICommand? addToFavoritesCommand = null,
@@ -58,7 +60,8 @@ namespace FastExplorer.ShellContextMenu
             Action<string>? openAction = null,
             Action<string>? openWithAction = null,
             Action<string>? showPropertiesAction = null,
-            Func<Models.ViewMode>? getCurrentViewMode = null)
+            Func<Models.ViewMode>? getCurrentViewMode = null,
+            ViewModels.Pages.ExplorerViewModel? explorerViewModel = null)
         {
             InitializeComponent();
 
@@ -72,6 +75,7 @@ namespace FastExplorer.ShellContextMenu
             _currentPath = currentPath;
             _refreshCommand = refreshCommand;
             _getCurrentViewMode = getCurrentViewMode;
+            _explorerViewModel = explorerViewModel;
 
             // テーマカラーを取得（Application.Currentから取得）
             _backgroundBrush = Application.Current.TryFindResource("ApplicationBackgroundBrush") as System.Windows.Media.Brush
@@ -663,41 +667,55 @@ namespace FastExplorer.ShellContextMenu
         /// </summary>
         private async void NewFolderMenuItem_Click(object sender, RoutedEventArgs e)
         {
-            if (string.IsNullOrEmpty(_currentPath) || !Directory.Exists(_currentPath))
+            if (_explorerViewModel != null)
             {
-                return;
-            }
-
-            try
-            {
-                // 新しいフォルダー名を生成（既存のフォルダー名と重複しないようにする）
-                string newFolderName = LocalizationHelper.GetString("NewFolder", "新しいフォルダー");
-                string newFolderPath = Path.Combine(_currentPath, newFolderName);
-                int counter = 1;
-
-                while (Directory.Exists(newFolderPath))
+                // ViewModelのメソッドを使用
+                var newFolderPath = await _explorerViewModel.CreateNewFolderAsync();
+                if (newFolderPath != null)
                 {
-                    var format = LocalizationHelper.GetString("NewFolderWithNumber", "新しいフォルダー ({0})");
-                    newFolderName = string.Format(format, counter);
-                    newFolderPath = Path.Combine(_currentPath, newFolderName);
-                    counter++;
+                    // 名前変更モードを開始
+                    StartRenameForNewItem(newFolderPath);
+                }
+            }
+            else
+            {
+                // フォールバック: 既存のロジック（互換性のため）
+                if (string.IsNullOrEmpty(_currentPath) || !Directory.Exists(_currentPath))
+                {
+                    return;
                 }
 
-                // フォルダーを作成
-                Directory.CreateDirectory(newFolderPath);
+                try
+                {
+                    // 新しいフォルダー名を生成（既存のフォルダー名と重複しないようにする）
+                    string newFolderName = LocalizationHelper.GetString("NewFolder", "新しいフォルダー");
+                    string newFolderPath = Path.Combine(_currentPath, newFolderName);
+                    int counter = 1;
 
-                // リストを更新
-                _refreshCommand?.Execute(null);
+                    while (Directory.Exists(newFolderPath))
+                    {
+                        var format = LocalizationHelper.GetString("NewFolderWithNumber", "新しいフォルダー ({0})");
+                        newFolderName = string.Format(format, counter);
+                        newFolderPath = Path.Combine(_currentPath, newFolderName);
+                        counter++;
+                    }
 
-                // 名前変更モードを開始
-                StartRenameForNewItem(newFolderPath);
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"フォルダー作成エラー: {ex.Message}");
-                await ShowErrorDialogAsync(
-                    LocalizationHelper.GetString("Error", "エラー"),
-                    $"{LocalizationHelper.GetString("FailedToCreateFolder", "フォルダーの作成に失敗しました。")}\n{ex.Message}");
+                    // フォルダーを作成
+                    Directory.CreateDirectory(newFolderPath);
+
+                    // リストを更新
+                    _refreshCommand?.Execute(null);
+
+                    // 名前変更モードを開始
+                    StartRenameForNewItem(newFolderPath);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"フォルダー作成エラー: {ex.Message}");
+                    await ShowErrorDialogAsync(
+                        LocalizationHelper.GetString("Error", "エラー"),
+                        $"{LocalizationHelper.GetString("FailedToCreateFolder", "フォルダーの作成に失敗しました。")}\n{ex.Message}");
+                }
             }
         }
 
@@ -706,29 +724,28 @@ namespace FastExplorer.ShellContextMenu
         /// </summary>
         private async void NewTextDocumentMenuItem_Click(object sender, RoutedEventArgs e)
         {
-            if (string.IsNullOrEmpty(_currentPath) || !Directory.Exists(_currentPath))
+            if (_explorerViewModel != null)
             {
-                return;
-            }
-
-            try
-            {
-                // 新しいテキストファイル名を生成（既存のファイル名と重複しないようにする）
-                string newFileName = LocalizationHelper.GetString("NewTextDocument", "新しいテキスト ドキュメント.txt");
-                
-                // .txt拡張子が含まれていない場合は追加
-                if (!newFileName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
+                // ViewModelのメソッドを使用
+                var newFilePath = await _explorerViewModel.CreateNewTextFileAsync();
+                if (newFilePath != null)
                 {
-                    newFileName += ".txt";
+                    // 名前変更モードを開始
+                    StartRenameForNewItem(newFilePath);
                 }
-                
-                string newFilePath = Path.Combine(_currentPath, newFileName);
-                int counter = 1;
-
-                while (File.Exists(newFilePath))
+            }
+            else
+            {
+                // フォールバック: 既存のロジック（互換性のため）
+                if (string.IsNullOrEmpty(_currentPath) || !Directory.Exists(_currentPath))
                 {
-                    var format = LocalizationHelper.GetString("NewTextDocumentWithNumber", "新しいテキスト ドキュメント ({0}).txt");
-                    newFileName = string.Format(format, counter);
+                    return;
+                }
+
+                try
+                {
+                    // 新しいテキストファイル名を生成（既存のファイル名と重複しないようにする）
+                    string newFileName = LocalizationHelper.GetString("NewTextDocument", "新しいテキスト ドキュメント.txt");
                     
                     // .txt拡張子が含まれていない場合は追加
                     if (!newFileName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
@@ -736,25 +753,40 @@ namespace FastExplorer.ShellContextMenu
                         newFileName += ".txt";
                     }
                     
-                    newFilePath = Path.Combine(_currentPath, newFileName);
-                    counter++;
+                    string newFilePath = Path.Combine(_currentPath, newFileName);
+                    int counter = 1;
+
+                    while (File.Exists(newFilePath))
+                    {
+                        var format = LocalizationHelper.GetString("NewTextDocumentWithNumber", "新しいテキスト ドキュメント ({0}).txt");
+                        newFileName = string.Format(format, counter);
+                        
+                        // .txt拡張子が含まれていない場合は追加
+                        if (!newFileName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
+                        {
+                            newFileName += ".txt";
+                        }
+                        
+                        newFilePath = Path.Combine(_currentPath, newFileName);
+                        counter++;
+                    }
+
+                    // テキストファイルを作成（空のファイル）
+                    File.Create(newFilePath).Dispose();
+
+                    // リストを更新
+                    _refreshCommand?.Execute(null);
+
+                    // 名前変更モードを開始
+                    StartRenameForNewItem(newFilePath);
                 }
-
-                // テキストファイルを作成（空のファイル）
-                File.Create(newFilePath).Dispose();
-
-                // リストを更新
-                _refreshCommand?.Execute(null);
-
-                // 名前変更モードを開始
-                StartRenameForNewItem(newFilePath);
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"テキストファイル作成エラー: {ex.Message}");
-                await ShowErrorDialogAsync(
-                    LocalizationHelper.GetString("Error", "エラー"),
-                    $"{LocalizationHelper.GetString("FailedToCreateTextFile", "テキストファイルの作成に失敗しました。")}\n{ex.Message}");
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"テキストファイル作成エラー: {ex.Message}");
+                    await ShowErrorDialogAsync(
+                        LocalizationHelper.GetString("Error", "エラー"),
+                        $"{LocalizationHelper.GetString("FailedToCreateTextFile", "テキストファイルの作成に失敗しました。")}\n{ex.Message}");
+                }
             }
         }
 
@@ -763,55 +795,64 @@ namespace FastExplorer.ShellContextMenu
         /// </summary>
         private async void NewShortcutMenuItem_Click(object sender, RoutedEventArgs e)
         {
-            if (string.IsNullOrEmpty(_currentPath) || !Directory.Exists(_currentPath))
+            if (_explorerViewModel != null)
             {
-                return;
+                // ViewModelのメソッドを使用
+                await _explorerViewModel.CreateNewShortcutAsync();
             }
-
-            try
+            else
             {
-                // ショートカットの作成先を選択するダイアログを表示
-                var allFilesFilter = LocalizationHelper.GetString("AllFiles", "All files (*.*)|*.*");
-                if (!allFilesFilter.Contains("|"))
+                // フォールバック: 既存のロジック（互換性のため）
+                if (string.IsNullOrEmpty(_currentPath) || !Directory.Exists(_currentPath))
                 {
-                    allFilesFilter = "All files (*.*)|*.*";
+                    return;
                 }
 
-                var dialog = new Microsoft.Win32.OpenFileDialog
+                try
                 {
-                    Title = LocalizationHelper.GetString("SelectShortcutTarget", "ショートカットの作成先を選択"),
-                    Filter = allFilesFilter,
-                    CheckFileExists = true
-                };
-
-                if (dialog.ShowDialog() == true)
-                {
-                    string targetPath = dialog.FileName;
-                    string shortcutName = Path.GetFileNameWithoutExtension(targetPath) + ".lnk";
-                    string shortcutPath = Path.Combine(_currentPath, shortcutName);
-                    int counter = 1;
-
-                    // 既存のショートカット名と重複しないようにする
-                    while (File.Exists(shortcutPath))
+                    // ショートカットの作成先を選択するダイアログを表示
+                    var allFilesFilter = LocalizationHelper.GetString("AllFiles", "All files (*.*)|*.*");
+                    if (!allFilesFilter.Contains("|"))
                     {
-                        shortcutName = $"{Path.GetFileNameWithoutExtension(targetPath)} ({counter}).lnk";
-                        shortcutPath = Path.Combine(_currentPath, shortcutName);
-                        counter++;
+                        allFilesFilter = "All files (*.*)|*.*";
                     }
 
-                    // ショートカットを作成
-                    CreateShortcut(shortcutPath, targetPath);
+                    var dialog = new Microsoft.Win32.OpenFileDialog
+                    {
+                        Title = LocalizationHelper.GetString("SelectShortcutTarget", "ショートカットの作成先を選択"),
+                        Filter = allFilesFilter,
+                        CheckFileExists = true
+                    };
 
-                    // リストを更新
-                    _refreshCommand?.Execute(null);
+                    if (dialog.ShowDialog() == true)
+                    {
+                        string targetPath = dialog.FileName;
+                        string shortcutName = Path.GetFileNameWithoutExtension(targetPath) + ".lnk";
+                        string shortcutPath = Path.Combine(_currentPath, shortcutName);
+                        int counter = 1;
+
+                        // 既存のショートカット名と重複しないようにする
+                        while (File.Exists(shortcutPath))
+                        {
+                            shortcutName = $"{Path.GetFileNameWithoutExtension(targetPath)} ({counter}).lnk";
+                            shortcutPath = Path.Combine(_currentPath, shortcutName);
+                            counter++;
+                        }
+
+                        // ショートカットを作成
+                        CreateShortcut(shortcutPath, targetPath);
+
+                        // リストを更新
+                        _refreshCommand?.Execute(null);
+                    }
                 }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"ショートカット作成エラー: {ex.Message}");
-                await ShowErrorDialogAsync(
-                    LocalizationHelper.GetString("Error", "エラー"),
-                    $"{LocalizationHelper.GetString("FailedToCreateShortcut", "ショートカットの作成に失敗しました。")}\n{ex.Message}");
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"ショートカット作成エラー: {ex.Message}");
+                    await ShowErrorDialogAsync(
+                        LocalizationHelper.GetString("Error", "エラー"),
+                        $"{LocalizationHelper.GetString("FailedToCreateShortcut", "ショートカットの作成に失敗しました。")}\n{ex.Message}");
+                }
             }
         }
 
@@ -820,25 +861,51 @@ namespace FastExplorer.ShellContextMenu
         /// </summary>
         private void CreateShortcut(string shortcutPath, string targetPath)
         {
-            // WScript.Shell COMオブジェクトを使用してショートカットを作成
-            var shellLinkType = Type.GetTypeFromProgID("WScript.Shell");
-            if (shellLinkType == null)
+            if (_explorerViewModel != null)
             {
-                throw new InvalidOperationException(LocalizationHelper.GetString("WScriptShellCreationError", "WScript.Shell COMオブジェクトを作成できませんでした。"));
+                // ViewModelのメソッドを使用
+                _explorerViewModel.CreateShortcut(shortcutPath, targetPath);
             }
+            else
+            {
+                // フォールバック: 既存のロジック（互換性のため）
+                // WScript.Shell COMオブジェクトを使用してショートカットを作成
+                var shellLinkType = Type.GetTypeFromProgID("WScript.Shell");
+                if (shellLinkType == null)
+                {
+                    throw new InvalidOperationException(LocalizationHelper.GetString("WScriptShellCreationError", "WScript.Shell COMオブジェクトを作成できませんでした。"));
+                }
 
-            dynamic? shell = Activator.CreateInstance(shellLinkType);
-            dynamic? shortcut = shell?.CreateShortcut(shortcutPath);
-            shortcut?.TargetPath = targetPath;
-            shortcut?.Description = LocalizationHelper.GetString("ShortcutDescription", new object[] { targetPath });
-            shortcut?.WorkingDirectory = Path.GetDirectoryName(targetPath) ?? "";
-            shortcut?.Save();
+                dynamic? shell = Activator.CreateInstance(shellLinkType);
+                dynamic? shortcut = shell?.CreateShortcut(shortcutPath);
+                shortcut?.TargetPath = targetPath;
+                shortcut?.Description = LocalizationHelper.GetString("ShortcutDescription", new object[] { targetPath });
+                shortcut?.WorkingDirectory = Path.GetDirectoryName(targetPath) ?? "";
+                shortcut?.Save();
+            }
         }
 
         /// <summary>
         /// ショートカットを貼り付けメニューがクリックされたときに呼び出されます
         /// </summary>
         private async void PasteShortcutMenuItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (_explorerViewModel != null)
+            {
+                // ViewModelのメソッドを使用
+                await _explorerViewModel.PasteShortcutAsync();
+                this.IsOpen = false;
+                return;
+            }
+
+            // フォールバック: 既存のロジック（互換性のため）
+            await PasteShortcutMenuItem_Click_Fallback();
+        }
+
+        /// <summary>
+        /// ショートカットを貼り付けメニューがクリックされたときのフォールバック処理
+        /// </summary>
+        private async System.Threading.Tasks.Task PasteShortcutMenuItem_Click_Fallback()
         {
             if (string.IsNullOrEmpty(_currentPath) || !Directory.Exists(_currentPath))
             {
@@ -1083,75 +1150,85 @@ namespace FastExplorer.ShellContextMenu
                 return;
             }
 
-            try
+            if (_explorerViewModel != null)
             {
-                // スタートメニューのショートカットフォルダーのパスを取得
-                // Environment.SpecialFolder.StartMenu はユーザー用のスタートメニューを指します
-                // パス: %AppData%\Roaming\Microsoft\Windows\Start Menu\Programs\
-                // 全ユーザー用のスタートメニューは C:\ProgramData\Microsoft\Windows\Start Menu\Programs\ ですが、
-                // 通常はユーザー用のスタートメニューにショートカットを作成するのが適切です
-                string startMenuPath = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.StartMenu),
-                    "Programs");
-
-                // フォルダーの場合は、そのフォルダーへのショートカットを作成
-                if (Directory.Exists(_currentPath))
-                {
-                    string shortcutName = Path.GetFileName(_currentPath);
-                    if (string.IsNullOrEmpty(shortcutName))
-                    {
-                        shortcutName = "Folder";
-                    }
-                    string shortcutPath = Path.Combine(startMenuPath, $"{shortcutName}.lnk");
-                    int counter = 1;
-
-                    // 既存のショートカット名と重複しないようにする
-                    while (File.Exists(shortcutPath))
-                    {
-                        shortcutPath = Path.Combine(startMenuPath, $"{shortcutName} ({counter}).lnk");
-                        counter++;
-                    }
-
-                    // ショートカットを作成
-                    CreateShortcut(shortcutPath, _currentPath);
-                }
-                // ファイルの場合は、そのファイルへのショートカットを作成
-                else if (File.Exists(_currentPath))
-                {
-                    string shortcutName = Path.GetFileNameWithoutExtension(_currentPath);
-                    if (string.IsNullOrEmpty(shortcutName))
-                    {
-                        shortcutName = "File";
-                    }
-                    string shortcutPath = Path.Combine(startMenuPath, $"{shortcutName}.lnk");
-                    int counter = 1;
-
-                    // 既存のショートカット名と重複しないようにする
-                    while (File.Exists(shortcutPath))
-                    {
-                        shortcutPath = Path.Combine(startMenuPath, $"{shortcutName} ({counter}).lnk");
-                        counter++;
-                    }
-
-                    // ショートカットを作成
-                    CreateShortcut(shortcutPath, _currentPath);
-                }
-                else
-                {
-                    await ShowErrorDialogAsync(
-                        LocalizationHelper.GetString("Error", "エラー"),
-                        LocalizationHelper.GetString("PathNotFound", "指定されたパスが見つかりません。"));
-                    return;
-                }
-
+                // ViewModelのメソッドを使用
+                await _explorerViewModel.PinToStartMenuAsync(_currentPath);
                 this.IsOpen = false;
             }
-            catch (Exception ex)
+            else
             {
-                System.Diagnostics.Debug.WriteLine($"スタートメニューにショートカット作成エラー: {ex.Message}");
-                await ShowErrorDialogAsync(
-                    LocalizationHelper.GetString("Error", "エラー"),
-                    $"{LocalizationHelper.GetString("FailedToPinToStart", "スタートメニューにショートカットの作成に失敗しました。")}\n{ex.Message}");
+                // フォールバック: 既存のロジック（互換性のため）
+                try
+                {
+                    // スタートメニューのショートカットフォルダーのパスを取得
+                    // Environment.SpecialFolder.StartMenu はユーザー用のスタートメニューを指します
+                    // パス: %AppData%\Roaming\Microsoft\Windows\Start Menu\Programs\
+                    // 全ユーザー用のスタートメニューは C:\ProgramData\Microsoft\Windows\Start Menu\Programs\ ですが、
+                    // 通常はユーザー用のスタートメニューにショートカットを作成するのが適切です
+                    string startMenuPath = Path.Combine(
+                        Environment.GetFolderPath(Environment.SpecialFolder.StartMenu),
+                        "Programs");
+
+                    // フォルダーの場合は、そのフォルダーへのショートカットを作成
+                    if (Directory.Exists(_currentPath))
+                    {
+                        string shortcutName = Path.GetFileName(_currentPath);
+                        if (string.IsNullOrEmpty(shortcutName))
+                        {
+                            shortcutName = "Folder";
+                        }
+                        string shortcutPath = Path.Combine(startMenuPath, $"{shortcutName}.lnk");
+                        int counter = 1;
+
+                        // 既存のショートカット名と重複しないようにする
+                        while (File.Exists(shortcutPath))
+                        {
+                            shortcutPath = Path.Combine(startMenuPath, $"{shortcutName} ({counter}).lnk");
+                            counter++;
+                        }
+
+                        // ショートカットを作成
+                        CreateShortcut(shortcutPath, _currentPath);
+                    }
+                    // ファイルの場合は、そのファイルへのショートカットを作成
+                    else if (File.Exists(_currentPath))
+                    {
+                        string shortcutName = Path.GetFileNameWithoutExtension(_currentPath);
+                        if (string.IsNullOrEmpty(shortcutName))
+                        {
+                            shortcutName = "File";
+                        }
+                        string shortcutPath = Path.Combine(startMenuPath, $"{shortcutName}.lnk");
+                        int counter = 1;
+
+                        // 既存のショートカット名と重複しないようにする
+                        while (File.Exists(shortcutPath))
+                        {
+                            shortcutPath = Path.Combine(startMenuPath, $"{shortcutName} ({counter}).lnk");
+                            counter++;
+                        }
+
+                        // ショートカットを作成
+                        CreateShortcut(shortcutPath, _currentPath);
+                    }
+                    else
+                    {
+                        await ShowErrorDialogAsync(
+                            LocalizationHelper.GetString("Error", "エラー"),
+                            LocalizationHelper.GetString("PathNotFound", "指定されたパスが見つかりません。"));
+                        return;
+                    }
+
+                    this.IsOpen = false;
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"スタートメニューにショートカット作成エラー: {ex.Message}");
+                    await ShowErrorDialogAsync(
+                        LocalizationHelper.GetString("Error", "エラー"),
+                        $"{LocalizationHelper.GetString("FailedToPinToStart", "スタートメニューにショートカットの作成に失敗しました。")}\n{ex.Message}");
+                }
             }
         }
 
@@ -1160,52 +1237,62 @@ namespace FastExplorer.ShellContextMenu
         /// </summary>
         private async void OpenTerminalMenuItem_Click(object sender, RoutedEventArgs e)
         {
-            if (string.IsNullOrEmpty(_currentPath) || !Directory.Exists(_currentPath))
+            if (_explorerViewModel != null)
             {
-                return;
-            }
-
-            try
-            {
-                // PowerShellを優先的に使用
-                var powershellPath = GetPowerShellPath();
-                if (!string.IsNullOrEmpty(powershellPath))
-                {
-                    var processStartInfo = new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = powershellPath,
-                        WorkingDirectory = _currentPath,
-                        UseShellExecute = true
-                    };
-                    System.Diagnostics.Process.Start(processStartInfo);
-                }
-                else
-                {
-                    // PowerShellが見つからない場合はコマンドプロンプトを使用
-                    var cmdPath = Environment.GetEnvironmentVariable("COMSPEC") ?? "cmd.exe";
-                    var processStartInfo = new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = cmdPath,
-                        Arguments = $"/K cd /d \"{_currentPath}\"",
-                        WorkingDirectory = _currentPath,
-                        UseShellExecute = true
-                    };
-                    System.Diagnostics.Process.Start(processStartInfo);
-                }
-
+                // ViewModelのメソッドを使用
+                await _explorerViewModel.OpenTerminalAsync();
                 this.IsOpen = false;
             }
-            catch (Exception ex)
+            else
             {
-                System.Diagnostics.Debug.WriteLine($"ターミナルで開くエラー: {ex.Message}");
-                await ShowErrorDialogAsync(
-                    LocalizationHelper.GetString("Error", "エラー"),
-                    $"{LocalizationHelper.GetString("OpenTerminalError", "ターミナルを開く際にエラーが発生しました。")}\n{ex.Message}");
+                // フォールバック: 既存のロジック（互換性のため）
+                if (string.IsNullOrEmpty(_currentPath) || !Directory.Exists(_currentPath))
+                {
+                    return;
+                }
+
+                try
+                {
+                    // PowerShellを優先的に使用
+                    var powershellPath = GetPowerShellPath();
+                    if (!string.IsNullOrEmpty(powershellPath))
+                    {
+                        var processStartInfo = new System.Diagnostics.ProcessStartInfo
+                        {
+                            FileName = powershellPath,
+                            WorkingDirectory = _currentPath,
+                            UseShellExecute = true
+                        };
+                        System.Diagnostics.Process.Start(processStartInfo);
+                    }
+                    else
+                    {
+                        // PowerShellが見つからない場合はコマンドプロンプトを使用
+                        var cmdPath = Environment.GetEnvironmentVariable("COMSPEC") ?? "cmd.exe";
+                        var processStartInfo = new System.Diagnostics.ProcessStartInfo
+                        {
+                            FileName = cmdPath,
+                            Arguments = $"/K cd /d \"{_currentPath}\"",
+                            WorkingDirectory = _currentPath,
+                            UseShellExecute = true
+                        };
+                        System.Diagnostics.Process.Start(processStartInfo);
+                    }
+
+                    this.IsOpen = false;
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"ターミナルで開くエラー: {ex.Message}");
+                    await ShowErrorDialogAsync(
+                        LocalizationHelper.GetString("Error", "エラー"),
+                        $"{LocalizationHelper.GetString("OpenTerminalError", "ターミナルを開く際にエラーが発生しました。")}\n{ex.Message}");
+                }
             }
         }
 
         /// <summary>
-        /// PowerShellのパスを取得します
+        /// PowerShellのパスを取得します（フォールバック用）
         /// </summary>
         private static string? GetPowerShellPath()
         {
