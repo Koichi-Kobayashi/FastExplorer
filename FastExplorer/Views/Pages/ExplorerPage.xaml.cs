@@ -4029,6 +4029,7 @@ namespace FastExplorer.Views.Pages
 
             // ドラッグ元のファイル/フォルダーのリストを取得
             List<string> sourcePaths = new();
+            string? firstSourcePath = null;
             
             if (hasFileSystemItem)
             {
@@ -4036,24 +4037,32 @@ namespace FastExplorer.Views.Pages
                 var draggedItem = e.Data.GetData("FileSystemItem") as FileSystemItem;
                 if (draggedItem != null)
                 {
-                    sourcePaths.Add(draggedItem.FullPath);
+                    firstSourcePath = draggedItem.FullPath;
+                    sourcePaths.Add(firstSourcePath);
                 }
             }
             else if (hasFileDrop)
             {
                 // 外部からのドラッグ＆ドロップ
                 var files = e.Data.GetData(DataFormats.FileDrop) as string[];
-                if (files != null)
+                if (files != null && files.Length > 0)
                 {
+                    firstSourcePath = files[0];
                     sourcePaths.AddRange(files);
                 }
             }
 
-            if (sourcePaths.Count == 0)
+            if (sourcePaths.Count == 0 || string.IsNullOrEmpty(firstSourcePath))
             {
                 e.Handled = true;
                 return;
             }
+
+            // e.Effectsを再計算（DragOverで設定された値が正しく反映されない場合に備えて）
+            // ドライブが異なる場合はコピー、同じ場合は移動
+            e.Effects = IsDifferentDrive(firstSourcePath, destinationPath)
+                ? DragDropEffects.Copy
+                : DragDropEffects.Move;
 
             // FileSystemServiceを取得
             var fileSystemService = App.Services.GetService(typeof(FileSystemService)) as FileSystemService;
@@ -4086,10 +4095,20 @@ namespace FastExplorer.Views.Pages
                     if (parentPath != null && string.Equals(parentPath, destinationPath, StringComparison.OrdinalIgnoreCase))
                         continue;
 
-                    // ドライブが異なる場合はコピー、同じ場合は移動
-                    bool success = IsDifferentDrive(sourcePath, destinationPath)
-                        ? await fileSystemService.CopyItemAsync(sourcePath, destinationPath, overwrite: true)
-                        : fileSystemService.MoveItem(sourcePath, destinationPath);
+                    // e.Effectsを確認して、コピーか移動かを判定
+                    bool isCopy = (e.Effects & DragDropEffects.Copy) == DragDropEffects.Copy;
+                    bool success;
+                    
+                    if (isCopy)
+                    {
+                        // コピーの場合
+                        success = await fileSystemService.CopyItemAsync(sourcePath, destinationPath, overwrite: true);
+                    }
+                    else
+                    {
+                        // 移動の場合（上書き確認付き）
+                        success = await fileSystemService.MoveItemAsync(sourcePath, destinationPath);
+                    }
 
                     if (success)
                     {
@@ -4107,8 +4126,9 @@ namespace FastExplorer.Views.Pages
                 // 操作成功後、ドロップ先のタブを更新
                 dropTargetTab.ViewModel?.RefreshCommand.Execute(null);
                 
-                // ドラッグ元のタブが異なる場合（ペイン間のドラッグ＆ドロップ）、ドラッグ元のタブも更新
-                if (sourceTab != null && sourceTab != dropTargetTab)
+                // 移動の場合のみ、ドラッグ元のタブが異なる場合（ペイン間のドラッグ＆ドロップ）、ドラッグ元のタブも更新
+                bool isMove = (e.Effects & DragDropEffects.Move) == DragDropEffects.Move;
+                if (isMove && sourceTab != null && sourceTab != dropTargetTab)
                 {
                     sourceTab.ViewModel.RefreshCommand.Execute(null);
                 }
