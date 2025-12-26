@@ -3,6 +3,9 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using System.Runtime.InteropServices;
+using System.Linq;
+using System.Threading;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
 using Wpf.Ui;
@@ -10,6 +13,8 @@ using Wpf.Ui.Controls;
 using Wpf.Ui.Appearance;
 using MessageBox = Wpf.Ui.Controls.MessageBox;
 using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
+using Microsoft.VisualBasic.FileIO;
+using FileSystem = Microsoft.VisualBasic.FileIO.FileSystem;
 
 namespace FastExplorer.Services
 {
@@ -234,7 +239,24 @@ namespace FastExplorer.Services
                 }
                 else if (Directory.Exists(sourcePath))
                 {
-                    Directory.Move(sourcePath, destinationPath);
+                    // 異なるドライブ間の移動の場合は、コピーしてから削除
+                    var sourceRoot = Path.GetPathRoot(sourcePath);
+                    var destinationRoot = Path.GetPathRoot(destinationPath);
+                    
+                    if (!string.IsNullOrEmpty(sourceRoot) && !string.IsNullOrEmpty(destinationRoot) &&
+                        !sourceRoot.Equals(destinationRoot, StringComparison.OrdinalIgnoreCase))
+                    {
+                        // 異なるドライブ間の移動：コピーしてから削除
+                        // 再帰的にディレクトリをコピー
+                        CopyDirectoryRecursiveSync(sourcePath, destinationPath);
+                        // コピー成功後、元のディレクトリを削除
+                        Directory.Delete(sourcePath, recursive: true);
+                    }
+                    else
+                    {
+                        // 同じドライブ間の移動：通常の移動
+                        Directory.Move(sourcePath, destinationPath);
+                    }
                 }
                 else
                 {
@@ -250,6 +272,33 @@ namespace FastExplorer.Services
         }
 
         /// <summary>
+        /// ディレクトリを再帰的にコピーします（同期版）
+        /// </summary>
+        /// <param name="sourceDir">コピー元のディレクトリパス</param>
+        /// <param name="destinationDir">コピー先のディレクトリパス</param>
+        private void CopyDirectoryRecursiveSync(string sourceDir, string destinationDir)
+        {
+            // コピー先ディレクトリを作成
+            Directory.CreateDirectory(destinationDir);
+
+            // ファイルをコピー
+            foreach (var file in Directory.GetFiles(sourceDir))
+            {
+                var fileName = Path.GetFileName(file);
+                var destFile = Path.Combine(destinationDir, fileName);
+                File.Copy(file, destFile, overwrite: false);
+            }
+
+            // サブディレクトリを再帰的にコピー
+            foreach (var dir in Directory.GetDirectories(sourceDir))
+            {
+                var dirName = Path.GetFileName(dir);
+                var destDir = Path.Combine(destinationDir, dirName);
+                CopyDirectoryRecursiveSync(dir, destDir);
+            }
+        }
+
+        /// <summary>
         /// ファイルまたはフォルダーを指定されたディレクトリに移動します（非同期、上書き確認付き）
         /// </summary>
         /// <param name="sourcePath">移動元のパス</param>
@@ -257,6 +306,9 @@ namespace FastExplorer.Services
         /// <returns>移動に成功した場合はtrue、それ以外の場合はfalse</returns>
         public async Task<bool> MoveItemAsync(string sourcePath, string destinationDirectory)
         {
+            // 操作開始時に_applyToAllをリセット
+            _applyToAll = false;
+            
             if (string.IsNullOrEmpty(sourcePath) || string.IsNullOrEmpty(destinationDirectory))
                 return false;
 
@@ -275,6 +327,37 @@ namespace FastExplorer.Services
                 // 同じパスの場合は何もしない
                 if (string.Equals(sourcePath, destinationPath, StringComparison.OrdinalIgnoreCase))
                     return false;
+
+                // 無限ループ防止: 移動先が移動元のサブディレクトリの場合はエラーダイアログを表示
+                if (Directory.Exists(sourcePath))
+                {
+                    var sourcePathFull = Path.GetFullPath(sourcePath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    var destinationPathFull = Path.GetFullPath(destinationPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    
+                    // 移動先が移動元のサブディレクトリの場合はエラーダイアログを表示（無限ループ防止）
+                    if (destinationPathFull.StartsWith(sourcePathFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || 
+                        destinationPathFull.StartsWith(sourcePathFull + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    {
+                        // エラーダイアログを表示
+                        await Application.Current.Dispatcher.InvokeAsync(() =>
+                        {
+                            var mainWindow = Application.Current.MainWindow;
+                            if (mainWindow == null)
+                                return;
+
+                            System.Windows.MessageBox.Show(
+                                mainWindow,
+                                string.Format(
+                                    LocalizationHelper.GetString("SubfolderMoveError", "受け側のフォルダーは、送り側フォルダーのサブフォルダーです。\n\n送り側: {0}\n受け側: {1}"),
+                                    sourcePath, destinationPath),
+                                LocalizationHelper.GetString("MoveErrorTitle", "移動エラー"),
+                                System.Windows.MessageBoxButton.OK,
+                                System.Windows.MessageBoxImage.Warning);
+                        });
+                        
+                        return false;
+                    }
+                }
 
                 // 移動先に同じ名前のファイル/フォルダーが既に存在する場合は上書き確認
                 if (File.Exists(destinationPath) || Directory.Exists(destinationPath))
@@ -351,7 +434,33 @@ namespace FastExplorer.Services
                         return false;
                     }
 
+                    // 「すべて『はい』」が選択された場合は、以降の上書きを許可
+                    if (result == "YesToAll")
+                    {
+                        _applyToAll = true;
+                    }
+
                     // 既存のファイル/フォルダーを削除
+                    try
+                    {
+                        if (File.Exists(destinationPath))
+                        {
+                            File.Delete(destinationPath);
+                        }
+                        else if (Directory.Exists(destinationPath))
+                        {
+                            Directory.Delete(destinationPath, recursive: true);
+                        }
+                    }
+                    catch
+                    {
+                        // 削除に失敗した場合は処理を中断
+                        return false;
+                    }
+                }
+                else if (_applyToAll)
+                {
+                    // 「すべて『はい』」が選択されている場合は、既存のファイル/フォルダーを削除
                     try
                     {
                         if (File.Exists(destinationPath))
@@ -401,6 +510,9 @@ namespace FastExplorer.Services
         /// <returns>コピーに成功した場合はtrue、それ以外の場合はfalse</returns>
         public async Task<bool> CopyItemAsync(string sourcePath, string destinationDirectory, bool overwrite = false)
         {
+            // 操作開始時に_applyToAllをリセット
+            _applyToAll = false;
+            
             if (string.IsNullOrEmpty(sourcePath) || string.IsNullOrEmpty(destinationDirectory))
                 return false;
 
@@ -420,21 +532,225 @@ namespace FastExplorer.Services
                 if (string.Equals(sourcePath, destinationPath, StringComparison.OrdinalIgnoreCase))
                     return false;
 
+                // 無限ループ防止: コピー先がコピー元のサブディレクトリの場合はエラーダイアログを表示
+                if (Directory.Exists(sourcePath))
+                {
+                    var sourcePathFull = Path.GetFullPath(sourcePath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    var destinationPathFull = Path.GetFullPath(destinationPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    
+                    // コピー先がコピー元のサブディレクトリの場合はエラーダイアログを表示（無限ループ防止）
+                    // 例: sourcePath = "C:\Test\Folder1", destinationPath = "C:\Test\Folder1\SubFolder" の場合
+                    if (destinationPathFull.StartsWith(sourcePathFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || 
+                        destinationPathFull.StartsWith(sourcePathFull + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    {
+                        // エラーダイアログを表示
+                        await Application.Current.Dispatcher.InvokeAsync(() =>
+                        {
+                            var mainWindow = Application.Current.MainWindow;
+                            if (mainWindow == null)
+                                return;
+
+                            System.Windows.MessageBox.Show(
+                                mainWindow,
+                                string.Format(
+                                    LocalizationHelper.GetString("SubfolderCopyError", "受け側のフォルダーは、送り側フォルダーのサブフォルダーです。\n\n送り側: {0}\n受け側: {1}"),
+                                    sourcePath, destinationPath),
+                                LocalizationHelper.GetString("CopyErrorTitle", "コピーエラー"),
+                                System.Windows.MessageBoxButton.OK,
+                                System.Windows.MessageBoxImage.Warning);
+                        });
+                        
+                        return false;
+                    }
+                }
+
                 // ファイルまたはディレクトリをコピー
                 if (File.Exists(sourcePath))
                 {
-                    // ファイルの場合、既に存在する場合は上書きフラグをチェック
-                    if (!overwrite && File.Exists(destinationPath))
-                        return false;
+                    // ファイルの場合、既に存在する場合は上書き確認
+                    if (File.Exists(destinationPath))
+                    {
+                        if (!overwrite)
+                        {
+                            // 上書き確認メッセージを表示（WPF-UIのContentDialogを使用）
+                            var result = await await Application.Current.Dispatcher.InvokeAsync(async () =>
+                            {
+                                var mainWindow = Application.Current.MainWindow;
+                                if (mainWindow == null)
+                                    return "No";
+
+                                // _contentPresenterが設定されている場合はそれを使用、なければMainWindowから取得
+                                var contentPresenter = _contentPresenter;
+                                if (contentPresenter == null)
+                                {
+                                    contentPresenter = mainWindow.FindName("RootContentDialog") as ContentPresenter;
+                                }
+                                
+                                if (contentPresenter != null)
+                                {
+                                    try
+                                    {
+                                        if (!Application.Current.Dispatcher.CheckAccess() || contentPresenter.Parent == null)
+                                            throw new InvalidOperationException();
+
+                                        var dialogService = new ContentDialogService();
+                                        dialogService.SetDialogHost(contentPresenter);
+
+                                        var dialog = new ContentDialog
+                                        {
+                                            Title = LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
+                                            PrimaryButtonText = LocalizationHelper.GetString("Yes", "はい"),
+                                            SecondaryButtonText = LocalizationHelper.GetString("No", "いいえ"),
+                                            CloseButtonText = LocalizationHelper.GetString("YesToAll", "すべて『はい』"),
+                                            DefaultButton = ContentDialogButton.Secondary,
+                                            Content = new System.Windows.Controls.TextBlock
+                                            {
+                                                Text = string.Format(
+                                                    LocalizationHelper.GetString("FileOverwriteConfirmMessage", "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？"),
+                                                    sourcePath, destinationPath),
+                                                TextWrapping = System.Windows.TextWrapping.Wrap,
+                                                Margin = new Thickness(10)
+                                            }
+                                        };
+
+                                        var dialogResult = await dialogService.ShowAsync(dialog, System.Threading.CancellationToken.None);
+
+                                        return dialogResult == ContentDialogResult.Primary ? "Yes" :
+                                               dialogResult == ContentDialogResult.Secondary ? "No" : "YesToAll";
+                                    }
+                                    catch
+                                    {
+                                        // フォールバック: 標準のWPF MessageBoxを使用
+                                    }
+                                }
+
+                                // フォールバック: 標準のWPF MessageBoxを使用
+                                var msgResult = System.Windows.MessageBox.Show(
+                                    mainWindow,
+                                    string.Format(
+                                        LocalizationHelper.GetString("FileOverwriteConfirmMessageFallback", 
+                                            "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？\n\n（すべて上書きする場合は「はい」を選択してください）"),
+                                        sourcePath, destinationPath),
+                                    LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
+                                    System.Windows.MessageBoxButton.YesNo,
+                                    System.Windows.MessageBoxImage.Question);
+
+                                return msgResult == System.Windows.MessageBoxResult.Yes ? "Yes" : "No";
+                            });
+
+                            // ユーザーが「いいえ」を選択した場合は処理を中断
+                            if (result == "No")
+                            {
+                                return false;
+                            }
+
+                            // 「すべて『はい』」が選択された場合は、以降の上書きを許可
+                            if (result == "YesToAll")
+                            {
+                                _applyToAll = true;
+                            }
+                        }
+                        
+                        // 上書きする場合は既存のファイルを削除
+                        if (overwrite || _applyToAll)
+                        {
+                            File.Delete(destinationPath);
+                        }
+                    }
                     
-                    File.Copy(sourcePath, destinationPath, overwrite: overwrite);
+                    File.Copy(sourcePath, destinationPath, overwrite: true);
                 }
                 else if (Directory.Exists(sourcePath))
                 {
+                    // フォルダーの場合、既に存在する場合は上書き確認
+                    if (Directory.Exists(destinationPath))
+                    {
+                        if (!overwrite)
+                        {
+                            // 上書き確認メッセージを表示
+                            var result = await await Application.Current.Dispatcher.InvokeAsync(async () =>
+                            {
+                                var mainWindow = Application.Current.MainWindow;
+                                if (mainWindow == null)
+                                    return "No";
+
+                                var contentPresenter = _contentPresenter;
+                                if (contentPresenter == null)
+                                {
+                                    contentPresenter = mainWindow.FindName("RootContentDialog") as ContentPresenter;
+                                }
+                                
+                                if (contentPresenter != null)
+                                {
+                                    try
+                                    {
+                                        if (!Application.Current.Dispatcher.CheckAccess() || contentPresenter.Parent == null)
+                                            throw new InvalidOperationException();
+
+                                        var dialogService = new ContentDialogService();
+                                        dialogService.SetDialogHost(contentPresenter);
+
+                                        var dialog = new ContentDialog
+                                        {
+                                            Title = LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
+                                            PrimaryButtonText = LocalizationHelper.GetString("Yes", "はい"),
+                                            SecondaryButtonText = LocalizationHelper.GetString("No", "いいえ"),
+                                            CloseButtonText = LocalizationHelper.GetString("YesToAll", "すべて『はい』"),
+                                            DefaultButton = ContentDialogButton.Secondary,
+                                            Content = new System.Windows.Controls.TextBlock
+                                            {
+                                                Text = string.Format(
+                                                    LocalizationHelper.GetString("FileOverwriteConfirmMessage", "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？"),
+                                                    sourcePath, destinationPath),
+                                                TextWrapping = System.Windows.TextWrapping.Wrap,
+                                                Margin = new Thickness(10)
+                                            }
+                                        };
+
+                                        var dialogResult = await dialogService.ShowAsync(dialog, System.Threading.CancellationToken.None);
+
+                                        return dialogResult == ContentDialogResult.Primary ? "Yes" :
+                                               dialogResult == ContentDialogResult.Secondary ? "No" : "YesToAll";
+                                    }
+                                    catch
+                                    {
+                                        // フォールバック
+                                    }
+                                }
+
+                                var msgResult = System.Windows.MessageBox.Show(
+                                    mainWindow,
+                                    string.Format(
+                                        LocalizationHelper.GetString("FileOverwriteConfirmMessageFallback", 
+                                            "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？\n\n（すべて上書きする場合は「はい」を選択してください）"),
+                                        sourcePath, destinationPath),
+                                    LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
+                                    System.Windows.MessageBoxButton.YesNo,
+                                    System.Windows.MessageBoxImage.Question);
+
+                                return msgResult == System.Windows.MessageBoxResult.Yes ? "Yes" : "No";
+                            });
+
+                            if (result == "No")
+                            {
+                                return false;
+                            }
+
+                            if (result == "YesToAll")
+                            {
+                                _applyToAll = true;
+                            }
+                        }
+                    }
+                    
                     // フォルダーの場合は、既存のフォルダーを削除せずに中身を統合（マージ）
                     // 既存のフォルダーがあっても、マージ処理を実行する
-                    _applyToAll = false;
-                    await CopyDirectoryRecursiveAsync(sourcePath, destinationPath, overwrite);
+                    if (!overwrite)
+                    {
+                        _applyToAll = false;
+                    }
+                    // 元のコピー元ディレクトリを保持して無限ループを防止
+                    await CopyDirectoryRecursiveAsync(sourcePath, destinationPath, sourcePath, overwrite || _applyToAll);
                 }
                 else
                 {
@@ -454,9 +770,23 @@ namespace FastExplorer.Services
         /// </summary>
         /// <param name="sourceDir">コピー元のディレクトリパス</param>
         /// <param name="destinationDir">コピー先のディレクトリパス</param>
+        /// <param name="originalSourceDir">元のコピー元ディレクトリパス（無限ループ防止用）</param>
         /// <param name="overwrite">既存のファイル/フォルダーを上書きするかどうか</param>
-        private async Task CopyDirectoryRecursiveAsync(string sourceDir, string destinationDir, bool overwrite = false)
+        private async Task CopyDirectoryRecursiveAsync(string sourceDir, string destinationDir, string originalSourceDir, bool overwrite = false)
         {
+            // 無限ループ防止: コピー先が元のコピー元ディレクトリのサブディレクトリの場合はスキップ
+            var originalSourceDirFullPath = Path.GetFullPath(originalSourceDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var destinationDirFullPath = Path.GetFullPath(destinationDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            
+            // コピー先が元のコピー元ディレクトリのサブディレクトリの場合はスキップ（無限ループ防止）
+            // 例: originalSourceDir = "C:\Test\Folder1", destinationDir = "C:\Test\Folder1\SubFolder" の場合
+            if (destinationDirFullPath.StartsWith(originalSourceDirFullPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || 
+                destinationDirFullPath.StartsWith(originalSourceDirFullPath + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            {
+                // コピー先が元のコピー元ディレクトリのサブディレクトリの場合はスキップ（無限ループ防止）
+                return;
+            }
+            
             // コピー先ディレクトリを作成
             Directory.CreateDirectory(destinationDir);
 
@@ -559,7 +889,20 @@ namespace FastExplorer.Services
             {
                 var dirName = Path.GetFileName(dir);
                 var destDir = Path.Combine(destinationDir, dirName);
-                await CopyDirectoryRecursiveAsync(dir, destDir, overwrite);
+                
+                // 無限ループ防止: コピー先がコピー元のサブディレクトリの場合はスキップ
+                var dirFullPath = Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                var destDirFullPath = Path.GetFullPath(destDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                
+                // コピー先がコピー元のサブディレクトリの場合はスキップ（無限ループ防止）
+                if (destDirFullPath.StartsWith(dirFullPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || 
+                    destDirFullPath.StartsWith(dirFullPath + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                {
+                    // コピー先がコピー元のサブディレクトリの場合はスキップ（無限ループ防止）
+                    continue;
+                }
+                
+                await CopyDirectoryRecursiveAsync(dir, destDir, originalSourceDir, overwrite);
             }
         }
 
@@ -641,29 +984,94 @@ namespace FastExplorer.Services
                 // Microsoft.VisualBasic.FileIO.FileSystemを使用してゴミ箱に移動
                 if (File.Exists(path))
                 {
-                    Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(
+                    FileSystem.DeleteFile(
                         path,
-                        Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
-                        Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+                        UIOption.OnlyErrorDialogs,
+                        RecycleOption.SendToRecycleBin);
+                    return true;
                 }
                 else if (Directory.Exists(path))
                 {
-                    Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(
-                        path,
-                        Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
-                        Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+                    // フォルダーをゴミ箱に移動（リトライ機能付き）
+                    return DeleteFolderToRecycleBinWithRetry(path);
                 }
                 else
                 {
                     return false;
                 }
+            }
+            catch (Exception ex)
+            {
+                // エラーの詳細をログに記録
+                System.Diagnostics.Debug.WriteLine($"DeleteToRecycleBinエラー: {ex.Message}, パス: {path}");
+                return false;
+            }
+        }
 
-                return true;
+        /// <summary>
+        /// フォルダーをゴミ箱に移動します（リトライ機能付き）
+        /// </summary>
+        /// <param name="folderPath">削除するフォルダーのパス</param>
+        /// <param name="retry">リトライ回数（デフォルト: 5回）</param>
+        /// <returns>成功した場合はtrue、それ以外の場合はfalse</returns>
+        private bool DeleteFolderToRecycleBinWithRetry(string folderPath, int retry = 5)
+        {
+            for (int i = 0; i < retry; i++)
+            {
+                try
+                {
+                    if (!Directory.Exists(folderPath))
+                        return true;
+
+                    FileSystem.DeleteDirectory(
+                        folderPath,
+                        UIOption.OnlyErrorDialogs,
+                        RecycleOption.SendToRecycleBin);
+
+                    return true;
+                }
+                catch (IOException ex) when ((uint)ex.HResult == 0x80070091) // Directory not empty
+                {
+                    // リトライ前に待機（80ms, 160ms, 240ms...）
+                    Thread.Sleep(80 * (i + 1));
+                    continue;
+                }
+                catch (Exception ex)
+                {
+                    // その他のエラーの場合はログに記録して失敗を返す
+                    System.Diagnostics.Debug.WriteLine($"DeleteFolderToRecycleBinWithRetryエラー: {ex.Message}, パス: {folderPath}, リトライ: {i + 1}/{retry}");
+                    if (i == retry - 1)
+                    {
+                        // 最後までダメなら、残骸調査用に "今残ってるもの" をログに出す
+                        try
+                        {
+                            var remains = Directory.EnumerateFileSystemEntries(folderPath, "*", System.IO.SearchOption.AllDirectories).Take(50).ToList();
+                            System.Diagnostics.Debug.WriteLine($"Delete failed (0x80070091). Remains example: {string.Join(", ", remains)}");
+                        }
+                        catch
+                        {
+                            // 残骸の列挙に失敗した場合は無視
+                        }
+                    }
+                    return false;
+                }
+            }
+
+            // 最後までダメなら、残骸調査用に "今残ってるもの" をログに出す
+            try
+            {
+                if (Directory.Exists(folderPath))
+                {
+                    var remains = Directory.EnumerateFileSystemEntries(folderPath, "*", System.IO.SearchOption.AllDirectories).Take(50).ToList();
+                    System.Diagnostics.Debug.WriteLine($"Delete failed (0x80070091) after {retry} retries. Remains example: {string.Join(", ", remains)}");
+                }
             }
             catch
             {
-                return false;
+                // 残骸の列挙に失敗した場合は無視
             }
+
+            return false;
         }
 
         #endregion

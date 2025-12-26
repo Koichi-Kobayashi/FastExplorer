@@ -146,6 +146,9 @@ namespace FastExplorer.Views.Pages
                         {
                             SubscribeToSelectedTabViewModel();
                             SubscribeToNewItemCreatedEvent();
+                            SubscribeToItemsDeletedEvent();
+                            SubscribeToItemsMovedEvent();
+                            SubscribeToItemsMovedEvent();
                         }));
                 }
             };
@@ -157,6 +160,15 @@ namespace FastExplorer.Views.Pages
 
             // 選択タブのViewModelのNewItemCreatedイベントを購読
             SubscribeToNewItemCreatedEvent();
+
+            // 選択タブのViewModelのItemsDeletedイベントを購読
+            SubscribeToItemsDeletedEvent();
+
+            // 選択タブのViewModelのItemsMovedイベントを購読
+            SubscribeToItemsMovedEvent();
+
+            // 選択タブのViewModelのItemsMovedイベントを購読
+            SubscribeToItemsMovedEvent();
         }
 
         #endregion
@@ -283,6 +295,222 @@ namespace FastExplorer.Views.Pages
                 if (tab?.ViewModel != null)
                 {
                     tab.ViewModel.NewItemCreated += OnNewItemCreated;
+                }
+            }
+        }
+
+        // 選択タブのViewModelのItemsDeletedイベントハンドラーを追跡
+        private EventHandler<bool>? _selectedTabViewModelItemsDeletedHandler;
+        private EventHandler<bool>? _selectedLeftPaneTabViewModelItemsDeletedHandler;
+        private EventHandler<bool>? _selectedRightPaneTabViewModelItemsDeletedHandler;
+
+        // 選択タブのViewModelのItemsMovedイベントハンドラーを追跡
+        private EventHandler<string>? _selectedTabViewModelItemsMovedHandler;
+        private EventHandler<string>? _selectedLeftPaneTabViewModelItemsMovedHandler;
+        private EventHandler<string>? _selectedRightPaneTabViewModelItemsMovedHandler;
+
+        /// <summary>
+        /// 現在の選択タブのViewModelのItemsDeletedイベントを購読します
+        /// </summary>
+        private void SubscribeToItemsDeletedEvent()
+        {
+            if (ViewModel.IsSplitPaneEnabled)
+            {
+                // 分割ペインの場合、左右両方のペインのタブのViewModelのItemsDeletedイベントを購読
+
+                // 以前の左ペインのタブのイベントを解除
+                if (_previousSelectedLeftPaneTab?.ViewModel != null && _selectedLeftPaneTabViewModelItemsDeletedHandler != null)
+                {
+                    _previousSelectedLeftPaneTab.ViewModel.ItemsDeleted -= _selectedLeftPaneTabViewModelItemsDeletedHandler;
+                }
+
+                var leftTab = ViewModel.SelectedLeftPaneTab;
+                _previousSelectedLeftPaneTab = leftTab;
+
+                if (leftTab?.ViewModel != null)
+                {
+                    _selectedLeftPaneTabViewModelItemsDeletedHandler = (s, success) =>
+                    {
+                        if (success)
+                        {
+                            // UIスレッドで非同期に実行して固まりを防ぐ
+                            Dispatcher.BeginInvoke(
+                                System.Windows.Threading.DispatcherPriority.Background,
+                                new System.Action(() =>
+                                {
+                                    ViewModel.RefreshTabsInSameDirectory(leftTab);
+                                }));
+                        }
+                    };
+                    leftTab.ViewModel.ItemsDeleted += _selectedLeftPaneTabViewModelItemsDeletedHandler;
+                }
+
+                // 以前の右ペインのタブのイベントを解除
+                if (_previousSelectedRightPaneTab?.ViewModel != null && _selectedRightPaneTabViewModelItemsDeletedHandler != null)
+                {
+                    _previousSelectedRightPaneTab.ViewModel.ItemsDeleted -= _selectedRightPaneTabViewModelItemsDeletedHandler;
+                }
+
+                var rightTab = ViewModel.SelectedRightPaneTab;
+                _previousSelectedRightPaneTab = rightTab;
+
+                if (rightTab?.ViewModel != null)
+                {
+                    _selectedRightPaneTabViewModelItemsDeletedHandler = (s, success) =>
+                    {
+                        if (success)
+                        {
+                            // UIスレッドで非同期に実行して固まりを防ぐ
+                            Dispatcher.BeginInvoke(
+                                System.Windows.Threading.DispatcherPriority.Background,
+                                new System.Action(() =>
+                                {
+                                    ViewModel.RefreshTabsInSameDirectory(rightTab);
+                                }));
+                        }
+                    };
+                    rightTab.ViewModel.ItemsDeleted += _selectedRightPaneTabViewModelItemsDeletedHandler;
+                }
+            }
+            else
+            {
+                // 単一ペインの場合、選択タブのViewModelのItemsDeletedイベントを購読
+
+                // 以前のタブのイベントを解除
+                if (_previousSelectedTab?.ViewModel != null && _selectedTabViewModelItemsDeletedHandler != null)
+                {
+                    _previousSelectedTab.ViewModel.ItemsDeleted -= _selectedTabViewModelItemsDeletedHandler;
+                }
+
+                var tab = ViewModel.SelectedTab;
+                _previousSelectedTab = tab;
+
+                if (tab?.ViewModel != null)
+                {
+                    _selectedTabViewModelItemsDeletedHandler = (s, success) =>
+                    {
+                        if (success)
+                        {
+                            // UIスレッドで非同期に実行して固まりを防ぐ
+                            Dispatcher.BeginInvoke(
+                                System.Windows.Threading.DispatcherPriority.Background,
+                                new System.Action(() =>
+                                {
+                                    ViewModel.RefreshTabsInSameDirectory(tab);
+                                }));
+                        }
+                    };
+                    tab.ViewModel.ItemsDeleted += _selectedTabViewModelItemsDeletedHandler;
+                }
+            }
+        }
+
+        /// <summary>
+        /// 現在の選択タブのViewModelのItemsMovedイベントを購読します
+        /// </summary>
+        private void SubscribeToItemsMovedEvent()
+        {
+            // すべてのタブのViewModelのItemsMovedイベントを購読
+            // 移動先のタブからイベントが発行されるため、すべてのタブで購読する必要がある
+            
+            // 共通のイベントハンドラー
+            EventHandler<string> itemsMovedHandler = (s, sourceParentPath) =>
+            {
+                // UIスレッドで非同期に実行して固まりを防ぐ
+                Dispatcher.BeginInvoke(
+                    System.Windows.Threading.DispatcherPriority.Background,
+                    new System.Action(() =>
+                    {
+                        // 移動元の親ディレクトリを開いているタブを探す
+                        // 分割ペインモードの場合、左右両方のペインをチェックして正確なタブを特定
+                        Models.ExplorerTab? sourceTab = null;
+                        
+                        if (ViewModel.IsSplitPaneEnabled)
+                        {
+                            // 左ペインのタブを確認
+                            foreach (var tab in ViewModel.LeftPaneTabs)
+                            {
+                                if (tab.ViewModel?.CurrentPath != null &&
+                                    string.Equals(tab.ViewModel.CurrentPath, sourceParentPath, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    sourceTab = tab;
+                                    break;
+                                }
+                            }
+                            
+                            // 左ペインで見つからなかった場合、右ペインのタブを確認
+                            if (sourceTab == null)
+                            {
+                                foreach (var tab in ViewModel.RightPaneTabs)
+                                {
+                                    if (tab.ViewModel?.CurrentPath != null &&
+                                        string.Equals(tab.ViewModel.CurrentPath, sourceParentPath, StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        sourceTab = tab;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                        else
+                        {
+                            // 通常モードの場合
+                            foreach (var tab in ViewModel.Tabs)
+                            {
+                                if (tab.ViewModel?.CurrentPath != null &&
+                                    string.Equals(tab.ViewModel.CurrentPath, sourceParentPath, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    sourceTab = tab;
+                                    break;
+                                }
+                            }
+                        }
+                        
+                        if (sourceTab != null)
+                        {
+                            // 移動元のディレクトリを開いているすべてのタブを更新
+                            ViewModel.RefreshTabsInSameDirectory(sourceTab);
+                        }
+                    }));
+            };
+
+            if (ViewModel.IsSplitPaneEnabled)
+            {
+                // 分割ペインの場合、左右両方のペインのすべてのタブのViewModelのItemsMovedイベントを購読
+
+                // 左ペインのすべてのタブ
+                foreach (var tab in ViewModel.LeftPaneTabs)
+                {
+                    if (tab?.ViewModel != null)
+                    {
+                        // 既存のイベントハンドラーを解除（重複を防ぐ）
+                        tab.ViewModel.ItemsMoved -= itemsMovedHandler;
+                        tab.ViewModel.ItemsMoved += itemsMovedHandler;
+                    }
+                }
+
+                // 右ペインのすべてのタブ
+                foreach (var tab in ViewModel.RightPaneTabs)
+                {
+                    if (tab?.ViewModel != null)
+                    {
+                        // 既存のイベントハンドラーを解除（重複を防ぐ）
+                        tab.ViewModel.ItemsMoved -= itemsMovedHandler;
+                        tab.ViewModel.ItemsMoved += itemsMovedHandler;
+                    }
+                }
+            }
+            else
+            {
+                // 単一ペインの場合、すべてのタブのViewModelのItemsMovedイベントを購読
+                foreach (var tab in ViewModel.Tabs)
+                {
+                    if (tab?.ViewModel != null)
+                    {
+                        // 既存のイベントハンドラーを解除（重複を防ぐ）
+                        tab.ViewModel.ItemsMoved -= itemsMovedHandler;
+                        tab.ViewModel.ItemsMoved += itemsMovedHandler;
+                    }
                 }
             }
         }
@@ -569,24 +797,11 @@ namespace FastExplorer.Views.Pages
                     _previewMouseRightButtonDownHandled = false;
                     _clickedOnEmptyColumnArea = false;
                 };
-                // メニュー項目がクリックされたときのコールバック（Refreshを実行）
-                // 反対側のListViewが再表示されないように、特定のViewModelのみを更新
-                var targetViewModel = viewModel; // クロージャでキャプチャ
+                // メニュー項目がクリックされたときのコールバック
+                // FileSystemWatcherが自動的に更新するため、明示的なRefreshは不要
                 onMenuItemClicked = () =>
                 {
-                    // 非同期処理をFire-and-Forgetで実行
-                    _ = Task.Run(async () =>
-                    {
-                        await Task.Delay(500);
-                        await Application.Current!.Dispatcher.InvokeAsync(async () =>
-                        {
-                            // 特定のViewModelのみを更新（反対側のListViewが再表示されないように）
-                            if (targetViewModel != null)
-                            {
-                                await targetViewModel.Refresh();
-                            }
-                        });
-                    });
+                    // FileSystemWatcherが自動的に更新するため、何もしない
                 };
             }
             else
@@ -646,18 +861,11 @@ namespace FastExplorer.Views.Pages
                     _previewMouseRightButtonDownHandled = false;
                     _clickedOnEmptyColumnArea = false;
                 };
-                // メニュー項目がクリックされたときのコールバック（Refreshを実行）
+                // メニュー項目がクリックされたときのコールバック
+                // FileSystemWatcherが自動的に更新するため、明示的なRefreshは不要
                 onMenuItemClicked = () =>
                 {
-                    // 非同期処理をFire-and-Forgetで実行
-                    _ = Task.Run(async () =>
-                    {
-                        await Task.Delay(500);
-                        await Application.Current.Dispatcher.InvokeAsync(async () =>
-                        {
-                            await viewModel.Refresh();
-                        });
-                    });
+                    // FileSystemWatcherが自動的に更新するため、何もしない
                 };
             }
             else
@@ -684,7 +892,7 @@ namespace FastExplorer.Views.Pages
                     _isShowingContextMenu = true;
                     
                     var contextMenu = new FastExplorer.ShellContextMenu.ListViewEmptyAreaContextMenu(
-                        refreshCommand: viewModel?.RefreshCommand, // RefreshCommandを渡す
+                        //refreshCommand: viewModel?.RefreshCommand, // RefreshCommandを渡す
                         addToFavoritesCommand: ViewModel?.AddCurrentPathToFavoritesCommand, // AddCurrentPathToFavoritesCommandを渡す（ExplorerPageViewModelから取得）
                         currentPath: folderPath,
                         explorerViewModel: viewModel, // ExplorerViewModelを渡す（ファイル作成などの操作に使用）
@@ -2317,14 +2525,14 @@ namespace FastExplorer.Views.Pages
                 }
                 else
                 {
-                    // 通常モード
-                    var targetTab = ViewModel.SelectedTab;
-                    if (targetTab?.ViewModel != null)
-                    {
-                        // RefreshCommandを実行
-                        targetTab.ViewModel.RefreshCommand.Execute(null);
-                        e.Handled = true;
-                    }
+                    //// 通常モード
+                    //var targetTab = ViewModel.SelectedTab;
+                    //if (targetTab?.ViewModel != null)
+                    //{
+                    //    // RefreshCommandを実行
+                    //    targetTab.ViewModel.RefreshCommand.Execute(null);
+                    //    e.Handled = true;
+                    //}
                 }
                 return;
             }
@@ -2705,13 +2913,13 @@ namespace FastExplorer.Views.Pages
                 }
                 else
                 {
-                    // 通常モード
-                    var targetTab = ViewModel.SelectedTab;
-                    if (targetTab?.ViewModel != null)
-                    {
-                        // RefreshCommandを実行
-                        targetTab.ViewModel.RefreshCommand.Execute(null);
-                    }
+                    //// 通常モード
+                    //var targetTab = ViewModel.SelectedTab;
+                    //if (targetTab?.ViewModel != null)
+                    //{
+                    //    // RefreshCommandを実行
+                    //    targetTab.ViewModel.RefreshCommand.Execute(null);
+                    //}
                 }
                 e.Handled = true;
                 return;
@@ -2837,7 +3045,7 @@ namespace FastExplorer.Views.Pages
                             if (targetTab != null)
                             {
                                 // Undo成功後、同じ親ディレクトリを開いているすべてのタブを更新
-                                RefreshTabsInSameDirectory(targetTab);
+                                ViewModel.RefreshTabsInSameDirectory(targetTab);
                             }
                             e.Handled = true;
                         }
@@ -2902,7 +3110,7 @@ namespace FastExplorer.Views.Pages
                             if (targetTab != null)
                             {
                                 // Redo成功後、同じ親ディレクトリを開いているすべてのタブを更新
-                                RefreshTabsInSameDirectory(targetTab);
+                                ViewModel.RefreshTabsInSameDirectory(targetTab);
                             }
                             e.Handled = true;
                         }
@@ -2994,10 +3202,9 @@ namespace FastExplorer.Views.Pages
                 return;
 
             // ViewModelのDeleteItemsCommandを実行
+            // 削除が成功した場合のみ、ItemsDeletedイベントが発行され、
+            // SubscribeToItemsDeletedEventで購読しているハンドラーがRefreshTabsInSameDirectoryを呼び出す
             await targetTab.ViewModel.DeleteItemsCommand.ExecuteAsync(null);
-
-            // 同じ親ディレクトリを開いているすべてのタブを更新
-            RefreshTabsInSameDirectory(targetTab);
         }
 
         /// <summary>
@@ -3763,11 +3970,11 @@ namespace FastExplorer.Views.Pages
 #if DEBUG
                         System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseMove: Move effect detected, refreshing source tab");
 #endif
-                        var sourceTab = GetTabForPath(_draggedItem.FullPath);
-                        if (sourceTab != null)
-                        {
-                            sourceTab.ViewModel.RefreshCommand.Execute(null);
-                        }
+                        //var sourceTab = GetTabForPath(_draggedItem.FullPath);
+                        //if (sourceTab != null)
+                        //{
+                        //    sourceTab.ViewModel.RefreshCommand.Execute(null);
+                        //}
                     }
                     
                     _isDragging = false;
@@ -3891,8 +4098,10 @@ namespace FastExplorer.Views.Pages
             else
             {
                 // 空の領域（現在のディレクトリ）にドロップする場合
+                // DragOverイベントでは重い処理（Directory.Exists）を避けるため、
+                // ViewModelのCurrentPathをそのまま使用（存在確認はDrop時に実行）
                 var currentPath = dropTargetTab.ViewModel?.CurrentPath;
-                if (!string.IsNullOrEmpty(currentPath) && System.IO.Directory.Exists(currentPath))
+                if (!string.IsNullOrEmpty(currentPath))
                 {
                     destinationPath = currentPath;
                 }
@@ -3901,7 +4110,7 @@ namespace FastExplorer.Views.Pages
             if (!string.IsNullOrEmpty(destinationPath))
             {
                 // ドライブが異なる場合はコピー、同じ場合は移動
-                e.Effects = IsDifferentDrive(sourcePath, destinationPath) 
+                e.Effects = ViewModels.Pages.ExplorerPageViewModel.IsDifferentDrive(sourcePath, destinationPath) 
                     ? DragDropEffects.Copy 
                     : DragDropEffects.Move;
                 e.Handled = true;
@@ -3992,7 +4201,7 @@ namespace FastExplorer.Views.Pages
             {
                 // 空の領域（現在のディレクトリ）にドロップする場合
                 var currentPath = dropTargetTab.ViewModel?.CurrentPath;
-                if (!string.IsNullOrEmpty(currentPath) && System.IO.Directory.Exists(currentPath))
+                if (!string.IsNullOrEmpty(currentPath))
                 {
                     destinationPath = currentPath;
                 }
@@ -4037,78 +4246,17 @@ namespace FastExplorer.Views.Pages
 
             // e.Effectsを再計算（DragOverで設定された値が正しく反映されない場合に備えて）
             // ドライブが異なる場合はコピー、同じ場合は移動
-            e.Effects = IsDifferentDrive(firstSourcePath, destinationPath)
-                ? DragDropEffects.Copy
-                : DragDropEffects.Move;
+            bool isCopy = ViewModels.Pages.ExplorerPageViewModel.IsDifferentDrive(firstSourcePath, destinationPath);
+            e.Effects = isCopy ? DragDropEffects.Copy : DragDropEffects.Move;
 
-            // FileSystemServiceを取得
-            var fileSystemService = App.Services.GetService(typeof(FileSystemService)) as FileSystemService;
-            if (fileSystemService == null)
-            {
-                e.Handled = true;
-                return;
-            }
-
-            // 各ファイル/フォルダーを処理
-            Models.ExplorerTab? sourceTab = null;
-            bool anySuccess = false;
-
-            // 移動元のタブを事前に取得（最初のファイル/フォルダーのパスから）
-            if (sourcePaths.Count > 0)
-            {
-                sourceTab = GetTabForPath(sourcePaths[0]);
-            }
-
-            foreach (var sourcePath in sourcePaths)
-            {
-                try
-                {
-                    // 同じフォルダーへの移動/コピーは無視
-                    if (string.Equals(sourcePath, destinationPath, StringComparison.OrdinalIgnoreCase))
-                        continue;
-
-                    // 親フォルダーへの移動/コピーも無視（無限ループを防ぐ）
-                    var parentPath = System.IO.Path.GetDirectoryName(sourcePath);
-                    if (parentPath != null && string.Equals(parentPath, destinationPath, StringComparison.OrdinalIgnoreCase))
-                        continue;
-
-                    // e.Effectsを確認して、コピーか移動かを判定
-                    bool isCopy = (e.Effects & DragDropEffects.Copy) == DragDropEffects.Copy;
-                    bool success;
-                    
-                    if (isCopy)
-                    {
-                        // コピーの場合
-                        success = await fileSystemService.CopyItemAsync(sourcePath, destinationPath, overwrite: true);
-                    }
-                    else
-                    {
-                        // 移動の場合（上書き確認付き）
-                        success = await fileSystemService.MoveItemAsync(sourcePath, destinationPath);
-                    }
-
-                    if (success)
-                    {
-                        anySuccess = true;
-                    }
-                }
-                catch
-                {
-                    // エラーが発生した場合は次のファイルを処理
-                }
-            }
+            // ViewModelのメソッドを使用してドロップ処理を実行
+            bool anySuccess = await ViewModel.DropItemsAsync(sourcePaths, destinationPath, isCopy);
 
             if (anySuccess && dropTargetTab is not null)
             {
-                // 操作成功後、ドロップ先のタブを更新
-                dropTargetTab.ViewModel?.RefreshCommand.Execute(null);
-                
-                // 移動の場合のみ、ドラッグ元のタブが異なる場合（ペイン間のドラッグ＆ドロップ）、ドラッグ元のタブも更新
-                bool isMove = (e.Effects & DragDropEffects.Move) == DragDropEffects.Move;
-                if (isMove && sourceTab != null && sourceTab != dropTargetTab)
-                {
-                    sourceTab.ViewModel.RefreshCommand.Execute(null);
-                }
+                // FileSystemWatcherが自動的に更新するため、明示的なRefreshは不要
+                // ドロップ先のタブと移動元のディレクトリを開いているタブは、FileSystemWatcherが監視しているため
+                // ファイルやフォルダーの変更が検出されると自動的にListViewが更新される
                 e.Handled = true;
             }
             else
@@ -4174,27 +4322,6 @@ namespace FastExplorer.Views.Pages
         /// <param name="path1">1つ目のパス</param>
         /// <param name="path2">2つ目のパス</param>
         /// <returns>異なるドライブの場合はtrue、同じドライブの場合はfalse</returns>
-        private static bool IsDifferentDrive(string path1, string path2)
-        {
-            if (string.IsNullOrEmpty(path1) || string.IsNullOrEmpty(path2))
-                return false;
-
-            try
-            {
-                var root1 = System.IO.Path.GetPathRoot(path1);
-                var root2 = System.IO.Path.GetPathRoot(path2);
-
-                if (string.IsNullOrEmpty(root1) || string.IsNullOrEmpty(root2))
-                    return false;
-
-                // 大文字小文字を区別せずに比較
-                return !string.Equals(root1, root2, StringComparison.OrdinalIgnoreCase);
-            }
-            catch
-            {
-                return false;
-            }
-        }
 
         /// <summary>
         /// ListViewから対応するExplorerTabを取得します
@@ -7155,12 +7282,12 @@ namespace FastExplorer.Views.Pages
                         // フォルダーの名前を変更した場合、他のタブのパスを先に更新（パス更新を優先）
                         if (isDirectory)
                         {
-                            UpdateTabPathsAfterRename(oldPath, newPath, renamingTab, paneToRestore);
+                            ViewModel.UpdateTabPathsAfterRename(oldPath, newPath, renamingTab, paneToRestore);
                         }
                         else
                         {
                             // ファイル名を変更した場合、同じ親ディレクトリを開いているすべてのタブを更新
-                            RefreshTabsInSameDirectory(renamingTab);
+                            ViewModel.RefreshTabsInSameDirectory(renamingTab);
                         }
 
                         // リネームを開始したタブをリフレッシュ（アクティブペーンを保持）
@@ -7175,7 +7302,7 @@ namespace FastExplorer.Views.Pages
                                 ViewModel.ActivePane = paneToRestore;
                             }
                             
-                            tabToRefresh.ViewModel.RefreshCommand.Execute(null);
+                            //tabToRefresh.ViewModel.RefreshCommand.Execute(null);
                             
                             // RefreshCommandの実行後、再度アクティブペーンとフォーカスを設定
                             if (shouldMaintainPane)
@@ -7195,157 +7322,6 @@ namespace FastExplorer.Views.Pages
             }
         }
 
-        /// <summary>
-        /// フォルダー名の変更後、影響を受けるタブのパスを更新します
-        /// </summary>
-        /// <param name="oldPath">変更前のフォルダーパス</param>
-        /// <param name="newPath">変更後のフォルダーパス</param>
-        /// <param name="excludeTab">更新から除外するタブ（既にリフレッシュ済みのタブ）</param>
-        /// <param name="activePaneToMaintain">維持するアクティブペーン</param>
-        private void UpdateTabPathsAfterRename(string oldPath, string newPath, Models.ExplorerTab? excludeTab, int activePaneToMaintain)
-        {
-            // すべてのタブを取得
-            var allTabs = ViewModel.IsSplitPaneEnabled
-                ? new List<Models.ExplorerTab>(ViewModel.LeftPaneTabs.Count + ViewModel.RightPaneTabs.Count)
-                : new List<Models.ExplorerTab>(ViewModel.Tabs.Count);
-
-            if (ViewModel.IsSplitPaneEnabled)
-            {
-                allTabs.AddRange(ViewModel.LeftPaneTabs);
-                allTabs.AddRange(ViewModel.RightPaneTabs);
-            }
-            else
-            {
-                allTabs.AddRange(ViewModel.Tabs);
-            }
-
-            // パス更新が必要なタブを収集
-            var tabsToRefresh = new List<Models.ExplorerTab>();
-            var separator = System.IO.Path.DirectorySeparatorChar;
-            
-            // リネームされたフォルダーの親ディレクトリを取得
-            var parentDirectory = System.IO.Path.GetDirectoryName(oldPath);
-            if (string.IsNullOrEmpty(parentDirectory))
-                parentDirectory = System.IO.Path.GetPathRoot(oldPath);
-
-            foreach (var tab in allTabs)
-            {
-                // 既にリフレッシュ済みのタブは除外
-                if (tab == excludeTab)
-                    continue;
-
-                var currentPath = tab.ViewModel.CurrentPath;
-                if (string.IsNullOrEmpty(currentPath))
-                    continue;
-
-                // パスが変更されたフォルダー自体、またはその配下の場合
-                if (currentPath.Equals(oldPath, StringComparison.OrdinalIgnoreCase) ||
-                    currentPath.StartsWith(oldPath + separator, StringComparison.OrdinalIgnoreCase))
-                {
-                    // 新しいパスに更新（CurrentPathプロパティを直接設定してナビゲーションイベントを回避）
-                    // パス更新を先に完了させて、バックスペースが正しく動作するようにする
-                    var updatedPath = newPath + currentPath.Substring(oldPath.Length);
-                    tab.ViewModel.CurrentPath = updatedPath;
-                    tabsToRefresh.Add(tab);
-                }
-                // リネームされたフォルダーの親ディレクトリを開いているタブも更新
-                else if (!string.IsNullOrEmpty(parentDirectory) && 
-                         currentPath.Equals(parentDirectory, StringComparison.OrdinalIgnoreCase))
-                {
-                    // 同じ親ディレクトリを開いているタブもリフレッシュ（パスは変更不要）
-                    tabsToRefresh.Add(tab);
-                }
-            }
-
-            // パス更新が必要なタブがない場合は終了
-            if (tabsToRefresh.Count == 0)
-                return;
-
-            // RefreshCommandの実行は遅延実行（パス更新は即座に完了しているため、バックスペースが正しく動作する）
-            var paneToRestore = activePaneToMaintain;
-            var shouldMaintainPane = ViewModel.IsSplitPaneEnabled && (paneToRestore == 0 || paneToRestore == 2);
-            
-            // パス更新は完了しているため、RefreshCommandの実行を遅延実行してUIスレッドをブロックしない
-            Dispatcher.BeginInvoke(new Action(() =>
-            {
-                // RefreshCommandの実行前後でアクティブペーンを保持
-                if (shouldMaintainPane)
-                {
-                    ViewModel.ActivePane = paneToRestore;
-                }
-
-                // すべてのタブを一括でリフレッシュ
-                foreach (var tab in tabsToRefresh)
-                {
-                    tab.ViewModel.RefreshCommand.Execute(null);
-                }
-
-                // RefreshCommandの実行後、再度アクティブペーンを設定
-                if (shouldMaintainPane)
-                {
-                    ViewModel.ActivePane = paneToRestore;
-                }
-            }), System.Windows.Threading.DispatcherPriority.Loaded);
-        }
-
-        /// <summary>
-        /// 指定されたタブと同じ親ディレクトリを開いているすべてのタブをリフレッシュします
-        /// </summary>
-        /// <param name="targetTab">基準となるタブ</param>
-        private void RefreshTabsInSameDirectory(Models.ExplorerTab? targetTab)
-        {
-            if (targetTab?.ViewModel == null)
-                return;
-
-            var currentPath = targetTab.ViewModel.CurrentPath;
-            if (string.IsNullOrEmpty(currentPath))
-                return;
-
-            // すべてのタブを取得
-            var allTabs = ViewModel.IsSplitPaneEnabled
-                ? new List<Models.ExplorerTab>(ViewModel.LeftPaneTabs.Count + ViewModel.RightPaneTabs.Count)
-                : new List<Models.ExplorerTab>(ViewModel.Tabs.Count);
-
-            if (ViewModel.IsSplitPaneEnabled)
-            {
-                allTabs.AddRange(ViewModel.LeftPaneTabs);
-                allTabs.AddRange(ViewModel.RightPaneTabs);
-            }
-            else
-            {
-                allTabs.AddRange(ViewModel.Tabs);
-            }
-
-            // 同じパスを開いているタブを収集
-            var tabsToRefresh = new List<Models.ExplorerTab>();
-
-            foreach (var tab in allTabs)
-            {
-                var tabPath = tab.ViewModel.CurrentPath;
-                if (string.IsNullOrEmpty(tabPath))
-                    continue;
-
-                // 同じパスを開いているタブを追加
-                if (tabPath.Equals(currentPath, StringComparison.OrdinalIgnoreCase))
-                {
-                    tabsToRefresh.Add(tab);
-                }
-            }
-
-            // パス更新が必要なタブがない場合は終了
-            if (tabsToRefresh.Count == 0)
-                return;
-
-            // RefreshCommandの実行は遅延実行
-            Dispatcher.BeginInvoke(new Action(() =>
-            {
-                // すべてのタブを一括でリフレッシュ
-                foreach (var tab in tabsToRefresh)
-                {
-                    tab.ViewModel.RefreshCommand.Execute(null);
-                }
-            }), System.Windows.Threading.DispatcherPriority.Loaded);
-        }
 
         /// <summary>
         /// リネームエラーメッセージを表示します
@@ -7950,48 +7926,43 @@ namespace FastExplorer.Views.Pages
                 {
                     await viewModel.MoveToSelectedFolderCommand.ExecuteAsync(null);
                     
-                    // 移動後、保存したタブのListViewをリフレッシュ
-                    if (activeTabBeforeMove?.ViewModel != null)
+                    // FileSystemWatcherが自動的に更新するため、明示的なRefreshは不要
+                    // 保存したペインのListViewにフォーカスを戻す
+                    if (ViewModel.IsSplitPaneEnabled)
                     {
-                        await activeTabBeforeMove.ViewModel.Refresh();
-                        
-                        // 保存したペインのListViewにフォーカスを戻す
-                        if (ViewModel.IsSplitPaneEnabled)
-                        {
-                            // ActivePaneを元に戻す
-                            ViewModel.ActivePane = activePaneBeforeMove;
+                        // ActivePaneを元に戻す
+                        ViewModel.ActivePane = activePaneBeforeMove;
                             
-                            // 対応するListViewにフォーカスを設定
-                            _ = Dispatcher.InvokeAsync(() =>
-                            {
-                                System.Windows.Controls.ListView? listView = null;
-                                if (activePaneBeforeMove == 0)
-                                {
-                                    listView = _cachedLeftListView ?? FindListViewInPane(0);
-                                }
-                                else if (activePaneBeforeMove == 2)
-                                {
-                                    listView = _cachedRightListView ?? FindListViewInPane(2);
-                                }
-                                
-                                if (listView != null && listView.IsVisible && listView.IsLoaded)
-                                {
-                                    listView.Focus();
-                                }
-                            }, System.Windows.Threading.DispatcherPriority.Input);
-                        }
-                        else
+                        // 対応するListViewにフォーカスを設定
+                        _ = Dispatcher.InvokeAsync(() =>
                         {
-                            // 通常モードの場合、ListViewにフォーカスを戻す
-                            _ = Dispatcher.InvokeAsync(() =>
+                            System.Windows.Controls.ListView? listView = null;
+                            if (activePaneBeforeMove == 0)
                             {
-                                var listView = _cachedSinglePaneListView ?? FindListViewInPane(1);
-                                if (listView != null && listView.IsVisible && listView.IsLoaded)
-                                {
-                                    listView.Focus();
-                                }
-                            }, System.Windows.Threading.DispatcherPriority.Input);
-                        }
+                                listView = _cachedLeftListView ?? FindListViewInPane(0);
+                            }
+                            else if (activePaneBeforeMove == 2)
+                            {
+                                listView = _cachedRightListView ?? FindListViewInPane(2);
+                            }
+                                
+                            if (listView != null && listView.IsVisible && listView.IsLoaded)
+                            {
+                                listView.Focus();
+                            }
+                        }, System.Windows.Threading.DispatcherPriority.Input);
+                    }
+                    else
+                    {
+                        // 通常モードの場合、ListViewにフォーカスを戻す
+                        _ = Dispatcher.InvokeAsync(() =>
+                        {
+                            var listView = _cachedSinglePaneListView ?? FindListViewInPane(1);
+                            if (listView != null && listView.IsVisible && listView.IsLoaded)
+                            {
+                                listView.Focus();
+                            }
+                        }, System.Windows.Threading.DispatcherPriority.Input);
                     }
                 }
             }

@@ -49,6 +49,9 @@ namespace FastExplorer.ViewModels.Pages
         private FileSystemWatcher? _fileSystemWatcher;
         private System.Windows.Threading.DispatcherTimer? _refreshTimer;
         private bool _refreshPending = false;
+        
+        // プログレスリング表示制御
+        private bool _showProgressRing = true;
 
         // クリップボード操作用の定数
         private const string FastExplorerClipboardFormat = "FastExplorer.FileOperation";
@@ -70,6 +73,16 @@ namespace FastExplorer.ViewModels.Pages
 
         private string? _lastPreviewedFilePath = null;
         private CancellationTokenSource? _previewCancellationTokenSource;
+
+        /// <summary>
+        /// アイテムが削除されたときに発生するイベント
+        /// </summary>
+        public event EventHandler<bool>? ItemsDeleted;
+
+        /// <summary>
+        /// アイテムが移動されたときに発生するイベント（移動元のパスを通知）
+        /// </summary>
+        public event EventHandler<string>? ItemsMoved;
 
         #endregion
 
@@ -611,8 +624,8 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// 現在のディレクトリを更新します
         /// </summary>
-        [RelayCommand]
-        public async Task Refresh()
+        /// <param name="showProgressRing">プログレスリングを表示するかどうか</param>
+        public async Task Refresh(bool showProgressRing = true)
         {
             if (string.IsNullOrEmpty(CurrentPath))
             {
@@ -622,8 +635,18 @@ namespace FastExplorer.ViewModels.Pages
             {
                 // 強制的にリフレッシュするため、forceRefreshパラメータを使用
                 var currentPath = CurrentPath;
-                await NavigateToDirectoryAsync(currentPath, addToHistory: false, forceRefresh: true);
+                await NavigateToDirectoryAsync(currentPath, addToHistory: false, forceRefresh: true, showProgressRing: showProgressRing);
             }
+        }
+
+        /// <summary>
+        /// リフレッシュコマンド（パラメータなし、プログレスリングを表示）
+        /// RelayCommand属性により、RefreshCommandプロパティが生成される
+        /// </summary>
+        [RelayCommand]
+        public async Task RefreshCommand()
+        {
+            await Refresh(showProgressRing: true);
         }
 
         /// <summary>
@@ -632,7 +655,8 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="path">ナビゲートするディレクトリのパス</param>
         /// <param name="addToHistory">履歴に追加するかどうか</param>
         /// <param name="forceRefresh">強制的にリフレッシュするかどうか</param>
-        public async Task NavigateToDirectoryAsync(string path, bool addToHistory = true, bool forceRefresh = false)
+        /// <param name="showProgressRing">プログレスリングを表示するかどうか</param>
+        public async Task NavigateToDirectoryAsync(string path, bool addToHistory = true, bool forceRefresh = false, bool showProgressRing = true)
         {
             // 既に同じパスにいる場合は、何もしない（ListViewを再構築しない）
             // ただし、forceRefreshがtrueの場合は強制的にリフレッシュ
@@ -696,7 +720,11 @@ namespace FastExplorer.ViewModels.Pages
             // UIを即座に更新してプログレスリングを表示（起動時の高速化：PropertyChangedを削減）
             // IsLoadingとItems.Clear()を直接設定（UIスレッドで実行されることを前提）
             Items.Clear();
-            IsLoading = true;
+            _showProgressRing = showProgressRing;
+            if (showProgressRing)
+            {
+                IsLoading = true;
+            }
             
             // Dispatcherをキャッシュ（パフォーマンス向上、Task.Yieldを削除して高速化）
             if (_cachedDispatcher == null)
@@ -724,7 +752,10 @@ namespace FastExplorer.ViewModels.Pages
             // キャンセルされた場合は処理を中断
             if (cancellationToken.IsCancellationRequested)
             {
-                IsLoading = false;
+                if (_showProgressRing)
+                {
+                    IsLoading = false;
+                }
                 _isNavigating = false;
                 return;
             }
@@ -746,7 +777,13 @@ namespace FastExplorer.ViewModels.Pages
                 {
                     if (cancellationToken.IsCancellationRequested)
                     {
-                        IsLoading = false;
+                        if (_showProgressRing)
+                        {
+                            if (_showProgressRing)
+                {
+                    IsLoading = false;
+                }
+                        }
                         _isNavigating = false;
                         return;
                     }
@@ -758,7 +795,10 @@ namespace FastExplorer.ViewModels.Pages
             // キャンセルされた場合は処理を中断
             if (cancellationToken.IsCancellationRequested)
             {
-                IsLoading = false;
+                if (_showProgressRing)
+                {
+                    IsLoading = false;
+                }
                 _isNavigating = false;
                 return;
             }
@@ -785,7 +825,10 @@ namespace FastExplorer.ViewModels.Pages
             // キャンセルされた場合は処理を中断
             if (cancellationToken.IsCancellationRequested)
             {
-                IsLoading = false;
+                if (_showProgressRing)
+                {
+                    IsLoading = false;
+                }
                 _isNavigating = false;
                 return;
             }
@@ -796,7 +839,10 @@ namespace FastExplorer.ViewModels.Pages
             int batchSize = 50;
             if (dispatcher == null)
             {
-                IsLoading = false;
+                if (_showProgressRing)
+                {
+                    IsLoading = false;
+                }
                 _isNavigating = false;
                 return;
             }
@@ -841,7 +887,10 @@ namespace FastExplorer.ViewModels.Pages
                             
                             // アイテム追加完了時に即座にIsLoading = falseを設定
                             // UIスレッドで直接実行されるため、確実に動作する
-                            IsLoading = false;
+                            if (_showProgressRing)
+                {
+                    IsLoading = false;
+                }
                         }
                     }));
                     
@@ -922,7 +971,10 @@ namespace FastExplorer.ViewModels.Pages
                                 // UIスレッドで直接実行されるため、確実に動作する
                                 if (isFirstBatch)
                                 {
-                                    IsLoading = false;
+                                    if (_showProgressRing)
+                {
+                    IsLoading = false;
+                }
                                 }
                             }
                         }));
@@ -1046,7 +1098,10 @@ namespace FastExplorer.ViewModels.Pages
                     var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
                     dispatcher?.Invoke(() =>
                     {
-                        IsLoading = false;
+                        if (_showProgressRing)
+                {
+                    IsLoading = false;
+                }
                         _isNavigating = false;
                     }, System.Windows.Threading.DispatcherPriority.Send);
                 }
@@ -1983,9 +2038,13 @@ namespace FastExplorer.ViewModels.Pages
                 _fileSystemWatcher = null;
             }
 
-            // パスが空、またはホームページの場合は監視しない
-            if (string.IsNullOrEmpty(path) || IsHomePage)
+            // パスが空の場合は監視しない
+            if (string.IsNullOrEmpty(path))
                 return;
+            
+            // パスが空でない場合は、IsHomePageの状態に関係なく監視する
+            // これは、NavigateToHome()が呼ばれた直後にCurrentPathが変更された場合のタイミング問題を回避するため
+            // ホームページの場合は、NavigateToHome()内でCleanupFileSystemWatcher()が呼ばれるため、ここでは監視を開始する
 
             // パスが存在しない場合は監視しない
             if (!Directory.Exists(path))
@@ -1996,16 +2055,23 @@ namespace FastExplorer.ViewModels.Pages
                 // 新しいFileSystemWatcherを作成
                 _fileSystemWatcher = new FileSystemWatcher(path)
                 {
-                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite,
+                    // ファイル名とディレクトリ名のみを監視（LastWriteはファイル内容の変更なので不要）
+                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName,
                     IncludeSubdirectories = false,
-                    EnableRaisingEvents = true
+                    EnableRaisingEvents = true,
+                    // バッファサイズを増やしてイベントの損失を防ぐ（デフォルトは8KB、最大64KB）
+                    InternalBufferSize = 32768 // 32KB
                 };
 
                 // イベントハンドラーを登録
+                // Created, Deleted, Renamedのみを監視（Changedはファイル内容の変更なので、一覧更新には不要）
                 _fileSystemWatcher.Created += OnFileSystemChanged;
                 _fileSystemWatcher.Deleted += OnFileSystemChanged;
                 _fileSystemWatcher.Renamed += OnFileSystemRenamed;
-                _fileSystemWatcher.Changed += OnFileSystemChanged;
+                // Changedイベントは監視しない（ファイル内容の変更は一覧更新に不要で、重複更新の原因になる）
+                
+                // エラーイベントも処理（ネットワークドライブなどで発生する可能性がある）
+                _fileSystemWatcher.Error += OnFileSystemWatcherError;
             }
             catch
             {
@@ -2020,8 +2086,14 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void OnFileSystemChanged(object sender, FileSystemEventArgs e)
         {
-            // スロットリング：一定時間内の複数のイベントを1つにまとめる
-            ScheduleRefresh();
+            // FileSystemWatcherは既にCurrentPathを監視しているので、
+            // イベントが発生したということは、そのディレクトリ内で何かが変更されたということ
+            // パスの比較は不要（FileSystemWatcherが監視しているディレクトリ内の変更のみが通知される）
+            if (!string.IsNullOrEmpty(CurrentPath))
+            {
+                // スロットリング：一定時間内の複数のイベントを1つにまとめる
+                ScheduleRefresh();
+            }
         }
 
         /// <summary>
@@ -2029,8 +2101,37 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void OnFileSystemRenamed(object sender, RenamedEventArgs e)
         {
-            // スロットリング：一定時間内の複数のイベントを1つにまとめる
-            ScheduleRefresh();
+            // FileSystemWatcherは既にCurrentPathを監視しているので、
+            // イベントが発生したということは、そのディレクトリ内で何かが変更されたということ
+            // パスの比較は不要（FileSystemWatcherが監視しているディレクトリ内の変更のみが通知される）
+            if (!string.IsNullOrEmpty(CurrentPath))
+            {
+                // スロットリング：一定時間内の複数のイベントを1つにまとめる
+                ScheduleRefresh();
+            }
+        }
+
+        /// <summary>
+        /// FileSystemWatcherのエラーイベントハンドラー
+        /// </summary>
+        private void OnFileSystemWatcherError(object sender, System.IO.ErrorEventArgs e)
+        {
+            // エラーが発生した場合、FileSystemWatcherを再初期化する
+            // ネットワークドライブなどで接続が切れた場合などに発生する可能性がある
+            var currentPath = CurrentPath;
+            if (!string.IsNullOrEmpty(currentPath))
+            {
+                // 少し待ってから再初期化（エラーが一時的な場合がある）
+                var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
+                if (dispatcher != null)
+                {
+                    dispatcher.BeginInvoke(new System.Action(() =>
+                    {
+                        // FileSystemWatcherを再初期化
+                        UpdateFileSystemWatcher(currentPath);
+                    }), System.Windows.Threading.DispatcherPriority.Background);
+                }
+            }
         }
 
         /// <summary>
@@ -2044,48 +2145,73 @@ namespace FastExplorer.ViewModels.Pages
 
             _refreshPending = true;
 
-            // タイマーが存在しない場合は作成
-            if (_refreshTimer == null)
+            // UIスレッドでタイマーを作成・操作する必要がある
+            var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher == null)
             {
-                _refreshTimer = new System.Windows.Threading.DispatcherTimer
-                {
-                    Interval = TimeSpan.FromMilliseconds(500) // 500ms間隔で更新
-                };
-                _refreshTimer.Tick += (s, e) =>
-                {
-                    _refreshTimer.Stop();
-                    _refreshPending = false;
-                    
-                    // UIスレッドでリフレッシュを実行
-                    var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
-                    // タブのListViewは起動時に非同期で取得したあとは更新しない
-                    // ファイルシステムの変更時にはリフレッシュしない
-                    // dispatcher?.BeginInvoke(() =>
-                    // {
-                    //     // キャッシュを無効化（ファイルシステムが変更されたため）
-                    //     InvalidateCache();
-                    //     
-                    //     // 現在のパスがまだ有効な場合のみリフレッシュ
-                    //     if (!string.IsNullOrEmpty(CurrentPath) && Directory.Exists(CurrentPath))
-                    //     {
-                    //         Refresh();
-                    //     }
-                    // }, System.Windows.Threading.DispatcherPriority.Background);
-                };
+                _refreshPending = false;
+                return;
             }
 
-            // タイマーをリセットして再開始
-            _refreshTimer.Stop();
-            _refreshTimer.Start();
+            // UIスレッドで実行
+            dispatcher.BeginInvoke(new System.Action(() =>
+            {
+                // タイマーが存在しない場合は作成
+                if (_refreshTimer == null)
+                {
+                    _refreshTimer = new System.Windows.Threading.DispatcherTimer
+                    {
+                        Interval = TimeSpan.FromMilliseconds(500) // 500ms間隔で更新
+                    };
+                    _refreshTimer.Tick += async (s, e) =>
+                    {
+                        _refreshTimer.Stop();
+                        _refreshPending = false;
+                        
+                        // 現在のパスが空でない場合、リフレッシュを実行
+                        // 現在のディレクトリが削除された場合でも、Refresh()内で適切に処理される
+                        // FileSystemWatcherからの自動更新なので、プログレスリングは表示しない
+                        if (!string.IsNullOrEmpty(CurrentPath))
+                        {
+                            try
+                            {
+                                // Refresh()は非同期メソッドなので、awaitを使用
+                                // FileSystemWatcherからの自動更新なので、プログレスリングは表示しない
+                                await Refresh(showProgressRing: false);
+                            }
+                            catch
+                            {
+                                // リフレッシュに失敗した場合（ディレクトリが削除されたなど）、
+                                // ホームページに戻る
+                                if (!IsHomePage)
+                                {
+                                    NavigateToHome();
+                                }
+                            }
+                        }
+                    };
+                }
+
+                // タイマーをリセットして再開始
+                _refreshTimer.Stop();
+                _refreshTimer.Start();
+            }), System.Windows.Threading.DispatcherPriority.Background);
         }
 
         /// <summary>
         /// FileSystemWatcherをクリーンナップします
         /// </summary>
-        private void CleanupFileSystemWatcher()
+        internal void CleanupFileSystemWatcher()
         {
             if (_fileSystemWatcher != null)
             {
+                // イベントハンドラーを解除
+                _fileSystemWatcher.Created -= OnFileSystemChanged;
+                _fileSystemWatcher.Deleted -= OnFileSystemChanged;
+                _fileSystemWatcher.Renamed -= OnFileSystemRenamed;
+                // Changedイベントは監視していないので、解除不要
+                _fileSystemWatcher.Error -= OnFileSystemWatcherError;
+                
                 _fileSystemWatcher.EnableRaisingEvents = false;
                 _fileSystemWatcher.Dispose();
                 _fileSystemWatcher = null;
@@ -2219,12 +2345,17 @@ namespace FastExplorer.ViewModels.Pages
                 // クリップボードをクリアしてから設定（既存のデータを削除）
                 System.Windows.Clipboard.Clear();
                 
-                // Windows標準のFileDrop形式を直接設定（シェルコンテキストメニューで認識される）
-                // SetFileDropListを使用（内部的にCF_HDROP形式を設定）
-                // 注意: SetFileDropListを呼び出すと、クリップボードの内容が上書きされるため、
-                // FastExplorer独自の形式は保持できないが、Windows標準のシェルコンテキストメニューで
-                // 正しく認識される
-                System.Windows.Clipboard.SetFileDropList(fileList);
+                // DataObjectを作成して、FileDropとFastExplorerCutFormatの両方を設定
+                var dataObject = new System.Windows.DataObject();
+                
+                // Windows標準のFileDrop形式を設定（シェルコンテキストメニューで認識される）
+                dataObject.SetFileDropList(fileList);
+                
+                // FastExplorer独自の形式も設定（Ctrl+Vでの貼り付け時に使用）
+                dataObject.SetData(FastExplorerCutFormat, true);
+                
+                // クリップボードに設定
+                System.Windows.Clipboard.SetDataObject(dataObject, copy: true);
                 
                 // 容量を事前に確保してメモリ再割り当てを削減（高速化）
                 var fileListCount = fileList.Count;
@@ -2237,15 +2368,10 @@ namespace FastExplorer.ViewModels.Pages
                 // クリップボードの内容を確認
                 var clipboardData = System.Windows.Clipboard.GetDataObject();
                 var hasFileDrop = clipboardData?.GetDataPresent(System.Windows.DataFormats.FileDrop);
+                var hasCutFormat = clipboardData?.GetDataPresent(FastExplorerCutFormat);
                 System.Diagnostics.Debug.WriteLine($"CutItems: Clipboard set with {fileArray.Length} file(s): {string.Join(", ", fileArray)}");
                 System.Diagnostics.Debug.WriteLine($"CutItems: Clipboard has FileDrop format: {hasFileDrop}");
-                
-                // FastExplorer独自の形式も設定（Ctrl+Vでの貼り付け時に使用）
-                // ただし、SetFileDropListの後に設定すると、Windows標準のシェルコンテキストメニューで
-                // 認識されなくなる可能性があるため、コメントアウト
-                // var dataObject = new System.Windows.DataObject();
-                // dataObject.SetData(FastExplorerCutFormat, true);
-                // System.Windows.Clipboard.SetDataObject(dataObject, copy: true);
+                System.Diagnostics.Debug.WriteLine($"CutItems: Clipboard has FastExplorerCutFormat: {hasCutFormat}");
                 
                 System.Diagnostics.Debug.WriteLine("CutItems: Successfully cut to clipboard");
             }
@@ -2340,7 +2466,25 @@ namespace FastExplorer.ViewModels.Pages
                 System.Diagnostics.Debug.WriteLine($"PasteItems: fileList.Count={fileList.Count}");
                 
                 // カット操作かどうかを判定
-                bool isCutOperation = dataObject.GetDataPresent(FastExplorerCutFormat);
+                // 仕様: Ctrl+X/Vで切り取り貼り付けする場合、ドライブが異なる場合はコピー、同じ場合は移動
+                bool isCutOperation = false;
+                
+                if (dataObject.GetDataPresent(FastExplorerCutFormat) && fileList.Count > 0)
+                {
+                    var firstSourcePath = fileList[0];
+                    if (!string.IsNullOrEmpty(firstSourcePath) && !string.IsNullOrEmpty(CurrentPath))
+                    {
+                        var sourceRoot = System.IO.Path.GetPathRoot(firstSourcePath);
+                        var currentRoot = System.IO.Path.GetPathRoot(CurrentPath);
+                        
+                        // 同じドライブの場合は切り取り（移動）、異なるドライブの場合はコピー
+                        if (!string.IsNullOrEmpty(sourceRoot) && !string.IsNullOrEmpty(currentRoot))
+                        {
+                            isCutOperation = sourceRoot.Equals(currentRoot, StringComparison.OrdinalIgnoreCase);
+                        }
+                    }
+                }
+                
                 System.Diagnostics.Debug.WriteLine($"PasteItems: isCutOperation={isCutOperation}");
 
                 // 各ファイル/フォルダを処理
@@ -2348,6 +2492,8 @@ namespace FastExplorer.ViewModels.Pages
                 if (dispatcher == null)
                     return;
 
+                bool anyOperationSucceeded = false;
+                bool applyToAll = false; // 「すべて『はい』」フラグ
                 foreach (string sourcePath in fileList!)
                 {
                     System.Diagnostics.Debug.WriteLine($"PasteItems: Processing sourcePath={sourcePath}");
@@ -2387,6 +2533,37 @@ namespace FastExplorer.ViewModels.Pages
 
                     if (isCutOperation)
                     {
+                        // 無限ループ防止: 移動先が移動元のサブディレクトリの場合はエラーダイアログを表示
+                        if (Directory.Exists(sourcePath))
+                        {
+                            var sourcePathFull = Path.GetFullPath(sourcePath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                            var destinationPathFull = Path.GetFullPath(Path.Combine(CurrentPath, Path.GetFileName(sourcePath))).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                            
+                            // 移動先が移動元のサブディレクトリの場合はエラーダイアログを表示（無限ループ防止）
+                            if (destinationPathFull.StartsWith(sourcePathFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || 
+                                destinationPathFull.StartsWith(sourcePathFull + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                            {
+                                // エラーダイアログを表示
+                                await Application.Current.Dispatcher.InvokeAsync(() =>
+                                {
+                                    var mainWindow = Application.Current.MainWindow;
+                                    if (mainWindow == null)
+                                        return;
+
+                                    System.Windows.MessageBox.Show(
+                                        mainWindow,
+                                        string.Format(
+                                            LocalizationHelper.GetString("SubfolderMoveError", "受け側のフォルダーは、送り側フォルダーのサブフォルダーです。\n\n送り側: {0}\n受け側: {1}"),
+                                            sourcePath, destinationPathFull),
+                                        LocalizationHelper.GetString("MoveErrorTitle", "移動エラー"),
+                                        System.Windows.MessageBoxButton.OK,
+                                        System.Windows.MessageBoxImage.Warning);
+                                });
+                                
+                                continue;
+                            }
+                        }
+                        
                         // カット操作：移動
                         System.Diagnostics.Debug.WriteLine($"PasteItems: Moving {sourcePath} to {CurrentPath}");
                         var success = await Task.Run(() => _fileSystemService.MoveItem(sourcePath, CurrentPath));
@@ -2397,13 +2574,20 @@ namespace FastExplorer.ViewModels.Pages
                             continue;
                         }
                         System.Diagnostics.Debug.WriteLine($"PasteItems: MoveItem succeeded for {sourcePath}");
+                        anyOperationSucceeded = true;
+                        
+                        // 移動成功後、移動元の親ディレクトリのパスをイベントで通知
+                        // sourceParentは既に2407行目で定義されているため、そのまま使用
+                        if (!string.IsNullOrEmpty(sourceParent))
+                        {
+                            ItemsMoved?.Invoke(this, sourceParent);
+                        }
                     }
                     else
                     {
                         // コピー操作：コピー
                         System.Diagnostics.Debug.WriteLine($"PasteItems: Copying {sourcePath} to {CurrentPath}");
                         
-                        // 既に存在する場合は自動的に名前を変更する
                         var fileName = Path.GetFileName(sourcePath);
                         var destinationPath = Path.Combine(CurrentPath, fileName);
                         var finalDestinationPath = destinationPath;
@@ -2414,26 +2598,20 @@ namespace FastExplorer.ViewModels.Pages
                         // コピー先に同名ファイルが存在するかどうか
                         bool destinationExists = File.Exists(destinationPath) || Directory.Exists(destinationPath);
                         
-                        // 多言語化されたコピーサフィックスを取得
-                        string copySuffix = LocalizationHelper.GetString("CopySuffix");
-                        
-                        // Windows 11の動作に合わせる:
-                        // 1. 同じフォルダ内へのコピー: 常に「 - コピー」を付ける（既に「 - コピー」が付いている場合も）
-                        // 2. 異なるフォルダへのコピーで同名ファイルが存在する場合: 「 - コピー」を付ける
-                        // 3. 異なるフォルダへのコピーで同名ファイルが存在しない場合: そのままの名称
-                        
-                        if (isSameFolder || destinationExists)
+                        // 仕様: 同じフォルダ内へのコピー（Ctrl+C/V）は「 - コピー」を付ける
+                        // 異なるフォルダへのコピーで同名ファイルが存在する場合は上書き確認ダイアログを表示
+                        if (isSameFolder)
                         {
-                            // 「 - コピー」を付ける必要がある場合
-                            System.Diagnostics.Debug.WriteLine($"PasteItems: Adding copy suffix (isSameFolder={isSameFolder}, destinationExists={destinationExists})");
+                            // 同じフォルダ内へのコピー: 常に「 - コピー」を付ける（Windows 11の動作）
+                            System.Diagnostics.Debug.WriteLine($"PasteItems: Same folder copy, adding copy suffix");
                             
                             var nameWithoutExtension = Path.GetFileNameWithoutExtension(fileName);
                             var extension = Path.GetExtension(fileName);
                             var directory = Path.GetDirectoryName(destinationPath);
                             
                             // 元のファイル名から「 - コピー」や「 - コピー (n)」を除去してベース名を取得
-                            // Windows 11の動作: 既に「 - コピー」が付いているファイルをコピーしても、元のファイル名から「 - コピー」を付ける
                             string baseName = nameWithoutExtension;
+                            string copySuffix = LocalizationHelper.GetString("CopySuffix");
                             
                             // 「 - コピー (n)」の形式をチェック（多言語対応）
                             var matchWithNumber = System.Text.RegularExpressions.Regex.Match(
@@ -2442,12 +2620,10 @@ namespace FastExplorer.ViewModels.Pages
                                 System.Text.RegularExpressions.RegexOptions.IgnoreCase);
                             if (matchWithNumber.Success)
                             {
-                                // 「 - コピー (2)」のような形式の場合、ベース名を取得
                                 baseName = matchWithNumber.Groups[1].Value;
                             }
                             else if (nameWithoutExtension.EndsWith(copySuffix, StringComparison.OrdinalIgnoreCase))
                             {
-                                // 「 - コピー」で終わっている場合、ベース名を取得
                                 baseName = nameWithoutExtension.Substring(0, nameWithoutExtension.Length - copySuffix.Length);
                             }
                             
@@ -2456,11 +2632,10 @@ namespace FastExplorer.ViewModels.Pages
                             string firstCopyPath = Path.Combine(directory ?? CurrentPath, firstCopyName);
                             bool firstCopyExists = File.Exists(firstCopyPath) || Directory.Exists(firstCopyPath);
                             
-                            // Windows 11の動作: 「 - コピー」が既に存在する場合は番号を付ける（(2)から始める）
+                            // 「 - コピー」が既に存在する場合は番号を付ける（(2)から始める）
                             string newName;
                             if (firstCopyExists)
                             {
-                                // 「 - コピー」が既に存在する場合、番号を付ける（(2)から始める）
                                 int counter = 2;
                                 do
                                 {
@@ -2471,11 +2646,9 @@ namespace FastExplorer.ViewModels.Pages
                             }
                             else
                             {
-                                // 「 - コピー」が存在しない場合、最初の「 - コピー」を付ける
                                 newName = $"{baseName}{copySuffix}{extension}";
                                 finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
                                 
-                                // 念のため、既に存在する場合は番号を付ける
                                 int counter = 2;
                                 while (File.Exists(finalDestinationPath) || Directory.Exists(finalDestinationPath))
                                 {
@@ -2487,7 +2660,122 @@ namespace FastExplorer.ViewModels.Pages
                             
                             System.Diagnostics.Debug.WriteLine($"PasteItems: Copy with suffix, new destination path: {finalDestinationPath}");
                         }
+                        else if (destinationExists && !applyToAll)
+                        {
+                            // 異なるフォルダへのコピーで同名ファイルが存在する場合: 上書き確認ダイアログを表示
+                            System.Diagnostics.Debug.WriteLine($"PasteItems: Destination exists, showing overwrite dialog");
+                            
+                            var resultTask = System.Windows.Application.Current.Dispatcher.InvokeAsync(async () =>
+                            {
+                                var mainWindow = System.Windows.Application.Current.MainWindow;
+                                if (mainWindow == null)
+                                    return "No";
+
+                                var contentPresenter = mainWindow.FindName("RootContentDialog") as ContentPresenter;
+                                
+                                if (contentPresenter != null)
+                                {
+                                    try
+                                    {
+                                        if (!System.Windows.Application.Current.Dispatcher.CheckAccess() || contentPresenter.Parent == null)
+                                            throw new InvalidOperationException();
+
+                                        var dialogService = new Wpf.Ui.ContentDialogService();
+                                        dialogService.SetDialogHost(contentPresenter);
+
+                                        var dialog = new Wpf.Ui.Controls.ContentDialog
+                                        {
+                                            Title = LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
+                                            PrimaryButtonText = LocalizationHelper.GetString("Yes", "はい"),
+                                            SecondaryButtonText = LocalizationHelper.GetString("No", "いいえ"),
+                                            CloseButtonText = LocalizationHelper.GetString("YesToAll", "すべて『はい』"),
+                                            DefaultButton = Wpf.Ui.Controls.ContentDialogButton.Secondary,
+                                            Content = new System.Windows.Controls.TextBlock
+                                            {
+                                                Text = string.Format(
+                                                    LocalizationHelper.GetString("FileOverwriteConfirmMessage", "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？"),
+                                                    sourcePath, destinationPath),
+                                                TextWrapping = System.Windows.TextWrapping.Wrap,
+                                                Margin = new System.Windows.Thickness(10)
+                                            }
+                                        };
+
+                                        var dialogResult = await dialogService.ShowAsync(dialog, System.Threading.CancellationToken.None);
+
+                                        return dialogResult == Wpf.Ui.Controls.ContentDialogResult.Primary ? "Yes" :
+                                               dialogResult == Wpf.Ui.Controls.ContentDialogResult.Secondary ? "No" : "YesToAll";
+                                    }
+                                    catch
+                                    {
+                                        // フォールバック
+                                    }
+                                }
+
+                                // フォールバック: 標準のWPF MessageBoxを使用
+                                var msgResult = System.Windows.MessageBox.Show(
+                                    mainWindow,
+                                    string.Format(
+                                        LocalizationHelper.GetString("FileOverwriteConfirmMessageFallback", 
+                                            "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？\n\n（すべて上書きする場合は「はい」を選択してください）"),
+                                        sourcePath, destinationPath),
+                                    LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
+                                    System.Windows.MessageBoxButton.YesNo,
+                                    System.Windows.MessageBoxImage.Question);
+
+                                return msgResult == System.Windows.MessageBoxResult.Yes ? "Yes" : "No";
+                            }, System.Windows.Threading.DispatcherPriority.Normal);
+
+                            var result = await await resultTask;
+
+                            // ユーザーが「いいえ」を選択した場合はスキップ
+                            if (result == "No")
+                            {
+                                System.Diagnostics.Debug.WriteLine($"PasteItems: User chose No, skipping {sourcePath}");
+                                continue;
+                            }
+
+                            // 「すべて『はい』」が選択された場合は、以降の上書きを許可
+                            if (result == "YesToAll")
+                            {
+                                System.Diagnostics.Debug.WriteLine($"PasteItems: User chose YesToAll, applying to all remaining items");
+                                applyToAll = true;
+                            }
+                            
+                            // 「はい」または「すべて『はい』」が選択された場合は上書き
+                            finalDestinationPath = destinationPath;
+                        }
                         // 異なるフォルダへのコピーで同名ファイルが存在しない場合は、そのままの名称を使用（finalDestinationPath = destinationPath）
+                        
+                        // 無限ループ防止: コピー先がコピー元のサブディレクトリの場合はエラーダイアログを表示
+                        if (Directory.Exists(sourcePath))
+                        {
+                            var sourcePathFull = Path.GetFullPath(sourcePath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                            var destinationPathFull = Path.GetFullPath(finalDestinationPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                            
+                            // コピー先がコピー元のサブディレクトリの場合はエラーダイアログを表示（無限ループ防止）
+                            if (destinationPathFull.StartsWith(sourcePathFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || 
+                                destinationPathFull.StartsWith(sourcePathFull + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                            {
+                                // エラーダイアログを表示
+                                await Application.Current.Dispatcher.InvokeAsync(() =>
+                                {
+                                    var mainWindow = Application.Current.MainWindow;
+                                    if (mainWindow == null)
+                                        return;
+
+                                    System.Windows.MessageBox.Show(
+                                        mainWindow,
+                                        string.Format(
+                                            LocalizationHelper.GetString("SubfolderCopyError", "受け側のフォルダーは、送り側フォルダーのサブフォルダーです。\n\n送り側: {0}\n受け側: {1}"),
+                                            sourcePath, finalDestinationPath),
+                                        LocalizationHelper.GetString("CopyErrorTitle", "コピーエラー"),
+                                        System.Windows.MessageBoxButton.OK,
+                                        System.Windows.MessageBoxImage.Warning);
+                                });
+                                
+                                continue;
+                            }
+                        }
                         
                         // 一時的にコピー先を変更するため、直接ファイルシステム操作を行う
                         var success = await Task.Run(() =>
@@ -2496,11 +2784,19 @@ namespace FastExplorer.ViewModels.Pages
                             {
                                 if (File.Exists(sourcePath))
                                 {
-                                    File.Copy(sourcePath, finalDestinationPath, overwrite: false);
+                                    File.Copy(sourcePath, finalDestinationPath, overwrite: true);
                                 }
                                 else if (Directory.Exists(sourcePath))
                                 {
-                                    CopyDirectoryRecursiveInternal(sourcePath, finalDestinationPath);
+                                    try
+                                    {
+                                        CopyDirectoryRecursiveInternal(sourcePath, finalDestinationPath);
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        System.Diagnostics.Debug.WriteLine($"PasteItems: CopyDirectoryRecursiveInternal failed - {ex.Message}");
+                                        throw;
+                                    }
                                 }
                                 else
                                 {
@@ -2522,19 +2818,18 @@ namespace FastExplorer.ViewModels.Pages
                             continue;
                         }
                         System.Diagnostics.Debug.WriteLine($"PasteItems: CopyItem succeeded for {sourcePath} to {finalDestinationPath}");
+                        anyOperationSucceeded = true;
                     }
                 }
 
-                // 貼り付け後にリフレッシュ
-                // 強制的にリフレッシュするため、forceRefreshパラメータを使用
-                System.Diagnostics.Debug.WriteLine($"PasteItems: Refreshing directory: {CurrentPath}");
-                var currentPath = CurrentPath;
-                await dispatcher.InvokeAsync(async () =>
+                // 貼り付け後のリフレッシュ処理
+                // 仕様: FileSystemWatcherでタブ内のファイルやフォルダーの増減を監視し、変化があった場合、タブを更新する
+                // プログレスリングは表示しない
+                // FileSystemWatcherが自動的にリフレッシュするため、ここでは明示的なリフレッシュは行わない
+                if (anyOperationSucceeded)
                 {
-                    System.Diagnostics.Debug.WriteLine($"PasteItems: Invoking NavigateToDirectoryAsync for {currentPath}");
-                    await NavigateToDirectoryAsync(currentPath, addToHistory: false, forceRefresh: true);
-                    System.Diagnostics.Debug.WriteLine("PasteItems: NavigateToDirectoryAsync completed");
-                }, System.Windows.Threading.DispatcherPriority.Normal);
+                    System.Diagnostics.Debug.WriteLine($"PasteItems: Operation succeeded, FileSystemWatcher will handle refresh");
+                }
                 
                 System.Diagnostics.Debug.WriteLine("PasteItems: Completed successfully");
             }
@@ -2548,8 +2843,26 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// ディレクトリを再帰的にコピーします（内部メソッド）
         /// </summary>
-        private void CopyDirectoryRecursiveInternal(string sourceDir, string destinationDir)
+        /// <param name="sourceDir">コピー元のディレクトリパス</param>
+        /// <param name="destinationDir">コピー先のディレクトリパス</param>
+        /// <param name="originalSourceDir">元のコピー元ディレクトリパス（無限ループ防止用）</param>
+        private void CopyDirectoryRecursiveInternal(string sourceDir, string destinationDir, string? originalSourceDir = null)
         {
+            // 元のコピー元ディレクトリを保持（無限ループ防止用）
+            var originalSource = originalSourceDir ?? sourceDir;
+            
+            // 無限ループ防止: コピー先が元のコピー元ディレクトリのサブディレクトリの場合はスキップ
+            var originalSourceDirFullPath = Path.GetFullPath(originalSource).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var destinationDirFullPath = Path.GetFullPath(destinationDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            
+            // コピー先が元のコピー元ディレクトリのサブディレクトリの場合はスキップ（無限ループ防止）
+            if (destinationDirFullPath.StartsWith(originalSourceDirFullPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || 
+                destinationDirFullPath.StartsWith(originalSourceDirFullPath + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            {
+                // コピー先が元のコピー元ディレクトリのサブディレクトリの場合はスキップ（無限ループ防止）
+                return;
+            }
+            
             // コピー先ディレクトリを作成
             Directory.CreateDirectory(destinationDir);
 
@@ -2569,7 +2882,19 @@ namespace FastExplorer.ViewModels.Pages
             {
                 var dirName = Path.GetFileName(dir);
                 var destDir = Path.Combine(destinationDir, dirName);
-                CopyDirectoryRecursiveInternal(dir, destDir);
+                
+                // 無限ループ防止: コピー先が元のコピー元ディレクトリのサブディレクトリの場合はスキップ
+                var dirFullPath = Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                var destDirFullPath = Path.GetFullPath(destDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                
+                if (destDirFullPath.StartsWith(originalSourceDirFullPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || 
+                    destDirFullPath.StartsWith(originalSourceDirFullPath + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                {
+                    // コピー先が元のコピー元ディレクトリのサブディレクトリの場合はスキップ（無限ループ防止）
+                    continue;
+                }
+                
+                CopyDirectoryRecursiveInternal(dir, destDir, originalSource);
             }
         }
 
@@ -2803,6 +3128,8 @@ namespace FastExplorer.ViewModels.Pages
                 {
                     // すべての削除が成功した場合、リフレッシュ
                     await Refresh();
+                    // 削除成功イベントを発行
+                    ItemsDeleted?.Invoke(this, true);
                 }
                 else
                 {
@@ -2834,8 +3161,20 @@ namespace FastExplorer.ViewModels.Pages
                     if (failedItems.Count < itemsToDelete.Count)
                     {
                         await Refresh();
+                        // 一部成功した場合もイベントを発行
+                        ItemsDeleted?.Invoke(this, true);
+                    }
+                    else
+                    {
+                        // すべて失敗した場合はイベントを発行しない
+                        ItemsDeleted?.Invoke(this, false);
                     }
                 }
+            }
+            else
+            {
+                // 削除がキャンセルされた場合はイベントを発行しない
+                ItemsDeleted?.Invoke(this, false);
             }
         }
 

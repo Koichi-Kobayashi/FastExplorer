@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
@@ -2266,6 +2267,9 @@ namespace FastExplorer.ViewModels.Pages
             {
                 viewModel.PropertyChanged -= handler;
                 _propertyChangedHandlers.Remove(tab);
+                
+                // FileSystemWatcherをクリーンアップ（リソースリーク防止）
+                viewModel.CleanupFileSystemWatcher();
             }
 
             // キャッシュされたデリゲートを削除（メモリリーク防止）
@@ -2485,6 +2489,252 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             return Services.ContextMenuType.OSStandard;
+        }
+
+        #endregion
+
+        #region タブ管理（リネーム・削除後）
+
+        /// <summary>
+        /// フォルダー名の変更後、影響を受けるタブのパスを更新します
+        /// </summary>
+        /// <param name="oldPath">変更前のフォルダーパス</param>
+        /// <param name="newPath">変更後のフォルダーパス</param>
+        /// <param name="excludeTab">更新から除外するタブ（既にリフレッシュ済みのタブ）</param>
+        /// <param name="activePaneToMaintain">維持するアクティブペーン</param>
+        public void UpdateTabPathsAfterRename(string oldPath, string newPath, ExplorerTab? excludeTab, int activePaneToMaintain)
+        {
+            // すべてのタブを取得
+            var allTabs = IsSplitPaneEnabled
+                ? new List<ExplorerTab>(LeftPaneTabs.Count + RightPaneTabs.Count)
+                : new List<ExplorerTab>(Tabs.Count);
+
+            if (IsSplitPaneEnabled)
+            {
+                allTabs.AddRange(LeftPaneTabs);
+                allTabs.AddRange(RightPaneTabs);
+            }
+            else
+            {
+                allTabs.AddRange(Tabs);
+            }
+
+            // パス更新が必要なタブを収集
+            var tabsToRefresh = new List<ExplorerTab>();
+            var separator = System.IO.Path.DirectorySeparatorChar;
+            
+            // リネームされたフォルダーの親ディレクトリを取得
+            var parentDirectory = System.IO.Path.GetDirectoryName(oldPath);
+            if (string.IsNullOrEmpty(parentDirectory))
+                parentDirectory = System.IO.Path.GetPathRoot(oldPath);
+
+            foreach (var tab in allTabs)
+            {
+                // 既にリフレッシュ済みのタブは除外
+                if (tab == excludeTab)
+                    continue;
+
+                var currentPath = tab.ViewModel?.CurrentPath;
+                if (string.IsNullOrEmpty(currentPath))
+                    continue;
+
+                // パスが変更されたフォルダー自体、またはその配下の場合
+                if (currentPath.Equals(oldPath, StringComparison.OrdinalIgnoreCase) ||
+                    currentPath.StartsWith(oldPath + separator, StringComparison.OrdinalIgnoreCase))
+                {
+                    // 新しいパスに更新（CurrentPathプロパティを直接設定してナビゲーションイベントを回避）
+                    // パス更新を先に完了させて、バックスペースが正しく動作するようにする
+                    var updatedPath = newPath + currentPath.Substring(oldPath.Length);
+                    if (tab.ViewModel != null)
+                    {
+                        tab.ViewModel.CurrentPath = updatedPath;
+                    }
+                    tabsToRefresh.Add(tab);
+                }
+                // リネームされたフォルダーの親ディレクトリを開いているタブも更新
+                else if (!string.IsNullOrEmpty(parentDirectory) && 
+                         currentPath.Equals(parentDirectory, StringComparison.OrdinalIgnoreCase))
+                {
+                    // 同じ親ディレクトリを開いているタブもリフレッシュ（パスは変更不要）
+                    tabsToRefresh.Add(tab);
+                }
+            }
+
+            // パス更新が必要なタブがない場合は終了
+            if (tabsToRefresh.Count == 0)
+                return;
+
+            // Dispatcherを取得（キャッシュがあれば使用）
+            var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher == null)
+                return;
+
+            // RefreshCommandの実行は遅延実行（パス更新は即座に完了しているため、バックスペースが正しく動作する）
+            var paneToRestore = activePaneToMaintain;
+            var shouldMaintainPane = IsSplitPaneEnabled && (paneToRestore == 0 || paneToRestore == 2);
+            
+            // パス更新は完了しているため、RefreshCommandの実行を遅延実行してUIスレッドをブロックしない
+            dispatcher.BeginInvoke(new System.Action(() =>
+            {
+                // RefreshCommandの実行前後でアクティブペーンを保持
+                if (shouldMaintainPane)
+                {
+                    ActivePane = paneToRestore;
+                }
+
+                // RefreshCommandの実行後、再度アクティブペーンを設定
+                if (shouldMaintainPane)
+                {
+                    ActivePane = paneToRestore;
+                }
+            }), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
+        /// <summary>
+        /// 指定されたタブと同じ親ディレクトリを開いているすべてのタブをリフレッシュします
+        /// </summary>
+        /// <param name="targetTab">基準となるタブ</param>
+        public void RefreshTabsInSameDirectory(ExplorerTab? targetTab)
+        {
+            if (targetTab?.ViewModel == null)
+                return;
+
+            var currentPath = targetTab.ViewModel.CurrentPath;
+            if (string.IsNullOrEmpty(currentPath))
+                return;
+
+            // すべてのタブを取得
+            var allTabs = IsSplitPaneEnabled
+                ? new List<ExplorerTab>(LeftPaneTabs.Count + RightPaneTabs.Count)
+                : new List<ExplorerTab>(Tabs.Count);
+
+            if (IsSplitPaneEnabled)
+            {
+                allTabs.AddRange(LeftPaneTabs);
+                allTabs.AddRange(RightPaneTabs);
+            }
+            else
+            {
+                allTabs.AddRange(Tabs);
+            }
+
+            // 同じパスを開いているタブを収集
+            var tabsToRefresh = new List<ExplorerTab>();
+
+            foreach (var tab in allTabs)
+            {
+                var tabPath = tab.ViewModel?.CurrentPath;
+                if (string.IsNullOrEmpty(tabPath))
+                    continue;
+
+                // 同じパスを開いているタブを追加
+                if (tabPath.Equals(currentPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    tabsToRefresh.Add(tab);
+                }
+            }
+
+            // パス更新が必要なタブがない場合は終了
+            if (tabsToRefresh.Count == 0)
+                return;
+
+            // Dispatcherを取得（キャッシュがあれば使用）
+            var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher == null)
+                return;
+        }
+
+        /// <summary>
+        /// ファイル/フォルダーをドロップ先にコピーまたは移動します
+        /// </summary>
+        /// <param name="sourcePaths">コピー/移動元のパスのリスト</param>
+        /// <param name="destinationPath">コピー/移動先のパス</param>
+        /// <param name="isCopy">コピーかどうか（falseの場合は移動）</param>
+        /// <returns>成功した場合はtrue、それ以外の場合はfalse</returns>
+        public async Task<bool> DropItemsAsync(List<string> sourcePaths, string destinationPath, bool isCopy)
+        {
+            if (sourcePaths == null || sourcePaths.Count == 0 || string.IsNullOrEmpty(destinationPath))
+                return false;
+
+            var fileSystemService = App.Services.GetService(typeof(FileSystemService)) as FileSystemService;
+            if (fileSystemService == null)
+                return false;
+
+            bool anySuccess = false;
+            var failedPaths = new List<string>();
+
+            foreach (var sourcePath in sourcePaths)
+            {
+                try
+                {
+                    // 同じフォルダーへの移動/コピーは無視
+                    if (string.Equals(sourcePath, destinationPath, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    // 親フォルダーへの移動/コピーも無視（無限ループを防ぐ）
+                    var parentPath = System.IO.Path.GetDirectoryName(sourcePath);
+                    if (parentPath != null && string.Equals(parentPath, destinationPath, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    bool success;
+                    
+                    if (isCopy)
+                    {
+                        // コピーの場合（上書き確認付き）
+                        // 仕様: コピーや移動先に同じファイル名やフォルダー名がある場合は確認ダイアログを表示
+                        success = await fileSystemService.CopyItemAsync(sourcePath, destinationPath, overwrite: false);
+                    }
+                    else
+                    {
+                        // 移動の場合（上書き確認付き）
+                        // 仕様: コピーや移動先に同じファイル名やフォルダー名がある場合は確認ダイアログを表示
+                        success = await fileSystemService.MoveItemAsync(sourcePath, destinationPath);
+                    }
+
+                    if (success)
+                    {
+                        anySuccess = true;
+                    }
+                    else
+                    {
+                        failedPaths.Add(sourcePath);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    // エラーが発生した場合はログに記録
+                    System.Diagnostics.Debug.WriteLine($"DropItemsAsyncエラー: {ex.Message}, パス: {sourcePath}");
+                    failedPaths.Add(sourcePath);
+                }
+            }
+
+            // 失敗したパスがある場合はログに記録
+            if (failedPaths.Count > 0)
+            {
+                System.Diagnostics.Debug.WriteLine($"DropItemsAsync: {failedPaths.Count}個のアイテムの処理に失敗しました");
+            }
+
+            return anySuccess;
+        }
+
+        /// <summary>
+        /// 2つのパスが異なるドライブにあるかどうかを判定します
+        /// </summary>
+        /// <param name="path1">パス1</param>
+        /// <param name="path2">パス2</param>
+        /// <returns>異なるドライブの場合はtrue、それ以外の場合はfalse</returns>
+        public static bool IsDifferentDrive(string path1, string path2)
+        {
+            if (string.IsNullOrEmpty(path1) || string.IsNullOrEmpty(path2))
+                return false;
+
+            var root1 = System.IO.Path.GetPathRoot(path1);
+            var root2 = System.IO.Path.GetPathRoot(path2);
+
+            if (string.IsNullOrEmpty(root1) || string.IsNullOrEmpty(root2))
+                return false;
+
+            return !root1.Equals(root2, StringComparison.OrdinalIgnoreCase);
         }
 
         #endregion
