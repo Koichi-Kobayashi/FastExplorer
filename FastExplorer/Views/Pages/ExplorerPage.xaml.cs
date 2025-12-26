@@ -7951,7 +7951,7 @@ namespace FastExplorer.Views.Pages
                 // 移動ボタンが押された場合、ファイルを移動
                 if (dialogResult && viewModel.SelectedFolder != null)
                 {
-                    viewModel.MoveToSelectedFolderCommand.Execute(null);
+                    await viewModel.MoveToSelectedFolderCommand.ExecuteAsync(null);
                     
                     // 移動後、保存したタブのListViewをリフレッシュ
                     if (activeTabBeforeMove?.ViewModel != null)
