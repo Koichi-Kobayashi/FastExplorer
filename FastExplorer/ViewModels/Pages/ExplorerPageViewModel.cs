@@ -2445,5 +2445,49 @@ namespace FastExplorer.ViewModels.Pages
 
         #endregion
 
+        #region 設定取得
+
+        /// <summary>
+        /// 右クリックメニューの設定を取得します（毎回最新の設定を読み込む）
+        /// </summary>
+        public bool GetUseFastExplorerContextMenu()
+        {
+            // WindowSettingsServiceを取得（キャッシュがあれば使用）
+            if (_cachedWindowSettingsService == null)
+            {
+                _cachedWindowSettingsService = App.Services.GetService(WindowSettingsServiceType) as WindowSettingsService;
+            }
+
+            if (_cachedWindowSettingsService != null)
+            {
+                var settings = _cachedWindowSettingsService.GetSettings();
+                return settings?.UseFastExplorerContextMenu ?? false;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// ContextMenuType設定を取得します（毎回最新の設定を読み込む）
+        /// </summary>
+        public Services.ContextMenuType GetContextMenuType()
+        {
+            // WindowSettingsServiceを取得（キャッシュがあれば使用）
+            if (_cachedWindowSettingsService == null)
+            {
+                _cachedWindowSettingsService = App.Services.GetService(WindowSettingsServiceType) as WindowSettingsService;
+            }
+
+            if (_cachedWindowSettingsService != null)
+            {
+                var settings = _cachedWindowSettingsService.GetSettings();
+                return settings?.ContextMenuType ?? Services.ContextMenuType.OSStandard;
+            }
+
+            return Services.ContextMenuType.OSStandard;
+        }
+
+        #endregion
+
     }
 }

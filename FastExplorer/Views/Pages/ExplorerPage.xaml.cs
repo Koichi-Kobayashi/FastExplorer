@@ -533,19 +533,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private bool GetUseFastExplorerContextMenu()
         {
-            // WindowSettingsServiceを取得（キャッシュがあれば使用）
-            if (_cachedWindowSettingsService == null)
-            {
-                _cachedWindowSettingsService = App.Services.GetService(typeof(Services.WindowSettingsService)) as Services.WindowSettingsService;
-            }
-
-            if (_cachedWindowSettingsService != null)
-            {
-                var settings = _cachedWindowSettingsService.GetSettings();
-                return settings?.UseFastExplorerContextMenu ?? false;
-            }
-
-            return false;
+            return ViewModel.GetUseFastExplorerContextMenu();
         }
 
         /// <summary>
@@ -553,19 +541,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private Services.ContextMenuType GetContextMenuType()
         {
-            // WindowSettingsServiceを取得（キャッシュがあれば使用）
-            if (_cachedWindowSettingsService == null)
-            {
-                _cachedWindowSettingsService = App.Services.GetService(typeof(Services.WindowSettingsService)) as Services.WindowSettingsService;
-            }
-
-            if (_cachedWindowSettingsService != null)
-            {
-                var settings = _cachedWindowSettingsService.GetSettings();
-                return settings?.ContextMenuType ?? Services.ContextMenuType.OSStandard;
-            }
-
-            return Services.ContextMenuType.OSStandard;
+            return ViewModel.GetContextMenuType();
         }
 
         /// <summary>
