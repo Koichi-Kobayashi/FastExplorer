@@ -1398,6 +1398,7 @@
                             <Setter Property="Padding" Value="0" />
                             <Setter Property="VerticalAlignment" Value="Center" />
                             <Setter Property="VerticalContentAlignment" Value="Center" />
+                            <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DataGridCell_PreviewMouseLeftButtonDown" />
                         </Style>
                     </DataGrid.CellStyle>
                     <DataGrid.Columns>
@@ -2767,6 +2768,7 @@
                                     <Setter Property="Padding" Value="0" />
                                     <Setter Property="VerticalAlignment" Value="Center" />
                                     <Setter Property="VerticalContentAlignment" Value="Center" />
+                                    <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DataGridCell_PreviewMouseLeftButtonDown" />
                                 </Style>
                             </DataGrid.CellStyle>
                             <DataGrid.Columns>

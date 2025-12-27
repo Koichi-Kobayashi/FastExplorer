@@ -9,7 +9,12 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 ## 1. キーボード操作
 
 ### 基本操作
-- **F2**: 選択アイテムのリネーム開始（ListViewと同じイベントハンドラーを使用）
+- **F2**: 選択アイテムのリネーム開始
+  - DataGridRowが選択されている状態でF2キーを押すと、名前編集モードに入る
+  - `StartRename(System.Windows.Controls.DataGrid dataGrid)`メソッドで処理
+  - FileNameTextBoxが前面に表示され、編集可能になる
+  - ファイルの場合、拡張子以外の部分が選択された状態になる
+  - フォルダーの場合は全選択される
 - **Delete**: 選択アイテムの削除（確認ダイアログ表示、ListViewと同じイベントハンドラーを使用）
 - **F5**: リフレッシュ（分割ペインモードでは左右両方のペインを並列更新、ListViewと同じイベントハンドラーを使用）
 
@@ -25,6 +30,11 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 ## 2. マウス操作
 
 ### クリック操作
+- **シングルクリック（選択済みアイテム）**: 
+  - 既に選択されているDataGridRowをクリックすると、500ms後に名前編集モードに入る
+  - `StartRenameTimerForDataGridRow`メソッドでタイマーを開始
+  - ダブルクリックの場合はリネーム処理をスキップ
+  - CtrlキーまたはShiftキーが押されている場合は、複数選択モードなのでリネーム処理をスキップ
 - **ダブルクリック**: 
   - ファイル/フォルダーを開く（ListViewと同じイベントハンドラーを使用）
   - 空領域をダブルクリックで親フォルダーに移動（ListViewと同じイベントハンドラーを使用）
@@ -169,7 +179,49 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 - 単一ペインモードのTabControlは`d:Visibility="Collapsed"`で非表示
 - 分割ペインモードのTabControlは`d:Visibility="Visible"`で表示
 
-## 11. イベントハンドラー
+## 11. 名前編集機能
+
+### リネーム開始方法
+- **F2キー**: DataGridRowが選択されている状態でF2キーを押すと、即座に名前編集モードに入る
+- **シングルクリック**: 既に選択されているDataGridRowをクリックすると、500ms後に名前編集モードに入る
+
+### リネーム処理の実装
+- `StartRename(System.Windows.Controls.DataGrid dataGrid)`: F2キーでリネームを開始
+- `StartRenameForDataGridRow`: DataGridRowのリネーム処理を開始
+- `StartRenameForDataGridRowInternal`: リネーム処理の内部実装
+- `StartRenameTimerForDataGridRow`: シングルクリック時のリネームタイマーを開始
+- `FindNameCellInRow`: DataGridRowから名前列のセルを取得
+- `FindDataGridCellRecursive`: 再帰的にDataGridCellを探す
+
+### リネーム確定方法
+- **Enterキー**: リネームTextBoxでEnterキーを押すと、名称変更が確定される
+- **別のセルをクリック**: リネーム中に別のDataGridCellをクリックすると、名称変更が確定される
+  - `DataGridCell_PreviewMouseLeftButtonDown`イベントハンドラーで処理
+  - リネーム中のセル以外をクリックした場合に確定
+
+### リネームキャンセル方法
+- **Escapeキー**: リネームTextBoxでEscapeキーを押すと、リネームがキャンセルされる
+
+### リネーム時の動作
+- **TextBoxの表示**: FileNameTextBlockを非表示にし、FileNameTextBoxを表示
+- **前面表示**: TextBoxを前面に表示するため、親要素のZIndexを1000に設定
+- **テキスト選択**: 
+  - ファイルの場合、拡張子以外の部分が選択された状態になる（例: `file.txt` → `file`部分が選択）
+  - フォルダーの場合は全選択される
+- **フォーカス**: TextBoxに自動的にフォーカスが設定される
+- **イベントハンドラー**: `RenameTextBox_KeyDown`と`RenameTextBox_LostFocus`を追加
+
+### リネーム終了時の動作
+- **ZIndexのリセット**: リネーム終了時に親要素のZIndexを0にリセット
+- **TextBoxの非表示**: FileNameTextBoxを非表示にし、FileNameTextBlockを表示
+- **イベントハンドラーの削除**: 追加したイベントハンドラーを削除
+
+### リネーム処理の最適化
+- **DataGridRowの生成待機**: DataGridRowがまだ生成されていない場合は、生成されるまで待機（最大5回試行）
+- **セルの検索再試行**: セルが見つからない場合は、少し待ってから再試行
+- **TextBlock/TextBoxの検索再試行**: TextBlockやTextBoxが見つからない場合は、最大3回まで再試行
+
+## 12. イベントハンドラー
 
 ### 実装済みイベントハンドラー
 - `ListView_KeyDown`: キーボード操作（DataGridでも使用）
@@ -190,8 +242,9 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 - `DataGridRow_MouseRightButtonUp`: DataGrid行の右クリックアップ（DataGrid専用、右端の余白クリック時はスキップ）
 - `DataGridRow_Loaded`: DataGrid行の読み込み（DataGrid専用）
 - `DataGridRow_Unloaded`: DataGrid行のアンロード（DataGrid専用）
+- `DataGridCell_PreviewMouseLeftButtonDown`: DataGridセルのクリック（リネーム確定用）
 
-## 12. パフォーマンス最適化
+## 13. パフォーマンス最適化
 
 ### キャッシュ機能
 - `_dataGridRowCache`: DataGridRowの高さとフォントサイズをキャッシュ
@@ -227,7 +280,7 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
   - `FileSystemItems`形式を優先的に取得
   - すべてのアイテムを`sourcePaths`に追加して一括処理
 
-## 13. スタイル設定
+## 14. スタイル設定
 
 ### DataGridスタイル
 - 背景色を透明に設定
@@ -247,7 +300,7 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 - 垂直方向の中央揃え
 - 選択時にテキストボックスのように見える罫線が表示されないように設定
 
-## 14. 実装ファイル
+## 15. 実装ファイル
 
 - **XAML**: `Views/Pages/ExplorerPage.xaml`
   - DataGridの定義（単一ペインモード用と分割ペインモード用の2つ）
@@ -266,7 +319,7 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 - **サンプルデータ**: `Models/DesignTimeFileSystemItem.cs`
   - デザイン時用のサンプルデータクラス
 
-## 15. ListViewとの違い
+## 16. ListViewとの違い
 
 ### 実装されていない機能
 - **グループ化**: DataGridでは実装されていない（ListViewのみ）
@@ -280,7 +333,7 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 - **ボックス選択**: ListViewと同様に、空き領域でマウスドラッグして矩形選択可能
 - **複数選択時のドラッグ&ドロップ**: 複数選択されたアイテムを維持したままドラッグ&ドロップ可能
 
-## 16. 注意事項
+## 17. 注意事項
 
 - DataGridは詳細モード（ViewMode.Details）のときのみ表示される
 - ListViewとDataGridは同じViewModelのデータソース（`FilteredItemsView`）を使用

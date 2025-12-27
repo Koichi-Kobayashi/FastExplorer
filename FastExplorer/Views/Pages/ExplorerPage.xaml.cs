@@ -3689,6 +3689,7 @@ namespace FastExplorer.Views.Pages
         private System.Windows.Controls.TextBox? _renameTextBox = null;
         private System.Windows.Controls.TextBlock? _renameTextBlock = null;
         private System.Windows.Controls.ListViewItem? _renamingListViewItem = null;
+        private System.Windows.Controls.DataGridRow? _renamingDataGridRow = null;
         private System.Windows.Threading.DispatcherTimer? _renameClickTimer = null;
         private bool _isRenaming = false;
         private FileSystemItem? _lastClickedItem = null;
@@ -3956,7 +3957,11 @@ namespace FastExplorer.Views.Pages
                             // とりあえず、systemListViewItemと同じ方法で処理を試みる
                             StartRenameTimerForUiItem(uiListViewItem, item, targetTab);
                         }
-                        // DataGridRowの場合はリネーム処理をスキップ
+                        // DataGridRowの場合はリネーム処理を開始
+                        else if (dataGridRow != null)
+                        {
+                            StartRenameTimerForDataGridRow(dataGridRow, item, targetTab);
+                        }
                     }
                 }
 
@@ -4029,6 +4034,39 @@ namespace FastExplorer.Views.Pages
                     // Wpf.Ui.Controls.ListViewItemのリネーム処理は後で実装
                     // とりあえず、System.Windows.Controls.ListViewItemと同じ処理を試みる
                     // StartRenameForUiItem(listViewItem, item, tab);
+                }
+            };
+
+            _renameClickTimer.Start();
+        }
+
+        /// <summary>
+        /// DataGridRowのリネームタイマーを開始します
+        /// </summary>
+        /// <param name="dataGridRow">リネーム対象のDataGridRow</param>
+        /// <param name="item">リネーム対象のFileSystemItem</param>
+        /// <param name="tab">リネーム対象のタブ</param>
+        private void StartRenameTimerForDataGridRow(System.Windows.Controls.DataGridRow dataGridRow, FileSystemItem item, Models.ExplorerTab? tab)
+        {
+            CancelRenameTimer();
+
+            // リネーム開始前のアクティブペーンを記録（クリック時点で記録）
+            _activePaneBeforeRename = ViewModel.IsSplitPaneEnabled ? ViewModel.ActivePane : -1;
+
+            _renameClickTimer = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(500)
+            };
+
+            _renameClickTimer.Tick += (s, args) =>
+            {
+                _renameClickTimer?.Stop();
+                _renameClickTimer = null;
+
+                // リネーム中でなく、ドラッグ中でもなければリネームを開始
+                if (!_isRenaming && !_isDragging)
+                {
+                    StartRenameForDataGridRow(dataGridRow, item, tab);
                 }
             };
 
@@ -8034,6 +8072,9 @@ namespace FastExplorer.Views.Pages
             if (dataGrid == null)
                 return;
 
+            if (_isRenaming)
+                return;
+
             // リネーム開始前のアクティブペーンを記録（F2キー時点で記録）
             _activePaneBeforeRename = ViewModel.IsSplitPaneEnabled ? ViewModel.ActivePane : -1;
 
@@ -8070,43 +8111,241 @@ namespace FastExplorer.Views.Pages
 
             // 選択中のDataGridRowを取得
             var dataGridRow = dataGrid.ItemContainerGenerator.ContainerFromItem(selectedItem) as System.Windows.Controls.DataGridRow;
+            
+            // DataGridRowがまだ生成されていない場合は、生成されるまで待つ
             if (dataGridRow == null)
+            {
+                // 行が生成されるまで待機（最大5回試行）
+                var dispatcher = System.Windows.Application.Current?.Dispatcher;
+                if (dispatcher != null)
+                {
+                    var retryCount = 0;
+                    System.Action? tryGetRow = null;
+                    tryGetRow = () =>
+                    {
+                        dataGridRow = dataGrid.ItemContainerGenerator.ContainerFromItem(selectedItem) as System.Windows.Controls.DataGridRow;
+                        if (dataGridRow == null && retryCount < 5)
+                        {
+                            retryCount++;
+                            dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, tryGetRow);
+                        }
+                        else if (dataGridRow != null)
+                        {
+                            StartRenameForDataGridRow(dataGridRow, selectedItem, targetTab);
+                        }
+                    };
+                    dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, tryGetRow);
+                }
+                return;
+            }
+
+            StartRenameForDataGridRow(dataGridRow, selectedItem, targetTab);
+        }
+
+        /// <summary>
+        /// 指定されたDataGridRowで選択中のアイテムのリネームを開始します
+        /// </summary>
+        /// <param name="dataGridRow">対象のDataGridRow</param>
+        /// <param name="item">リネーム対象のFileSystemItem</param>
+        /// <param name="tab">リネーム対象のタブ</param>
+        private void StartRenameForDataGridRow(System.Windows.Controls.DataGridRow dataGridRow, FileSystemItem item, Models.ExplorerTab? tab = null)
+        {
+            if (_isRenaming)
                 return;
 
-            // DataGridRowから最初のセル（名前列）を取得してリネームを開始
-            // DataGridRowのセルを取得するには、ビジュアルツリーを走査する必要がある
-            var nameCell = FindNameCellInRow(dataGridRow);
-            if (nameCell != null)
+            // DataGridRowがまだレンダリングされていない場合は、レンダリングされるまで待つ
+            if (!dataGridRow.IsLoaded)
             {
-                // セル内のTextBoxを見つけてリネームを開始
-                var textBox = FindTextBoxInCell(nameCell);
-                if (textBox != null)
+                dataGridRow.Loaded += (s, e) =>
                 {
-                    textBox.Visibility = System.Windows.Visibility.Visible;
-                    textBox.Focus();
-                    textBox.SelectAll();
+                    StartRenameForDataGridRow(dataGridRow, item, tab);
+                };
+                return;
+            }
+
+            // DataGridRowから最初のセル（名前列）を取得
+            var nameCell = FindNameCellInRow(dataGridRow);
+            if (nameCell == null)
+            {
+                // セルが見つからない場合は、少し待ってから再試行
+                var dispatcher = System.Windows.Application.Current?.Dispatcher;
+                if (dispatcher != null)
+                {
+                    dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new System.Action(() =>
+                    {
+                        nameCell = FindNameCellInRow(dataGridRow);
+                        if (nameCell != null)
+                        {
+                            StartRenameForDataGridRowInternal(dataGridRow, item, tab, nameCell);
+                        }
+                    }));
+                }
+                return;
+            }
+
+            StartRenameForDataGridRowInternal(dataGridRow, item, tab, nameCell);
+        }
+
+        /// <summary>
+        /// DataGridRowのリネーム処理の内部実装
+        /// </summary>
+        private void StartRenameForDataGridRowInternal(System.Windows.Controls.DataGridRow dataGridRow, FileSystemItem item, Models.ExplorerTab? tab, System.Windows.Controls.DataGridCell nameCell, int retryCount = 0)
+        {
+            // セル内のTextBlockとTextBoxを見つける
+            var textBlock = FindVisualChild<System.Windows.Controls.TextBlock>(nameCell, "FileNameTextBlock");
+            var textBox = FindVisualChild<System.Windows.Controls.TextBox>(nameCell, "FileNameTextBox");
+
+            if (textBlock == null || textBox == null)
+            {
+                // 見つからない場合は、少し待ってから再試行（最大3回）
+                if (retryCount < 3)
+                {
+                    var dispatcher = System.Windows.Application.Current?.Dispatcher;
+                    if (dispatcher != null)
+                    {
+                        dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new System.Action(() =>
+                        {
+                            StartRenameForDataGridRowInternal(dataGridRow, item, tab, nameCell, retryCount + 1);
+                        }));
+                    }
+                }
+                return;
+            }
+
+            // リネーム開始前のアクティブペーンは、StartRenameTimerまたはStartRenameで既に記録済み
+
+            _isRenaming = true;
+            _renamingItem = item;
+            _renameTextBox = textBox;
+            _renameTextBlock = textBlock;
+            _renamingDataGridRow = dataGridRow;
+            _renamingTab = tab ?? GetActiveTab();
+
+            // TextBlockを非表示にし、TextBoxを表示
+            textBlock.Visibility = Visibility.Collapsed;
+            textBox.Visibility = Visibility.Visible;
+            textBox.Text = item.Name;
+
+            // TextBoxを前面に表示するために、親要素のZIndexを設定
+            var parent = System.Windows.Media.VisualTreeHelper.GetParent(textBox) as System.Windows.FrameworkElement;
+            if (parent != null)
+            {
+                System.Windows.Controls.Panel.SetZIndex(parent, 1000);
+            }
+
+            // ファイルの場合、拡張子を除いた部分を選択
+            if (!item.IsDirectory && item.Name.Contains('.'))
+            {
+                var lastDotIndex = item.Name.LastIndexOf('.');
+                // フォーカスを設定してから選択（少し遅延させて確実にフォーカスを取得）
+                textBox.Focus();
+                var dispatcher = System.Windows.Application.Current?.Dispatcher;
+                if (dispatcher != null)
+                {
+                    dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new System.Action(() =>
+                    {
+                        textBox.Select(0, lastDotIndex);
+                    }));
                 }
             }
+            else
+            {
+                // フォルダーの場合は全選択
+                textBox.Focus();
+                var dispatcher = System.Windows.Application.Current?.Dispatcher;
+                if (dispatcher != null)
+                {
+                    dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new System.Action(() =>
+                    {
+                        textBox.SelectAll();
+                    }));
+                }
+            }
+
+            // イベントハンドラーを追加
+            textBox.KeyDown += RenameTextBox_KeyDown;
+            textBox.LostFocus += RenameTextBox_LostFocus;
         }
 
         private System.Windows.Controls.DataGridCell? FindNameCellInRow(System.Windows.Controls.DataGridRow row)
         {
             // 最初の列（名前列）のセルを探す
-            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(row); i++)
+            // DataGridCellsPresenterを探す
+            var cellsPresenter = FindVisualChild<System.Windows.Controls.Primitives.DataGridCellsPresenter>(row);
+            
+            if (cellsPresenter == null)
             {
-                var child = VisualTreeHelper.GetChild(row, i);
-                if (child is System.Windows.Controls.Primitives.DataGridCellsPresenter cellsPresenter)
+                // 直接VisualTreeHelperで探す
+                for (int i = 0; i < VisualTreeHelper.GetChildrenCount(row); i++)
                 {
-                    for (int j = 0; j < VisualTreeHelper.GetChildrenCount(cellsPresenter); j++)
+                    var child = VisualTreeHelper.GetChild(row, i);
+                    if (child is System.Windows.Controls.Primitives.DataGridCellsPresenter presenter)
                     {
-                        var cell = VisualTreeHelper.GetChild(cellsPresenter, j) as System.Windows.Controls.DataGridCell;
-                        if (cell != null && cell.Column != null && cell.Column.DisplayIndex == 0)
-                        {
-                            return cell;
-                        }
+                        cellsPresenter = presenter;
+                        break;
                     }
                 }
             }
+
+            if (cellsPresenter == null)
+                return null;
+
+            var cellCount = VisualTreeHelper.GetChildrenCount(cellsPresenter);
+
+            // 最初のセル（DisplayIndex == 0）を探す
+            for (int j = 0; j < cellCount; j++)
+            {
+                var child = VisualTreeHelper.GetChild(cellsPresenter, j);
+                var cell = child as System.Windows.Controls.DataGridCell;
+                if (cell != null && cell.Column != null && cell.Column.DisplayIndex == 0)
+                {
+                    return cell;
+                }
+            }
+
+            // DisplayIndexで見つからない場合は、最初のセルを返す（フォールバック）
+            // 名前列は通常最初の列なので、最初のセルを使用
+            if (cellCount > 0)
+            {
+                var firstChild = VisualTreeHelper.GetChild(cellsPresenter, 0);
+                var firstCell = firstChild as System.Windows.Controls.DataGridCell;
+                if (firstCell != null)
+                {
+                    return firstCell;
+                }
+                else
+                {
+                    // 再帰的にDataGridCellを探す
+                    firstCell = FindDataGridCellRecursive(firstChild);
+                    if (firstCell != null)
+                    {
+                        return firstCell;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// 再帰的にDataGridCellを探す
+        /// </summary>
+        private System.Windows.Controls.DataGridCell? FindDataGridCellRecursive(DependencyObject? parent)
+        {
+            if (parent == null)
+                return null;
+
+            if (parent is System.Windows.Controls.DataGridCell cell)
+                return cell;
+
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                var found = FindDataGridCellRecursive(child);
+                if (found != null)
+                    return found;
+            }
+
             return null;
         }
 
@@ -8379,6 +8618,13 @@ namespace FastExplorer.Views.Pages
                 _renameTextBox.KeyDown -= RenameTextBox_KeyDown;
                 _renameTextBox.LostFocus -= RenameTextBox_LostFocus;
                 _renameTextBox.Visibility = Visibility.Collapsed;
+
+                // ZIndexをリセット
+                var parent = System.Windows.Media.VisualTreeHelper.GetParent(_renameTextBox) as System.Windows.FrameworkElement;
+                if (parent != null)
+                {
+                    System.Windows.Controls.Panel.SetZIndex(parent, 0);
+                }
             }
 
             if (_renameTextBlock != null)
@@ -8391,6 +8637,7 @@ namespace FastExplorer.Views.Pages
             _renameTextBox = null;
             _renameTextBlock = null;
             _renamingListViewItem = null;
+            _renamingDataGridRow = null;
             _renamingTab = null;
             _activePaneBeforeRename = -1;
 
@@ -8416,6 +8663,28 @@ namespace FastExplorer.Views.Pages
             {
                 CancelRename();
                 e.Handled = true;
+            }
+        }
+
+        /// <summary>
+        /// DataGridCellがクリックされたときのハンドラー（リネーム確定用）
+        /// </summary>
+        private void DataGridCell_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            // リネーム中の場合、別のセルをクリックしたらリネームを確定
+            if (_isRenaming && sender is System.Windows.Controls.DataGridCell clickedCell)
+            {
+                // クリックされたセルがリネーム中のセルでない場合、リネームを確定
+                if (_renamingDataGridRow != null)
+                {
+                    var nameCell = FindNameCellInRow(_renamingDataGridRow);
+                    if (nameCell != clickedCell)
+                    {
+                        // リネームを確定
+                        CommitRename();
+                        e.Handled = true;
+                    }
+                }
             }
         }
 
