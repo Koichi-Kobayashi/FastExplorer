@@ -1,23 +1,14 @@
-using System;
-using System.Collections.ObjectModel;
-using System.Collections.Generic;
-using System.Buffers;
-using System.ComponentModel;
-using System.IO;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using System.Windows.Data;
-using System.Windows.Media.Imaging;
-using System.Windows.Media;
-using System.Windows;
-using System.Windows.Controls;
 using Cysharp.Text;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.IO;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Media.Imaging;
 using Wpf.Ui.Abstractions.Controls;
-using Wpf.Ui.Controls;
 using ViewMode = FastExplorer.Models.ViewMode;
 
 namespace FastExplorer.ViewModels.Pages
@@ -780,9 +771,9 @@ namespace FastExplorer.ViewModels.Pages
                         if (_showProgressRing)
                         {
                             if (_showProgressRing)
-                {
-                    IsLoading = false;
-                }
+                            {
+                                IsLoading = false;
+                            }
                         }
                         _isNavigating = false;
                         return;
@@ -972,9 +963,9 @@ namespace FastExplorer.ViewModels.Pages
                                 if (isFirstBatch)
                                 {
                                     if (_showProgressRing)
-                {
-                    IsLoading = false;
-                }
+                                    {
+                                        IsLoading = false;
+                                    }
                                 }
                             }
                         }));

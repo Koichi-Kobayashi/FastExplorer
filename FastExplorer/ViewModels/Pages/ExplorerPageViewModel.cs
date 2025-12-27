@@ -2564,85 +2564,10 @@ namespace FastExplorer.ViewModels.Pages
             if (tabsToRefresh.Count == 0)
                 return;
 
-            // Dispatcherを取得（キャッシュがあれば使用）
-            var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
-            if (dispatcher == null)
-                return;
-
-            // RefreshCommandの実行は遅延実行（パス更新は即座に完了しているため、バックスペースが正しく動作する）
-            var paneToRestore = activePaneToMaintain;
-            var shouldMaintainPane = IsSplitPaneEnabled && (paneToRestore == 0 || paneToRestore == 2);
-            
-            // パス更新は完了しているため、RefreshCommandの実行を遅延実行してUIスレッドをブロックしない
-            dispatcher.BeginInvoke(new System.Action(() =>
-            {
-                // RefreshCommandの実行前後でアクティブペーンを保持
-                if (shouldMaintainPane)
-                {
-                    ActivePane = paneToRestore;
-                }
-
-                // RefreshCommandの実行後、再度アクティブペーンを設定
-                if (shouldMaintainPane)
-                {
-                    ActivePane = paneToRestore;
-                }
-            }), System.Windows.Threading.DispatcherPriority.Loaded);
+            // FileSystemWatcherが自動的にタブを更新するため、明示的なリフレッシュは不要
+            // パスは既に更新されているため、FileSystemWatcherが変更を検知して自動的に更新される
         }
 
-        /// <summary>
-        /// 指定されたタブと同じ親ディレクトリを開いているすべてのタブをリフレッシュします
-        /// </summary>
-        /// <param name="targetTab">基準となるタブ</param>
-        public void RefreshTabsInSameDirectory(ExplorerTab? targetTab)
-        {
-            if (targetTab?.ViewModel == null)
-                return;
-
-            var currentPath = targetTab.ViewModel.CurrentPath;
-            if (string.IsNullOrEmpty(currentPath))
-                return;
-
-            // すべてのタブを取得
-            var allTabs = IsSplitPaneEnabled
-                ? new List<ExplorerTab>(LeftPaneTabs.Count + RightPaneTabs.Count)
-                : new List<ExplorerTab>(Tabs.Count);
-
-            if (IsSplitPaneEnabled)
-            {
-                allTabs.AddRange(LeftPaneTabs);
-                allTabs.AddRange(RightPaneTabs);
-            }
-            else
-            {
-                allTabs.AddRange(Tabs);
-            }
-
-            // 同じパスを開いているタブを収集
-            var tabsToRefresh = new List<ExplorerTab>();
-
-            foreach (var tab in allTabs)
-            {
-                var tabPath = tab.ViewModel?.CurrentPath;
-                if (string.IsNullOrEmpty(tabPath))
-                    continue;
-
-                // 同じパスを開いているタブを追加
-                if (tabPath.Equals(currentPath, StringComparison.OrdinalIgnoreCase))
-                {
-                    tabsToRefresh.Add(tab);
-                }
-            }
-
-            // パス更新が必要なタブがない場合は終了
-            if (tabsToRefresh.Count == 0)
-                return;
-
-            // Dispatcherを取得（キャッシュがあれば使用）
-            var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
-            if (dispatcher == null)
-                return;
-        }
 
         /// <summary>
         /// ファイル/フォルダーをドロップ先にコピーまたは移動します
