@@ -2491,6 +2491,9 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="excludeTab">更新から除外するタブ（リネームを実行したタブ）</param>
         public void UpdateTabPathsAfterRename(string oldPath, string newPath, ExplorerTab? excludeTab)
         {
+            if (string.IsNullOrEmpty(oldPath) || string.IsNullOrEmpty(newPath))
+                return;
+
             var separator = Path.DirectorySeparatorChar;
             var oldPathLength = oldPath.Length;
             var oldPathWithSeparator = oldPath + separator;
@@ -2503,20 +2506,31 @@ namespace FastExplorer.ViewModels.Pages
             foreach (var tab in tabsToProcess)
             {
                 // 除外対象のタブはスキップ
-                if (tab == excludeTab || tab.ViewModel == null)
+                if (tab == excludeTab)
                     continue;
 
-                var currentPath = tab.ViewModel.CurrentPath;
+                var viewModel = tab.ViewModel;
+                if (viewModel == null)
+                    continue;
+
+                var currentPath = viewModel.CurrentPath;
                 if (string.IsNullOrEmpty(currentPath))
+                    continue;
+
+                var currentPathLength = currentPath.Length;
+                
+                // 現在のパスが古いパスより短い場合はスキップ
+                if (currentPathLength < oldPathLength)
                     continue;
 
                 // パスが変更されたフォルダー自体、またはその配下の場合
                 if (currentPath.Equals(oldPath, StringComparison.OrdinalIgnoreCase) ||
-                    currentPath.StartsWith(oldPathWithSeparator, StringComparison.OrdinalIgnoreCase))
+                    (currentPathLength > oldPathLength && 
+                     currentPath.StartsWith(oldPathWithSeparator, StringComparison.OrdinalIgnoreCase)))
                 {
                     // 新しいパスに更新（CurrentPathプロパティを直接設定してナビゲーションイベントを回避）
                     // FileSystemWatcherが変更を検知して自動的に更新するため、パス更新のみ実行
-                    tab.ViewModel.CurrentPath = newPath + currentPath.Substring(oldPathLength);
+                    viewModel.CurrentPath = newPath + currentPath.Substring(oldPathLength);
                 }
             }
         }
