@@ -12,6 +12,8 @@ using FastExplorer.Models;
 using FastExplorer.Services;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
+using MessageBox = Wpf.Ui.Controls.MessageBox;
+using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
 
 namespace FastExplorer.ViewModels.Pages
 {
@@ -193,18 +195,21 @@ namespace FastExplorer.ViewModels.Pages
                         }
                     }
 
-                    // フォールバック: 標準のWPF MessageBoxを使用
-                    var msgResult = System.Windows.MessageBox.Show(
-                        mainWindow,
-                        string.Format(
+                    // フォールバック: WPF-UIのMessageBoxを使用
+                    var messageBox = new MessageBox
+                    {
+                        Title = LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
+                        Content = string.Format(
                             LocalizationHelper.GetString("FileOverwriteConfirmMessageFallback", 
                                 "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？\n\n（すべて上書きする場合は「はい」を選択してください）"),
                             SourceFilePath, destinationPath),
-                        LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
-                        System.Windows.MessageBoxButton.YesNo,
-                        System.Windows.MessageBoxImage.Question);
+                        PrimaryButtonText = LocalizationHelper.GetString("Yes", "はい"),
+                        CloseButtonText = LocalizationHelper.GetString("No", "いいえ"),
+                        Owner = mainWindow
+                    };
+                    var msgResult = await messageBox.ShowDialogAsync();
 
-                    return msgResult == System.Windows.MessageBoxResult.Yes ? "Yes" : "No";
+                    return msgResult == MessageBoxResult.Primary ? "Yes" : "No";
                 });
 
                 // ユーザーが「いいえ」を選択した場合は処理を中断

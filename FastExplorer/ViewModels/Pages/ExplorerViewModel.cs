@@ -9,6 +9,9 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media.Imaging;
 using Wpf.Ui.Abstractions.Controls;
+using Wpf.Ui.Controls;
+using MessageBox = Wpf.Ui.Controls.MessageBox;
+using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
 using ViewMode = FastExplorer.Models.ViewMode;
 
 namespace FastExplorer.ViewModels.Pages
@@ -2526,20 +2529,22 @@ namespace FastExplorer.ViewModels.Pages
                                 destinationPathFull.StartsWith(sourcePathFull + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                             {
                                 // エラーダイアログを表示
-                                await Application.Current.Dispatcher.InvokeAsync(() =>
+                                await Application.Current.Dispatcher.InvokeAsync(async () =>
                                 {
                                     var mainWindow = Application.Current.MainWindow;
                                     if (mainWindow == null)
                                         return;
 
-                                    System.Windows.MessageBox.Show(
-                                        mainWindow,
-                                        string.Format(
+                                    var messageBox = new MessageBox
+                                    {
+                                        Title = LocalizationHelper.GetString("MoveErrorTitle", "移動エラー"),
+                                        Content = string.Format(
                                             LocalizationHelper.GetString("SubfolderMoveError", "受け側のフォルダーは、送り側フォルダーのサブフォルダーです。\n\n送り側: {0}\n受け側: {1}"),
                                             sourcePath, destinationPathFull),
-                                        LocalizationHelper.GetString("MoveErrorTitle", "移動エラー"),
-                                        System.Windows.MessageBoxButton.OK,
-                                        System.Windows.MessageBoxImage.Warning);
+                                        PrimaryButtonText = LocalizationHelper.GetString("OK", "OK"),
+                                        Owner = mainWindow
+                                    };
+                                    await messageBox.ShowDialogAsync();
                                 });
                                 
                                 continue;
@@ -2572,11 +2577,13 @@ namespace FastExplorer.ViewModels.Pages
                         // コピー元とコピー先が同じフォルダかどうか
                         bool isSameFolder = string.Equals(sourceParent, CurrentPath, StringComparison.OrdinalIgnoreCase);
                         
-                        // コピー先に同名ファイルが存在するかどうか
-                        bool destinationExists = File.Exists(destinationPath) || Directory.Exists(destinationPath);
+                        // コピー先に同名ファイルが存在するかどうか（フォルダーは除く）
+                        bool destinationFileExists = File.Exists(destinationPath);
+                        bool destinationDirExists = Directory.Exists(destinationPath);
                         
                         // 仕様: 同じフォルダ内へのコピー（Ctrl+C/V）は「 - コピー」を付ける
                         // 異なるフォルダへのコピーで同名ファイルが存在する場合は上書き確認ダイアログを表示
+                        // Windows標準の動作: フォルダーが存在する場合は確認ダイアログを表示せずに自動的にマージ
                         if (isSameFolder)
                         {
                             // 同じフォルダ内へのコピー: 常に「 - コピー」を付ける（Windows 11の動作）
@@ -2637,10 +2644,11 @@ namespace FastExplorer.ViewModels.Pages
                             
                             System.Diagnostics.Debug.WriteLine($"PasteItems: Copy with suffix, new destination path: {finalDestinationPath}");
                         }
-                        else if (destinationExists && !applyToAll)
+                        else if (destinationFileExists && !applyToAll)
                         {
                             // 異なるフォルダへのコピーで同名ファイルが存在する場合: 上書き確認ダイアログを表示
-                            System.Diagnostics.Debug.WriteLine($"PasteItems: Destination exists, showing overwrite dialog");
+                            // フォルダーが存在する場合は確認ダイアログを表示しない（Windows標準の動作）
+                            System.Diagnostics.Debug.WriteLine($"PasteItems: Destination file exists, showing overwrite dialog");
                             
                             var resultTask = System.Windows.Application.Current.Dispatcher.InvokeAsync(async () =>
                             {
@@ -2688,18 +2696,21 @@ namespace FastExplorer.ViewModels.Pages
                                     }
                                 }
 
-                                // フォールバック: 標準のWPF MessageBoxを使用
-                                var msgResult = System.Windows.MessageBox.Show(
-                                    mainWindow,
-                                    string.Format(
+                                // フォールバック: WPF-UIのMessageBoxを使用
+                                var messageBox = new MessageBox
+                                {
+                                    Title = LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
+                                    Content = string.Format(
                                         LocalizationHelper.GetString("FileOverwriteConfirmMessageFallback", 
                                             "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？\n\n（すべて上書きする場合は「はい」を選択してください）"),
                                         sourcePath, destinationPath),
-                                    LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
-                                    System.Windows.MessageBoxButton.YesNo,
-                                    System.Windows.MessageBoxImage.Question);
+                                    PrimaryButtonText = LocalizationHelper.GetString("Yes", "はい"),
+                                    CloseButtonText = LocalizationHelper.GetString("No", "いいえ"),
+                                    Owner = mainWindow
+                                };
+                                var msgResult = await messageBox.ShowDialogAsync();
 
-                                return msgResult == System.Windows.MessageBoxResult.Yes ? "Yes" : "No";
+                                return msgResult == MessageBoxResult.Primary ? "Yes" : "No";
                             }, System.Windows.Threading.DispatcherPriority.Normal);
 
                             var result = await await resultTask;
@@ -2734,59 +2745,57 @@ namespace FastExplorer.ViewModels.Pages
                                 destinationPathFull.StartsWith(sourcePathFull + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                             {
                                 // エラーダイアログを表示
-                                await Application.Current.Dispatcher.InvokeAsync(() =>
+                                await Application.Current.Dispatcher.InvokeAsync(async () =>
                                 {
                                     var mainWindow = Application.Current.MainWindow;
                                     if (mainWindow == null)
                                         return;
 
-                                    System.Windows.MessageBox.Show(
-                                        mainWindow,
-                                        string.Format(
+                                    var messageBox = new MessageBox
+                                    {
+                                        Title = LocalizationHelper.GetString("CopyErrorTitle", "コピーエラー"),
+                                        Content = string.Format(
                                             LocalizationHelper.GetString("SubfolderCopyError", "受け側のフォルダーは、送り側フォルダーのサブフォルダーです。\n\n送り側: {0}\n受け側: {1}"),
                                             sourcePath, finalDestinationPath),
-                                        LocalizationHelper.GetString("CopyErrorTitle", "コピーエラー"),
-                                        System.Windows.MessageBoxButton.OK,
-                                        System.Windows.MessageBoxImage.Warning);
+                                        PrimaryButtonText = LocalizationHelper.GetString("OK", "OK"),
+                                        Owner = mainWindow
+                                    };
+                                    await messageBox.ShowDialogAsync();
                                 });
                                 
                                 continue;
                             }
                         }
                         
-                        // 一時的にコピー先を変更するため、直接ファイルシステム操作を行う
-                        var success = await Task.Run(() =>
+                        // FileSystemServiceを使用してコピー（ファイルレベルの確認ダイアログを表示するため）
+                        bool success;
+                        if (File.Exists(sourcePath))
                         {
-                            try
+                            // ファイルの場合は直接コピー
+                            success = await Task.Run(() =>
                             {
-                                if (File.Exists(sourcePath))
+                                try
                                 {
                                     File.Copy(sourcePath, finalDestinationPath, overwrite: true);
+                                    return true;
                                 }
-                                else if (Directory.Exists(sourcePath))
+                                catch (Exception ex)
                                 {
-                                    try
-                                    {
-                                        CopyDirectoryRecursiveInternal(sourcePath, finalDestinationPath);
-                                    }
-                                    catch (Exception ex)
-                                    {
-                                        System.Diagnostics.Debug.WriteLine($"PasteItems: CopyDirectoryRecursiveInternal failed - {ex.Message}");
-                                        throw;
-                                    }
-                                }
-                                else
-                                {
+                                    System.Diagnostics.Debug.WriteLine($"PasteItems: Copy failed - {ex.Message}");
                                     return false;
                                 }
-                                return true;
-                            }
-                            catch (Exception ex)
-                            {
-                                System.Diagnostics.Debug.WriteLine($"PasteItems: Copy failed - {ex.Message}");
-                                return false;
-                            }
-                        });
+                            });
+                        }
+                        else if (Directory.Exists(sourcePath))
+                        {
+                            // フォルダーの場合はFileSystemService.CopyItemAsyncを使用
+                            // これにより、フォルダー内のファイルに対して確認ダイアログが表示される
+                            success = await _fileSystemService.CopyItemAsync(sourcePath, Path.GetDirectoryName(finalDestinationPath) ?? CurrentPath, overwrite: applyToAll);
+                        }
+                        else
+                        {
+                            success = false;
+                        }
                         
                         if (!success)
                         {

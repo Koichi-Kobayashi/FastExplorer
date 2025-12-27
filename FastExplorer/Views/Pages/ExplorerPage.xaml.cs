@@ -19,6 +19,8 @@ using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 using Wpf.Ui;
 using Button = Wpf.Ui.Controls.Button;
+using MessageBox = Wpf.Ui.Controls.MessageBox;
+using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
 using ListView = Wpf.Ui.Controls.ListView;
 using ListViewItem = Wpf.Ui.Controls.ListViewItem;
 using MenuItem = Wpf.Ui.Controls.MenuItem;
@@ -7469,12 +7471,18 @@ namespace FastExplorer.Views.Pages
                 // データが読み込まれているか確認
                 if (viewModel.SortFolders.Count == 0)
                 {
-                    System.Windows.MessageBox.Show(
-                        System.Windows.Application.Current.MainWindow,
-                        LocalizationHelper.GetString("SortFoldersNotFound", "仕分け候補フォルダーが見つかりませんでした。"),
-                        LocalizationHelper.GetString("Information", "情報"),
-                        System.Windows.MessageBoxButton.OK,
-                        System.Windows.MessageBoxImage.Information);
+                    var messageWindow = System.Windows.Application.Current.MainWindow;
+                    if (messageWindow != null)
+                    {
+                        var messageBox = new MessageBox
+                        {
+                            Title = LocalizationHelper.GetString("Information", "情報"),
+                            Content = LocalizationHelper.GetString("SortFoldersNotFound", "仕分け候補フォルダーが見つかりませんでした。"),
+                            PrimaryButtonText = LocalizationHelper.GetString("OK", "OK"),
+                            Owner = messageWindow
+                        };
+                        await messageBox.ShowDialogAsync();
+                    }
                     return;
                 }
 

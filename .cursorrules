@@ -14,6 +14,7 @@ Design rules:
 - Use ObservableCollection for UI-bound lists.
 - Long-running operations must be async/await.
 - Do not block the UI thread.
+- No utilices System.Windows.MessageBox; utiliza en su lugar WPF UI MessageBox.
 
 Coding conventions:
 - Use PascalCase for public members.
