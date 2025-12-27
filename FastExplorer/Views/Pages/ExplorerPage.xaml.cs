@@ -7075,7 +7075,7 @@ namespace FastExplorer.Views.Pages
                         // フォルダーの名前を変更した場合、他のタブのパスを先に更新（パス更新を優先）
                         if (isDirectory)
                         {
-                            ViewModel.UpdateTabPathsAfterRename(oldPath, newPath, renamingTab, paneToRestore);
+                            ViewModel.UpdateTabPathsAfterRename(oldPath, newPath, renamingTab);
                         }
                         // FileSystemWatcherが自動的にタブを更新するため、明示的なリフレッシュは不要
 

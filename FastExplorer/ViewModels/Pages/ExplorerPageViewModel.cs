@@ -2483,9 +2483,8 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         /// <param name="oldPath">変更前のフォルダーパス</param>
         /// <param name="newPath">変更後のフォルダーパス</param>
-        /// <param name="excludeTab">更新から除外するタブ（既にリフレッシュ済みのタブ）</param>
-        /// <param name="activePaneToMaintain">維持するアクティブペーン（未使用：FileSystemWatcherが自動更新するため）</param>
-        public void UpdateTabPathsAfterRename(string oldPath, string newPath, ExplorerTab? excludeTab, int activePaneToMaintain)
+        /// <param name="excludeTab">更新から除外するタブ（リネームを実行したタブ）</param>
+        public void UpdateTabPathsAfterRename(string oldPath, string newPath, ExplorerTab? excludeTab)
         {
             // すべてのタブを取得
             var allTabs = IsSplitPaneEnabled
@@ -2503,6 +2502,7 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             var separator = Path.DirectorySeparatorChar;
+            var oldPathLength = oldPath.Length;
 
             foreach (var tab in allTabs)
             {
@@ -2520,8 +2520,7 @@ namespace FastExplorer.ViewModels.Pages
                 {
                     // 新しいパスに更新（CurrentPathプロパティを直接設定してナビゲーションイベントを回避）
                     // FileSystemWatcherが変更を検知して自動的に更新するため、パス更新のみ実行
-                    var updatedPath = newPath + currentPath.Substring(oldPath.Length);
-                    tab.ViewModel.CurrentPath = updatedPath;
+                    tab.ViewModel.CurrentPath = newPath + currentPath.Substring(oldPathLength);
                 }
             }
         }

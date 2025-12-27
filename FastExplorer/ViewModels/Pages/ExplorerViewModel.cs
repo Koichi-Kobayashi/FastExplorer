@@ -65,15 +65,10 @@ namespace FastExplorer.ViewModels.Pages
         private string? _lastPreviewedFilePath = null;
         private CancellationTokenSource? _previewCancellationTokenSource;
 
-        /// <summary>
-        /// アイテムが削除されたときに発生するイベント
-        /// </summary>
-        public event EventHandler<bool>? ItemsDeleted;
-
-        /// <summary>
-        /// アイテムが移動されたときに発生するイベント（移動元のパスを通知）
-        /// </summary>
-        public event EventHandler<string>? ItemsMoved;
+        // FileSystemWatcherが自動的にファイル変更を検知して更新するため、ItemsDeletedとItemsMovedイベントは不要
+        // 将来の拡張性のためにコメントアウト（必要に応じて削除可能）
+        // public event EventHandler<bool>? ItemsDeleted;
+        // public event EventHandler<string>? ItemsMoved;
 
         #endregion
 
@@ -2567,12 +2562,7 @@ namespace FastExplorer.ViewModels.Pages
                         System.Diagnostics.Debug.WriteLine($"PasteItems: MoveItem succeeded for {sourcePath}");
                         anyOperationSucceeded = true;
                         
-                        // 移動成功後、移動元の親ディレクトリのパスをイベントで通知
-                        // sourceParentは既に2407行目で定義されているため、そのまま使用
-                        if (!string.IsNullOrEmpty(sourceParent))
-                        {
-                            ItemsMoved?.Invoke(this, sourceParent);
-                        }
+                        // FileSystemWatcherが自動的に更新するため、ItemsMovedイベントの発行は不要
                     }
                     else
                     {
