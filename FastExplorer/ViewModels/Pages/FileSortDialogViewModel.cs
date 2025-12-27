@@ -141,104 +141,10 @@ namespace FastExplorer.ViewModels.Pages
                 return;
             }
 
-            // 移動先のパスを構築
-            var sourceFileName = Path.GetFileName(SourceFilePath);
-            var destinationPath = Path.Combine(SelectedFolder.Path, sourceFileName);
-
-            // 移動先に同じ名前のファイル/フォルダーが既に存在する場合は上書き確認
-            if (File.Exists(destinationPath) || Directory.Exists(destinationPath))
-            {
-                // 上書き確認メッセージを表示（WPF-UIのContentDialogを使用）
-                var result = await await Application.Current.Dispatcher.InvokeAsync(async () =>
-                {
-                    var mainWindow = Application.Current.MainWindow;
-                    if (mainWindow == null)
-                        return "No";
-
-                    // MainWindowからRootContentDialogを取得
-                    var contentPresenter = mainWindow.FindName("RootContentDialog") as ContentPresenter;
-                    if (contentPresenter != null)
-                    {
-                        try
-                        {
-                            if (!Application.Current.Dispatcher.CheckAccess() || contentPresenter.Parent == null)
-                                throw new InvalidOperationException();
-
-                            var dialogService = new ContentDialogService();
-                            dialogService.SetDialogHost(contentPresenter);
-
-                            var dialog = new ContentDialog
-                            {
-                                Title = LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
-                                PrimaryButtonText = LocalizationHelper.GetString("Yes", "はい"),
-                                SecondaryButtonText = LocalizationHelper.GetString("No", "いいえ"),
-                                CloseButtonText = LocalizationHelper.GetString("YesToAll", "すべて『はい』"),
-                                DefaultButton = ContentDialogButton.Secondary,
-                                Content = new System.Windows.Controls.TextBlock
-                                {
-                                    Text = string.Format(
-                                        LocalizationHelper.GetString("FileOverwriteConfirmMessage", "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？"),
-                                        SourceFilePath, destinationPath),
-                                    TextWrapping = System.Windows.TextWrapping.Wrap,
-                                    Margin = new Thickness(10)
-                                }
-                            };
-
-                            var dialogResult = await dialogService.ShowAsync(dialog, System.Threading.CancellationToken.None);
-
-                            return dialogResult == ContentDialogResult.Primary ? "Yes" :
-                                   dialogResult == ContentDialogResult.Secondary ? "No" : "YesToAll";
-                        }
-                        catch
-                        {
-                            // フォールバック: 標準のWPF MessageBoxを使用
-                        }
-                    }
-
-                    // フォールバック: WPF-UIのMessageBoxを使用
-                    var messageBox = new MessageBox
-                    {
-                        Title = LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
-                        Content = string.Format(
-                            LocalizationHelper.GetString("FileOverwriteConfirmMessageFallback", 
-                                "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？\n\n（すべて上書きする場合は「はい」を選択してください）"),
-                            SourceFilePath, destinationPath),
-                        PrimaryButtonText = LocalizationHelper.GetString("Yes", "はい"),
-                        CloseButtonText = LocalizationHelper.GetString("No", "いいえ"),
-                        Owner = mainWindow
-                    };
-                    var msgResult = await messageBox.ShowDialogAsync();
-
-                    return msgResult == MessageBoxResult.Primary ? "Yes" : "No";
-                });
-
-                // ユーザーが「いいえ」を選択した場合は処理を中断
-                if (result == "No")
-                {
-                    return;
-                }
-
-                // 既存のファイル/フォルダーを削除
-                try
-                {
-                    if (File.Exists(destinationPath))
-                    {
-                        File.Delete(destinationPath);
-                    }
-                    else if (Directory.Exists(destinationPath))
-                    {
-                        Directory.Delete(destinationPath, recursive: true);
-                    }
-                }
-                catch
-                {
-                    // 削除に失敗した場合は処理を中断
-                    return;
-                }
-            }
-
-            // ファイルを移動
-            _fileSystemService.MoveItem(SourceFilePath, SelectedFolder.Path);
+            // MoveItemAsyncを使用して移動（Windows標準の動作に合わせてフォルダーマージに対応）
+            // フォルダーが存在する場合は確認ダイアログを表示せずに自動的にマージ
+            // ファイルが存在する場合のみ確認ダイアログを表示
+            await _fileSystemService.MoveItemAsync(SourceFilePath, SelectedFolder.Path);
         }
     }
 

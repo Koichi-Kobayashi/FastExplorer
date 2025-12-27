@@ -467,11 +467,34 @@ namespace FastExplorer.Services
                 }
                 else if (Directory.Exists(sourcePath))
                 {
-                    // フォルダーの場合、Windows標準の動作に従って既存のフォルダーを削除せずに中身を統合（マージ）
-                    // Windowsの標準動作では、フォルダーが存在する場合でも確認ダイアログを表示せずに自動的にマージする
-                    // フォルダー内のファイルで同じ名前のものがある場合のみ、各ファイルについて確認ダイアログを表示する
-                    // 再帰的にフォルダーを移動（マージ）する
-                    await MoveDirectoryRecursiveAsync(sourcePath, destinationPath, sourcePath);
+                    // フォルダーの場合
+                    if (Directory.Exists(destinationPath))
+                    {
+                        // 移動先にフォルダーが存在する場合、Windows標準の動作に従って既存のフォルダーを削除せずに中身を統合（マージ）
+                        // Windowsの標準動作では、フォルダーが存在する場合でも確認ダイアログを表示せずに自動的にマージする
+                        // フォルダー内のファイルで同じ名前のものがある場合のみ、各ファイルについて確認ダイアログを表示する
+                        // 再帰的にフォルダーを移動（マージ）する
+                        await MoveDirectoryRecursiveAsync(sourcePath, destinationPath, sourcePath);
+                    }
+                    else
+                    {
+                        // 移動先にフォルダーが存在しない場合、通常の移動処理を行う
+                        // 異なるドライブ間の移動の場合は、コピーしてから削除
+                        var sourceRoot = Path.GetPathRoot(sourcePath);
+                        var destinationRoot = Path.GetPathRoot(destinationPath);
+                        
+                        if (!string.IsNullOrEmpty(sourceRoot) && !string.IsNullOrEmpty(destinationRoot) &&
+                            !sourceRoot.Equals(destinationRoot, StringComparison.OrdinalIgnoreCase))
+                        {
+                            // 異なるドライブ間の移動：再帰的に移動してから削除
+                            await MoveDirectoryRecursiveAsync(sourcePath, destinationPath, sourcePath);
+                        }
+                        else
+                        {
+                            // 同じドライブ間の移動：通常の移動
+                            Directory.Move(sourcePath, destinationPath);
+                        }
+                    }
                 }
                 else
                 {
