@@ -1052,7 +1052,8 @@ namespace FastExplorer.ViewModels.Pages
             // PropertyChangedイベントを明示的に発火させて、UIの更新を確実にする
             OnPropertyChanged(nameof(IsHomePage));
             Items.Clear();
-            IsLoading = true;
+            // ホームページではプログレスリングを表示しないため、IsLoadingはfalseのまま
+            IsLoading = false;
             
             // FileSystemWatcherを停止（ホームページでは監視しない）
             CleanupFileSystemWatcher();
@@ -1083,10 +1084,8 @@ namespace FastExplorer.ViewModels.Pages
                     var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
                     dispatcher?.Invoke(() =>
                     {
-                        if (_showProgressRing)
-                {
-                    IsLoading = false;
-                }
+                        // ホームページではプログレスリングを表示しない
+                        IsLoading = false;
                         _isNavigating = false;
                     }, System.Windows.Threading.DispatcherPriority.Send);
                 }

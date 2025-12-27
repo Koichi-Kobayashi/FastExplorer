@@ -688,6 +688,7 @@ namespace FastExplorer.ViewModels.Pages
         internal ExplorerTab CreateTabInternal(string? pathToOpen = null, bool skipInitialNavigation = false)
         {
             var viewModel = new ExplorerViewModel(_fileSystemService, _favoriteService);
+            
             var tab = new ExplorerTab
             {
                 Title = HomeTitle,

@@ -13,6 +13,7 @@
     xmlns:sys="clr-namespace:System;assembly=mscorlib"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:uiControls="clr-namespace:Wpf.Ui.Controls;assembly=Wpf.Ui"
+    xmlns:designer="clr-namespace:System.ComponentModel;assembly=WindowsBase"
     d:DataContext="{d:DesignInstance local:ExplorerPage,
                                      IsDesignTimeCreatable=False}"
     d:DesignHeight="450"
@@ -695,7 +696,7 @@
                             Grid.Column="3"
                             Margin="0,0,4,0"
                             Appearance="Secondary"
-                            Command="{Binding ViewModel.RefreshCommand, Mode=OneWay}"
+                            Click="RefreshButton_Click"
                             Style="{StaticResource HoverableButtonStyle}"
                             ToolTip="{localization:LocalizationHelperExtension Key=Refresh}">
                             <ui:Button.Icon>
@@ -1113,6 +1114,7 @@
                     Focusable="True"
                     GotFocus="ListView_GotFocus"
                     ItemsSource="{Binding ViewModel.FilteredItemsView, Mode=OneWay}"
+                    d:Visibility="Collapsed"
                     KeyDown="ListView_KeyDown"
                     MouseDoubleClick="ListView_MouseDoubleClick"
                     MouseDown="ListView_MouseButtonDown"
@@ -1129,8 +1131,7 @@
                     SelectionChanged="ListView_SelectionChanged"
                     SelectionMode="Extended"
                     UseLayoutRounding="True"
-                    VirtualizingStackPanel.CacheLength="0,1000"
-                    Visibility="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
+                    VirtualizingStackPanel.CacheLength="0,1000">
                     <ListView.Resources>
                         <Style BasedOn="{StaticResource FileListViewGridViewColumnHeaderStyle}" TargetType="GridViewColumnHeader" />
                         <!--  デフォルトのListViewItemスタイル（バインディングエラーを防ぐ）  -->
@@ -1213,6 +1214,7 @@
                             <!--  デフォルトで仮想化を有効にする  -->
                             <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
                             <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
+                            <Setter Property="Visibility" Value="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
                             <Style.Triggers>
                                 <!--  グループ化が有効な場合、仮想化を無効にし、ItemsPanelをStackPanelに設定  -->
                                 <DataTrigger Binding="{Binding ViewModel.IsGroupingEnabled}" Value="True">
@@ -1232,31 +1234,7 @@
                                     <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
-                                    <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleDetails}" />
-                                    <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
-                                    <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
-                                    <Setter Property="View">
-                                        <Setter.Value>
-                                            <GridView>
-                                                <GridViewColumn
-                                                    Width="350"
-                                                    CellTemplate="{StaticResource FileNameCellTemplate}"
-                                                    Header="{localization:LocalizationHelperExtension Name}" />
-                                                <GridViewColumn
-                                                    Width="120"
-                                                    CellTemplate="{StaticResource FileSizeCellTemplate}"
-                                                    Header="{localization:LocalizationHelperExtension Size}" />
-                                                <GridViewColumn
-                                                    Width="180"
-                                                    CellTemplate="{StaticResource FileExtensionCellTemplate}"
-                                                    Header="{localization:LocalizationHelperExtension Type}" />
-                                                <GridViewColumn
-                                                    Width="200"
-                                                    CellTemplate="{StaticResource FileDateCellTemplate}"
-                                                    Header="{localization:LocalizationHelperExtension LastModified}" />
-                                            </GridView>
-                                        </Setter.Value>
-                                    </Setter>
+                                    <Setter Property="Visibility" Value="Collapsed" />
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.List}">
                                     <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetails}" />
@@ -1341,6 +1319,176 @@
                     </ListView.Style>
                 </ListView>
 
+                <!--  DataGrid（詳細モード用）  -->
+                <DataGrid
+                    x:Name="FileDataGrid"
+                    Grid.Row="2"
+                    Grid.Column="0"
+                    AllowDrop="True"
+                    AutoGenerateColumns="False"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    CanUserAddRows="False"
+                    CanUserDeleteRows="False"
+                    DragOver="ListView_DragOver"
+                    Drop="ListView_Drop"
+                    Focusable="True"
+                    GotFocus="ListView_GotFocus"
+                    GridLinesVisibility="None"
+                    HeadersVisibility="Column"
+                    IsReadOnly="True"
+                    ItemsSource="{Binding ViewModel.FilteredItemsView, Mode=OneWay}"
+                    d:ItemsSource="{x:Static models:DesignTimeFileSystemItem.SampleItems}"
+                    d:Visibility="Visible"
+                    KeyDown="ListView_KeyDown"
+                    MouseDoubleClick="ListView_MouseDoubleClick"
+                    MouseDown="ListView_MouseButtonDown"
+                    MouseRightButtonUp="ListView_MouseRightButtonUp"
+                    PreviewMouseDown="ListView_PreviewMouseDown"
+                    PreviewMouseLeftButtonUp="ListView_PreviewMouseLeftButtonUp"
+                    PreviewMouseMove="ListView_PreviewMouseMove"
+                    PreviewMouseWheel="ListView_PreviewMouseWheel"
+                    RenderOptions.ClearTypeHint="Enabled"
+                    RowHeaderWidth="0"
+                    ScrollViewer.CanContentScroll="True"
+                    ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                    ScrollViewer.VerticalScrollBarVisibility="Auto"
+                    SelectedItem="{Binding ViewModel.SelectedItem, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    SelectionChanged="ListView_SelectionChanged"
+                    UseLayoutRounding="True"
+                    VirtualizingStackPanel.CacheLength="0,1000">
+                    <DataGrid.Style>
+                        <Style TargetType="DataGrid">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Setter Property="RowBackground" Value="Transparent" />
+                            <Setter Property="AlternatingRowBackground" Value="Transparent" />
+                            <Style.Triggers>
+                                <!-- 実行時はViewModel.ViewModeに基づいて表示/非表示を切り替え -->
+                                <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
+                                    <Setter Property="Visibility" Value="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.Style>
+                    <DataGrid.RowStyle>
+                        <Style TargetType="DataGridRow">
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="MinHeight" Value="32" />
+                            <EventSetter Event="Loaded" Handler="DataGridRow_Loaded" />
+                            <EventSetter Event="Unloaded" Handler="DataGridRow_Unloaded" />
+                            <EventSetter Event="PreviewMouseLeftButtonDown" Handler="ListViewItem_PreviewMouseLeftButtonDown" />
+                            <EventSetter Event="PreviewMouseMove" Handler="ListViewItem_PreviewMouseMove" />
+                            <EventSetter Event="PreviewMouseRightButtonDown" Handler="DataGridRow_PreviewMouseRightButtonDown" />
+                            <EventSetter Event="MouseRightButtonUp" Handler="DataGridRow_MouseRightButtonUp" />
+                            <Style.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.CellStyle>
+                        <Style TargetType="DataGridCell">
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderThickness" Value="0" />
+                            <Setter Property="BorderBrush" Value="Transparent" />
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="VerticalAlignment" Value="Center" />
+                            <Setter Property="VerticalContentAlignment" Value="Center" />
+                        </Style>
+                    </DataGrid.CellStyle>
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Width="350" Header="{localization:LocalizationHelperExtension Name}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel
+                                        VerticalAlignment="Center"
+                                        Orientation="Horizontal"
+                                        UseLayoutRounding="True">
+                                        <Image
+                                            Width="20"
+                                            Height="20"
+                                            Margin="4,0,12,0"
+                                            VerticalAlignment="Center"
+                                            RenderOptions.BitmapScalingMode="HighQuality"
+                                            Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                                        <Grid>
+                                            <TextBlock
+                                                x:Name="FileNameTextBlock"
+                                                VerticalAlignment="Center"
+                                                FontSize="12"
+                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
+                                                TextOptions.TextFormattingMode="Display"
+                                                TextOptions.TextRenderingMode="ClearType"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <TextBox
+                                                x:Name="FileNameTextBox"
+                                                MinWidth="200"
+                                                Padding="2,1"
+                                                VerticalAlignment="Center"
+                                                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                                BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                                BorderThickness="1"
+                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                Visibility="Collapsed" />
+                                        </Grid>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Width="120" Header="{localization:LocalizationHelperExtension Size}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock
+                                        Padding="8,0"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        FontSize="12"
+                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                        Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
+                                        TextOptions.TextFormattingMode="Display"
+                                        TextOptions.TextRenderingMode="ClearType"
+                                        TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Width="90" Header="{localization:LocalizationHelperExtension Type}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock
+                                        Padding="8,0"
+                                        VerticalAlignment="Center"
+                                        FontSize="12"
+                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                        Text="{Binding Extension, Mode=OneWay, FallbackValue=''}"
+                                        TextOptions.TextFormattingMode="Display"
+                                        TextOptions.TextRenderingMode="ClearType"
+                                        TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Width="200" Header="{localization:LocalizationHelperExtension LastModified}">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock
+                                        Padding="8,0"
+                                        VerticalAlignment="Center"
+                                        FontSize="12"
+                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                        Text="{Binding FormattedDate, Mode=OneWay, FallbackValue=''}"
+                                        TextOptions.TextFormattingMode="Display"
+                                        TextOptions.TextRenderingMode="ClearType"
+                                        TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+
                 <!--  ローディング表示  -->
                 <Grid
                     Grid.Row="2"
@@ -1348,6 +1496,17 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Visibility="{Binding ViewModel.IsLoading, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="{Binding ViewModel.IsLoading, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            <Style.Triggers>
+                                <!--  ホーム画面の場合は非表示  -->
+                                <DataTrigger Binding="{Binding ViewModel.IsHomePage}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
                     <StackPanel>
                         <ui:ProgressRing
                             Width="50"
@@ -1565,7 +1724,9 @@
                 DragOver="TabControl_DragOver"
                 Drop="TabControl_Drop"
                 ItemsSource="{Binding ViewModel.LeftPaneTabs, Mode=OneWay}"
-                SelectedItem="{Binding ViewModel.SelectedLeftPaneTab, Mode=TwoWay}">
+                d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
+                SelectedItem="{Binding ViewModel.SelectedLeftPaneTab, Mode=TwoWay}"
+                d:Visibility="Visible">
                 <TabControl.ItemContainerStyle>
                     <Style BasedOn="{StaticResource {x:Type TabItem}}" TargetType="TabItem">
                         <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="True" />
@@ -1624,7 +1785,9 @@
                 DragOver="TabControl_DragOver"
                 Drop="TabControl_Drop"
                 ItemsSource="{Binding ViewModel.RightPaneTabs, Mode=OneWay}"
-                SelectedItem="{Binding ViewModel.SelectedRightPaneTab, Mode=TwoWay}">
+                d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
+                SelectedItem="{Binding ViewModel.SelectedRightPaneTab, Mode=TwoWay}"
+                d:Visibility="Visible">
                 <TabControl.ItemContainerStyle>
                     <Style BasedOn="{StaticResource {x:Type TabItem}}" TargetType="TabItem">
                         <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="True" />
@@ -1675,8 +1838,10 @@
             DragOver="TabControl_DragOver"
             Drop="TabControl_Drop"
             ItemsSource="{Binding ViewModel.Tabs, Mode=OneWay}"
+            d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
             SelectedItem="{Binding ViewModel.SelectedTab, Mode=TwoWay}"
-            Visibility="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
+            Visibility="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}"
+            d:Visibility="Collapsed">
             <TabControl.ItemContainerStyle>
                 <Style BasedOn="{StaticResource {x:Type TabItem}}" TargetType="TabItem">
                     <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="True" />
@@ -1899,7 +2064,7 @@
                                     Grid.Column="3"
                                     Margin="0,0,4,0"
                                     Appearance="Secondary"
-                                    Command="{Binding ViewModel.RefreshCommand, Mode=OneWay}"
+                                    Click="RefreshButton_Click"
                                     Style="{StaticResource HoverableButtonStyle}"
                                     ToolTip="{localization:LocalizationHelperExtension Key=Refresh}">
                                     <ui:Button.Icon>
@@ -2335,8 +2500,7 @@
                             UseLayoutRounding="True"
                             VirtualizingStackPanel.CacheLength="0,1000"
                             VirtualizingStackPanel.IsVirtualizing="True"
-                            VirtualizingStackPanel.VirtualizationMode="Recycling"
-                            Visibility="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
+                            VirtualizingStackPanel.VirtualizationMode="Recycling">
                             <ListView.Resources>
                                 <Style BasedOn="{StaticResource FileListViewGridViewColumnHeaderStyle}" TargetType="GridViewColumnHeader" />
                                 <!--  デフォルトのListViewItemスタイル（バインディングエラーを防ぐ）  -->
@@ -2423,7 +2587,11 @@
                                     <!--  デフォルトで仮想化を有効にする  -->
                                     <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
                                     <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
+                                    <Setter Property="Visibility" Value="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
                                     <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
                                         <!--  グループ化が有効な場合、仮想化を無効にし、ItemsPanelをStackPanelに設定  -->
                                         <DataTrigger Binding="{Binding ViewModel.IsGroupingEnabled}" Value="True">
                                             <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="False" />
@@ -2442,32 +2610,7 @@
                                             <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
-                                            <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleDetailsNormal}" />
-                                            <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
-                                            <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
-                                            <Setter Property="View">
-                                                <Setter.Value>
-                                                    <GridView>
-                                                        <GridViewColumn
-                                                            Width="350"
-                                                            CellTemplate="{StaticResource FileNameCellTemplate}"
-                                                            Header="{localization:LocalizationHelperExtension Key=Name}" />
-                                                        <GridViewColumn
-                                                            Width="120"
-                                                            CellTemplate="{StaticResource FileSizeCellTemplate}"
-                                                            Header="{localization:LocalizationHelperExtension Key=Size}" />
-                                                        <GridViewColumn
-                                                            Width="180"
-                                                            CellTemplate="{StaticResource FileExtensionCellTemplate}"
-                                                            Header="{localization:LocalizationHelperExtension Key=Type}" />
-                                                        <GridViewColumn
-                                                            Width="200"
-                                                            CellTemplate="{StaticResource FileDateCellTemplate}"
-                                                            Header="{localization:LocalizationHelperExtension Key=LastModified}" />
-                                                    </GridView>
-                                                </Setter.Value>
-                                            </Setter>
-                                            <!--  ItemTemplateはGridViewを使用する場合は設定しない  -->
+                                            <Setter Property="Visibility" Value="Collapsed" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.List}">
                                             <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetailsNormal}" />
@@ -2546,6 +2689,175 @@
                             </ListView.Style>
                         </ListView>
 
+                        <!--  DataGrid（詳細モード用）  -->
+                        <DataGrid
+                            x:Name="FileDataGrid"
+                            Grid.Row="2"
+                            Grid.Column="0"
+                            AllowDrop="True"
+                            AutoGenerateColumns="False"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            CanUserAddRows="False"
+                            CanUserDeleteRows="False"
+                            DragOver="ListView_DragOver"
+                            Drop="ListView_Drop"
+                            Focusable="True"
+                            GotFocus="ListView_GotFocus"
+                            GridLinesVisibility="None"
+                            HeadersVisibility="Column"
+                            IsReadOnly="True"
+                            ItemsSource="{Binding ViewModel.FilteredItemsView, Mode=OneWay}"
+                            d:ItemsSource="{x:Static models:DesignTimeFileSystemItem.SampleItems}"
+                            d:Visibility="Visible"
+                            KeyDown="ListView_KeyDown"
+                            MouseDoubleClick="ListView_MouseDoubleClick"
+                            MouseDown="ListView_MouseButtonDown"
+                            MouseRightButtonUp="ListView_MouseRightButtonUp"
+                            PreviewMouseDown="ListView_PreviewMouseDown"
+                            PreviewMouseLeftButtonUp="ListView_PreviewMouseLeftButtonUp"
+                            PreviewMouseMove="ListView_PreviewMouseMove"
+                            PreviewMouseWheel="ListView_PreviewMouseWheel"
+                            RenderOptions.ClearTypeHint="Enabled"
+                            RowHeaderWidth="0"
+                            ScrollViewer.CanContentScroll="True"
+                            ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                            ScrollViewer.VerticalScrollBarVisibility="Auto"
+                            SelectedItem="{Binding ViewModel.SelectedItem, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            SelectionChanged="ListView_SelectionChanged"
+                            UseLayoutRounding="True"
+                            VirtualizingStackPanel.CacheLength="0,1000">
+                            <DataGrid.Style>
+                                <Style TargetType="DataGrid">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                    <Setter Property="RowBackground" Value="Transparent" />
+                                    <Setter Property="AlternatingRowBackground" Value="Transparent" />
+                                    <Style.Triggers>
+                                        <!-- 実行時はViewModel.ViewModeに基づいて表示/非表示を切り替え -->
+                                        <DataTrigger Binding="{Binding ViewModel.ViewMode, FallbackValue={x:Static models:ViewMode.Details}}" Value="{x:Static models:ViewMode.Details}">
+                                            <Setter Property="Visibility" Value="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}, FallbackValue=Collapsed}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ViewModel.ViewMode, FallbackValue={x:Static models:ViewMode.Details}}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGrid.Style>
+                            <DataGrid.RowStyle>
+                                <Style TargetType="DataGridRow">
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Setter Property="MinHeight" Value="32" />
+                                    <EventSetter Event="Loaded" Handler="DataGridRow_Loaded" />
+                                    <EventSetter Event="Unloaded" Handler="DataGridRow_Unloaded" />
+                                    <EventSetter Event="PreviewMouseRightButtonDown" Handler="DataGridRow_PreviewMouseRightButtonDown" />
+                                    <EventSetter Event="MouseRightButtonUp" Handler="DataGridRow_MouseRightButtonUp" />
+                                    <Style.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGrid.RowStyle>
+                            <DataGrid.CellStyle>
+                                <Style TargetType="DataGridCell">
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Setter Property="Padding" Value="0" />
+                                    <Setter Property="VerticalAlignment" Value="Center" />
+                                    <Setter Property="VerticalContentAlignment" Value="Center" />
+                                </Style>
+                            </DataGrid.CellStyle>
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Width="350" Header="{localization:LocalizationHelperExtension Name}">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel
+                                                VerticalAlignment="Center"
+                                                Orientation="Horizontal"
+                                                UseLayoutRounding="True">
+                                                <Image
+                                                    Width="20"
+                                                    Height="20"
+                                                    Margin="4,0,12,0"
+                                                    VerticalAlignment="Center"
+                                                    RenderOptions.BitmapScalingMode="HighQuality"
+                                                    Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                                                <Grid>
+                                                    <TextBlock
+                                                        x:Name="FileNameTextBlock"
+                                                        VerticalAlignment="Center"
+                                                        FontSize="12"
+                                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                        Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
+                                                        TextOptions.TextFormattingMode="Display"
+                                                        TextOptions.TextRenderingMode="ClearType"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                    <TextBox
+                                                        x:Name="FileNameTextBox"
+                                                        MinWidth="200"
+                                                        Padding="2,1"
+                                                        VerticalAlignment="Center"
+                                                        Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                                        BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                                        BorderThickness="1"
+                                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                        Visibility="Collapsed" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Width="120" Header="{localization:LocalizationHelperExtension Size}">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock
+                                                Padding="8,0"
+                                                HorizontalAlignment="Right"
+                                                VerticalAlignment="Center"
+                                                FontSize="12"
+                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
+                                                TextOptions.TextFormattingMode="Display"
+                                                TextOptions.TextRenderingMode="ClearType"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Width="180" Header="{localization:LocalizationHelperExtension Type}">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock
+                                                Padding="8,0"
+                                                VerticalAlignment="Center"
+                                                FontSize="12"
+                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                Text="{Binding Extension, Mode=OneWay, FallbackValue=''}"
+                                                TextOptions.TextFormattingMode="Display"
+                                                TextOptions.TextRenderingMode="ClearType"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn Width="200" Header="{localization:LocalizationHelperExtension LastModified}">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock
+                                                Padding="8,0"
+                                                VerticalAlignment="Center"
+                                                FontSize="12"
+                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                Text="{Binding FormattedDate, Mode=OneWay, FallbackValue=''}"
+                                                TextOptions.TextFormattingMode="Display"
+                                                TextOptions.TextRenderingMode="ClearType"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
                         <!--  ローディング表示  -->
                         <Grid
                             Grid.Row="2"
@@ -2553,6 +2865,17 @@
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             Visibility="{Binding ViewModel.IsLoading, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <Grid.Style>
+                                <Style TargetType="Grid">
+                                    <Setter Property="Visibility" Value="{Binding ViewModel.IsLoading, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                    <Style.Triggers>
+                                        <!--  ホーム画面の場合は非表示  -->
+                                        <DataTrigger Binding="{Binding ViewModel.IsHomePage}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Grid.Style>
                             <StackPanel>
                                 <ui:ProgressRing
                                     Width="50"

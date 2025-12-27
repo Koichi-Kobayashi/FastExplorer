@@ -341,6 +341,7 @@ namespace FastExplorer.ViewModels.Pages
                 // 日付形式の設定を保存
                 settings.DateFormat = DateFormat;
                 
+                // DataGridの設定を保存
                 // 背景画像の設定を保存
                 settings.BackgroundImagePath = BackgroundImagePath;
                 settings.BackgroundImageOpacity = BackgroundImageOpacity;
@@ -465,6 +466,7 @@ namespace FastExplorer.ViewModels.Pages
             Helpers.DateFormatHelper.CurrentDateFormat = value;
         }
 
+        /// <summary>
         /// <summary>
         /// 背景画像の設定が変更されたときに呼び出されます
         /// </summary>
@@ -1192,6 +1194,7 @@ namespace FastExplorer.ViewModels.Pages
             // DateFormatHelperも更新
             Helpers.DateFormatHelper.CurrentDateFormat = DateFormat;
             
+            // DataGridの設定を読み込む
             // 背景画像の設定を読み込む
             _isLoadingSettings = true; // 設定読み込み中フラグを設定
             try

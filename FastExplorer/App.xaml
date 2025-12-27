@@ -44,6 +44,9 @@
             <SolidColorBrush x:Key="ControlFillColorDefaultBrush" Color="#FCFCFC" />
             <SolidColorBrush x:Key="ControlFillColorSecondaryBrush" Color="#F0F0F0" />
 
+            <!--  コントロールの境界線色（デザイン時用のフォールバック、Wpf.UiのThemesDictionaryから提供される）  -->
+            <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#E0E0E0" />
+
             <!--  ステータスバーの背景色（ペインの一部として表示）  -->
             <SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="#EFFAFB" />
 
