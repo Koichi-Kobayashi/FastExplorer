@@ -173,47 +173,30 @@ namespace FastExplorer.ViewModels.Pages
             {
                 // すべてのタブのItemsコレクションを更新
                 // FormattedDateプロパティは計算プロパティなので、Itemsコレクションを再設定することで更新をトリガー
-                foreach (var tab in Tabs)
-                {
-                    if (tab.ViewModel?.Items != null && tab.ViewModel.Items.Count > 0)
-                    {
-                        // Itemsコレクションを一時的にクリアして再追加することで、ListViewを更新
-                        var items = tab.ViewModel.Items.ToList();
-                        tab.ViewModel.Items.Clear();
-                        foreach (var item in items)
-                        {
-                            tab.ViewModel.Items.Add(item);
-                        }
-                    }
-                }
-                
-                // 分割ペインモードの場合も更新
-                foreach (var tab in LeftPaneTabs)
-                {
-                    if (tab.ViewModel?.Items != null && tab.ViewModel.Items.Count > 0)
-                    {
-                        var items = tab.ViewModel.Items.ToList();
-                        tab.ViewModel.Items.Clear();
-                        foreach (var item in items)
-                        {
-                            tab.ViewModel.Items.Add(item);
-                        }
-                    }
-                }
-                
-                foreach (var tab in RightPaneTabs)
-                {
-                    if (tab.ViewModel?.Items != null && tab.ViewModel.Items.Count > 0)
-                    {
-                        var items = tab.ViewModel.Items.ToList();
-                        tab.ViewModel.Items.Clear();
-                        foreach (var item in items)
-                        {
-                            tab.ViewModel.Items.Add(item);
-                        }
-                    }
-                }
+                RefreshTabsItems(Tabs);
+                RefreshTabsItems(LeftPaneTabs);
+                RefreshTabsItems(RightPaneTabs);
             }), System.Windows.Threading.DispatcherPriority.Background);
+        }
+
+        /// <summary>
+        /// 指定されたタブコレクションのItemsを再設定してListViewを更新します
+        /// </summary>
+        private static void RefreshTabsItems(ObservableCollection<ExplorerTab> tabs)
+        {
+            foreach (var tab in tabs)
+            {
+                if (tab.ViewModel?.Items is { } items && items.Count > 0)
+                {
+                    // Itemsコレクションを一時的にクリアして再追加することで、ListViewを更新
+                    var itemsList = items.ToList();
+                    items.Clear();
+                    foreach (var item in itemsList)
+                    {
+                        items.Add(item);
+                    }
+                }
+            }
         }
 
         #endregion
@@ -2501,7 +2484,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="oldPath">変更前のフォルダーパス</param>
         /// <param name="newPath">変更後のフォルダーパス</param>
         /// <param name="excludeTab">更新から除外するタブ（既にリフレッシュ済みのタブ）</param>
-        /// <param name="activePaneToMaintain">維持するアクティブペーン</param>
+        /// <param name="activePaneToMaintain">維持するアクティブペーン（未使用：FileSystemWatcherが自動更新するため）</param>
         public void UpdateTabPathsAfterRename(string oldPath, string newPath, ExplorerTab? excludeTab, int activePaneToMaintain)
         {
             // すべてのタブを取得
@@ -2519,22 +2502,15 @@ namespace FastExplorer.ViewModels.Pages
                 allTabs.AddRange(Tabs);
             }
 
-            // パス更新が必要なタブを収集
-            var tabsToRefresh = new List<ExplorerTab>();
-            var separator = System.IO.Path.DirectorySeparatorChar;
-            
-            // リネームされたフォルダーの親ディレクトリを取得
-            var parentDirectory = System.IO.Path.GetDirectoryName(oldPath);
-            if (string.IsNullOrEmpty(parentDirectory))
-                parentDirectory = System.IO.Path.GetPathRoot(oldPath);
+            var separator = Path.DirectorySeparatorChar;
 
             foreach (var tab in allTabs)
             {
-                // 既にリフレッシュ済みのタブは除外
-                if (tab == excludeTab)
+                // 除外対象のタブはスキップ
+                if (tab == excludeTab || tab.ViewModel == null)
                     continue;
 
-                var currentPath = tab.ViewModel?.CurrentPath;
+                var currentPath = tab.ViewModel.CurrentPath;
                 if (string.IsNullOrEmpty(currentPath))
                     continue;
 
@@ -2543,29 +2519,11 @@ namespace FastExplorer.ViewModels.Pages
                     currentPath.StartsWith(oldPath + separator, StringComparison.OrdinalIgnoreCase))
                 {
                     // 新しいパスに更新（CurrentPathプロパティを直接設定してナビゲーションイベントを回避）
-                    // パス更新を先に完了させて、バックスペースが正しく動作するようにする
+                    // FileSystemWatcherが変更を検知して自動的に更新するため、パス更新のみ実行
                     var updatedPath = newPath + currentPath.Substring(oldPath.Length);
-                    if (tab.ViewModel != null)
-                    {
-                        tab.ViewModel.CurrentPath = updatedPath;
-                    }
-                    tabsToRefresh.Add(tab);
-                }
-                // リネームされたフォルダーの親ディレクトリを開いているタブも更新
-                else if (!string.IsNullOrEmpty(parentDirectory) && 
-                         currentPath.Equals(parentDirectory, StringComparison.OrdinalIgnoreCase))
-                {
-                    // 同じ親ディレクトリを開いているタブもリフレッシュ（パスは変更不要）
-                    tabsToRefresh.Add(tab);
+                    tab.ViewModel.CurrentPath = updatedPath;
                 }
             }
-
-            // パス更新が必要なタブがない場合は終了
-            if (tabsToRefresh.Count == 0)
-                return;
-
-            // FileSystemWatcherが自動的にタブを更新するため、明示的なリフレッシュは不要
-            // パスは既に更新されているため、FileSystemWatcherが変更を検知して自動的に更新される
         }
 
 
