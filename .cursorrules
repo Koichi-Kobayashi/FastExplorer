@@ -15,6 +15,7 @@ Design rules:
 - Long-running operations must be async/await.
 - Do not block the UI thread.
 - No utilices System.Windows.MessageBox; utiliza en su lugar WPF UI MessageBox.
+- The list of functions is located in \FastExplorer\Doc\01.仕様\ListView機能一覧.md
 
 Coding conventions:
 - Use PascalCase for public members.
