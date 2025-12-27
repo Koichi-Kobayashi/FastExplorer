@@ -7554,8 +7554,6 @@ namespace FastExplorer.Views.Pages
                 var pathBlock = new System.Windows.FrameworkElementFactory(typeof(System.Windows.Controls.TextBlock));
                 pathBlock.SetBinding(System.Windows.Controls.TextBlock.TextProperty, new Binding("Path"));
                 pathBlock.SetValue(System.Windows.Controls.TextBlock.FontSizeProperty, 11.0);
-                pathBlock.SetValue(System.Windows.Controls.TextBlock.ForegroundProperty,
-                    new SolidColorBrush(System.Windows.Media.Color.FromRgb(128, 128, 128)));
 
                 stackPanel.AppendChild(nameBlock);
                 stackPanel.AppendChild(pathBlock);
