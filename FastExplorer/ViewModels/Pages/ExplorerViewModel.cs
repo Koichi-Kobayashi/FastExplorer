@@ -3117,8 +3117,7 @@ namespace FastExplorer.ViewModels.Pages
 
                 if (failedItems.Count == 0)
                 {
-                    // すべての削除が成功した場合、リフレッシュ
-                    await Refresh();
+                    // FileSystemWatcherが自動的に更新するため、明示的なリフレッシュは不要
                     // 削除成功イベントを発行
                     ItemsDeleted?.Invoke(this, true);
                 }
@@ -3148,10 +3147,10 @@ namespace FastExplorer.ViewModels.Pages
                         await errorMessageBox.ShowDialogAsync();
                     });
 
-                    // 成功したアイテムがある場合は、リフレッシュ
+                    // 成功したアイテムがある場合
                     if (failedItems.Count < itemsToDelete.Count)
                     {
-                        await Refresh();
+                        // FileSystemWatcherが自動的に更新するため、明示的なリフレッシュは不要
                         // 一部成功した場合もイベントを発行
                         ItemsDeleted?.Invoke(this, true);
                     }
