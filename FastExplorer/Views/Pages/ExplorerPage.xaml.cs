@@ -299,86 +299,13 @@ namespace FastExplorer.Views.Pages
             }
         }
 
-        // 選択タブのViewModelのItemsDeletedイベントハンドラーを追跡
-        private EventHandler<bool>? _selectedTabViewModelItemsDeletedHandler;
-        private EventHandler<bool>? _selectedLeftPaneTabViewModelItemsDeletedHandler;
-        private EventHandler<bool>? _selectedRightPaneTabViewModelItemsDeletedHandler;
-
-        // 選択タブのViewModelのItemsMovedイベントハンドラーを追跡
-        private EventHandler<string>? _selectedTabViewModelItemsMovedHandler;
-        private EventHandler<string>? _selectedLeftPaneTabViewModelItemsMovedHandler;
-        private EventHandler<string>? _selectedRightPaneTabViewModelItemsMovedHandler;
-
         /// <summary>
         /// 現在の選択タブのViewModelのItemsDeletedイベントを購読します
+        /// FileSystemWatcherが自動的にファイル変更を検知して更新するため、イベント購読は不要になりました
         /// </summary>
         private void SubscribeToItemsDeletedEvent()
         {
-            if (ViewModel.IsSplitPaneEnabled)
-            {
-                // 分割ペインの場合、左右両方のペインのタブのViewModelのItemsDeletedイベントを購読
-
-                // 以前の左ペインのタブのイベントを解除
-                if (_previousSelectedLeftPaneTab?.ViewModel != null && _selectedLeftPaneTabViewModelItemsDeletedHandler != null)
-                {
-                    _previousSelectedLeftPaneTab.ViewModel.ItemsDeleted -= _selectedLeftPaneTabViewModelItemsDeletedHandler;
-                }
-
-                var leftTab = ViewModel.SelectedLeftPaneTab;
-                _previousSelectedLeftPaneTab = leftTab;
-
-                if (leftTab?.ViewModel != null)
-                {
-                    // FileSystemWatcherが自動的にタブを更新するため、明示的なリフレッシュは不要
-                    _selectedLeftPaneTabViewModelItemsDeletedHandler = (s, success) =>
-                    {
-                        // FileSystemWatcherが自動的に更新するため、何もしない
-                    };
-                    leftTab.ViewModel.ItemsDeleted += _selectedLeftPaneTabViewModelItemsDeletedHandler;
-                }
-
-                // 以前の右ペインのタブのイベントを解除
-                if (_previousSelectedRightPaneTab?.ViewModel != null && _selectedRightPaneTabViewModelItemsDeletedHandler != null)
-                {
-                    _previousSelectedRightPaneTab.ViewModel.ItemsDeleted -= _selectedRightPaneTabViewModelItemsDeletedHandler;
-                }
-
-                var rightTab = ViewModel.SelectedRightPaneTab;
-                _previousSelectedRightPaneTab = rightTab;
-
-                if (rightTab?.ViewModel != null)
-                {
-                    // FileSystemWatcherが自動的にタブを更新するため、明示的なリフレッシュは不要
-                    _selectedRightPaneTabViewModelItemsDeletedHandler = (s, success) =>
-                    {
-                        // FileSystemWatcherが自動的に更新するため、何もしない
-                    };
-                    rightTab.ViewModel.ItemsDeleted += _selectedRightPaneTabViewModelItemsDeletedHandler;
-                }
-            }
-            else
-            {
-                // 単一ペインの場合、選択タブのViewModelのItemsDeletedイベントを購読
-
-                // 以前のタブのイベントを解除
-                if (_previousSelectedTab?.ViewModel != null && _selectedTabViewModelItemsDeletedHandler != null)
-                {
-                    _previousSelectedTab.ViewModel.ItemsDeleted -= _selectedTabViewModelItemsDeletedHandler;
-                }
-
-                var tab = ViewModel.SelectedTab;
-                _previousSelectedTab = tab;
-
-                if (tab?.ViewModel != null)
-                {
-                    // FileSystemWatcherが自動的にタブを更新するため、明示的なリフレッシュは不要
-                    _selectedTabViewModelItemsDeletedHandler = (s, success) =>
-                    {
-                        // FileSystemWatcherが自動的に更新するため、何もしない
-                    };
-                    tab.ViewModel.ItemsDeleted += _selectedTabViewModelItemsDeletedHandler;
-                }
-            }
+            // FileSystemWatcherが自動的にタブを更新するため、ItemsDeletedイベントの購読は不要
         }
 
         /// <summary>

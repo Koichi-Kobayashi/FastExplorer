@@ -3117,9 +3117,7 @@ namespace FastExplorer.ViewModels.Pages
 
                 if (failedItems.Count == 0)
                 {
-                    // FileSystemWatcherが自動的に更新するため、明示的なリフレッシュは不要
-                    // 削除成功イベントを発行
-                    ItemsDeleted?.Invoke(this, true);
+                    // FileSystemWatcherが自動的に更新するため、明示的なリフレッシュやイベント発行は不要
                 }
                 else
                 {
@@ -3147,25 +3145,10 @@ namespace FastExplorer.ViewModels.Pages
                         await errorMessageBox.ShowDialogAsync();
                     });
 
-                    // 成功したアイテムがある場合
-                    if (failedItems.Count < itemsToDelete.Count)
-                    {
-                        // FileSystemWatcherが自動的に更新するため、明示的なリフレッシュは不要
-                        // 一部成功した場合もイベントを発行
-                        ItemsDeleted?.Invoke(this, true);
-                    }
-                    else
-                    {
-                        // すべて失敗した場合はイベントを発行しない
-                        ItemsDeleted?.Invoke(this, false);
-                    }
+                    // FileSystemWatcherが自動的に更新するため、明示的なリフレッシュやイベント発行は不要
                 }
             }
-            else
-            {
-                // 削除がキャンセルされた場合はイベントを発行しない
-                ItemsDeleted?.Invoke(this, false);
-            }
+            // 削除がキャンセルされた場合も、FileSystemWatcherが自動的に更新するため、何もしない
         }
 
         #endregion
