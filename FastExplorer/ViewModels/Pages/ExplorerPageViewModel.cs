@@ -169,7 +169,11 @@ namespace FastExplorer.ViewModels.Pages
         private void OnDateFormatChanged()
         {
             // UIスレッドで実行
-            System.Windows.Application.Current.Dispatcher.BeginInvoke(new System.Action(() =>
+            var dispatcher = _cachedDispatcher ??= System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher == null)
+                return;
+
+            dispatcher.BeginInvoke(new System.Action(() =>
             {
                 // すべてのタブのItemsコレクションを更新
                 // FormattedDateプロパティは計算プロパティなので、Itemsコレクションを再設定することで更新をトリガー
@@ -186,7 +190,7 @@ namespace FastExplorer.ViewModels.Pages
         {
             foreach (var tab in tabs)
             {
-                if (tab.ViewModel?.Items is { } items && items.Count > 0)
+                if (tab.ViewModel?.Items is { Count: > 0 } items)
                 {
                     // Itemsコレクションを一時的にクリアして再追加することで、ListViewを更新
                     var itemsList = items.ToList();
@@ -2108,7 +2112,8 @@ namespace FastExplorer.ViewModels.Pages
                 RemoveTabFromCurrentWindow();
 
                 // UIの更新を強制的に処理（新しいウィンドウを作成する前にUIを更新）
-                System.Windows.Application.Current.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+                var dispatcher = _cachedDispatcher ??= System.Windows.Application.Current?.Dispatcher;
+                dispatcher?.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
 
                 // この後、新しいプロセスを起動して新しいウィンドウを作成
                 try
@@ -2486,25 +2491,16 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="excludeTab">更新から除外するタブ（リネームを実行したタブ）</param>
         public void UpdateTabPathsAfterRename(string oldPath, string newPath, ExplorerTab? excludeTab)
         {
-            // すべてのタブを取得
-            var allTabs = IsSplitPaneEnabled
-                ? new List<ExplorerTab>(LeftPaneTabs.Count + RightPaneTabs.Count)
-                : new List<ExplorerTab>(Tabs.Count);
-
-            if (IsSplitPaneEnabled)
-            {
-                allTabs.AddRange(LeftPaneTabs);
-                allTabs.AddRange(RightPaneTabs);
-            }
-            else
-            {
-                allTabs.AddRange(Tabs);
-            }
-
             var separator = Path.DirectorySeparatorChar;
             var oldPathLength = oldPath.Length;
+            var oldPathWithSeparator = oldPath + separator;
 
-            foreach (var tab in allTabs)
+            // すべてのタブを処理
+            var tabsToProcess = IsSplitPaneEnabled
+                ? LeftPaneTabs.Concat(RightPaneTabs)
+                : (IEnumerable<ExplorerTab>)Tabs;
+
+            foreach (var tab in tabsToProcess)
             {
                 // 除外対象のタブはスキップ
                 if (tab == excludeTab || tab.ViewModel == null)
@@ -2516,7 +2512,7 @@ namespace FastExplorer.ViewModels.Pages
 
                 // パスが変更されたフォルダー自体、またはその配下の場合
                 if (currentPath.Equals(oldPath, StringComparison.OrdinalIgnoreCase) ||
-                    currentPath.StartsWith(oldPath + separator, StringComparison.OrdinalIgnoreCase))
+                    currentPath.StartsWith(oldPathWithSeparator, StringComparison.OrdinalIgnoreCase))
                 {
                     // 新しいパスに更新（CurrentPathプロパティを直接設定してナビゲーションイベントを回避）
                     // FileSystemWatcherが変更を検知して自動的に更新するため、パス更新のみ実行

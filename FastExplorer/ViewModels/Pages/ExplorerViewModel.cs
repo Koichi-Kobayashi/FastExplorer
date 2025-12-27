@@ -65,10 +65,6 @@ namespace FastExplorer.ViewModels.Pages
         private string? _lastPreviewedFilePath = null;
         private CancellationTokenSource? _previewCancellationTokenSource;
 
-        // FileSystemWatcherが自動的にファイル変更を検知して更新するため、ItemsDeletedとItemsMovedイベントは不要
-        // 将来の拡張性のためにコメントアウト（必要に応じて削除可能）
-        // public event EventHandler<bool>? ItemsDeleted;
-        // public event EventHandler<string>? ItemsMoved;
 
         #endregion
 
