@@ -2588,56 +2588,113 @@ namespace FastExplorer.ViewModels.Pages
                             // 同じフォルダ内へのコピー: 常に「 - コピー」を付ける（Windows 11の動作）
                             System.Diagnostics.Debug.WriteLine($"PasteItems: Same folder copy, adding copy suffix");
                             
-                            var nameWithoutExtension = Path.GetFileNameWithoutExtension(fileName);
-                            var extension = Path.GetExtension(fileName);
                             var directory = Path.GetDirectoryName(destinationPath);
-                            
-                            // 元のファイル名から「 - コピー」や「 - コピー (n)」を除去してベース名を取得
-                            string baseName = nameWithoutExtension;
                             string copySuffix = LocalizationHelper.GetString("CopySuffix");
                             
-                            // 「 - コピー (n)」の形式をチェック（多言語対応）
-                            var matchWithNumber = System.Text.RegularExpressions.Regex.Match(
-                                nameWithoutExtension,
-                                @"^(.+?)\s*-\s*(コピー|Copy| - Copy)\s*\((\d+)\)$",
-                                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                            if (matchWithNumber.Success)
+                            // ファイルとフォルダーで処理を分ける
+                            if (File.Exists(sourcePath))
                             {
-                                baseName = matchWithNumber.Groups[1].Value;
-                            }
-                            else if (nameWithoutExtension.EndsWith(copySuffix, StringComparison.OrdinalIgnoreCase))
-                            {
-                                baseName = nameWithoutExtension.Substring(0, nameWithoutExtension.Length - copySuffix.Length);
-                            }
-                            
-                            // ベース名に「 - コピー」を付けたファイルが既に存在するかチェック
-                            string firstCopyName = $"{baseName}{copySuffix}{extension}";
-                            string firstCopyPath = Path.Combine(directory ?? CurrentPath, firstCopyName);
-                            bool firstCopyExists = File.Exists(firstCopyPath) || Directory.Exists(firstCopyPath);
-                            
-                            // 「 - コピー」が既に存在する場合は番号を付ける（(2)から始める）
-                            string newName;
-                            if (firstCopyExists)
-                            {
-                                int counter = 2;
-                                do
-                                {
-                                    newName = $"{baseName}{copySuffix} ({counter}){extension}";
-                                    finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
-                                    counter++;
-                                } while (File.Exists(finalDestinationPath) || Directory.Exists(finalDestinationPath));
-                            }
-                            else
-                            {
-                                newName = $"{baseName}{copySuffix}{extension}";
-                                finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
+                                // ファイルの場合
+                                var nameWithoutExtension = Path.GetFileNameWithoutExtension(fileName);
+                                var extension = Path.GetExtension(fileName);
                                 
-                                int counter = 2;
-                                while (File.Exists(finalDestinationPath) || Directory.Exists(finalDestinationPath))
+                                // 元のファイル名から「 - コピー」や「 - コピー (n)」を除去してベース名を取得
+                                string baseName = nameWithoutExtension;
+                                
+                                // 「 - コピー (n)」の形式をチェック（多言語対応）
+                                var matchWithNumber = System.Text.RegularExpressions.Regex.Match(
+                                    nameWithoutExtension,
+                                    @"^(.+?)\s*-\s*(コピー|Copy| - Copy)\s*\((\d+)\)$",
+                                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                                if (matchWithNumber.Success)
                                 {
-                                    newName = $"{baseName}{copySuffix} ({counter}){extension}";
+                                    baseName = matchWithNumber.Groups[1].Value;
+                                }
+                                else if (nameWithoutExtension.EndsWith(copySuffix, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    baseName = nameWithoutExtension.Substring(0, nameWithoutExtension.Length - copySuffix.Length);
+                                }
+                                
+                                // ベース名に「 - コピー」を付けたファイルが既に存在するかチェック
+                                string firstCopyName = $"{baseName}{copySuffix}{extension}";
+                                string firstCopyPath = Path.Combine(directory ?? CurrentPath, firstCopyName);
+                                bool firstCopyExists = File.Exists(firstCopyPath) || Directory.Exists(firstCopyPath);
+                                
+                                // 「 - コピー」が既に存在する場合は番号を付ける（(2)から始める）
+                                string newName;
+                                if (firstCopyExists)
+                                {
+                                    int counter = 2;
+                                    do
+                                    {
+                                        newName = $"{baseName}{copySuffix} ({counter}){extension}";
+                                        finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
+                                        counter++;
+                                    } while (File.Exists(finalDestinationPath) || Directory.Exists(finalDestinationPath));
+                                }
+                                else
+                                {
+                                    newName = $"{baseName}{copySuffix}{extension}";
                                     finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
-                                    counter++;
+                                    
+                                    int counter = 2;
+                                    while (File.Exists(finalDestinationPath) || Directory.Exists(finalDestinationPath))
+                                    {
+                                        newName = $"{baseName}{copySuffix} ({counter}){extension}";
+                                        finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
+                                        counter++;
+                                    }
+                                }
+                            }
+                            else if (Directory.Exists(sourcePath))
+                            {
+                                // フォルダーの場合
+                                // フォルダー名から「 - コピー」や「 - コピー (n)」を除去してベース名を取得
+                                string baseName = fileName;
+                                
+                                // 「 - コピー (n)」の形式をチェック（多言語対応）
+                                var matchWithNumber = System.Text.RegularExpressions.Regex.Match(
+                                    fileName,
+                                    @"^(.+?)\s*-\s*(コピー|Copy| - Copy)\s*\((\d+)\)$",
+                                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                                if (matchWithNumber.Success)
+                                {
+                                    baseName = matchWithNumber.Groups[1].Value;
+                                }
+                                else if (fileName.EndsWith(copySuffix, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    baseName = fileName.Substring(0, fileName.Length - copySuffix.Length);
+                                }
+                                
+                                // ベース名に「 - コピー」を付けたフォルダーが既に存在するかチェック
+                                string firstCopyName = $"{baseName}{copySuffix}";
+                                string firstCopyPath = Path.Combine(directory ?? CurrentPath, firstCopyName);
+                                bool firstCopyExists = Directory.Exists(firstCopyPath);
+                                
+                                // 「 - コピー」が既に存在する場合は番号を付ける（(2)から始める）
+                                string newName;
+                                if (firstCopyExists)
+                                {
+                                    int counter = 2;
+                                    do
+                                    {
+                                        newName = $"{baseName}{copySuffix} ({counter})";
+                                        finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
+                                        counter++;
+                                    } while (Directory.Exists(finalDestinationPath));
+                                }
+                                else
+                                {
+                                    newName = $"{baseName}{copySuffix}";
+                                    finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
+                                    
+                                    int counter = 2;
+                                    while (Directory.Exists(finalDestinationPath))
+                                    {
+                                        newName = $"{baseName}{copySuffix} ({counter})";
+                                        finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
+                                        counter++;
+                                    }
                                 }
                             }
                             
@@ -2789,7 +2846,42 @@ namespace FastExplorer.ViewModels.Pages
                         {
                             // フォルダーの場合はFileSystemService.CopyItemAsyncを使用
                             // これにより、フォルダー内のファイルに対して確認ダイアログが表示される
-                            success = await _fileSystemService.CopyItemAsync(sourcePath, Path.GetDirectoryName(finalDestinationPath) ?? CurrentPath, overwrite: applyToAll);
+                            
+                            // 同じフォルダ内へのコピーの場合、新しい名前でコピーする必要がある
+                            if (isSameFolder)
+                            {
+                                // 同じフォルダ内へのコピーの場合、CopyItemAsyncは元の名前でコピーしようとするため失敗する
+                                // （sourcePathとdestinationPathが同じになるため、540行目のチェックでfalseが返される）
+                                // そのため、直接finalDestinationPathにコピーする必要がある
+                                // CopyDirectoryRecursiveInternalを使用して手動でコピーする
+                                try
+                                {
+                                    // 非同期でコピーを実行
+                                    success = await Task.Run(() =>
+                                    {
+                                        try
+                                        {
+                                            // 再帰的にコピー
+                                            CopyDirectoryRecursiveInternal(sourcePath, finalDestinationPath, sourcePath);
+                                            return true;
+                                        }
+                                        catch
+                                        {
+                                            return false;
+                                        }
+                                    });
+                                }
+                                catch (Exception ex)
+                                {
+                                    System.Diagnostics.Debug.WriteLine($"PasteItems: Failed to copy folder from {sourcePath} to {finalDestinationPath}: {ex.Message}");
+                                    success = false;
+                                }
+                            }
+                            else
+                            {
+                                // 異なるフォルダへのコピーの場合、通常通りCopyItemAsyncを使用
+                                success = await _fileSystemService.CopyItemAsync(sourcePath, Path.GetDirectoryName(finalDestinationPath) ?? CurrentPath, overwrite: applyToAll);
+                            }
                         }
                         else
                         {
