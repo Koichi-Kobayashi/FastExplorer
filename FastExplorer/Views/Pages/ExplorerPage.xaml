@@ -1392,10 +1392,15 @@
                     </DataGrid.RowStyle>
                     <DataGrid.CellStyle>
                         <Style TargetType="DataGridCell">
-                            <Setter Property="Background" Value="Transparent" />
+                            <!--  点線/枠のフォーカス表示を消す  -->
+                            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+
+                            <!--  既定テンプレートが出す枠を消す（環境によって効く/効かないが安全）  -->
                             <Setter Property="BorderThickness" Value="0" />
-                            <Setter Property="BorderBrush" Value="Transparent" />
                             <Setter Property="Padding" Value="0" />
+
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderBrush" Value="Transparent" />
                             <Setter Property="VerticalAlignment" Value="Center" />
                             <Setter Property="VerticalContentAlignment" Value="Center" />
                             <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DataGridCell_PreviewMouseLeftButtonDown" />
@@ -2764,8 +2769,15 @@
                             </DataGrid.RowStyle>
                             <DataGrid.CellStyle>
                                 <Style TargetType="DataGridCell">
-                                    <Setter Property="Background" Value="Transparent" />
+                                    <!--  点線/枠のフォーカス表示を消す  -->
+                                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+
+                                    <!--  既定テンプレートが出す枠を消す（環境によって効く/効かないが安全）  -->
+                                    <Setter Property="BorderThickness" Value="0" />
                                     <Setter Property="Padding" Value="0" />
+
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Setter Property="BorderBrush" Value="Transparent" />
                                     <Setter Property="VerticalAlignment" Value="Center" />
                                     <Setter Property="VerticalContentAlignment" Value="Center" />
                                     <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DataGridCell_PreviewMouseLeftButtonDown" />
