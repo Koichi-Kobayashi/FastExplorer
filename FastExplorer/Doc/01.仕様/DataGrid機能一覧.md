@@ -17,6 +17,12 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
   - フォルダーの場合は全選択される
 - **Delete**: 選択アイテムの削除（確認ダイアログ表示、ListViewと同じイベントハンドラーを使用）
 - **F5**: リフレッシュ（分割ペインモードでは左右両方のペインを並列更新、ListViewと同じイベントハンドラーを使用）
+- **上キー/下キー**: 行の移動とフォーカス維持
+  - `DataGrid_PreviewKeyDown`イベントハンドラーで処理
+  - 上キー/下キーで行を移動
+  - 行が選択されていない場合、最初の行を自動選択
+  - 選択された行にスクロールして表示
+  - DataGridにフォーカスを維持（セルフォーカスを防ぐ）
 
 ### クリップボード操作
 - **Ctrl+C**: 選択アイテムのコピー（ListViewと同じイベントハンドラーを使用）
@@ -114,6 +120,8 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 ### 選択状態の同期
 - DataGridの選択とViewModelのSelectedItemを同期
 - 選択変更時にViewModelを更新（`SelectionChanged`イベント）
+- 複数選択時は、DataGridの`SelectedItems`をViewModelの`SelectedItems`に同期
+- `ListView_SelectionChanged`イベントハンドラーで処理
 
 ## 5. 表示機能
 
@@ -153,6 +161,13 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 - `GotFocus`イベントでDataGridにフォーカスが移ったときの処理（ListViewと同じイベントハンドラーを使用）
 - 分割ペインモード: アクティブペインの自動切り替え
 - 背景色の更新: アクティブペインの背景色を変更
+- **セルフォーカスの行フォーカスへの変換**: `DataGridCell_GotFocus`イベントハンドラーで、セルへのフォーカスをDataGrid行に移動
+  - セルへのフォーカスを防ぎ、DataGridにフォーカスを移動
+  - 行選択モードを維持
+- **キーボード操作時のフォーカス維持**: `DataGrid_PreviewKeyDown`イベントハンドラーで、上キー/下キー操作時にフォーカスを維持
+  - 上キー/下キーで行移動時にDataGridにフォーカスを維持
+  - 行が選択されていない場合、最初の行を自動選択
+  - 選択された行にスクロールして表示
 
 ## 8. スクロール機能
 
@@ -238,11 +253,14 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 - `ListView_SelectionChanged`: 選択変更（DataGridでも使用）
 - `ListViewItem_PreviewMouseLeftButtonDown`: ドラッグ開始の検出（DataGridRowでも使用）
 - `ListViewItem_PreviewMouseMove`: ドラッグ開始の判定（DataGridRowでも使用）
+- `DataGrid_Loaded`: DataGridの読み込み（DataGrid専用、SelectionUnitとSelectionModeを設定）
+- `DataGrid_PreviewKeyDown`: DataGridのキー操作（DataGrid専用、上キー/下キーで行移動、フォーカス維持）
 - `DataGridRow_PreviewMouseRightButtonDown`: DataGrid行の右クリック（DataGrid専用、右端の余白クリック時はスキップ）
 - `DataGridRow_MouseRightButtonUp`: DataGrid行の右クリックアップ（DataGrid専用、右端の余白クリック時はスキップ）
 - `DataGridRow_Loaded`: DataGrid行の読み込み（DataGrid専用）
 - `DataGridRow_Unloaded`: DataGrid行のアンロード（DataGrid専用）
 - `DataGridCell_PreviewMouseLeftButtonDown`: DataGridセルのクリック（リネーム確定用）
+- `DataGridCell_GotFocus`: DataGridセルのフォーカス取得（DataGrid専用、セルフォーカスを行フォーカスに変換）
 
 ## 13. パフォーマンス最適化
 
@@ -287,6 +305,10 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 - 行の背景色を透明に設定
 - セルの背景色と境界線を透明に設定
 - グリッド線を非表示
+- `SelectionUnit="FullRow"`: 行全体を選択単位として設定
+- `SelectionMode="Extended"`: 複数選択モードを有効化
+- `RowHeaderWidth="0"`: 行ヘッダーを非表示
+- `HeadersVisibility="Column"`: 列ヘッダーのみ表示
 
 ### DataGridRowスタイル
 - 背景色を透明に設定
@@ -313,6 +335,8 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
   - ボックス選択処理（DataGrid対応）
   - 右端余白の判定処理
   - キャッシュ管理
+  - フォーカス管理（セルフォーカスを行フォーカスに変換）
+  - キーボード操作（上キー/下キーで行移動、フォーカス維持）
 - **ViewModel**: `ViewModels/Pages/ExplorerViewModel.cs`
   - `ListViewFontSize`プロパティ
   - `ListViewItemHeight`プロパティ

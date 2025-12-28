@@ -3933,34 +3933,37 @@ namespace FastExplorer.Views.Pages
                     }
                 }
 
-                // 既に選択されているアイテムをクリックした場合、リネームタイマーを開始
-                if (targetTab?.ViewModel.SelectedItem == item && _lastClickedItem == item)
+                // 既に選択されているアイテムをクリックした場合、リネーム処理を開始
+                if (targetTab?.ViewModel.SelectedItem == item)
                 {
-                    var now = DateTime.Now;
-                    var timeSinceLastClick = (now - _lastClickTime).TotalMilliseconds;
-
-                    // ダブルクリックの間隔より長く、合理的な時間内であればリネームを開始
-                    // ダブルクリック時間はシステム設定から取得（デフォルト約500ms）
-                    var doubleClickTime = GetDoubleClickTime();
-                    if (timeSinceLastClick > doubleClickTime && timeSinceLastClick < 2000)
+                    // DataGridRowの場合は即座にリネームを開始（タイマーを使わない）
+                    if (dataGridRow != null)
                     {
-                        // System.Windows.Controls.ListViewItem、Wpf.Ui.Controls.ListViewItem、またはDataGridRowのいずれかを使用
-                        // DataGridRowの場合はリネーム処理をスキップ（DataGridではリネームは別の方法で実装）
-                        if (systemListViewItem != null)
+                        StartRenameForDataGridRow(dataGridRow, item, targetTab);
+                    }
+                    // 既に選択されていたアイテムを再度クリックした場合、リネームタイマーを開始
+                    else if (_lastClickedItem == item)
+                    {
+                        var now = DateTime.Now;
+                        var timeSinceLastClick = (now - _lastClickTime).TotalMilliseconds;
+
+                        // ダブルクリックの間隔より長く、合理的な時間内であればリネームを開始
+                        // ダブルクリック時間はシステム設定から取得（デフォルト約500ms）
+                        var doubleClickTime = GetDoubleClickTime();
+                        if (timeSinceLastClick > doubleClickTime && timeSinceLastClick < 2000)
                         {
-                            StartRenameTimer(systemListViewItem, item, targetTab);
-                        }
-                        else if (uiListViewItem != null)
-                        {
-                            // Wpf.Ui.Controls.ListViewItemの場合は、System.Windows.Controls.ListViewItemに変換できないため、
-                            // リネーム処理を別の方法で行う必要がある
-                            // とりあえず、systemListViewItemと同じ方法で処理を試みる
-                            StartRenameTimerForUiItem(uiListViewItem, item, targetTab);
-                        }
-                        // DataGridRowの場合はリネーム処理を開始
-                        else if (dataGridRow != null)
-                        {
-                            StartRenameTimerForDataGridRow(dataGridRow, item, targetTab);
+                            // System.Windows.Controls.ListViewItem、Wpf.Ui.Controls.ListViewItemのいずれかを使用
+                            if (systemListViewItem != null)
+                            {
+                                StartRenameTimer(systemListViewItem, item, targetTab);
+                            }
+                            else if (uiListViewItem != null)
+                            {
+                                // Wpf.Ui.Controls.ListViewItemの場合は、System.Windows.Controls.ListViewItemに変換できないため、
+                                // リネーム処理を別の方法で行う必要がある
+                                // とりあえず、systemListViewItemと同じ方法で処理を試みる
+                                StartRenameTimerForUiItem(uiListViewItem, item, targetTab);
+                            }
                         }
                     }
                 }
@@ -8684,6 +8687,72 @@ namespace FastExplorer.Views.Pages
                         CommitRename();
                         e.Handled = true;
                     }
+                }
+                return;
+            }
+
+            // リネーム中でない場合、名前列のセルをクリックしたら編集モードに入る
+            if (sender is System.Windows.Controls.DataGridCell clickedNameCell && !_isRenaming)
+            {
+                // 名前列のセルかどうかを確認（最初の列かどうか）
+                var dataGridRow = FindParent<System.Windows.Controls.DataGridRow>(clickedNameCell);
+                if (dataGridRow == null)
+                    return;
+
+                var nameCell = FindNameCellInRow(dataGridRow);
+                if (nameCell != clickedNameCell)
+                    return; // 名前列でない場合は何もしない
+
+                // CtrlキーまたはShiftキーが押されている場合は、複数選択モードなので編集をスキップ
+                var modifiers = Keyboard.Modifiers;
+                bool isMultiSelectMode = (modifiers & ModifierKeys.Control) == ModifierKeys.Control ||
+                                        (modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
+                if (isMultiSelectMode)
+                    return;
+
+                // ダブルクリックの場合は編集をスキップ
+                if (e.ClickCount >= 2)
+                    return;
+
+                // データコンテキストからアイテムを取得
+                if (dataGridRow.DataContext is not FileSystemItem item)
+                    return;
+
+                // アクティブなタブを取得
+                Models.ExplorerTab? targetTab = null;
+                var parentDataGrid = FindParent<System.Windows.Controls.DataGrid>(dataGridRow);
+                if (parentDataGrid != null)
+                {
+                    if (ViewModel.IsSplitPaneEnabled)
+                    {
+                        var pane = GetPaneForElement(parentDataGrid);
+                        if (pane == 0)
+                        {
+                            targetTab = ViewModel.SelectedLeftPaneTab;
+                        }
+                        else if (pane == 2)
+                        {
+                            targetTab = ViewModel.SelectedRightPaneTab;
+                        }
+                        else
+                        {
+                            targetTab = GetActiveTab();
+                        }
+                    }
+                    else
+                    {
+                        targetTab = ViewModel.SelectedTab;
+                    }
+                }
+
+                if (targetTab == null)
+                    return;
+
+                // 選択されているアイテムがこのアイテムと同じ場合、編集モードに入る
+                if (targetTab.ViewModel.SelectedItem == item)
+                {
+                    StartRenameForDataGridRow(dataGridRow, item, targetTab);
+                    e.Handled = true;
                 }
             }
         }
