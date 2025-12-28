@@ -3696,6 +3696,7 @@ namespace FastExplorer.Views.Pages
         private DateTime _lastClickTime = DateTime.MinValue;
         private Models.ExplorerTab? _renamingTab = null;
         private DateTime _renameCompletedTime = DateTime.MinValue;
+        private DateTime _renameStartedTime = DateTime.MinValue; // リネーム開始時刻
         private int _activePaneBeforeRename = -1; // リネーム開始前のアクティブペーン
 
         /// <summary>
@@ -3940,6 +3941,9 @@ namespace FastExplorer.Views.Pages
                     if (dataGridRow != null)
                     {
                         StartRenameForDataGridRow(dataGridRow, item, targetTab);
+                        // イベントを処理済みにして、他のハンドラーに伝播しないようにする
+                        e.Handled = true;
+                        return;
                     }
                     // 既に選択されていたアイテムを再度クリックした場合、リネームタイマーを開始
                     else if (_lastClickedItem == item)
@@ -8218,6 +8222,7 @@ namespace FastExplorer.Views.Pages
             // リネーム開始前のアクティブペーンは、StartRenameTimerまたはStartRenameで既に記録済み
 
             _isRenaming = true;
+            _renameStartedTime = DateTime.Now; // リネーム開始時刻を記録
             _renamingItem = item;
             _renameTextBox = textBox;
             _renameTextBlock = textBlock;
@@ -8474,6 +8479,7 @@ namespace FastExplorer.Views.Pages
             // リネーム開始前のアクティブペーンは、StartRenameTimerまたはStartRenameで既に記録済み
 
             _isRenaming = true;
+            _renameStartedTime = DateTime.Now; // リネーム開始時刻を記録
             _renamingItem = item;
             _renameTextBox = textBox;
             _renameTextBlock = textBlock;
@@ -8751,8 +8757,18 @@ namespace FastExplorer.Views.Pages
                 // 選択されているアイテムがこのアイテムと同じ場合、編集モードに入る
                 if (targetTab.ViewModel.SelectedItem == item)
                 {
-                    StartRenameForDataGridRow(dataGridRow, item, targetTab);
+                    // イベントを処理済みにして、他のハンドラーに伝播しないようにする
                     e.Handled = true;
+                    // 少し遅延させてから編集モードに入る（マウスイベントの処理順序の問題を回避）
+                    var dispatcher = System.Windows.Application.Current?.Dispatcher;
+                    if (dispatcher != null)
+                    {
+                        dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new System.Action(() =>
+                        {
+                            StartRenameForDataGridRow(dataGridRow, item, targetTab);
+                        }));
+                    }
+                    return;
                 }
             }
         }
@@ -8903,7 +8919,13 @@ namespace FastExplorer.Views.Pages
             {
                 if (_isRenaming && _renameTextBox != null && !_renameTextBox.IsFocused)
                 {
-                    CommitRename();
+                    // リネーム開始から短い時間（300ms）以内のフォーカス喪失は無視
+                    // これは、クリックで編集モードに入った直後の予期しないフォーカス喪失を防ぐため
+                    var timeSinceStart = (DateTime.Now - _renameStartedTime).TotalMilliseconds;
+                    if (timeSinceStart > 300)
+                    {
+                        CommitRename();
+                    }
                 }
             }), System.Windows.Threading.DispatcherPriority.Background);
         }
