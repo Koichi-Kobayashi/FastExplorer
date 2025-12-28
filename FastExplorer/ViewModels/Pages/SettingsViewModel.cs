@@ -1252,7 +1252,7 @@ namespace FastExplorer.ViewModels.Pages
 
         #endregion
 
-        #region テーマカラー管理
+        #region 言語設定
 
         /// <summary>
         /// テーマカラーリストを初期化します
@@ -1476,6 +1476,10 @@ namespace FastExplorer.ViewModels.Pages
             
             return text;
         }
+
+        #endregion
+
+        #region テーマカラー管理
 
         /// <summary>
         /// 現在選択されているテーマカラーを更新します
