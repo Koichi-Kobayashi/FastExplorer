@@ -6,8 +6,8 @@
     xmlns:helpers="clr-namespace:FastExplorer.Helpers"
     xmlns:local="clr-namespace:FastExplorer.Views.Windows"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:system="clr-namespace:System;assembly=System.Runtime"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="{helpers:LocalizationHelperExtension Properties}"
     Width="600"
     Height="700"
@@ -134,9 +134,7 @@
                             Content="{helpers:LocalizationHelperExtension System}"
                             IsChecked="{Binding ViewModel.IsSystem, Mode=TwoWay}" />
 
-                        <CheckBox
-                            Content="{helpers:LocalizationHelperExtension Archive}"
-                            IsChecked="{Binding ViewModel.IsArchive, Mode=TwoWay}" />
+                        <CheckBox Content="{helpers:LocalizationHelperExtension Archive}" IsChecked="{Binding ViewModel.IsArchive, Mode=TwoWay}" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -158,15 +156,9 @@
                             IsReadOnly="True"
                             ItemsSource="{Binding ViewModel.SecurityInfo}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn
-                                    Binding="{Binding Identity}"
-                                    Header="{helpers:LocalizationHelperExtension UserOrGroup}" />
-                                <DataGridTextColumn
-                                    Binding="{Binding Rights}"
-                                    Header="{helpers:LocalizationHelperExtension Permissions}" />
-                                <DataGridTextColumn
-                                    Binding="{Binding AccessControlType}"
-                                    Header="{helpers:LocalizationHelperExtension AccessType}" />
+                                <DataGridTextColumn Binding="{Binding Identity}" Header="{helpers:LocalizationHelperExtension UserOrGroup}" />
+                                <DataGridTextColumn Binding="{Binding Rights}" Header="{helpers:LocalizationHelperExtension Permissions}" />
+                                <DataGridTextColumn Binding="{Binding AccessControlType}" Header="{helpers:LocalizationHelperExtension AccessType}" />
                             </DataGrid.Columns>
                         </DataGrid>
 
@@ -247,9 +239,7 @@
                     Appearance="Primary"
                     Command="{Binding ViewModel.SaveAttributesCommand}"
                     Content="{helpers:LocalizationHelperExtension Apply}" />
-                <ui:Button
-                    Click="CloseButton_Click"
-                    Content="{helpers:LocalizationHelperExtension Close}" />
+                <ui:Button Click="CloseButton_Click" Content="{helpers:LocalizationHelperExtension Close}" />
             </StackPanel>
         </Grid>
     </Grid>
