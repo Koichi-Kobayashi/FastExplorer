@@ -99,6 +99,12 @@ namespace FastExplorer.Models
         /// <summary>
         /// テーマカラーを作成します（ヘルパーメソッド）
         /// </summary>
+        /// <param name="name">名前（日本語）</param>
+        /// <param name="nameEn">名前（英語）</param>
+        /// <param name="colorCode">メインカラーコード。ウィンドウの背景、タブの選択色、ステータスバーのアクセント色、ApplicationBackgroundBrush、AccentFillColorDefaultBrushに使用されます。</param>
+        /// <param name="secondaryColorCode">セカンダリカラーコード。ナビゲーションビューの背景、タブの非選択時の背景、フォーカスがあるペインの背景、TabAndNavigationBackgroundBrush、ControlFillColorDefaultBrush、StatusBarBackgroundBrushに使用されます。</param>
+        /// <param name="thirdColorCode">サードカラーコード。分割ペインのフォーカスがない側の背景色、UnfocusedPaneBackgroundBrushに使用されます。</param>
+        /// <returns>作成されたテーマカラー</returns>
         private static ThemeColor CreateThemeColor(string name, string nameEn, string colorCode, string secondaryColorCode, string thirdColorCode)
         {
             // FastColorConverterを使用して高速化（ColorConverter.ConvertFromStringより高速）
