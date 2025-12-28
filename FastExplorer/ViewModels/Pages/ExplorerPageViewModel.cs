@@ -33,8 +33,7 @@ namespace FastExplorer.ViewModels.Pages
         private WindowSettingsService? _cachedWindowSettingsService;
 
         // 文字列定数（メモリ割り当てを削減）
-        private const string HomeTitle = "ホーム";
-        private const string ReadyStatus = "準備完了";
+        // 注: 多言語化対応のため、HomeTitleとReadyStatusはLocalizationHelperを使用
 
         // Dispatcherをキャッシュ（パフォーマンス向上）
         private System.Windows.Threading.Dispatcher? _cachedDispatcher;
@@ -691,7 +690,7 @@ namespace FastExplorer.ViewModels.Pages
             
             var tab = new ExplorerTab
             {
-                Title = HomeTitle,
+                Title = LocalizationHelper.GetString("Home", "ホーム"),
                 CurrentPath = string.Empty,
                 ViewModel = viewModel
             };
@@ -1623,7 +1622,7 @@ namespace FastExplorer.ViewModels.Pages
         private string GetTabTitleFromPath(string? path)
         {
             if (string.IsNullOrEmpty(path))
-                return HomeTitle;
+                return LocalizationHelper.GetString("Home", "ホーム");
 
             var folderName = Path.GetFileName(path);
             // ルートディレクトリ（例：C:\）の場合は、パス自体を表示

@@ -715,4 +715,13 @@
   <data name="WScriptShellCreationError" xml:space="preserve">
     <value>No se pudo crear el objeto COM WScript.Shell.</value>
   </data>
+  <data name="TodayOnly" xml:space="preserve">
+    <value>Solo hoy</value>
+  </data>
+  <data name="FrequentlyUsedFolders" xml:space="preserve">
+    <value>Carpetas usadas frecuentemente</value>
+  </data>
+  <data name="SystemFolders" xml:space="preserve">
+    <value>Carpetas del sistema</value>
+  </data>
 </root>

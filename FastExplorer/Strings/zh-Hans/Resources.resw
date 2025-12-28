@@ -715,4 +715,13 @@
   <data name="WScriptShellCreationError" xml:space="preserve">
     <value>无法创建WScript.Shell COM对象。</value>
   </data>
+  <data name="TodayOnly" xml:space="preserve">
+    <value>仅今天</value>
+  </data>
+  <data name="FrequentlyUsedFolders" xml:space="preserve">
+    <value>常用文件夹</value>
+  </data>
+  <data name="SystemFolders" xml:space="preserve">
+    <value>系统文件夹</value>
+  </data>
 </root>

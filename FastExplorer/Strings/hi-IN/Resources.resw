@@ -715,4 +715,13 @@
   <data name="WScriptShellCreationError" xml:space="preserve">
     <value>WScript.Shell COM ऑब्जेक्ट नहीं बना सका।</value>
   </data>
+  <data name="TodayOnly" xml:space="preserve">
+    <value>केवल आज</value>
+  </data>
+  <data name="FrequentlyUsedFolders" xml:space="preserve">
+    <value>अक्सर उपयोग किए जाने वाले फ़ोल्डर</value>
+  </data>
+  <data name="SystemFolders" xml:space="preserve">
+    <value>सिस्टम फ़ोल्डर</value>
+  </data>
 </root>

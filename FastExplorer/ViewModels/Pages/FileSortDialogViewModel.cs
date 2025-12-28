@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -72,7 +73,7 @@ namespace FastExplorer.ViewModels.Pages
                     {
                         Name = favorite.Name,
                         Path = favorite.Path,
-                        Category = "よく使うフォルダー"
+                        Category = LocalizationHelper.GetString("FrequentlyUsedFolders", "よく使うフォルダー")
                     });
                 }
             }
@@ -83,38 +84,76 @@ namespace FastExplorer.ViewModels.Pages
             {
                 SortFolders.Add(new SortFolderItem
                 {
-                    Name = "ドキュメント",
+                    Name = LocalizationHelper.GetString("Documents", "ドキュメント"),
                     Path = documentsPath,
-                    Category = "システムフォルダー"
+                    Category = LocalizationHelper.GetString("SystemFolders", "システムフォルダー")
                 });
             }
 
             // デスクトップの「今日だけ」フォルダー
             var desktopPath = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
-            var todayFolderName = $"今日だけ ({DateTime.Now:yyyy-MM-dd})";
-            var todayFolderPath = Path.Combine(desktopPath, todayFolderName);
-            
-            // フォルダーが存在しない場合は作成
-            if (!Directory.Exists(todayFolderPath))
+            var todayOnlyText = LocalizationHelper.GetString("TodayOnly", "今日だけ");
+            // アプリの言語設定からカルチャーを導き出して日付フォーマットを取得
+            try
             {
-                try
+                var languageCode = LocalizationHelper.CurrentLanguageCode;
+                var culture = new CultureInfo(languageCode);
+                var dateFormat = culture.DateTimeFormat.ShortDatePattern;
+                var todayFolderName = $"{todayOnlyText} ({DateTime.Now.ToString(dateFormat, culture)})";
+                var todayFolderPath = Path.Combine(desktopPath, todayFolderName);
+                
+                // フォルダーが存在しない場合は作成
+                if (!Directory.Exists(todayFolderPath))
                 {
-                    Directory.CreateDirectory(todayFolderPath);
+                    try
+                    {
+                        Directory.CreateDirectory(todayFolderPath);
+                    }
+                    catch
+                    {
+                        // フォルダー作成に失敗した場合はスキップ
+                    }
                 }
-                catch
+
+                if (Directory.Exists(todayFolderPath))
                 {
-                    // フォルダー作成に失敗した場合はスキップ
+                    SortFolders.Add(new SortFolderItem
+                    {
+                        Name = todayFolderName,
+                        Path = todayFolderPath,
+                        Category = todayOnlyText
+                    });
                 }
             }
-
-            if (Directory.Exists(todayFolderPath))
+            catch
             {
-                SortFolders.Add(new SortFolderItem
+                // カルチャーの作成に失敗した場合は、デフォルトのカルチャーを使用
+                var dateFormat = CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern;
+                var todayFolderName = $"{todayOnlyText} ({DateTime.Now.ToString(dateFormat)})";
+                var todayFolderPath = Path.Combine(desktopPath, todayFolderName);
+                
+                // フォルダーが存在しない場合は作成
+                if (!Directory.Exists(todayFolderPath))
                 {
-                    Name = todayFolderName,
-                    Path = todayFolderPath,
-                    Category = "今日だけ"
-                });
+                    try
+                    {
+                        Directory.CreateDirectory(todayFolderPath);
+                    }
+                    catch
+                    {
+                        // フォルダー作成に失敗した場合はスキップ
+                    }
+                }
+
+                if (Directory.Exists(todayFolderPath))
+                {
+                    SortFolders.Add(new SortFolderItem
+                    {
+                        Name = todayFolderName,
+                        Path = todayFolderPath,
+                        Category = todayOnlyText
+                    });
+                }
             }
         }
 
