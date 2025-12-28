@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:FastExplorer.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:designer="clr-namespace:System.ComponentModel;assembly=WindowsBase"
     xmlns:helpers="clr-namespace:FastExplorer.Helpers"
     xmlns:local="clr-namespace:FastExplorer.Views.Pages"
     xmlns:localization="clr-namespace:FastExplorer.Helpers"
@@ -13,7 +14,6 @@
     xmlns:sys="clr-namespace:System;assembly=mscorlib"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:uiControls="clr-namespace:Wpf.Ui.Controls;assembly=Wpf.Ui"
-    xmlns:designer="clr-namespace:System.ComponentModel;assembly=WindowsBase"
     d:DataContext="{d:DesignInstance local:ExplorerPage,
                                      IsDesignTimeCreatable=False}"
     d:DesignHeight="450"
@@ -1107,6 +1107,7 @@
                     x:Name="FileListView"
                     Grid.Row="2"
                     Grid.Column="0"
+                    d:Visibility="Collapsed"
                     AllowDrop="True"
                     Background="Transparent"
                     DragOver="ListView_DragOver"
@@ -1114,7 +1115,6 @@
                     Focusable="True"
                     GotFocus="ListView_GotFocus"
                     ItemsSource="{Binding ViewModel.FilteredItemsView, Mode=OneWay}"
-                    d:Visibility="Collapsed"
                     KeyDown="ListView_KeyDown"
                     MouseDoubleClick="ListView_MouseDoubleClick"
                     MouseDown="ListView_MouseButtonDown"
@@ -1324,6 +1324,8 @@
                     x:Name="FileDataGrid"
                     Grid.Row="2"
                     Grid.Column="0"
+                    d:ItemsSource="{x:Static models:DesignTimeFileSystemItem.SampleItems}"
+                    d:Visibility="Visible"
                     AllowDrop="True"
                     AutoGenerateColumns="False"
                     Background="Transparent"
@@ -1338,8 +1340,6 @@
                     HeadersVisibility="Column"
                     IsReadOnly="True"
                     ItemsSource="{Binding ViewModel.FilteredItemsView, Mode=OneWay}"
-                    d:ItemsSource="{x:Static models:DesignTimeFileSystemItem.SampleItems}"
-                    d:Visibility="Visible"
                     KeyDown="ListView_KeyDown"
                     MouseDoubleClick="ListView_MouseDoubleClick"
                     MouseDown="ListView_MouseButtonDown"
@@ -1363,7 +1363,7 @@
                             <Setter Property="RowBackground" Value="Transparent" />
                             <Setter Property="AlternatingRowBackground" Value="Transparent" />
                             <Style.Triggers>
-                                <!-- 実行時はViewModel.ViewModeに基づいて表示/非表示を切り替え -->
+                                <!--  実行時はViewModel.ViewModeに基づいて表示/非表示を切り替え  -->
                                 <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
                                     <Setter Property="Visibility" Value="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
                                 </DataTrigger>
@@ -1717,6 +1717,8 @@
             <TabControl
                 Grid.Column="0"
                 Margin="0,0,0,0"
+                d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
+                d:Visibility="Visible"
                 helpers:TabControlExtensions.TabAdding="TabControl_TabAdding"
                 helpers:TabControlExtensions.TabClosing="TabControl_TabClosing"
                 uiControls:TabControlExtensions.CanAddTabs="True"
@@ -1725,9 +1727,7 @@
                 DragOver="TabControl_DragOver"
                 Drop="TabControl_Drop"
                 ItemsSource="{Binding ViewModel.LeftPaneTabs, Mode=OneWay}"
-                d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
-                SelectedItem="{Binding ViewModel.SelectedLeftPaneTab, Mode=TwoWay}"
-                d:Visibility="Visible">
+                SelectedItem="{Binding ViewModel.SelectedLeftPaneTab, Mode=TwoWay}">
                 <TabControl.ItemContainerStyle>
                     <Style BasedOn="{StaticResource {x:Type TabItem}}" TargetType="TabItem">
                         <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="True" />
@@ -1778,6 +1778,8 @@
             <TabControl
                 Grid.Column="2"
                 Margin="0,0,0,0"
+                d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
+                d:Visibility="Visible"
                 helpers:TabControlExtensions.TabAdding="TabControl_TabAdding"
                 helpers:TabControlExtensions.TabClosing="TabControl_TabClosing"
                 uiControls:TabControlExtensions.CanAddTabs="True"
@@ -1786,9 +1788,7 @@
                 DragOver="TabControl_DragOver"
                 Drop="TabControl_Drop"
                 ItemsSource="{Binding ViewModel.RightPaneTabs, Mode=OneWay}"
-                d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
-                SelectedItem="{Binding ViewModel.SelectedRightPaneTab, Mode=TwoWay}"
-                d:Visibility="Visible">
+                SelectedItem="{Binding ViewModel.SelectedRightPaneTab, Mode=TwoWay}">
                 <TabControl.ItemContainerStyle>
                     <Style BasedOn="{StaticResource {x:Type TabItem}}" TargetType="TabItem">
                         <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="True" />
@@ -1831,6 +1831,8 @@
             Grid.Row="1"
             Grid.ColumnSpan="2"
             Margin="0,0,0,4"
+            d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
+            d:Visibility="Collapsed"
             helpers:TabControlExtensions.TabAdding="TabControl_TabAdding"
             helpers:TabControlExtensions.TabClosing="TabControl_TabClosing"
             uiControls:TabControlExtensions.CanAddTabs="True"
@@ -1839,10 +1841,8 @@
             DragOver="TabControl_DragOver"
             Drop="TabControl_Drop"
             ItemsSource="{Binding ViewModel.Tabs, Mode=OneWay}"
-            d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
             SelectedItem="{Binding ViewModel.SelectedTab, Mode=TwoWay}"
-            Visibility="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}"
-            d:Visibility="Collapsed">
+            Visibility="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
             <TabControl.ItemContainerStyle>
                 <Style BasedOn="{StaticResource {x:Type TabItem}}" TargetType="TabItem">
                     <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="True" />
@@ -2695,6 +2695,8 @@
                             x:Name="FileDataGrid"
                             Grid.Row="2"
                             Grid.Column="0"
+                            d:ItemsSource="{x:Static models:DesignTimeFileSystemItem.SampleItems}"
+                            d:Visibility="Visible"
                             AllowDrop="True"
                             AutoGenerateColumns="False"
                             Background="Transparent"
@@ -2709,8 +2711,6 @@
                             HeadersVisibility="Column"
                             IsReadOnly="True"
                             ItemsSource="{Binding ViewModel.FilteredItemsView, Mode=OneWay}"
-                            d:ItemsSource="{x:Static models:DesignTimeFileSystemItem.SampleItems}"
-                            d:Visibility="Visible"
                             KeyDown="ListView_KeyDown"
                             MouseDoubleClick="ListView_MouseDoubleClick"
                             MouseDown="ListView_MouseButtonDown"
@@ -2734,7 +2734,7 @@
                                     <Setter Property="RowBackground" Value="Transparent" />
                                     <Setter Property="AlternatingRowBackground" Value="Transparent" />
                                     <Style.Triggers>
-                                        <!-- 実行時はViewModel.ViewModeに基づいて表示/非表示を切り替え -->
+                                        <!--  実行時はViewModel.ViewModeに基づいて表示/非表示を切り替え  -->
                                         <DataTrigger Binding="{Binding ViewModel.ViewMode, FallbackValue={x:Static models:ViewMode.Details}}" Value="{x:Static models:ViewMode.Details}">
                                             <Setter Property="Visibility" Value="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}, FallbackValue=Collapsed}" />
                                         </DataTrigger>
