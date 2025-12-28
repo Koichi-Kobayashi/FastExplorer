@@ -1,0 +1,555 @@
+﻿<UserControl
+    x:Class="FastExplorer.Views.Pages.SettingsPage.ThemePickerPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:design="clr-namespace:FastExplorer.DesignTime"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    d:DesignHeight="600"
+    d:DesignWidth="800"
+    ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
+    ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <!--  色チップ用テンプレ  -->
+        <Style x:Key="ColorChipToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Margin" Value="4" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="#22000000" />
+            <Setter Property="Background" Value="{Binding Brush}" />
+            <Setter Property="ToolTip">
+                <Setter.Value>
+                    <StackPanel>
+                        <TextBlock FontWeight="SemiBold" Text="{Binding DisplayName}" />
+                        <TextBlock Opacity="0.8" Text="{Binding Hex}" />
+                    </StackPanel>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Grid>
+                            <Border
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="7" />
+                            <!--  選択チェック  -->
+                            <Border
+                                BorderBrush="#FF2B7FFF"
+                                BorderThickness="2"
+                                CornerRadius="7"
+                                Opacity="0">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="Opacity" Value="1" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                            </Border>
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                FontWeight="Bold"
+                                Foreground="#FF2B7FFF"
+                                Opacity="0"
+                                Text="✓">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="Opacity" Value="1" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,10,0,6" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="320" />
+        </Grid.ColumnDefinitions>
+
+        <!--  左：カスタム（パレット選択）  -->
+        <Grid Grid.Column="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!--  検索・オプション  -->
+            <DockPanel Grid.Row="0" LastChildFill="True">
+                <TextBox
+                    Width="240"
+                    Margin="0,0,10,0"
+                    VerticalContentAlignment="Center"
+                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                    ToolTip="例: rose / sky / slate / 100 など" />
+                <CheckBox
+                    VerticalAlignment="Center"
+                    Content="300/400も表示"
+                    IsChecked="{Binding ShowDeeperShades}" />
+            </DockPanel>
+
+            <!--  最近/お気に入り  -->
+            <Grid Grid.Row="1" Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0">
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="最近使った色" />
+                    <ItemsControl ItemsSource="{Binding RecentSwatches}">
+
+                        <!--  ===== デザイン時だけ使われるダミー =====  -->
+                        <d:ItemsControl.ItemsSource>
+                            <x:Array Type="{x:Type design:DesignTimeColorSwatch}">
+                                <!--  Rose  -->
+                                <design:DesignTimeColorSwatch
+                                    Family="Rose"
+                                    Hex="#FFF1F2"
+                                    Shade="50" />
+                                <design:DesignTimeColorSwatch
+                                    Family="Rose"
+                                    Hex="#FFE4E6"
+                                    Shade="100" />
+                                <design:DesignTimeColorSwatch
+                                    Family="Rose"
+                                    Hex="#FECDD3"
+                                    Shade="200" />
+
+                                <!--  Sky  -->
+                                <design:DesignTimeColorSwatch
+                                    Family="Sky"
+                                    Hex="#F0F9FF"
+                                    Shade="50" />
+                                <design:DesignTimeColorSwatch
+                                    Family="Sky"
+                                    Hex="#E0F2FE"
+                                    Shade="100" />
+                                <design:DesignTimeColorSwatch
+                                    Family="Sky"
+                                    Hex="#BAE6FD"
+                                    Shade="200" />
+
+                                <!--  Amber  -->
+                                <design:DesignTimeColorSwatch
+                                    Family="Amber"
+                                    Hex="#FFFBEB"
+                                    Shade="50" />
+                                <design:DesignTimeColorSwatch
+                                    Family="Amber"
+                                    Hex="#FEF3C7"
+                                    Shade="100" />
+                                <design:DesignTimeColorSwatch
+                                    Family="Amber"
+                                    Hex="#FDE68A"
+                                    Shade="200" />
+
+                                <!--  Gray  -->
+                                <design:DesignTimeColorSwatch
+                                    Family="Gray"
+                                    Hex="#F9FAFB"
+                                    Shade="50" />
+                                <design:DesignTimeColorSwatch
+                                    Family="Gray"
+                                    Hex="#F3F4F6"
+                                    Shade="100" />
+                                <design:DesignTimeColorSwatch
+                                    Family="Gray"
+                                    Hex="#E5E7EB"
+                                    Shade="200" />
+                            </x:Array>
+                        </d:ItemsControl.ItemsSource>
+
+                        <!--  ===== 表示方法（実行・デザイン共通） =====  -->
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <ToggleButton
+                                    Command="{Binding DataContext.SelectSwatchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    Style="{StaticResource ColorChipToggleStyle}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="お気に入り" />
+                    <ItemsControl ItemsSource="{Binding FavoriteSwatches}">
+                        <!--  ===== デザイン時だけ使われるダミー =====  -->
+                        <d:ItemsControl.ItemsSource>
+                            <x:Array Type="{x:Type design:DesignTimeColorSwatch}">
+                                <!--  Rose  -->
+                                <design:DesignTimeColorSwatch
+                                    Family="Rose"
+                                    Hex="#FFF1F2"
+                                    Shade="50" />
+                                <design:DesignTimeColorSwatch
+                                    Family="Rose"
+                                    Hex="#FFE4E6"
+                                    Shade="100" />
+                                <design:DesignTimeColorSwatch
+                                    Family="Rose"
+                                    Hex="#FECDD3"
+                                    Shade="200" />
+
+                                <!--  Sky  -->
+                                <design:DesignTimeColorSwatch
+                                    Family="Sky"
+                                    Hex="#F0F9FF"
+                                    Shade="50" />
+                                <design:DesignTimeColorSwatch
+                                    Family="Sky"
+                                    Hex="#E0F2FE"
+                                    Shade="100" />
+                                <design:DesignTimeColorSwatch
+                                    Family="Sky"
+                                    Hex="#BAE6FD"
+                                    Shade="200" />
+
+                                <!--  Amber  -->
+                                <design:DesignTimeColorSwatch
+                                    Family="Amber"
+                                    Hex="#FFFBEB"
+                                    Shade="50" />
+                                <design:DesignTimeColorSwatch
+                                    Family="Amber"
+                                    Hex="#FEF3C7"
+                                    Shade="100" />
+                                <design:DesignTimeColorSwatch
+                                    Family="Amber"
+                                    Hex="#FDE68A"
+                                    Shade="200" />
+
+                                <!--  Gray  -->
+                                <design:DesignTimeColorSwatch
+                                    Family="Gray"
+                                    Hex="#F9FAFB"
+                                    Shade="50" />
+                                <design:DesignTimeColorSwatch
+                                    Family="Gray"
+                                    Hex="#F3F4F6"
+                                    Shade="100" />
+                                <design:DesignTimeColorSwatch
+                                    Family="Gray"
+                                    Hex="#E5E7EB"
+                                    Shade="200" />
+                            </x:Array>
+                        </d:ItemsControl.ItemsSource>
+
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <ToggleButton
+                                    Command="{Binding DataContext.SelectSwatchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    Style="{StaticResource ColorChipToggleStyle}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Grid>
+
+            <!--  全パレット  -->
+            <TextBlock
+                Grid.Row="2"
+                Style="{StaticResource SectionTitleStyle}"
+                Text="Tailwind パレット（Main を選択）" />
+
+            <ScrollViewer
+                Grid.Row="2"
+                Margin="0,30,0,0"
+                VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding AllSwatchesView}">
+                    <!--  ===== デザイン時だけ使われるダミー =====  -->
+                    <d:ItemsControl.ItemsSource>
+                        <x:Array Type="{x:Type design:DesignTimeColorSwatch}">
+                            <!--  Rose  -->
+                            <design:DesignTimeColorSwatch
+                                Family="Rose"
+                                Hex="#FFF1F2"
+                                Shade="50" />
+                            <design:DesignTimeColorSwatch
+                                Family="Rose"
+                                Hex="#FFE4E6"
+                                Shade="100" />
+                            <design:DesignTimeColorSwatch
+                                Family="Rose"
+                                Hex="#FECDD3"
+                                Shade="200" />
+
+                            <!--  Sky  -->
+                            <design:DesignTimeColorSwatch
+                                Family="Sky"
+                                Hex="#F0F9FF"
+                                Shade="50" />
+                            <design:DesignTimeColorSwatch
+                                Family="Sky"
+                                Hex="#E0F2FE"
+                                Shade="100" />
+                            <design:DesignTimeColorSwatch
+                                Family="Sky"
+                                Hex="#BAE6FD"
+                                Shade="200" />
+
+                            <!--  Amber  -->
+                            <design:DesignTimeColorSwatch
+                                Family="Amber"
+                                Hex="#FFFBEB"
+                                Shade="50" />
+                            <design:DesignTimeColorSwatch
+                                Family="Amber"
+                                Hex="#FEF3C7"
+                                Shade="100" />
+                            <design:DesignTimeColorSwatch
+                                Family="Amber"
+                                Hex="#FDE68A"
+                                Shade="200" />
+
+                            <!--  Gray  -->
+                            <design:DesignTimeColorSwatch
+                                Family="Gray"
+                                Hex="#F9FAFB"
+                                Shade="50" />
+                            <design:DesignTimeColorSwatch
+                                Family="Gray"
+                                Hex="#F3F4F6"
+                                Shade="100" />
+                            <design:DesignTimeColorSwatch
+                                Family="Gray"
+                                Hex="#E5E7EB"
+                                Shade="200" />
+                        </x:Array>
+                    </d:ItemsControl.ItemsSource>
+
+
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <ToggleButton
+                                    Command="{Binding DataContext.SelectSwatchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    Style="{StaticResource ColorChipToggleStyle}" />
+                                <!--  ★ トグル  -->
+                                <Button
+                                    Width="16"
+                                    Height="16"
+                                    Margin="0,-6,-6,0"
+                                    Padding="0"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Top"
+                                    Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}"
+                                    Content="★"
+                                    FontSize="10"
+                                    ToolTip="お気に入りに追加/解除" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+
+        <!--  右：プレビュー＆保存  -->
+        <Border
+            Grid.Column="2"
+            Padding="12"
+            BorderBrush="#22000000"
+            BorderThickness="1"
+            CornerRadius="12">
+            <StackPanel>
+
+                <TextBlock
+                    FontSize="16"
+                    FontWeight="SemiBold"
+                    Text="プレビュー（3色セット）" />
+
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <TextBlock FontWeight="SemiBold" Text="Main" />
+                        <Border
+                            Height="44"
+                            Margin="0,6,6,0"
+                            Background="{Binding MainBrush}"
+                            CornerRadius="10" />
+                        <TextBlock Opacity="0.7" Text="{Binding MainHex}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock FontWeight="SemiBold" Text="Secondary" />
+                        <Border
+                            Height="44"
+                            Margin="0,6,6,0"
+                            Background="{Binding SecondaryBrush}"
+                            CornerRadius="10" />
+                        <TextBlock Opacity="0.7" Text="{Binding SecondaryHex}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock FontWeight="SemiBold" Text="Third" />
+                        <Border
+                            Height="44"
+                            Margin="0,6,0,0"
+                            Background="{Binding ThirdBrush}"
+                            CornerRadius="10" />
+                        <TextBlock Opacity="0.7" Text="{Binding ThirdHex}" />
+                    </StackPanel>
+                </Grid>
+
+                <!--  ミニUI  -->
+                <TextBlock Style="{StaticResource SectionTitleStyle}" Text="ミニプレビュー" />
+                <Border
+                    Padding="10"
+                    Background="{Binding MainBrush}"
+                    BorderBrush="#22000000"
+                    BorderThickness="1"
+                    CornerRadius="12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="32" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="28" />
+                        </Grid.RowDefinitions>
+
+                        <!--  タブ（選択=Main / 非選択=Secondary）  -->
+                        <StackPanel Grid.Row="0" Orientation="Horizontal">
+                            <Border
+                                Margin="0,0,8,0"
+                                Padding="10,6"
+                                Background="{Binding MainBrush}"
+                                CornerRadius="8">
+                                <TextBlock FontWeight="SemiBold" Text="選択タブ" />
+                            </Border>
+                            <Border
+                                Padding="10,6"
+                                Background="{Binding SecondaryBrush}"
+                                CornerRadius="8">
+                                <TextBlock Text="非選択タブ" />
+                            </Border>
+                        </StackPanel>
+
+                        <!--  ペイン：フォーカスあり=Secondary / なし=Third  -->
+                        <Grid Grid.Row="1" Margin="0,10,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="10" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border
+                                Grid.Column="0"
+                                Padding="10"
+                                Background="{Binding SecondaryBrush}"
+                                CornerRadius="10">
+                                <StackPanel>
+                                    <TextBlock FontWeight="SemiBold" Text="フォーカスありペイン" />
+                                    <TextBlock Opacity="0.7" Text="ナビ背景 / 非選択タブ背景" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border
+                                Grid.Column="2"
+                                Padding="10"
+                                Background="{Binding ThirdBrush}"
+                                CornerRadius="10">
+                                <StackPanel>
+                                    <TextBlock FontWeight="SemiBold" Text="フォーカスなしペイン" />
+                                    <TextBlock Opacity="0.7" Text="UnfocusedPaneBackground" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!--  ステータスバー（Mainアクセントのイメージ）  -->
+                        <Border
+                            Grid.Row="2"
+                            Padding="8"
+                            Background="{Binding SecondaryBrush}"
+                            CornerRadius="10">
+                            <StackPanel Orientation="Horizontal">
+                                <Border
+                                    Width="12"
+                                    Height="12"
+                                    Margin="0,0,8,0"
+                                    Background="{Binding MainBrush}"
+                                    CornerRadius="3" />
+                                <TextBlock Text="ステータスバー（アクセント=Main）" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!--  保存  -->
+                <TextBlock Style="{StaticResource SectionTitleStyle}" Text="保存" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox
+                        Grid.Column="0"
+                        Margin="0,0,8,0"
+                        Text="{Binding CustomNameJa, UpdateSourceTrigger=PropertyChanged}"
+                        ToolTip="名前（日本語）" />
+                    <TextBox
+                        Grid.Column="1"
+                        Text="{Binding CustomNameEn, UpdateSourceTrigger=PropertyChanged}"
+                        ToolTip="名前（英語）" />
+                </Grid>
+
+                <Button
+                    Height="36"
+                    Margin="0,10,0,0"
+                    Command="{Binding SaveCustomThemeCommand}"
+                    Content="このテーマを追加" />
+
+                <TextBlock
+                    Margin="0,8,0,0"
+                    Opacity="0.7"
+                    Text="{Binding StatusMessage}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>
+
