@@ -1,10 +1,4 @@
-using System;
-using System.IO;
-using System.Linq;
-using System.Reflection;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Threading;
+using FastExplorer.Data;
 using FastExplorer.Helpers;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
@@ -14,6 +8,13 @@ using FastExplorer.Views.Windows;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Threading;
 using Wpf.Ui;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
@@ -180,6 +181,9 @@ namespace FastExplorer
 
             // ウィンドウを表示
             await _host.StartAsync();
+
+            // DB初期化
+            await DbInitializer.EnsureDatabaseAsync();
         }
 
         /// <summary>

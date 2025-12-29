@@ -1,0 +1,463 @@
+﻿# A5:ER FORMAT:19
+# A5:ER ENCODING:UTF8
+# A5:ER Mk-1 Copyright © 2007 m.matsubara
+# A5:SQL Mk-2 Version 2.20.4 Copyright © 1997 - 2025 m.matsubara
+#  https://a5m2.mmatsubara.com
+
+[Manager]
+ProjectName=
+Author=
+MaxEntityRowShow=1000
+ReadOnlyRecommend=0
+Page=Main
+PageInfo="Main",7,"A3Landscape",$FFFFFF
+LogicalView=1
+DecodeDomain=0
+ViewModePageIndividually=1
+ViewMode=7
+ViewFormat=0
+UseNondependenceDashLine=0
+FontName=Tahoma
+FontSize=10
+PaperSize=A4Landscape
+HeaderLeft=
+HeaderCenter=
+HeaderRight=
+FooterLeft=
+FooterCenter=
+FooterRight=
+ShowPageoutRelation=1
+RDBMSType=7
+RDBMSTypeName=PostgreSQL
+DefaultPkName=%0:s_PKC
+DefaultPkIndexName=%0:s_PKI
+DefaultIndexName=%0:s_IX%1:d
+DefaultFkName=%0:s_FK%1:d
+SqlSeparator=0
+UpperCaseKeyword=0
+CreateOrder=Dependent
+ShowTag=1
+ShowCommonAttributes=0
+BugFixEntityWidth=1
+
+[Entity]
+PName=file_tags
+LName=ファイル × タグ
+Comment=
+TableInnerOption=
+TableOption=
+Page=MAIN
+Left=1700
+Top=850
+Field="ファイル行ID","file_row_id","INTEGER","NOT NULL",0,"","`FILES.id`",$FFFFFFFF,""
+Field="タグID","tag_id","INTEGER","NOT NULL",1,"","`TAGS.id`",$FFFFFFFF,""
+Field="付与日時(UTC)","assigned_utc","INTEGER","NOT NULL",,"","",$FFFFFFFF,""
+Field="付与元","source","TEXT",,,"","`user` / `auto`",$FFFFFFFF,""
+Index=IX_file_tags_tag_id_assigned_utc=0,tag_id,assigned_utc
+EffectMode=None
+Color=$000000
+BkColor=$FFFFFF
+ModifiedDateTime=20251229184956
+Position="MAIN",1700,850
+ZOrder=-2
+
+[Entity]
+PName=file_paths
+LName=パス履歴
+Comment=
+TableInnerOption=
+TableOption=
+Page=MAIN
+Left=250
+Top=800
+Field="パス履歴ID","id","INTEGER",,0,"","主キー",$FFFFFFFF,""
+Field="ファイル行ID","file_row_id","INTEGER","NOT NULL",,"","`FILES.id` への外部キー",$FFFFFFFF,""
+Field="パス","path","TEXT","NOT NULL",,"","過去を含むフルパス",$FFFFFFFF,""
+Field="初回検出日時(UTC)","first_seen_utc","INTEGER","NOT NULL",,"","",$FFFFFFFF,""
+Field="最終検出日時(UTC)","last_seen_utc","INTEGER","NOT NULL",,"","",$FFFFFFFF,""
+Field="変更理由","reason","TEXT",,,"","`move` / `rename` / `scan` など",$FFFFFFFF,""
+Index=IX_file_paths_path=0,path
+Index=UX_file_paths_file_row_id_path=1,file_row_id,path
+EffectMode=None
+Color=$000000
+BkColor=$FFFFFF
+ModifiedDateTime=20251229184822
+Position="MAIN",250,800,824,260
+ZOrder=-1
+
+[Entity]
+PName=folder_stats
+LName=保存先統計
+Comment=
+TableInnerOption=
+TableOption=
+Page=MAIN
+Left=200
+Top=1500
+Field="統計ID","id","INTEGER",,0,"","",$FFFFFFFF,""
+Field="フォルダパス","folder_path","TEXT","NOT NULL",,"","",$FFFFFFFF,""
+Field="拡張子","ext","TEXT","NOT NULL",,"","",$FFFFFFFF,""
+Field="保存回数(90日)","save_count_90d","INTEGER","NOT NULL",,"","",$FFFFFFFF,""
+Field="保存回数(30日)","save_count_30d","INTEGER","NOT NULL",,"","",$FFFFFFFF,""
+Field="最終保存日時(UTC)","last_saved_utc","INTEGER","NOT NULL",,"","",$FFFFFFFF,""
+Index=UX_folder_stats_folder_path_ext=1,folder_path,ext
+EffectMode=None
+Color=$000000
+BkColor=$FFFFFF
+ModifiedDateTime=20251229190540
+Position="MAIN",200,1500
+ZOrder=-4
+
+[Entity]
+PName=files
+LName=ファイル実体
+Comment=
+TableInnerOption=
+TableOption=
+Page=MAIN
+Left=250
+Top=100
+Field="ファイル行ID","id","INTEGER",,0,"","SQLite内部ID（rowid）。`file_row_id` の参照先",$FFFFFFFF,""
+Field="ボリュームシリアル番号","volume_serial","INTEGER","NOT NULL",,"","NTFSボリューム識別子",$FFFFFFFF,""
+Field="ファイルID","file_id","BLOB","NOT NULL",,"","NTFS File ID（128bit・不変）",$FFFFFFFF,""
+Field="現在のパス","current_path","TEXT","NOT NULL",,"","現在のフルパス",$FFFFFFFF,""
+Field="ファイルサイズ","size_bytes","INTEGER","NOT NULL",,"","バイト数",$FFFFFFFF,""
+Field="最終更新日時(UTC)","last_write_utc","INTEGER","NOT NULL",,"","Unix秒",$FFFFFFFF,""
+Field="登録日時(UTC)","created_utc","INTEGER","NOT NULL",,"","DBに登録された時刻",$FFFFFFFF,""
+Field="拡張子","ext","TEXT","NOT NULL",,"","小文字正規化（`.pdf` など）",$FFFFFFFF,""
+Field="表示名","display_name","TEXT",,,"","UI表示用ファイル名",$FFFFFFFF,""
+Field="削除フラグ","is_deleted","INTEGER","NOT NULL",,"","論理削除（1=削除）",$FFFFFFFF,""
+Field="最終検出日時(UTC)","last_seen_utc","INTEGER","NOT NULL",,"","監視・スキャンで確認した時刻",$FFFFFFFF,""
+Index=IX_files_last_seen_utc=0,last_seen_utc
+Index=IX_files_ext_last_write_utc=0,ext,last_write_utc
+Index=UX_files_current_path=1,current_path
+Index=UX_files_identity=1,volume_serial,file_id
+EffectMode=None
+Color=$000000
+BkColor=$FFFFFF
+ModifiedDateTime=20251229184748
+Position="MAIN",250,100
+ZOrder=-3
+
+[Entity]
+PName=keyword_rules
+LName=キーワードルール
+Comment=
+TableInnerOption=
+TableOption=
+Page=MAIN
+Left=1300
+Top=1500
+Field="ルールID","id","INTEGER",,0,"","",$FFFFFFFF,""
+Field="キーワード","keyword","TEXT","NOT NULL",,"","ファイル名の部分一致",$FFFFFFFF,""
+Field="対象種別","target_type","TEXT","NOT NULL",,"","`folder` / `tag`",$FFFFFFFF,""
+Field="対象値","target_value","TEXT","NOT NULL",,"","フォルダパス or タグ名",$FFFFFFFF,""
+Field="重み","weight","INTEGER","NOT NULL",,"","推薦スコア",$FFFFFFFF,""
+Field="有効フラグ","is_enabled","INTEGER","NOT NULL",,"","1=有効",$FFFFFFFF,""
+Index=IX_keyword_rules_is_enabled_keyword=0,is_enabled,keyword
+EffectMode=None
+Color=$000000
+BkColor=$FFFFFF
+ModifiedDateTime=20251229190649
+Position="MAIN",1300,1500
+ZOrder=-5
+
+[Entity]
+PName=recommendation_logs
+LName=推薦ログ
+Comment=
+TableInnerOption=
+TableOption=
+Page=MAIN
+Left=2400
+Top=100
+Field="ログID","id","INTEGER",,0,"","",$FFFFFFFF,""
+Field="ファイル行ID","file_row_id","INTEGER","NOT NULL",,"","`FILES.id`",$FFFFFFFF,""
+Field="推薦日時(UTC)","recommended_utc","INTEGER","NOT NULL",,"","",$FFFFFFFF,""
+Field="候補JSON","candidates_json","TEXT","NOT NULL",,"","推薦候補・理由（デバッグ用）",$FFFFFFFF,""
+Field="選択フォルダ","chosen_folder","TEXT",,,"","",$FFFFFFFF,""
+Field="選択方法","chosen_via","TEXT",,,"","`suggestion` / `browse`",$FFFFFFFF,""
+Index=IX_recommendation_logs_file_row_id_recommended_utc=0,file_row_id,recommended_utc
+EffectMode=None
+Color=$000000
+BkColor=$FFFFFF
+ModifiedDateTime=20251229185107
+Position="MAIN",2400,100
+ZOrder=-8
+
+[Entity]
+PName=move_penalties
+LName=移動ペナルティ
+Comment=
+TableInnerOption=
+TableOption=
+Page=MAIN
+Left=2300
+Top=1500
+Field="ペナルティID","id","INTEGER",,0,"","",$FFFFFFFF,""
+Field="移動元フォルダ","from_folder","TEXT","NOT NULL",,"","",$FFFFFFFF,""
+Field="移動先フォルダ","to_folder","TEXT","NOT NULL",,"","",$FFFFFFFF,""
+Field="拡張子","ext","TEXT","NOT NULL",,"","",$FFFFFFFF,""
+Field="移動回数(90日)","moved_count_90d","INTEGER","NOT NULL",,"","",$FFFFFFFF,""
+Field="最終移動日時(UTC)","last_moved_utc","INTEGER","NOT NULL",,"","",$FFFFFFFF,""
+Index=UX_move_penalties_from_to_ext=1,from_folder,to_folder,ext
+EffectMode=None
+Color=$000000
+BkColor=$FFFFFF
+ModifiedDateTime=20251229190716
+Position="MAIN",2300,1500
+ZOrder=-7
+
+[Entity]
+PName=meta
+LName=メタ情報
+Comment=
+TableInnerOption=
+TableOption=
+Page=MAIN
+Left=3400
+Top=700
+Field="メタキー","key","TEXT",,0,"","メタ情報のキー",$FFFFFFFF,""
+Field="メタ値","value","TEXT","NOT NULL",,"","メタ情報の値",$FFFFFFFF,""
+EffectMode=None
+Color=$000000
+BkColor=$FFFFFF
+ModifiedDateTime=20251229223806
+Position="MAIN",3400,700
+ZOrder=-6
+
+[Entity]
+PName=tags
+LName=タグ定義
+Comment=
+TableInnerOption=
+TableOption=
+Page=MAIN
+Left=1700
+Top=300
+Field="タグID","id","INTEGER",,0,"","",$FFFFFFFF,""
+Field="タグ名","name","TEXT","NOT NULL",,"","表示名",$FFFFFFFF,""
+Field="表示色","color","TEXT",,,"","UI用（例：`#RRGGBB`）",$FFFFFFFF,""
+Field="並び順","sort_order","INTEGER","NOT NULL",,"","UI表示順",$FFFFFFFF,""
+Field="固定タグ","is_fixed","INTEGER","NOT NULL",,"","初期定義タグ",$FFFFFFFF,""
+Field="非表示フラグ","is_hidden","INTEGER","NOT NULL",,"","UIに表示しない",$FFFFFFFF,""
+Index=IX_tags_is_fixed_sort_order_name=0,is_fixed,sort_order,name
+EffectMode=None
+Color=$000000
+BkColor=$FFFFFF
+ModifiedDateTime=20251229185132
+Position="MAIN",1700,300
+ZOrder=-9
+
+[Comment]
+Comment=- 外部キーは **必ず `files.id` を参照**\n- `(volume_serial, file_id)` は **同一ファイル判定用の不変キー**\n- JOIN や FK に **不変キーを直接使わない**\n\n命名規則\nPK: PK_<table>\nFK: FK_<子テーブル>_<親テーブル>_<子カラム>\nUnique Index: UX_<table>_<cols>\nIndex: IX_<table>_<cols>
+FontName=Meiryo UI
+FontBold=0
+FontItalic=0
+FontUnderline=0
+FontSize=9
+FontColor=$000000
+LineColor=$000000
+BkColor=$FFFFFF
+Page=Main
+Left=3040
+Top=2376
+ZOrder=1
+Width=989
+Height=450
+
+[Relation]
+Entity1=files
+Entity2=file_paths
+RelationType1=1
+RelationType2=3
+Fields1=id
+Fields2=id
+Cardinarity1=
+Cardinarity2=
+Position="MAIN",0,4703,4909,4351,R,R,""
+Dependence=1
+Caption=has（ファイルはパス履歴を持つ）
+PName=FK_file_paths_files_file_row_id
+ModifiedDateTime=20251229183349
+LineMode=0
+Bar1=470
+Bar2=491
+Bar3=435
+TermPos1=R
+TermPos2=R
+ZOrder=2
+
+[Relation]
+Entity1=files
+Entity2=file_tags
+RelationType1=2
+RelationType2=3
+Fields1=id
+Fields2=file_row_id
+Cardinarity1=
+Cardinarity2=
+Position="MAIN",0,9629,5706,4503,R,R,""
+Dependence=1
+Caption=tagged（ファイルはタグ付けされる）
+PName=FK_file_tags_files_file_row_id
+ModifiedDateTime=20251229183405
+LineMode=0
+Bar1=963
+Bar2=571
+Bar3=450
+TermPos1=R
+TermPos2=R
+ZOrder=3
+
+[Relation]
+Entity1=tags
+Entity2=file_tags
+RelationType1=2
+RelationType2=3
+Fields1=id
+Fields2=tag_id
+Cardinarity1=
+Cardinarity2=
+Position="MAIN",0,5461,3695,4293,R,R,""
+Dependence=0
+Caption=assigned（タグはファイルに割り当てられる）
+PName=FK_file_tags_tags_tag_id
+ModifiedDateTime=20251229183425
+LineMode=0
+Bar1=546
+Bar2=370
+Bar3=429
+TermPos1=R
+TermPos2=R
+ZOrder=4
+
+[Relation]
+Entity1=files
+Entity2=recommendation_logs
+RelationType1=1
+RelationType2=3
+Fields1=id
+Fields2=id
+Cardinarity1=
+Cardinarity2=
+Position="MAIN",0,1313,5585,2722,R,R,""
+Dependence=1
+Caption=logged（ファイルはログに記録される）
+PName=FK_recommendation_logs_files_file_row_id
+ModifiedDateTime=20251229183439
+LineMode=0
+Bar1=131
+Bar2=558
+Bar3=272
+TermPos1=R
+TermPos2=R
+ZOrder=5
+
+[Comment]
+Comment=保存先を提案するために必要なのが：\n過去の保存実績\n最近よく使っているフォルダ\n拡張子ごとの傾向\n\nこれを学習（ルールベース）するテーブルが folder_stats
+FontName=Meiryo UI
+FontBold=0
+FontItalic=0
+FontUnderline=0
+FontSize=9
+FontColor=$000000
+LineColor=$000000
+BkColor=$FFFFFF
+Page=Main
+Left=197
+Top=1859
+ZOrder=6
+Width=794
+Height=380
+
+[Comment]
+Comment=ファイル名や表示名に含まれる“言葉”から、保存先やタグを推測するための明示的ルール\n人が理解・編集できる\n振る舞いが説明可能\n学習（AI）に頼らず安定\n\n**「意味ベースの推薦」**を担うテーブルです。
+FontName=Meiryo UI
+FontBold=0
+FontItalic=0
+FontUnderline=0
+FontSize=9
+FontColor=$000000
+LineColor=$000000
+BkColor=$FFFFFF
+Page=Main
+Left=1301
+Top=1862
+ZOrder=7
+Width=794
+Height=380
+
+[Comment]
+Comment=「その保存先に置いたけど、すぐ別の場所へ移された」\n＝“提案が外れた”ことを記録して、次回の推薦点を下げる仕組み\n\n学習“しない”ルールベース推薦の弱点（同じミスを繰り返す）を補正\nAIなしでも、ユーザーの否定行動を反映できる
+FontName=Meiryo UI
+FontBold=0
+FontItalic=0
+FontUnderline=0
+FontSize=9
+FontColor=$000000
+LineColor=$000000
+BkColor=$FFFFFF
+Page=Main
+Left=2307
+Top=1867
+ZOrder=8
+Width=794
+Height=380
+
+[Comment]
+Comment=作成日：2025年12月29日
+FontName=Tahoma
+FontBold=0
+FontItalic=0
+FontUnderline=0
+FontSize=9
+FontColor=$000000
+LineColor=$000000
+BkColor=$FFFFFF
+Page=Main
+Left=3502
+Top=53
+ZOrder=9
+Width=520
+Height=142
+
+[Entity]
+PName=meta_keys
+LName=メタ情報の辞書
+Comment=
+TableInnerOption=
+TableOption=
+Page=MAIN
+Left=3400
+Top=300
+Field="メタキー","key","TEXT",,0,"","",$FFFFFFFF,""
+Field="意味","description","TEXT","NOT NULL",,"","",$FFFFFFFF,""
+EffectMode=None
+Color=$000000
+BkColor=$FFFFFF
+ModifiedDateTime=20251229223745
+Position="MAIN",3400,300
+ZOrder=10
+
+[Relation]
+Entity1=meta_keys
+Entity2=meta
+RelationType1=1
+RelationType2=3
+Fields1=key
+Fields2=key
+Cardinarity1=
+Cardinarity2=
+Position="MAIN",0,4583,5672,4676,R,R,""
+Dependence=1
+Caption=describes
+PName=FK_meta_meta_keys_key
+ModifiedDateTime=20251229225330
+LineMode=0
+Bar1=458
+Bar2=567
+Bar3=468
+TermPos1=R
+TermPos2=R
+ZOrder=11
