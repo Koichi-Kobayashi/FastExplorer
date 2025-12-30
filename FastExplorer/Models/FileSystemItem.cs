@@ -45,6 +45,11 @@ namespace FastExplorer.Models
         /// </summary>
         public FileAttributes Attributes { get; set; }
 
+        /// <summary>
+        /// タグ表示文字列を取得または設定します（例: "Home, Work"）
+        /// </summary>
+        public string TagsText { get; set; } = string.Empty;
+
         // キャッシュ用フィールド（ListView表示の高速化）
         private string? _cachedFormattedSize;
         private string? _cachedFormattedDate;

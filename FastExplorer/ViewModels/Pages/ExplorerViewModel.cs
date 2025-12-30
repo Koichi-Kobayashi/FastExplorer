@@ -1,7 +1,9 @@
 using Cysharp.Text;
+using FastExplorer.Data;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
+using Microsoft.Data.Sqlite;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
@@ -818,6 +820,9 @@ namespace FastExplorer.ViewModels.Pages
                 return;
             }
 
+            // タグ情報を取得して各アイテムに設定
+            await LoadTagsForItemsAsync(itemList, cancellationToken);
+
             // UIスレッドでバッチ更新（ListView表示の超高速化：バッチサイズを最適化）
             // バッチサイズを小さくして、UIの応答性を向上（ユーザー操作を可能にする）
             // 50件ずつ追加して、UIの応答性を最大限に保つ
@@ -1090,6 +1095,101 @@ namespace FastExplorer.ViewModels.Pages
                     }, System.Windows.Threading.DispatcherPriority.Send);
                 }
             });
+        }
+
+        /// <summary>
+        /// 現在のItemsコレクションのタグ情報を更新します
+        /// </summary>
+        public async Task RefreshTagsAsync(CancellationToken cancellationToken = default)
+        {
+            if (Items == null || Items.Count == 0)
+            {
+                System.Diagnostics.Debug.WriteLine("ExplorerViewModel.RefreshTagsAsync: Itemsが空です");
+                return;
+            }
+
+            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.RefreshTagsAsync: 開始、Items数={Items.Count}");
+
+            // UIスレッドで実行
+            var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher == null)
+            {
+                System.Diagnostics.Debug.WriteLine("ExplorerViewModel.RefreshTagsAsync: Dispatcherが取得できません");
+                return;
+            }
+
+            // 現在のItemsをリストに変換（参照を保持）
+            var itemList = Items.ToList();
+            
+            // タグ情報を取得（バックグラウンドスレッドで実行）
+            await LoadTagsForItemsAsync(itemList, cancellationToken).ConfigureAwait(false);
+
+            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.RefreshTagsAsync: タグ情報取得完了、UI更新を開始");
+
+            // UIスレッドでItemsコレクションを再設定してUIを更新
+            // FileSystemItemがINotifyPropertyChangedを実装していないため、コレクションを再設定することでUIを更新
+            await dispatcher.InvokeAsync(() =>
+            {
+                // itemListで更新したタグ情報は、同じオブジェクト参照なのでItemsにも反映されている
+                // しかし、UIを更新するためにコレクションを再設定する
+                var itemsCopy = Items.ToList();
+                Items.Clear();
+                foreach (var item in itemsCopy)
+                {
+                    Items.Add(item);
+                }
+                System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.RefreshTagsAsync: UI更新完了、Items数={Items.Count}");
+            }, System.Windows.Threading.DispatcherPriority.Background);
+        }
+
+        /// <summary>
+        /// アイテムリストのタグ情報を取得して設定します
+        /// </summary>
+        private async Task LoadTagsForItemsAsync(List<FileSystemItem> itemList, CancellationToken cancellationToken)
+        {
+            if (itemList == null || itemList.Count == 0)
+                return;
+
+            try
+            {
+                var dbPath = DbInitializer.GetDbPath();
+                if (!File.Exists(dbPath))
+                    return;
+
+                await using var conn = new SqliteConnection($"Data Source={dbPath}");
+                await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+                // パス一覧を取得
+                var paths = itemList.Select(item => item.FullPath).ToList();
+
+                // タグ情報を一括取得（順序保証版を使用）
+                var tagDict = await TagLookupRepository.GetTagTextByPathsOrderedAsync(
+                    conn,
+                    paths,
+                    null,
+                    cancellationToken).ConfigureAwait(false);
+
+                // 各アイテムにタグ情報を設定
+                foreach (var item in itemList)
+                {
+                    if (tagDict.TryGetValue(item.FullPath, out var tagsText))
+                    {
+                        item.TagsText = tagsText;
+                    }
+                    else
+                    {
+                        item.TagsText = string.Empty;
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // エラーが発生した場合は、すべてのアイテムのTagsTextを空文字列に設定
+                foreach (var item in itemList)
+                {
+                    item.TagsText = string.Empty;
+                }
+            }
         }
 
         #endregion

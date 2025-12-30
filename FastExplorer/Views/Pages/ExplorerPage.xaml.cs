@@ -2407,6 +2407,71 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
+            // Ctrl+Tが押された場合、タグ編集ダイアログを開く
+            if (e.Key == Key.T && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+            {
+                // テキストボックスにフォーカスがある場合は処理しない
+                var source = e.OriginalSource;
+                if (source is System.Windows.Controls.TextBox or
+                    System.Windows.Controls.RichTextBox)
+                {
+                    return;
+                }
+
+                // アクティブなタブのViewModelを取得
+                Models.ExplorerTab? targetTab = null;
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    // ActivePaneを使用して正しいタブを取得
+                    if (ViewModel.ActivePane == 0)
+                    {
+                        targetTab = ViewModel.SelectedLeftPaneTab;
+                    }
+                    else if (ViewModel.ActivePane == 2)
+                    {
+                        targetTab = ViewModel.SelectedRightPaneTab;
+                    }
+                    else
+                    {
+                        targetTab = GetActiveTab();
+                    }
+                }
+                else
+                {
+                    targetTab = ViewModel.SelectedTab;
+                }
+
+                if (targetTab?.ViewModel != null)
+                {
+                    var selectedItem = targetTab.ViewModel.SelectedItem;
+                    if (selectedItem != null)
+                    {
+                        // タグ編集ダイアログを開く
+                        var dialog = new Views.Windows.TagEditDialog(selectedItem.FullPath);
+                        var parentWindow = System.Windows.Window.GetWindow(this);
+                        if (parentWindow != null)
+                        {
+                            dialog.Owner = parentWindow;
+                        }
+                        var result = dialog.ShowDialog();
+                        
+                        // ダイアログがOKで閉じられた場合、タグ情報を更新
+                        if (result == true)
+                        {
+                            System.Diagnostics.Debug.WriteLine("ExplorerPage: タグ編集ダイアログがOKで閉じられました。タグ情報を更新します。");
+                            _ = targetTab.ViewModel.RefreshTagsAsync();
+                        }
+                        else
+                        {
+                            System.Diagnostics.Debug.WriteLine("ExplorerPage: タグ編集ダイアログがキャンセルで閉じられました。");
+                        }
+                        
+                        e.Handled = true;
+                    }
+                }
+                return;
+            }
+
             // Ctrl+Nが押された場合、新しいフォルダーを作成
             if (e.Key == Key.N && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
             {

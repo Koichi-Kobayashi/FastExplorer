@@ -1,0 +1,67 @@
+using System.Windows;
+using FastExplorer.ViewModels.Windows;
+using Wpf.Ui.Controls;
+
+namespace FastExplorer.Views.Windows
+{
+    /// <summary>
+    /// TagEditDialog.xaml の相互作用ロジック
+    /// </summary>
+    public partial class TagEditDialog : FluentWindow
+    {
+        /// <summary>
+        /// ViewModel
+        /// </summary>
+        public TagEditDialogViewModel ViewModel { get; }
+
+        /// <summary>
+        /// <see cref="TagEditDialog"/>クラスの新しいインスタンスを初期化します
+        /// </summary>
+        /// <param name="filePath">編集対象のファイルパス</param>
+        public TagEditDialog(string filePath)
+        {
+            InitializeComponent();
+            ViewModel = new TagEditDialogViewModel(filePath);
+            DataContext = this;
+            
+            // タグ情報を読み込み
+            Loaded += async (s, e) =>
+            {
+                await ViewModel.LoadTagsAsync();
+            };
+        }
+
+        /// <summary>
+        /// OKボタンのクリックイベントハンドラー
+        /// </summary>
+        private async void OkButton_Click(object sender, RoutedEventArgs e)
+        {
+            var success = await ViewModel.SaveTagsAsync();
+            if (success)
+            {
+                DialogResult = true;
+                Close();
+            }
+            else
+            {
+                // エラーが発生した場合はメッセージを表示
+                var messageBox = new Wpf.Ui.Controls.MessageBox
+                {
+                    Title = "エラー",
+                    Content = "タグの保存に失敗しました。",
+                    PrimaryButtonText = "OK"
+                };
+                await messageBox.ShowDialogAsync();
+            }
+        }
+
+        /// <summary>
+        /// キャンセルボタンのクリックイベントハンドラー
+        /// </summary>
+        private void CancelButton_Click(object sender, RoutedEventArgs e)
+        {
+            DialogResult = false;
+            Close();
+        }
+    }
+}

@@ -1,97 +1,104 @@
 ```mermaid
 
 erDiagram
-
+    %% =========================
+    %% meta（メタ情報）
+    %% =========================
     META {
+        %% key: キー（schema_version / created_utc など）
         TEXT key PK
+        %% value: 値
         TEXT value
     }
 
-    META_KEYS {
-        TEXT key PK
-        TEXT description
-    }
-
-    FILES {
-        INTEGER id PK
-        INTEGER volume_serial
-        BLOB file_id
-        TEXT current_path
-        INTEGER size_bytes
-        INTEGER last_write_utc
-        INTEGER created_utc
-        TEXT ext
+    %% =========================
+    %% TagKeys（タグ定義マスタ）
+    %% =========================
+    TAG_KEYS {
+        %% tag_key_id: タグ定義ID
+        INTEGER tag_key_id PK
+        %% key: タグキー（内部識別子：home/work など）
+        TEXT key UK
+        %% display_name: 表示名
         TEXT display_name
-        INTEGER is_deleted
-        INTEGER last_seen_utc
-    }
-
-    FILE_PATHS {
-        INTEGER id PK
-        INTEGER file_row_id FK
-        TEXT path
-        INTEGER first_seen_utc
-        INTEGER last_seen_utc
-        TEXT reason
-    }
-
-    TAGS {
-        INTEGER id PK
-        TEXT name
+        %% color: 表示色（#RRGGBB）
         TEXT color
+        %% sort_order: 表示順
         INTEGER sort_order
-        INTEGER is_fixed
-        INTEGER is_hidden
+        %% is_system: システムタグ区分（初期タグ/削除不可）
+        INTEGER is_system
+        %% created_utc: 作成日時（UTC）
+        TEXT created_utc
     }
 
-    FILE_TAGS {
-        INTEGER file_row_id FK
-        INTEGER tag_id FK
-        INTEGER assigned_utc
-        TEXT source
+    %% =========================
+    %% Tags（タグ実体：将来拡張用）
+    %% =========================
+    TAGS {
+        %% tag_id: タグ実体ID
+        INTEGER tag_id PK
+        %% tag_key_id: タグ定義ID（TagKeys 参照）
+        INTEGER tag_key_id FK
+        %% owner: 所有者（NULL=共通、user:xxx / auto:rule など）
+        TEXT owner
     }
 
+    %% =========================
+    %% TagAssignments（タグ付与情報：ファイル/フォルダとタグの紐付け）
+    %% =========================
+    TAG_ASSIGNMENTS {
+        %% path: パス（ファイル/フォルダの実パス）
+        TEXT path PK
+        %% tag_id: タグ実体ID（Tags 参照）
+        INTEGER tag_id PK
+        %% assigned_utc: 付与日時（UTC）
+        TEXT assigned_utc
+    }
+
+    %% =========================
+    %% folder_stats（フォルダ統計）
+    %% =========================
     FOLDER_STATS {
-        INTEGER id PK
-        TEXT folder_path
-        TEXT ext
-        INTEGER save_count_90d
-        INTEGER save_count_30d
-        INTEGER last_saved_utc
+        %% path: パス（フォルダの実パス）
+        TEXT path PK
+        %% open_count: 開いた回数
+        INTEGER open_count
+        %% move_in_count: このフォルダに移動した回数
+        INTEGER move_in_count
+        %% move_out_count: このフォルダから移動した回数
+        INTEGER move_out_count
+        %% last_open_utc: 最終オープン日時（UTC）
+        TEXT last_open_utc
     }
 
+    %% =========================
+    %% keyword_rules（キーワードルール）
+    %% =========================
     KEYWORD_RULES {
-        INTEGER id PK
-        TEXT keyword
-        TEXT target_type
-        TEXT target_value
+        %% keyword: キーワード（例: invoice / photo）
+        TEXT keyword PK
+        %% tag_key_id: タグ定義ID（TagKeys 参照）
+        INTEGER tag_key_id FK
+        %% weight: 重み（スコア加算）
         INTEGER weight
-        INTEGER is_enabled
     }
 
-    RECOMMENDATION_LOGS {
-        INTEGER id PK
-        INTEGER file_row_id FK
-        INTEGER recommended_utc
-        TEXT candidates_json
-        TEXT chosen_folder
-        TEXT chosen_via
-    }
-
+    %% =========================
+    %% move_penalties（移動先抑制ペナルティ）
+    %% =========================
     MOVE_PENALTIES {
-        INTEGER id PK
-        TEXT from_folder
-        TEXT to_folder
-        TEXT ext
-        INTEGER moved_count_90d
-        INTEGER last_moved_utc
+        %% from_path: 移動元パス
+        TEXT from_path PK
+        %% to_path: 移動先パス
+        TEXT to_path PK
+        %% penalty: ペナルティ（スコア減算）
+        INTEGER penalty
     }
 
-    %% relationships
-    META_KEYS ||--o{ META : describes
-    FILES ||--o{ FILE_PATHS : has
-    FILES ||--o{ FILE_TAGS : tagged
-    TAGS  ||--o{ FILE_TAGS : assigned
-    FILES ||--o{ RECOMMENDATION_LOGS : logged
-
+    %% =========================
+    %% Relations（関連）
+    %% =========================
+    TAG_KEYS ||--o{ TAGS : "定義→実体"
+    TAGS ||--o{ TAG_ASSIGNMENTS : "実体→付与"
+    TAG_KEYS ||--o{ KEYWORD_RULES : "定義→ルール"
 ```
