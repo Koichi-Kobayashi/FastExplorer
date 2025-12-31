@@ -116,6 +116,10 @@ namespace FastExplorer.Views.Pages
         // 起動時の初期化中かどうかを追跡（フォーカス移動を抑制）
         private bool _isInitializing = true;
 
+        private bool _renameCandidate;
+        private FileSystemItem? _renameCandidateItem;
+        private DataGrid? _renameCandidateGrid;
+
         #endregion
 
         #region コンストラクタ
@@ -3710,13 +3714,13 @@ namespace FastExplorer.Views.Pages
                     }
 
                     // コントロールにフォーカスを設定
-                    if (listView != null)
+            if (listView != null)
                         listView.Focus();
                     else if (dataGrid != null)
                         dataGrid.Focus();
                 }
                 else if (pane == 2)
-                {
+            {
                     // 右ペイン
                     targetTab = ViewModel.SelectedRightPaneTab;
                     // ActivePaneを更新（必ずアクティブにする）
@@ -3780,44 +3784,53 @@ namespace FastExplorer.Views.Pages
             {
                 if (listView != null)
                 {
-                    // クリック位置がListViewItem上かどうかを確認
+                    // ★ContainerFromElementで「アイテム上かどうか」を判定（派生コンテナでもOK）
                     var hitTestResult = VisualTreeHelper.HitTest(listView, e.GetPosition(listView));
                     if (hitTestResult != null)
                     {
-                        var hitElement = hitTestResult.VisualHit;
-                        var listViewItem = FindParent<ListViewItem>(hitElement);
-                        
-                        // ListViewItem上でない場合（空き領域の場合）、ボックス選択を開始
-                        if (listViewItem == null)
-                        {
-                            _isBoxSelecting = true;
-                            _boxSelectStartPoint = e.GetPosition(listView);
-                            _boxSelectListView = listView;
-                            _boxSelectDataGrid = null;
-                            listView.CaptureMouse();
-                        }
-                    }
+                        var hitElement = hitTestResult.VisualHit as DependencyObject;
+                        var container = hitElement != null ? listView.ContainerFromElement(hitElement) as DependencyObject : null;
+
+                        // コンテナが取れない＝空き領域なので矩形選択開始
+                        if (container == null)
+                {
+                            CancelDelayedRename(); // 誤爆防止
+                            _renameCandidate = false;
+                            _renameCandidateItem = null;
+                            _renameCandidateGrid = null;
+
+                    _isBoxSelecting = true;
+                    _boxSelectStartPoint = e.GetPosition(listView);
+                    _boxSelectListView = listView;
+                    _boxSelectDataGrid = null;
+                    listView.CaptureMouse();
+                }
+            }
                 }
                 else if (dataGrid != null)
-                {
-                    // クリック位置がDataGridRow上かどうかを確認
+            {
+                    // ★ContainerFromElementで「行上かどうか」を判定
                     var hitTestResult = VisualTreeHelper.HitTest(dataGrid, e.GetPosition(dataGrid));
                     if (hitTestResult != null)
                     {
-                        var hitElement = hitTestResult.VisualHit;
-                        var dataGridRow = FindParent<DataGridRow>(hitElement);
-                        
-                        // DataGridRow上でない場合（空き領域の場合）、ボックス選択を開始
-                        if (dataGridRow == null)
-                        {
-                            _isBoxSelecting = true;
-                            _boxSelectStartPoint = e.GetPosition(dataGrid);
-                            _boxSelectListView = null;
-                            _boxSelectDataGrid = dataGrid;
-                            dataGrid.CaptureMouse();
-                        }
-                    }
+                        var hitElement = hitTestResult.VisualHit as DependencyObject;
+                        var row = hitElement != null ? dataGrid.ContainerFromElement(hitElement) as DataGridRow : null;
+
+                if (row == null)
+                {
+                            CancelDelayedRename(); // 誤爆防止
+                            _renameCandidate = false;
+                            _renameCandidateItem = null;
+                            _renameCandidateGrid = null;
+
+                    _isBoxSelecting = true;
+                    _boxSelectStartPoint = e.GetPosition(dataGrid);
+                    _boxSelectListView = null;
+                    _boxSelectDataGrid = dataGrid;
+                    dataGrid.CaptureMouse();
                 }
+            }
+        }
             }
         }
 
@@ -4087,9 +4100,6 @@ namespace FastExplorer.Views.Pages
 
         // 遅延リネーム
         private DispatcherTimer? _renameDelayTimer;
-        private FileSystemItem? _renameDelayItem;
-        private DataGrid? _renameDelayGrid;
-        private DateTime _renameDelayScheduledAtUtc = DateTime.MinValue;
         private static readonly TimeSpan RenameDelay = TimeSpan.FromMilliseconds(500);
 
         /// <summary>
@@ -4265,45 +4275,32 @@ namespace FastExplorer.Views.Pages
                 parentUiListView?.Focus();
             }
 
-            // ====== ここが要件の本体 ======
-            // 「すでに選択されている行」をシングルクリックしたら 500ms 後にリネーム
-            // 選択が変わるクリック（別行クリック）は予約しない＆予約解除
-            if (targetTab?.ViewModel?.SelectedItem == item)
+            // すでに選択されている行をクリックした → リネーム候補
+            if (parentDataGrid != null && Equals(parentDataGrid.SelectedItem, item))
             {
-                if (parentDataGrid != null)
-                {
-                    ScheduleDelayedRename(parentDataGrid, item);
-                }
-                else
-                {
-                    // ListViewにも同じ挙動が要るなら ListView版 Schedule を別途実装
-                    CancelDelayedRename();
-                }
+                _renameCandidate = true;
+                _renameCandidateItem = item;
+                _renameCandidateGrid = parentDataGrid;
             }
             else
             {
+                _renameCandidate = false;
+                _renameCandidateItem = null;
+                _renameCandidateGrid = null;
                 CancelDelayedRename();
             }
         }
 
         private void CancelDelayedRename()
         {
-            if (_renameDelayTimer != null)
-            {
-                _renameDelayTimer.Stop();
+            _renameDelayTimer?.Stop();
                 _renameDelayTimer = null;
             }
 
-            _renameDelayItem = null;
-            _renameDelayGrid = null;
-        }
 
         private void ScheduleDelayedRename(DataGrid grid, FileSystemItem item)
         {
             CancelDelayedRename();
-
-            _renameDelayGrid = grid;
-            _renameDelayItem = item;
 
             _renameDelayTimer = new DispatcherTimer
             {
@@ -4336,38 +4333,13 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ListView_PreviewMouseMove(object sender, MouseEventArgs e)
         {
+            // このハンドラは「矩形選択（ボックス選択）」専用。
+            // 通常のドラッグ&ドロップ開始（アイテム上のドラッグ）は ListViewItem/DataGridRow 側で処理するため、
+            // ここで _isDragging を立てると DoDragDrop が起動しなくなります。
             if (e.LeftButton != MouseButtonState.Pressed) return;
-
-            var pos = e.GetPosition(null);
-            var diff = _dragStartPoint - pos;
-
-            if (!_isDragging &&
-                (Math.Abs(diff.X) > SystemParameters.MinimumHorizontalDragDistance ||
-                 Math.Abs(diff.Y) > SystemParameters.MinimumVerticalDragDistance))
-            {
-                _isDragging = true;
-                CancelDelayedRename(); // ★これ
-            }
 
             if (!_isBoxSelecting)
                 return;
-
-            if (e.LeftButton != MouseButtonState.Pressed)
-            {
-                // マウスボタンが離された場合はボックス選択を終了
-                _isBoxSelecting = false;
-                if (_boxSelectListView != null)
-                {
-                    _boxSelectListView.ReleaseMouseCapture();
-                    _boxSelectListView = null;
-                }
-                if (_boxSelectDataGrid != null)
-                {
-                    _boxSelectDataGrid.ReleaseMouseCapture();
-                    _boxSelectDataGrid = null;
-                }
-                return;
-            }
 
             // アクティブなタブのViewModelを取得
             ExplorerTab? targetTab = null;
@@ -4426,64 +4398,51 @@ namespace FastExplorer.Views.Pages
                 return;
 
             var currentPoint = e.GetPosition(targetControl);
-            var rect = new System.Windows.Rect(
-                Math.Min(_boxSelectStartPoint.X, currentPoint.X),
-                Math.Min(_boxSelectStartPoint.Y, currentPoint.Y),
-                Math.Abs(currentPoint.X - _boxSelectStartPoint.X),
-                Math.Abs(currentPoint.Y - _boxSelectStartPoint.Y));
 
-            // ボックス選択範囲内のアイテムを選択
+            // 矩形選択の範囲を計算
+            var x = Math.Min(currentPoint.X, _boxSelectStartPoint.X);
+            var y = Math.Min(currentPoint.Y, _boxSelectStartPoint.Y);
+            var width = Math.Abs(currentPoint.X - _boxSelectStartPoint.X);
+            var height = Math.Abs(currentPoint.Y - _boxSelectStartPoint.Y);
+
+            var selectionRect = new Rect(x, y, width, height);
+
+            // 選択範囲内のアイテムを選択
             var selectedItems = new List<FileSystemItem>();
+
             foreach (var item in targetTab.ViewModel.Items)
             {
+                Rect itemRect;
                 if (_boxSelectListView != null)
                 {
-                    var listViewItem = _boxSelectListView.ItemContainerGenerator.ContainerFromItem(item) as ListViewItem;
-                    if (listViewItem != null)
-                    {
-                        var itemRect = new Rect(
-                            listViewItem.TransformToAncestor(_boxSelectListView).Transform(new Point(0, 0)),
-                            listViewItem.RenderSize);
-                        
-                        if (rect.IntersectsWith(itemRect))
-                        {
-                            selectedItems.Add(item);
-                        }
-                    }
+                    var container = _boxSelectListView.ItemContainerGenerator.ContainerFromItem(item) as ListViewItem;
+                    if (container == null) continue;
+                    var topLeft = container.TranslatePoint(new Point(0, 0), targetControl);
+                    itemRect = new Rect(topLeft, new Size(container.ActualWidth, container.ActualHeight));
                 }
-                else if (_boxSelectDataGrid != null)
+                else
                 {
-                    var dataGridRow = _boxSelectDataGrid.ItemContainerGenerator.ContainerFromItem(item) as DataGridRow;
-                    if (dataGridRow != null)
-                    {
-                        var itemRect = new Rect(
-                            dataGridRow.TransformToAncestor(_boxSelectDataGrid).Transform(new Point(0, 0)),
-                            dataGridRow.RenderSize);
-                        
-                        if (rect.IntersectsWith(itemRect))
-                        {
-                            selectedItems.Add(item);
-                        }
-                    }
+                    var row = _boxSelectDataGrid?.ItemContainerGenerator.ContainerFromItem(item) as DataGridRow;
+                    if (row == null) continue;
+                    var topLeft = row.TranslatePoint(new Point(0, 0), targetControl);
+                    itemRect = new Rect(topLeft, new Size(row.ActualWidth, row.ActualHeight));
                 }
+
+                if (selectionRect.IntersectsWith(itemRect))
+                    selectedItems.Add(item);
             }
 
-            // 選択を更新
             if (_boxSelectListView != null)
             {
                 _boxSelectListView.SelectedItems.Clear();
                 foreach (var item in selectedItems)
-                {
                     _boxSelectListView.SelectedItems.Add(item);
-                }
             }
             else if (_boxSelectDataGrid != null)
             {
                 _boxSelectDataGrid.SelectedItems.Clear();
                 foreach (var item in selectedItems)
-                {
                     _boxSelectDataGrid.SelectedItems.Add(item);
-                }
             }
         }
 
@@ -4492,6 +4451,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ListView_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
+            // 既存：矩形選択の終了
             if (_isBoxSelecting)
             {
                 _isBoxSelecting = false;
@@ -4505,8 +4465,38 @@ namespace FastExplorer.Views.Pages
                     _boxSelectDataGrid.ReleaseMouseCapture();
                     _boxSelectDataGrid = null;
                 }
+
+                // ★矩形選択は「クリック」ではないので、遅延リネーム予約はしない
+                CancelDelayedRename();
+                _renameCandidate = false;
+                _renameCandidateItem = null;
+                _renameCandidateGrid = null;
+                return;
+            }
+
+            // ★ドラッグだった場合も予約しない
+            if (_isDragging)
+            {
+                CancelDelayedRename();
+                _renameCandidate = false;
+                _renameCandidateItem = null;
+                _renameCandidateGrid = null;
+                return;
+            }
+
+            // ★候補が立っていれば、ここで初めて 500ms 後リネームを予約
+            if (_renameCandidate &&
+                _renameCandidateGrid != null &&
+                _renameCandidateItem != null)
+            {
+                // リネーム直後は誤爆防止
+                if ((DateTime.Now - _renameCompletedTime).TotalMilliseconds < 500)
+                    return;
+
+                ScheduleDelayedRename(_renameCandidateGrid, _renameCandidateItem);
             }
         }
+
 
         /// <summary>
         /// ListViewItemでマウスが移動したときに呼び出されます（ドラッグ開始の判定）
@@ -9029,16 +9019,15 @@ namespace FastExplorer.Views.Pages
         /// <summary>
         /// ビジュアルツリーから指定された型の親要素を検索します（最適化版）
         /// </summary>
-        private static T? FindParent<T>(DependencyObject child) where T : DependencyObject
+        static T? FindParent<T>(DependencyObject child) where T : DependencyObject
         {
             DependencyObject? current = child;
             while (current != null)
             {
+                if (current is T match)
+                    return match;
+
                 current = VisualTreeHelper.GetParent(current);
-                if (current is T parent)
-                {
-                    return parent;
-                }
             }
             return null;
         }
