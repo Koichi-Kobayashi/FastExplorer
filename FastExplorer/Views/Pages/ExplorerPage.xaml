@@ -190,7 +190,7 @@
                         Symbol="{Binding Name, Mode=OneWay, Converter={StaticResource FolderIconConverter}}" />
                     <TextBlock
                         HorizontalAlignment="Center"
-                        FontSize="12"
+                        FontSize="14"
                         Text="{Binding Name, Mode=OneWay}"
                         TextAlignment="Center"
                         TextTrimming="CharacterEllipsis"
@@ -230,7 +230,7 @@
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock FontWeight="SemiBold" Text="{Binding Name, Mode=OneWay}" />
                         <TextBlock
-                            FontSize="12"
+                            FontSize="14"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                             Text="{Binding Path, Mode=OneWay}" />
                         <ProgressBar
@@ -267,7 +267,7 @@
                     <TextBlock
                         x:Name="FileNameTextBlock"
                         VerticalAlignment="Center"
-                        FontSize="12"
+                        FontSize="14"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
                         TextOptions.TextFormattingMode="Display"
@@ -281,7 +281,10 @@
                         Background="{DynamicResource ControlFillColorDefaultBrush}"
                         BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
                         BorderThickness="1"
+                        FontSize="14"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                        TextOptions.TextFormattingMode="Display"
+                        TextOptions.TextRenderingMode="ClearType"
                         Visibility="Collapsed" />
                 </Grid>
             </StackPanel>
@@ -290,7 +293,7 @@
             <TextBlock
                 Padding="8,0"
                 HorizontalAlignment="Right"
-                FontSize="12"
+                FontSize="14"
                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                 Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
                 TextOptions.TextFormattingMode="Display"
@@ -300,7 +303,7 @@
         <DataTemplate x:Key="FileExtensionCellTemplate" DataType="{x:Type models:FileSystemItem}">
             <TextBlock
                 Padding="8,0"
-                FontSize="12"
+                FontSize="14"
                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                 Text="{Binding Extension, Mode=OneWay, FallbackValue=''}"
                 TextOptions.TextFormattingMode="Display"
@@ -310,7 +313,7 @@
         <DataTemplate x:Key="FileDateCellTemplate" DataType="{x:Type models:FileSystemItem}">
             <TextBlock
                 Padding="8,0"
-                FontSize="12"
+                FontSize="14"
                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                 Text="{Binding FormattedDate, Mode=OneWay, FallbackValue=''}"
                 TextOptions.TextFormattingMode="Display"
@@ -333,7 +336,7 @@
                     Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                 <TextBlock
                     VerticalAlignment="Center"
-                    FontSize="12"
+                    FontSize="14"
                     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                     Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
                     TextTrimming="CharacterEllipsis" />
@@ -364,7 +367,7 @@
                         Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock
-                            FontSize="12"
+                            FontSize="14"
                             FontWeight="SemiBold"
                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                             Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
@@ -447,19 +450,19 @@
                             TextTrimming="CharacterEllipsis" />
                         <TextBlock
                             Margin="0,4,0,0"
-                            FontSize="12"
+                            FontSize="14"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                             Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
                             TextTrimming="CharacterEllipsis" />
                         <TextBlock
                             Margin="0,2,0,0"
-                            FontSize="12"
+                            FontSize="14"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                             Text="{Binding FormattedDate, Mode=OneWay, FallbackValue=''}"
                             TextTrimming="CharacterEllipsis" />
                         <TextBlock
                             Margin="0,2,0,0"
-                            FontSize="12"
+                            FontSize="14"
                             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                             Text="{Binding Extension, Mode=OneWay, FallbackValue=''}"
                             TextTrimming="CharacterEllipsis" />
@@ -1338,7 +1341,7 @@
                     GotFocus="ListView_GotFocus"
                     GridLinesVisibility="None"
                     HeadersVisibility="Column"
-                    IsReadOnly="True"
+                    IsReadOnly="False"
                     ItemsSource="{Binding ViewModel.FilteredItemsView, Mode=OneWay}"
                     KeyDown="ListView_KeyDown"
                     MouseDoubleClick="ListView_MouseDoubleClick"
@@ -1407,7 +1410,10 @@
                         </Style>
                     </DataGrid.CellStyle>
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Width="350" Header="{localization:LocalizationHelperExtension Name}">
+                        <DataGridTemplateColumn
+                            Width="350"
+                            Header="{localization:LocalizationHelperExtension Name}"
+                            IsReadOnly="False">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel
@@ -1421,39 +1427,58 @@
                                             VerticalAlignment="Center"
                                             RenderOptions.BitmapScalingMode="HighQuality"
                                             Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
-                                        <Grid>
-                                            <TextBlock
-                                                x:Name="FileNameTextBlock"
-                                                VerticalAlignment="Center"
-                                                FontSize="12"
-                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                                Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
-                                                TextOptions.TextFormattingMode="Display"
-                                                TextOptions.TextRenderingMode="ClearType"
-                                                TextTrimming="CharacterEllipsis" />
-                                            <TextBox
-                                                x:Name="FileNameTextBox"
-                                                MinWidth="200"
-                                                Padding="2,1"
-                                                VerticalAlignment="Center"
-                                                Background="{DynamicResource ControlFillColorDefaultBrush}"
-                                                BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
-                                                BorderThickness="1"
-                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                                Visibility="Collapsed" />
-                                        </Grid>
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontSize="14"
+                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                            Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
+                                            TextOptions.TextFormattingMode="Display"
+                                            TextOptions.TextRenderingMode="ClearType"
+                                            TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
+                            <DataGridTemplateColumn.CellEditingTemplate>
+                                <DataTemplate>
+                                    <StackPanel
+                                        VerticalAlignment="Center"
+                                        Orientation="Horizontal"
+                                        UseLayoutRounding="True">
+                                        <Image
+                                            Width="20"
+                                            Height="20"
+                                            Margin="4,0,12,0"
+                                            VerticalAlignment="Center"
+                                            RenderOptions.BitmapScalingMode="HighQuality"
+                                            Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                                        <TextBox
+                                            x:Name="FileNameTextBox"
+                                            MinWidth="200"
+                                            Padding="2,1"
+                                            VerticalAlignment="Center"
+                                            Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                            BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                            BorderThickness="1"
+                                            FontSize="14"
+                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                            Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                            TextOptions.TextFormattingMode="Display"
+                                            TextOptions.TextRenderingMode="ClearType" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Width="120" Header="{localization:LocalizationHelperExtension Size}">
+                        <DataGridTemplateColumn
+                            Width="120"
+                            Header="{localization:LocalizationHelperExtension Size}"
+                            IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock
                                         Padding="8,0"
                                         HorizontalAlignment="Right"
                                         VerticalAlignment="Center"
-                                        FontSize="12"
+                                        FontSize="14"
                                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                         Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
                                         TextOptions.TextFormattingMode="Display"
@@ -1462,13 +1487,16 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Width="90" Header="{localization:LocalizationHelperExtension Type}">
+                        <DataGridTemplateColumn
+                            Width="90"
+                            Header="{localization:LocalizationHelperExtension Type}"
+                            IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock
                                         Padding="8,0"
                                         VerticalAlignment="Center"
-                                        FontSize="12"
+                                        FontSize="14"
                                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                         Text="{Binding Extension, Mode=OneWay, FallbackValue=''}"
                                         TextOptions.TextFormattingMode="Display"
@@ -1477,13 +1505,16 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Width="200" Header="{localization:LocalizationHelperExtension LastModified}">
+                        <DataGridTemplateColumn
+                            Width="200"
+                            Header="{localization:LocalizationHelperExtension LastModified}"
+                            IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock
                                         Padding="8,0"
                                         VerticalAlignment="Center"
-                                        FontSize="12"
+                                        FontSize="14"
                                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                         Text="{Binding FormattedDate, Mode=OneWay, FallbackValue=''}"
                                         TextOptions.TextFormattingMode="Display"
@@ -1492,13 +1523,16 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Width="200" Header="{localization:LocalizationHelperExtension Tags}">
+                        <DataGridTemplateColumn
+                            Width="200"
+                            Header="{localization:LocalizationHelperExtension Tags}"
+                            IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock
                                         Padding="8,0"
                                         VerticalAlignment="Center"
-                                        FontSize="12"
+                                        FontSize="14"
                                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                         Text="{Binding TagsText, Mode=OneWay, FallbackValue=''}"
                                         TextOptions.TextFormattingMode="Display"
@@ -1602,7 +1636,7 @@
                                 <!--  テキストプレビュー  -->
                                 <TextBlock
                                     FontFamily="Consolas, Courier New"
-                                    FontSize="12"
+                                    FontSize="14"
                                     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                     Text="{Binding ViewModel.PreviewText, Mode=OneWay}"
                                     TextWrapping="Wrap"
@@ -2729,7 +2763,7 @@
                             GotFocus="ListView_GotFocus"
                             GridLinesVisibility="None"
                             HeadersVisibility="Column"
-                            IsReadOnly="True"
+                            IsReadOnly="False"
                             ItemsSource="{Binding ViewModel.FilteredItemsView, Mode=OneWay}"
                             KeyDown="ListView_KeyDown"
                             MouseDoubleClick="ListView_MouseDoubleClick"
@@ -2799,7 +2833,10 @@
                                 </Style>
                             </DataGrid.CellStyle>
                             <DataGrid.Columns>
-                                <DataGridTemplateColumn Width="350" Header="{localization:LocalizationHelperExtension Name}">
+                                <DataGridTemplateColumn
+                                    Width="350"
+                                    Header="{localization:LocalizationHelperExtension Name}"
+                                    IsReadOnly="False">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel
@@ -2813,39 +2850,58 @@
                                                     VerticalAlignment="Center"
                                                     RenderOptions.BitmapScalingMode="HighQuality"
                                                     Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
-                                                <Grid>
-                                                    <TextBlock
-                                                        x:Name="FileNameTextBlock"
-                                                        VerticalAlignment="Center"
-                                                        FontSize="12"
-                                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                                        Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
-                                                        TextOptions.TextFormattingMode="Display"
-                                                        TextOptions.TextRenderingMode="ClearType"
-                                                        TextTrimming="CharacterEllipsis" />
-                                                    <TextBox
-                                                        x:Name="FileNameTextBox"
-                                                        MinWidth="200"
-                                                        Padding="2,1"
-                                                        VerticalAlignment="Center"
-                                                        Background="{DynamicResource ControlFillColorDefaultBrush}"
-                                                        BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
-                                                        BorderThickness="1"
-                                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                                        Visibility="Collapsed" />
-                                                </Grid>
+                                                <TextBlock
+                                                    VerticalAlignment="Center"
+                                                    FontSize="14"
+                                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                    Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
+                                                    TextOptions.TextFormattingMode="Display"
+                                                    TextOptions.TextRenderingMode="ClearType"
+                                                    TextTrimming="CharacterEllipsis" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
+                                    <DataGridTemplateColumn.CellEditingTemplate>
+                                        <DataTemplate>
+                                            <StackPanel
+                                                VerticalAlignment="Center"
+                                                Orientation="Horizontal"
+                                                UseLayoutRounding="True">
+                                                <Image
+                                                    Width="20"
+                                                    Height="20"
+                                                    Margin="4,0,12,0"
+                                                    VerticalAlignment="Center"
+                                                    RenderOptions.BitmapScalingMode="HighQuality"
+                                                    Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                                                <TextBox
+                                                    x:Name="FileNameTextBox"
+                                                    MinWidth="200"
+                                                    Padding="2,1"
+                                                    VerticalAlignment="Center"
+                                                    Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                                    BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                                    BorderThickness="1"
+                                                    FontSize="14"
+                                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                    Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                                    TextOptions.TextFormattingMode="Display"
+                                                    TextOptions.TextRenderingMode="ClearType" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellEditingTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Width="120" Header="{localization:LocalizationHelperExtension Size}">
+                                <DataGridTemplateColumn
+                                    Width="120"
+                                    Header="{localization:LocalizationHelperExtension Size}"
+                                    IsReadOnly="True">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock
                                                 Padding="8,0"
                                                 HorizontalAlignment="Right"
                                                 VerticalAlignment="Center"
-                                                FontSize="12"
+                                                FontSize="14"
                                                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                                 Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
                                                 TextOptions.TextFormattingMode="Display"
@@ -2854,13 +2910,16 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Width="180" Header="{localization:LocalizationHelperExtension Type}">
+                                <DataGridTemplateColumn
+                                    Width="180"
+                                    Header="{localization:LocalizationHelperExtension Type}"
+                                    IsReadOnly="True">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock
                                                 Padding="8,0"
                                                 VerticalAlignment="Center"
-                                                FontSize="12"
+                                                FontSize="14"
                                                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                                 Text="{Binding Extension, Mode=OneWay, FallbackValue=''}"
                                                 TextOptions.TextFormattingMode="Display"
@@ -2869,13 +2928,16 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Width="200" Header="{localization:LocalizationHelperExtension LastModified}">
+                                <DataGridTemplateColumn
+                                    Width="200"
+                                    Header="{localization:LocalizationHelperExtension LastModified}"
+                                    IsReadOnly="True">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock
                                                 Padding="8,0"
                                                 VerticalAlignment="Center"
-                                                FontSize="12"
+                                                FontSize="14"
                                                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                                 Text="{Binding FormattedDate, Mode=OneWay, FallbackValue=''}"
                                                 TextOptions.TextFormattingMode="Display"
@@ -2884,13 +2946,16 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTemplateColumn Width="200" Header="{localization:LocalizationHelperExtension Tags}">
+                                <DataGridTemplateColumn
+                                    Width="200"
+                                    Header="{localization:LocalizationHelperExtension Tags}"
+                                    IsReadOnly="True">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock
                                                 Padding="8,0"
                                                 VerticalAlignment="Center"
-                                                FontSize="12"
+                                                FontSize="14"
                                                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                                 Text="{Binding TagsText, Mode=OneWay, FallbackValue=''}"
                                                 TextOptions.TextFormattingMode="Display"
@@ -2992,7 +3057,7 @@
                                         <!--  テキストプレビュー  -->
                                         <TextBlock
                                             FontFamily="Consolas, Courier New"
-                                            FontSize="12"
+                                            FontSize="14"
                                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                             Text="{Binding ViewModel.PreviewText, Mode=OneWay}"
                                             TextWrapping="Wrap"

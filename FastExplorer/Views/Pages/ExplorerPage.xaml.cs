@@ -1,30 +1,29 @@
-using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Linq;
-using System.Runtime.InteropServices;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Threading;
-using System.Windows.Data;
-using System.Windows.Input;
-using System.Windows.Interop;
-using System.Windows.Media;
-using Cysharp.Text;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
+using System.Collections.ObjectModel;
+using System.Runtime.InteropServices;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Threading;
 using Wpf.Ui.Abstractions.Controls;
 using Wpf.Ui.Appearance;
-using Wpf.Ui.Controls;
-using Wpf.Ui;
 using Button = Wpf.Ui.Controls.Button;
-using MessageBox = Wpf.Ui.Controls.MessageBox;
-using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
-using ListView = Wpf.Ui.Controls.ListView;
-using ListViewItem = Wpf.Ui.Controls.ListViewItem;
+using DataFormats = System.Windows.DataFormats;
+using DataObject = System.Windows.DataObject;
+using DragDropEffects = System.Windows.DragDropEffects;
+using DragEventArgs = System.Windows.DragEventArgs;
+using KeyEventArgs = System.Windows.Input.KeyEventArgs;
+//using ListView = Wpf.Ui.Controls.ListView;
+//using ListViewItem = Wpf.Ui.Controls.ListViewItem;
 using MenuItem = Wpf.Ui.Controls.MenuItem;
+using MessageBox = Wpf.Ui.Controls.MessageBox;
+using MouseEventArgs = System.Windows.Input.MouseEventArgs;
 using TabAddingEventArgs = Wpf.Ui.Controls.TabAddingEventArgs;
 using TabClosingEventArgs = Wpf.Ui.Controls.TabClosingEventArgs;
 using TextBlock = Wpf.Ui.Controls.TextBlock;
@@ -59,15 +58,15 @@ namespace FastExplorer.Views.Pages
         #region フィールド
 
         // パフォーマンス最適化用のキャッシュ
-        private System.Windows.Controls.ListView? _cachedLeftListView;
-        private System.Windows.Controls.ListView? _cachedRightListView;
-        private System.Windows.Controls.ListView? _cachedSinglePaneListView;
-        private System.Windows.Controls.DataGrid? _cachedLeftDataGrid;
-        private System.Windows.Controls.DataGrid? _cachedRightDataGrid;
-        private System.Windows.Controls.DataGrid? _cachedSinglePaneDataGrid;
+        private ListView? _cachedLeftListView;
+        private ListView? _cachedRightListView;
+        private ListView? _cachedSinglePaneListView;
+        private DataGrid? _cachedLeftDataGrid;
+        private DataGrid? _cachedRightDataGrid;
+        private DataGrid? _cachedSinglePaneDataGrid;
         private Brush? _cachedFocusedBackground;
         private Brush? _cachedUnfocusedBackground;
-        private Services.WindowSettingsService? _cachedWindowSettingsService;
+        private WindowSettingsService? _cachedWindowSettingsService;
         private Brush? _cachedUnfocusedPaneBackgroundBrush;
         private Brush? _cachedControlFillColorDefaultBrush;
         // 前回のテーマ状態を追跡（テーマまたはテーマカラーが変更された場合のみ背景色キャッシュをクリア）
@@ -77,26 +76,26 @@ namespace FastExplorer.Views.Pages
         private string? _lastCachedSecondaryColorCode = null;
         private string? _lastCachedThirdColorCode = null;
         // TabControlのキャッシュ（ビジュアルツリー走査を削減）
-        private System.Windows.Controls.TabControl? _cachedLeftTabControl;
-        private System.Windows.Controls.TabControl? _cachedRightTabControl;
+        private TabControl? _cachedLeftTabControl;
+        private TabControl? _cachedRightTabControl;
         // パフォーマンス最適化: ListViewItemのViewModel情報をキャッシュ（メモリリークを防ぐため）
-        private readonly Dictionary<System.Windows.Controls.ListViewItem, (double itemHeight, double fontSize)> _listViewItemCache = new();
-        private readonly Dictionary<System.Windows.Controls.DataGridRow, (double itemHeight, double fontSize)> _dataGridRowCache = new();
-        private System.Windows.Controls.TabControl? _cachedSingleTabControl;
+        private readonly Dictionary<ListViewItem, (double itemHeight, double fontSize)> _listViewItemCache = new();
+        private readonly Dictionary<DataGridRow, (double itemHeight, double fontSize)> _dataGridRowCache = new();
+        private TabControl? _cachedSingleTabControl;
 
         // 選択タブのViewModelのPropertyChangedイベントハンドラーを追跡
         private System.ComponentModel.PropertyChangedEventHandler? _selectedTabViewModelPropertyChangedHandler;
         // 以前の選択タブを追跡
-        private Models.ExplorerTab? _previousSelectedTab = null;
+        private ExplorerTab? _previousSelectedTab = null;
         // 分割ペイン用：左右のペインのタブのViewModelのPropertyChangedイベントハンドラーを追跡
         private System.ComponentModel.PropertyChangedEventHandler? _selectedLeftPaneTabViewModelPropertyChangedHandler;
         private System.ComponentModel.PropertyChangedEventHandler? _selectedRightPaneTabViewModelPropertyChangedHandler;
         // 以前の選択タブを追跡
-        private Models.ExplorerTab? _previousSelectedLeftPaneTab = null;
-        private Models.ExplorerTab? _previousSelectedRightPaneTab = null;
+        private ExplorerTab? _previousSelectedLeftPaneTab = null;
+        private ExplorerTab? _previousSelectedRightPaneTab = null;
 
         // UndoRedoService
-        private readonly Services.UndoRedoService? _undoRedoService;
+        private readonly UndoRedoService? _undoRedoService;
 
         // コンテキストメニュー表示の重複を防ぐためのフラグ
         private bool _isShowingContextMenu = false;
@@ -111,7 +110,7 @@ namespace FastExplorer.Views.Pages
         private static readonly FastExplorer.ShellContextMenu.ShellContextMenuService s_shellContextMenuService = new FastExplorer.ShellContextMenu.ShellContextMenuService();
 
         // スペースキー2回押下検出用のタイマー
-        private System.Windows.Threading.DispatcherTimer? _spaceKeyDoublePressTimer = null;
+        private DispatcherTimer? _spaceKeyDoublePressTimer = null;
         private int _spaceKeyPressCount = 0;
 
         // 起動時の初期化中かどうかを追跡（フォーカス移動を抑制）
@@ -131,7 +130,7 @@ namespace FastExplorer.Views.Pages
             DataContext = this;
 
             // UndoRedoServiceを取得
-            _undoRedoService = App.Services.GetService(typeof(Services.UndoRedoService)) as Services.UndoRedoService;
+            _undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
 
             InitializeComponent();
 
@@ -148,7 +147,7 @@ namespace FastExplorer.Views.Pages
                 {
                     // 非同期で実行してUIの応答性を保つ
                     Dispatcher.BeginInvoke(
-                        System.Windows.Threading.DispatcherPriority.Background,
+                        DispatcherPriority.Background,
                         new System.Action(() =>
                         {
                             SubscribeToSelectedTabViewModel();
@@ -330,8 +329,8 @@ namespace FastExplorer.Views.Pages
         private void OnNewItemCreated(object? sender, string itemPath)
         {
             // 作成されたアイテムを選択してリネームモードを開始
-            Models.ExplorerTab? targetTab = null;
-            System.Windows.Controls.ListView? targetListView = null;
+            ExplorerTab? targetTab = null;
+            ListView? targetListView = null;
 
             if (ViewModel.IsSplitPaneEnabled)
             {
@@ -359,7 +358,7 @@ namespace FastExplorer.Views.Pages
             {
                 // 少し待ってからリネームを開始（リフレッシュが完了するまで待つ）
                 Dispatcher.BeginInvoke(
-                    System.Windows.Threading.DispatcherPriority.Loaded,
+                    DispatcherPriority.Loaded,
                     new System.Action(() =>
                     {
                         StartRenameForNewItem(itemPath, targetListView, targetTab);
@@ -377,7 +376,7 @@ namespace FastExplorer.Views.Pages
                 return;
 
             var activePane = ViewModel.ActivePane;
-            System.Windows.Controls.ListView? listView = null;
+            ListView? listView = null;
 
             if (activePane == 0)
             {
@@ -402,7 +401,7 @@ namespace FastExplorer.Views.Pages
             if (listView != null)
             {
                 Dispatcher.BeginInvoke(
-                    System.Windows.Threading.DispatcherPriority.Input,
+                    DispatcherPriority.Input,
                     new System.Action(() =>
                     {
                         if (listView.IsVisible && listView.IsLoaded)
@@ -428,7 +427,7 @@ namespace FastExplorer.Views.Pages
             if (listView != null)
             {
                 Dispatcher.BeginInvoke(
-                    System.Windows.Threading.DispatcherPriority.Input,
+                    DispatcherPriority.Input,
                     new System.Action(() =>
                     {
                         if (listView.IsVisible && listView.IsLoaded)
@@ -442,7 +441,7 @@ namespace FastExplorer.Views.Pages
         /// <summary>
         /// タブのViewModelのPropertyChangedイベントを処理します
         /// </summary>
-        private void HandleTabViewModelPropertyChanged(Models.ExplorerTab newTab, System.ComponentModel.PropertyChangedEventArgs e2)
+        private void HandleTabViewModelPropertyChanged(ExplorerTab newTab, System.ComponentModel.PropertyChangedEventArgs e2)
         {
             if (newTab?.ViewModel == null)
                 return;
@@ -454,7 +453,7 @@ namespace FastExplorer.Views.Pages
                 Dispatcher.BeginInvoke(() =>
                 {
                     UpdateViewModeContextMenuCheckState();
-                }, System.Windows.Threading.DispatcherPriority.Normal);
+                }, DispatcherPriority.Normal);
             }
 
             if (e2.PropertyName == "IsHomePage" || e2.PropertyName == "CurrentPath")
@@ -559,21 +558,12 @@ namespace FastExplorer.Views.Pages
 
             // 初期化完了を遅延実行（ListViewの表示が完了した後）
             Dispatcher.BeginInvoke(
-                System.Windows.Threading.DispatcherPriority.Loaded,
+                DispatcherPriority.Loaded,
                 new System.Action(() =>
                 {
                     // 初期化完了後、フラグを解除（これ以降はフォーカス移動が有効になる）
                     _isInitializing = false;
                 }));
-        }
-
-
-        /// <summary>
-        /// 右クリックメニューの設定を取得します（毎回最新の設定を読み込む）
-        /// </summary>
-        private bool GetUseFastExplorerContextMenu()
-        {
-            return ViewModel.GetUseFastExplorerContextMenu();
         }
 
         /// <summary>
@@ -587,7 +577,7 @@ namespace FastExplorer.Views.Pages
         /// <summary>
         /// ファイルまたはフォルダーの右クリックメニューを表示します
         /// </summary>
-        private void ShowFileContextMenu(string filePath, System.Windows.Window window, System.Windows.Point screenPoint, System.Windows.FrameworkElement? placementTarget = null, Models.ExplorerTab? targetTab = null)
+        private void ShowFileContextMenu(string filePath, Window window, Point screenPoint, FrameworkElement? placementTarget = null, ExplorerTab? targetTab = null)
         {
             // アクティブなタブを取得（リフレッシュ用）
             // targetTabが指定されていない場合は、GetActiveTab()またはSelectedTabを使用
@@ -658,7 +648,17 @@ namespace FastExplorer.Views.Pages
         /// <summary>
         /// フォルダーの空領域の右クリックメニューを表示します
         /// </summary>
-        private void ShowFolderContextMenu(string folderPath, System.Windows.Window window, System.Windows.Point screenPoint, Models.ExplorerTab targetTab, System.Windows.Controls.ListView listView)
+        private void ShowFolderContextMenu(string folderPath, Window window, Point screenPoint, ExplorerTab targetTab, ListView? listView)
+        {
+            ShowFolderContextMenu(folderPath, window, screenPoint, targetTab, listView, null);
+        }
+
+        private void ShowFolderContextMenu(string folderPath, Window window, Point screenPoint, ExplorerTab targetTab, DataGrid? dataGrid)
+        {
+            ShowFolderContextMenu(folderPath, window, screenPoint, targetTab, null, dataGrid);
+        }
+
+        private void ShowFolderContextMenu(string folderPath, Window window, Point screenPoint, ExplorerTab targetTab, ListView? listView, DataGrid? dataGrid)
         {
             // リフレッシュ用のコールバック（高速化のため、最小限の処理のみ）
             var viewModel = targetTab?.ViewModel;
@@ -804,8 +804,9 @@ namespace FastExplorer.Views.Pages
                             }
                         });
                     
-                    contextMenu.PlacementTarget = listView;
-                    contextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+                    // PlacementTargetにListViewまたはDataGridを設定
+                    contextMenu.PlacementTarget = listView as System.Windows.UIElement ?? dataGrid as System.Windows.UIElement;
+                    contextMenu.Placement = PlacementMode.MousePoint;
                     contextMenu.IsOpen = true;
                     
                     contextMenu.Closed += (s, e) =>
@@ -879,13 +880,13 @@ namespace FastExplorer.Views.Pages
                 Dispatcher.BeginInvoke(new System.Action(() =>
                 {
                     UpdateListViewBackgroundColors();
-                }), System.Windows.Threading.DispatcherPriority.Loaded);
+                }), DispatcherPriority.Loaded);
 
                 // さらに、Render優先度でも実行（ListViewが表示された後に確実に更新されるようにする）
                 Dispatcher.BeginInvoke(new System.Action(() =>
                 {
                     UpdateListViewBackgroundColors();
-                }), System.Windows.Threading.DispatcherPriority.Render);
+                }), DispatcherPriority.Render);
             }
             else if (propertyName == nameof(ExplorerPageViewModel.IsSplitPaneEnabled))
             {
@@ -902,7 +903,7 @@ namespace FastExplorer.Views.Pages
                 Dispatcher.BeginInvoke(new System.Action(() =>
                 {
                     UpdateListViewBackgroundColors();
-                }), System.Windows.Threading.DispatcherPriority.Loaded);
+                }), DispatcherPriority.Loaded);
             }
         }
 
@@ -925,13 +926,13 @@ namespace FastExplorer.Views.Pages
                 _cachedRightDataGrid = null;
                 _cachedSinglePaneDataGrid = null;
                 UpdateListViewBackgroundColors();
-            }), System.Windows.Threading.DispatcherPriority.Loaded);
+            }), DispatcherPriority.Loaded);
 
             // Render優先度でも実行（ListViewが表示された後に確実に更新されるようにする）
             Dispatcher.BeginInvoke(new System.Action(() =>
             {
                 UpdateListViewBackgroundColors();
-            }), System.Windows.Threading.DispatcherPriority.Render);
+            }), DispatcherPriority.Render);
         }
 
         /// <summary>
@@ -945,7 +946,7 @@ namespace FastExplorer.Views.Pages
             // WindowSettingsServiceをキャッシュ（パフォーマンス向上）
             if (_cachedWindowSettingsService == null)
             {
-                _cachedWindowSettingsService = App.Services.GetService(typeof(Services.WindowSettingsService)) as Services.WindowSettingsService;
+                _cachedWindowSettingsService = App.Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
             }
 
             // 現在のテーマカラーを取得
@@ -1220,7 +1221,7 @@ namespace FastExplorer.Views.Pages
 
                 // 単一ペインモードの場合、ホームページScrollViewerの背景色も更新
                 // SinglePaneHomePageScrollViewerはDataTemplate内にあるため、ビジュアルツリーを走査して検索
-                var singlePaneTabControl = _cachedSingleTabControl ?? FindChild<System.Windows.Controls.TabControl>(this, null);
+                var singlePaneTabControl = _cachedSingleTabControl ?? FindChild<TabControl>(this, null);
                 if (singlePaneTabControl != null && _cachedSingleTabControl == null)
                 {
                     _cachedSingleTabControl = singlePaneTabControl;
@@ -1249,7 +1250,7 @@ namespace FastExplorer.Views.Pages
             try
             {
                 // 指定されたペインのTabControlを取得
-                System.Windows.Controls.TabControl? tabControl = null;
+                TabControl? tabControl = null;
                 if (paneIndex == 0)
                 {
                     tabControl = _cachedLeftTabControl ?? FindTabControlInPane(0);
@@ -1292,13 +1293,13 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="tabControl">検索対象のTabControl</param>
         /// <returns>ホームページScrollViewer、見つからない場合はnull</returns>
-        private System.Windows.Controls.ScrollViewer? FindHomePageScrollViewerInTabControl(System.Windows.Controls.TabControl tabControl)
+        private System.Windows.Controls.ScrollViewer? FindHomePageScrollViewerInTabControl(TabControl tabControl)
         {
             // ビジュアルツリーを走査してScrollViewerを検索
-            for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(tabControl); i++)
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(tabControl); i++)
             {
-                var child = System.Windows.Media.VisualTreeHelper.GetChild(tabControl, i);
-                var scrollViewer = FindHomePageScrollViewerRecursive(child as System.Windows.DependencyObject);
+                var child = VisualTreeHelper.GetChild(tabControl, i);
+                var scrollViewer = FindHomePageScrollViewerRecursive(child as DependencyObject);
                 if (scrollViewer != null)
                     return scrollViewer;
             }
@@ -1310,7 +1311,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="element">検索開始要素</param>
         /// <returns>ホームページScrollViewer、見つからない場合はnull</returns>
-        private System.Windows.Controls.ScrollViewer? FindHomePageScrollViewerRecursive(System.Windows.DependencyObject? element)
+        private System.Windows.Controls.ScrollViewer? FindHomePageScrollViewerRecursive(DependencyObject? element)
         {
             if (element == null)
                 return null;
@@ -1330,9 +1331,9 @@ namespace FastExplorer.Views.Pages
             }
 
             // 子要素を再帰的に検索
-            for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(element); i++)
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
             {
-                var child = System.Windows.Media.VisualTreeHelper.GetChild(element, i);
+                var child = VisualTreeHelper.GetChild(element, i);
                 var result = FindHomePageScrollViewerRecursive(child);
                 if (result != null)
                     return result;
@@ -1346,7 +1347,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="pane">ペイン番号（0=左、2=右）</param>
         /// <returns>TabControl、見つからない場合はnull</returns>
-        private System.Windows.Controls.TabControl? FindTabControlInPane(int pane)
+        private TabControl? FindTabControlInPane(int pane)
         {
             // キャッシュを確認
             if (pane == 0)
@@ -1366,7 +1367,7 @@ namespace FastExplorer.Views.Pages
 
             // キャッシュにない場合は検索
             // 分割ペインのTabControlを検索（Grid.Columnで判定）
-            var tabControl = FindChild<System.Windows.Controls.TabControl>(this, tc =>
+            var tabControl = FindChild<TabControl>(this, tc =>
             {
                 var column = Grid.GetColumn(tc);
                 return column == pane;
@@ -1389,7 +1390,7 @@ namespace FastExplorer.Views.Pages
         /// 単一ペインモードのListViewを検索します（キャッシュ付き）
         /// </summary>
         /// <returns>ListView、見つからない場合はnull</returns>
-        private System.Windows.Controls.ListView? FindListViewInSinglePane()
+        private ListView? FindListViewInSinglePane()
         {
             // キャッシュを確認
             if (_cachedSinglePaneListView != null)
@@ -1398,11 +1399,11 @@ namespace FastExplorer.Views.Pages
             }
 
             // TabControlのキャッシュを確認
-            System.Windows.Controls.TabControl? tabControl = _cachedSingleTabControl;
+            TabControl? tabControl = _cachedSingleTabControl;
             if (tabControl == null)
             {
                 // 通常モードのTabControlを検索
-                tabControl = FindChild<System.Windows.Controls.TabControl>(this, tc =>
+                tabControl = FindChild<TabControl>(this, tc =>
                 {
                     // 分割ペインのTabControlではないことを確認（Grid.Columnが設定されていない）
                     var column = Grid.GetColumn(tc);
@@ -1412,7 +1413,7 @@ namespace FastExplorer.Views.Pages
                 if (tabControl == null)
                 {
                     // より広範囲に検索（Grid.Columnが設定されていないTabControlを探す）
-                    tabControl = FindChild<System.Windows.Controls.TabControl>(this, null);
+                    tabControl = FindChild<TabControl>(this, null);
                     if (tabControl != null)
                     {
                         // 分割ペインのTabControlでないことを確認
@@ -1437,7 +1438,7 @@ namespace FastExplorer.Views.Pages
                 return null;
 
             // TabControl内のListViewを検索
-            var listView = FindChild<System.Windows.Controls.ListView>(tabControl, null);
+            var listView = FindChild<ListView>(tabControl, null);
             _cachedSinglePaneListView = listView;
             return listView;
         }
@@ -1447,10 +1448,10 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="pane">ペイン番号（0=左、2=右）</param>
         /// <returns>ListView、見つからない場合はnull</returns>
-        private System.Windows.Controls.ListView? FindListViewInPane(int pane)
+        private ListView? FindListViewInPane(int pane)
         {
             // キャッシュを確認
-            System.Windows.Controls.TabControl? tabControl = null;
+            TabControl? tabControl = null;
             if (pane == 0)
             {
                 if (_cachedLeftTabControl != null)
@@ -1461,11 +1462,11 @@ namespace FastExplorer.Views.Pages
                 {
                     // ListViewから親のTabControlを取得（キャッシュ）
                     var parent = VisualTreeHelper.GetParent(_cachedLeftListView);
-                    while (parent != null && !(parent is System.Windows.Controls.TabControl))
+                    while (parent != null && !(parent is TabControl))
                     {
                         parent = VisualTreeHelper.GetParent(parent);
                     }
-                    if (parent is System.Windows.Controls.TabControl tc)
+                    if (parent is TabControl tc)
                     {
                         _cachedLeftTabControl = tc;
                         tabControl = tc;
@@ -1482,11 +1483,11 @@ namespace FastExplorer.Views.Pages
                 {
                     // ListViewから親のTabControlを取得（キャッシュ）
                     var parent = VisualTreeHelper.GetParent(_cachedRightListView);
-                    while (parent != null && !(parent is System.Windows.Controls.TabControl))
+                    while (parent != null && !(parent is TabControl))
                     {
                         parent = VisualTreeHelper.GetParent(parent);
                     }
-                    if (parent is System.Windows.Controls.TabControl tc)
+                    if (parent is TabControl tc)
                     {
                         _cachedRightTabControl = tc;
                         tabControl = tc;
@@ -1498,7 +1499,7 @@ namespace FastExplorer.Views.Pages
             if (tabControl == null)
             {
                 // 分割ペインのTabControlを検索（Grid.Columnで判定）
-                tabControl = FindChild<System.Windows.Controls.TabControl>(this, tc =>
+                tabControl = FindChild<TabControl>(this, tc =>
                 {
                     var column = Grid.GetColumn(tc);
                     return column == pane;
@@ -1528,7 +1529,7 @@ namespace FastExplorer.Views.Pages
                 return _cachedRightListView;
             }
 
-            var listView = FindChild<System.Windows.Controls.ListView>(tabControl, null);
+            var listView = FindChild<ListView>(tabControl, null);
 
             // キャッシュに保存
             if (pane == 0)
@@ -1547,7 +1548,7 @@ namespace FastExplorer.Views.Pages
         /// 単一ペインモードでDataGridを検索します（キャッシュ付き）
         /// </summary>
         /// <returns>DataGrid、見つからない場合はnull</returns>
-        private System.Windows.Controls.DataGrid? FindDataGridInSinglePane()
+        private DataGrid? FindDataGridInSinglePane()
         {
             // キャッシュを確認
             if (_cachedSinglePaneDataGrid != null)
@@ -1556,11 +1557,11 @@ namespace FastExplorer.Views.Pages
             }
 
             // TabControlのキャッシュを確認
-            System.Windows.Controls.TabControl? tabControl = _cachedSingleTabControl;
+            TabControl? tabControl = _cachedSingleTabControl;
             if (tabControl == null)
             {
                 // 通常モードのTabControlを検索
-                tabControl = FindChild<System.Windows.Controls.TabControl>(this, tc =>
+                tabControl = FindChild<TabControl>(this, tc =>
                 {
                     // 分割ペインのTabControlではないことを確認（Grid.Columnが設定されていない）
                     var column = Grid.GetColumn(tc);
@@ -1570,7 +1571,7 @@ namespace FastExplorer.Views.Pages
                 if (tabControl == null)
                 {
                     // より広範囲に検索（Grid.Columnが設定されていないTabControlを探す）
-                    tabControl = FindChild<System.Windows.Controls.TabControl>(this, null);
+                    tabControl = FindChild<TabControl>(this, null);
                     if (tabControl != null)
                     {
                         // 分割ペインのTabControlでないことを確認
@@ -1595,7 +1596,7 @@ namespace FastExplorer.Views.Pages
                 return null;
 
             // TabControl内のDataGridを検索
-            var dataGrid = FindChild<System.Windows.Controls.DataGrid>(tabControl, null);
+            var dataGrid = FindChild<DataGrid>(tabControl, null);
             _cachedSinglePaneDataGrid = dataGrid;
             return dataGrid;
         }
@@ -1605,10 +1606,10 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="pane">ペイン番号（0=左、2=右）</param>
         /// <returns>DataGrid、見つからない場合はnull</returns>
-        private System.Windows.Controls.DataGrid? FindDataGridInPane(int pane)
+        private DataGrid? FindDataGridInPane(int pane)
         {
             // キャッシュを確認
-            System.Windows.Controls.TabControl? tabControl = null;
+            TabControl? tabControl = null;
             if (pane == 0)
             {
                 if (_cachedLeftTabControl != null)
@@ -1619,11 +1620,11 @@ namespace FastExplorer.Views.Pages
                 {
                     // DataGridから親のTabControlを取得（キャッシュ）
                     var parent = VisualTreeHelper.GetParent(_cachedLeftDataGrid);
-                    while (parent != null && !(parent is System.Windows.Controls.TabControl))
+                    while (parent != null && !(parent is TabControl))
                     {
                         parent = VisualTreeHelper.GetParent(parent);
                     }
-                    if (parent is System.Windows.Controls.TabControl tc)
+                    if (parent is TabControl tc)
                     {
                         _cachedLeftTabControl = tc;
                         tabControl = tc;
@@ -1640,11 +1641,11 @@ namespace FastExplorer.Views.Pages
                 {
                     // DataGridから親のTabControlを取得（キャッシュ）
                     var parent = VisualTreeHelper.GetParent(_cachedRightDataGrid);
-                    while (parent != null && !(parent is System.Windows.Controls.TabControl))
+                    while (parent != null && !(parent is TabControl))
                     {
                         parent = VisualTreeHelper.GetParent(parent);
                     }
-                    if (parent is System.Windows.Controls.TabControl tc)
+                    if (parent is TabControl tc)
                     {
                         _cachedRightTabControl = tc;
                         tabControl = tc;
@@ -1656,7 +1657,7 @@ namespace FastExplorer.Views.Pages
             if (tabControl == null)
             {
                 // 分割ペインのTabControlを検索（Grid.Columnで判定）
-                tabControl = FindChild<System.Windows.Controls.TabControl>(this, tc =>
+                tabControl = FindChild<TabControl>(this, tc =>
                 {
                     var column = Grid.GetColumn(tc);
                     return column == pane;
@@ -1686,7 +1687,7 @@ namespace FastExplorer.Views.Pages
                 return _cachedRightDataGrid;
             }
 
-            var dataGrid = FindChild<System.Windows.Controls.DataGrid>(tabControl, null);
+            var dataGrid = FindChild<DataGrid>(tabControl, null);
 
             // キャッシュに保存
             if (pane == 0)
@@ -1772,7 +1773,7 @@ namespace FastExplorer.Views.Pages
         {
             if (e.Key == Key.Enter)
             {
-                var textBox = sender as System.Windows.Controls.TextBox;
+                var textBox = sender as TextBox;
                 if (textBox != null && ViewModel.SelectedTab != null)
                 {
                     ViewModel.SelectedTab.ViewModel.NavigateToPathCommand.Execute(textBox.Text);
@@ -1785,7 +1786,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">ルーティングイベント引数</param>
-        private void EditPathButton_Click(object sender, System.Windows.RoutedEventArgs e)
+        private void EditPathButton_Click(object sender, RoutedEventArgs e)
         {
             // 分割ペインモードの場合
             if (ViewModel.IsSplitPaneEnabled)
@@ -1805,7 +1806,7 @@ namespace FastExplorer.Views.Pages
 
                 // ScrollViewerとテキストボックスを探す
                 System.Windows.Controls.ScrollViewer? scrollViewer = null;
-                System.Windows.Controls.TextBox? pathTextBox = null;
+                TextBox? pathTextBox = null;
 
                 foreach (System.Windows.UIElement child in parentGrid.Children)
                 {
@@ -1813,7 +1814,7 @@ namespace FastExplorer.Views.Pages
                     {
                         scrollViewer = viewer;
                     }
-                    else if (child is System.Windows.Controls.TextBox textBox && textBox.Name == "PathTextBox")
+                    else if (child is TextBox textBox && textBox.Name == "PathTextBox")
                     {
                         pathTextBox = textBox;
                     }
@@ -1845,7 +1846,7 @@ namespace FastExplorer.Views.Pages
 
                 // ScrollViewerとテキストボックスを探す
                 System.Windows.Controls.ScrollViewer? scrollViewer = null;
-                System.Windows.Controls.TextBox? pathTextBox = null;
+                TextBox? pathTextBox = null;
 
                 foreach (System.Windows.UIElement child in parentGrid.Children)
                 {
@@ -1853,7 +1854,7 @@ namespace FastExplorer.Views.Pages
                     {
                         scrollViewer = viewer;
                     }
-                    else if (child is System.Windows.Controls.TextBox textBox && textBox.Name == "PathTextBoxNormal")
+                    else if (child is TextBox textBox && textBox.Name == "PathTextBoxNormal")
                     {
                         pathTextBox = textBox;
                     }
@@ -1877,14 +1878,14 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">キーイベント引数</param>
         private void PathTextBox_KeyDown(object sender, KeyEventArgs e)
         {
-            var textBox = sender as System.Windows.Controls.TextBox;
+            var textBox = sender as TextBox;
             if (textBox == null)
                 return;
 
             if (e.Key == Key.Enter)
             {
                 // Enterキーでパスを変更
-                Models.ExplorerTab? targetTab = null;
+                ExplorerTab? targetTab = null;
 
                 if (ViewModel.IsSplitPaneEnabled)
                 {
@@ -1915,9 +1916,9 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">ルーティングイベント引数</param>
-        private void PathTextBox_LostFocus(object sender, System.Windows.RoutedEventArgs e)
+        private void PathTextBox_LostFocus(object sender, RoutedEventArgs e)
         {
-            var textBox = sender as System.Windows.Controls.TextBox;
+            var textBox = sender as TextBox;
             if (textBox != null)
             {
                 HidePathTextBox(textBox);
@@ -1928,7 +1929,7 @@ namespace FastExplorer.Views.Pages
         /// パステキストボックスを非表示にして、パンくずリストを表示します
         /// </summary>
         /// <param name="textBox">テキストボックス</param>
-        private void HidePathTextBox(System.Windows.Controls.TextBox textBox)
+        private void HidePathTextBox(TextBox textBox)
         {
             var parentGrid = textBox.Parent as System.Windows.Controls.Grid;
             if (parentGrid == null)
@@ -1964,23 +1965,21 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスボタンイベント引数</param>
         private void ListView_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
-            // リネームタイマーをキャンセル
-            CancelRenameTimer();
             // リネームをキャンセル
             if (_isRenaming)
             {
                 CancelRename();
             }
 
-            // リネーム直後（500ms以内）のダブルクリックは無視
-            if ((DateTime.Now - _renameCompletedTime).TotalMilliseconds < 500)
+            // リネーム直後（600ms以内）のダブルクリックは無視
+            if ((DateTime.Now - _renameCompletedTime).TotalMilliseconds < 600)
             {
                 e.Handled = true;
                 return;
             }
 
-            var listView = sender as System.Windows.Controls.ListView;
-            var dataGrid = sender as System.Windows.Controls.DataGrid;
+            var listView = sender as ListView;
+            var dataGrid = sender as DataGrid;
             if (listView == null && dataGrid == null)
                 return;
 
@@ -1988,7 +1987,7 @@ namespace FastExplorer.Views.Pages
             if (control == null)
                 return;
 
-            Models.ExplorerTab? targetTab = null;
+            ExplorerTab? targetTab = null;
 
             if (ViewModel.IsSplitPaneEnabled)
             {
@@ -2024,8 +2023,8 @@ namespace FastExplorer.Views.Pages
                 return;
 
             // クリックされた位置がListViewItemまたはDataGridRow上かどうかを確認（ビジュアルツリー走査を最適化）
-            System.Windows.Controls.ListViewItem? clickedItem = null;
-            System.Windows.Controls.DataGridRow? clickedRow = null;
+            ListViewItem? clickedItem = null;
+            DataGridRow? clickedRow = null;
             if (e.OriginalSource is DependencyObject source)
             {
                 DependencyObject? current = source;
@@ -2038,13 +2037,13 @@ namespace FastExplorer.Views.Pages
                         e.Handled = true;
                         return;
                     }
-                    if (current is System.Windows.Controls.ListViewItem item)
+                    if (current is ListViewItem item)
                     {
                         // ListViewItem上でクリックされた場合は処理を続行
                         clickedItem = item;
                         break;
                     }
-                    if (current is System.Windows.Controls.DataGridRow row)
+                    if (current is DataGridRow row)
                     {
                         // DataGridRow上でクリックされた場合は処理を続行
                         clickedRow = row;
@@ -2054,22 +2053,22 @@ namespace FastExplorer.Views.Pages
                 }
             }
 
-            // アイテムが見つからなかった場合は空領域
-            if (clickedItem == null && clickedRow == null)
-            {
-                // 空領域（アイテムがない場所）をダブルクリックした場合は親フォルダーに移動
-                targetTab.ViewModel.NavigateToParentCommand.Execute(null);
-                e.Handled = true;
-                return;
-            }
-
             // クリックされたアイテムを取得
             var clickedDataItem = clickedItem?.DataContext as Models.FileSystemItem ?? clickedRow?.DataContext as Models.FileSystemItem;
+            
+            // アイテムが見つからなかった場合は、選択されているアイテムを使用
             if (clickedDataItem == null)
             {
-                // DataContextがFileSystemItemでない場合は処理しない
-                e.Handled = true;
-                return;
+                // 選択されているアイテムを取得
+                clickedDataItem = targetTab.ViewModel.SelectedItem;
+                
+                // 選択されているアイテムもない場合は空領域なので親フォルダーに移動
+                if (clickedDataItem == null)
+                {
+                    targetTab.ViewModel.NavigateToParentCommand.Execute(null);
+                    e.Handled = true;
+                    return;
+                }
             }
 
             // ディレクトリの場合は、新しいディレクトリに移動した後にスクロール位置を0に戻す
@@ -2088,7 +2087,7 @@ namespace FastExplorer.Views.Pages
                             scrollViewer.ScrollToTop();
                         }
                     }
-                }), System.Windows.Threading.DispatcherPriority.Loaded);
+                }), DispatcherPriority.Loaded);
             }
             else
             {
@@ -2102,14 +2101,14 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="element">要素</param>
         /// <returns>ScrollViewer、見つからない場合はnull</returns>
-        private System.Windows.Controls.ScrollViewer? GetScrollViewer(System.Windows.DependencyObject element)
+        private System.Windows.Controls.ScrollViewer? GetScrollViewer(DependencyObject element)
         {
             if (element == null)
                 return null;
 
             // ListViewの場合はキャッシュを確認
-            System.Windows.Controls.ListView? listView = null;
-            if (element is System.Windows.Controls.ListView lv)
+            ListView? listView = null;
+            if (element is ListView lv)
             {
                 listView = lv;
                 if (_scrollViewerCache.TryGetValue(listView, out var cached))
@@ -2129,10 +2128,10 @@ namespace FastExplorer.Views.Pages
             }
 
             // 子要素の数を一度だけ取得してキャッシュ（パフォーマンス向上）
-            var childrenCount = System.Windows.Media.VisualTreeHelper.GetChildrenCount(element);
+            var childrenCount = VisualTreeHelper.GetChildrenCount(element);
             for (int i = 0; i < childrenCount; i++)
             {
-                var child = System.Windows.Media.VisualTreeHelper.GetChild(element, i);
+                var child = VisualTreeHelper.GetChild(element, i);
                 var result = GetScrollViewer(child);
                 if (result != null)
                 {
@@ -2164,28 +2163,53 @@ namespace FastExplorer.Views.Pages
             if (!ViewModel.IsSplitPaneEnabled)
                 return;
 
-            var listView = sender as System.Windows.Controls.ListView;
-            if (listView == null)
-                return;
-
-            // フォーカスが取得されたListViewがどのペインに属しているかを判定
-            var pane = GetPaneForElement(listView);
-            if (pane == 0 || pane == 2)
+            var dataGrid = sender as DataGrid;
+            if (dataGrid != null)
             {
-                // ViewModelのActivePaneプロパティを更新（これによりPropertyChangedが発火し、背景色が更新される）
-                var previousActivePane = ViewModel.ActivePane;
-                ViewModel.ActivePane = pane;
-
-                // ActivePaneが変更されなかった場合（既に同じ値の場合）、手動で背景色を更新
-                if (previousActivePane == pane)
+                // フォーカスが取得されたListViewがどのペインに属しているかを判定
+                var pane = GetPaneForElement(dataGrid);
+                if (pane == 0 || pane == 2)
                 {
-                    _cachedLeftListView = null;
-                    _cachedRightListView = null;
-                    _cachedSinglePaneListView = null;
-                    _cachedLeftDataGrid = null;
-                    _cachedRightDataGrid = null;
-                    _cachedSinglePaneDataGrid = null;
-                    UpdateListViewBackgroundColorsDelayed();
+                    // ViewModelのActivePaneプロパティを更新（これによりPropertyChangedが発火し、背景色が更新される）
+                    var previousActivePane = ViewModel.ActivePane;
+                    ViewModel.ActivePane = pane;
+
+                    // ActivePaneが変更されなかった場合（既に同じ値の場合）、手動で背景色を更新
+                    if (previousActivePane == pane)
+                    {
+                        _cachedLeftListView = null;
+                        _cachedRightListView = null;
+                        _cachedSinglePaneListView = null;
+                        _cachedLeftDataGrid = null;
+                        _cachedRightDataGrid = null;
+                        _cachedSinglePaneDataGrid = null;
+                        UpdateListViewBackgroundColorsDelayed();
+                    }
+                }
+            }
+
+            var listView = sender as ListView;
+            if (listView != null)
+            {
+                // フォーカスが取得されたListViewがどのペインに属しているかを判定
+                var pane = GetPaneForElement(listView);
+                if (pane == 0 || pane == 2)
+                {
+                    // ViewModelのActivePaneプロパティを更新（これによりPropertyChangedが発火し、背景色が更新される）
+                    var previousActivePane = ViewModel.ActivePane;
+                    ViewModel.ActivePane = pane;
+
+                    // ActivePaneが変更されなかった場合（既に同じ値の場合）、手動で背景色を更新
+                    if (previousActivePane == pane)
+                    {
+                        _cachedLeftListView = null;
+                        _cachedRightListView = null;
+                        _cachedSinglePaneListView = null;
+                        _cachedLeftDataGrid = null;
+                        _cachedRightDataGrid = null;
+                        _cachedSinglePaneDataGrid = null;
+                        UpdateListViewBackgroundColorsDelayed();
+                    }
                 }
             }
         }
@@ -2207,28 +2231,53 @@ namespace FastExplorer.Views.Pages
             if (!ViewModel.IsSplitPaneEnabled)
                 return;
 
-            var listView = sender as System.Windows.Controls.ListView;
-            if (listView == null)
-                return;
-
-            // クリックされたListViewがどのペインに属しているかを判定
-            var pane = GetPaneForElement(listView);
-            if (pane == 0 || pane == 2)
+            var dataGrid = sender as DataGrid;
+            if (dataGrid != null)
             {
-                // ViewModelのActivePaneプロパティを更新（これによりPropertyChangedが発火し、背景色が更新される）
-                var previousActivePane = ViewModel.ActivePane;
-                ViewModel.ActivePane = pane;
-
-                // ActivePaneが変更されなかった場合（既に同じ値の場合）、手動で背景色を更新
-                if (previousActivePane == pane)
+                // クリックされたListViewがどのペインに属しているかを判定
+                var pane = GetPaneForElement(dataGrid);
+                if (pane == 0 || pane == 2)
                 {
-                    _cachedLeftListView = null;
-                    _cachedRightListView = null;
-                    _cachedSinglePaneListView = null;
-                    _cachedLeftDataGrid = null;
-                    _cachedRightDataGrid = null;
-                    _cachedSinglePaneDataGrid = null;
-                    UpdateListViewBackgroundColorsDelayed();
+                    // ViewModelのActivePaneプロパティを更新（これによりPropertyChangedが発火し、背景色が更新される）
+                    var previousActivePane = ViewModel.ActivePane;
+                    ViewModel.ActivePane = pane;
+
+                    // ActivePaneが変更されなかった場合（既に同じ値の場合）、手動で背景色を更新
+                    if (previousActivePane == pane)
+                    {
+                        _cachedLeftListView = null;
+                        _cachedRightListView = null;
+                        _cachedSinglePaneListView = null;
+                        _cachedLeftDataGrid = null;
+                        _cachedRightDataGrid = null;
+                        _cachedSinglePaneDataGrid = null;
+                        UpdateListViewBackgroundColorsDelayed();
+                    }
+                }
+            }
+
+            var listView = sender as ListView;
+            if (listView != null)
+            {
+                // クリックされたListViewがどのペインに属しているかを判定
+                var pane = GetPaneForElement(listView);
+                if (pane == 0 || pane == 2)
+                {
+                    // ViewModelのActivePaneプロパティを更新（これによりPropertyChangedが発火し、背景色が更新される）
+                    var previousActivePane = ViewModel.ActivePane;
+                    ViewModel.ActivePane = pane;
+
+                    // ActivePaneが変更されなかった場合（既に同じ値の場合）、手動で背景色を更新
+                    if (previousActivePane == pane)
+                    {
+                        _cachedLeftListView = null;
+                        _cachedRightListView = null;
+                        _cachedSinglePaneListView = null;
+                        _cachedLeftDataGrid = null;
+                        _cachedRightDataGrid = null;
+                        _cachedSinglePaneDataGrid = null;
+                        UpdateListViewBackgroundColorsDelayed();
+                    }
                 }
             }
         }
@@ -2249,7 +2298,7 @@ namespace FastExplorer.Views.Pages
 
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or
+                if (source is TextBox or
                     System.Windows.Controls.RichTextBox)
                 {
                     System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: TextBox/RichTextBox has focus, ignoring");
@@ -2257,7 +2306,7 @@ namespace FastExplorer.Views.Pages
                 }
 
                 // アクティブなタブのViewModelを取得
-                Models.ExplorerTab? targetTab = null;
+                ExplorerTab? targetTab = null;
                 if (ViewModel.IsSplitPaneEnabled)
                 {
                     // ActivePaneを使用して正しいタブを取得
@@ -2311,14 +2360,14 @@ namespace FastExplorer.Views.Pages
             {
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or
+                if (source is TextBox or
                     System.Windows.Controls.RichTextBox)
                 {
                     return;
                 }
 
                 // アクティブなタブのViewModelを取得
-                Models.ExplorerTab? targetTab = null;
+                ExplorerTab? targetTab = null;
                 if (ViewModel.IsSplitPaneEnabled)
                 {
                     // ActivePaneを使用して正しいタブを取得
@@ -2358,7 +2407,7 @@ namespace FastExplorer.Views.Pages
 
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or
+                if (source is TextBox or
                     System.Windows.Controls.RichTextBox)
                 {
                     System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: TextBox/RichTextBox has focus, ignoring");
@@ -2366,7 +2415,7 @@ namespace FastExplorer.Views.Pages
                 }
 
                 // アクティブなタブのViewModelを取得
-                Models.ExplorerTab? targetTab = null;
+                ExplorerTab? targetTab = null;
                 if (ViewModel.IsSplitPaneEnabled)
                 {
                     // ActivePaneを使用して正しいタブを取得
@@ -2407,19 +2456,152 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
+            // Enterキーで選択されているアイテムを開く（DataGridの標準動作をキャンセル）
+            if (e.Key == Key.Enter)
+            {
+                // テキストボックスにフォーカスがある場合は処理しない
+                var source = e.OriginalSource;
+                if (source is TextBox or
+                    System.Windows.Controls.RichTextBox)
+                {
+                    return;
+                }
+
+                // DataGridCellにフォーカスがある場合は、DataGridの標準動作（下のセルに移動）をキャンセル
+                if (Keyboard.FocusedElement is DataGridCell)
+                {
+                    // アクティブなタブのViewModelを取得
+                    ExplorerTab? targetTab = null;
+                    if (ViewModel.IsSplitPaneEnabled)
+                    {
+                        // ActivePaneを使用して正しいタブを取得
+                        if (ViewModel.ActivePane == 0)
+                        {
+                            targetTab = ViewModel.SelectedLeftPaneTab;
+                        }
+                        else if (ViewModel.ActivePane == 2)
+                        {
+                            targetTab = ViewModel.SelectedRightPaneTab;
+                        }
+                        else
+                        {
+                            targetTab = GetActiveTab();
+                        }
+                    }
+                    else
+                    {
+                        targetTab = ViewModel.SelectedTab;
+                    }
+
+                    if (targetTab?.ViewModel != null)
+                    {
+                        var selectedItem = targetTab.ViewModel.SelectedItem;
+                        if (selectedItem != null)
+                        {
+                            // ディレクトリの場合は、新しいディレクトリに移動した後にスクロール位置を0に戻す
+                            if (selectedItem.IsDirectory)
+                            {
+                                targetTab.ViewModel.NavigateToItemCommand.Execute(selectedItem);
+
+                                // 少し遅延してからスクロール位置を0に戻す（ItemsSourceが更新されるのを待つ）
+                                Dispatcher.BeginInvoke(new System.Action(() =>
+                                {
+                                    // DataGridを取得
+                                    var dataGridCell = Keyboard.FocusedElement as DataGridCell;
+                                    if (dataGridCell != null)
+                                    {
+                                        var dataGrid = FindParent<DataGrid>(dataGridCell);
+                                        if (dataGrid != null)
+                                        {
+                                            var scrollViewer = GetScrollViewer(dataGrid);
+                                            if (scrollViewer != null)
+                                            {
+                                                scrollViewer.ScrollToTop();
+                                            }
+                                        }
+                                    }
+                                }), DispatcherPriority.Loaded);
+                            }
+                            else
+                            {
+                                // ファイルの場合は、ファイルを開く
+                                targetTab.ViewModel.NavigateToItemCommand.Execute(selectedItem);
+                            }
+                            e.Handled = true;
+                        }
+                    }
+                }
+                return;
+            }
+
+            // F2キーでリネームを開始
+            if (e.Key == Key.F2)
+            {
+                // テキストボックスにフォーカスがある場合は処理しない
+                var source = e.OriginalSource;
+                if (source is TextBox or System.Windows.Controls.RichTextBox)
+                    return;
+
+                // まず「フォーカス周辺から DataGrid / ListView を拾う」
+                var focused = Keyboard.FocusedElement as DependencyObject;
+
+                // DataGrid優先（DataGridCell -> Row -> Grid の順で拾う）
+                var dataGridCell = focused as DataGridCell
+                                   ?? FindParent<DataGridCell>(focused);
+                var dataGrid = dataGridCell != null
+                    ? FindParent<DataGrid>(dataGridCell)
+                    : (focused as DataGrid ?? FindParent<DataGrid>(focused));
+
+                if (dataGrid != null)
+                {
+                    // リネーム対象 item を決める（SelectedItem を最優先）
+                    if (dataGrid.SelectedItem is FileSystemItem dgItem)
+                    {
+                        StartRename(dataGrid, dgItem);   // ★クリックと同じ経路（overload）
+                        e.Handled = true;
+                        return;
+                    }
+
+                    // SelectedItem が取れない場合はタブの SelectedItem を試す（SplitPane含む）
+                    var tab = GetTargetTabByElement(dataGrid);
+                    if (tab?.ViewModel?.SelectedItem is FileSystemItem tabItem)
+                    {
+                        StartRename(dataGrid, tabItem);  // ★クリックと同じ経路
+                        e.Handled = true;
+                        return;
+                    }
+
+                    return;
+                }
+
+                // DataGridが無いなら ListView を拾う（System ListView）
+                var listView = focused as ListView
+                               ?? FindParent<ListView>(focused);
+
+                if (listView != null)
+                {
+                    // 既存の StartRename(listView) が「選択中をリネーム」ならそれでOK
+                    StartRename(listView);
+                    e.Handled = true;
+                    return;
+                }
+
+                // （Wpf.Ui.Controls.ListView も別型なら必要に応じてここに追加）
+            }
+
             // Ctrl+Tが押された場合、タグ編集ダイアログを開く
             if (e.Key == Key.T && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
             {
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or
+                if (source is TextBox or
                     System.Windows.Controls.RichTextBox)
                 {
                     return;
                 }
 
                 // アクティブなタブのViewModelを取得
-                Models.ExplorerTab? targetTab = null;
+                ExplorerTab? targetTab = null;
                 if (ViewModel.IsSplitPaneEnabled)
                 {
                     // ActivePaneを使用して正しいタブを取得
@@ -2448,7 +2630,7 @@ namespace FastExplorer.Views.Pages
                     {
                         // タグ編集ダイアログを開く
                         var dialog = new Views.Windows.TagEditDialog(selectedItem.FullPath);
-                        var parentWindow = System.Windows.Window.GetWindow(this);
+                        var parentWindow = Window.GetWindow(this);
                         if (parentWindow != null)
                         {
                             dialog.Owner = parentWindow;
@@ -2477,14 +2659,14 @@ namespace FastExplorer.Views.Pages
             {
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or
+                if (source is TextBox or
                     System.Windows.Controls.RichTextBox)
                 {
                     return;
                 }
 
                 // アクティブなタブのViewModelを取得
-                Models.ExplorerTab? targetTab = null;
+                ExplorerTab? targetTab = null;
                 if (ViewModel.IsSplitPaneEnabled)
                 {
                     // ActivePaneを使用して正しいタブを取得
@@ -2527,15 +2709,15 @@ namespace FastExplorer.Views.Pages
             {
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or
+                if (source is TextBox or
                     System.Windows.Controls.RichTextBox)
                 {
                     return;
                 }
 
                 // アクティブなタブのViewModelを取得
-                Models.ExplorerTab? targetTab = null;
-                System.Windows.Controls.ListView? targetListView = null;
+                ExplorerTab? targetTab = null;
+                ListView? targetListView = null;
 
                 if (ViewModel.IsSplitPaneEnabled)
                 {
@@ -2637,22 +2819,22 @@ namespace FastExplorer.Views.Pages
             {
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or 
+                if (source is TextBox or 
                     System.Windows.Controls.RichTextBox)
                 {
                     return;
                 }
 
                 // フォーカスされている要素からListViewを探す
-                System.Windows.Controls.ListView? focusedListView = null;
+                ListView? focusedListView = null;
                 var focusedElement = Keyboard.FocusedElement as DependencyObject;
                 if (focusedElement != null)
                 {
-                    focusedListView = FindAncestor<System.Windows.Controls.ListView>(focusedElement);
+                    focusedListView = FindAncestor<ListView>(focusedElement);
                 }
 
                 // アクティブなタブのViewModelを取得
-                Models.ExplorerTab? targetTab = null;
+                ExplorerTab? targetTab = null;
                 if (ViewModel.IsSplitPaneEnabled)
                 {
                     // 分割ペインモードの場合、フォーカスされているListViewからペインを判定
@@ -2705,7 +2887,7 @@ namespace FastExplorer.Views.Pages
                     }
 
                     // タイマーを開始（500ms以内に2回目が押されなかった場合はリセット）
-                    _spaceKeyDoublePressTimer = new System.Windows.Threading.DispatcherTimer
+                    _spaceKeyDoublePressTimer = new DispatcherTimer
                     {
                         Interval = TimeSpan.FromMilliseconds(500)
                     };
@@ -2720,12 +2902,24 @@ namespace FastExplorer.Views.Pages
             }
         }
 
+        private ExplorerTab? GetTargetTabByElement(DependencyObject element)
+        {
+            if (ViewModel.IsSplitPaneEnabled)
+            {
+                var pane = GetPaneForElement(element as FrameworkElement);
+                return pane == 0 ? ViewModel.SelectedLeftPaneTab
+                     : pane == 2 ? ViewModel.SelectedRightPaneTab
+                     : GetActiveTab();
+            }
+            return ViewModel.SelectedTab;
+        }
+
         /// <summary>
         /// ListViewの選択をViewModelのSelectedItemsに同期します
         /// </summary>
         /// <param name="listView">対象のListView</param>
         /// <param name="targetTab">対象のタブ</param>
-        private void UpdateViewModelSelectedItems(System.Windows.Controls.ListView listView, Models.ExplorerTab targetTab)
+        private void UpdateViewModelSelectedItems(ListView listView, ExplorerTab targetTab)
         {
             if (targetTab?.ViewModel != null)
             {
@@ -2741,20 +2935,41 @@ namespace FastExplorer.Views.Pages
             }
         }
 
+        private void UpdateViewModelSelectedItems(DataGrid dataGrid, ExplorerTab targetTab)
+        {
+            if (targetTab?.ViewModel != null)
+            {
+                // SelectedItemsコレクションを更新
+                targetTab.ViewModel.SelectedItems.Clear();
+                foreach (FileSystemItem item in dataGrid.SelectedItems)
+                {
+                    if (item != null)
+                    {
+                        targetTab.ViewModel.SelectedItems.Add(item);
+                    }
+                }
+            }
+        }
+
         /// <summary>
         /// ListViewの選択が変更されたときに呼び出されます
         /// </summary>
         private void ListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            var listView = sender as System.Windows.Controls.ListView;
-            if (listView == null)
+            var listView = sender as ListView;
+            var dataGrid = sender as DataGrid;
+            if (listView == null && dataGrid == null)
+                return;
+
+            var control = listView as DependencyObject ?? dataGrid as DependencyObject;
+            if (control == null)
                 return;
 
             // アクティブなタブのViewModelを取得
-            Models.ExplorerTab? targetTab = null;
+            ExplorerTab? targetTab = null;
             if (ViewModel.IsSplitPaneEnabled)
             {
-                var pane = GetPaneForElement(listView);
+                var pane = GetPaneForElement(control as FrameworkElement);
                 if (pane == 0)
                 {
                     targetTab = ViewModel.SelectedLeftPaneTab;
@@ -2775,7 +2990,14 @@ namespace FastExplorer.Views.Pages
 
             if (targetTab is not null)
             {
-                UpdateViewModelSelectedItems(listView, targetTab);
+                if (listView != null)
+                {
+                    UpdateViewModelSelectedItems(listView, targetTab);
+                }
+                else if (dataGrid != null)
+                {
+                    UpdateViewModelSelectedItems(dataGrid, targetTab);
+                }
             }
         }
 
@@ -2788,8 +3010,8 @@ namespace FastExplorer.Views.Pages
         {
             System.Diagnostics.Debug.WriteLine($"ListView_KeyDown: Key={e.Key}, Modifiers={Keyboard.Modifiers}");
 
-            var listView = sender as System.Windows.Controls.ListView;
-            var dataGrid = sender as System.Windows.Controls.DataGrid;
+            var listView = sender as ListView;
+            var dataGrid = sender as DataGrid;
             if (listView == null && dataGrid == null)
                 return;
             
@@ -2806,7 +3028,22 @@ namespace FastExplorer.Views.Pages
                 }
                 else if (dataGrid != null)
                 {
-                    StartRename(dataGrid);
+                    // リネーム対象 item を決める（SelectedItem を最優先）
+                    if (dataGrid.SelectedItem is FileSystemItem dgItem)
+                    {
+                        StartRename(dataGrid, dgItem);   // ★クリックと同じ経路（overload）
+                        e.Handled = true;
+                        return;
+                    }
+
+                    // SelectedItem が取れない場合はタブの SelectedItem を試す（SplitPane含む）
+                    var tab = GetTargetTabByElement(dataGrid);
+                    if (tab?.ViewModel?.SelectedItem is FileSystemItem tabItem)
+                    {
+                        StartRename(dataGrid, tabItem);  // ★クリックと同じ経路
+                        e.Handled = true;
+                        return;
+                    }
                 }
                 e.Handled = true;
                 return;
@@ -2832,28 +3069,28 @@ namespace FastExplorer.Views.Pages
             {
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or
+                if (source is TextBox or
                     System.Windows.Controls.RichTextBox)
                 {
                     return;
                 }
 
-                // 分割ペインモードの場合、アクティブなペインのListViewのみ処理する
+                // 分割ペインモードの場合、アクティブなペインのコントロールのみ処理する
                 if (ViewModel.IsSplitPaneEnabled)
                 {
-                    var pane = GetPaneForElement(listView);
+                    var pane = GetPaneForElement(control as FrameworkElement);
                     if (pane != ViewModel.ActivePane)
                     {
-                        // アクティブでないペインのListViewの場合は処理しない
+                        // アクティブでないペインのコントロールの場合は処理しない
                         return;
                     }
                 }
 
                 // アクティブなタブのViewModelを取得
-                Models.ExplorerTab? targetTab = null;
+                ExplorerTab? targetTab = null;
                 if (ViewModel.IsSplitPaneEnabled)
                 {
-                    var pane = GetPaneForElement(listView);
+                    var pane = GetPaneForElement(control as FrameworkElement);
                     if (pane == 0)
                     {
                         targetTab = ViewModel.SelectedLeftPaneTab;
@@ -2898,7 +3135,7 @@ namespace FastExplorer.Views.Pages
             {
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or
+                if (source is TextBox or
                     System.Windows.Controls.RichTextBox)
                 {
                     return;
@@ -2916,7 +3153,7 @@ namespace FastExplorer.Views.Pages
                 }
 
                 // アクティブなタブのViewModelを取得
-                Models.ExplorerTab? targetTab = null;
+                ExplorerTab? targetTab = null;
                 if (ViewModel.IsSplitPaneEnabled)
                 {
                     var pane = GetPaneForElement(control as FrameworkElement);
@@ -2951,7 +3188,7 @@ namespace FastExplorer.Views.Pages
             {
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or
+                if (source is TextBox or
                     System.Windows.Controls.RichTextBox)
                 {
                     return;
@@ -2969,7 +3206,7 @@ namespace FastExplorer.Views.Pages
                 }
 
                 // アクティブなタブのViewModelを取得
-                Models.ExplorerTab? targetTab = null;
+                ExplorerTab? targetTab = null;
                 if (ViewModel.IsSplitPaneEnabled)
                 {
                     var pane = GetPaneForElement(control as FrameworkElement);
@@ -2995,6 +3232,93 @@ namespace FastExplorer.Views.Pages
                 {
                     _ = targetTab.ViewModel.PasteItemsCommand.ExecuteAsync(null);
                     e.Handled = true;
+                }
+                return;
+            }
+
+            // Enterキーで選択されているアイテムを開く
+            if (e.Key == Key.Enter)
+            {
+                // テキストボックスにフォーカスがある場合は処理しない
+                var source = e.OriginalSource;
+                if (source is TextBox or
+                    System.Windows.Controls.RichTextBox)
+                {
+                    return;
+                }
+
+                // 分割ペインモードの場合、アクティブなペインのコントロールのみ処理する
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    var pane = GetPaneForElement(control as FrameworkElement);
+                    if (pane != ViewModel.ActivePane)
+                    {
+                        // アクティブでないペインのコントロールの場合は処理しない
+                        return;
+                    }
+                }
+
+                // アクティブなタブのViewModelを取得
+                ExplorerTab? targetTab = null;
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    var pane = GetPaneForElement(control as FrameworkElement);
+                    if (pane == 0)
+                    {
+                        targetTab = ViewModel.SelectedLeftPaneTab;
+                    }
+                    else if (pane == 2)
+                    {
+                        targetTab = ViewModel.SelectedRightPaneTab;
+                    }
+                    else
+                    {
+                        targetTab = GetActiveTab();
+                    }
+                }
+                else
+                {
+                    targetTab = ViewModel.SelectedTab;
+                }
+
+                if (targetTab?.ViewModel != null)
+                {
+                    var selectedItem = targetTab.ViewModel.SelectedItem;
+                    if (selectedItem != null)
+                    {
+                        // ディレクトリの場合は、新しいディレクトリに移動した後にスクロール位置を0に戻す
+                        if (selectedItem.IsDirectory)
+                        {
+                            targetTab.ViewModel.NavigateToItemCommand.Execute(selectedItem);
+
+                            // 少し遅延してからスクロール位置を0に戻す（ItemsSourceが更新されるのを待つ）
+                            Dispatcher.BeginInvoke(new System.Action(() =>
+                            {
+                                if (listView != null)
+                                {
+                                    var scrollViewer = GetScrollViewer(listView);
+                                    if (scrollViewer != null)
+                                    {
+                                        scrollViewer.ScrollToTop();
+                                    }
+                                }
+                                else if (dataGrid != null)
+                                {
+                                    var scrollViewer = GetScrollViewer(dataGrid);
+                                    if (scrollViewer != null)
+                                    {
+                                        scrollViewer.ScrollToTop();
+                                    }
+                                }
+                            }), DispatcherPriority.Loaded);
+                        }
+                        else
+                        {
+                            // ファイルの場合は、ファイルを開く
+                            targetTab.ViewModel.NavigateToItemCommand.Execute(selectedItem);
+                        }
+                        e.Handled = true;
+                    }
                 }
                 return;
             }
@@ -3044,14 +3368,14 @@ namespace FastExplorer.Views.Pages
             {
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or 
+                if (source is TextBox or 
                     System.Windows.Controls.RichTextBox)
                 {
                     return;
                 }
 
                 // アクティブなタブのViewModelを取得
-                Models.ExplorerTab? targetTab = null;
+                ExplorerTab? targetTab = null;
                 if (ViewModel.IsSplitPaneEnabled)
                 {
                     var pane = GetPaneForElement(control as FrameworkElement);
@@ -3094,7 +3418,7 @@ namespace FastExplorer.Views.Pages
                     }
 
                     // タイマーを開始（500ms以内に2回目が押されなかった場合はリセット）
-                    _spaceKeyDoublePressTimer = new System.Windows.Threading.DispatcherTimer
+                    _spaceKeyDoublePressTimer = new DispatcherTimer
                     {
                         Interval = TimeSpan.FromMilliseconds(500)
                     };
@@ -3113,7 +3437,7 @@ namespace FastExplorer.Views.Pages
             {
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or 
+                if (source is TextBox or 
                     System.Windows.Controls.RichTextBox)
                 {
                     return;
@@ -3128,12 +3452,12 @@ namespace FastExplorer.Views.Pages
                         if (_undoRedoService.Undo())
                         {
                             // 成功した場合、現在のタブをリフレッシュ
-                            Models.ExplorerTab? targetTab = null;
+                            ExplorerTab? targetTab = null;
 
                             if (ViewModel.IsSplitPaneEnabled)
                             {
-                                // 分割ペインモードの場合、フォーカスがあるListViewがどのペインに属しているかを判定
-                                var pane = GetPaneForElement(listView);
+                                // 分割ペインモードの場合、フォーカスがあるコントロールがどのペインに属しているかを判定
+                                var pane = GetPaneForElement(control as FrameworkElement);
                                 if (pane == 0)
                                 {
                                     // 左ペイン
@@ -3174,7 +3498,7 @@ namespace FastExplorer.Views.Pages
             {
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
-                if (source is System.Windows.Controls.TextBox or 
+                if (source is TextBox or 
                     System.Windows.Controls.RichTextBox)
                 {
                     return;
@@ -3189,12 +3513,12 @@ namespace FastExplorer.Views.Pages
                         if (_undoRedoService.Redo())
                         {
                             // 成功した場合、現在のタブをリフレッシュ
-                            Models.ExplorerTab? targetTab = null;
+                            ExplorerTab? targetTab = null;
 
                             if (ViewModel.IsSplitPaneEnabled)
                             {
-                                // 分割ペインモードの場合、フォーカスがあるListViewがどのペインに属しているかを判定
-                                var pane = GetPaneForElement(listView);
+                                // 分割ペインモードの場合、フォーカスがあるコントロールがどのペインに属しているかを判定
+                                var pane = GetPaneForElement(control as FrameworkElement);
                                 if (pane == 0)
                                 {
                                     // 左ペイン
@@ -3235,7 +3559,7 @@ namespace FastExplorer.Views.Pages
             if (listView == null && dataGrid == null)
                 return;
 
-            Models.ExplorerTab? targetTab2 = null;
+            ExplorerTab? targetTab2 = null;
 
             if (ViewModel.IsSplitPaneEnabled)
             {
@@ -3274,9 +3598,9 @@ namespace FastExplorer.Views.Pages
         /// Deleteキーが押されたときの処理を行います
         /// </summary>
         /// <param name="listView">対象のListView</param>
-        private async void HandleDeleteKey(System.Windows.Controls.ListView listView)
+        private async void HandleDeleteKey(ListView listView)
         {
-            Models.ExplorerTab? targetTab = null;
+            ExplorerTab? targetTab = null;
 
             if (ViewModel.IsSplitPaneEnabled)
             {
@@ -3312,9 +3636,9 @@ namespace FastExplorer.Views.Pages
             await targetTab.ViewModel.DeleteItemsCommand.ExecuteAsync(null);
         }
 
-        private async void HandleDeleteKey(System.Windows.Controls.DataGrid dataGrid)
+        private async void HandleDeleteKey(DataGrid dataGrid)
         {
-            Models.ExplorerTab? targetTab = null;
+            ExplorerTab? targetTab = null;
 
             if (ViewModel.IsSplitPaneEnabled)
             {
@@ -3357,12 +3681,12 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスボタンイベント引数</param>
         private void ListView_MouseButtonDown(object sender, MouseButtonEventArgs e)
         {
-            var listView = sender as System.Windows.Controls.ListView;
-            var dataGrid = sender as System.Windows.Controls.DataGrid;
+            var listView = sender as ListView;
+            var dataGrid = sender as DataGrid;
             if (listView == null && dataGrid == null)
                 return;
 
-            Models.ExplorerTab? targetTab = null;
+            ExplorerTab? targetTab = null;
 
             if (ViewModel.IsSplitPaneEnabled)
             {
@@ -3457,11 +3781,11 @@ namespace FastExplorer.Views.Pages
                 if (listView != null)
                 {
                     // クリック位置がListViewItem上かどうかを確認
-                    var hitTestResult = System.Windows.Media.VisualTreeHelper.HitTest(listView, e.GetPosition(listView));
+                    var hitTestResult = VisualTreeHelper.HitTest(listView, e.GetPosition(listView));
                     if (hitTestResult != null)
                     {
                         var hitElement = hitTestResult.VisualHit;
-                        var listViewItem = FindParent<System.Windows.Controls.ListViewItem>(hitElement);
+                        var listViewItem = FindParent<ListViewItem>(hitElement);
                         
                         // ListViewItem上でない場合（空き領域の場合）、ボックス選択を開始
                         if (listViewItem == null)
@@ -3477,11 +3801,11 @@ namespace FastExplorer.Views.Pages
                 else if (dataGrid != null)
                 {
                     // クリック位置がDataGridRow上かどうかを確認
-                    var hitTestResult = System.Windows.Media.VisualTreeHelper.HitTest(dataGrid, e.GetPosition(dataGrid));
+                    var hitTestResult = VisualTreeHelper.HitTest(dataGrid, e.GetPosition(dataGrid));
                     if (hitTestResult != null)
                     {
                         var hitElement = hitTestResult.VisualHit;
-                        var dataGridRow = FindParent<System.Windows.Controls.DataGridRow>(hitElement);
+                        var dataGridRow = FindParent<DataGridRow>(hitElement);
                         
                         // DataGridRow上でない場合（空き領域の場合）、ボックス選択を開始
                         if (dataGridRow == null)
@@ -3505,7 +3829,7 @@ namespace FastExplorer.Views.Pages
         /// 現在アクティブなタブを取得します（分割ペインモードも考慮）
         /// </summary>
         /// <returns>現在アクティブなタブ、見つからない場合はnull</returns>
-        private Models.ExplorerTab? GetActiveTab()
+        private ExplorerTab? GetActiveTab()
         {
             if (ViewModel.IsSplitPaneEnabled)
             {
@@ -3525,10 +3849,10 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスボタンイベント引数</param>
         private void PinnedFolder_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            var border = sender as System.Windows.Controls.Border;
+            var border = sender as Border;
             if (border?.DataContext is Models.FavoriteItem favorite)
             {
-                Models.ExplorerTab? targetTab = null;
+                ExplorerTab? targetTab = null;
 
                 if (ViewModel.IsSplitPaneEnabled)
                 {
@@ -3572,7 +3896,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスボタンイベント引数</param>
         private void Drive_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            var border = sender as System.Windows.Controls.Border;
+            var border = sender as Border;
             if (border?.DataContext is Models.DriveInfoModel drive)
             {
                 int? pane = null;
@@ -3582,7 +3906,7 @@ namespace FastExplorer.Views.Pages
                     // 分割ペインモードの場合、クリックされた要素がどのペインに属しているかを判定
                     // GetPaneForElementではなく、TabControlを直接検索して確実に判定
                     var element = border as FrameworkElement;
-                    var tabControl = FindAncestor<System.Windows.Controls.TabControl>(element);
+                    var tabControl = FindAncestor<TabControl>(element);
                     if (tabControl != null)
                     {
                         var column = Grid.GetColumn(tabControl);
@@ -3627,7 +3951,7 @@ namespace FastExplorer.Views.Pages
             if (_paneCache.TryGetValue(element, out var cachedPane))
             {
                 // キャッシュされた値が有効かどうかを確認するため、TabControlを直接検索して検証
-                var tabControl = FindAncestor<System.Windows.Controls.TabControl>(element);
+                var tabControl = FindAncestor<TabControl>(element);
                 if (tabControl != null)
                 {
                     var column = Grid.GetColumn(tabControl);
@@ -3646,7 +3970,7 @@ namespace FastExplorer.Views.Pages
             }
 
             // キャッシュがない、または無効な場合は、TabControlを直接検索
-            var tabControlDirect = FindAncestor<System.Windows.Controls.TabControl>(element);
+            var tabControlDirect = FindAncestor<TabControl>(element);
             if (tabControlDirect != null)
             {
                 var column = Grid.GetColumn(tabControlDirect);
@@ -3670,10 +3994,10 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスボタンイベント引数</param>
         private void RecentFile_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            var border = sender as System.Windows.Controls.Border;
+            var border = sender as Border;
             if (border?.DataContext is Models.FileSystemItem fileItem)
             {
-                Models.ExplorerTab? targetTab = null;
+                ExplorerTab? targetTab = null;
 
                 if (ViewModel.IsSplitPaneEnabled)
                 {
@@ -3730,8 +4054,8 @@ namespace FastExplorer.Views.Pages
         // マウスドラッグでの複数選択用の変数
         private bool _isBoxSelecting = false;
         private Point _boxSelectStartPoint;
-        private System.Windows.Controls.ListView? _boxSelectListView;
-        private System.Windows.Controls.DataGrid? _boxSelectDataGrid;
+        private ListView? _boxSelectListView;
+        private DataGrid? _boxSelectDataGrid;
 
         // タブのドラッグ&ドロップ用の変数
         private Point _tabDragStartPoint;
@@ -3741,8 +4065,8 @@ namespace FastExplorer.Views.Pages
 
         // ビジュアルツリー走査の結果をキャッシュ（パフォーマンス向上）
         private readonly Dictionary<FrameworkElement, int> _paneCache = new();
-        private readonly Dictionary<System.Windows.Controls.ListView, System.Windows.Controls.ScrollViewer?> _scrollViewerCache = new();
-        private readonly Dictionary<System.Windows.Controls.TabItem, System.Windows.Controls.TabControl?> _tabControlCache = new();
+        private readonly Dictionary<ListView, System.Windows.Controls.ScrollViewer?> _scrollViewerCache = new();
+        private readonly Dictionary<System.Windows.Controls.TabItem, TabControl?> _tabControlCache = new();
 
         // リネーム用の変数
         private FileSystemItem? _renamingItem = null;
@@ -3751,18 +4075,22 @@ namespace FastExplorer.Views.Pages
         #region リネーム機能
 
         // リネーム用の変数
-        private System.Windows.Controls.TextBox? _renameTextBox = null;
-        private System.Windows.Controls.TextBlock? _renameTextBlock = null;
-        private System.Windows.Controls.ListViewItem? _renamingListViewItem = null;
-        private System.Windows.Controls.DataGridRow? _renamingDataGridRow = null;
-        private System.Windows.Threading.DispatcherTimer? _renameClickTimer = null;
+        private TextBox? _renameTextBox = null;
+        private TextBlock? _renameTextBlock = null;
+        private ListViewItem? _renamingListViewItem = null;
+        private DataGridRow? _renamingDataGridRow = null;
         private bool _isRenaming = false;
-        private FileSystemItem? _lastClickedItem = null;
-        private DateTime _lastClickTime = DateTime.MinValue;
-        private Models.ExplorerTab? _renamingTab = null;
+        private ExplorerTab? _renamingTab = null;
         private DateTime _renameCompletedTime = DateTime.MinValue;
         private DateTime _renameStartedTime = DateTime.MinValue; // リネーム開始時刻
         private int _activePaneBeforeRename = -1; // リネーム開始前のアクティブペーン
+
+        // 遅延リネーム
+        private DispatcherTimer? _renameDelayTimer;
+        private FileSystemItem? _renameDelayItem;
+        private DataGrid? _renameDelayGrid;
+        private DateTime _renameDelayScheduledAtUtc = DateTime.MinValue;
+        private static readonly TimeSpan RenameDelay = TimeSpan.FromMilliseconds(500);
 
         /// <summary>
         /// ListViewItemでマウスが押されたときに呼び出されます（ドラッグ開始の検出）
@@ -3776,385 +4104,231 @@ namespace FastExplorer.Views.Pages
             _draggedItem = null;
             _draggedItems = null;
 
-            // CtrlキーまたはShiftキーが押されている場合は、複数選択モードなので
-            // リネーム処理をスキップして、標準の選択動作を許可する
+            // Ctrl/Shift は複数選択なので遅延リネームしない
             var modifiers = Keyboard.Modifiers;
-            bool isMultiSelectMode = (modifiers & ModifierKeys.Control) == ModifierKeys.Control ||
-                                    (modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
+            bool isMultiSelectMode =
+                (modifiers & ModifierKeys.Control) == ModifierKeys.Control ||
+                (modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
 
-            // リネームタイマーをキャンセル
-            CancelRenameTimer();
-
-            // ダブルクリックの場合はリネーム処理をスキップ
-            if (e.ClickCount >= 2)
-            {
-                _lastClickedItem = null;
-                _lastClickTime = DateTime.MinValue;
-                return;
-            }
-
-            // 複数選択モードの場合は、リネーム処理をスキップして標準の選択動作を許可
             if (isMultiSelectMode)
             {
-                _lastClickedItem = null;
-                _lastClickTime = DateTime.MinValue;
+                CancelDelayedRename();
                 return;
             }
 
-            // System.Windows.Controls.ListViewItem、Wpf.Ui.Controls.ListViewItem、またはDataGridRowのいずれかを受け入れる
-            System.Windows.Controls.ListViewItem? systemListViewItem = sender as System.Windows.Controls.ListViewItem;
-            ListViewItem? uiListViewItem = sender as ListViewItem;
-            System.Windows.Controls.DataGridRow? dataGridRow = sender as System.Windows.Controls.DataGridRow;
-            
+            // ダブルクリックは遅延リネームしない（1発目で予約→2発目で誤爆しないよう必ずキャンセル）
+            if (e.ClickCount >= 2)
+            {
+                CancelDelayedRename();
+                return;
+            }
+
+            // リネーム直後は遅延リネームを発火させない
+            if ((DateTime.Now - _renameCompletedTime).TotalMilliseconds < 500)
+            {
+                CancelDelayedRename();
+                return;
+            }
+
+            // sender からアイテムを取得（ListViewItem / DataGridRow を許容）
+            ListViewItem? systemListViewItem = sender as ListViewItem;
+            ListViewItem? uiListViewItem = sender as ListViewItem; // ※Wpf.Ui.Controls.ListViewItem のつもりなら型を直してください
+            DataGridRow? dataGridRow = sender as DataGridRow;
+
             FileSystemItem? item = null;
-            if (systemListViewItem != null && systemListViewItem.DataContext is FileSystemItem systemItem)
-            {
+            if (systemListViewItem?.DataContext is FileSystemItem systemItem)
                 item = systemItem;
-            }
-            else if (uiListViewItem != null && uiListViewItem.DataContext is FileSystemItem uiItem)
-            {
+            else if (uiListViewItem?.DataContext is FileSystemItem uiItem)
                 item = uiItem;
-            }
-            else if (dataGridRow != null && dataGridRow.DataContext is FileSystemItem dataGridItem)
-            {
+            else if (dataGridRow?.DataContext is FileSystemItem dataGridItem)
                 item = dataGridItem;
-            }
-            
-            if (item != null)
+
+            if (item == null)
             {
-                _draggedItem = item;
+                CancelDelayedRename();
+                return;
+            }
 
-                // リネーム中の場合は何もしない
-                if (_isRenaming)
-                    return;
+            _draggedItem = item;
 
-                // ListViewItemまたはDataGridRowの親コントロールを取得してタブを判定
-                Models.ExplorerTab? targetTab = null;
-                DependencyObject? itemForParent = systemListViewItem as DependencyObject ?? uiListViewItem as DependencyObject ?? dataGridRow as DependencyObject;
-                if (itemForParent == null)
-                    return;
-                    
-                var parentListView = FindParent<System.Windows.Controls.ListView>(itemForParent);
-                ListView? parentUiListView = FindParent<ListView>(itemForParent);
-                System.Windows.Controls.DataGrid? parentDataGrid = FindParent<System.Windows.Controls.DataGrid>(itemForParent);
-                
-                // 選択されたアイテムを取得（複数選択対応）
-                _draggedItems = new List<FileSystemItem>();
-                if (parentDataGrid != null)
+            // リネーム中は何もしない（遅延予約もキャンセル）
+            if (_isRenaming)
+            {
+                CancelDelayedRename();
+                return;
+            }
+
+            // 親コントロール取得
+            Models.ExplorerTab? targetTab = null;
+
+            DependencyObject? itemForParent =
+                (DependencyObject?)systemListViewItem ??
+                (DependencyObject?)uiListViewItem ??
+                (DependencyObject?)dataGridRow;
+
+            if (itemForParent == null)
+            {
+                CancelDelayedRename();
+                return;
+            }
+
+            var parentListView = FindParent<ListView>(itemForParent);
+            var parentUiListView = FindParent<ListView>(itemForParent); // Wpf.Ui.Controls.ListView のつもりなら型を直してください
+            var parentDataGrid = FindParent<DataGrid>(itemForParent);
+
+            // 選択アイテム収集（ドラッグ用）※あなたの元ロジックを維持
+            _draggedItems = new List<FileSystemItem>();
+
+            if (parentDataGrid != null)
+            {
+                foreach (var si in parentDataGrid.SelectedItems)
+                    if (si is FileSystemItem f) _draggedItems.Add(f);
+            }
+            else if (parentListView != null)
+            {
+                foreach (var si in parentListView.SelectedItems)
+                    if (si is FileSystemItem f) _draggedItems.Add(f);
+            }
+            else if (parentUiListView != null)
+            {
+                // ViewModel から取得（元ロジック）
+                if (ViewModel.IsSplitPaneEnabled)
                 {
-                    // DataGridの場合
-                    foreach (var selectedItem in parentDataGrid.SelectedItems)
-                    {
-                        if (selectedItem is FileSystemItem selectedFileSystemItem)
-                        {
-                            _draggedItems.Add(selectedFileSystemItem);
-                        }
-                    }
+                    var pane = GetPaneForElement(parentUiListView);
+                    if (pane == 0) targetTab = ViewModel.SelectedLeftPaneTab;
+                    else if (pane == 2) targetTab = ViewModel.SelectedRightPaneTab;
+                    else targetTab = GetActiveTab();
                 }
-                else if (parentListView != null)
+                else
                 {
-                    // System.Windows.Controls.ListViewの場合
-                    foreach (var selectedItem in parentListView.SelectedItems)
-                    {
-                        if (selectedItem is FileSystemItem selectedFileSystemItem)
-                        {
-                            _draggedItems.Add(selectedFileSystemItem);
-                        }
-                    }
+                    targetTab = ViewModel.SelectedTab ?? GetActiveTab();
                 }
-                else if (parentUiListView != null)
+
+                if (targetTab?.ViewModel != null)
                 {
-                    // Wpf.Ui.Controls.ListViewの場合
-                    // ViewModelから選択されたアイテムを取得
-                    if (ViewModel.IsSplitPaneEnabled)
+                    if (targetTab.ViewModel.SelectedItems is { Count: > 0 })
                     {
-                        var pane = GetPaneForElement(parentUiListView);
-                        if (pane == 0)
-                        {
-                            targetTab = ViewModel.SelectedLeftPaneTab;
-                        }
-                        else if (pane == 2)
-                        {
-                            targetTab = ViewModel.SelectedRightPaneTab;
-                        }
-                        else
-                        {
-                            targetTab = GetActiveTab();
-                        }
+                        foreach (var si in targetTab.ViewModel.SelectedItems)
+                            _draggedItems.Add(si);
                     }
-                    else
+                    else if (targetTab.ViewModel.SelectedItem != null)
                     {
-                        targetTab = ViewModel.SelectedTab ?? GetActiveTab();
-                    }
-                    
-                    if (targetTab?.ViewModel != null)
-                    {
-                        // ViewModelのSelectedItemsから選択されたアイテムを取得
-                        if (targetTab.ViewModel.SelectedItems != null && targetTab.ViewModel.SelectedItems.Count > 0)
-                        {
-                            foreach (var selectedItem in targetTab.ViewModel.SelectedItems)
-                            {
-                                _draggedItems.Add(selectedItem);
-                            }
-                        }
-                        else if (targetTab.ViewModel.SelectedItem != null)
-                        {
-                            _draggedItems.Add(targetTab.ViewModel.SelectedItem);
-                        }
-                        else
-                        {
-                            _draggedItems.Add(item);
-                        }
+                        _draggedItems.Add(targetTab.ViewModel.SelectedItem);
                     }
                     else
                     {
                         _draggedItems.Add(item);
                     }
                 }
-                
-                // 選択されたアイテムがない場合（クリックされたアイテムが選択されていない場合）、
-                // クリックされたアイテムのみを使用
-                if (_draggedItems.Count == 0)
+                else
                 {
                     _draggedItems.Add(item);
                 }
-                
-                if (parentDataGrid != null && ViewModel.IsSplitPaneEnabled)
+            }
+
+            if (_draggedItems.Count == 0)
+                _draggedItems.Add(item);
+
+            // ペイン判定 + フォーカス（元ロジック）
+            if (parentDataGrid != null && ViewModel.IsSplitPaneEnabled)
+            {
+                var pane = GetPaneForElement(parentDataGrid);
+                if (pane == 0) { targetTab = ViewModel.SelectedLeftPaneTab; ViewModel.ActivePane = 0; }
+                else if (pane == 2) { targetTab = ViewModel.SelectedRightPaneTab; ViewModel.ActivePane = 2; }
+                else targetTab = GetActiveTab();
+
+                parentDataGrid.Focus();
+            }
+            else if (parentListView != null && ViewModel.IsSplitPaneEnabled)
+            {
+                var pane = GetPaneForElement(parentListView);
+                if (pane == 0) { targetTab = ViewModel.SelectedLeftPaneTab; ViewModel.ActivePane = 0; }
+                else if (pane == 2) { targetTab = ViewModel.SelectedRightPaneTab; ViewModel.ActivePane = 2; }
+                else targetTab = GetActiveTab();
+
+                parentListView.Focus();
+            }
+            else if (parentUiListView != null && ViewModel.IsSplitPaneEnabled)
+            {
+                var pane = GetPaneForElement(parentUiListView);
+                if (pane == 0) { targetTab = ViewModel.SelectedLeftPaneTab; ViewModel.ActivePane = 0; }
+                else if (pane == 2) { targetTab = ViewModel.SelectedRightPaneTab; ViewModel.ActivePane = 2; }
+                else targetTab = GetActiveTab();
+
+                parentUiListView.Focus();
+            }
+            else
+            {
+                targetTab = ViewModel.SelectedTab ?? GetActiveTab();
+                parentDataGrid?.Focus();
+                parentListView?.Focus();
+                parentUiListView?.Focus();
+            }
+
+            // ====== ここが要件の本体 ======
+            // 「すでに選択されている行」をシングルクリックしたら 500ms 後にリネーム
+            // 選択が変わるクリック（別行クリック）は予約しない＆予約解除
+            if (targetTab?.ViewModel?.SelectedItem == item)
+            {
+                if (parentDataGrid != null)
                 {
-                    var pane = GetPaneForElement(parentDataGrid);
-                    if (pane == 0)
-                    {
-                        targetTab = ViewModel.SelectedLeftPaneTab;
-                        ViewModel.ActivePane = 0;
-                    }
-                    else if (pane == 2)
-                    {
-                        targetTab = ViewModel.SelectedRightPaneTab;
-                        ViewModel.ActivePane = 2;
-                    }
-                    else
-                    {
-                        targetTab = GetActiveTab();
-                    }
-                    
-                    // 親DataGridにフォーカスを設定
-                    parentDataGrid.Focus();
-                }
-                else if (parentListView != null && ViewModel.IsSplitPaneEnabled)
-                {
-                    var pane = GetPaneForElement(parentListView);
-                    if (pane == 0)
-                    {
-                        targetTab = ViewModel.SelectedLeftPaneTab;
-                        ViewModel.ActivePane = 0;
-                    }
-                    else if (pane == 2)
-                    {
-                        targetTab = ViewModel.SelectedRightPaneTab;
-                        ViewModel.ActivePane = 2;
-                    }
-                    else
-                    {
-                        targetTab = GetActiveTab();
-                    }
-                    
-                    // 親ListViewにフォーカスを設定
-                    parentListView.Focus();
-                }
-                else if (parentUiListView != null && ViewModel.IsSplitPaneEnabled)
-                {
-                    var pane = GetPaneForElement(parentUiListView);
-                    if (pane == 0)
-                    {
-                        targetTab = ViewModel.SelectedLeftPaneTab;
-                        ViewModel.ActivePane = 0;
-                    }
-                    else if (pane == 2)
-                    {
-                        targetTab = ViewModel.SelectedRightPaneTab;
-                        ViewModel.ActivePane = 2;
-                    }
-                    else
-                    {
-                        targetTab = GetActiveTab();
-                    }
-                    
-                    // 親ListViewにフォーカスを設定
-                    parentUiListView.Focus();
+                    ScheduleDelayedRename(parentDataGrid, item);
                 }
                 else
                 {
-                    targetTab = ViewModel.SelectedTab ?? GetActiveTab();
-                    if (parentDataGrid != null)
-                    {
-                        parentDataGrid.Focus();
-                    }
-                    else if (parentListView != null)
-                    {
-                        parentListView.Focus();
-                    }
-                    else if (parentUiListView != null)
-                    {
-                        parentUiListView.Focus();
-                    }
+                    // ListViewにも同じ挙動が要るなら ListView版 Schedule を別途実装
+                    CancelDelayedRename();
                 }
-
-                // 既に選択されているアイテムをクリックした場合、リネーム処理を開始
-                if (targetTab?.ViewModel.SelectedItem == item)
-                {
-                    // DataGridRowの場合は即座にリネームを開始（タイマーを使わない）
-                    if (dataGridRow != null)
-                    {
-                        StartRenameForDataGridRow(dataGridRow, item, targetTab);
-                        // イベントを処理済みにして、他のハンドラーに伝播しないようにする
-                        e.Handled = true;
-                        return;
-                    }
-                    // 既に選択されていたアイテムを再度クリックした場合、リネームタイマーを開始
-                    else if (_lastClickedItem == item)
-                    {
-                        var now = DateTime.Now;
-                        var timeSinceLastClick = (now - _lastClickTime).TotalMilliseconds;
-
-                        // ダブルクリックの間隔より長く、合理的な時間内であればリネームを開始
-                        // ダブルクリック時間はシステム設定から取得（デフォルト約500ms）
-                        var doubleClickTime = GetDoubleClickTime();
-                        if (timeSinceLastClick > doubleClickTime && timeSinceLastClick < 2000)
-                        {
-                            // System.Windows.Controls.ListViewItem、Wpf.Ui.Controls.ListViewItemのいずれかを使用
-                            if (systemListViewItem != null)
-                            {
-                                StartRenameTimer(systemListViewItem, item, targetTab);
-                            }
-                            else if (uiListViewItem != null)
-                            {
-                                // Wpf.Ui.Controls.ListViewItemの場合は、System.Windows.Controls.ListViewItemに変換できないため、
-                                // リネーム処理を別の方法で行う必要がある
-                                // とりあえず、systemListViewItemと同じ方法で処理を試みる
-                                StartRenameTimerForUiItem(uiListViewItem, item, targetTab);
-                            }
-                        }
-                    }
-                }
-
-                _lastClickedItem = item;
-                _lastClickTime = DateTime.Now;
+            }
+            else
+            {
+                CancelDelayedRename();
             }
         }
 
-        /// <summary>
-        /// リネームタイマーを開始します
-        /// </summary>
-        /// <param name="listViewItem">リネーム対象のListViewItem</param>
-        /// <param name="item">リネーム対象のFileSystemItem</param>
-        /// <param name="tab">リネーム対象のタブ</param>
-        private void StartRenameTimer(System.Windows.Controls.ListViewItem listViewItem, FileSystemItem item, Models.ExplorerTab? tab)
+        private void CancelDelayedRename()
         {
-            CancelRenameTimer();
-
-            // リネーム開始前のアクティブペーンを記録（クリック時点で記録）
-            _activePaneBeforeRename = ViewModel.IsSplitPaneEnabled ? ViewModel.ActivePane : -1;
-
-            _renameClickTimer = new System.Windows.Threading.DispatcherTimer
+            if (_renameDelayTimer != null)
             {
-                Interval = TimeSpan.FromMilliseconds(500)
-            };
-
-            _renameClickTimer.Tick += (s, args) =>
-            {
-                _renameClickTimer?.Stop();
-                _renameClickTimer = null;
-
-                // リネーム中でなく、ドラッグ中でもなければリネームを開始
-                if (!_isRenaming && !_isDragging)
-                {
-                    StartRenameForItem(listViewItem, item, tab);
-                }
-            };
-
-            _renameClickTimer.Start();
-        }
-
-        /// <summary>
-        /// リネームタイマーを開始します（Wpf.Ui.Controls.ListViewItem用）
-        /// </summary>
-        /// <param name="listViewItem">リネーム対象のListViewItem</param>
-        /// <param name="item">リネーム対象のFileSystemItem</param>
-        /// <param name="tab">リネーム対象のタブ</param>
-        private void StartRenameTimerForUiItem(ListViewItem listViewItem, FileSystemItem item, Models.ExplorerTab? tab)
-        {
-            // Wpf.Ui.Controls.ListViewItemのリネーム処理は後で実装
-            // とりあえず、System.Windows.Controls.ListViewItemと同じ処理を試みる
-            CancelRenameTimer();
-
-            // リネーム開始前のアクティブペーンを記録（クリック時点で記録）
-            _activePaneBeforeRename = ViewModel.IsSplitPaneEnabled ? ViewModel.ActivePane : -1;
-
-            _renameClickTimer = new System.Windows.Threading.DispatcherTimer
-            {
-                Interval = TimeSpan.FromMilliseconds(500)
-            };
-
-            _renameClickTimer.Tick += (s, args) =>
-            {
-                _renameClickTimer?.Stop();
-                _renameClickTimer = null;
-
-                // リネーム中でなく、ドラッグ中でもなければリネームを開始
-                if (!_isRenaming && !_isDragging)
-                {
-                    // Wpf.Ui.Controls.ListViewItemのリネーム処理は後で実装
-                    // とりあえず、System.Windows.Controls.ListViewItemと同じ処理を試みる
-                    // StartRenameForUiItem(listViewItem, item, tab);
-                }
-            };
-
-            _renameClickTimer.Start();
-        }
-
-        /// <summary>
-        /// DataGridRowのリネームタイマーを開始します
-        /// </summary>
-        /// <param name="dataGridRow">リネーム対象のDataGridRow</param>
-        /// <param name="item">リネーム対象のFileSystemItem</param>
-        /// <param name="tab">リネーム対象のタブ</param>
-        private void StartRenameTimerForDataGridRow(System.Windows.Controls.DataGridRow dataGridRow, FileSystemItem item, Models.ExplorerTab? tab)
-        {
-            CancelRenameTimer();
-
-            // リネーム開始前のアクティブペーンを記録（クリック時点で記録）
-            _activePaneBeforeRename = ViewModel.IsSplitPaneEnabled ? ViewModel.ActivePane : -1;
-
-            _renameClickTimer = new System.Windows.Threading.DispatcherTimer
-            {
-                Interval = TimeSpan.FromMilliseconds(500)
-            };
-
-            _renameClickTimer.Tick += (s, args) =>
-            {
-                _renameClickTimer?.Stop();
-                _renameClickTimer = null;
-
-                // リネーム中でなく、ドラッグ中でもなければリネームを開始
-                if (!_isRenaming && !_isDragging)
-                {
-                    StartRenameForDataGridRow(dataGridRow, item, tab);
-                }
-            };
-
-            _renameClickTimer.Start();
-        }
-
-        /// <summary>
-        /// リネームタイマーをキャンセルします
-        /// </summary>
-        private void CancelRenameTimer()
-        {
-            if (_renameClickTimer != null)
-            {
-                _renameClickTimer.Stop();
-                _renameClickTimer = null;
+                _renameDelayTimer.Stop();
+                _renameDelayTimer = null;
             }
+
+            _renameDelayItem = null;
+            _renameDelayGrid = null;
+        }
+
+        private void ScheduleDelayedRename(DataGrid grid, FileSystemItem item)
+        {
+            CancelDelayedRename();
+
+            _renameDelayGrid = grid;
+            _renameDelayItem = item;
+
+            _renameDelayTimer = new DispatcherTimer
+            {
+                Interval = RenameDelay
+            };
+
+            _renameDelayTimer.Tick += (s, e) =>
+            {
+                // 1回だけ発火
+                CancelDelayedRename();
+
+                // リネーム中なら何もしない
+                if (_isRenaming) return;
+
+                // リネーム完了直後は誤爆防止（あなたの既存変数を利用）
+                if ((DateTime.Now - _renameCompletedTime).TotalMilliseconds < 500) return;
+
+                // 選択が変わっていたらキャンセル（誤爆防止）
+                if (!Equals(grid.SelectedItem, item)) return;
+
+                // ここでリネーム開始（あなたの overload）
+                StartRename(grid, item);
+            };
+
+            _renameDelayTimer.Start();
         }
 
         /// <summary>
@@ -4162,6 +4336,19 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ListView_PreviewMouseMove(object sender, MouseEventArgs e)
         {
+            if (e.LeftButton != MouseButtonState.Pressed) return;
+
+            var pos = e.GetPosition(null);
+            var diff = _dragStartPoint - pos;
+
+            if (!_isDragging &&
+                (Math.Abs(diff.X) > SystemParameters.MinimumHorizontalDragDistance ||
+                 Math.Abs(diff.Y) > SystemParameters.MinimumVerticalDragDistance))
+            {
+                _isDragging = true;
+                CancelDelayedRename(); // ★これ
+            }
+
             if (!_isBoxSelecting)
                 return;
 
@@ -4183,7 +4370,7 @@ namespace FastExplorer.Views.Pages
             }
 
             // アクティブなタブのViewModelを取得
-            Models.ExplorerTab? targetTab = null;
+            ExplorerTab? targetTab = null;
             FrameworkElement? targetControl = null;
 
             if (_boxSelectListView != null)
@@ -4251,11 +4438,11 @@ namespace FastExplorer.Views.Pages
             {
                 if (_boxSelectListView != null)
                 {
-                    var listViewItem = _boxSelectListView.ItemContainerGenerator.ContainerFromItem(item) as System.Windows.Controls.ListViewItem;
+                    var listViewItem = _boxSelectListView.ItemContainerGenerator.ContainerFromItem(item) as ListViewItem;
                     if (listViewItem != null)
                     {
-                        var itemRect = new System.Windows.Rect(
-                            listViewItem.TransformToAncestor(_boxSelectListView).Transform(new System.Windows.Point(0, 0)),
+                        var itemRect = new Rect(
+                            listViewItem.TransformToAncestor(_boxSelectListView).Transform(new Point(0, 0)),
                             listViewItem.RenderSize);
                         
                         if (rect.IntersectsWith(itemRect))
@@ -4266,11 +4453,11 @@ namespace FastExplorer.Views.Pages
                 }
                 else if (_boxSelectDataGrid != null)
                 {
-                    var dataGridRow = _boxSelectDataGrid.ItemContainerGenerator.ContainerFromItem(item) as System.Windows.Controls.DataGridRow;
+                    var dataGridRow = _boxSelectDataGrid.ItemContainerGenerator.ContainerFromItem(item) as DataGridRow;
                     if (dataGridRow != null)
                     {
-                        var itemRect = new System.Windows.Rect(
-                            dataGridRow.TransformToAncestor(_boxSelectDataGrid).Transform(new System.Windows.Point(0, 0)),
+                        var itemRect = new Rect(
+                            dataGridRow.TransformToAncestor(_boxSelectDataGrid).Transform(new Point(0, 0)),
                             dataGridRow.RenderSize);
                         
                         if (rect.IntersectsWith(itemRect))
@@ -4401,6 +4588,8 @@ namespace FastExplorer.Views.Pages
                     {
 #if DEBUG
                         System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseMove: Move effect detected, refreshing source tab");
+                        System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseMove: Moved items: {string.Join(", ", _draggedItems.Select(item => item.FullPath))}");
+                        System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseMove: Note: If dropped outside the application, destination path cannot be determined from DragDrop API");
 #endif
                         //var sourceTab = GetTabForPath(_draggedItem.FullPath);
                         //if (sourceTab != null)
@@ -4434,13 +4623,13 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            // Wpf.Ui.Controls.ListView、System.Windows.Controls.ListView、またはDataGridのいずれかを受け入れる
-            ListView? listView = sender as ListView;
-            System.Windows.Controls.ListView? systemListView = sender as System.Windows.Controls.ListView;
-            System.Windows.Controls.DataGrid? dataGrid = sender as System.Windows.Controls.DataGrid;
+            // Wpf.Ui.Controls.ListView、ListView、またはDataGridのいずれかを受け入れる
+            ListView? listView = sender as Wpf.Ui.Controls.ListView;
+            ListView? systemListView = sender as ListView;
+            DataGrid? dataGrid = sender as DataGrid;
             
             // 各コントロールタイプに応じてタブを取得
-            Models.ExplorerTab? dropTargetTab = null;
+            ExplorerTab? dropTargetTab = null;
             if (dataGrid != null)
             {
                 dropTargetTab = GetTabForDataGrid(dataGrid);
@@ -4456,7 +4645,7 @@ namespace FastExplorer.Views.Pages
             else if (sender is DependencyObject depObj)
             {
                 // senderがコントロールでない場合、ビジュアルツリーをたどってコントロールを見つける
-                dataGrid = FindParent<System.Windows.Controls.DataGrid>(depObj);
+                dataGrid = FindParent<DataGrid>(depObj);
                 if (dataGrid != null)
                 {
                     dropTargetTab = GetTabForDataGrid(dataGrid);
@@ -4470,8 +4659,8 @@ namespace FastExplorer.Views.Pages
                     }
                     else
                     {
-                        // Wpf.Ui.Controls.ListViewが見つからない場合、System.Windows.Controls.ListViewを探す
-                        systemListView = FindParent<System.Windows.Controls.ListView>(depObj);
+                        // Wpf.Ui.Controls.ListViewが見つからない場合、ListViewを探す
+                        systemListView = FindParent<ListView>(depObj);
                         if (systemListView != null)
                         {
                             dropTargetTab = GetTabForListView(systemListView);
@@ -4496,7 +4685,7 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            var point = e.GetPosition(controlForPoint as System.Windows.IInputElement ?? throw new InvalidOperationException());
+            var point = e.GetPosition(controlForPoint as IInputElement ?? throw new InvalidOperationException());
             object? item = null;
             if (dataGrid != null)
             {
@@ -4588,13 +4777,13 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            // Wpf.Ui.Controls.ListView、System.Windows.Controls.ListView、またはDataGridのいずれかを受け入れる
+            // Wpf.Ui.Controls.ListView、ListView、またはDataGridのいずれかを受け入れる
             ListView? listView = sender as ListView;
-            System.Windows.Controls.ListView? systemListView = sender as System.Windows.Controls.ListView;
-            System.Windows.Controls.DataGrid? dataGrid = sender as System.Windows.Controls.DataGrid;
+            ListView? systemListView = sender as ListView;
+            DataGrid? dataGrid = sender as DataGrid;
             
             // 各コントロールタイプに応じてタブを取得
-            Models.ExplorerTab? dropTargetTab = null;
+            ExplorerTab? dropTargetTab = null;
             if (dataGrid != null)
             {
                 dropTargetTab = GetTabForDataGrid(dataGrid);
@@ -4610,7 +4799,7 @@ namespace FastExplorer.Views.Pages
             else if (sender is DependencyObject depObj)
             {
                 // senderがコントロールでない場合、ビジュアルツリーをたどってコントロールを見つける
-                dataGrid = FindParent<System.Windows.Controls.DataGrid>(depObj);
+                dataGrid = FindParent<DataGrid>(depObj);
                 if (dataGrid != null)
                 {
                     dropTargetTab = GetTabForDataGrid(dataGrid);
@@ -4624,8 +4813,8 @@ namespace FastExplorer.Views.Pages
                     }
                     else
                     {
-                        // Wpf.Ui.Controls.ListViewが見つからない場合、System.Windows.Controls.ListViewを探す
-                        systemListView = FindParent<System.Windows.Controls.ListView>(depObj);
+                        // Wpf.Ui.Controls.ListViewが見つからない場合、ListViewを探す
+                        systemListView = FindParent<ListView>(depObj);
                         if (systemListView != null)
                         {
                             dropTargetTab = GetTabForListView(systemListView);
@@ -4646,7 +4835,7 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            var point = e.GetPosition(controlForPoint as System.Windows.IInputElement ?? throw new InvalidOperationException());
+            var point = e.GetPosition(controlForPoint as IInputElement ?? throw new InvalidOperationException());
             object? dropTarget = dataGrid != null
                 ? GetItemAtPoint(dataGrid, point)
                 : listView != null 
@@ -4737,6 +4926,10 @@ namespace FastExplorer.Views.Pages
             bool isCopy = ViewModels.Pages.ExplorerPageViewModel.IsDifferentDrive(firstSourcePath, destinationPath);
             e.Effects = isCopy ? DragDropEffects.Copy : DragDropEffects.Move;
 
+#if DEBUG
+            System.Diagnostics.Debug.WriteLine($"ListView_Drop: Moving {sourcePaths.Count} item(s) from '{firstSourcePath}' to '{destinationPath}' (isCopy: {isCopy})");
+#endif
+
             // ViewModelのメソッドを使用してドロップ処理を実行
             bool anySuccess = await ViewModel.DropItemsAsync(sourcePaths, destinationPath, isCopy);
 
@@ -4755,7 +4948,7 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 指定されたポイントにあるListViewItemのDataContextを取得します
+        /// 指定されたポイントにあるListViewItemのDataContextを取得します（ListView用）
         /// </summary>
         /// <param name="listView">ListView</param>
         /// <param name="point">ポイント</param>
@@ -4780,37 +4973,12 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 指定されたポイントにあるListViewItemのDataContextを取得します（System.Windows.Controls.ListView用）
-        /// </summary>
-        /// <param name="listView">ListView</param>
-        /// <param name="point">ポイント</param>
-        /// <returns>DataContext、見つからない場合はnull</returns>
-        private object? GetItemAtPoint(System.Windows.Controls.ListView listView, Point point)
-        {
-            var hitTestResult = VisualTreeHelper.HitTest(listView, point);
-            if (hitTestResult == null)
-                return null;
-
-            var dependencyObject = hitTestResult.VisualHit;
-            while (dependencyObject != null && dependencyObject != listView)
-            {
-                if (dependencyObject is System.Windows.Controls.ListViewItem listViewItem)
-                {
-                    return listViewItem.DataContext;
-                }
-                dependencyObject = VisualTreeHelper.GetParent(dependencyObject);
-            }
-
-            return null;
-        }
-
-        /// <summary>
         /// 指定されたポイントにあるDataGridRowのDataContextを取得します
         /// </summary>
         /// <param name="dataGrid">DataGrid</param>
         /// <param name="point">ポイント</param>
         /// <returns>DataContext、見つからない場合はnull</returns>
-        private object? GetItemAtPoint(System.Windows.Controls.DataGrid dataGrid, Point point)
+        private object? GetItemAtPoint(DataGrid dataGrid, Point point)
         {
             var hitTestResult = VisualTreeHelper.HitTest(dataGrid, point);
             if (hitTestResult == null)
@@ -4819,7 +4987,7 @@ namespace FastExplorer.Views.Pages
             var dependencyObject = hitTestResult.VisualHit;
             while (dependencyObject != null && dependencyObject != dataGrid)
             {
-                if (dependencyObject is System.Windows.Controls.DataGridRow dataGridRow)
+                if (dependencyObject is DataGridRow dataGridRow)
                 {
                     return dataGridRow.DataContext;
                 }
@@ -4830,24 +4998,15 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 2つのパスが異なるドライブにあるかどうかを判定します
-        /// </summary>
-        /// <param name="path1">1つ目のパス</param>
-        /// <param name="path2">2つ目のパス</param>
-        /// <returns>異なるドライブの場合はtrue、同じドライブの場合はfalse</returns>
-
-        /// <summary>
         /// ListViewから対応するExplorerTabを取得します
         /// </summary>
-        /// <param name="listView">ListView</param>
-        /// <returns>ExplorerTab、見つからない場合はnull</returns>
-        private Models.ExplorerTab? GetTabForListView(ListView listView)
+        private ExplorerTab? GetTabForListView(ListView listView)
         {
             // 方法1: 分割ペインモードの場合、TabControlから判定（最も確実）
             if (ViewModel.IsSplitPaneEnabled)
             {
                 // TabControlを探して、左ペインか右ペインかを判定
-                var tabControl = FindParent<System.Windows.Controls.TabControl>(listView);
+                var tabControl = FindParent<TabControl>(listView);
                 if (tabControl != null)
                 {
                     // 親のGridを探して、GridのColumnを確認（最も確実な方法）
@@ -4883,7 +5042,7 @@ namespace FastExplorer.Views.Pages
             }
 
             // 方法2: ListViewのDataContextから直接取得
-            if (listView.DataContext is Models.ExplorerTab tabFromDataContext)
+            if (listView.DataContext is ExplorerTab tabFromDataContext)
             {
                 return tabFromDataContext;
             }
@@ -4892,107 +5051,24 @@ namespace FastExplorer.Views.Pages
             var current = listView as DependencyObject;
             while (current != null)
             {
-                if (current is FrameworkElement frameworkElement && frameworkElement.DataContext is Models.ExplorerTab tab)
+                if (current is FrameworkElement frameworkElement && frameworkElement.DataContext is ExplorerTab tab)
                 {
                     return tab;
                 }
                 
-                if (current is System.Windows.Controls.ContentControl contentControl)
+                if (current is ContentControl contentControl)
                 {
-                    if (contentControl.DataContext is Models.ExplorerTab tab2)
+                    if (contentControl.DataContext is ExplorerTab tab2)
                     {
                         return tab2;
                     }
-                    if (contentControl.Content is Models.ExplorerTab tab3)
+                    if (contentControl.Content is ExplorerTab tab3)
                     {
                         return tab3;
                     }
                 }
 
-                if (current is Grid grid && grid.DataContext is Models.ExplorerTab tab4)
-                {
-                    return tab4;
-                }
-
-                current = VisualTreeHelper.GetParent(current);
-            }
-
-            // 方法4: フォールバック - アクティブなタブを返す
-            return GetActiveTab();
-        }
-
-        /// <summary>
-        /// System.Windows.Controls.ListViewから対応するExplorerTabを取得します
-        /// </summary>
-        private Models.ExplorerTab? GetTabForListView(System.Windows.Controls.ListView listView)
-        {
-            // 方法1: 分割ペインモードの場合、TabControlから判定（最も確実）
-            if (ViewModel.IsSplitPaneEnabled)
-            {
-                // TabControlを探して、左ペインか右ペインかを判定
-                var tabControl = FindParent<System.Windows.Controls.TabControl>(listView);
-                if (tabControl != null)
-                {
-                    // 親のGridを探して、GridのColumnを確認（最も確実な方法）
-                    var parentGrid = FindParent<Grid>(tabControl);
-                    if (parentGrid != null)
-                    {
-                        var column = Grid.GetColumn(tabControl);
-                        // 左ペインは0、右ペインは2
-                        if (column == 0)
-                        {
-                            return ViewModel.SelectedLeftPaneTab;
-                        }
-                        else if (column == 2)
-                        {
-                            return ViewModel.SelectedRightPaneTab;
-                        }
-                    }
-                    
-                    // TabControlのItemsSourceから判定（フォールバック）
-                    var itemsSource = tabControl.ItemsSource;
-                    if (itemsSource != null)
-                    {
-                        if (ReferenceEquals(itemsSource, ViewModel.LeftPaneTabs))
-                        {
-                            return ViewModel.SelectedLeftPaneTab;
-                        }
-                        else if (ReferenceEquals(itemsSource, ViewModel.RightPaneTabs))
-                        {
-                            return ViewModel.SelectedRightPaneTab;
-                        }
-                    }
-                }
-            }
-
-            // 方法2: ListViewのDataContextから直接取得
-            if (listView.DataContext is Models.ExplorerTab tabFromDataContext)
-            {
-                return tabFromDataContext;
-            }
-
-            // 方法3: ビジュアルツリーをたどって、DataContextがExplorerTabである要素を探す
-            var current = listView as DependencyObject;
-            while (current != null)
-            {
-                if (current is FrameworkElement frameworkElement && frameworkElement.DataContext is Models.ExplorerTab tab)
-                {
-                    return tab;
-                }
-                
-                if (current is System.Windows.Controls.ContentControl contentControl)
-                {
-                    if (contentControl.DataContext is Models.ExplorerTab tab2)
-                    {
-                        return tab2;
-                    }
-                    if (contentControl.Content is Models.ExplorerTab tab3)
-                    {
-                        return tab3;
-                    }
-                }
-
-                if (current is Grid grid && grid.DataContext is Models.ExplorerTab tab4)
+                if (current is Grid grid && grid.DataContext is ExplorerTab tab4)
                 {
                     return tab4;
                 }
@@ -5008,13 +5084,13 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="dataGrid">DataGrid</param>
         /// <returns>ExplorerTab、見つからない場合はnull</returns>
-        private Models.ExplorerTab? GetTabForDataGrid(System.Windows.Controls.DataGrid dataGrid)
+        private ExplorerTab? GetTabForDataGrid(DataGrid dataGrid)
         {
             // 方法1: 分割ペインモードの場合、TabControlから判定（最も確実）
             if (ViewModel.IsSplitPaneEnabled)
             {
                 // TabControlを探して、左ペインか右ペインかを判定
-                var tabControl = FindParent<System.Windows.Controls.TabControl>(dataGrid);
+                var tabControl = FindParent<TabControl>(dataGrid);
                 if (tabControl != null)
                 {
                     // 親のGridを探して、GridのColumnを確認（最も確実な方法）
@@ -5050,7 +5126,7 @@ namespace FastExplorer.Views.Pages
             }
 
             // 方法2: DataGridのDataContextから直接取得
-            if (dataGrid.DataContext is Models.ExplorerTab tabFromDataContext)
+            if (dataGrid.DataContext is ExplorerTab tabFromDataContext)
             {
                 return tabFromDataContext;
             }
@@ -5059,24 +5135,24 @@ namespace FastExplorer.Views.Pages
             var current = dataGrid as DependencyObject;
             while (current != null)
             {
-                if (current is FrameworkElement frameworkElement && frameworkElement.DataContext is Models.ExplorerTab tab)
+                if (current is FrameworkElement frameworkElement && frameworkElement.DataContext is ExplorerTab tab)
                 {
                     return tab;
                 }
                 
-                if (current is System.Windows.Controls.ContentControl contentControl)
+                if (current is ContentControl contentControl)
                 {
-                    if (contentControl.DataContext is Models.ExplorerTab tab2)
+                    if (contentControl.DataContext is ExplorerTab tab2)
                     {
                         return tab2;
                     }
-                    if (contentControl.Content is Models.ExplorerTab tab3)
+                    if (contentControl.Content is ExplorerTab tab3)
                     {
                         return tab3;
                     }
                 }
 
-                if (current is Grid grid && grid.DataContext is Models.ExplorerTab tab4)
+                if (current is Grid grid && grid.DataContext is ExplorerTab tab4)
                 {
                     return tab4;
                 }
@@ -5087,69 +5163,6 @@ namespace FastExplorer.Views.Pages
             return GetActiveTab();
         }
 
-        /// <summary>
-        /// 指定されたパスを含むタブを取得します
-        /// </summary>
-        /// <param name="path">パス</param>
-        /// <returns>ExplorerTab、見つからない場合はnull</returns>
-        private Models.ExplorerTab? GetTabForPath(string path)
-        {
-            if (string.IsNullOrEmpty(path))
-                return null;
-
-            try
-            {
-                var directoryPath = System.IO.Directory.Exists(path) 
-                    ? path 
-                    : System.IO.Path.GetDirectoryName(path);
-
-                if (string.IsNullOrEmpty(directoryPath))
-                    return null;
-
-                // 分割ペインモードの場合
-                if (ViewModel.IsSplitPaneEnabled)
-                {
-                    // 左ペインのタブを確認
-                    foreach (var tab in ViewModel.LeftPaneTabs)
-                    {
-                        if (tab.ViewModel?.CurrentPath != null &&
-                            directoryPath.StartsWith(tab.ViewModel.CurrentPath, StringComparison.OrdinalIgnoreCase))
-                        {
-                            return tab;
-                        }
-                    }
-
-                    // 右ペインのタブを確認
-                    foreach (var tab in ViewModel.RightPaneTabs)
-                    {
-                        if (tab.ViewModel?.CurrentPath != null &&
-                            directoryPath.StartsWith(tab.ViewModel.CurrentPath, StringComparison.OrdinalIgnoreCase))
-                        {
-                            return tab;
-                        }
-                    }
-                }
-                else
-                {
-                    // 通常モードの場合
-                    foreach (var tab in ViewModel.Tabs)
-                    {
-                        if (tab.ViewModel?.CurrentPath != null &&
-                            directoryPath.StartsWith(tab.ViewModel.CurrentPath, StringComparison.OrdinalIgnoreCase))
-                        {
-                            return tab;
-                        }
-                    }
-                }
-            }
-            catch
-            {
-                // エラーが発生した場合はnullを返す
-            }
-
-            return null;
-        }
-
         #endregion
 
         #region コンテキストメニュー
@@ -5157,7 +5170,7 @@ namespace FastExplorer.Views.Pages
         /// <summary>
         /// PreviewMouseRightButtonUpイベントハンドラー（OSのメニューを防ぐため）
         /// </summary>
-        private void ListViewItem_PreviewMouseRightButtonUp_Handler(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        private void ListViewItem_PreviewMouseRightButtonUp_Handler(object sender, MouseButtonEventArgs e)
         {
             // PreviewMouseRightButtonDownで処理済みの場合は、PreviewMouseRightButtonUpも処理済みにする
             // これにより、OSのメニューが表示されるのを防ぐ
@@ -5188,7 +5201,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="listViewItem">クリックされたListViewItem（nullの場合はoriginalSourceから判定）</param>
         /// <param name="e">マウスイベント引数（nullの場合は位置判定をスキップ）</param>
         /// <returns>列コンテンツの上にある場合はtrue、それ以外（空領域）の場合はfalse</returns>
-        private bool IsClickOnColumnContent(object? originalSource, System.Windows.Controls.ListViewItem? listViewItem = null, MouseButtonEventArgs? e = null)
+        private bool IsClickOnColumnContent(object? originalSource, ListViewItem? listViewItem = null, MouseButtonEventArgs? e = null)
         {
             if (originalSource == null)
                 return false;
@@ -5204,11 +5217,11 @@ namespace FastExplorer.Views.Pages
                 var clickPosition = e.GetPosition(listViewItem);
                 
                 // GridViewを使用している場合、列の幅の合計を計算
-                var listView = ItemsControl.ItemsControlFromItemContainer(listViewItem) as System.Windows.Controls.ListView;
-                if (listView != null && listView.View is System.Windows.Controls.GridView gridView)
+                var listView = ItemsControl.ItemsControlFromItemContainer(listViewItem) as ListView;
+                if (listView != null && listView.View is GridView gridView)
                 {
                     double totalColumnWidth = 0;
-                    foreach (System.Windows.Controls.GridViewColumn column in gridView.Columns)
+                    foreach (GridViewColumn column in gridView.Columns)
                     {
                         double width = column.ActualWidth;
                         // ActualWidthが無効な場合はWidthプロパティを使用
@@ -5241,7 +5254,7 @@ namespace FastExplorer.Views.Pages
             }
 
             // ListViewItem自体をクリックした場合は空領域として扱う
-            if (originalSource is System.Windows.Controls.ListViewItem)
+            if (originalSource is ListViewItem)
             {
                 System.Diagnostics.Debug.WriteLine("IsClickOnColumnContent: Clicked on ListViewItem itself (empty column area)");
                 return false;
@@ -5255,18 +5268,18 @@ namespace FastExplorer.Views.Pages
             }
 
             // 実際のコンテンツ要素の場合（直接クリック）
-            if (originalSource is System.Windows.Controls.TextBlock ||
-                originalSource is System.Windows.Controls.Image ||
-                originalSource is System.Windows.Controls.StackPanel ||
-                originalSource is System.Windows.Controls.Grid ||
-                originalSource is System.Windows.Controls.TextBox)
+            if (originalSource is TextBlock ||
+                originalSource is Image ||
+                originalSource is StackPanel ||
+                originalSource is Grid ||
+                originalSource is TextBox)
             {
                 System.Diagnostics.Debug.WriteLine($"IsClickOnColumnContent: Clicked on actual column content ({typeName})");
                 return true;
             }
 
             // Borderの場合は、子要素があるかどうかで判定
-            if (originalSource is System.Windows.Controls.Border border)
+            if (originalSource is Border border)
             {
                 // Borderに子要素があればコンテンツとして扱う
                 if (VisualTreeHelper.GetChildrenCount(border) > 0)
@@ -5289,7 +5302,7 @@ namespace FastExplorer.Views.Pages
                     var currentTypeName = current.GetType().Name;
                     
                     // ListViewItemに到達した場合は空領域
-                    if (current is System.Windows.Controls.ListViewItem)
+                    if (current is ListViewItem)
                     {
                         System.Diagnostics.Debug.WriteLine("IsClickOnColumnContent: Reached ListViewItem without finding content (empty column area)");
                         return false;
@@ -5303,18 +5316,18 @@ namespace FastExplorer.Views.Pages
                     }
 
                     // 実際のコンテンツ要素が見つかった場合は列コンテンツ
-                    if (current is System.Windows.Controls.TextBlock ||
-                        current is System.Windows.Controls.Image ||
-                        current is System.Windows.Controls.StackPanel ||
-                        current is System.Windows.Controls.Grid ||
-                        current is System.Windows.Controls.TextBox)
+                    if (current is TextBlock ||
+                        current is Image ||
+                        current is StackPanel ||
+                        current is Grid ||
+                        current is TextBox)
                     {
                         System.Diagnostics.Debug.WriteLine($"IsClickOnColumnContent: Found content element in parent ({currentTypeName})");
                         return true;
                     }
 
                     // Borderの場合は、子要素があるかどうかで判定
-                    if (current is System.Windows.Controls.Border borderParent)
+                    if (current is Border borderParent)
                     {
                         if (VisualTreeHelper.GetChildrenCount(borderParent) > 0)
                         {
@@ -5357,10 +5370,10 @@ namespace FastExplorer.Views.Pages
             _clickedOnEmptyColumnArea = false;
 
             // senderがListViewItemでない場合（子要素でイベントが発生した場合）、親のListViewItemを探す
-            System.Windows.Controls.ListViewItem? listViewItem = sender as System.Windows.Controls.ListViewItem;
+            ListViewItem? listViewItem = sender as ListViewItem;
             if (listViewItem == null && sender is DependencyObject depObj)
             {
-                listViewItem = VisualTreeHelper.GetParent(depObj) as System.Windows.Controls.ListViewItem;
+                listViewItem = VisualTreeHelper.GetParent(depObj) as ListViewItem;
                 // さらに上位を探す
                 if (listViewItem == null)
                 {
@@ -5368,7 +5381,7 @@ namespace FastExplorer.Views.Pages
                     while (current != null && listViewItem == null)
                     {
                         current = VisualTreeHelper.GetParent(current);
-                        listViewItem = current as System.Windows.Controls.ListViewItem;
+                        listViewItem = current as ListViewItem;
                     }
                 }
             }
@@ -5404,9 +5417,9 @@ namespace FastExplorer.Views.Pages
                 if (!string.IsNullOrEmpty(filePath))
                 {
                     // ListViewから正確なタブを取得（反対側のListViewが再表示されないように）
-                    var listView = System.Windows.Controls.ItemsControl.ItemsControlFromItemContainer(listViewItem) as System.Windows.Controls.ListView;
-                    Models.ExplorerTab? targetTab = null;
-                    if (listView?.DataContext is Models.ExplorerTab tab)
+                    var listView = ItemsControl.ItemsControlFromItemContainer(listViewItem) as ListView;
+                    ExplorerTab? targetTab = null;
+                    if (listView?.DataContext is ExplorerTab tab)
                     {
                         targetTab = tab;
                     }
@@ -5460,12 +5473,12 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">ルーティングイベント引数</param>
-        private void DataGridRow_Loaded(object sender, System.Windows.RoutedEventArgs e)
+        private void DataGridRow_Loaded(object sender, RoutedEventArgs e)
         {
-            if (sender is not System.Windows.Controls.DataGridRow row) return;
+            if (sender is not DataGridRow row) return;
 
-            var dataGrid = System.Windows.Controls.ItemsControl.ItemsControlFromItemContainer(row) as System.Windows.Controls.DataGrid;
-            if (dataGrid?.DataContext is not Models.ExplorerTab tab || tab.ViewModel == null) return;
+            var dataGrid = ItemsControl.ItemsControlFromItemContainer(row) as DataGrid;
+            if (dataGrid?.DataContext is not ExplorerTab tab || tab.ViewModel == null) return;
 
             var fontSize = tab.ViewModel.ListViewFontSize;
 
@@ -5488,10 +5501,10 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">ルーティングイベント引数</param>
-        private void DataGridRow_Unloaded(object sender, System.Windows.RoutedEventArgs e)
+        private void DataGridRow_Unloaded(object sender, RoutedEventArgs e)
         {
             // メモリリークを防ぐため、アンロードされたDataGridRowをキャッシュから削除
-            if (sender is System.Windows.Controls.DataGridRow row)
+            if (sender is DataGridRow row)
             {
                 _dataGridRowCache.Remove(row);
             }
@@ -5519,10 +5532,10 @@ namespace FastExplorer.Views.Pages
             _clickedOnEmptyColumnArea = false;
 
             // senderがDataGridRowでない場合（子要素でイベントが発生した場合）、親のDataGridRowを探す
-            System.Windows.Controls.DataGridRow? dataGridRow = sender as System.Windows.Controls.DataGridRow;
+            DataGridRow? dataGridRow = sender as DataGridRow;
             if (dataGridRow == null && sender is DependencyObject depObj)
             {
-                dataGridRow = VisualTreeHelper.GetParent(depObj) as System.Windows.Controls.DataGridRow;
+                dataGridRow = VisualTreeHelper.GetParent(depObj) as DataGridRow;
                 // さらに上位を探す
                 if (dataGridRow == null)
                 {
@@ -5530,7 +5543,7 @@ namespace FastExplorer.Views.Pages
                     while (current != null && dataGridRow == null)
                     {
                         current = VisualTreeHelper.GetParent(current);
-                        dataGridRow = current as System.Windows.Controls.DataGridRow;
+                        dataGridRow = current as DataGridRow;
                     }
                 }
             }
@@ -5543,7 +5556,7 @@ namespace FastExplorer.Views.Pages
             }
 
             // DataGridを取得して、右端の余白をクリックした場合は処理をスキップ
-            var dataGrid = System.Windows.Controls.ItemsControl.ItemsControlFromItemContainer(dataGridRow) as System.Windows.Controls.DataGrid;
+            var dataGrid = ItemsControl.ItemsControlFromItemContainer(dataGridRow) as DataGrid;
             if (dataGrid != null && IsRightEmptyArea(dataGrid, e))
             {
                 System.Diagnostics.Debug.WriteLine("DataGridRow_PreviewMouseRightButtonDown: Right empty area clicked, skipping (will be handled by ListView_MouseRightButtonUp)");
@@ -5560,8 +5573,8 @@ namespace FastExplorer.Views.Pages
                 if (!string.IsNullOrEmpty(filePath))
                 {
                     // DataGridから正確なタブを取得（既に取得済みのdataGridを使用）
-                    Models.ExplorerTab? targetTab = null;
-                    if (dataGrid?.DataContext is Models.ExplorerTab tab)
+                    ExplorerTab? targetTab = null;
+                    if (dataGrid?.DataContext is ExplorerTab tab)
                     {
                         targetTab = tab;
                     }
@@ -5637,17 +5650,17 @@ namespace FastExplorer.Views.Pages
             }
 
             // DataGridRowからファイルパスを取得
-            System.Windows.Controls.DataGridRow? dataGridRow = sender as System.Windows.Controls.DataGridRow;
+            DataGridRow? dataGridRow = sender as DataGridRow;
             if (dataGridRow == null && sender is DependencyObject depObj)
             {
-                dataGridRow = VisualTreeHelper.GetParent(depObj) as System.Windows.Controls.DataGridRow;
+                dataGridRow = VisualTreeHelper.GetParent(depObj) as DataGridRow;
                 if (dataGridRow == null)
                 {
                     DependencyObject? current = depObj;
                     while (current != null && dataGridRow == null)
                     {
                         current = VisualTreeHelper.GetParent(current);
-                        dataGridRow = current as System.Windows.Controls.DataGridRow;
+                        dataGridRow = current as DataGridRow;
                     }
                 }
             }
@@ -5655,7 +5668,7 @@ namespace FastExplorer.Views.Pages
             // DataGridを取得して、右端の余白をクリックした場合は処理をスキップ
             if (dataGridRow != null)
             {
-                var dataGrid = System.Windows.Controls.ItemsControl.ItemsControlFromItemContainer(dataGridRow) as System.Windows.Controls.DataGrid;
+                var dataGrid = ItemsControl.ItemsControlFromItemContainer(dataGridRow) as DataGrid;
                 if (dataGrid != null && IsRightEmptyArea(dataGrid, e))
                 {
                     System.Diagnostics.Debug.WriteLine("DataGridRow_MouseRightButtonUp: Right empty area clicked, skipping (will be handled by ListView_MouseRightButtonUp)");
@@ -5671,9 +5684,9 @@ namespace FastExplorer.Views.Pages
                 if (!string.IsNullOrEmpty(filePath))
                 {
                     // DataGridから正確なタブを取得
-                    var dataGrid = System.Windows.Controls.ItemsControl.ItemsControlFromItemContainer(dataGridRow) as System.Windows.Controls.DataGrid;
-                    Models.ExplorerTab? targetTab = null;
-                    if (dataGrid?.DataContext is Models.ExplorerTab tab)
+                    var dataGrid = ItemsControl.ItemsControlFromItemContainer(dataGridRow) as DataGrid;
+                    ExplorerTab? targetTab = null;
+                    if (dataGrid?.DataContext is ExplorerTab tab)
                     {
                         targetTab = tab;
                     }
@@ -5719,11 +5732,11 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">マウスボタンイベント引数</param>
-        private void ListViewItem_Loaded(object sender, System.Windows.RoutedEventArgs e)
+        private void ListViewItem_Loaded(object sender, RoutedEventArgs e)
         {
-            if (sender is not System.Windows.Controls.ListViewItem item) return;
+            if (sender is not ListViewItem item) return;
 
-            var listView = System.Windows.Controls.ItemsControl.ItemsControlFromItemContainer(item) as System.Windows.Controls.ListView;
+            var listView = ItemsControl.ItemsControlFromItemContainer(item) as ListView;
             if (listView?.DataContext is not ExplorerTab tab || tab.ViewModel == null) return;
 
             var itemHeight = tab.ViewModel.ListViewItemHeight;
@@ -5745,22 +5758,22 @@ namespace FastExplorer.Views.Pages
             SetTextBlockFontSize(item, fontSize);
         }
 
-        private void ListViewItem_Unloaded(object sender, System.Windows.RoutedEventArgs e)
+        private void ListViewItem_Unloaded(object sender, RoutedEventArgs e)
         {
             // メモリリークを防ぐため、アンロードされたListViewItemをキャッシュから削除
-            if (sender is System.Windows.Controls.ListViewItem item)
+            if (sender is ListViewItem item)
             {
                 _listViewItemCache.Remove(item);
             }
         }
 
-        private void SetTextBlockFontSize(System.Windows.DependencyObject parent, double fontSize)
+        private void SetTextBlockFontSize(DependencyObject parent, double fontSize)
         {
-            var count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent);
+            var count = VisualTreeHelper.GetChildrenCount(parent);
             for (int i = 0; i < count; i++)
             {
-                var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
-                if (child is System.Windows.Controls.TextBlock textBlock)
+                var child = VisualTreeHelper.GetChild(parent, i);
+                if (child is TextBlock textBlock)
                 {
                     // 既に同じ値が設定されている場合はスキップ（パフォーマンス最適化）
                     if (Math.Abs(textBlock.FontSize - fontSize) > 0.01)
@@ -5807,10 +5820,10 @@ namespace FastExplorer.Views.Pages
             }
 
             // senderがListViewItemでない場合（子要素でイベントが発生した場合）、親のListViewItemを探す
-            System.Windows.Controls.ListViewItem? listViewItem = sender as System.Windows.Controls.ListViewItem;
+            ListViewItem? listViewItem = sender as ListViewItem;
             if (listViewItem == null && sender is DependencyObject depObj)
             {
-                listViewItem = VisualTreeHelper.GetParent(depObj) as System.Windows.Controls.ListViewItem;
+                listViewItem = VisualTreeHelper.GetParent(depObj) as ListViewItem;
                 // さらに上位を探す
                 if (listViewItem == null)
                 {
@@ -5818,7 +5831,7 @@ namespace FastExplorer.Views.Pages
                     while (current != null && listViewItem == null)
                     {
                         current = VisualTreeHelper.GetParent(current);
-                        listViewItem = current as System.Windows.Controls.ListViewItem;
+                        listViewItem = current as ListViewItem;
                     }
                 }
             }
@@ -5877,7 +5890,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="dataGrid">DataGrid</param>
         /// <param name="e">マウスイベント引数</param>
         /// <returns>右端の余白をクリックした場合はtrue、それ以外はfalse</returns>
-        private bool IsRightEmptyArea(System.Windows.Controls.DataGrid dataGrid, MouseEventArgs e)
+        private bool IsRightEmptyArea(DataGrid dataGrid, MouseEventArgs e)
         {
             var pos = e.GetPosition(dataGrid);
 
@@ -5905,8 +5918,8 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            var listView = sender as System.Windows.Controls.ListView;
-            var dataGrid = sender as System.Windows.Controls.DataGrid;
+            var listView = sender as ListView;
+            var dataGrid = sender as DataGrid;
             
             // DataGridの右端の余白をクリックした場合は、フォルダーのコンテキストメニューを表示
             if (dataGrid != null && IsRightEmptyArea(dataGrid, e))
@@ -5914,7 +5927,7 @@ namespace FastExplorer.Views.Pages
                 e.Handled = true;
                 
                 // 現在のタブを取得
-                Models.ExplorerTab? rightEmptyAreaTab = null;
+                ExplorerTab? rightEmptyAreaTab = null;
                 var rightEmptyAreaControl = dataGrid as DependencyObject;
 
                 if (ViewModel.IsSplitPaneEnabled)
@@ -5977,7 +5990,7 @@ namespace FastExplorer.Views.Pages
                         var screenPoint = window.PointToScreen(point);
                         
                         // メニューを表示
-                        ShowFolderContextMenu(rightEmptyAreaPath, window, screenPoint, rightEmptyAreaTab, null);
+                        ShowFolderContextMenu(rightEmptyAreaPath, window, screenPoint, rightEmptyAreaTab, dataGrid);
                     }
                 }
                 
@@ -5992,7 +6005,7 @@ namespace FastExplorer.Views.Pages
                 DependencyObject? current = source;
                 while (current != null)
                 {
-                    if (current is System.Windows.Controls.ListViewItem || current is System.Windows.Controls.DataGridRow)
+                    if (current is ListViewItem || current is DataGridRow)
                     {
                         isOnItem = true;
                         break;
@@ -6016,7 +6029,7 @@ namespace FastExplorer.Views.Pages
             e.Handled = true;
 
             // 現在のタブを取得
-            Models.ExplorerTab? targetTab = null;
+            ExplorerTab? targetTab = null;
             var control = listView as DependencyObject ?? dataGrid as DependencyObject;
 
             if (ViewModel.IsSplitPaneEnabled)
@@ -6085,9 +6098,7 @@ namespace FastExplorer.Views.Pages
                     }
                     else if (dataGrid != null)
                     {
-                        // DataGridの場合は、ListViewとして扱う（ShowFolderContextMenuはListViewを期待しているが、nullでも動作する可能性がある）
-                        // または、ShowFolderContextMenuをDataGridにも対応させる必要がある
-                        ShowFolderContextMenu(path, window, screenPoint, targetTab, null);
+                        ShowFolderContextMenu(path, window, screenPoint, targetTab, dataGrid);
                     }
                 }
             }
@@ -6108,9 +6119,9 @@ namespace FastExplorer.Views.Pages
             e.Handled = true;
 
             // 現在のタブを取得
-            Models.ExplorerTab? targetTab = null;
-            var listView = sender as System.Windows.Controls.ListView;
-            var dataGrid = sender as System.Windows.Controls.DataGrid;
+            ExplorerTab? targetTab = null;
+            var listView = sender as ListView;
+            var dataGrid = sender as DataGrid;
             var control = listView as DependencyObject ?? dataGrid as DependencyObject;
 
             if (ViewModel.IsSplitPaneEnabled)
@@ -6167,7 +6178,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="dataGrid">対象のDataGrid</param>
         /// <param name="fontSize">新しいフォントサイズ</param>
         /// <param name="rowHeight">新しい行の高さ</param>
-        private void UpdateDataGridRowSizes(System.Windows.Controls.DataGrid dataGrid, double fontSize, double rowHeight)
+        private void UpdateDataGridRowSizes(DataGrid dataGrid, double fontSize, double rowHeight)
         {
             if (dataGrid == null)
                 return;
@@ -6192,7 +6203,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="dataGrid">対象のDataGrid</param>
         /// <returns>DataGridRowのコレクション</returns>
-        private IEnumerable<System.Windows.Controls.DataGridRow> GetDataGridRows(System.Windows.Controls.DataGrid dataGrid)
+        private IEnumerable<DataGridRow> GetDataGridRows(DataGrid dataGrid)
         {
             if (dataGrid == null)
                 yield break;
@@ -6200,7 +6211,7 @@ namespace FastExplorer.Views.Pages
             // DataGridのItemContainerGeneratorを使用して行を取得
             for (int i = 0; i < dataGrid.Items.Count; i++)
             {
-                var row = (System.Windows.Controls.DataGridRow)dataGrid.ItemContainerGenerator.ContainerFromIndex(i);
+                var row = (DataGridRow)dataGrid.ItemContainerGenerator.ContainerFromIndex(i);
                 if (row != null)
                 {
                     yield return row;
@@ -6223,12 +6234,12 @@ namespace FastExplorer.Views.Pages
                 return;
 
             // クリックされたListViewを取得
-            var listView = FindAncestor<System.Windows.Controls.ListView>(header);
+            var listView = FindAncestor<ListView>(header);
             if (listView == null)
                 return;
 
             // ターゲットタブを取得（最適化：早期リターン）
-            Models.ExplorerTab? targetTab;
+            ExplorerTab? targetTab;
 
             if (ViewModel.IsSplitPaneEnabled)
             {
@@ -6265,7 +6276,7 @@ namespace FastExplorer.Views.Pages
             System.Diagnostics.Debug.WriteLine($"ExplorerPage.SetGroupBy called with: {groupBy}");
             
             // 現在のタブを取得
-            Models.ExplorerTab? targetTab = null;
+            ExplorerTab? targetTab = null;
 
             if (ViewModel.IsSplitPaneEnabled)
             {
@@ -6297,7 +6308,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスボタンイベント引数</param>
         private void GridViewColumnHeader_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
-            if (sender is not System.Windows.Controls.GridViewColumnHeader header)
+            if (sender is not GridViewColumnHeader header)
             {
                 e.Handled = true;
                 return;
@@ -6323,7 +6334,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスボタンイベント引数</param>
         private void GridViewColumnHeader_PreviewMouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
-            if (sender is not System.Windows.Controls.GridViewColumnHeader header)
+            if (sender is not GridViewColumnHeader header)
                 return;
 
             var targetColumn = GetResizeHandleColumn(header, e.GetPosition(header));
@@ -6334,7 +6345,7 @@ namespace FastExplorer.Views.Pages
                 Dispatcher.BeginInvoke(new System.Action(() =>
                 {
                     AutoSizeColumn(header, columnToResize);
-                }), System.Windows.Threading.DispatcherPriority.Loaded);
+                }), DispatcherPriority.Loaded);
                 e.Handled = true;
             }
             // リサイズハンドルでない場合は、通常のイベントを発火させる（Handledしない）
@@ -6346,8 +6357,8 @@ namespace FastExplorer.Views.Pages
         /// <param name="header">GridViewColumnHeader</param>
         /// <param name="clickPosition">クリック位置</param>
         /// <returns>リサイズハンドルに対応する列、見つからない場合はnull</returns>
-        private System.Windows.Controls.GridViewColumn? GetResizeHandleColumn(
-            System.Windows.Controls.GridViewColumnHeader header,
+        private GridViewColumn? GetResizeHandleColumn(
+            GridViewColumnHeader header,
             Point clickPosition)
         {
             if (header == null)
@@ -6369,8 +6380,8 @@ namespace FastExplorer.Views.Pages
             if (clickPosition.X >= 0 && clickPosition.X <= resizeHandleWidth)
             {
                 // ListViewを取得
-                var listView = FindAncestor<System.Windows.Controls.ListView>(header);
-                if (listView?.View is System.Windows.Controls.GridView gridView)
+                var listView = FindAncestor<ListView>(header);
+                if (listView?.View is GridView gridView)
                 {
                     var currentColumn = header.Column;
                     if (currentColumn != null)
@@ -6393,18 +6404,18 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="header">GridViewColumnHeader</param>
         /// <param name="column">GridViewColumn</param>
-        private void AutoSizeColumn(System.Windows.Controls.GridViewColumnHeader header, System.Windows.Controls.GridViewColumn column)
+        private void AutoSizeColumn(GridViewColumnHeader header, GridViewColumn column)
         {
             if (header == null || column == null)
                 return;
 
             // ListViewを取得
-            var listView = FindAncestor<System.Windows.Controls.ListView>(header);
+            var listView = FindAncestor<ListView>(header);
             if (listView == null)
                 return;
 
             // ターゲットタブを取得
-            Models.ExplorerTab? targetTab = null;
+            ExplorerTab? targetTab = null;
 
             if (ViewModel.IsSplitPaneEnabled)
             {
@@ -6558,7 +6569,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="item">FileSystemItem</param>
         /// <param name="column">GridViewColumn</param>
         /// <returns>列に表示するテキスト</returns>
-        private static string GetTextForColumn(FileSystemItem item, System.Windows.Controls.GridViewColumn column)
+        private static string GetTextForColumn(FileSystemItem item, GridViewColumn column)
         {
             // 列のヘッダーから判定（簡易実装）
             // より正確には、CellTemplateの内容を解析する必要がある
@@ -6587,7 +6598,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="header">GridViewColumnHeader</param>
         /// <returns>列名（"Name", "Size", "Extension", "LastModified"）</returns>
-        private static string GetColumnNameFromHeader(System.Windows.Controls.GridViewColumnHeader header)
+        private static string GetColumnNameFromHeader(GridViewColumnHeader header)
         {
             if (header?.Content is not string headerText)
                 return string.Empty;
@@ -6623,12 +6634,12 @@ namespace FastExplorer.Views.Pages
         private void HomeButton_Click(object sender, RoutedEventArgs e)
         {
             // ボタンのDataContextから直接タブを取得（最適化：親要素を辿る前にボタン自体のDataContextを確認）
-            Models.ExplorerTab? tab = null;
+            ExplorerTab? tab = null;
 
             if (sender is FrameworkElement buttonElement)
             {
                 // まずボタン自体のDataContextを確認
-                tab = buttonElement.DataContext as Models.ExplorerTab;
+                tab = buttonElement.DataContext as ExplorerTab;
 
                 // DataContextが見つからない場合、親要素を辿ってExplorerTabのDataContextを取得（最大5階層まで）
                 if (tab == null)
@@ -6638,7 +6649,7 @@ namespace FastExplorer.Views.Pages
                     const int maxDepth = 5; // 最大深度を制限してパフォーマンス向上
                     while (current != null && depth < maxDepth)
                     {
-                        if (current is FrameworkElement element && element.DataContext is Models.ExplorerTab explorerTab)
+                        if (current is FrameworkElement element && element.DataContext is ExplorerTab explorerTab)
                         {
                             tab = explorerTab;
                             break;
@@ -6710,7 +6721,7 @@ namespace FastExplorer.Views.Pages
                     // 現在のタブのViewModelを取得して設定
                     SetContextMenuDataContext(contextMenu, buttonElement);
                     contextMenu.PlacementTarget = buttonElement;
-                    contextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+                    contextMenu.Placement = PlacementMode.Bottom;
                     contextMenu.IsOpen = true;
                 }
             }
@@ -6731,7 +6742,7 @@ namespace FastExplorer.Views.Pages
                     // 現在のタブのViewModelを取得して設定
                     SetContextMenuDataContext(contextMenu, buttonElement);
                     contextMenu.PlacementTarget = buttonElement;
-                    contextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+                    contextMenu.Placement = PlacementMode.MousePoint;
                     contextMenu.IsOpen = true;
                 }
             }
@@ -6748,13 +6759,13 @@ namespace FastExplorer.Views.Pages
 
             // ViewModelから現在のタブを取得
             var viewModel = ViewModel;
-            Models.ExplorerTab? tab = null;
+            ExplorerTab? tab = null;
             
             if (viewModel.IsSplitPaneEnabled && !isNormalMode)
             {
                 // 分割ペインモードの場合、ボタンがどのペインに属しているかを判定
                 // ボタンの親要素を辿ってTabControlを見つけ、そのTabControlがどのGridのColumnに配置されているかで判定
-                var tabControl = FindAncestor<System.Windows.Controls.TabControl>(buttonElement);
+                var tabControl = FindAncestor<TabControl>(buttonElement);
                 if (tabControl != null)
                 {
                     int column = Grid.GetColumn(tabControl);
@@ -6835,7 +6846,7 @@ namespace FastExplorer.Views.Pages
             }
 
             // 現在のタブを取得
-            Models.ExplorerTab? tab = null;
+            ExplorerTab? tab = null;
             var viewModel = ViewModel;
             if (viewModel.IsSplitPaneEnabled)
             {
@@ -6884,12 +6895,12 @@ namespace FastExplorer.Views.Pages
         private void CopyPathButton_Click(object sender, RoutedEventArgs e)
         {
             // ボタンのDataContextから直接タブを取得（最適化：親要素を辿る前にボタン自体のDataContextを確認）
-            Models.ExplorerTab? tab = null;
+            ExplorerTab? tab = null;
 
             if (sender is FrameworkElement buttonElement)
             {
                 // まずボタン自体のDataContextを確認
-                tab = buttonElement.DataContext as Models.ExplorerTab;
+                tab = buttonElement.DataContext as ExplorerTab;
 
                 // DataContextが見つからない場合、親要素を辿ってExplorerTabのDataContextを取得（最大5階層まで）
                 if (tab == null)
@@ -6899,7 +6910,7 @@ namespace FastExplorer.Views.Pages
                     const int maxDepth = 5; // 最大深度を制限してパフォーマンス向上
                     while (current != null && depth < maxDepth)
                     {
-                        if (current is FrameworkElement element && element.DataContext is Models.ExplorerTab explorerTab)
+                        if (current is FrameworkElement element && element.DataContext is ExplorerTab explorerTab)
                         {
                             tab = explorerTab;
                             break;
@@ -6938,7 +6949,7 @@ namespace FastExplorer.Views.Pages
             {
                 try
                 {
-                    System.Windows.Clipboard.SetText(path);
+                    Clipboard.SetText(path);
                 }
                 catch
                 {
@@ -6971,17 +6982,17 @@ namespace FastExplorer.Views.Pages
             }
 
             // タブのDataContextを取得（パターンマッチングを使用）
-            Models.ExplorerTab? tab = null;
+            ExplorerTab? tab = null;
             if (sender is FrameworkElement element)
             {
                 // DataContextを直接取得（DataTemplate内のButtonはDataContextを継承している）
-                tab = element.DataContext as Models.ExplorerTab;
+                tab = element.DataContext as ExplorerTab;
 
                 // DataContextが取得できない場合は、親要素を探す
                 if (tab == null)
                 {
                     var parent = VisualTreeHelper.GetParent(element) as FrameworkElement;
-                    tab = parent?.DataContext as Models.ExplorerTab;
+                    tab = parent?.DataContext as ExplorerTab;
                 }
             }
 
@@ -7032,17 +7043,17 @@ namespace FastExplorer.Views.Pages
             }
 
             // タブのDataContextを取得
-            Models.ExplorerTab? tab = null;
+            ExplorerTab? tab = null;
             if (sender is FrameworkElement element)
             {
                 // DataContextを直接取得（DataTemplate内のButtonはDataContextを継承している）
-                tab = element.DataContext as Models.ExplorerTab;
+                tab = element.DataContext as ExplorerTab;
 
                 // DataContextが取得できない場合は、親要素を探す
                 if (tab == null)
                 {
                     var parent = VisualTreeHelper.GetParent(element) as FrameworkElement;
-                    tab = parent?.DataContext as Models.ExplorerTab;
+                    tab = parent?.DataContext as ExplorerTab;
                 }
             }
 
@@ -7090,7 +7101,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">ルーティングイベント引数</param>
         private void TabContextMenu_Opened(object sender, RoutedEventArgs e)
         {
-            if (sender is System.Windows.Controls.ContextMenu contextMenu && contextMenu.Tag is Models.ExplorerTab tab)
+            if (sender is System.Windows.Controls.ContextMenu contextMenu && contextMenu.Tag is ExplorerTab tab)
             {
                 // コンテキストメニューの各MenuItemにタブを保存
                 foreach (var item in contextMenu.Items)
@@ -7110,7 +7121,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">ルーティングイベント引数</param>
         private void TabContextMenuItem_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is System.Windows.Controls.MenuItem menuItem && menuItem.Tag is Models.ExplorerTab tab)
+            if (sender is System.Windows.Controls.MenuItem menuItem && menuItem.Tag is ExplorerTab tab)
             {
                 var menuItemName = menuItem.Name;
 
@@ -7153,7 +7164,7 @@ namespace FastExplorer.Views.Pages
             if (IsCloseButton(e.OriginalSource))
                 return;
 
-            if (sender is not System.Windows.Controls.TabItem tabItem || tabItem.DataContext is not ExplorerTab tab)
+            if (sender is not TabItem tabItem || tabItem.DataContext is not ExplorerTab tab)
                 return;
 
             _tabDragStartPoint = e.GetPosition(null);
@@ -7220,6 +7231,11 @@ namespace FastExplorer.Views.Pages
             {
                 _isTabDragging = true;
 
+                if (_isDragging)
+                {
+                    CancelDelayedRename();
+                }
+
                 // TabControl_Dropが呼ばれたかどうかを追跡
                 bool dropHandled = false;
                 DragEventHandler? dropHandler = null;
@@ -7229,7 +7245,7 @@ namespace FastExplorer.Views.Pages
                 };
 
                 // すべてのTabControlのDropイベントを監視
-                var tabControls = new List<System.Windows.Controls.TabControl>();
+                var tabControls = new List<TabControl>();
                 FindVisualChildrenRecursive(this, tabControls);
 
                 foreach (var tabControl in tabControls)
@@ -7244,7 +7260,7 @@ namespace FastExplorer.Views.Pages
                 // ウィンドウ外へのドロップを検出するためのフラグ
                 bool droppedOutsideWindow = false;
                 // 最後に検出されたマウス位置（ウィンドウ外判定の精度向上のため）
-                System.Windows.Point? lastMousePosition = null;
+                Point? lastMousePosition = null;
 
                 // GiveFeedbackイベントでマウス位置を追跡（デフォルトの禁止マークを表示するため、特別な処理は不要）
                 GiveFeedbackEventHandler? giveFeedbackHandler = null;
@@ -7256,7 +7272,7 @@ namespace FastExplorer.Views.Pages
                         POINT mousePos;
                         if (GetCursorPos(out mousePos))
                         {
-                            lastMousePosition = new System.Windows.Point(mousePos.X, mousePos.Y);
+                            lastMousePosition = new Point(mousePos.X, mousePos.Y);
 
                             // ウィンドウの境界を取得（毎回取得して最新の状態を反映）
                             RECT windowRect;
@@ -7287,7 +7303,7 @@ namespace FastExplorer.Views.Pages
                 }
 
                 // QueryContinueDragイベントでウィンドウ外へのドロップを検出
-                QueryContinueDragEventHandler? queryContinueDragHandler = null;
+                System.Windows.QueryContinueDragEventHandler? queryContinueDragHandler = null;
                 if (_draggedTabItem != null && windowHandle != IntPtr.Zero)
                 {
                     queryContinueDragHandler = (s, e) =>
@@ -7299,7 +7315,7 @@ namespace FastExplorer.Views.Pages
                             POINT mousePos;
                             if (GetCursorPos(out mousePos))
                             {
-                                lastMousePosition = new System.Windows.Point(mousePos.X, mousePos.Y);
+                                lastMousePosition = new Point(mousePos.X, mousePos.Y);
 
                                 // ウィンドウの境界を取得（毎回取得して最新の状態を反映）
                                 RECT windowRect;
@@ -7333,7 +7349,7 @@ namespace FastExplorer.Views.Pages
                     if (!dropHandled && _draggedTab != null)
                     {
                         // ドロップ時のマウス位置を再取得して確認
-                        System.Windows.Point? dropPosition = null;
+                        Point? dropPosition = null;
                         bool isOutsideWindow = droppedOutsideWindow; // QueryContinueDragで検出された値を優先
 
                         // dragResultがNoneの場合、タブがどこにもドロップされなかった可能性が高い
@@ -7361,7 +7377,7 @@ namespace FastExplorer.Views.Pages
                                     
                                     if (isOutsideWindow)
                                     {
-                                        dropPosition = new System.Windows.Point(mousePos.X, mousePos.Y);
+                                        dropPosition = new Point(mousePos.X, mousePos.Y);
                                     }
                                 }
                             }
@@ -7553,7 +7569,7 @@ namespace FastExplorer.Views.Pages
             ReleaseMouseCapture();
 
             // ドラッグが開始されなかった場合（単なるクリック）は、タブを選択
-            if (!_isTabDragging && _draggedTab != null && sender is System.Windows.Controls.TabItem tabItem && tabItem.DataContext is ExplorerTab tab)
+            if (!_isTabDragging && _draggedTab != null && sender is TabItem tabItem && tabItem.DataContext is ExplorerTab tab)
             {
                 Point currentPoint = e.GetPosition(null);
                 double deltaX = currentPoint.X - _tabDragStartPoint.X;
@@ -7571,7 +7587,7 @@ namespace FastExplorer.Views.Pages
                         // TabControlの親要素を検索（高速化：キャッシュを活用）
                         if (!_tabControlCache.TryGetValue(tabItem, out var tabControl))
                         {
-                            tabControl = FindAncestor<System.Windows.Controls.TabControl>(tabItem);
+                            tabControl = FindAncestor<TabControl>(tabItem);
                             _tabControlCache[tabItem] = tabControl;
                         }
                         if (tabControl != null)
@@ -7660,7 +7676,7 @@ namespace FastExplorer.Views.Pages
                 }
 
                 // 早期リターン: 必要な変数がnullの場合は処理しない
-                if (_draggedTabItem == null || _draggedTab == null || sender is not System.Windows.Controls.TabControl dropTabControl)
+                if (_draggedTabItem == null || _draggedTab == null || sender is not TabControl dropTabControl)
                     return;
 
                 // ViewModelプロパティを一度だけ取得してキャッシュ（高速化）
@@ -7688,10 +7704,10 @@ namespace FastExplorer.Views.Pages
                 if (isSplitPaneEnabled)
                 {
                     // ドラッグ元のTabControlを特定（高速化：キャッシュを活用）
-                    System.Windows.Controls.TabControl? sourceTabControl = null;
+                    TabControl? sourceTabControl = null;
                     if (_draggedTabItem != null && !_tabControlCache.TryGetValue(_draggedTabItem, out sourceTabControl))
                     {
-                        sourceTabControl = FindAncestor<System.Windows.Controls.TabControl>(_draggedTabItem);
+                        sourceTabControl = FindAncestor<TabControl>(_draggedTabItem);
                         if (_draggedTabItem != null)
                         {
                             _tabControlCache[_draggedTabItem] = sourceTabControl;
@@ -7720,11 +7736,11 @@ namespace FastExplorer.Views.Pages
                 HitTestResult? hitTestResult = VisualTreeHelper.HitTest(dropTabControl, dropPosition);
 
                 // ドロップ位置のTabItemを取得（高速化：一度だけ実行）
-                System.Windows.Controls.TabItem? targetTabItem = null;
+                TabItem? targetTabItem = null;
                 ExplorerTab? targetTab = null;
                 if (hitTestResult?.VisualHit != null)
                 {
-                    targetTabItem = FindParent<System.Windows.Controls.TabItem>(hitTestResult.VisualHit);
+                    targetTabItem = FindParent<TabItem>(hitTestResult.VisualHit);
                     if (targetTabItem != null && targetTabItem.DataContext is ExplorerTab tab)
                     {
                         targetTab = tab;
@@ -7735,16 +7751,16 @@ namespace FastExplorer.Views.Pages
                 if (targetTab == null && dropTabs.Count > 0)
                 {
                     // TabPanelを取得してタブの位置を計算
-                    var tabPanel = FindChild<System.Windows.Controls.Primitives.TabPanel>(dropTabControl, null);
+                    var tabPanel = FindChild<TabPanel>(dropTabControl, null);
                     if (tabPanel != null)
                     {
                         // 各TabItemの位置を確認して、ドロップ位置に最も近いタブを探す
                         double minDistance = double.MaxValue;
-                        System.Windows.Controls.TabItem? closestTabItem = null;
+                        TabItem? closestTabItem = null;
 
                         for (int i = 0; i < dropTabControl.Items.Count; i++)
                         {
-                            if (dropTabControl.ItemContainerGenerator.ContainerFromIndex(i) is System.Windows.Controls.TabItem item)
+                            if (dropTabControl.ItemContainerGenerator.ContainerFromIndex(i) is TabItem item)
                             {
                                 var itemPosition = item.TransformToAncestor(dropTabControl).Transform(new Point(0, 0));
                                 var itemCenterX = itemPosition.X + item.ActualWidth / 2;
@@ -7828,7 +7844,7 @@ namespace FastExplorer.Views.Pages
                         Dispatcher.BeginInvoke(new System.Action(() =>
                         {
                             UpdateListViewBackgroundColors();
-                        }), System.Windows.Threading.DispatcherPriority.Normal);
+                        }), DispatcherPriority.Normal);
                     }
 
                     // SelectedItemを同期的に設定（ListViewが表示されるようにする）
@@ -7864,7 +7880,7 @@ namespace FastExplorer.Views.Pages
                         if (dropTabs.Count > 0)
                         {
                             var lastTab = dropTabs[dropTabs.Count - 1];
-                            if (dropTabControl.ItemContainerGenerator.ContainerFromItem(lastTab) is System.Windows.Controls.TabItem lastItem)
+                            if (dropTabControl.ItemContainerGenerator.ContainerFromItem(lastTab) is TabItem lastItem)
                             {
                                 var lastPosition = lastItem.TransformToAncestor(dropTabControl).Transform(new Point(0, 0));
                                 if (dropPosition.X > lastPosition.X + lastItem.ActualWidth)
@@ -7917,7 +7933,7 @@ namespace FastExplorer.Views.Pages
                 // デリゲートをキャッシュしてメモリ割り当てを削減
                 Dispatcher.BeginInvoke(
                     new System.Action(() => _paneCache.Clear()),
-                    System.Windows.Threading.DispatcherPriority.Loaded);
+                    DispatcherPriority.Loaded);
             }
             catch (System.Exception)
             {
@@ -7939,7 +7955,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">タブ追加イベント引数</param>
         private void TabControl_TabAdding(object sender, TabAddingEventArgs e)
         {
-            if (sender is not System.Windows.Controls.TabControl tabControl)
+            if (sender is not TabControl tabControl)
                 return;
 
             // どのTabControlから呼ばれたかを判定
@@ -8088,7 +8104,7 @@ namespace FastExplorer.Views.Pages
         /// 指定されたListViewで選択中のアイテムのリネームを開始します
         /// </summary>
         /// <param name="listView">対象のListView</param>
-        private void StartRename(System.Windows.Controls.ListView listView)
+        private void StartRename(ListView listView)
         {
             if (listView == null)
                 return;
@@ -8097,7 +8113,7 @@ namespace FastExplorer.Views.Pages
             _activePaneBeforeRename = ViewModel.IsSplitPaneEnabled ? ViewModel.ActivePane : -1;
 
             // ListViewがどのペインに属しているかを判定してタブを取得
-            Models.ExplorerTab? targetTab = null;
+            ExplorerTab? targetTab = null;
 
             if (ViewModel.IsSplitPaneEnabled)
             {
@@ -8128,7 +8144,7 @@ namespace FastExplorer.Views.Pages
                 return;
 
             // 選択中のListViewItemを取得
-            var listViewItem = listView.ItemContainerGenerator.ContainerFromItem(selectedItem) as System.Windows.Controls.ListViewItem;
+            var listViewItem = listView.ItemContainerGenerator.ContainerFromItem(selectedItem) as ListViewItem;
             if (listViewItem == null)
                 return;
 
@@ -8136,83 +8152,73 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 指定されたDataGridで選択中のアイテムのリネームを開始します
+        /// 指定されたDataGridで指定アイテムのリネームを開始します（クリックから呼ぶ用）
         /// </summary>
-        /// <param name="dataGrid">対象のDataGrid</param>
-        private void StartRename(System.Windows.Controls.DataGrid dataGrid)
+        private void StartRename(DataGrid dataGrid, FileSystemItem item)
         {
-            if (dataGrid == null)
-                return;
+            if (dataGrid == null) return;
+            if (item == null) return;
+            if (_isRenaming) return;
 
-            if (_isRenaming)
-                return;
-
-            // リネーム開始前のアクティブペーンを記録（F2キー時点で記録）
+            // リネーム開始前のアクティブペーンを記録
             _activePaneBeforeRename = ViewModel.IsSplitPaneEnabled ? ViewModel.ActivePane : -1;
 
             // DataGridがどのペインに属しているかを判定してタブを取得
-            Models.ExplorerTab? targetTab = null;
+            ExplorerTab? targetTab = null;
 
             if (ViewModel.IsSplitPaneEnabled)
             {
                 var pane = GetPaneForElement(dataGrid);
-                if (pane == 0)
-                {
-                    targetTab = ViewModel.SelectedLeftPaneTab;
-                }
-                else if (pane == 2)
-                {
-                    targetTab = ViewModel.SelectedRightPaneTab;
-                }
-                else
-                {
-                    targetTab = GetActiveTab();
-                }
+                targetTab = pane == 0 ? ViewModel.SelectedLeftPaneTab
+                         : pane == 2 ? ViewModel.SelectedRightPaneTab
+                         : GetActiveTab();
             }
             else
             {
                 targetTab = ViewModel.SelectedTab;
             }
 
-            if (targetTab == null)
-                return;
+            if (targetTab?.ViewModel == null) return;
 
-            var selectedItem = targetTab.ViewModel.SelectedItem;
-            if (selectedItem == null)
-                return;
+            // ★ここが重要：確実に「この item」を選択状態にする
+            targetTab.ViewModel.SelectedItem = item;
 
-            // 選択中のDataGridRowを取得
-            var dataGridRow = dataGrid.ItemContainerGenerator.ContainerFromItem(selectedItem) as System.Windows.Controls.DataGridRow;
-            
-            // DataGridRowがまだ生成されていない場合は、生成されるまで待つ
-            if (dataGridRow == null)
+            // UI側も合わせる（DataGridの選択状態）
+            if (!Equals(dataGrid.SelectedItem, item))
+                dataGrid.SelectedItem = item;
+
+            dataGrid.ScrollIntoView(item);
+            dataGrid.UpdateLayout();
+
+            // 行を取得して既存処理へ
+            var row = dataGrid.ItemContainerGenerator.ContainerFromItem(item) as DataGridRow;
+            if (row == null)
             {
-                // 行が生成されるまで待機（最大5回試行）
-                var dispatcher = System.Windows.Application.Current?.Dispatcher;
-                if (dispatcher != null)
+                var dispatcher = Application.Current?.Dispatcher;
+                if (dispatcher == null) return;
+
+                var retry = 0;
+                System.Action? tryGetRow = null;
+                tryGetRow = () =>
                 {
-                    var retryCount = 0;
-                    System.Action? tryGetRow = null;
-                    tryGetRow = () =>
+                    row = dataGrid.ItemContainerGenerator.ContainerFromItem(item) as DataGridRow;
+                    if (row == null && retry < 5)
                     {
-                        dataGridRow = dataGrid.ItemContainerGenerator.ContainerFromItem(selectedItem) as System.Windows.Controls.DataGridRow;
-                        if (dataGridRow == null && retryCount < 5)
-                        {
-                            retryCount++;
-                            dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, tryGetRow);
-                        }
-                        else if (dataGridRow != null)
-                        {
-                            StartRenameForDataGridRow(dataGridRow, selectedItem, targetTab);
-                        }
-                    };
-                    dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, tryGetRow);
-                }
+                        retry++;
+                        dispatcher.BeginInvoke(DispatcherPriority.Loaded, tryGetRow);
+                    }
+                    else if (row != null)
+                    {
+                        StartRenameForDataGridRow(row, item, targetTab);
+                    }
+                };
+                dispatcher.BeginInvoke(DispatcherPriority.Loaded, tryGetRow);
                 return;
             }
 
-            StartRenameForDataGridRow(dataGridRow, selectedItem, targetTab);
+            StartRenameForDataGridRow(row, item, targetTab);
         }
+
 
         /// <summary>
         /// 指定されたDataGridRowで選択中のアイテムのリネームを開始します
@@ -8220,7 +8226,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="dataGridRow">対象のDataGridRow</param>
         /// <param name="item">リネーム対象のFileSystemItem</param>
         /// <param name="tab">リネーム対象のタブ</param>
-        private void StartRenameForDataGridRow(System.Windows.Controls.DataGridRow dataGridRow, FileSystemItem item, Models.ExplorerTab? tab = null)
+        private void StartRenameForDataGridRow(DataGridRow dataGridRow, FileSystemItem item, ExplorerTab? tab = null)
         {
             if (_isRenaming)
                 return;
@@ -8240,10 +8246,10 @@ namespace FastExplorer.Views.Pages
             if (nameCell == null)
             {
                 // セルが見つからない場合は、少し待ってから再試行
-                var dispatcher = System.Windows.Application.Current?.Dispatcher;
+                var dispatcher = Application.Current?.Dispatcher;
                 if (dispatcher != null)
                 {
-                    dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new System.Action(() =>
+                    dispatcher.BeginInvoke(DispatcherPriority.Loaded, new System.Action(() =>
                     {
                         nameCell = FindNameCellInRow(dataGridRow);
                         if (nameCell != null)
@@ -8255,96 +8261,150 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            StartRenameForDataGridRowInternal(dataGridRow, item, tab, nameCell);
+            // DataGridの編集モードに入る
+            var dataGrid = FindParent<DataGrid>(dataGridRow);
+            if (dataGrid != null)
+            {
+                // 行を選択
+                dataGrid.SelectedItem = item;
+                dataGrid.CurrentItem = item;
+                
+                // セルにフォーカスを設定してから編集モードに入る
+                nameCell.Focus();
+                
+                // セルが編集可能か確認
+                if (nameCell.Column != null && !nameCell.Column.IsReadOnly)
+                {
+                    // 編集モードに入る（セルに直接フォーカスを設定してからBeginEditを呼び出す）
+                    var dispatcher = Application.Current?.Dispatcher;
+                    if (dispatcher != null)
+                    {
+                        dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+                        {
+                            // セルに再度フォーカスを設定
+                            nameCell.Focus();
+                            
+                            // 編集モードに入る
+                            if (dataGrid.BeginEdit())
+                            {
+                                // 編集モードに入った後にTextBoxを取得してイベントハンドラーを追加
+                                dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+                                {
+                                    StartRenameForDataGridRowInternal(dataGridRow, item, tab, nameCell);
+                                }));
+                            }
+                        }));
+                    }
+                }
+            }
         }
 
         /// <summary>
         /// DataGridRowのリネーム処理の内部実装
         /// </summary>
-        private void StartRenameForDataGridRowInternal(System.Windows.Controls.DataGridRow dataGridRow, FileSystemItem item, Models.ExplorerTab? tab, System.Windows.Controls.DataGridCell nameCell, int retryCount = 0)
+        private void StartRenameForDataGridRowInternal(DataGridRow dataGridRow, FileSystemItem item, ExplorerTab? tab, DataGridCell nameCell, int retryCount = 0)
         {
-            // セル内のTextBlockとTextBoxを見つける
-            var textBlock = FindVisualChild<System.Windows.Controls.TextBlock>(nameCell, "FileNameTextBlock");
-            var textBox = FindVisualChild<System.Windows.Controls.TextBox>(nameCell, "FileNameTextBox");
+            // Dispatcherを一度だけ取得
+            var dispatcher = Application.Current?.Dispatcher;
 
-            if (textBlock == null || textBox == null)
+            // セル内のTextBoxを見つける（編集モードではCellEditingTemplateが使用される）
+            var textBox = FindVisualChild<TextBox>(nameCell, "FileNameTextBox");
+
+            if (textBox == null)
             {
                 // 見つからない場合は、少し待ってから再試行（最大3回）
-                if (retryCount < 3)
+                if (retryCount < 3 && dispatcher != null)
                 {
-                    var dispatcher = System.Windows.Application.Current?.Dispatcher;
-                    if (dispatcher != null)
+                    dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
                     {
-                        dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new System.Action(() =>
-                        {
-                            StartRenameForDataGridRowInternal(dataGridRow, item, tab, nameCell, retryCount + 1);
-                        }));
-                    }
+                        StartRenameForDataGridRowInternal(dataGridRow, item, tab, nameCell, retryCount + 1);
+                    }));
                 }
                 return;
             }
 
-            // リネーム開始前のアクティブペーンは、StartRenameTimerまたはStartRenameで既に記録済み
+            // リネーム開始前のアクティブペーンは、StartRenameで既に記録済み
 
             _isRenaming = true;
             _renameStartedTime = DateTime.Now; // リネーム開始時刻を記録
             _renamingItem = item;
             _renameTextBox = textBox;
-            _renameTextBlock = textBlock;
+            _renameTextBlock = null; // 編集モードではTextBlockは使用しない
             _renamingDataGridRow = dataGridRow;
             _renamingTab = tab ?? GetActiveTab();
-
-            // TextBlockを非表示にし、TextBoxを表示
-            textBlock.Visibility = Visibility.Collapsed;
-            textBox.Visibility = Visibility.Visible;
-            textBox.Text = item.Name;
-
-            // TextBoxを前面に表示するために、親要素のZIndexを設定
-            var parent = System.Windows.Media.VisualTreeHelper.GetParent(textBox) as System.Windows.FrameworkElement;
-            if (parent != null)
-            {
-                System.Windows.Controls.Panel.SetZIndex(parent, 1000);
-            }
-
-            // ファイルの場合、拡張子を除いた部分を選択
-            if (!item.IsDirectory && item.Name.Contains('.'))
-            {
-                var lastDotIndex = item.Name.LastIndexOf('.');
-                // フォーカスを設定してから選択（少し遅延させて確実にフォーカスを取得）
-                textBox.Focus();
-                var dispatcher = System.Windows.Application.Current?.Dispatcher;
-                if (dispatcher != null)
-                {
-                    dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new System.Action(() =>
-                    {
-                        textBox.Select(0, lastDotIndex);
-                    }));
-                }
-            }
-            else
-            {
-                // フォルダーの場合は全選択
-                textBox.Focus();
-                var dispatcher = System.Windows.Application.Current?.Dispatcher;
-                if (dispatcher != null)
-                {
-                    dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new System.Action(() =>
-                    {
-                        textBox.SelectAll();
-                    }));
-                }
-            }
 
             // イベントハンドラーを追加
             textBox.KeyDown += RenameTextBox_KeyDown;
             textBox.LostFocus += RenameTextBox_LostFocus;
+
+            // TextBoxが完全にレンダリングされた後にフォーカスを設定
+            if (dispatcher != null)
+            {
+                // まずLoadedイベントを待つか、Loaded優先度で処理
+                if (textBox.IsLoaded)
+                {
+                    // 既にロードされている場合は、すぐにフォーカスを設定
+                    dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+                    {
+                        SetFocusAndSelectText(textBox, item);
+                    }));
+                }
+                else
+                {
+                    // まだロードされていない場合は、Loadedイベントを待つ
+                    textBox.Loaded += (s, e) =>
+                    {
+                        dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+                        {
+                            SetFocusAndSelectText(textBox, item);
+                        }));
+                    };
+                }
+            }
+            else
+            {
+                // Dispatcherが取得できない場合は直接設定を試みる
+                SetFocusAndSelectText(textBox, item);
+            }
         }
 
-        private System.Windows.Controls.DataGridCell? FindNameCellInRow(System.Windows.Controls.DataGridRow row)
+        /// <summary>
+        /// TextBoxにフォーカスを設定し、テキストを選択する
+        /// </summary>
+        private void SetFocusAndSelectText(TextBox textBox, FileSystemItem item)
+        {
+            // フォーカスを設定（Keyboard.Focusも試す）
+            if (!textBox.Focus())
+            {
+                Keyboard.Focus(textBox);
+            }
+
+            // フォーカスが確実に設定されるまで少し待ってから選択処理を行う
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher != null)
+            {
+                dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+                {
+                    // ファイルの場合、拡張子を除いた部分を選択
+                    if (!item.IsDirectory && item.Name.Contains('.'))
+                    {
+                        var lastDotIndex = item.Name.LastIndexOf('.');
+                        textBox.Select(0, lastDotIndex);
+                    }
+                    else
+                    {
+                        // フォルダーの場合は全選択
+                        textBox.SelectAll();
+                    }
+                }));
+            }
+        }
+
+        private DataGridCell? FindNameCellInRow(DataGridRow row)
         {
             // 最初の列（名前列）のセルを探す
             // DataGridCellsPresenterを探す
-            var cellsPresenter = FindVisualChild<System.Windows.Controls.Primitives.DataGridCellsPresenter>(row);
+            var cellsPresenter = FindVisualChild<DataGridCellsPresenter>(row);
             
             if (cellsPresenter == null)
             {
@@ -8352,7 +8412,7 @@ namespace FastExplorer.Views.Pages
                 for (int i = 0; i < VisualTreeHelper.GetChildrenCount(row); i++)
                 {
                     var child = VisualTreeHelper.GetChild(row, i);
-                    if (child is System.Windows.Controls.Primitives.DataGridCellsPresenter presenter)
+                    if (child is DataGridCellsPresenter presenter)
                     {
                         cellsPresenter = presenter;
                         break;
@@ -8369,7 +8429,7 @@ namespace FastExplorer.Views.Pages
             for (int j = 0; j < cellCount; j++)
             {
                 var child = VisualTreeHelper.GetChild(cellsPresenter, j);
-                var cell = child as System.Windows.Controls.DataGridCell;
+                var cell = child as DataGridCell;
                 if (cell != null && cell.Column != null && cell.Column.DisplayIndex == 0)
                 {
                     return cell;
@@ -8381,7 +8441,7 @@ namespace FastExplorer.Views.Pages
             if (cellCount > 0)
             {
                 var firstChild = VisualTreeHelper.GetChild(cellsPresenter, 0);
-                var firstCell = firstChild as System.Windows.Controls.DataGridCell;
+                var firstCell = firstChild as DataGridCell;
                 if (firstCell != null)
                 {
                     return firstCell;
@@ -8403,12 +8463,12 @@ namespace FastExplorer.Views.Pages
         /// <summary>
         /// 再帰的にDataGridCellを探す
         /// </summary>
-        private System.Windows.Controls.DataGridCell? FindDataGridCellRecursive(DependencyObject? parent)
+        private DataGridCell? FindDataGridCellRecursive(DependencyObject? parent)
         {
             if (parent == null)
                 return null;
 
-            if (parent is System.Windows.Controls.DataGridCell cell)
+            if (parent is DataGridCell cell)
                 return cell;
 
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
@@ -8422,24 +8482,7 @@ namespace FastExplorer.Views.Pages
             return null;
         }
 
-        private System.Windows.Controls.TextBox? FindTextBoxInCell(System.Windows.Controls.DataGridCell cell)
-        {
-            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(cell); i++)
-            {
-                var child = VisualTreeHelper.GetChild(cell, i);
-                if (child is System.Windows.Controls.TextBox textBox)
-                {
-                    return textBox;
-                }
-                // 再帰的に探す
-                var found = FindTextBoxInCell(child as DependencyObject);
-                if (found != null)
-                    return found;
-            }
-            return null;
-        }
-
-        private System.Windows.Controls.TextBox? FindTextBoxInCell(DependencyObject? parent)
+        private TextBox? FindTextBoxInCell(DependencyObject? parent)
         {
             if (parent == null)
                 return null;
@@ -8447,7 +8490,7 @@ namespace FastExplorer.Views.Pages
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
             {
                 var child = VisualTreeHelper.GetChild(parent, i);
-                if (child is System.Windows.Controls.TextBox textBox)
+                if (child is TextBox textBox)
                 {
                     return textBox;
                 }
@@ -8464,7 +8507,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="itemPath">作成したアイテムのパス</param>
         /// <param name="listView">対象のListView</param>
         /// <param name="tab">対象のタブ</param>
-        private void StartRenameForNewItem(string itemPath, System.Windows.Controls.ListView listView, Models.ExplorerTab? tab)
+        private void StartRenameForNewItem(string itemPath, ListView listView, ExplorerTab? tab)
         {
             if (tab?.ViewModel == null || listView == null)
                 return;
@@ -8504,7 +8547,7 @@ namespace FastExplorer.Views.Pages
                     DispatcherPriority.Loaded,
                     () =>
                     {
-                        var listViewItem = listView.ItemContainerGenerator.ContainerFromItem(item) as System.Windows.Controls.ListViewItem;
+                        var listViewItem = listView.ItemContainerGenerator.ContainerFromItem(item) as ListViewItem;
                         if (listViewItem != null)
                         {
                             StartRenameForItem(listViewItem, item, tab);
@@ -8529,19 +8572,19 @@ namespace FastExplorer.Views.Pages
         /// <param name="listViewItem">リネーム対象のListViewItem</param>
         /// <param name="item">リネーム対象のFileSystemItem</param>
         /// <param name="tab">リネーム対象のタブ（nullの場合はアクティブなタブを使用）</param>
-        private void StartRenameForItem(System.Windows.Controls.ListViewItem listViewItem, FileSystemItem item, Models.ExplorerTab? tab = null)
+        private void StartRenameForItem(ListViewItem listViewItem, FileSystemItem item, ExplorerTab? tab = null)
         {
             if (_isRenaming)
                 return;
 
             // TextBlockとTextBoxを検索
-            var textBlock = FindVisualChild<System.Windows.Controls.TextBlock>(listViewItem, "FileNameTextBlock");
-            var textBox = FindVisualChild<System.Windows.Controls.TextBox>(listViewItem, "FileNameTextBox");
+            var textBlock = FindVisualChild<TextBlock>(listViewItem, "FileNameTextBlock");
+            var textBox = FindVisualChild<TextBox>(listViewItem, "FileNameTextBox");
 
             if (textBlock == null || textBox == null)
                 return;
 
-            // リネーム開始前のアクティブペーンは、StartRenameTimerまたはStartRenameで既に記録済み
+            // リネーム開始前のアクティブペーンは、StartRenameで既に記録済み
 
             _isRenaming = true;
             _renameStartedTime = DateTime.Now; // リネーム開始時刻を記録
@@ -8602,6 +8645,18 @@ namespace FastExplorer.Views.Pages
             var paneToRestore = _activePaneBeforeRename;
             var shouldMaintainPane = ViewModel.IsSplitPaneEnabled && (paneToRestore == 0 || paneToRestore == 2);
 
+            // DataGridの編集モードを確定
+            if (_renamingDataGridRow != null)
+            {
+                var dataGrid = FindParent<DataGrid>(_renamingDataGridRow);
+                if (dataGrid != null)
+                {
+                    // 編集モードを確定（値が変更されている場合はコミットされる）
+                    // 編集モードに入っていない場合は何もしない
+                    dataGrid.CommitEdit();
+                }
+            }
+
             // UIの更新（リネームUIを終了）
             EndRename();
 
@@ -8646,7 +8701,7 @@ namespace FastExplorer.Views.Pages
                                 var listView = FindListViewInPane(paneToRestore);
                                 listView?.Focus();
                             }
-                        }), System.Windows.Threading.DispatcherPriority.Loaded);
+                        }), DispatcherPriority.Loaded);
                     }
                 }
                 catch (Exception ex)
@@ -8687,17 +8742,34 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void EndRename()
         {
+            // DataGridの編集モードを終了
+            if (_renamingDataGridRow != null)
+            {
+                var dataGrid = FindParent<DataGrid>(_renamingDataGridRow);
+                if (dataGrid != null)
+                {
+                    // 編集モードをキャンセル
+                    // 編集モードに入っていない場合は何もしない
+                    dataGrid.CancelEdit();
+                }
+            }
+
             if (_renameTextBox != null)
             {
                 _renameTextBox.KeyDown -= RenameTextBox_KeyDown;
                 _renameTextBox.LostFocus -= RenameTextBox_LostFocus;
-                _renameTextBox.Visibility = Visibility.Collapsed;
-
-                // ZIndexをリセット
-                var parent = System.Windows.Media.VisualTreeHelper.GetParent(_renameTextBox) as System.Windows.FrameworkElement;
-                if (parent != null)
+                
+                // ListViewItem用の処理（DataGridの場合は編集モードが終了しているので不要）
+                if (_renamingListViewItem != null)
                 {
-                    System.Windows.Controls.Panel.SetZIndex(parent, 0);
+                    _renameTextBox.Visibility = Visibility.Collapsed;
+
+                    // ZIndexをリセット
+                    var parent = VisualTreeHelper.GetParent(_renameTextBox) as FrameworkElement;
+                    if (parent != null)
+                    {
+                        Panel.SetZIndex(parent, 0);
+                    }
                 }
             }
 
@@ -8714,10 +8786,6 @@ namespace FastExplorer.Views.Pages
             _renamingDataGridRow = null;
             _renamingTab = null;
             _activePaneBeforeRename = -1;
-
-            // クリック追跡をリセット（ダブルクリック誤動作防止）
-            _lastClickedItem = null;
-            _lastClickTime = DateTime.MinValue;
 
             // リネーム完了時刻を記録（直後のダブルクリック誤動作防止）
             _renameCompletedTime = DateTime.Now;
@@ -8746,7 +8814,7 @@ namespace FastExplorer.Views.Pages
         private void DataGridCell_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             // リネーム中の場合、別のセルをクリックしたらリネームを確定
-            if (_isRenaming && sender is System.Windows.Controls.DataGridCell clickedCell)
+            if (_isRenaming && sender is DataGridCell clickedCell)
             {
                 // クリックされたセルがリネーム中のセルでない場合、リネームを確定
                 if (_renamingDataGridRow != null)
@@ -8762,86 +8830,25 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            // リネーム中でない場合、名前列のセルをクリックしたら編集モードに入る
-            if (sender is System.Windows.Controls.DataGridCell clickedNameCell && !_isRenaming)
+            // DataGridCellのクリックイベントをDataGridRowに委譲して、行全体のクリックを処理できるようにする
+            if (sender is DataGridCell dataGridCell)
             {
-                // 名前列のセルかどうかを確認（最初の列かどうか）
-                var dataGridRow = FindParent<System.Windows.Controls.DataGridRow>(clickedNameCell);
-                if (dataGridRow == null)
-                    return;
-
-                var nameCell = FindNameCellInRow(dataGridRow);
-                if (nameCell != clickedNameCell)
-                    return; // 名前列でない場合は何もしない
-
-                // CtrlキーまたはShiftキーが押されている場合は、複数選択モードなので編集をスキップ
-                var modifiers = Keyboard.Modifiers;
-                bool isMultiSelectMode = (modifiers & ModifierKeys.Control) == ModifierKeys.Control ||
-                                        (modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
-                if (isMultiSelectMode)
-                    return;
-
-                // ダブルクリックの場合は編集をスキップ
-                if (e.ClickCount >= 2)
-                    return;
-
-                // データコンテキストからアイテムを取得
-                if (dataGridRow.DataContext is not FileSystemItem item)
-                    return;
-
-                // アクティブなタブを取得
-                Models.ExplorerTab? targetTab = null;
-                var parentDataGrid = FindParent<System.Windows.Controls.DataGrid>(dataGridRow);
-                if (parentDataGrid != null)
+                var dataGridRow = FindParent<DataGridRow>(dataGridCell);
+                if (dataGridRow != null)
                 {
-                    if (ViewModel.IsSplitPaneEnabled)
-                    {
-                        var pane = GetPaneForElement(parentDataGrid);
-                        if (pane == 0)
-                        {
-                            targetTab = ViewModel.SelectedLeftPaneTab;
-                        }
-                        else if (pane == 2)
-                        {
-                            targetTab = ViewModel.SelectedRightPaneTab;
-                        }
-                        else
-                        {
-                            targetTab = GetActiveTab();
-                        }
-                    }
-                    else
-                    {
-                        targetTab = ViewModel.SelectedTab;
-                    }
-                }
-
-                if (targetTab == null)
-                    return;
-
-                // 選択されているアイテムがこのアイテムと同じ場合、編集モードに入る
-                if (targetTab.ViewModel.SelectedItem == item)
-                {
-                    // イベントを処理済みにして、他のハンドラーに伝播しないようにする
-                    e.Handled = true;
-                    // 少し遅延させてから編集モードに入る（マウスイベントの処理順序の問題を回避）
-                    var dispatcher = System.Windows.Application.Current?.Dispatcher;
-                    if (dispatcher != null)
-                    {
-                        dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new System.Action(() =>
-                        {
-                            StartRenameForDataGridRow(dataGridRow, item, targetTab);
-                        }));
-                    }
-                    return;
+                    // DataGridRowのイベントハンドラーを呼び出す
+                    ListViewItem_PreviewMouseLeftButtonDown(dataGridRow, e);
                 }
             }
+
+            // DataGridのEditModeは標準的な動作（F2キーまたはセルのダブルクリック）に任せる
+            // シングルクリックで編集モードに入る処理は削除（タイマーが不要になる）
         }
 
         /// <summary>
         /// 検索TextBoxでテキストが変更されたときのハンドラー
         /// </summary>
-        private void SearchTextBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+        private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
         {
             // ViewModelのSearchTextプロパティがTwoWayバインディングで自動的に更新されるため、
             // ここでは特に処理は不要（フィルターはViewModelで自動的に適用される）
@@ -8855,7 +8862,7 @@ namespace FastExplorer.Views.Pages
             if (e.Key == Key.Escape)
             {
                 // Escapeキーで検索をクリア
-                Models.ExplorerTab? targetTab = null;
+                ExplorerTab? targetTab = null;
 
                 if (ViewModel.IsSplitPaneEnabled)
                 {
@@ -8876,7 +8883,7 @@ namespace FastExplorer.Views.Pages
             else if (e.Key == Key.Enter)
             {
                 // Enterキーで最初の検索結果にフォーカスを移動
-                Models.ExplorerTab? targetTab = null;
+                ExplorerTab? targetTab = null;
 
                 if (ViewModel.IsSplitPaneEnabled)
                 {
@@ -8917,7 +8924,7 @@ namespace FastExplorer.Views.Pages
         /// <summary>
         /// 指定されたタブに対応するListViewを取得します
         /// </summary>
-        private System.Windows.Controls.ListView? FindListViewForTab(Models.ExplorerTab tab)
+        private ListView? FindListViewForTab(ExplorerTab tab)
         {
             // 分割ペインモードの場合
             if (ViewModel.IsSplitPaneEnabled)
@@ -8928,7 +8935,7 @@ namespace FastExplorer.Views.Pages
                     // 左ペイン
                     if (_cachedLeftListView == null)
                     {
-                        _cachedLeftListView = FindVisualChild<System.Windows.Controls.ListView>(this);
+                        _cachedLeftListView = FindVisualChild<ListView>(this);
                     }
                     return _cachedLeftListView;
                 }
@@ -8937,7 +8944,7 @@ namespace FastExplorer.Views.Pages
                     // 右ペイン
                     if (_cachedRightListView == null)
                     {
-                        _cachedRightListView = FindVisualChild<System.Windows.Controls.ListView>(this);
+                        _cachedRightListView = FindVisualChild<ListView>(this);
                     }
                     return _cachedRightListView;
                 }
@@ -8947,7 +8954,7 @@ namespace FastExplorer.Views.Pages
                 // 通常モード
                 if (_cachedSinglePaneListView == null)
                 {
-                    _cachedSinglePaneListView = FindVisualChild<System.Windows.Controls.ListView>(this);
+                    _cachedSinglePaneListView = FindVisualChild<ListView>(this);
                 }
                 return _cachedSinglePaneListView;
             }
@@ -8956,11 +8963,11 @@ namespace FastExplorer.Views.Pages
         /// <summary>
         /// ビジュアルツリーから指定された型の子要素を検索します
         /// </summary>
-        private static T? FindVisualChild<T>(System.Windows.DependencyObject parent) where T : System.Windows.DependencyObject
+        private static T? FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
         {
-            for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
             {
-                var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+                var child = VisualTreeHelper.GetChild(parent, i);
                 if (child is T t)
                 {
                     return t;
@@ -8992,7 +8999,7 @@ namespace FastExplorer.Views.Pages
                         CommitRename();
                     }
                 }
-            }), System.Windows.Threading.DispatcherPriority.Background);
+            }), DispatcherPriority.Background);
         }
 
         #endregion
@@ -9091,7 +9098,7 @@ namespace FastExplorer.Views.Pages
             try
             {
                 // 移動前にアクティブなタブとペインを保存（移動後にフォーカスを戻すため）
-                Models.ExplorerTab? activeTabBeforeMove = null;
+                ExplorerTab? activeTabBeforeMove = null;
                 int activePaneBeforeMove = ViewModel.ActivePane;
                 
                 if (ViewModel.IsSplitPaneEnabled)
@@ -9127,7 +9134,7 @@ namespace FastExplorer.Views.Pages
                 // データが読み込まれているか確認
                 if (viewModel.SortFolders.Count == 0)
                 {
-                    var messageWindow = System.Windows.Application.Current.MainWindow;
+                    var messageWindow = Application.Current.MainWindow;
                     if (messageWindow != null)
                     {
                         var messageBox = new MessageBox
@@ -9143,15 +9150,15 @@ namespace FastExplorer.Views.Pages
                 }
 
                 // メインウィンドウを取得
-                var mainWindow = System.Windows.Application.Current.MainWindow;
+                var mainWindow = Application.Current.MainWindow;
                 if (mainWindow == null)
                     return;
 
                 // シンプルなPopupコンテンツを作成（パフォーマンス最適化）
-                var border = new System.Windows.Controls.Border
+                var border = new Border
                 {
-                    Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 255, 255)),
-                    BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(200, 200, 200)),
+                    Background = new SolidColorBrush(Color.FromRgb(255, 255, 255)),
+                    BorderBrush = new SolidColorBrush(Color.FromRgb(200, 200, 200)),
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(4),
                     Padding = new Thickness(15),
@@ -9173,7 +9180,7 @@ namespace FastExplorer.Views.Pages
                 grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
                 // タイトル
-                var title = new System.Windows.Controls.TextBlock
+                var title = new TextBlock
                 {
                     Text = LocalizationHelper.GetString("SortFiles", "ファイルを仕分け"),
                     FontSize = 18,
@@ -9184,32 +9191,32 @@ namespace FastExplorer.Views.Pages
                 grid.Children.Add(title);
 
                 // シンプルなListBoxを使用（ListViewより軽量）
-                var listBox = new System.Windows.Controls.ListBox
+                var listBox = new ListBox
                 {
                     Margin = new Thickness(0, 0, 0, 15),
                     MinHeight = 250,
                     MaxHeight = 350,
                     Focusable = true
                 };
-                listBox.SetBinding(System.Windows.Controls.ListBox.ItemsSourceProperty,
+                listBox.SetBinding(ListBox.ItemsSourceProperty,
                     new Binding("SortFolders") { Source = viewModel });
-                listBox.SetBinding(System.Windows.Controls.ListBox.SelectedItemProperty,
+                listBox.SetBinding(ListBox.SelectedItemProperty,
                     new Binding("SelectedFolder") { Source = viewModel, Mode = BindingMode.TwoWay });
 
                 // シンプルなItemTemplate（パフォーマンス最適化）
                 var itemTemplate = new DataTemplate(typeof(SortFolderItem));
-                var stackPanel = new System.Windows.FrameworkElementFactory(typeof(System.Windows.Controls.StackPanel));
-                stackPanel.SetValue(System.Windows.Controls.StackPanel.OrientationProperty, System.Windows.Controls.Orientation.Vertical);
-                stackPanel.SetValue(System.Windows.Controls.StackPanel.MarginProperty, new Thickness(8, 4, 8, 4));
+                var stackPanel = new FrameworkElementFactory(typeof(StackPanel));
+                stackPanel.SetValue(StackPanel.OrientationProperty, Orientation.Vertical);
+                stackPanel.SetValue(StackPanel.MarginProperty, new Thickness(8, 4, 8, 4));
 
-                var nameBlock = new System.Windows.FrameworkElementFactory(typeof(System.Windows.Controls.TextBlock));
-                nameBlock.SetBinding(System.Windows.Controls.TextBlock.TextProperty, new Binding("Name"));
-                nameBlock.SetValue(System.Windows.Controls.TextBlock.FontWeightProperty, FontWeights.Bold);
-                nameBlock.SetValue(System.Windows.Controls.TextBlock.FontSizeProperty, 14.0);
+                var nameBlock = new FrameworkElementFactory(typeof(TextBlock));
+                nameBlock.SetBinding(TextBlock.TextProperty, new Binding("Name"));
+                nameBlock.SetValue(TextBlock.FontWeightProperty, FontWeights.Bold);
+                nameBlock.SetValue(TextBlock.FontSizeProperty, 14.0);
 
-                var pathBlock = new System.Windows.FrameworkElementFactory(typeof(System.Windows.Controls.TextBlock));
-                pathBlock.SetBinding(System.Windows.Controls.TextBlock.TextProperty, new Binding("Path"));
-                pathBlock.SetValue(System.Windows.Controls.TextBlock.FontSizeProperty, 11.0);
+                var pathBlock = new FrameworkElementFactory(typeof(TextBlock));
+                pathBlock.SetBinding(TextBlock.TextProperty, new Binding("Path"));
+                pathBlock.SetValue(TextBlock.FontSizeProperty, 11.0);
 
                 stackPanel.AppendChild(nameBlock);
                 stackPanel.AppendChild(pathBlock);
@@ -9220,9 +9227,9 @@ namespace FastExplorer.Views.Pages
                 grid.Children.Add(listBox);
 
                 // ボタン
-                var buttonPanel = new System.Windows.Controls.StackPanel
+                var buttonPanel = new StackPanel
                 {
-                    Orientation = System.Windows.Controls.Orientation.Horizontal,
+                    Orientation = Orientation.Horizontal,
                     HorizontalAlignment = HorizontalAlignment.Right
                 };
 
@@ -9249,13 +9256,13 @@ namespace FastExplorer.Views.Pages
                 border.Child = grid;
 
                 // Popupを作成
-                var popup = new System.Windows.Controls.Primitives.Popup
+                var popup = new Popup
                 {
-                    Placement = System.Windows.Controls.Primitives.PlacementMode.Center,
+                    Placement = PlacementMode.Center,
                     PlacementTarget = mainWindow,
                     StaysOpen = true,
                     AllowsTransparency = true,
-                    PopupAnimation = System.Windows.Controls.Primitives.PopupAnimation.Fade,
+                    PopupAnimation = PopupAnimation.Fade,
                     Child = border
                 };
 
@@ -9353,7 +9360,7 @@ namespace FastExplorer.Views.Pages
                         {
                             listBox.SelectedIndex = 0;
                             // 選択されたアイテムにフォーカスを設定
-                            if (listBox.ItemContainerGenerator.ContainerFromIndex(0) is System.Windows.Controls.ListBoxItem firstItem)
+                            if (listBox.ItemContainerGenerator.ContainerFromIndex(0) is ListBoxItem firstItem)
                             {
                                 firstItem.Focus();
                             }
@@ -9367,7 +9374,7 @@ namespace FastExplorer.Views.Pages
                             listBox.Focus();
                         }
                     }
-                }, System.Windows.Threading.DispatcherPriority.Loaded);
+                }, DispatcherPriority.Loaded);
 
                 // Popupが閉じられるまで待機
                 await tcs.Task;
@@ -9387,7 +9394,7 @@ namespace FastExplorer.Views.Pages
                         // 対応するListViewにフォーカスを設定
                         _ = Dispatcher.InvokeAsync(() =>
                         {
-                            System.Windows.Controls.ListView? listView = null;
+                            ListView? listView = null;
                             if (activePaneBeforeMove == 0)
                             {
                                 listView = _cachedLeftListView ?? FindListViewInPane(0);
@@ -9401,7 +9408,7 @@ namespace FastExplorer.Views.Pages
                             {
                                 listView.Focus();
                             }
-                        }, System.Windows.Threading.DispatcherPriority.Input);
+                        }, DispatcherPriority.Input);
                     }
                     else
                     {
@@ -9413,7 +9420,7 @@ namespace FastExplorer.Views.Pages
                             {
                                 listView.Focus();
                             }
-                        }, System.Windows.Threading.DispatcherPriority.Input);
+                        }, DispatcherPriority.Input);
                     }
                 }
             }
@@ -9430,9 +9437,9 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">ルーティングイベント引数</param>
-        private async void RefreshButton_Click(object sender, System.Windows.RoutedEventArgs e)
+        private async void RefreshButton_Click(object sender, RoutedEventArgs e)
         {
-            Models.ExplorerTab? targetTab = null;
+            ExplorerTab? targetTab = null;
             if (ViewModel.IsSplitPaneEnabled)
             {
                 // 分割ペインモードの場合、アクティブなペインのタブを取得
