@@ -1,0 +1,113 @@
+<ui:FluentWindow
+    x:Class="FastExplorer.Views.Windows.TagKeyEditDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:helpers="clr-namespace:FastExplorer.Helpers"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="タグ編集"
+    Width="500"
+    Height="400"
+    ExtendsContentIntoTitleBar="True"
+    Icon="pack://application:,,,/Assets/Icon/FastExplorer.ico"
+    ResizeMode="NoResize"
+    WindowBackdropType="Mica"
+    WindowCornerPreference="Round"
+    WindowStartupLocation="CenterOwner"
+    mc:Ignorable="d">
+    <Window.Resources>
+        <helpers:StringToBrushConverter x:Key="ColorToBrushConverter" />
+    </Window.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar
+            x:Name="TitleBar"
+            Title="タグ編集"
+            Grid.Row="0" />
+
+        <Grid Grid.Row="1" Margin="24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!--  タグ名  -->
+            <TextBlock
+                Grid.Row="0"
+                Margin="0,0,0,8"
+                Text="タグ名:" />
+            <ui:TextBox
+                x:Name="TagNameTextBox"
+                Grid.Row="1"
+                Margin="0,0,0,16"
+                Text="{Binding ViewModel.DisplayName, Mode=TwoWay}" />
+
+            <!--  色  -->
+            <TextBlock
+                Grid.Row="2"
+                Margin="0,0,0,8"
+                Text="色:" />
+            <Grid Grid.Row="3" Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ui:TextBox
+                    Grid.Column="0"
+                    Margin="0,0,8,0"
+                    Text="{Binding ViewModel.Color, Mode=TwoWay}" />
+                <Border
+                    Grid.Column="1"
+                    Width="40"
+                    Height="40"
+                    Background="{Binding ViewModel.Color, Converter={StaticResource ColorToBrushConverter}}"
+                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="2" />
+            </Grid>
+
+            <!--  表示順  -->
+            <TextBlock
+                Grid.Row="4"
+                Margin="0,0,0,8"
+                Text="表示順:" />
+            <ui:NumberBox
+                x:Name="SortOrderNumberBox"
+                Grid.Row="5"
+                Margin="0,0,0,16"
+                Minimum="0"
+                Value="{Binding ViewModel.SortOrder, Mode=TwoWay}" />
+
+            <!--  ボタン  -->
+            <StackPanel
+                Grid.Row="6"
+                HorizontalAlignment="Right"
+                Orientation="Horizontal">
+                <ui:Button
+                    x:Name="DeleteButton"
+                    Margin="0,0,8,0"
+                    Click="DeleteButton_Click"
+                    Content="削除" />
+                <ui:Button
+                    x:Name="OkButton"
+                    Margin="0,0,8,0"
+                    Click="OkButton_Click"
+                    Content="OK" />
+                <ui:Button
+                    x:Name="CancelButton"
+                    Click="CancelButton_Click"
+                    Content="キャンセル" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</ui:FluentWindow>

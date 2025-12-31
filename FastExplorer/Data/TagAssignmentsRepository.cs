@@ -367,6 +367,48 @@ namespace FastExplorer.Data
 
             return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         }
+
+        /// <summary>
+        /// タグが設定されているすべてのパスとそのタグ一覧を取得します。
+        /// </summary>
+        public static async Task<IReadOnlyList<TaggedPathDto>> GetAllTaggedPathsAsync(
+            SqliteConnection conn,
+            SqliteTransaction? tx = null,
+            CancellationToken ct = default)
+        {
+            if (conn is null) throw new ArgumentNullException(nameof(conn));
+            if (conn.State != System.Data.ConnectionState.Open)
+                await conn.OpenAsync(ct).ConfigureAwait(false);
+
+            await using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                SELECT DISTINCT a.path
+                FROM tag_assignments a
+                JOIN tags t ON t.tag_id = a.tag_id
+                WHERE t.owner IS NULL
+                ORDER BY a.path;
+                """;
+
+            var paths = new List<string>();
+            await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            {
+                paths.Add(reader.GetString(0));
+            }
+
+            var result = new List<TaggedPathDto>();
+            foreach (var path in paths)
+            {
+                var tags = await GetTagsForPathAsync(conn, path, tx, ct).ConfigureAwait(false);
+                result.Add(new TaggedPathDto(
+                    path: path,
+                    tags: tags.ToList()
+                ));
+            }
+
+            return result;
+        }
     }
 
     public sealed record TagDto(
@@ -375,5 +417,13 @@ namespace FastExplorer.Data
         string color,
         int sortOrder,
         string assignedUtc
+    );
+
+    /// <summary>
+    /// タグが設定されているパスのDTO
+    /// </summary>
+    public sealed record TaggedPathDto(
+        string path,
+        IReadOnlyList<TagDto> tags
     );
 }

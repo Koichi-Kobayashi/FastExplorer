@@ -22,6 +22,7 @@ namespace FastExplorer.Views.Windows
         {
             { "General", typeof(GeneralSettingsPage) },
             { "Appearance", typeof(AppearanceSettingsPage) },
+            { "Tags", typeof(TagsSettingsPage) },
             { "About", typeof(AboutSettingsPage) }
         };
         
@@ -62,6 +63,7 @@ namespace FastExplorer.Views.Windows
         {
             _pageFactories[typeof(GeneralSettingsPage)] = () => new GeneralSettingsPage(ViewModel);
             _pageFactories[typeof(AppearanceSettingsPage)] = () => new AppearanceSettingsPage(ViewModel);
+            _pageFactories[typeof(TagsSettingsPage)] = () => new TagsSettingsPage();
             _pageFactories[typeof(AboutSettingsPage)] = () => new AboutSettingsPage(ViewModel);
         }
 
@@ -99,6 +101,11 @@ namespace FastExplorer.Views.Windows
                 {
                     SetActiveNavigationItem(AppearanceNavItem);
                     NavigateToPage(typeof(AppearanceSettingsPage));
+                };
+                TagsNavItem.PreviewMouseLeftButtonDown += (s, args) =>
+                {
+                    SetActiveNavigationItem(TagsNavItem);
+                    NavigateToPage(typeof(TagsSettingsPage));
                 };
                 AboutNavItem.PreviewMouseLeftButtonDown += (s, args) =>
                 {
@@ -202,6 +209,10 @@ namespace FastExplorer.Views.Windows
                     if (_pageFactories.TryGetValue(pageType, out var factory))
                     {
                         page = factory();
+                    }
+                    else if (pageType == typeof(TagsSettingsPage))
+                    {
+                        page = new TagsSettingsPage();
                     }
                     else
                     {
