@@ -45,6 +45,62 @@ namespace FastExplorer.Helpers
         }
 
         /// <summary>
+        /// 16進数文字列をColorに変換を試みます（例外をスローしない版）
+        /// #RRGGBB または #AARRGGBB 形式をサポート
+        /// </summary>
+        /// <param name="hex">16進数文字列</param>
+        /// <param name="color">変換されたColor（成功時）</param>
+        /// <returns>変換に成功した場合true、失敗した場合false</returns>
+        public static bool TryParseHexColor(string hex, out Color color)
+        {
+            color = Colors.Transparent;
+
+            if (string.IsNullOrEmpty(hex))
+                return false;
+
+            try
+            {
+                // #を削除
+                var startIndex = hex[0] == '#' ? 1 : 0;
+                var length = hex.Length - startIndex;
+
+                if (length == 6)
+                {
+                    // #RRGGBB形式（不透明度は255）
+                    color = Color.FromRgb(
+                        ParseHexByte(hex, startIndex),
+                        ParseHexByte(hex, startIndex + 2),
+                        ParseHexByte(hex, startIndex + 4));
+                    return true;
+                }
+                else if (length == 8)
+                {
+                    // #AARRGGBB形式
+                    color = Color.FromArgb(
+                        ParseHexByte(hex, startIndex),
+                        ParseHexByte(hex, startIndex + 2),
+                        ParseHexByte(hex, startIndex + 4),
+                        ParseHexByte(hex, startIndex + 6));
+                    return true;
+                }
+
+                // フォールバック：標準のColorConverterを使用
+                var converted = System.Windows.Media.ColorConverter.ConvertFromString(hex);
+                if (converted is Color c)
+                {
+                    color = c;
+                    return true;
+                }
+
+                return false;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
         /// 2文字の16進数をbyteに変換（インライン最適化）
         /// </summary>
         private static byte ParseHexByte(string hex, int startIndex)

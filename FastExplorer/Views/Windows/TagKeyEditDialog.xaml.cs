@@ -78,5 +78,37 @@ namespace FastExplorer.Views.Windows
             DialogResult = false;
             Close();
         }
+
+        /// <summary>
+        /// 色プレビューボーダーのクリックイベントハンドラー
+        /// </summary>
+        private void ColorPreviewBorder_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        {
+            OpenColorPicker();
+        }
+
+        /// <summary>
+        /// カラーピッカーボタンのクリックイベントハンドラー
+        /// </summary>
+        private void ColorPickerButton_Click(object sender, RoutedEventArgs e)
+        {
+            OpenColorPicker();
+        }
+
+        /// <summary>
+        /// カラーピッカーダイアログを開く
+        /// </summary>
+        private void OpenColorPicker()
+        {
+            var colorPickerDialog = new ColorPickerDialog(ViewModel.Color)
+            {
+                Owner = this
+            };
+
+            if (colorPickerDialog.ShowDialog() == true && !string.IsNullOrEmpty(colorPickerDialog.SelectedColorHex))
+            {
+                ViewModel.Color = colorPickerDialog.SelectedColorHex;
+            }
+        }
     }
 }

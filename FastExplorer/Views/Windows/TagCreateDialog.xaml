@@ -61,6 +61,7 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <ui:TextBox
                     Grid.Column="0"
@@ -70,10 +71,17 @@
                     Grid.Column="1"
                     Width="40"
                     Height="40"
+                    Margin="0,0,8,0"
                     Background="{Binding ViewModel.Color, Converter={StaticResource ColorToBrushConverter}}"
                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                     BorderThickness="1"
-                    CornerRadius="2" />
+                    CornerRadius="2"
+                    Cursor="Hand"
+                    MouseLeftButtonDown="ColorPreviewBorder_MouseLeftButtonDown" />
+                <ui:Button
+                    Grid.Column="2"
+                    Click="ColorPickerButton_Click"
+                    Content="色を選択" />
             </Grid>
 
             <!--  表示順  -->
