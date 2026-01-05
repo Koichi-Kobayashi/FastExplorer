@@ -2538,12 +2538,57 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
+            // Deleteキーで削除確認ダイアログを表示
+            if (e.Key == Key.Delete)
+            {
+                // テキストボックスにフォーカスがある場合は処理しない
+                var source = e.OriginalSource;
+                if (source is TextBox or System.Windows.Controls.RichTextBox)
+                    return;
+
+                // リネーム中の場合は処理しない
+                if (_isRenaming)
+                    return;
+
+                // フォーカス周辺から DataGrid / ListView を拾う
+                var focused = Keyboard.FocusedElement as DependencyObject;
+
+                // DataGrid優先
+                var dataGridCell = focused as DataGridCell
+                                   ?? FindParent<DataGridCell>(focused);
+                var dataGrid = dataGridCell != null
+                    ? FindParent<DataGrid>(dataGridCell)
+                    : (focused as DataGrid ?? FindParent<DataGrid>(focused));
+
+                if (dataGrid != null)
+                {
+                    HandleDeleteKey(dataGrid);
+                    e.Handled = true;
+                    return;
+                }
+
+                // DataGridが無いなら ListView を拾う
+                var listView = focused as ListView
+                               ?? FindParent<ListView>(focused);
+
+                if (listView != null)
+                {
+                    HandleDeleteKey(listView);
+                    e.Handled = true;
+                    return;
+                }
+            }
+
             // F2キーでリネームを開始
             if (e.Key == Key.F2)
             {
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
                 if (source is TextBox or System.Windows.Controls.RichTextBox)
+                    return;
+
+                // リネーム中の場合は処理しない
+                if (_isRenaming)
                     return;
 
                 // まず「フォーカス周辺から DataGrid / ListView を拾う」
