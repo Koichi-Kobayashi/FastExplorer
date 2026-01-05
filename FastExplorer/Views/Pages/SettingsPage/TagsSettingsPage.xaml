@@ -20,88 +20,111 @@
         <helpers:StringToBrushConverter x:Key="ColorToBrushConverter" />
         <helpers:InverseBooleanConverter x:Key="InverseBooleanConverter" />
     </UserControl.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="24,24,24,0">
-            <TextBlock
-                FontSize="20"
-                FontWeight="Medium"
-                Text="タグ" />
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-            <!--  タグ作成ボタン  -->
-            <ui:Button
-                Margin="0,24,0,16"
-                HorizontalAlignment="Left"
-                Command="{Binding ViewModel.CreateTagCommand}"
-                Content="タグ作成" />
+        <TextBlock
+            Grid.Row="0"
+            FontSize="20"
+            FontWeight="Medium"
+            Text="タグ" />
 
-            <!--  タグ設定済みファイル一覧ボタン  -->
-            <ui:Button
-                Margin="0,0,0,16"
-                HorizontalAlignment="Left"
-                Command="{Binding ViewModel.ShowTaggedFilesCommand}"
-                Content="タグ設定済みファイル一覧" />
+        <!--  タグ作成ボタン  -->
+        <ui:Button
+            Grid.Row="1"
+            Margin="0,24,0,16"
+            HorizontalAlignment="Left"
+            Command="{Binding ViewModel.CreateTagCommand}"
+            Content="タグ作成" />
 
-            <!--  タグ一覧  -->
-            <ItemsControl ItemsSource="{Binding ViewModel.Tags}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border
-                            Margin="0,0,0,8"
-                            Padding="12"
-                            Background="{DynamicResource ControlFillColorDefaultBrush}"
-                            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                            BorderThickness="1"
-                            CornerRadius="4">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
+        <!--  タグ設定済みファイル一覧ボタン  -->
+        <ui:Button
+            Grid.Row="2"
+            Margin="0,0,0,16"
+            HorizontalAlignment="Left"
+            Command="{Binding ViewModel.ShowTaggedFilesCommand}"
+            Content="タグ設定済みファイル一覧" />
 
-                                <!--  タグの色  -->
-                                <Border
-                                    Grid.Column="0"
-                                    Width="20"
-                                    Height="20"
-                                    Margin="0,0,12,0"
-                                    Background="{Binding Color, Converter={StaticResource ColorToBrushConverter}}"
-                                    CornerRadius="2" />
+        <!--  タグ一覧  -->
+        <DataGrid
+            x:Name="TagsDataGrid"
+            Grid.Row="3"
+            AutoGenerateColumns="False"
+            CanUserAddRows="False"
+            CanUserDeleteRows="False"
+            CanUserReorderColumns="False"
+            CanUserResizeColumns="True"
+            CanUserResizeRows="False"
+            HeadersVisibility="Column"
+            HorizontalScrollBarVisibility="Auto"
+            ItemsSource="{Binding ViewModel.Tags}"
+            SelectionMode="Single"
+            SelectionUnit="FullRow"
+            VerticalScrollBarVisibility="Auto">
+            <DataGrid.Columns>
+                <!--  タグの色  -->
+                <DataGridTemplateColumn Width="80" Header="色">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Border
+                                Width="40"
+                                Height="20"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                Background="{Binding Color, Converter={StaticResource ColorToBrushConverter}}"
+                                CornerRadius="2" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
 
-                                <!--  タグ名と表示順  -->
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock
-                                        FontSize="14"
-                                        FontWeight="Medium"
-                                        Text="{Binding DisplayName}" />
-                                    <TextBlock
-                                        FontSize="12"
-                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                        Text="{Binding SortOrder, StringFormat='表示順: {0}'}" />
-                                </StackPanel>
+                <!--  タグ名  -->
+                <DataGridTextColumn
+                    Width="*"
+                    Binding="{Binding DisplayName}"
+                    Header="タグ名"
+                    IsReadOnly="True" />
 
-                                <!--  編集ボタン  -->
-                                <ui:Button
-                                    Grid.Column="2"
-                                    Margin="8,0,8,0"
-                                    Command="{Binding DataContext.ViewModel.EditTagCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                    CommandParameter="{Binding}"
-                                    Content="編集"
-                                    IsEnabled="{Binding IsSystem, Converter={StaticResource InverseBooleanConverter}}" />
+                <!--  表示順  -->
+                <DataGridTextColumn
+                    Width="100"
+                    Binding="{Binding SortOrder}"
+                    Header="表示順"
+                    IsReadOnly="True" />
 
-                                <!--  削除ボタン  -->
-                                <ui:Button
-                                    Grid.Column="3"
-                                    Command="{Binding DataContext.ViewModel.DeleteTagCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                    CommandParameter="{Binding}"
-                                    Content="削除"
-                                    IsEnabled="{Binding IsSystem, Converter={StaticResource InverseBooleanConverter}}" />
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </StackPanel>
-    </ScrollViewer>
+                <!--  編集ボタン  -->
+                <DataGridTemplateColumn Width="80" Header="編集">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <ui:Button
+                                HorizontalAlignment="Center"
+                                Command="{Binding DataContext.ViewModel.EditTagCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                Content="編集"
+                                IsEnabled="{Binding IsSystem, Converter={StaticResource InverseBooleanConverter}}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+                <!--  削除ボタン  -->
+                <DataGridTemplateColumn Width="80" Header="削除">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <ui:Button
+                                HorizontalAlignment="Center"
+                                Command="{Binding DataContext.ViewModel.DeleteTagCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}"
+                                Content="削除"
+                                IsEnabled="{Binding IsSystem, Converter={StaticResource InverseBooleanConverter}}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+
+    </Grid>
 </UserControl>
