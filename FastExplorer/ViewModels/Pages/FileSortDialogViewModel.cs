@@ -99,7 +99,9 @@ namespace FastExplorer.ViewModels.Pages
                 var languageCode = LocalizationHelper.CurrentLanguageCode;
                 var culture = new CultureInfo(languageCode);
                 var dateFormat = culture.DateTimeFormat.ShortDatePattern;
-                var todayFolderName = $"{todayOnlyText} ({DateTime.Now.ToString(dateFormat, culture)})";
+                var dateString = DateTime.Now.ToString(dateFormat, culture);
+                // 日付の/を-に置き換えてフォルダー名を作成
+                var todayFolderName = $"{todayOnlyText} ({dateString.Replace('/', '-')})";
                 var todayFolderPath = Path.Combine(desktopPath, todayFolderName);
                 
                 // フォルダーが存在しない場合は作成
@@ -129,7 +131,9 @@ namespace FastExplorer.ViewModels.Pages
             {
                 // カルチャーの作成に失敗した場合は、デフォルトのカルチャーを使用
                 var dateFormat = CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern;
-                var todayFolderName = $"{todayOnlyText} ({DateTime.Now.ToString(dateFormat)})";
+                var dateString = DateTime.Now.ToString(dateFormat);
+                // 日付の/を-に置き換えてフォルダー名を作成
+                var todayFolderName = $"{todayOnlyText} ({dateString.Replace('/', '-')})";
                 var todayFolderPath = Path.Combine(desktopPath, todayFolderName);
                 
                 // フォルダーが存在しない場合は作成
