@@ -9543,26 +9543,48 @@ namespace FastExplorer.Views.Pages
         private async void RefreshButton_Click(object sender, RoutedEventArgs e)
         {
             ExplorerTab? targetTab = null;
-            if (ViewModel.IsSplitPaneEnabled)
+
+            // ボタンがクリックされた場合、そのボタンが属するペインのタブを取得
+            if (sender is System.Windows.FrameworkElement button)
             {
-                // 分割ペインモードの場合、アクティブなペインのタブを取得
-                if (ViewModel.ActivePane == 0)
+                // ボタンのDataContextからExplorerTabを取得
+                // ExplorerTabContentTemplateのDataContextはExplorerTabなので、親要素をたどって取得
+                var currentElement = button;
+                while (currentElement != null)
                 {
-                    targetTab = ViewModel.SelectedLeftPaneTab;
+                    if (currentElement.DataContext is ExplorerTab tab)
+                    {
+                        targetTab = tab;
+                        break;
+                    }
+                    currentElement = currentElement.Parent as System.Windows.FrameworkElement;
                 }
-                else if (ViewModel.ActivePane == 2)
+            }
+
+            // タブが取得できなかった場合は、フォールバック処理（アクティブなペインのタブを使用）
+            if (targetTab == null)
+            {
+                if (ViewModel.IsSplitPaneEnabled)
                 {
-                    targetTab = ViewModel.SelectedRightPaneTab;
+                    // 分割ペインモードの場合、アクティブなペインのタブを取得
+                    if (ViewModel.ActivePane == 0)
+                    {
+                        targetTab = ViewModel.SelectedLeftPaneTab;
+                    }
+                    else if (ViewModel.ActivePane == 2)
+                    {
+                        targetTab = ViewModel.SelectedRightPaneTab;
+                    }
+                    else
+                    {
+                        targetTab = GetActiveTab();
+                    }
                 }
                 else
                 {
-                    targetTab = GetActiveTab();
+                    // 通常モード
+                    targetTab = ViewModel.SelectedTab;
                 }
-            }
-            else
-            {
-                // 通常モード
-                targetTab = ViewModel.SelectedTab;
             }
 
             if (targetTab?.ViewModel != null)
