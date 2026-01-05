@@ -84,6 +84,8 @@ namespace FastExplorer.Views.Windows
             WindowSettingsService windowSettingsService
         )
         {
+            InitializeComponent();
+
             ViewModel = viewModel;
             DataContext = this;
             _windowSettingsService = windowSettingsService;
@@ -91,9 +93,7 @@ namespace FastExplorer.Views.Windows
 
             ShowInTaskbar = true; // タスクバーに表示
 
-            InitializeComponent();
-            
-                // すべての初期化処理を1つのLoadedイベントハンドラーに統合（起動時の高速化）
+            // すべての初期化処理を1つのLoadedイベントハンドラーに統合（起動時の高速化）
             void InitializeHandler(object? s, RoutedEventArgs e)
             {
                 Loaded -= InitializeHandler; // 一度だけ実行されるように解除

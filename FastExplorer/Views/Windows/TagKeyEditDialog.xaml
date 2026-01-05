@@ -11,6 +11,7 @@
     Height="400"
     ExtendsContentIntoTitleBar="True"
     Icon="pack://application:,,,/Assets/Icon/FastExplorer.ico"
+    PreviewKeyDown="FluentWindow_PreviewKeyDown"
     ResizeMode="NoResize"
     WindowBackdropType="Mica"
     WindowCornerPreference="Round"
@@ -66,21 +67,20 @@
                 <ui:TextBox
                     Grid.Column="0"
                     Margin="0,0,8,0"
-                    Text="{Binding ViewModel.Color, Mode=TwoWay}" />
+                    IsReadOnly="True"
+                    Text="{Binding ViewModel.Color, Mode=OneWay}" />
                 <Border
                     Grid.Column="1"
                     Width="40"
                     Height="40"
                     Margin="0,0,8,0"
-                    Background="{Binding ViewModel.Color, Converter={StaticResource ColorToBrushConverter}}"
+                    Background="{Binding ViewModel.SelectedColor, Converter={StaticResource ColorToBrushConverter}}"
                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                     BorderThickness="1"
-                    CornerRadius="2"
-                    Cursor="Hand"
-                    MouseLeftButtonDown="ColorPreviewBorder_MouseLeftButtonDown" />
+                    CornerRadius="2" />
                 <ui:Button
                     Grid.Column="2"
-                    Click="ColorPickerButton_Click"
+                    Click="ColorSelectButton_Click"
                     Content="色を選択" />
             </Grid>
 

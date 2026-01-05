@@ -11,19 +11,28 @@ namespace FastExplorer.Helpers
     {
         public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
         {
-            if (value is not string colorString || string.IsNullOrWhiteSpace(colorString))
-                return new SolidColorBrush(Colors.Gray);
-
-            try
+            // Color型の場合はそのままSolidColorBrushに変換
+            if (value is Color color)
             {
-                // FastColorConverterを使用して高速に変換
-                var color = FastColorConverter.ParseHexColor(colorString);
                 return new SolidColorBrush(color);
             }
-            catch
+
+            // string型の場合は16進数文字列として解析
+            if (value is string colorString && !string.IsNullOrWhiteSpace(colorString))
             {
-                return new SolidColorBrush(Colors.Gray);
+                try
+                {
+                    // FastColorConverterを使用して高速に変換
+                    var parsedColor = FastColorConverter.ParseHexColor(colorString);
+                    return new SolidColorBrush(parsedColor);
+                }
+                catch
+                {
+                    return new SolidColorBrush(Colors.Gray);
+                }
             }
+
+            return new SolidColorBrush(Colors.Gray);
         }
 
         public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)

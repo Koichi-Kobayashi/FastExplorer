@@ -11,6 +11,7 @@
     Height="600"
     ExtendsContentIntoTitleBar="True"
     Icon="pack://application:,,,/Assets/Icon/FastExplorer.ico"
+    PreviewKeyDown="FluentWindow_PreviewKeyDown"
     ResizeMode="CanResize"
     WindowBackdropType="Mica"
     WindowCornerPreference="Round"

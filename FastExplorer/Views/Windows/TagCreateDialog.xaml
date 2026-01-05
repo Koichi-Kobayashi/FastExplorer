@@ -11,6 +11,7 @@
     Height="400"
     ExtendsContentIntoTitleBar="True"
     Icon="pack://application:,,,/Assets/Icon/FastExplorer.ico"
+    PreviewKeyDown="FluentWindow_PreviewKeyDown"
     ResizeMode="NoResize"
     WindowBackdropType="Mica"
     WindowCornerPreference="Round"
@@ -45,7 +46,7 @@
             <TextBlock
                 Grid.Row="0"
                 Margin="0,0,0,8"
-                Text="タグ名:" />
+                Text="タグ名(※):" />
             <ui:TextBox
                 x:Name="TagNameTextBox"
                 Grid.Row="1"
@@ -56,7 +57,7 @@
             <TextBlock
                 Grid.Row="2"
                 Margin="0,0,0,8"
-                Text="色:" />
+                Text="色(※):" />
             <Grid Grid.Row="3" Margin="0,0,0,16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -64,23 +65,23 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <ui:TextBox
+                    x:Name="ColorCode"
                     Grid.Column="0"
                     Margin="0,0,8,0"
-                    Text="{Binding ViewModel.Color, Mode=TwoWay}" />
+                    IsReadOnly="True"
+                    Text="{Binding ViewModel.Color, Mode=OneWay}" />
                 <Border
                     Grid.Column="1"
                     Width="40"
                     Height="40"
                     Margin="0,0,8,0"
-                    Background="{Binding ViewModel.Color, Converter={StaticResource ColorToBrushConverter}}"
+                    Background="{Binding ViewModel.SelectedColor, Converter={StaticResource ColorToBrushConverter}}"
                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                     BorderThickness="1"
-                    CornerRadius="2"
-                    Cursor="Hand"
-                    MouseLeftButtonDown="ColorPreviewBorder_MouseLeftButtonDown" />
+                    CornerRadius="2" />
                 <ui:Button
                     Grid.Column="2"
-                    Click="ColorPickerButton_Click"
+                    Click="ColorSelectButton_Click"
                     Content="色を選択" />
             </Grid>
 
@@ -88,7 +89,7 @@
             <TextBlock
                 Grid.Row="4"
                 Margin="0,0,0,8"
-                Text="表示順:" />
+                Text="表示順(※):" />
             <ui:NumberBox
                 x:Name="SortOrderNumberBox"
                 Grid.Row="5"

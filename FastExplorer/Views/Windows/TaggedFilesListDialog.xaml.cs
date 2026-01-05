@@ -100,5 +100,18 @@ namespace FastExplorer.Views.Windows
         {
             Close();
         }
+
+        /// <summary>
+        /// Escapeキー押下イベントハンドラー
+        /// </summary>
+        private void FluentWindow_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape)
+            {
+                DialogResult = false;
+                e.Handled = true;   // 以降に伝播させない（重要）
+                this.Close();
+            }
+        }
     }
 }

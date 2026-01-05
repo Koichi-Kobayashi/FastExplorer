@@ -19,6 +19,7 @@
     ExtendsContentIntoTitleBar="True"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     Icon="pack://application:,,,/Assets/Icon/FastExplorer.ico"
+    PreviewKeyDown="FluentWindow_PreviewKeyDown"
     ResizeMode="CanResize"
     WindowBackdropType="Mica"
     WindowCornerPreference="Round"

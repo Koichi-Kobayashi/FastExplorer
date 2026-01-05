@@ -1,5 +1,6 @@
-using System.Windows;
 using FastExplorer.ViewModels.Windows;
+using System.Windows;
+using System.Windows.Input;
 using Wpf.Ui.Controls;
 
 namespace FastExplorer.Views.Windows
@@ -62,6 +63,19 @@ namespace FastExplorer.Views.Windows
         {
             DialogResult = false;
             Close();
+        }
+
+        /// <summary>
+        /// Escapeキー押下イベントハンドラー
+        /// </summary>
+        private void FluentWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape)
+            {
+                DialogResult = false;
+                e.Handled = true;   // 以降に伝播させない（重要）
+                this.Close();
+            }
         }
     }
 }

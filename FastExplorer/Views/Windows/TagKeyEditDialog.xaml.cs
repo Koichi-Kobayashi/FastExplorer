@@ -1,5 +1,6 @@
-using System.Windows;
 using FastExplorer.ViewModels.Windows;
+using System.Windows;
+using System.Windows.Input;
 using Wpf.Ui.Controls;
 using MessageBox = Wpf.Ui.Controls.MessageBox;
 
@@ -80,34 +81,33 @@ namespace FastExplorer.Views.Windows
         }
 
         /// <summary>
-        /// 色プレビューボーダーのクリックイベントハンドラー
+        /// 色選択ボタンのクリックイベントハンドラー
         /// </summary>
-        private void ColorPreviewBorder_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
+        private void ColorSelectButton_Click(object sender, RoutedEventArgs e)
         {
-            OpenColorPicker();
-        }
-
-        /// <summary>
-        /// カラーピッカーボタンのクリックイベントハンドラー
-        /// </summary>
-        private void ColorPickerButton_Click(object sender, RoutedEventArgs e)
-        {
-            OpenColorPicker();
-        }
-
-        /// <summary>
-        /// カラーピッカーダイアログを開く
-        /// </summary>
-        private void OpenColorPicker()
-        {
-            var colorPickerDialog = new ColorPickerDialog(ViewModel.Color)
+            var colorPickerDialog = new ColorPickerDialog(ViewModel.SelectedColor)
             {
                 Owner = this
             };
 
-            if (colorPickerDialog.ShowDialog() == true && !string.IsNullOrEmpty(colorPickerDialog.SelectedColorHex))
+            if (colorPickerDialog.ShowDialog() == true)
             {
-                ViewModel.Color = colorPickerDialog.SelectedColorHex;
+                ViewModel.SelectedColor = colorPickerDialog.SelectedColor;
+            }
+        }
+
+        /// <summary>
+        /// Escapeキー押下イベントハンドラー
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
+        private void FluentWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape)
+            {
+                DialogResult = false;
+                e.Handled = true;   // 以降に伝播させない（重要）
+                this.Close();
             }
         }
     }

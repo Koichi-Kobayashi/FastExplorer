@@ -1,5 +1,7 @@
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FastExplorer.Data;
+using FastExplorer.Helpers;
 using Microsoft.Data.Sqlite;
 
 namespace FastExplorer.ViewModels.Windows
@@ -9,6 +11,8 @@ namespace FastExplorer.ViewModels.Windows
     /// </summary>
     public partial class TagCreateDialogViewModel : ObservableObject
     {
+        private bool _isUpdatingColor = false;
+
         #region プロパティ
 
         /// <summary>
@@ -24,10 +28,46 @@ namespace FastExplorer.ViewModels.Windows
         private string _color = "#3B82F6";
 
         /// <summary>
+        /// 選択された色（Color型）
+        /// </summary>
+        [ObservableProperty]
+        private Color _selectedColor;
+
+        /// <summary>
         /// 表示順
         /// </summary>
         [ObservableProperty]
         private int _sortOrder = 100;
+
+        public TagCreateDialogViewModel()
+        {
+            _selectedColor = System.Windows.Media.Color.FromRgb(0x3B, 0x82, 0xF6);
+        }
+
+        partial void OnColorChanged(string value)
+        {
+            if (_isUpdatingColor) return;
+            
+            if (FastColorConverter.TryParseHexColor(value, out var color))
+            {
+                _isUpdatingColor = true;
+                SelectedColor = color;
+                _isUpdatingColor = false;
+            }
+        }
+
+        partial void OnSelectedColorChanged(Color value)
+        {
+            if (_isUpdatingColor) return;
+            
+            var hex = value.ToHex();
+            if (Color != hex)
+            {
+                _isUpdatingColor = true;
+                Color = hex;
+                _isUpdatingColor = false;
+            }
+        }
 
         #endregion
 

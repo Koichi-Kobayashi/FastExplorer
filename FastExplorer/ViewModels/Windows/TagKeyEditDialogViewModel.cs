@@ -1,5 +1,7 @@
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FastExplorer.Data;
+using FastExplorer.Helpers;
 using Microsoft.Data.Sqlite;
 
 namespace FastExplorer.ViewModels.Windows
@@ -10,6 +12,7 @@ namespace FastExplorer.ViewModels.Windows
     public partial class TagKeyEditDialogViewModel : ObservableObject
     {
         private readonly string _key;
+        private bool _isUpdatingColor = false;
 
         #region プロパティ
 
@@ -24,6 +27,12 @@ namespace FastExplorer.ViewModels.Windows
         /// </summary>
         [ObservableProperty]
         private string _color = string.Empty;
+
+        /// <summary>
+        /// 選択された色（Color型）
+        /// </summary>
+        [ObservableProperty]
+        private Color _selectedColor = Colors.White;
 
         /// <summary>
         /// 表示順
@@ -48,6 +57,39 @@ namespace FastExplorer.ViewModels.Windows
             DisplayName = displayName;
             Color = color;
             SortOrder = sortOrder;
+            
+            // 初期色を設定
+            if (FastColorConverter.TryParseHexColor(color, out var initialColor))
+            {
+                _isUpdatingColor = true;
+                SelectedColor = initialColor;
+                _isUpdatingColor = false;
+            }
+        }
+
+        partial void OnColorChanged(string value)
+        {
+            if (_isUpdatingColor) return;
+            
+            if (FastColorConverter.TryParseHexColor(value, out var color))
+            {
+                _isUpdatingColor = true;
+                SelectedColor = color;
+                _isUpdatingColor = false;
+            }
+        }
+
+        partial void OnSelectedColorChanged(Color value)
+        {
+            if (_isUpdatingColor) return;
+            
+            var hex = value.ToHex();
+            if (Color != hex)
+            {
+                _isUpdatingColor = true;
+                Color = hex;
+                _isUpdatingColor = false;
+            }
         }
 
         #endregion
