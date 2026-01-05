@@ -1,4 +1,4 @@
-namespace FastExplorer.Models
+﻿namespace FastExplorer.Models
 {
     /// <summary>
     /// 背景画像の調整方法を表す列挙型

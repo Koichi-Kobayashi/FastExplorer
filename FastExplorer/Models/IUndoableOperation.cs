@@ -1,4 +1,4 @@
-namespace FastExplorer.Models
+﻿namespace FastExplorer.Models
 {
     /// <summary>
     /// Undo可能な操作を表すインターフェース

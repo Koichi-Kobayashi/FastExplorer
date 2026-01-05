@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using Cysharp.Text;
 using FastExplorer.Helpers;
 using FastExplorer.Services;

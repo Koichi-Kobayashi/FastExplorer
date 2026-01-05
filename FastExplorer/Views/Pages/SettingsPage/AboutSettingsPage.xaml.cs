@@ -1,4 +1,4 @@
-using System.Windows.Controls;
+﻿using System.Windows.Controls;
 using FastExplorer.ViewModels.Pages;
 
 namespace FastExplorer.Views.Pages.SettingsPage

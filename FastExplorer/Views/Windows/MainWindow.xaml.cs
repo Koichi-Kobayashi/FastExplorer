@@ -1,4 +1,4 @@
-using FastExplorer.Helpers;
+﻿using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ShellContextMenu;

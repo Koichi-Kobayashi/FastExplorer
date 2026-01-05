@@ -1,4 +1,4 @@
-namespace FastExplorer.Models
+﻿namespace FastExplorer.Models
 {
     /// <summary>
     /// お気に入りアイテムを表すクラス

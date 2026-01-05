@@ -1,4 +1,4 @@
-namespace FastExplorer.Helpers;
+﻿namespace FastExplorer.Helpers;
 
 /// <summary>
 /// Defines a color in Hue/Saturation/Value (HSV) space.

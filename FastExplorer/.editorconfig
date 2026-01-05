@@ -1,0 +1,16 @@
+root = true
+
+[*]
+charset = utf-8-bom
+
+# 生成物は対象外（VS/一部ツール向け。変換スクリプト側でも除外する）
+[bin/**]
+charset = utf-8-bom
+[obj/**]
+charset = utf-8-bom
+
+* text=auto
+
+*.sln text eol=crlf
+*.cs  text eol=crlf
+*.xaml text eol=crlf

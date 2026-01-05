@@ -1,4 +1,4 @@
-using FastExplorer.Data;
+﻿using FastExplorer.Data;
 using FastExplorer.Helpers;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;

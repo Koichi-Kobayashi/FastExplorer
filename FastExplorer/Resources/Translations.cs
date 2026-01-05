@@ -1,4 +1,4 @@
-namespace FastExplorer.Resources
+﻿namespace FastExplorer.Resources
 {
     /// <summary>
     /// 翻訳リソースを表すクラス

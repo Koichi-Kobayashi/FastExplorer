@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using FastExplorer.Helpers;
 using FastExplorer.Services;
 

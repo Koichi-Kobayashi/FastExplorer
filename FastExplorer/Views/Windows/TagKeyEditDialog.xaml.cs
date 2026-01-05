@@ -1,4 +1,4 @@
-using FastExplorer.ViewModels.Windows;
+﻿using FastExplorer.ViewModels.Windows;
 using System.Windows;
 using System.Windows.Input;
 using Wpf.Ui.Controls;

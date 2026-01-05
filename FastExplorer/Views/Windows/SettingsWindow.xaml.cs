@@ -1,4 +1,4 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Windows.Controls;
 using FastExplorer.ViewModels.Pages;
 using FastExplorer.Views.Pages.SettingsPage;

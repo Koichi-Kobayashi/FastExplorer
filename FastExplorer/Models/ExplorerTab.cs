@@ -1,4 +1,4 @@
-namespace FastExplorer.Models
+﻿namespace FastExplorer.Models
 {
     /// <summary>
     /// エクスプローラーのタブを表すクラス
