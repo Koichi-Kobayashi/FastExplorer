@@ -43,7 +43,9 @@ public static class DataGridEditGuardBehavior
         public DispatcherTimer? Timer;
         public object? PendingItem;
         public Point DownPos;
-        public bool SuppressCommitOnce; // 次のフォーカス喪失時の CommitEdit を抑制
+        public bool SuppressCommitOnce;     // 次のフォーカス喪失時の CommitEdit を抑制
+        public bool SuppressMouseEditOnce;  // マウスの編集開始を 1 回だけ抑止するフラグ
+        public bool SuppressRenameOnce;     // 次の MouseUp で予約しない
     }
 
     private static readonly DependencyProperty StateProperty =
@@ -69,28 +71,39 @@ public static class DataGridEditGuardBehavior
 
         if ((bool)e.NewValue)
         {
-            // grid.PreviewKeyDown += OnPreviewKeyDown;  ← これをやめる
-            grid.AddHandler(UIElement.PreviewKeyDownEvent,
-                new KeyEventHandler(OnPreviewKeyDown), true);
+            // Key は tunneling で確実に拾う
+            grid.AddHandler(UIElement.PreviewKeyDownEvent, new KeyEventHandler(OnPreviewKeyDown), true);
 
+            // Mouse は bubbling で拾う
             grid.PreviewMouseLeftButtonDown += OnMouseDown;
             grid.PreviewMouseLeftButtonUp += OnMouseUp;
             grid.PreviewMouseMove += OnMouseMove;
+
+            // ダブルクリックでの編集開始を防止
+            grid.PreviewMouseDoubleClick += OnPreviewMouseDoubleClick;
+            grid.BeginningEdit += OnBeginningEdit;
+
+            // フォーカス喪失で確定
             grid.LostKeyboardFocus += OnLostFocus;
             grid.PreparingCellForEdit += OnPreparingCellForEdit;
         }
         else
         {
-            grid.RemoveHandler(UIElement.PreviewKeyDownEvent,
-                new KeyEventHandler(OnPreviewKeyDown));
+            grid.RemoveHandler(UIElement.PreviewKeyDownEvent, new KeyEventHandler(OnPreviewKeyDown));
 
             grid.PreviewMouseLeftButtonDown -= OnMouseDown;
             grid.PreviewMouseLeftButtonUp -= OnMouseUp;
             grid.PreviewMouseMove -= OnMouseMove;
+
+            grid.PreviewMouseDoubleClick -= OnPreviewMouseDoubleClick;
+            grid.BeginningEdit -= OnBeginningEdit;
+
             grid.LostKeyboardFocus -= OnLostFocus;
             grid.PreparingCellForEdit -= OnPreparingCellForEdit;
         }
     }
+
+    #region 
 
     private static void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -157,25 +170,6 @@ public static class DataGridEditGuardBehavior
         return VisualTreeUtil.FindDescendant<TextBox>(row);
     }
 
-    private static void SendBackspaceToTextBox(TextBox tb)
-    {
-        // 選択があるなら削除
-        if (tb.SelectionLength > 0)
-        {
-            var start = tb.SelectionStart;
-            tb.Text = tb.Text.Remove(start, tb.SelectionLength);
-            tb.SelectionStart = start;
-            return;
-        }
-
-        // 1文字削除（キャレットの左）
-        var i = tb.CaretIndex;
-        if (i <= 0) return;
-
-        tb.Text = tb.Text.Remove(i - 1, 1);
-        tb.CaretIndex = i - 1;
-    }
-
     private static void DeleteBackspace(TextBox tb)
     {
         // 選択範囲があればそれを削除
@@ -195,11 +189,38 @@ public static class DataGridEditGuardBehavior
         tb.Text = tb.Text.Remove(i - 1, 1);
         tb.CaretIndex = i - 1;
     }
+    private static void CancelEdit(DataGrid grid)
+    {
+        var s = GetState(grid);
+
+        if (s.SuppressCommitOnce)
+        {
+            s.SuppressCommitOnce = false;
+            return;
+        }
+
+        grid.CancelEdit(DataGridEditingUnit.Cell);
+        grid.CancelEdit(DataGridEditingUnit.Row);
+        s.IsRenaming = false;
+    }
+
+    #endregion
+
+    #region マウスによる編集開始防止
 
     private static void OnMouseDown(object sender, MouseButtonEventArgs e)
     {
         if (sender is not DataGrid grid) return;
         var s = GetState(grid);
+
+        // ★ ダブルクリックなら「予約は作らない」＆既存予約も潰す
+        if (e.ClickCount >= 2)
+        {
+            s.Timer?.Stop();
+            s.PendingItem = null;
+            s.SuppressRenameOnce = true; // 次の MouseUp も予約させない
+            return;
+        }
 
         s.PendingItem = null;
         s.DownPos = e.GetPosition(grid);
@@ -212,24 +233,29 @@ public static class DataGridEditGuardBehavior
         s.PendingItem = row.Item;
     }
 
-    private static void OnMouseMove(object sender, MouseEventArgs e)
-    {
-        if (sender is not DataGrid grid) return;
-        var s = GetState(grid);
-        if (s.PendingItem == null) return;
-
-        var p = e.GetPosition(grid);
-        if (Math.Abs(p.X - s.DownPos.X) >= SystemParameters.MinimumHorizontalDragDistance ||
-            Math.Abs(p.Y - s.DownPos.Y) >= SystemParameters.MinimumVerticalDragDistance)
-        {
-            s.PendingItem = null;
-        }
-    }
-
     private static void OnMouseUp(object sender, MouseButtonEventArgs e)
     {
         if (sender is not DataGrid grid) return;
         var s = GetState(grid);
+
+        // ★ ダブルクリック or 抑止フラグなら予約しない（ここが最重要）
+        if (e.ClickCount >= 2 || s.SuppressRenameOnce)
+        {
+            s.SuppressRenameOnce = false;
+            s.PendingItem = null;
+            s.Timer?.Stop();
+            return;
+        }
+
+        // ダブルクリック直後は予約しない
+        if (s.SuppressRenameOnce || e.ClickCount >= 2)
+        {
+            s.SuppressRenameOnce = false;
+            s.PendingItem = null;
+            s.Timer?.Stop();
+            return;
+        }
+
         if (s.PendingItem == null) return;
 
         s.Timer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
@@ -251,16 +277,18 @@ public static class DataGridEditGuardBehavior
         }
     }
 
-    private static void OnLostFocus(object sender, KeyboardFocusChangedEventArgs e)
+    private static void OnMouseMove(object sender, MouseEventArgs e)
     {
         if (sender is not DataGrid grid) return;
+        var s = GetState(grid);
+        if (s.PendingItem == null) return;
 
-        // フォーカスが DataGrid 内（例：DataGrid→TextBox）へ移動しただけなら閉じない
-        if (e.NewFocus is DependencyObject nf && IsDescendantOf(nf, grid))
-            return;
-
-        // 本当にグリッド外へ出た時だけ確定
-        CommitEdit(grid);
+        var p = e.GetPosition(grid);
+        if (Math.Abs(p.X - s.DownPos.X) >= SystemParameters.MinimumHorizontalDragDistance ||
+            Math.Abs(p.Y - s.DownPos.Y) >= SystemParameters.MinimumVerticalDragDistance)
+        {
+            s.PendingItem = null;
+        }
     }
 
     public static void RequestRename(DataGrid grid)
@@ -284,6 +312,65 @@ public static class DataGridEditGuardBehavior
             GetState(grid).IsRenaming = true;
     }
 
+    #endregion
+
+    #region ダブルクリックでの編集開始を防止
+
+    /// <summary>
+    /// ダブルクリックで DataGrid が標準で BeginEdit するのを止める
+    /// かつ、リネーム予約も必ずキャンセルする
+    /// </summary>
+    private static void OnPreviewMouseDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not DataGrid grid) return;
+        var s = GetState(grid);
+
+        // リネーム予約を止める
+        s.Timer?.Stop();
+        s.PendingItem = null;
+
+        s.IsRenaming = false;
+
+        // 次に来る BeginningEdit を 1 回だけ抑止
+        s.SuppressMouseEditOnce = true;
+
+        // ダブルクリック直後の MouseUp で予約させない
+        s.SuppressRenameOnce = true;
+    }
+
+    /// <summary>
+    /// 保険：マウス起因で勝手に編集開始されるのを抑止する
+    /// </summary>
+    private static void OnBeginningEdit(object? sender, DataGridBeginningEditEventArgs e)
+    {
+        if (sender is not DataGrid grid) return;
+        var s = GetState(grid);
+
+        // 直前のダブルクリックから来た BeginEdit は必ずキャンセル
+        if (s.SuppressMouseEditOnce)
+        {
+            e.Cancel = true;
+            s.SuppressMouseEditOnce = false;
+            return;
+        }
+    }
+
+    #endregion
+
+    #region フォーカス喪失で確定
+
+    private static void OnLostFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (sender is not DataGrid grid) return;
+
+        // フォーカスが DataGrid 内（例：DataGrid→TextBox）へ移動しただけなら閉じない
+        if (e.NewFocus is DependencyObject nf && IsDescendantOf(nf, grid))
+            return;
+
+        // 本当にグリッド外へ出た時だけ確定
+        CommitEdit(grid);
+    }
+
     private static void CommitEdit(DataGrid grid)
     {
         var s = GetState(grid);
@@ -296,22 +383,6 @@ public static class DataGridEditGuardBehavior
 
         grid.CommitEdit(DataGridEditingUnit.Cell, true);
         grid.CommitEdit(DataGridEditingUnit.Row, true);
-        s.IsRenaming = false;
-    }
-
-
-    private static void CancelEdit(DataGrid grid)
-    {
-        var s = GetState(grid);
-
-        if (s.SuppressCommitOnce)
-        {
-            s.SuppressCommitOnce = false;
-            return;
-        }
-
-        grid.CancelEdit(DataGridEditingUnit.Cell);
-        grid.CancelEdit(DataGridEditingUnit.Row);
         s.IsRenaming = false;
     }
 
@@ -390,5 +461,7 @@ public static class DataGridEditGuardBehavior
         // "name.ext" の "name" 部分だけ
         tb.Select(0, lastDot);
     }
+
+    #endregion
 
 }
