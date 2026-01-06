@@ -386,7 +386,7 @@ public static class DataGridEditGuardBehavior
         s.IsRenaming = false;
     }
 
-    private static void OnPreparingCellForEdit(object sender, DataGridPreparingCellForEditEventArgs e)
+    private static void OnPreparingCellForEdit(object? sender, DataGridPreparingCellForEditEventArgs e)
     {
         if (e.EditingElement is TextBox tb)
         {
