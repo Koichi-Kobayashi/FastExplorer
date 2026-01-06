@@ -2098,6 +2098,9 @@ namespace FastExplorer.Views.Pages
                 // ファイルの場合は、ファイルを開く
                 targetTab.ViewModel.NavigateToItemCommand.Execute(clickedDataItem);
             }
+
+            // DataGrid / ListView の既定のダブルクリック挙動へ渡さない
+            e.Handled = true;
         }
 
         /// <summary>
@@ -2287,13 +2290,47 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// UserControlレベルでキーが押されたときに呼び出されます（F5キーを処理）
+        /// UserControlレベルでキーが押されたときに呼び出されます（キー処理はすべてここ）
+        /// 
+        /// WPF のキーイベントは この順番で流れます
+        /// ① PreviewKeyDown（トンネル）
+        ///    Window
+        ///      ↓
+        ///    Page  ← ★ここ（ExplorerPage_PreviewKeyDown）
+        ///      ↓
+        ///    DataGrid
+        ///      ↓
+        ///    DataGridRow / Cell / TextBox
+        /// 
+        /// ② KeyDown（バブル）
+        ///    TextBox
+        ///      ↑
+        ///    DataGrid
+        ///      ↑
+        ///    Page
+        ///      ↑
+        ///    Window
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">キーイベント引数</param>
         private void ExplorerPage_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             System.Diagnostics.Debug.WriteLine($"ExplorerPage_PreviewKeyDown: Key={e.Key}, Modifiers={Keyboard.Modifiers}, FocusedElement={Keyboard.FocusedElement?.GetType().Name}");
+
+            if (e.Key == Key.F2)
+            {
+                // フォーカスされている DataGrid を取得
+                var dg = Keyboard.FocusedElement as DependencyObject;
+                var dataGrid = FindAncestor<DataGrid>(dg);
+
+                if (dataGrid != null)
+                {
+                    FastExplorer.Helpers.Behaviors.DataGridEditGuardBehavior.RequestRename(dataGrid);
+
+                    e.Handled = true;
+                    return;
+                }
+            }
 
             // Ctrl+Cが押された場合、コピー操作を実行
             if (e.Key == Key.C && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
@@ -2951,6 +2988,20 @@ namespace FastExplorer.Views.Pages
             }
         }
 
+        private void FileDataGrid_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (sender is not DataGrid dg)
+                return;
+
+            if (dg.SelectedItem == null)
+                return;
+
+            // ここでは「即リネーム」は控えめに
+            // （Explorerと同じで、F2 or シングルクリック遅延が基本）
+            // ↓ 試験的にやるなら以下を有効化
+            // DataGridEditGuardBehavior.RequestRename(dg);
+        }
+
         private ExplorerTab? GetTargetTabByElement(DependencyObject element)
         {
             if (ViewModel.IsSplitPaneEnabled)
@@ -3055,7 +3106,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">キーイベント引数</param>
-        private void ListView_KeyDown(object sender, KeyEventArgs e)
+        private void ListView_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             System.Diagnostics.Debug.WriteLine($"ListView_KeyDown: Key={e.Key}, Modifiers={Keyboard.Modifiers}");
 
@@ -3074,28 +3125,15 @@ namespace FastExplorer.Views.Pages
                 if (listView != null)
                 {
                     StartRename(listView);
+                    e.Handled = true;
+                    return;
                 }
                 else if (dataGrid != null)
                 {
-                    // リネーム対象 item を決める（SelectedItem を最優先）
-                    if (dataGrid.SelectedItem is FileSystemItem dgItem)
-                    {
-                        StartRename(dataGrid, dgItem);   // ★クリックと同じ経路（overload）
-                        e.Handled = true;
-                        return;
-                    }
-
-                    // SelectedItem が取れない場合はタブの SelectedItem を試す（SplitPane含む）
-                    var tab = GetTargetTabByElement(dataGrid);
-                    if (tab?.ViewModel?.SelectedItem is FileSystemItem tabItem)
-                    {
-                        StartRename(dataGrid, tabItem);  // ★クリックと同じ経路
-                        e.Handled = true;
-                        return;
-                    }
+                    FastExplorer.Helpers.Behaviors.DataGridEditGuardBehavior.RequestRename(dataGrid);
+                    e.Handled = true;
+                    return;
                 }
-                e.Handled = true;
-                return;
             }
 
             // Deleteキーで削除確認ダイアログを表示

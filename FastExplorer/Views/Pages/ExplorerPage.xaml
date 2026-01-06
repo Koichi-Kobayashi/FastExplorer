@@ -1119,10 +1119,10 @@
                     Focusable="True"
                     GotFocus="ListView_GotFocus"
                     ItemsSource="{Binding ViewModel.FilteredItemsView, Mode=OneWay}"
-                    KeyDown="ListView_KeyDown"
                     MouseDoubleClick="ListView_MouseDoubleClick"
                     MouseDown="ListView_MouseButtonDown"
                     MouseRightButtonUp="ListView_MouseRightButtonUp"
+                    PreviewKeyDown="ListView_PreviewKeyDown"
                     PreviewMouseDown="ListView_PreviewMouseDown"
                     PreviewMouseLeftButtonUp="ListView_PreviewMouseLeftButtonUp"
                     PreviewMouseMove="ListView_PreviewMouseMove"
@@ -1331,6 +1331,8 @@
                     Grid.Row="2"
                     Grid.Column="0"
                     behaviors:BoxSelectBehavior.IsEnabled="True"
+                    behaviors:DataGridEditGuardBehavior.IsEnabled="True"
+                    behaviors:DataGridEditGuardBehavior.RenameColumnSortMemberPath="Name"
                     d:ItemsSource="{x:Static models:DesignTimeFileSystemItem.SampleItems}"
                     d:Visibility="Visible"
                     AllowDrop="True"
@@ -1343,17 +1345,15 @@
                     Drop="ListView_Drop"
                     Focusable="True"
                     GotFocus="ListView_GotFocus"
+                    GotKeyboardFocus="FileDataGrid_GotKeyboardFocus"
                     GridLinesVisibility="None"
                     HeadersVisibility="Column"
                     IsReadOnly="False"
                     ItemsSource="{Binding ViewModel.FilteredItemsView, Mode=OneWay}"
-                    KeyDown="ListView_KeyDown"
                     MouseDoubleClick="ListView_MouseDoubleClick"
                     MouseDown="ListView_MouseButtonDown"
                     MouseRightButtonUp="ListView_MouseRightButtonUp"
-                    PreviewMouseDown="ListView_PreviewMouseDown"
-                    PreviewMouseLeftButtonUp="ListView_PreviewMouseLeftButtonUp"
-                    PreviewMouseMove="ListView_PreviewMouseMove"
+                    PreviewKeyDown="ListView_PreviewKeyDown"
                     PreviewMouseWheel="ListView_PreviewMouseWheel"
                     RenderOptions.ClearTypeHint="Enabled"
                     RowHeaderWidth="0"
@@ -1420,7 +1420,8 @@
                         <DataGridTemplateColumn
                             Width="350"
                             Header="{localization:LocalizationHelperExtension Name}"
-                            IsReadOnly="False">
+                            IsReadOnly="False"
+                            SortMemberPath="Name">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel
@@ -2544,10 +2545,10 @@
                             Focusable="True"
                             GotFocus="ListView_GotFocus"
                             ItemsSource="{Binding ViewModel.FilteredItemsView, Mode=OneWay}"
-                            KeyDown="ListView_KeyDown"
                             MouseDoubleClick="ListView_MouseDoubleClick"
                             MouseDown="ListView_MouseButtonDown"
                             MouseRightButtonUp="ListView_MouseRightButtonUp"
+                            PreviewKeyDown="ListView_PreviewKeyDown"
                             PreviewMouseDown="ListView_PreviewMouseDown"
                             PreviewMouseLeftButtonUp="ListView_PreviewMouseLeftButtonUp"
                             PreviewMouseMove="ListView_PreviewMouseMove"
@@ -2759,6 +2760,8 @@
                             Grid.Row="2"
                             Grid.Column="0"
                             behaviors:BoxSelectBehavior.IsEnabled="True"
+                            behaviors:DataGridEditGuardBehavior.IsEnabled="True"
+                            behaviors:DataGridEditGuardBehavior.RenameColumnSortMemberPath="Name"
                             d:ItemsSource="{x:Static models:DesignTimeFileSystemItem.SampleItems}"
                             d:Visibility="Visible"
                             AllowDrop="True"
@@ -2775,13 +2778,10 @@
                             HeadersVisibility="Column"
                             IsReadOnly="False"
                             ItemsSource="{Binding ViewModel.FilteredItemsView, Mode=OneWay}"
-                            KeyDown="ListView_KeyDown"
                             MouseDoubleClick="ListView_MouseDoubleClick"
                             MouseDown="ListView_MouseButtonDown"
                             MouseRightButtonUp="ListView_MouseRightButtonUp"
-                            PreviewMouseDown="ListView_PreviewMouseDown"
-                            PreviewMouseLeftButtonUp="ListView_PreviewMouseLeftButtonUp"
-                            PreviewMouseMove="ListView_PreviewMouseMove"
+                            PreviewKeyDown="ListView_PreviewKeyDown"
                             PreviewMouseWheel="ListView_PreviewMouseWheel"
                             RenderOptions.ClearTypeHint="Enabled"
                             RowHeaderWidth="0"
@@ -2849,7 +2849,8 @@
                                 <DataGridTemplateColumn
                                     Width="350"
                                     Header="{localization:LocalizationHelperExtension Name}"
-                                    IsReadOnly="False">
+                                    IsReadOnly="False"
+                                    SortMemberPath="Name">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <StackPanel
