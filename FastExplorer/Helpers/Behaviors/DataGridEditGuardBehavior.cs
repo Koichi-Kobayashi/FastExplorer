@@ -223,18 +223,16 @@ public static class DataGridEditGuardBehavior
 
     private static void OnPreparingCellForEdit(object sender, DataGridPreparingCellForEditEventArgs e)
     {
-        // DataGridTextColumn ならこれでOK
         if (e.EditingElement is TextBox tb)
         {
             tb.Dispatcher.BeginInvoke(new Action(() =>
             {
                 tb.Focus();
-                tb.SelectAll();
+                SelectNameWithoutExtension(tb);
             }), DispatcherPriority.Input);
             return;
         }
 
-        // DataGridTemplateColumn の場合
         if (e.EditingElement is ContentPresenter cp)
         {
             cp.ApplyTemplate();
@@ -245,7 +243,7 @@ public static class DataGridEditGuardBehavior
                 textBox.Dispatcher.BeginInvoke(new Action(() =>
                 {
                     textBox.Focus();
-                    textBox.SelectAll();
+                    SelectNameWithoutExtension(textBox);
                 }), DispatcherPriority.Input);
             }
         }
@@ -272,6 +270,31 @@ public static class DataGridEditGuardBehavior
             node = LogicalTreeHelper.GetParent(node);
         }
         return false;
+    }
+
+    private static void SelectNameWithoutExtension(TextBox tb)
+    {
+        // バインディングが反映される前の瞬間があるので、フォーカス後に走らせるのが安全
+        var text = tb.Text ?? string.Empty;
+
+        // フォルダー（拡張子無し）や「.gitignore」みたいなドット始まりは全選択に寄せる
+        // ※ Explorer はドット始まりファイルは全部選択寄りの挙動です
+        if (text.Length == 0 || text[0] == '.')
+        {
+            tb.SelectAll();
+            return;
+        }
+
+        var lastDot = text.LastIndexOf('.');
+        if (lastDot <= 0 || lastDot >= text.Length - 1)
+        {
+            // ドット無し / 末尾ドット → 全選択
+            tb.SelectAll();
+            return;
+        }
+
+        // "name.ext" の "name" 部分だけ
+        tb.Select(0, lastDot);
     }
 
 }
