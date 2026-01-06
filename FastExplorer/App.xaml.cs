@@ -1,5 +1,6 @@
 ﻿using FastExplorer.Data;
 using FastExplorer.Helpers;
+using FastExplorer.Helpers.Converter;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
 using FastExplorer.ViewModels.Windows;
@@ -445,8 +446,8 @@ namespace FastExplorer
         private void ApplyThemeColorOnStartup(Services.WindowSettings settings)
         {
             // 色計算を1回だけ実行（高速なカスタム変換を使用）
-            var mainColor = Helpers.FastColorConverter.ParseHexColor(settings.ThemeColorCode ?? "#F5F5F5");
-            var secondaryColor = Helpers.FastColorConverter.ParseHexColor(settings.ThemeSecondaryColorCode ?? "#FCFCFC");
+            var mainColor = FastColorConverter.ParseHexColor(settings.ThemeColorCode ?? "#F5F5F5");
+            var secondaryColor = FastColorConverter.ParseHexColor(settings.ThemeSecondaryColorCode ?? "#FCFCFC");
             var mainBrush = new System.Windows.Media.SolidColorBrush(mainColor);
             var secondaryBrush = new System.Windows.Media.SolidColorBrush(secondaryColor);
             
@@ -535,8 +536,8 @@ namespace FastExplorer
                     else
                     {
                         // 高速なカスタム変換を使用
-                        mainColor = Helpers.FastColorConverter.ParseHexColor(settings.ThemeColorCode ?? "#F5F5F5");
-                        secondaryColor = Helpers.FastColorConverter.ParseHexColor(settings.ThemeSecondaryColorCode ?? "#FCFCFC");
+                        mainColor = FastColorConverter.ParseHexColor(settings.ThemeColorCode ?? "#F5F5F5");
+                        secondaryColor = FastColorConverter.ParseHexColor(settings.ThemeSecondaryColorCode ?? "#FCFCFC");
                     }
                     
                     var mainBrush = new SolidColorBrush(mainColor);
@@ -588,7 +589,7 @@ namespace FastExplorer
                     if (!string.IsNullOrEmpty(settings.ThemeThirdColorCode))
                     {
                         // ThirdColorCodeが設定されている場合はそれを使用
-                        unfocusedPaneColor = Helpers.FastColorConverter.ParseHexColor(settings.ThemeThirdColorCode);
+                        unfocusedPaneColor = FastColorConverter.ParseHexColor(settings.ThemeThirdColorCode);
                     }
                     else
                     {
@@ -850,7 +851,7 @@ namespace FastExplorer
                                     if (!string.IsNullOrEmpty(currentSettings.ThemeThirdColorCode))
                                     {
                                         // ThirdColorCodeが設定されている場合はそれを使用
-                                        var unfocusedPaneColor = Helpers.FastColorConverter.ParseHexColor(currentSettings.ThemeThirdColorCode);
+                                        var unfocusedPaneColor = FastColorConverter.ParseHexColor(currentSettings.ThemeThirdColorCode);
                                         var unfocusedPaneBrush = new SolidColorBrush(unfocusedPaneColor);
                                         mainDictionary["UnfocusedPaneBackgroundBrush"] = unfocusedPaneBrush;
                                         resourceChanged = true;

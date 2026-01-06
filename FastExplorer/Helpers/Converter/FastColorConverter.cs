@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Windows.Media;
 
-namespace FastExplorer.Helpers
+namespace FastExplorer.Helpers.Converter
 {
     /// <summary>
     /// 高速な色変換を行うヘルパークラス

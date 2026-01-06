@@ -1,4 +1,5 @@
-﻿using System;
+﻿using FastExplorer.Helpers.Converter;
+using System;
 using System.Collections.Generic;
 using System.Windows.Media;
 
@@ -108,7 +109,7 @@ namespace FastExplorer.Models
         private static ThemeColor CreateThemeColor(string name, string nameEn, string colorCode, string secondaryColorCode, string thirdColorCode)
         {
             // FastColorConverterを使用して高速化（ColorConverter.ConvertFromStringより高速）
-            var color = Helpers.FastColorConverter.ParseHexColor(colorCode);
+            var color = FastColorConverter.ParseHexColor(colorCode);
             return new ThemeColor
             {
                 Name = name,

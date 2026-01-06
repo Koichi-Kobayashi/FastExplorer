@@ -2,7 +2,7 @@
 using System.Windows.Data;
 using System.Windows.Media;
 
-namespace FastExplorer.Helpers
+namespace FastExplorer.Helpers.Converter
 {
     /// <summary>
     /// 文字列（#RRGGBB形式）をBrushに変換するコンバーター

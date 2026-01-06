@@ -2,7 +2,7 @@
 using System.Windows.Data;
 using Wpf.Ui.Controls;
 
-namespace FastExplorer.Helpers
+namespace FastExplorer.Helpers.Converter
 {
     /// <summary>
     /// フォルダー名に基づいてアイコンを変換するコンバーター

@@ -4,7 +4,7 @@ using System.IO;
 using System.Windows.Data;
 using Cysharp.Text;
 
-namespace FastExplorer.Helpers
+namespace FastExplorer.Helpers.Converter
 {
     /// <summary>
     /// パスをブレッドクラム表示用の文字列に変換するコンバーター

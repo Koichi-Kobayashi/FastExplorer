@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Windows.Data;
 using FastExplorer.Models;
 
-namespace FastExplorer.Helpers
+namespace FastExplorer.Helpers.Converter
 {
     /// <summary>
     /// ViewMode列挙型をブール値に変換するコンバーター

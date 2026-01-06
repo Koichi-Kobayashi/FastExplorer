@@ -2,6 +2,7 @@
     x:Class="FastExplorer.Views.Pages.SettingsPage.TagsSettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:helpers="clr-namespace:FastExplorer.Helpers"
     xmlns:local="clr-namespace:FastExplorer.Views.Pages.SettingsPage"
@@ -17,8 +18,8 @@
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     mc:Ignorable="d">
     <UserControl.Resources>
-        <helpers:StringToBrushConverter x:Key="ColorToBrushConverter" />
-        <helpers:InverseBooleanConverter x:Key="InverseBooleanConverter" />
+        <converter:StringToBrushConverter x:Key="ColorToBrushConverter" />
+        <converter:InverseBooleanConverter x:Key="InverseBooleanConverter" />
     </UserControl.Resources>
     <Grid Margin="24">
         <Grid.RowDefinitions>

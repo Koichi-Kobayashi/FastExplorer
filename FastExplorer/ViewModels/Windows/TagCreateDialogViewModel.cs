@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using FastExplorer.Data;
 using FastExplorer.Helpers;
+using FastExplorer.Helpers.Converter;
 using Microsoft.Data.Sqlite;
 
 namespace FastExplorer.ViewModels.Windows

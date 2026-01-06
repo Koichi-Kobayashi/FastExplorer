@@ -1,31 +1,29 @@
 ﻿using System.Globalization;
 using System.Windows.Data;
-using FastExplorer.Helpers;
+using Wpf.Ui.Controls;
 
-namespace FastExplorer.Helpers
+namespace FastExplorer.Helpers.Converter
 {
     /// <summary>
-    /// ブール値を分割ペインメニューのテキストに変換するコンバーター
+    /// ディレクトリかどうかに基づいてアイコンを変換するコンバーター
     /// </summary>
-    public class BooleanToSplitPaneMenuTextConverter : IValueConverter
+    public class DirectoryIconConverter : IValueConverter
     {
         /// <summary>
         /// 値を変換します
         /// </summary>
-        /// <param name="value">変換する値（bool型のIsSplitPaneEnabled）</param>
+        /// <param name="value">変換する値（bool型のisDirectory）</param>
         /// <param name="targetType">変換先の型</param>
         /// <param name="parameter">変換パラメータ</param>
         /// <param name="culture">カルチャ情報</param>
-        /// <returns>分割ペインが有効な場合は"分割ペインを無効にする"、それ以外の場合は"分割ペインを有効にする"</returns>
+        /// <returns>ディレクトリの場合はFolder24、それ以外の場合はDocument24のシンボル</returns>
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            if (value is bool isEnabled)
+            if (value is bool isDirectory)
             {
-                return isEnabled 
-                    ? LocalizationHelper.GetString("DisableSplitPane") 
-                    : LocalizationHelper.GetString("EnableSplitPane");
+                return isDirectory ? SymbolRegular.Folder24 : SymbolRegular.Document24;
             }
-            return LocalizationHelper.GetString("EnableSplitPane");
+            return SymbolRegular.Document24;
         }
 
         /// <summary>

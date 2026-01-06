@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Data;
 using FastExplorer.Models;
 
-namespace FastExplorer.Helpers
+namespace FastExplorer.Helpers.Converter
 {
     /// <summary>
     /// 列挙型をVisibilityに変換するコンバーター

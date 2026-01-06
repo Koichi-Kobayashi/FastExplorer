@@ -13,17 +13,16 @@
                 <ui:ControlsDictionary />
                 <!--  ダークモード用のリソースディクショナリーはコードビハインドで動的に追加されます  -->
             </ResourceDictionary.MergedDictionaries>
-            <helpers:DirectoryIconConverter xmlns:helpers="clr-namespace:FastExplorer.Helpers" x:Key="DirectoryIconConverter" />
-            <helpers:PathToBreadcrumbConverter xmlns:helpers="clr-namespace:FastExplorer.Helpers" x:Key="PathToBreadcrumbConverter" />
-            <helpers:PathToBreadcrumbItemsConverter xmlns:helpers="clr-namespace:FastExplorer.Helpers" x:Key="PathToBreadcrumbItemsConverter" />
-            <helpers:InverseBooleanToVisibilityConverter xmlns:helpers="clr-namespace:FastExplorer.Helpers" x:Key="InverseBooleanToVisibilityConverter" />
-            <helpers:FolderIconConverter xmlns:helpers="clr-namespace:FastExplorer.Helpers" x:Key="FolderIconConverter" />
-            <helpers:EnumToBooleanConverter xmlns:helpers="clr-namespace:FastExplorer.Helpers" x:Key="EnumToBooleanConverter" />
-            <helpers:BooleanToSplitPaneMenuTextConverter xmlns:helpers="clr-namespace:FastExplorer.Helpers" x:Key="BooleanToSplitPaneMenuTextConverter" />
-            <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
-            <helpers:SymbolRegularConverter xmlns:helpers="clr-namespace:FastExplorer.Helpers" x:Key="SymbolRegularConverter" />
-            <helpers:FileIconConverter xmlns:helpers="clr-namespace:FastExplorer.Helpers" x:Key="FileIconConverter" />
-            <helpers:ViewModeToBooleanConverter xmlns:helpers="clr-namespace:FastExplorer.Helpers" x:Key="ViewModeToBooleanConverter" />
+            <converter:SymbolRegularConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="SymbolRegularConverter" />
+            <converter:DirectoryIconConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="DirectoryIconConverter" />
+            <converter:PathToBreadcrumbConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="PathToBreadcrumbConverter" />
+            <converter:PathToBreadcrumbItemsConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="PathToBreadcrumbItemsConverter" />
+            <converter:InverseBooleanToVisibilityConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="InverseBooleanToVisibilityConverter" />
+            <converter:FolderIconConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="FolderIconConverter" />
+            <converter:EnumToBooleanConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="EnumToBooleanConverter" />
+            <converter:BooleanToSplitPaneMenuTextConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="BooleanToSplitPaneMenuTextConverter" />
+            <converter:FileIconConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="FileIconConverter" />
+            <converter:ViewModeToBooleanConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="ViewModeToBooleanConverter" />
 
             <!--  SVGアイコンの色（ライトモード）  -->
             <SolidColorBrush x:Key="IconBrush" Color="#000000" />

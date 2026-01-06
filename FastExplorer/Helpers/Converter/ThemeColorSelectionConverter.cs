@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Windows.Data;
 using FastExplorer.Models;
 
-namespace FastExplorer.Helpers
+namespace FastExplorer.Helpers.Converter
 {
     /// <summary>
     /// テーマカラーの選択状態を判定するコンバーター

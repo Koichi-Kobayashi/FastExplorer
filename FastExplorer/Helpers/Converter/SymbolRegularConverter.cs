@@ -2,7 +2,7 @@
 using System.Windows.Data;
 using Wpf.Ui.Controls;
 
-namespace FastExplorer.Helpers
+namespace FastExplorer.Helpers.Converter
 {
     /// <summary>
     /// SymbolRegularへのnull値変換を処理するコンバーター

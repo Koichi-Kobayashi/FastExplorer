@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:behaviors="clr-namespace:FastExplorer.Helpers.Behaviors"
     xmlns:controls="clr-namespace:FastExplorer.Controls"
+    xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:designer="clr-namespace:System.ComponentModel;assembly=WindowsBase"
     xmlns:helpers="clr-namespace:FastExplorer.Helpers"
@@ -30,10 +31,10 @@
     mc:Ignorable="d">
     <UserControl.Resources>
         <!--  コンバーター  -->
-        <helpers:SymbolRegularConverter x:Key="SymbolRegularConverter" />
-        <helpers:StringToVisibilityConverter x:Key="StringToVisibilityConverter" />
-        <helpers:EnumToVisibilityConverter x:Key="EnumToVisibilityConverter" />
-        <helpers:BooleanToGridLengthConverter x:Key="BooleanToGridLengthConverter" />
+        <converter:SymbolRegularConverter x:Key="SymbolRegularConverter" />
+        <converter:StringToVisibilityConverter x:Key="StringToVisibilityConverter" />
+        <converter:EnumToVisibilityConverter x:Key="EnumToVisibilityConverter" />
+        <converter:BooleanToGridLengthConverter x:Key="BooleanToGridLengthConverter" />
 
         <!--  ListView用の共通スタイル（重複を削減）  -->
         <Style x:Key="FileListViewGridViewColumnHeaderStyle" TargetType="GridViewColumnHeader">
@@ -584,7 +585,7 @@
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
-                                        <DataTemplate DataType="{x:Type helpers:BreadcrumbItem}">
+                                        <DataTemplate DataType="{x:Type converter:BreadcrumbItem}">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock
                                                     Margin="4,0"
@@ -2001,7 +2002,7 @@
                                                 </ItemsPanelTemplate>
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
-                                                <DataTemplate DataType="{x:Type helpers:BreadcrumbItem}">
+                                                <DataTemplate DataType="{x:Type converter:BreadcrumbItem}">
                                                     <StackPanel Orientation="Horizontal">
                                                         <TextBlock
                                                             Margin="4,0"

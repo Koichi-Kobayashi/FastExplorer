@@ -6,7 +6,7 @@ using System.Windows.Data;
 using Cysharp.Text;
 using FastExplorer.Models;
 
-namespace FastExplorer.Helpers
+namespace FastExplorer.Helpers.Converter
 {
     /// <summary>
     /// パスをパンくずリスト用のアイテムコレクションに変換するコンバーター

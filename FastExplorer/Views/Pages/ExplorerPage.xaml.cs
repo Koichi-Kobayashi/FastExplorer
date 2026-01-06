@@ -1,5 +1,6 @@
 ﻿using FastExplorer.Helpers;
 using FastExplorer.Helpers.Behaviors;
+using FastExplorer.Helpers.Converter;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
@@ -1074,7 +1075,7 @@ namespace FastExplorer.Views.Pages
                             if (!string.IsNullOrEmpty(thirdColorCode))
                             {
                                 // ThirdColorCodeが設定されている場合はそれを使用
-                                var thirdColor = Helpers.FastColorConverter.ParseHexColor(thirdColorCode);
+                                var thirdColor = FastColorConverter.ParseHexColor(thirdColorCode);
                                 var thirdColorBrush = new SolidColorBrush(thirdColor);
                                 thirdColorBrush.Freeze();
                                 _cachedUnfocusedBackground = thirdColorBrush;
@@ -1133,7 +1134,7 @@ namespace FastExplorer.Views.Pages
                             if (!string.IsNullOrEmpty(secondaryColorCode))
                             {
                                 // SecondaryColorCodeが設定されている場合はそれを使用
-                                var secondaryColor = Helpers.FastColorConverter.ParseHexColor(secondaryColorCode);
+                                var secondaryColor = FastColorConverter.ParseHexColor(secondaryColorCode);
                                 var secondaryColorBrush = new SolidColorBrush(secondaryColor);
                                 secondaryColorBrush.Freeze();
                                 _cachedFocusedBackground = secondaryColorBrush;

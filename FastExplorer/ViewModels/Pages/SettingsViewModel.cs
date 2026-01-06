@@ -15,6 +15,7 @@ using Microsoft.Win32;
 using Wpf.Ui.Abstractions.Controls;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
+using FastExplorer.Helpers.Converter;
 
 namespace FastExplorer.ViewModels.Pages
 {
@@ -1636,11 +1637,11 @@ namespace FastExplorer.ViewModels.Pages
                         UpdateSelectedThemeColor();
                         
                         // MainWindowの背景色を再適用
-                        var mainColor = Helpers.FastColorConverter.ParseHexColor(themeColorCode);
+                        var mainColor = FastColorConverter.ParseHexColor(themeColorCode);
                         var secondaryColorCode = settings.ThemeSecondaryColorCode;
                         if (!string.IsNullOrEmpty(secondaryColorCode))
                         {
-                            var secondaryColor = Helpers.FastColorConverter.ParseHexColor(secondaryColorCode);
+                            var secondaryColor = FastColorConverter.ParseHexColor(secondaryColorCode);
                             var mainBrush = new SolidColorBrush(mainColor);
                             var secondaryBrush = new SolidColorBrush(secondaryColor);
                             
@@ -1830,8 +1831,8 @@ namespace FastExplorer.ViewModels.Pages
                 _windowSettingsService.SaveSettings(settings2);
 
                 // 色計算を1回だけ実行（高速なカスタム変換を使用）
-                var mainColor = Helpers.FastColorConverter.ParseHexColor(themeColor.ColorCode);
-                var secondaryColor = Helpers.FastColorConverter.ParseHexColor(themeColor.SecondaryColorCode);
+                var mainColor = FastColorConverter.ParseHexColor(themeColor.ColorCode);
+                var secondaryColor = FastColorConverter.ParseHexColor(themeColor.SecondaryColorCode);
                 var mainBrush = new SolidColorBrush(mainColor);
                 var secondaryBrush = new SolidColorBrush(secondaryColor);
                 // 輝度計算を最適化（定数を事前計算）
