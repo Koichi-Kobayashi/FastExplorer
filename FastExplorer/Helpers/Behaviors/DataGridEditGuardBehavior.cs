@@ -2,6 +2,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -68,7 +69,10 @@ public static class DataGridEditGuardBehavior
 
         if ((bool)e.NewValue)
         {
-            grid.PreviewKeyDown += OnPreviewKeyDown;
+            // grid.PreviewKeyDown += OnPreviewKeyDown;  ← これをやめる
+            grid.AddHandler(UIElement.PreviewKeyDownEvent,
+                new KeyEventHandler(OnPreviewKeyDown), true);
+
             grid.PreviewMouseLeftButtonDown += OnMouseDown;
             grid.PreviewMouseLeftButtonUp += OnMouseUp;
             grid.PreviewMouseMove += OnMouseMove;
@@ -77,7 +81,9 @@ public static class DataGridEditGuardBehavior
         }
         else
         {
-            grid.PreviewKeyDown -= OnPreviewKeyDown;
+            grid.RemoveHandler(UIElement.PreviewKeyDownEvent,
+                new KeyEventHandler(OnPreviewKeyDown));
+
             grid.PreviewMouseLeftButtonDown -= OnMouseDown;
             grid.PreviewMouseLeftButtonUp -= OnMouseUp;
             grid.PreviewMouseMove -= OnMouseMove;
@@ -89,17 +95,105 @@ public static class DataGridEditGuardBehavior
     private static void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (sender is not DataGrid grid) return;
+        var s = GetState(grid);
 
-        if (e.Key == Key.F2)
+        if (!s.IsRenaming)
         {
-            RequestRename(grid);
-            e.Handled = true;
+            if (e.Key == Key.F2)
+            {
+                RequestRename(grid);
+                e.Handled = true;
+            }
+            return;
         }
-        else if (e.Key == Key.Escape)
+
+        // ===== 編集中 =====
+
+        if (e.Key == Key.Enter)
+        {
+            CommitEdit(grid);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Escape)
         {
             CancelEdit(grid);
             e.Handled = true;
+            return;
         }
+
+        if (e.Key == Key.Back)
+        {
+            // ★戻るを確実に止める
+            e.Handled = true;
+
+            // ★TextBoxの削除を自前で実行
+            var src = e.OriginalSource as DependencyObject;
+            var tb = src as TextBox ?? VisualTreeUtil.FindAncestor<TextBox>(src)
+                     ?? FindCurrentEditingTextBox(grid);
+
+            if (tb != null)
+            {
+                DeleteBackspace(tb);
+            }
+            return;
+        }
+    }
+
+    private static TextBox? FindCurrentEditingTextBox(DataGrid grid)
+    {
+        var cellInfo = grid.CurrentCell;
+        if (cellInfo.Item == null || cellInfo.Column == null) return null;
+
+        grid.ScrollIntoView(cellInfo.Item, cellInfo.Column);
+
+        var row = (DataGridRow?)grid.ItemContainerGenerator.ContainerFromItem(cellInfo.Item);
+        if (row == null) return null;
+
+        row.ApplyTemplate();
+
+        // 行の中のTextBox（編集テンプレ内）
+        return VisualTreeUtil.FindDescendant<TextBox>(row);
+    }
+
+    private static void SendBackspaceToTextBox(TextBox tb)
+    {
+        // 選択があるなら削除
+        if (tb.SelectionLength > 0)
+        {
+            var start = tb.SelectionStart;
+            tb.Text = tb.Text.Remove(start, tb.SelectionLength);
+            tb.SelectionStart = start;
+            return;
+        }
+
+        // 1文字削除（キャレットの左）
+        var i = tb.CaretIndex;
+        if (i <= 0) return;
+
+        tb.Text = tb.Text.Remove(i - 1, 1);
+        tb.CaretIndex = i - 1;
+    }
+
+    private static void DeleteBackspace(TextBox tb)
+    {
+        // 選択範囲があればそれを削除
+        if (tb.SelectionLength > 0)
+        {
+            int start = tb.SelectionStart;
+            tb.Text = tb.Text.Remove(start, tb.SelectionLength);
+            tb.SelectionStart = start;
+            tb.SelectionLength = 0;
+            return;
+        }
+
+        // キャレット左の1文字を削除
+        int i = tb.CaretIndex;
+        if (i <= 0) return;
+
+        tb.Text = tb.Text.Remove(i - 1, 1);
+        tb.CaretIndex = i - 1;
     }
 
     private static void OnMouseDown(object sender, MouseButtonEventArgs e)
