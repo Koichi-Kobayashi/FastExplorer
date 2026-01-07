@@ -724,4 +724,46 @@
   <data name="SystemFolders" xml:space="preserve">
     <value>システムフォルダー</value>
   </data>
+  <data name="TagCreateTitle" xml:space="preserve">
+    <value>タグ作成</value>
+  </data>
+  <data name="TagEditTitle" xml:space="preserve">
+    <value>タグ編集</value>
+  </data>
+  <data name="TagNameLabel" xml:space="preserve">
+    <value>タグ名:</value>
+  </data>
+  <data name="TagNameLabelRequired" xml:space="preserve">
+    <value>タグ名(※):</value>
+  </data>
+  <data name="ColorLabel" xml:space="preserve">
+    <value>色:</value>
+  </data>
+  <data name="ColorLabelRequired" xml:space="preserve">
+    <value>色(※):</value>
+  </data>
+  <data name="SortOrderLabel" xml:space="preserve">
+    <value>表示順:</value>
+  </data>
+  <data name="SortOrderLabelRequired" xml:space="preserve">
+    <value>表示順(※):</value>
+  </data>
+  <data name="SelectColor" xml:space="preserve">
+    <value>色を選択</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>削除</value>
+  </data>
+  <data name="TagCreateFailed" xml:space="preserve">
+    <value>タグの作成に失敗しました。</value>
+  </data>
+  <data name="TagSaveFailed" xml:space="preserve">
+    <value>タグの保存に失敗しました。</value>
+  </data>
+  <data name="TagDeleteNotAllowed" xml:space="preserve">
+    <value>このタグはパスに設定されているため削除できません。</value>
+  </data>
+  <data name="OK" xml:space="preserve">
+    <value>OK</value>
+  </data>
 </root>

@@ -724,4 +724,46 @@
   <data name="SystemFolders" xml:space="preserve">
     <value>系统文件夹</value>
   </data>
+  <data name="TagCreateTitle" xml:space="preserve">
+    <value>创建标签</value>
+  </data>
+  <data name="TagEditTitle" xml:space="preserve">
+    <value>编辑标签</value>
+  </data>
+  <data name="TagNameLabel" xml:space="preserve">
+    <value>标签名称:</value>
+  </data>
+  <data name="TagNameLabelRequired" xml:space="preserve">
+    <value>标签名称(*):</value>
+  </data>
+  <data name="ColorLabel" xml:space="preserve">
+    <value>颜色:</value>
+  </data>
+  <data name="ColorLabelRequired" xml:space="preserve">
+    <value>颜色(*):</value>
+  </data>
+  <data name="SortOrderLabel" xml:space="preserve">
+    <value>排序顺序:</value>
+  </data>
+  <data name="SortOrderLabelRequired" xml:space="preserve">
+    <value>排序顺序(*):</value>
+  </data>
+  <data name="SelectColor" xml:space="preserve">
+    <value>选择颜色</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>删除</value>
+  </data>
+  <data name="TagCreateFailed" xml:space="preserve">
+    <value>创建标签失败。</value>
+  </data>
+  <data name="TagSaveFailed" xml:space="preserve">
+    <value>保存标签失败。</value>
+  </data>
+  <data name="TagDeleteNotAllowed" xml:space="preserve">
+    <value>此标签无法删除，因为它已分配给路径。</value>
+  </data>
+  <data name="OK" xml:space="preserve">
+    <value>确定</value>
+  </data>
 </root>

@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Input;
+using FastExplorer.Helpers;
 using FastExplorer.ViewModels.Windows;
 using Wpf.Ui.Controls;
 using MessageBox = Wpf.Ui.Controls.MessageBox;
@@ -42,9 +43,9 @@ namespace FastExplorer.Views.Windows
                 // エラーが発生した場合はメッセージを表示
                 var messageBox = new MessageBox
                 {
-                    Title = "エラー",
-                    Content = "タグの作成に失敗しました。",
-                    PrimaryButtonText = "OK"
+                    Title = LocalizationHelper.GetString("Error", "エラー"),
+                    Content = LocalizationHelper.GetString("TagCreateFailed", "タグの作成に失敗しました。"),
+                    PrimaryButtonText = LocalizationHelper.GetString("OK", "OK")
                 };
                 await messageBox.ShowDialogAsync();
             }

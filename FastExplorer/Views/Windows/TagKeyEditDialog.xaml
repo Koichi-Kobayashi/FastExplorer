@@ -7,7 +7,7 @@
     xmlns:helpers="clr-namespace:FastExplorer.Helpers"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    Title="タグ編集"
+    Title="{helpers:LocalizationHelperExtension TagEditTitle}"
     Width="500"
     Height="400"
     ExtendsContentIntoTitleBar="True"
@@ -29,7 +29,7 @@
 
         <ui:TitleBar
             x:Name="TitleBar"
-            Title="タグ編集"
+            Title="{helpers:LocalizationHelperExtension TagEditTitle}"
             Grid.Row="0" />
 
         <Grid Grid.Row="1" Margin="24">
@@ -47,7 +47,7 @@
             <TextBlock
                 Grid.Row="0"
                 Margin="0,0,0,8"
-                Text="タグ名:" />
+                Text="{helpers:LocalizationHelperExtension TagNameLabel}" />
             <ui:TextBox
                 x:Name="TagNameTextBox"
                 Grid.Row="1"
@@ -58,7 +58,7 @@
             <TextBlock
                 Grid.Row="2"
                 Margin="0,0,0,8"
-                Text="色:" />
+                Text="{helpers:LocalizationHelperExtension ColorLabel}" />
             <Grid Grid.Row="3" Margin="0,0,0,16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -82,14 +82,14 @@
                 <ui:Button
                     Grid.Column="2"
                     Click="ColorSelectButton_Click"
-                    Content="色を選択" />
+                    Content="{helpers:LocalizationHelperExtension SelectColor}" />
             </Grid>
 
             <!--  表示順  -->
             <TextBlock
                 Grid.Row="4"
                 Margin="0,0,0,8"
-                Text="表示順:" />
+                Text="{helpers:LocalizationHelperExtension SortOrderLabel}" />
             <ui:NumberBox
                 x:Name="SortOrderNumberBox"
                 Grid.Row="5"
@@ -106,16 +106,16 @@
                     x:Name="DeleteButton"
                     Margin="0,0,8,0"
                     Click="DeleteButton_Click"
-                    Content="削除" />
+                    Content="{helpers:LocalizationHelperExtension Delete}" />
                 <ui:Button
                     x:Name="OkButton"
                     Margin="0,0,8,0"
                     Click="OkButton_Click"
-                    Content="OK" />
+                    Content="{helpers:LocalizationHelperExtension OK}" />
                 <ui:Button
                     x:Name="CancelButton"
                     Click="CancelButton_Click"
-                    Content="キャンセル" />
+                    Content="{helpers:LocalizationHelperExtension Cancel}" />
             </StackPanel>
         </Grid>
     </Grid>

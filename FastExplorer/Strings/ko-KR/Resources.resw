@@ -724,4 +724,46 @@
   <data name="SystemFolders" xml:space="preserve">
     <value>시스템 폴더</value>
   </data>
+  <data name="TagCreateTitle" xml:space="preserve">
+    <value>태그 만들기</value>
+  </data>
+  <data name="TagEditTitle" xml:space="preserve">
+    <value>태그 편집</value>
+  </data>
+  <data name="TagNameLabel" xml:space="preserve">
+    <value>태그 이름:</value>
+  </data>
+  <data name="TagNameLabelRequired" xml:space="preserve">
+    <value>태그 이름(*):</value>
+  </data>
+  <data name="ColorLabel" xml:space="preserve">
+    <value>색상:</value>
+  </data>
+  <data name="ColorLabelRequired" xml:space="preserve">
+    <value>색상(*):</value>
+  </data>
+  <data name="SortOrderLabel" xml:space="preserve">
+    <value>정렬 순서:</value>
+  </data>
+  <data name="SortOrderLabelRequired" xml:space="preserve">
+    <value>정렬 순서(*):</value>
+  </data>
+  <data name="SelectColor" xml:space="preserve">
+    <value>색상 선택</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>삭제</value>
+  </data>
+  <data name="TagCreateFailed" xml:space="preserve">
+    <value>태그를 만들지 못했습니다.</value>
+  </data>
+  <data name="TagSaveFailed" xml:space="preserve">
+    <value>태그를 저장하지 못했습니다.</value>
+  </data>
+  <data name="TagDeleteNotAllowed" xml:space="preserve">
+    <value>이 태그는 경로에 할당되어 있어 삭제할 수 없습니다.</value>
+  </data>
+  <data name="OK" xml:space="preserve">
+    <value>확인</value>
+  </data>
 </root>

@@ -724,4 +724,46 @@
   <data name="SystemFolders" xml:space="preserve">
     <value>Carpetas del sistema</value>
   </data>
+  <data name="TagCreateTitle" xml:space="preserve">
+    <value>Crear etiqueta</value>
+  </data>
+  <data name="TagEditTitle" xml:space="preserve">
+    <value>Editar etiqueta</value>
+  </data>
+  <data name="TagNameLabel" xml:space="preserve">
+    <value>Nombre de etiqueta:</value>
+  </data>
+  <data name="TagNameLabelRequired" xml:space="preserve">
+    <value>Nombre de etiqueta (*):</value>
+  </data>
+  <data name="ColorLabel" xml:space="preserve">
+    <value>Color:</value>
+  </data>
+  <data name="ColorLabelRequired" xml:space="preserve">
+    <value>Color (*):</value>
+  </data>
+  <data name="SortOrderLabel" xml:space="preserve">
+    <value>Orden de clasificación:</value>
+  </data>
+  <data name="SortOrderLabelRequired" xml:space="preserve">
+    <value>Orden de clasificación (*):</value>
+  </data>
+  <data name="SelectColor" xml:space="preserve">
+    <value>Seleccionar color</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Eliminar</value>
+  </data>
+  <data name="TagCreateFailed" xml:space="preserve">
+    <value>No se pudo crear la etiqueta.</value>
+  </data>
+  <data name="TagSaveFailed" xml:space="preserve">
+    <value>No se pudo guardar la etiqueta.</value>
+  </data>
+  <data name="TagDeleteNotAllowed" xml:space="preserve">
+    <value>Esta etiqueta no se puede eliminar porque está asignada a rutas.</value>
+  </data>
+  <data name="OK" xml:space="preserve">
+    <value>Aceptar</value>
+  </data>
 </root>

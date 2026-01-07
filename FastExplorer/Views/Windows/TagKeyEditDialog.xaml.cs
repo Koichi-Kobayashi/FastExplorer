@@ -1,4 +1,5 @@
-﻿using FastExplorer.ViewModels.Windows;
+﻿using FastExplorer.Helpers;
+using FastExplorer.ViewModels.Windows;
 using System.Windows;
 using System.Windows.Input;
 using Wpf.Ui.Controls;
@@ -46,9 +47,9 @@ namespace FastExplorer.Views.Windows
                 // エラーが発生した場合はメッセージを表示
                 var messageBox = new MessageBox
                 {
-                    Title = "エラー",
-                    Content = "タグの保存に失敗しました。",
-                    PrimaryButtonText = "OK"
+                    Title = LocalizationHelper.GetString("Error", "エラー"),
+                    Content = LocalizationHelper.GetString("TagSaveFailed", "タグの保存に失敗しました。"),
+                    PrimaryButtonText = LocalizationHelper.GetString("OK", "OK")
                 };
                 await messageBox.ShowDialogAsync();
             }

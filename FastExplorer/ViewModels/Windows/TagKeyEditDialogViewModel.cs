@@ -162,9 +162,9 @@ namespace FastExplorer.ViewModels.Windows
                 {
                     var messageBox = new Wpf.Ui.Controls.MessageBox
                     {
-                        Title = "エラー",
-                        Content = "このタグはパスに設定されているため削除できません。",
-                        PrimaryButtonText = "OK"
+                        Title = LocalizationHelper.GetString("Error", "エラー"),
+                        Content = LocalizationHelper.GetString("TagDeleteNotAllowed", "このタグはパスに設定されているため削除できません。"),
+                        PrimaryButtonText = LocalizationHelper.GetString("OK", "OK")
                     };
                     await messageBox.ShowDialogAsync();
                     return false;
@@ -179,9 +179,9 @@ namespace FastExplorer.ViewModels.Windows
             {
                 var messageBox = new Wpf.Ui.Controls.MessageBox
                 {
-                    Title = "エラー",
+                    Title = LocalizationHelper.GetString("Error", "エラー"),
                     Content = ex.Message,
-                    PrimaryButtonText = "OK"
+                    PrimaryButtonText = LocalizationHelper.GetString("OK", "OK")
                 };
                 await messageBox.ShowDialogAsync();
                 return false;

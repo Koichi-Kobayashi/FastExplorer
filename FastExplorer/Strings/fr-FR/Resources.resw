@@ -724,4 +724,46 @@
   <data name="SystemFolders" xml:space="preserve">
     <value>Dossiers système</value>
   </data>
+  <data name="TagCreateTitle" xml:space="preserve">
+    <value>Créer une étiquette</value>
+  </data>
+  <data name="TagEditTitle" xml:space="preserve">
+    <value>Modifier l'étiquette</value>
+  </data>
+  <data name="TagNameLabel" xml:space="preserve">
+    <value>Nom de l'étiquette:</value>
+  </data>
+  <data name="TagNameLabelRequired" xml:space="preserve">
+    <value>Nom de l'étiquette (*):</value>
+  </data>
+  <data name="ColorLabel" xml:space="preserve">
+    <value>Couleur:</value>
+  </data>
+  <data name="ColorLabelRequired" xml:space="preserve">
+    <value>Couleur (*):</value>
+  </data>
+  <data name="SortOrderLabel" xml:space="preserve">
+    <value>Ordre de tri:</value>
+  </data>
+  <data name="SortOrderLabelRequired" xml:space="preserve">
+    <value>Ordre de tri (*):</value>
+  </data>
+  <data name="SelectColor" xml:space="preserve">
+    <value>Sélectionner la couleur</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Supprimer</value>
+  </data>
+  <data name="TagCreateFailed" xml:space="preserve">
+    <value>Échec de la création de l'étiquette.</value>
+  </data>
+  <data name="TagSaveFailed" xml:space="preserve">
+    <value>Échec de l'enregistrement de l'étiquette.</value>
+  </data>
+  <data name="TagDeleteNotAllowed" xml:space="preserve">
+    <value>Cette étiquette ne peut pas être supprimée car elle est assignée à des chemins.</value>
+  </data>
+  <data name="OK" xml:space="preserve">
+    <value>OK</value>
+  </data>
 </root>
