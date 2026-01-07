@@ -5921,13 +5921,16 @@ namespace FastExplorer.Views.Pages
             }
         }
 
+        /// <summary>
+        /// フォントサイズの拡大・縮小をDataTemplate内のTextBlockに適用します
+        /// </summary>
         private void SetTextBlockFontSize(DependencyObject parent, double fontSize)
         {
             var count = VisualTreeHelper.GetChildrenCount(parent);
             for (int i = 0; i < count; i++)
             {
                 var child = VisualTreeHelper.GetChild(parent, i);
-                if (child is TextBlock textBlock)
+                if (child is System.Windows.Controls.TextBlock textBlock)
                 {
                     // 既に同じ値が設定されている場合はスキップ（パフォーマンス最適化）
                     if (Math.Abs(textBlock.FontSize - fontSize) > 0.01)
