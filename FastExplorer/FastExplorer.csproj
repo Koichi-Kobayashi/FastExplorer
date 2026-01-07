@@ -32,7 +32,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Chappy.Wpf.Controls" Version="1.0.6" />
+    <PackageReference Include="Chappy.Wpf.Controls" Version="1.0.7" />
     <PackageReference Include="FluentIcons.Wpf" Version="2.0.316" />
     <PackageReference Include="Microsoft-WindowsAPICodePack-Shell" Version="1.1.5" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.1" />
@@ -40,7 +40,7 @@
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.1" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0 " />
     <PackageReference Include="ZString" Version="2.6.0" />
-    <PackageReference Include="SharpCompress" Version="0.43.0" />
+    <PackageReference Include="SharpCompress" Version="0.44.0" />
     <PackageReference Include="Vanara.Windows.Extensions" Version="4.2.1" />
     <PackageReference Include="Vanara.Windows.Shell" Version="4.2.1" />
     <PackageReference Include="System.Configuration.ConfigurationManager" Version="10.0.1" />
@@ -117,5 +117,4 @@
     <Copy SourceFiles="$(SourceNugetProps)" DestinationFiles="$(MSBuildProjectDirectory)\obj\wappublish\%(RIDList.Identity)\$(MSBuildProjectFile).nuget.g.props" Condition="Exists('$(SourceNugetProps)')" SkipUnchangedFiles="true" />
     <Copy SourceFiles="$(SourceNugetDgspec)" DestinationFiles="$(MSBuildProjectDirectory)\obj\wappublish\%(RIDList.Identity)\$(MSBuildProjectFile).nuget.dgspec.json" Condition="Exists('$(SourceNugetDgspec)')" SkipUnchangedFiles="true" />
   </Target>
-
 </Project>

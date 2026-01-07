@@ -1,5 +1,5 @@
-﻿using FastExplorer.Helpers;
-using FastExplorer.Helpers.Behaviors;
+﻿using Chappy.Wpf.Controls.Behaviors;
+using FastExplorer.Helpers;
 using FastExplorer.Helpers.Converter;
 using FastExplorer.Models;
 using FastExplorer.Services;
@@ -3209,7 +3209,7 @@ namespace FastExplorer.Views.Pages
                 }
                 else if (dataGrid != null)
                 {
-                    FastExplorer.Helpers.Behaviors.DataGridEditGuardBehavior.RequestRename(dataGrid);
+                    DataGridEditGuardBehavior.RequestRename(dataGrid);
                     e.Handled = true;
                     return;
                 }
