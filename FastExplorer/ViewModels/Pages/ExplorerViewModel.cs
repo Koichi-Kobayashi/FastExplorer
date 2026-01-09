@@ -4496,14 +4496,11 @@ namespace FastExplorer.ViewModels.Pages
             System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.BuildDragPayload: Found {fileSystemItems.Count} FileSystemItem(s)");
 
             // 内部のドラッグ＆ドロップ用（カスタム形式）
-            // 複数選択の場合は最初のアイテムを設定（後方互換性のため）
+            // 最初のアイテムを設定（後方互換性のため）
             dataObject.SetData("FileSystemItem", fileSystemItems[0]);
 
-            // 複数選択されたアイテムのリストを設定
-            if (fileSystemItems.Count > 1)
-            {
-                dataObject.SetData("FileSystemItems", fileSystemItems);
-            }
+            // 選択されたアイテムのリストを設定（1つでも複数でも設定）
+            dataObject.SetData("FileSystemItems", fileSystemItems);
 
             // 外部アプリケーション（デスクトップなど）へのドラッグ＆ドロップ用（標準形式）
             var filePaths = new List<string>();
@@ -4581,17 +4578,33 @@ namespace FastExplorer.ViewModels.Pages
 
             if (hasFileSystemItem)
             {
-                var draggedItem = dataObject.GetData("FileSystemItem") as FileSystemItem;
-                if (draggedItem != null)
-                {
-                    sourcePath = draggedItem.FullPath;
-                    sourcePaths = new List<string> { sourcePath };
-                }
-
-                // 複数選択の場合
+                // 複数選択の場合（FileSystemItemsが優先）
                 if (dataObject.GetDataPresent("FileSystemItems"))
                 {
-                    var draggedItems = dataObject.GetData("FileSystemItems") as List<FileSystemItem>;
+                    var draggedItemsData = dataObject.GetData("FileSystemItems");
+                    System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: FileSystemItems data type: {draggedItemsData?.GetType().FullName ?? "null"}");
+                    
+                    List<FileSystemItem>? draggedItems = null;
+                    
+                    // 型変換を試行
+                    if (draggedItemsData is List<FileSystemItem> list)
+                    {
+                        draggedItems = list;
+                    }
+                    else if (draggedItemsData is System.Collections.IList iList)
+                    {
+                        draggedItems = new List<FileSystemItem>();
+                        foreach (var item in iList)
+                        {
+                            if (item is FileSystemItem fsi)
+                            {
+                                draggedItems.Add(fsi);
+                            }
+                        }
+                    }
+                    
+                    System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: FileSystemItems found, count={draggedItems?.Count ?? 0}");
+                    
                     if (draggedItems != null && draggedItems.Count > 0)
                     {
                         sourcePaths = new List<string>();
@@ -4600,12 +4613,27 @@ namespace FastExplorer.ViewModels.Pages
                             if (item != null && !string.IsNullOrEmpty(item.FullPath))
                             {
                                 sourcePaths.Add(item.FullPath);
+                                System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Added path: {item.FullPath}");
                             }
                         }
                         if (sourcePaths.Count > 0)
                         {
                             sourcePath = sourcePaths[0];
+                            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: sourcePaths count={sourcePaths.Count}, first={sourcePath}");
                         }
+                    }
+                }
+                
+                // FileSystemItemsが存在しない場合、単一アイテムとして処理
+                if (sourcePaths == null || sourcePaths.Count == 0)
+                {
+                    System.Diagnostics.Debug.WriteLine("ExplorerViewModel.OnDrop: FileSystemItems not found or empty, trying FileSystemItem");
+                    var draggedItem = dataObject.GetData("FileSystemItem") as FileSystemItem;
+                    if (draggedItem != null)
+                    {
+                        sourcePath = draggedItem.FullPath;
+                        sourcePaths = new List<string> { sourcePath };
+                        System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Single item, path={sourcePath}");
                     }
                 }
             }
@@ -4620,18 +4648,29 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             if (string.IsNullOrEmpty(sourcePath) || sourcePaths == null || sourcePaths.Count == 0)
+            {
+                System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Invalid source paths. sourcePath={sourcePath}, sourcePaths count={sourcePaths?.Count ?? 0}");
                 return;
+            }
+
+            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Processing {sourcePaths.Count} file(s) to {destinationPath}");
 
             // 同じパスへのドロップは無視
             if (sourcePaths.Any(p => string.Equals(p, destinationPath, StringComparison.OrdinalIgnoreCase)))
+            {
+                System.Diagnostics.Debug.WriteLine("ExplorerViewModel.OnDrop: Dropping to same path, ignoring");
                 return;
+            }
 
             // ドライブが異なる場合はコピー、同じ場合は移動
             bool isDifferentDrive = ViewModels.Pages.ExplorerPageViewModel.IsDifferentDrive(sourcePath, destinationPath);
             bool isCopy = isDifferentDrive;
 
+            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: isCopy={isCopy}, isDifferentDrive={isDifferentDrive}");
+
             try
             {
+                int processedCount = 0;
                 if (isCopy)
                 {
                     // コピー処理
@@ -4651,6 +4690,8 @@ namespace FastExplorer.ViewModels.Pages
                                 counter++;
                             }
                             File.Copy(srcPath, destPath, false);
+                            processedCount++;
+                            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Copied file {srcPath} to {destPath}");
                         }
                         else if (Directory.Exists(srcPath))
                         {
@@ -4667,6 +4708,8 @@ namespace FastExplorer.ViewModels.Pages
                                 counter++;
                             }
                             CopyDirectory(srcPath, destPath);
+                            processedCount++;
+                            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Copied directory {srcPath} to {destPath}");
                         }
                     }
                 }
@@ -4689,6 +4732,8 @@ namespace FastExplorer.ViewModels.Pages
                                 counter++;
                             }
                             File.Move(srcPath, destPath);
+                            processedCount++;
+                            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Moved file {srcPath} to {destPath}");
                         }
                         else if (Directory.Exists(srcPath))
                         {
@@ -4705,9 +4750,13 @@ namespace FastExplorer.ViewModels.Pages
                                 counter++;
                             }
                             Directory.Move(srcPath, destPath);
+                            processedCount++;
+                            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Moved directory {srcPath} to {destPath}");
                         }
                     }
                 }
+
+                System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Processed {processedCount} of {sourcePaths.Count} file(s)");
 
                 // リストを更新
                 await Refresh();
