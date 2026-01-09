@@ -8977,40 +8977,55 @@ namespace FastExplorer.Views.Pages
                         // リネームが実際に成功したかどうかを確認（少し待ってから確認）
                         await System.Threading.Tasks.Task.Delay(50); // FileSystemWatcherの処理を待つ
                         
-                        renameSuccess = isDirectory 
+                        // oldPathがまだ存在する場合は、リネームが失敗したと判断
+                        bool oldPathStillExists = isDirectory 
+                            ? System.IO.Directory.Exists(oldPath)
+                            : System.IO.File.Exists(oldPath);
+                        
+                        // newPathが存在する場合は、リネームが成功したと判断
+                        bool newPathExists = isDirectory 
                             ? System.IO.Directory.Exists(newPath)
                             : System.IO.File.Exists(newPath);
+
+                        // oldPathが存在しなくなり、newPathが存在する場合のみ成功
+                        // oldPathがまだ存在する場合は失敗（ItemAlreadyExistsやその他のエラー）
+                        renameSuccess = !oldPathStillExists && newPathExists;
 
                         if (!renameSuccess)
                         {
                             // リネームが失敗した場合、もう一度待ってから再確認
                             await System.Threading.Tasks.Task.Delay(100);
-                            renameSuccess = isDirectory 
+                            
+                            oldPathStillExists = isDirectory 
+                                ? System.IO.Directory.Exists(oldPath)
+                                : System.IO.File.Exists(oldPath);
+                            
+                            newPathExists = isDirectory 
                                 ? System.IO.Directory.Exists(newPath)
                                 : System.IO.File.Exists(newPath);
+
+                            renameSuccess = !oldPathStillExists && newPathExists;
                             
                             if (!renameSuccess)
                             {
-                                await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailed"));
                                 // エラーが発生した場合は、TextBoxの値を元の名前に戻す
                                 if (_renameTextBox != null && _originalItemName != null)
                                 {
                                     _renameTextBox.Text = _originalItemName;
                                 }
+                                
+                                // アイテムの表示も元に戻す（単にそのファイルだけ更新）
+                                if (_renamingItem != null && _originalItemName != null)
+                                {
+                                    _renamingItem.Name = _originalItemName;
+                                    // CollectionViewSourceのViewをリフレッシュして、ソート順序を更新
+                                    renamingTab.ViewModel.RefreshItemView();
+                                }
+                                
                                 CancelRename();
                                 return;
                             }
                         }
-                    }
-                    catch (InvalidOperationException ex) when (ex.Message == "ItemAlreadyExists" || ex.Message == "RenameFailed")
-                    {
-                        // RenameItem内でエラーが発生した場合、TextBoxの値を元の名前に戻す
-                        if (_renameTextBox != null && _originalItemName != null)
-                        {
-                            _renameTextBox.Text = _originalItemName;
-                        }
-                        CancelRename();
-                        return;
                     }
                     finally
                     {
