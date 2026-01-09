@@ -3350,21 +3350,35 @@ namespace FastExplorer.ViewModels.Pages
         [RelayCommand]
         private async Task RenameItem(object? parameter)
         {
+            System.Diagnostics.Debug.WriteLine($"RenameItem: called with parameter={parameter}, parameter type={parameter?.GetType().Name}");
+            
             if (parameter is not (string oldPath, string newName))
+            {
+                System.Diagnostics.Debug.WriteLine($"RenameItem: parameter is not (string, string), actual type={parameter?.GetType().Name}");
                 return;
+            }
+
+            System.Diagnostics.Debug.WriteLine($"RenameItem: oldPath={oldPath}, newName={newName}, oldPath exists={System.IO.File.Exists(oldPath) || System.IO.Directory.Exists(oldPath)}");
 
             // ホームページの場合は名前変更しない
             if (IsHomePage || string.IsNullOrEmpty(CurrentPath))
+            {
+                System.Diagnostics.Debug.WriteLine($"RenameItem: IsHomePage={IsHomePage}, CurrentPath={CurrentPath}");
                 return;
+            }
 
             // 名前が空の場合はエラー
             if (string.IsNullOrWhiteSpace(newName))
+            {
+                System.Diagnostics.Debug.WriteLine("RenameItem: newName is null or whitespace");
                 return;
+            }
 
             // 無効な文字が含まれていないかチェック
             var invalidChars = Path.GetInvalidFileNameChars();
             if (newName.IndexOfAny(invalidChars) >= 0)
             {
+                System.Diagnostics.Debug.WriteLine($"RenameItem: newName contains invalid characters");
                 await ShowErrorMessageAsync(LocalizationHelper.GetString("InvalidFileNameCharacters"));
                 return;
             }
@@ -3373,25 +3387,36 @@ namespace FastExplorer.ViewModels.Pages
             {
                 var directory = Path.GetDirectoryName(oldPath);
                 if (directory == null)
+                {
+                    System.Diagnostics.Debug.WriteLine("RenameItem: directory is null");
                     return;
+                }
 
                 var newPath = Path.Combine(directory, newName);
+                System.Diagnostics.Debug.WriteLine($"RenameItem: newPath={newPath}");
 
                 // 同じ名前のファイル/フォルダーが存在するかチェック
                 if ((File.Exists(newPath) || Directory.Exists(newPath)) && 
                     !string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase))
                 {
+                    System.Diagnostics.Debug.WriteLine($"RenameItem: newPath already exists");
                     await ShowErrorMessageAsync(LocalizationHelper.GetString("ItemAlreadyExists"));
                     return;
                 }
 
                 // リネーム実行
+                System.Diagnostics.Debug.WriteLine($"RenameItem: Calling _fileSystemService.RenameItem with oldPath={oldPath}, newName={newName}");
                 var success = _fileSystemService.RenameItem(oldPath, newName);
+                System.Diagnostics.Debug.WriteLine($"RenameItem: _fileSystemService.RenameItem returned success={success}");
+                
                 if (!success)
                 {
+                    System.Diagnostics.Debug.WriteLine("RenameItem: Rename failed");
                     await ShowErrorMessageAsync(LocalizationHelper.GetString("RenameFailed"));
                     return;
                 }
+                
+                System.Diagnostics.Debug.WriteLine("RenameItem: Rename successful");
 
                 // Undo/Redo操作を記録
                 var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;

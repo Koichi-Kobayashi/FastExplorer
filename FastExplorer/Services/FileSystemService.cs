@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -1093,20 +1094,35 @@ namespace FastExplorer.Services
                 if (File.Exists(oldPath))
                 {
                     File.Move(oldPath, newPath);
+                    // リネームが成功したことを確認
+                    if (!File.Exists(newPath))
+                    {
+                        System.Diagnostics.Debug.WriteLine($"RenameItem: ファイルのリネームに失敗しました。oldPath={oldPath}, newPath={newPath}");
+                        return false;
+                    }
                 }
                 else if (Directory.Exists(oldPath))
                 {
                     Directory.Move(oldPath, newPath);
+                    // リネームが成功したことを確認
+                    if (!Directory.Exists(newPath))
+                    {
+                        System.Diagnostics.Debug.WriteLine($"RenameItem: フォルダーのリネームに失敗しました。oldPath={oldPath}, newPath={newPath}");
+                        return false;
+                    }
                 }
                 else
                 {
+                    System.Diagnostics.Debug.WriteLine($"RenameItem: ファイルまたはフォルダーが存在しません。oldPath={oldPath}");
                     return false;
                 }
 
+                System.Diagnostics.Debug.WriteLine($"RenameItem: リネーム成功。oldPath={oldPath}, newPath={newPath}");
                 return true;
             }
-            catch
+            catch (Exception ex)
             {
+                System.Diagnostics.Debug.WriteLine($"RenameItem: 例外が発生しました。oldPath={oldPath}, newName={newName}, Exception={ex.Message}, StackTrace={ex.StackTrace}");
                 return false;
             }
         }
