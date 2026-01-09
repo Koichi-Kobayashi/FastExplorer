@@ -8965,44 +8965,65 @@ namespace FastExplorer.Views.Pages
                         return;
                     }
 
-                    // 実際のファイルシステムのリネームを実行
-                    await renamingTab.ViewModel.RenameItemCommand.ExecuteAsync((oldPath, newName));
+                    // リネーム処理開始を通知（FileSystemWatcherの更新を一時的に無効化）
+                    renamingTab.ViewModel.BeginRename();
 
-                    // リネームが実際に成功したかどうかを確認（少し待ってから確認）
-                    await System.Threading.Tasks.Task.Delay(50); // FileSystemWatcherの処理を待つ
-                    
-                    bool renameSuccess = isDirectory 
-                        ? System.IO.Directory.Exists(newPath)
-                        : System.IO.File.Exists(newPath);
-
-                    if (!renameSuccess)
+                    bool renameSuccess = false;
+                    try
                     {
-                        // リネームが失敗した場合、もう一度待ってから再確認
-                        await System.Threading.Tasks.Task.Delay(100);
+                        // 実際のファイルシステムのリネームを実行
+                        await renamingTab.ViewModel.RenameItemCommand.ExecuteAsync((oldPath, newName));
+
+                        // リネームが実際に成功したかどうかを確認（少し待ってから確認）
+                        await System.Threading.Tasks.Task.Delay(50); // FileSystemWatcherの処理を待つ
+                        
                         renameSuccess = isDirectory 
                             ? System.IO.Directory.Exists(newPath)
                             : System.IO.File.Exists(newPath);
-                        
+
                         if (!renameSuccess)
                         {
-                            await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailed"));
-                            CancelRename();
-                            return;
+                            // リネームが失敗した場合、もう一度待ってから再確認
+                            await System.Threading.Tasks.Task.Delay(100);
+                            renameSuccess = isDirectory 
+                                ? System.IO.Directory.Exists(newPath)
+                                : System.IO.File.Exists(newPath);
+                            
+                            if (!renameSuccess)
+                            {
+                                await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailed"));
+                                CancelRename();
+                                return;
+                            }
                         }
                     }
-
-                    // フォルダーの名前を変更した場合、他のタブのパスを先に更新（パス更新を優先）
-                    if (isDirectory)
+                    finally
                     {
-                        ViewModel.UpdateTabPathsAfterRename(oldPath, newPath, renamingTab);
+                        // リネーム処理終了を通知（成功時もエラー時も必ず呼ぶ）
+                        renamingTab.ViewModel.EndRename();
                     }
-                    // FileSystemWatcherが自動的にタブを更新するため、明示的なリフレッシュは不要
 
-                    // UIの更新（リネームUIを終了）
-                    // リネームが成功した場合は、DataGridの編集をキャンセルしない
-                    // Refresh()が呼ばれると、FileSystemWatcherが新しい名前を検出してViewModelが自動的に更新される
-                    // 実際のリネームが成功した場合のみ、CommitEdit()を呼ぶ
-                    EndRename(success: renameSuccess);
+                    if (renameSuccess)
+                    {
+                        // リネームされたアイテムだけを更新（全体のリフレッシュを避けてチラつきを防ぐ）
+                        // _originalFullPathを使用してItemsコレクションから検索して更新する
+                        renamingTab.ViewModel.UpdateRenamedItem(oldPath, newPath);
+
+                        // フォルダーの名前を変更した場合、他のタブのパスを先に更新（パス更新を優先）
+                        if (isDirectory)
+                        {
+                            ViewModel.UpdateTabPathsAfterRename(oldPath, newPath, renamingTab);
+                        }
+
+                        // UIの更新（リネームUIを終了）
+                        // リネームが成功した場合は、DataGridの編集をキャンセルしない
+                        EndRename(success: true);
+                    }
+                    else
+                    {
+                        // リネームが失敗した場合
+                        EndRename(success: false);
+                    }
 
                     // リネームを開始したタブをリフレッシュ（アクティブペーンを保持）
                     // パス更新の後に実行して、バックスペースの反応を改善

@@ -47,6 +47,7 @@ namespace FastExplorer.ViewModels.Pages
         private FileSystemWatcher? _fileSystemWatcher;
         private System.Windows.Threading.DispatcherTimer? _refreshTimer;
         private bool _refreshPending = false;
+        private bool _isRenaming = false; // リネーム処理中フラグ（FileSystemWatcherの更新を一時的に無効化するため）
         
         // プログレスリング表示制御
         private bool _showProgressRing = true;
@@ -2187,6 +2188,11 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void OnFileSystemRenamed(object sender, RenamedEventArgs e)
         {
+            // リネーム処理中の場合は、FileSystemWatcherの更新を無視
+            // （リネーム処理が完了した後に手動で更新するため）
+            if (_isRenaming)
+                return;
+
             // FileSystemWatcherは既にCurrentPathを監視しているので、
             // イベントが発生したということは、そのディレクトリ内で何かが変更されたということ
             // パスの比較は不要（FileSystemWatcherが監視しているディレクトリ内の変更のみが通知される）
@@ -3344,6 +3350,22 @@ namespace FastExplorer.ViewModels.Pages
         #region 名前変更操作
 
         /// <summary>
+        /// リネーム処理の開始を通知します（FileSystemWatcherの更新を一時的に無効化するため）
+        /// </summary>
+        public void BeginRename()
+        {
+            _isRenaming = true;
+        }
+
+        /// <summary>
+        /// リネーム処理の終了を通知します
+        /// </summary>
+        public void EndRename()
+        {
+            _isRenaming = false;
+        }
+
+        /// <summary>
         /// アイテムの名前を変更します
         /// </summary>
         /// <param name="parameter">(oldPath, newName)のタプル</param>
@@ -3368,6 +3390,9 @@ namespace FastExplorer.ViewModels.Pages
                 await ShowErrorMessageAsync(LocalizationHelper.GetString("InvalidFileNameCharacters"));
                 return;
             }
+
+            // リネーム処理中フラグは既にCommitRename()で設定されている
+            // EndRename()はCommitRename()側で管理されるため、ここでは呼ばない
 
             try
             {
@@ -3403,13 +3428,61 @@ namespace FastExplorer.ViewModels.Pages
                     undoRedoService.AddOperation(renameOperation);
                 }
 
-                // リフレッシュ
-                await Refresh();
+                // リネーム処理が完了
+                // アイテムの更新はCommitRename()側で行う（_originalFullPathを使用するため）
             }
             catch (Exception ex)
             {
                 await ShowErrorMessageAsync(LocalizationHelper.GetString("RenameFailedWithError", new object[] { ex.Message }));
             }
+        }
+
+        /// <summary>
+        /// リネームされたアイテムだけを更新します（全体のリフレッシュを避けてチラつきを防ぐ）
+        /// </summary>
+        /// <param name="oldPath">リネーム前のパス</param>
+        /// <param name="newPath">リネーム後のパス</param>
+        public void UpdateRenamedItem(string oldPath, string newPath)
+        {
+            // UIスレッドで実行する必要がある
+            var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher == null)
+                return;
+
+            dispatcher.Invoke(() =>
+            {
+                // Itemsコレクションからリネームされたアイテムを探す（oldPathで検索）
+                // DataGridの編集モードではNameが更新されている可能性があるが、FullPathはまだoldPathの可能性がある
+                var item = Items.FirstOrDefault(i => string.Equals(i.FullPath, oldPath, StringComparison.OrdinalIgnoreCase));
+                
+                // oldPathで見つからない場合は、名前で検索を試みる（フォールバック）
+                if (item == null)
+                {
+                    var oldName = Path.GetFileName(oldPath);
+                    item = Items.FirstOrDefault(i => string.Equals(i.Name, oldName, StringComparison.OrdinalIgnoreCase) && 
+                                                     string.Equals(Path.GetDirectoryName(i.FullPath), Path.GetDirectoryName(oldPath), StringComparison.OrdinalIgnoreCase));
+                }
+                
+                if (item != null)
+                {
+                    // アイテムのプロパティを更新
+                    var newName = Path.GetFileName(newPath);
+                    item.Name = newName;
+                    item.FullPath = newPath;
+                    
+                    // 拡張子を更新
+                    if (!item.IsDirectory)
+                    {
+                        item.Extension = Path.GetExtension(newPath);
+                    }
+                    
+                    // CollectionViewSourceのViewをリフレッシュして、ソート順序を更新
+                    if (_itemsViewSource?.View != null)
+                    {
+                        _itemsViewSource.View.Refresh();
+                    }
+                }
+            });
         }
 
         /// <summary>
