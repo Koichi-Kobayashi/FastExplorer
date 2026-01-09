@@ -85,6 +85,8 @@ namespace FastExplorer.Views.Pages
         private readonly Dictionary<ListViewItem, (double itemHeight, double fontSize)> _listViewItemCache = new();
         private readonly Dictionary<DataGridRow, (double itemHeight, double fontSize)> _dataGridRowCache = new();
         private TabControl? _cachedSingleTabControl;
+        // DataGridの列幅変更ハンドラーを追跡（メモリリークを防ぐため）
+        private readonly Dictionary<DataGrid, EventHandler> _columnWidthChangedHandlers = new();
 
         // 選択タブのViewModelのPropertyChangedイベントハンドラーを追跡
         private System.ComponentModel.PropertyChangedEventHandler? _selectedTabViewModelPropertyChangedHandler;
@@ -8610,6 +8612,30 @@ namespace FastExplorer.Views.Pages
             _renamingDataGridRow = dataGridRow;
             _renamingTab = tab ?? GetActiveTab();
 
+            // DataGridの列幅に基づいてTextBoxのMaxWidthを更新
+            var dataGrid = VisualTreeUtil.FindAncestor<DataGrid>(dataGridRow);
+            if (dataGrid != null)
+            {
+                UpdateTextBoxMaxWidth(textBox, dataGrid);
+                
+                // 列幅変更を監視（初回のみ）
+                if (!_columnWidthChangedHandlers.ContainsKey(dataGrid))
+                {
+                    var handler = new EventHandler((s, e) =>
+                    {
+                        // リネーム中の場合、TextBoxのMaxWidthを更新
+                        if (_isRenaming && _renameTextBox != null)
+                        {
+                            UpdateTextBoxMaxWidth(_renameTextBox, dataGrid);
+                        }
+                    });
+                    
+                    // DataGridのLayoutUpdatedイベントで列幅変更を監視
+                    dataGrid.LayoutUpdated += handler;
+                    _columnWidthChangedHandlers[dataGrid] = handler;
+                }
+            }
+
             // イベントハンドラーを追加
             // PreviewKeyDownで処理することで、ExplorerPage_PreviewKeyDownより先に処理される
             textBox.PreviewKeyDown += RenameTextBox_PreviewKeyDown;
@@ -8664,18 +8690,67 @@ namespace FastExplorer.Views.Pages
             {
                 dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
                 {
-                    // ファイルの場合、拡張子を除いた部分を選択
-                    if (!item.IsDirectory && item.Name.Contains('.'))
+                    // まず右端に移動してスクロール
+                    textBox.CaretIndex = textBox.Text.Length;
+                    
+                    // TextBox内のScrollViewerを取得して右端までスクロール
+                    var scrollViewer = GetScrollViewer(textBox);
+                    if (scrollViewer != null)
                     {
-                        var lastDotIndex = item.Name.LastIndexOf('.');
-                        textBox.Select(0, lastDotIndex);
+                        // 右端までスクロール（大きなオフセット値を設定）
+                        scrollViewer.ScrollToHorizontalOffset(scrollViewer.ExtentWidth);
                     }
                     else
                     {
-                        // フォルダーの場合は全選択
-                        textBox.SelectAll();
+                        // ScrollViewerが見つからない場合は、ScrollToEnd()を試す
+                        textBox.ScrollToEnd();
                     }
+                    
+                    // 右端に移動後、拡張子の前にカーソルを移動して拡張子以外を選択
+                    dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+                    {
+                        // ファイルの場合、拡張子を除いた部分を選択
+                        if (!item.IsDirectory && item.Name.Contains('.'))
+                        {
+                            var lastDotIndex = item.Name.LastIndexOf('.');
+                            textBox.Select(0, lastDotIndex);
+                        }
+                        else
+                        {
+                            // フォルダーの場合は全選択
+                            textBox.SelectAll();
+                        }
+                    }));
                 }));
+            }
+        }
+
+        /// <summary>
+        /// DataGridの列幅に基づいてTextBoxのMaxWidthを更新します
+        /// </summary>
+        private void UpdateTextBoxMaxWidth(TextBox textBox, DataGrid dataGrid)
+        {
+            // 名前列（DisplayIndex == 0）を探す
+            DataGridColumn? nameColumn = null;
+            foreach (DataGridColumn column in dataGrid.Columns)
+            {
+                if (column.DisplayIndex == 0)
+                {
+                    nameColumn = column;
+                    break;
+                }
+            }
+
+            if (nameColumn != null)
+            {
+                // 列幅を取得（ActualWidthまたはWidth）
+                double columnWidth = nameColumn.ActualWidth > 0 ? nameColumn.ActualWidth : 
+                                    (nameColumn.Width.IsAbsolute ? nameColumn.Width.Value : 
+                                     (nameColumn.Width.IsStar ? 350 : 350)); // デフォルト値
+
+                // Imageの幅（20px）+ マージン（4px + 12px = 16px）= 36pxを引く
+                double maxWidth = Math.Max(200, columnWidth - 36);
+                textBox.MaxWidth = maxWidth;
             }
         }
 
@@ -8881,17 +8956,45 @@ namespace FastExplorer.Views.Pages
             textBox.Visibility = Visibility.Visible;
             textBox.Text = item.Name;
 
-            // ファイルの場合、拡張子を除いた部分を選択
-            if (!item.IsDirectory && item.Name.Contains('.'))
+            // まず右端に移動してスクロール
+            textBox.Focus();
+            textBox.CaretIndex = textBox.Text.Length;
+            
+            // 右端が見えるようにスクロール
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher != null)
             {
-                var lastDotIndex = item.Name.LastIndexOf('.');
-                textBox.Focus();
-                textBox.Select(0, lastDotIndex);
-            }
-            else
-            {
-                textBox.Focus();
-                textBox.SelectAll();
+                dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+                {
+                    // TextBox内のScrollViewerを取得して右端までスクロール
+                    var scrollViewer = GetScrollViewer(textBox);
+                    if (scrollViewer != null)
+                    {
+                        // 右端までスクロール（大きなオフセット値を設定）
+                        scrollViewer.ScrollToHorizontalOffset(scrollViewer.ExtentWidth);
+                    }
+                    else
+                    {
+                        // ScrollViewerが見つからない場合は、ScrollToEnd()を試す
+                        textBox.ScrollToEnd();
+                    }
+                    
+                    // 右端に移動後、拡張子の前にカーソルを移動して拡張子以外を選択
+                    dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+                    {
+                        // ファイルの場合、拡張子を除いた部分を選択
+                        if (!item.IsDirectory && item.Name.Contains('.'))
+                        {
+                            var lastDotIndex = item.Name.LastIndexOf('.');
+                            textBox.Select(0, lastDotIndex);
+                        }
+                        else
+                        {
+                            // フォルダーの場合は全選択
+                            textBox.SelectAll();
+                        }
+                    }));
+                }));
             }
 
             // イベントハンドラーを追加

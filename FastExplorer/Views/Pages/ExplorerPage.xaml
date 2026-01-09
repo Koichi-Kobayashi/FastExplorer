@@ -279,6 +279,7 @@
                     <TextBox
                         x:Name="FileNameTextBox"
                         MinWidth="200"
+                        HorizontalAlignment="Stretch"
                         Padding="2,1"
                         VerticalAlignment="Center"
                         Background="{DynamicResource ControlFillColorDefaultBrush}"
@@ -288,6 +289,7 @@
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         TextOptions.TextFormattingMode="Display"
                         TextOptions.TextRenderingMode="ClearType"
+                        ScrollViewer.HorizontalScrollBarVisibility="Auto"
                         Visibility="Collapsed" />
                 </Grid>
             </StackPanel>
@@ -1469,6 +1471,8 @@
                                         <TextBox
                                             x:Name="FileNameTextBox"
                                             MinWidth="200"
+                                            MaxWidth="314"
+                                            HorizontalAlignment="Stretch"
                                             Padding="2,1"
                                             VerticalAlignment="Center"
                                             Background="{DynamicResource ControlFillColorDefaultBrush}"
@@ -1478,7 +1482,8 @@
                                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                             Text="{Binding Name, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
                                             TextOptions.TextFormattingMode="Display"
-                                            TextOptions.TextRenderingMode="ClearType" />
+                                            TextOptions.TextRenderingMode="ClearType"
+                                            ScrollViewer.HorizontalScrollBarVisibility="Auto" />
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
@@ -2903,6 +2908,8 @@
                                                 <TextBox
                                                     x:Name="FileNameTextBox"
                                                     MinWidth="200"
+                                                    MaxWidth="314"
+                                                    HorizontalAlignment="Stretch"
                                                     Padding="2,1"
                                                     VerticalAlignment="Center"
                                                     Background="{DynamicResource ControlFillColorDefaultBrush}"
@@ -2912,7 +2919,8 @@
                                                     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                                     Text="{Binding Name, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
                                                     TextOptions.TextFormattingMode="Display"
-                                                    TextOptions.TextRenderingMode="ClearType" />
+                                                    TextOptions.TextRenderingMode="ClearType"
+                                                    ScrollViewer.HorizontalScrollBarVisibility="Auto" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellEditingTemplate>
