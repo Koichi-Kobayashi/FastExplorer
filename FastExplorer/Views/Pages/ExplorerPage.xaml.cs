@@ -1,4 +1,5 @@
 ﻿using Chappy.Wpf.Controls.Behaviors;
+using Chappy.Wpf.Controls.Util;
 using FastExplorer.Helpers;
 using FastExplorer.Helpers.Converter;
 using FastExplorer.Models;
@@ -4245,6 +4246,10 @@ namespace FastExplorer.Views.Pages
 
         // リネーム用の変数
         private FileSystemItem? _renamingItem = null;
+
+        // ドラッグ&ドロップのホバー効果用の変数
+        private ListViewItem? _hoverListViewItem = null;
+        private System.Windows.Media.Brush? _originalListViewItemBackground = null;
         #endregion
 
         #region リネーム機能
@@ -4782,6 +4787,12 @@ namespace FastExplorer.Views.Pages
             ListView? systemListView = sender as ListView;
             DataGrid? dataGrid = sender as DataGrid;
             
+            // ListViewの場合はホバー効果を更新（DataGridはChappy側で処理）
+            if (listView != null || systemListView != null)
+            {
+                UpdateListViewHoverItem(sender, e);
+            }
+            
             // 各コントロールタイプに応じてタブを取得
             ExplorerTab? dropTargetTab = null;
             if (dataGrid != null)
@@ -4916,12 +4927,80 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
+        /// ListViewでドラッグが開始されたときに呼び出されます（ホバー効果の適用）
+        /// </summary>
+        /// <param name="sender">イベントの送信元</param>
+        /// <param name="e">ドラッグイベント引数</param>
+        private void ListView_DragEnter(object sender, DragEventArgs e)
+        {
+            UpdateListViewHoverItem(sender, e);
+        }
+
+        /// <summary>
+        /// ListViewでドラッグが離れたときに呼び出されます（ホバー効果のクリア）
+        /// </summary>
+        /// <param name="sender">イベントの送信元</param>
+        /// <param name="e">ドラッグイベント引数</param>
+        private void ListView_DragLeave(object sender, DragEventArgs e)
+        {
+            ClearListViewHoverItem();
+        }
+
+        /// <summary>
+        /// ListViewのホバー効果を更新します
+        /// </summary>
+        private void UpdateListViewHoverItem(object sender, DragEventArgs e)
+        {
+            // ListViewItemを見つける
+            ListViewItem? listViewItem = null;
+            if (e.OriginalSource is DependencyObject depObj)
+            {
+                listViewItem = VisualTreeUtil.FindAncestor<ListViewItem>(depObj);
+            }
+
+            // 同じアイテムの場合は何もしない
+            if (_hoverListViewItem == listViewItem) return;
+
+            // 前のアイテムのホバー効果をクリア
+            ClearListViewHoverItem();
+
+            // 新しいアイテムにホバー効果を適用
+            if (listViewItem != null)
+            {
+                _hoverListViewItem = listViewItem;
+                _originalListViewItemBackground = listViewItem.Background;
+
+                // ホバー効果として背景色を変更（薄い青色）
+                var hoverBrush = new System.Windows.Media.SolidColorBrush(
+                    System.Windows.Media.Color.FromArgb(0x40, 0x00, 0x7A, 0xCC));
+                hoverBrush.Freeze();
+                listViewItem.Background = hoverBrush;
+            }
+        }
+
+        /// <summary>
+        /// ListViewのホバー効果をクリアします
+        /// </summary>
+        private void ClearListViewHoverItem()
+        {
+            if (_hoverListViewItem != null && _originalListViewItemBackground != null)
+            {
+                _hoverListViewItem.Background = _originalListViewItemBackground;
+                _hoverListViewItem = null;
+                _originalListViewItemBackground = null;
+            }
+        }
+
+        /// <summary>
         /// ListViewでドロップされたときに呼び出されます（ファイル移動またはコピー）
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">ドラッグイベント引数</param>
         private async void ListView_Drop(object sender, DragEventArgs e)
         {
+            // ホバー効果をクリア
+            ClearListViewHoverItem();
+
             // 外部からのドラッグ＆ドロップ（DataFormats.FileDrop）または内部のドラッグ＆ドロップ（FileSystemItem）をチェック
             bool hasFileDrop = e.Data.GetDataPresent(DataFormats.FileDrop);
             bool hasFileSystemItem = e.Data.GetDataPresent("FileSystemItem");

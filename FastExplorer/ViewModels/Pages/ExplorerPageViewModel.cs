@@ -2631,5 +2631,53 @@ namespace FastExplorer.ViewModels.Pages
 
         #endregion
 
+        #region ドラッグ&ドロップ
+
+        /// <summary>
+        /// DataGridのドラッグ＆ドロップ用のペイロードを作成します
+        /// </summary>
+        /// <param name="items">ドラッグするアイテムのリスト</param>
+        /// <returns>ドラッグデータオブジェクト</returns>
+        public System.Windows.IDataObject? BuildDragPayload(System.Collections.IList items)
+        {
+            System.Diagnostics.Debug.WriteLine($"ExplorerPageViewModel.BuildDragPayload: Called with {items?.Count ?? 0} items");
+            
+            // 現在のタブのViewModelを取得
+            var currentTab = SelectedTab ?? SelectedLeftPaneTab ?? SelectedRightPaneTab;
+            if (currentTab?.ViewModel == null)
+            {
+                System.Diagnostics.Debug.WriteLine("ExplorerPageViewModel.BuildDragPayload: No current tab or ViewModel");
+                return null;
+            }
+
+            System.Diagnostics.Debug.WriteLine($"ExplorerPageViewModel.BuildDragPayload: Delegating to ExplorerViewModel");
+            // ExplorerViewModelのBuildDragPayloadを呼び出す
+            return currentTab.ViewModel.BuildDragPayload(items);
+        }
+
+        /// <summary>
+        /// DataGridのドロップ処理を行います
+        /// </summary>
+        /// <param name="dataObject">ドロップされたデータオブジェクト</param>
+        /// <param name="targetItem">ドロップ先のアイテム（nullの場合は現在のディレクトリ）</param>
+        public void OnDrop(System.Windows.IDataObject dataObject, object? targetItem)
+        {
+            System.Diagnostics.Debug.WriteLine($"ExplorerPageViewModel.OnDrop: Called, targetItem={targetItem}");
+            
+            // 現在のタブのViewModelを取得
+            var currentTab = SelectedTab ?? SelectedLeftPaneTab ?? SelectedRightPaneTab;
+            if (currentTab?.ViewModel == null)
+            {
+                System.Diagnostics.Debug.WriteLine("ExplorerPageViewModel.OnDrop: No current tab or ViewModel");
+                return;
+            }
+
+            System.Diagnostics.Debug.WriteLine($"ExplorerPageViewModel.OnDrop: Delegating to ExplorerViewModel");
+            // ExplorerViewModelのOnDropを呼び出す
+            currentTab.ViewModel.OnDrop(dataObject, targetItem);
+        }
+
+        #endregion
+
     }
 }

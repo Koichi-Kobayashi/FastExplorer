@@ -7,6 +7,8 @@ using Microsoft.Data.Sqlite;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media.Imaging;
@@ -4443,6 +4445,301 @@ namespace FastExplorer.ViewModels.Pages
                     CloseButtonText = LocalizationHelper.GetString("Close")
                 };
                 await messageBox.ShowDialogAsync();
+            }
+        }
+
+        #endregion
+
+        #region ドラッグ&ドロップ
+
+        /// <summary>
+        /// DataGridのドラッグ＆ドロップ用のペイロードを作成する関数を取得します
+        /// </summary>
+        public Func<System.Collections.IList, System.Windows.IDataObject?> BuildDragPayload
+        {
+            get => BuildDragPayloadImpl;
+        }
+
+        /// <summary>
+        /// DataGridのドラッグ＆ドロップ用のペイロードを作成します
+        /// </summary>
+        /// <param name="items">ドラッグするアイテムのリスト</param>
+        /// <returns>ドラッグデータオブジェクト</returns>
+        private System.Windows.IDataObject? BuildDragPayloadImpl(System.Collections.IList items)
+        {
+            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.BuildDragPayload: Called with {items?.Count ?? 0} items");
+            
+            if (items == null || items.Count == 0)
+            {
+                System.Diagnostics.Debug.WriteLine("ExplorerViewModel.BuildDragPayload: items is null or empty");
+                return null;
+            }
+
+            var dataObject = new System.Windows.DataObject();
+            var fileSystemItems = new List<FileSystemItem>();
+
+            // IListからFileSystemItemを抽出
+            foreach (var item in items)
+            {
+                if (item is FileSystemItem fsi)
+                {
+                    fileSystemItems.Add(fsi);
+                }
+            }
+
+            if (fileSystemItems.Count == 0)
+            {
+                System.Diagnostics.Debug.WriteLine("ExplorerViewModel.BuildDragPayload: No FileSystemItem found in items");
+                return null;
+            }
+
+            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.BuildDragPayload: Found {fileSystemItems.Count} FileSystemItem(s)");
+
+            // 内部のドラッグ＆ドロップ用（カスタム形式）
+            // 複数選択の場合は最初のアイテムを設定（後方互換性のため）
+            dataObject.SetData("FileSystemItem", fileSystemItems[0]);
+
+            // 複数選択されたアイテムのリストを設定
+            if (fileSystemItems.Count > 1)
+            {
+                dataObject.SetData("FileSystemItems", fileSystemItems);
+            }
+
+            // 外部アプリケーション（デスクトップなど）へのドラッグ＆ドロップ用（標準形式）
+            var filePaths = new List<string>();
+            foreach (var draggedItem in fileSystemItems)
+            {
+                if (draggedItem != null && !string.IsNullOrEmpty(draggedItem.FullPath))
+                {
+                    filePaths.Add(draggedItem.FullPath);
+                }
+            }
+
+            if (filePaths.Count > 0)
+            {
+                dataObject.SetData(System.Windows.DataFormats.FileDrop, filePaths.ToArray());
+            }
+
+            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.BuildDragPayload: Returning dataObject with {fileSystemItems.Count} item(s)");
+            return dataObject;
+        }
+
+        /// <summary>
+        /// DataGridのドロップ処理を行うアクションを取得します
+        /// </summary>
+        public Action<System.Windows.IDataObject, object?> OnDrop
+        {
+            get => OnDropImpl;
+        }
+
+        /// <summary>
+        /// DataGridのドロップ処理を行います
+        /// </summary>
+        /// <param name="dataObject">ドロップされたデータオブジェクト</param>
+        /// <param name="targetItem">ドロップ先のアイテム（nullの場合は現在のディレクトリ）</param>
+        private async void OnDropImpl(System.Windows.IDataObject dataObject, object? targetItem)
+        {
+            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Called, targetItem={targetItem}");
+            
+            if (dataObject == null)
+            {
+                System.Diagnostics.Debug.WriteLine("ExplorerViewModel.OnDrop: dataObject is null");
+                return;
+            }
+
+            // 外部からのドラッグ＆ドロップ（DataFormats.FileDrop）または内部のドラッグ＆ドロップ（FileSystemItem）をチェック
+            bool hasFileDrop = dataObject.GetDataPresent(System.Windows.DataFormats.FileDrop);
+            bool hasFileSystemItem = dataObject.GetDataPresent("FileSystemItem");
+
+            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: hasFileDrop={hasFileDrop}, hasFileSystemItem={hasFileSystemItem}");
+
+            if (!hasFileDrop && !hasFileSystemItem)
+            {
+                System.Diagnostics.Debug.WriteLine("ExplorerViewModel.OnDrop: No valid data format found");
+                return;
+            }
+
+            string? destinationPath = null;
+
+            // ドロップ先のパスを取得
+            if (targetItem is FileSystemItem fileItem && fileItem.IsDirectory)
+            {
+                destinationPath = fileItem.FullPath;
+            }
+            else
+            {
+                // 空の領域（現在のディレクトリ）にドロップする場合
+                destinationPath = CurrentPath;
+            }
+
+            if (string.IsNullOrEmpty(destinationPath))
+                return;
+
+            // ドラッグ元のパスを取得
+            string? sourcePath = null;
+            List<string>? sourcePaths = null;
+
+            if (hasFileSystemItem)
+            {
+                var draggedItem = dataObject.GetData("FileSystemItem") as FileSystemItem;
+                if (draggedItem != null)
+                {
+                    sourcePath = draggedItem.FullPath;
+                    sourcePaths = new List<string> { sourcePath };
+                }
+
+                // 複数選択の場合
+                if (dataObject.GetDataPresent("FileSystemItems"))
+                {
+                    var draggedItems = dataObject.GetData("FileSystemItems") as List<FileSystemItem>;
+                    if (draggedItems != null && draggedItems.Count > 0)
+                    {
+                        sourcePaths = new List<string>();
+                        foreach (var item in draggedItems)
+                        {
+                            if (item != null && !string.IsNullOrEmpty(item.FullPath))
+                            {
+                                sourcePaths.Add(item.FullPath);
+                            }
+                        }
+                        if (sourcePaths.Count > 0)
+                        {
+                            sourcePath = sourcePaths[0];
+                        }
+                    }
+                }
+            }
+            else if (hasFileDrop)
+            {
+                var files = dataObject.GetData(System.Windows.DataFormats.FileDrop) as string[];
+                if (files != null && files.Length > 0)
+                {
+                    sourcePath = files[0];
+                    sourcePaths = new List<string>(files);
+                }
+            }
+
+            if (string.IsNullOrEmpty(sourcePath) || sourcePaths == null || sourcePaths.Count == 0)
+                return;
+
+            // 同じパスへのドロップは無視
+            if (sourcePaths.Any(p => string.Equals(p, destinationPath, StringComparison.OrdinalIgnoreCase)))
+                return;
+
+            // ドライブが異なる場合はコピー、同じ場合は移動
+            bool isDifferentDrive = ViewModels.Pages.ExplorerPageViewModel.IsDifferentDrive(sourcePath, destinationPath);
+            bool isCopy = isDifferentDrive;
+
+            try
+            {
+                if (isCopy)
+                {
+                    // コピー処理
+                    foreach (var srcPath in sourcePaths)
+                    {
+                        if (File.Exists(srcPath))
+                        {
+                            string fileName = Path.GetFileName(srcPath);
+                            string destPath = Path.Combine(destinationPath, fileName);
+                            int counter = 1;
+                            while (File.Exists(destPath))
+                            {
+                                string nameWithoutExt = Path.GetFileNameWithoutExtension(fileName);
+                                string extension = Path.GetExtension(fileName);
+                                fileName = $"{nameWithoutExt} ({counter}){extension}";
+                                destPath = Path.Combine(destinationPath, fileName);
+                                counter++;
+                            }
+                            File.Copy(srcPath, destPath, false);
+                        }
+                        else if (Directory.Exists(srcPath))
+                        {
+                            string dirName = Path.GetFileName(srcPath);
+                            if (string.IsNullOrEmpty(dirName))
+                            {
+                                dirName = "New Folder";
+                            }
+                            string destPath = Path.Combine(destinationPath, dirName);
+                            int counter = 1;
+                            while (Directory.Exists(destPath))
+                            {
+                                destPath = Path.Combine(destinationPath, $"{dirName} ({counter})");
+                                counter++;
+                            }
+                            CopyDirectory(srcPath, destPath);
+                        }
+                    }
+                }
+                else
+                {
+                    // 移動処理
+                    foreach (var srcPath in sourcePaths)
+                    {
+                        if (File.Exists(srcPath))
+                        {
+                            string fileName = Path.GetFileName(srcPath);
+                            string destPath = Path.Combine(destinationPath, fileName);
+                            int counter = 1;
+                            while (File.Exists(destPath))
+                            {
+                                string nameWithoutExt = Path.GetFileNameWithoutExtension(fileName);
+                                string extension = Path.GetExtension(fileName);
+                                fileName = $"{nameWithoutExt} ({counter}){extension}";
+                                destPath = Path.Combine(destinationPath, fileName);
+                                counter++;
+                            }
+                            File.Move(srcPath, destPath);
+                        }
+                        else if (Directory.Exists(srcPath))
+                        {
+                            string dirName = Path.GetFileName(srcPath);
+                            if (string.IsNullOrEmpty(dirName))
+                            {
+                                dirName = "New Folder";
+                            }
+                            string destPath = Path.Combine(destinationPath, dirName);
+                            int counter = 1;
+                            while (Directory.Exists(destPath))
+                            {
+                                destPath = Path.Combine(destinationPath, $"{dirName} ({counter})");
+                                counter++;
+                            }
+                            Directory.Move(srcPath, destPath);
+                        }
+                    }
+                }
+
+                // リストを更新
+                await Refresh();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"ドロップ処理エラー: {ex.Message}");
+                await ShowErrorDialogAsync(
+                    LocalizationHelper.GetString("Error", "エラー"),
+                    $"{LocalizationHelper.GetString("FailedToDrop", "ドロップ処理に失敗しました。")}\n{ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// ディレクトリを再帰的にコピーします
+        /// </summary>
+        private void CopyDirectory(string sourceDir, string destDir)
+        {
+            Directory.CreateDirectory(destDir);
+
+            foreach (var file in Directory.GetFiles(sourceDir))
+            {
+                string fileName = Path.GetFileName(file);
+                string destFile = Path.Combine(destDir, fileName);
+                File.Copy(file, destFile, false);
+            }
+
+            foreach (var dir in Directory.GetDirectories(sourceDir))
+            {
+                string dirName = Path.GetFileName(dir);
+                string destSubDir = Path.Combine(destDir, dirName);
+                CopyDirectory(dir, destSubDir);
             }
         }
 

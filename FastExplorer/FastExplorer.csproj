@@ -32,7 +32,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Chappy.Wpf.Controls" Version="1.0.7" />
     <PackageReference Include="FluentIcons.Wpf" Version="2.0.316" />
     <PackageReference Include="Microsoft-WindowsAPICodePack-Shell" Version="1.1.5" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.1" />
@@ -77,6 +76,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Reference Include="Chappy.Wpf.Controls">
+      <HintPath>..\..\Chappy\Chappy.Wpf.Controls\bin\Debug\net10.0-windows\Chappy.Wpf.Controls.dll</HintPath>
+    </Reference>
     <Reference Include="Wpf.Ui">
       <HintPath>..\..\wpfui\src\Wpf.Ui\bin\Debug\net10.0-windows\Wpf.Ui.dll</HintPath>
     </Reference>
