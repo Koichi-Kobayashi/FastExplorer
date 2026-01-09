@@ -3407,7 +3407,7 @@ namespace FastExplorer.ViewModels.Pages
                     !string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase))
                 {
                     await ShowErrorMessageAsync(LocalizationHelper.GetString("ItemAlreadyExists"));
-                    return;
+                    throw new InvalidOperationException("ItemAlreadyExists"); // CommitRename側でエラーを検出するために例外をスロー
                 }
 
                 // リネーム実行
@@ -3416,7 +3416,7 @@ namespace FastExplorer.ViewModels.Pages
                 if (!success)
                 {
                     await ShowErrorMessageAsync(LocalizationHelper.GetString("RenameFailed"));
-                    return;
+                    throw new InvalidOperationException("RenameFailed"); // CommitRename側でエラーを検出するために例外をスロー
                 }
 
                 // Undo/Redo操作を記録
@@ -3442,13 +3442,15 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         /// <param name="oldPath">リネーム前のパス</param>
         /// <param name="newPath">リネーム後のパス</param>
-        public void UpdateRenamedItem(string oldPath, string newPath)
+        /// <returns>更新されたアイテム、見つからない場合はnull</returns>
+        public FileSystemItem? UpdateRenamedItem(string oldPath, string newPath)
         {
             // UIスレッドで実行する必要がある
             var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
             if (dispatcher == null)
-                return;
+                return null;
 
+            FileSystemItem? updatedItem = null;
             dispatcher.Invoke(() =>
             {
                 // Itemsコレクションからリネームされたアイテムを探す（oldPathで検索）
@@ -3481,8 +3483,12 @@ namespace FastExplorer.ViewModels.Pages
                     {
                         _itemsViewSource.View.Refresh();
                     }
+                    
+                    updatedItem = item;
                 }
             });
+            
+            return updatedItem;
         }
 
         /// <summary>

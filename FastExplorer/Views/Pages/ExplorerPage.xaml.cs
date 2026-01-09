@@ -8992,10 +8992,25 @@ namespace FastExplorer.Views.Pages
                             if (!renameSuccess)
                             {
                                 await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailed"));
+                                // エラーが発生した場合は、TextBoxの値を元の名前に戻す
+                                if (_renameTextBox != null && _originalItemName != null)
+                                {
+                                    _renameTextBox.Text = _originalItemName;
+                                }
                                 CancelRename();
                                 return;
                             }
                         }
+                    }
+                    catch (InvalidOperationException ex) when (ex.Message == "ItemAlreadyExists" || ex.Message == "RenameFailed")
+                    {
+                        // RenameItem内でエラーが発生した場合、TextBoxの値を元の名前に戻す
+                        if (_renameTextBox != null && _originalItemName != null)
+                        {
+                            _renameTextBox.Text = _originalItemName;
+                        }
+                        CancelRename();
+                        return;
                     }
                     finally
                     {
@@ -9007,7 +9022,13 @@ namespace FastExplorer.Views.Pages
                     {
                         // リネームされたアイテムだけを更新（全体のリフレッシュを避けてチラつきを防ぐ）
                         // _originalFullPathを使用してItemsコレクションから検索して更新する
-                        renamingTab.ViewModel.UpdateRenamedItem(oldPath, newPath);
+                        var updatedItem = renamingTab.ViewModel.UpdateRenamedItem(oldPath, newPath);
+                        
+                        // 更新されたアイテムがあれば、_renamingItemを更新（フォーカス設定のため）
+                        if (updatedItem != null)
+                        {
+                            _renamingItem = updatedItem;
+                        }
 
                         // フォルダーの名前を変更した場合、他のタブのパスを先に更新（パス更新を優先）
                         if (isDirectory)
@@ -9048,12 +9069,17 @@ namespace FastExplorer.Views.Pages
                         }
                     }), DispatcherPriority.Loaded);
                 }
-                catch (Exception ex)
-                {
-                    await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailedWithError", new object[] { ex.Message }));
-                    // エラーが発生した場合は、リネームをキャンセル
-                    CancelRename();
-                }
+                    catch (Exception ex)
+                    {
+                        await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailedWithError", new object[] { ex.Message }));
+                        // エラーが発生した場合は、TextBoxの値を元の名前に戻す
+                        if (_renameTextBox != null && _originalItemName != null)
+                        {
+                            _renameTextBox.Text = _originalItemName;
+                        }
+                        // リネームをキャンセル
+                        CancelRename();
+                    }
             }
             else
             {
@@ -9115,6 +9141,62 @@ namespace FastExplorer.Views.Pages
                         // リネームが成功した場合は、編集モードをコミット
                         // FileSystemWatcherが新しい名前を検出してViewModelが自動的に更新される
                         dataGrid.CommitEdit();
+                        
+                        // リネームされたアイテムを選択してフォーカスを当てる
+                        if (_renamingItem != null)
+                        {
+                            dataGrid.SelectedItem = _renamingItem;
+                            dataGrid.ScrollIntoView(_renamingItem);
+                            
+                            // DataGridにフォーカスを当てて、上下キーで移動できるようにする
+                            Dispatcher.BeginInvoke(new Action(() =>
+                            {
+                                dataGrid.UpdateLayout();
+                                
+                                // リネームされたアイテムの行を見つける
+                                var row = dataGrid.ItemContainerGenerator.ContainerFromItem(_renamingItem) as DataGridRow;
+                                if (row != null)
+                                {
+                                    // 行を選択状態にして、キーボードナビゲーションを有効にする
+                                    row.IsSelected = true;
+                                    
+                                    // 名前列（最初の列）を取得
+                                    DataGridColumn? nameColumn = null;
+                                    foreach (DataGridColumn column in dataGrid.Columns)
+                                    {
+                                        if (column.DisplayIndex == 0)
+                                        {
+                                            nameColumn = column;
+                                            break;
+                                        }
+                                    }
+                                    
+                                    if (nameColumn != null)
+                                    {
+                                        // CurrentCellを設定して、キーボードナビゲーションを有効にする（編集モードに入らない）
+                                        var cellInfo = new DataGridCellInfo(_renamingItem, nameColumn);
+                                        dataGrid.CurrentCell = cellInfo;
+                                    }
+                                    
+                                    // DataGridにフォーカスを当てる（キーボードナビゲーションのため）
+                                    dataGrid.Focus();
+                                    
+                                    // 名前列のセルを見つけてフォーカスを当てる（確実にフォーカスを当てるため）
+                                    var nameCell = FindNameCellInRow(row);
+                                    if (nameCell != null)
+                                    {
+                                        // セルにフォーカスを当てる（編集モードに入らないようにする）
+                                        nameCell.Focusable = true;
+                                        nameCell.Focus();
+                                    }
+                                }
+                                else
+                                {
+                                    // 行が見つからない場合は、DataGridにフォーカスを当てる
+                                    dataGrid.Focus();
+                                }
+                            }), DispatcherPriority.Input);
+                        }
                     }
                     else
                     {
