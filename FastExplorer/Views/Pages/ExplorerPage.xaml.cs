@@ -9187,17 +9187,17 @@ namespace FastExplorer.Views.Pages
                         }
                     }), DispatcherPriority.Loaded);
                 }
-                    catch (Exception ex)
+                catch (Exception ex)
+                {
+                    await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailedWithError", new object[] { ex.Message }));
+                    // エラーが発生した場合は、TextBoxの値を元の名前に戻す
+                    if (_renameTextBox != null && _originalItemName != null)
                     {
-                        await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailedWithError", new object[] { ex.Message }));
-                        // エラーが発生した場合は、TextBoxの値を元の名前に戻す
-                        if (_renameTextBox != null && _originalItemName != null)
-                        {
-                            _renameTextBox.Text = _originalItemName;
-                        }
-                        // リネームをキャンセル
-                        CancelRename();
+                        _renameTextBox.Text = _originalItemName;
                     }
+                    // リネームをキャンセル
+                    CancelRename();
+                }
             }
             else
             {
@@ -9251,7 +9251,7 @@ namespace FastExplorer.Views.Pages
             // DataGridの編集モードを終了
             if (_renamingDataGridRow != null)
             {
-                var dataGrid = VisualTreeUtil.FindAncestor<DataGrid>(_renamingDataGridRow);
+                var dataGrid = ItemsControl.ItemsControlFromItemContainer(_renamingDataGridRow) as DataGrid;
                 if (dataGrid != null)
                 {
                     if (success)
@@ -9319,7 +9319,18 @@ namespace FastExplorer.Views.Pages
                     else
                     {
                         // リネームがキャンセルされた場合は、編集モードをキャンセル
-                        dataGrid.CancelEdit();
+                        // CancelEdit() だけだとフォーカスが迷子になりやすいので、
+                        // 編集終了後に「行へフォーカス復帰」まで行う。
+                        var itemToFocus = _renamingItem; // クリアされる前に退避
+
+                        dataGrid.CancelEdit(DataGridEditingUnit.Cell);
+                        dataGrid.CancelEdit(DataGridEditingUnit.Row);
+
+                        // 編集終了がUIに反映された「後」に戻すのがコツ
+                        Dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            RestoreDataGridRowFocus(dataGrid, itemToFocus);
+                        }), DispatcherPriority.Input);
                     }
                 }
             }
@@ -9364,6 +9375,64 @@ namespace FastExplorer.Views.Pages
             // リネーム完了時刻を記録（直後のダブルクリック誤動作防止）
             _renameCompletedTime = DateTime.Now;
         }
+
+        /// <summary>
+        /// DataGridの行にフォーカスを復元します
+        /// </summary>
+        /// <param name="grid"></param>
+        /// <param name="item"></param>
+        private void RestoreDataGridRowFocus(DataGrid grid, FileSystemItem? item)
+        {
+            if (grid == null) return;
+
+            // まずグリッドにフォーカス（キーボード操作復帰のため）
+            grid.Focus();
+
+            if (item == null)
+                return;
+
+            // 選択と表示位置を揃える
+            if (!Equals(grid.SelectedItem, item))
+                grid.SelectedItem = item;
+
+            grid.ScrollIntoView(item);
+            grid.UpdateLayout();
+
+            // 行と先頭列セルにフォーカスを当てる（Explorer っぽい挙動）
+            var row = grid.ItemContainerGenerator.ContainerFromItem(item) as DataGridRow;
+            if (row == null)
+                return;
+
+            row.IsSelected = true;
+
+            // DisplayIndex==0 の列（名前列想定）を CurrentCell に入れる
+            DataGridColumn? nameColumn = null;
+            foreach (var col in grid.Columns)
+            {
+                if (col.DisplayIndex == 0)
+                {
+                    nameColumn = col;
+                    break;
+                }
+            }
+
+            if (nameColumn != null)
+                grid.CurrentCell = new DataGridCellInfo(item, nameColumn);
+
+            // 可能なら名前セルへフォーカス
+            var nameCell = FindNameCellInRow(row);
+            if (nameCell != null)
+            {
+                nameCell.Focusable = true;
+                nameCell.Focus();
+            }
+            else
+            {
+                // セルが取れない時は行にフォーカス
+                row.Focus();
+            }
+        }
+
 
         /// <summary>
         /// リネームTextBoxでキーが押されたときのハンドラー
