@@ -905,10 +905,10 @@ namespace FastExplorer.Views.Pages
 
             // 編集中の TextBox をクリックしたなら閉じない（入力できなくなる）
             if (source is TextBox) return;
-            if (VisualTreeUtil.FindAncestor<TextBox>(source) != null) return;
+            if (VirtualTreeUtil.FindAncestor<TextBox>(source) != null) return;
 
             // 今フォーカスされてる DataGrid を拾う（SplitPane両対応）
-            var focusedGrid = VisualTreeUtil.FindAncestor<DataGrid>(
+            var focusedGrid = VirtualTreeUtil.FindAncestor<DataGrid>(
                 Keyboard.FocusedElement as DependencyObject);
 
             if (focusedGrid == null) return;
@@ -923,7 +923,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void HostWindow_Deactivated(object? sender, EventArgs e)
         {
-            var focusedGrid = VisualTreeUtil.FindAncestor<DataGrid>(
+            var focusedGrid = VirtualTreeUtil.FindAncestor<DataGrid>(
                 Keyboard.FocusedElement as DependencyObject);
 
             if (focusedGrid != null)
@@ -2437,7 +2437,7 @@ namespace FastExplorer.Views.Pages
                 }
 
                 // フォーカス中の DataGrid を探す
-                var dg = VisualTreeUtil.FindAncestor<DataGrid>(focusedElement as DependencyObject);
+                var dg = VirtualTreeUtil.FindAncestor<DataGrid>(focusedElement as DependencyObject);
                 if (dg != null)
                 {
                     // Behavior 側に CancelRenameIfNeeded を public にして呼ぶのもOK
@@ -2681,7 +2681,7 @@ namespace FastExplorer.Views.Pages
                                     var dataGridCell = Keyboard.FocusedElement as DataGridCell;
                                     if (dataGridCell != null)
                                     {
-                                        var dataGrid = VisualTreeUtil.FindAncestor<DataGrid>(dataGridCell);
+                                        var dataGrid = VirtualTreeUtil.FindAncestor<DataGrid>(dataGridCell);
                                         if (dataGrid != null)
                                         {
                                             var scrollViewer = GetScrollViewer(dataGrid);
@@ -2722,10 +2722,10 @@ namespace FastExplorer.Views.Pages
 
                 // DataGrid優先
                 var dataGridCell = focused as DataGridCell
-                                   ?? VisualTreeUtil.FindAncestor<DataGridCell>(focused);
+                                   ?? VirtualTreeUtil.FindAncestor<DataGridCell>(focused);
                 var dataGrid = dataGridCell != null
-                    ? VisualTreeUtil.FindAncestor<DataGrid>(dataGridCell)
-                    : (focused as DataGrid ?? VisualTreeUtil.FindAncestor<DataGrid>(focused));
+                    ? VirtualTreeUtil.FindAncestor<DataGrid>(dataGridCell)
+                    : (focused as DataGrid ?? VirtualTreeUtil.FindAncestor<DataGrid>(focused));
 
                 if (dataGrid != null)
                 {
@@ -2736,7 +2736,7 @@ namespace FastExplorer.Views.Pages
 
                 // DataGridが無いなら ListView を拾う
                 var listView = focused as ListView
-                               ?? VisualTreeUtil.FindAncestor<ListView>(focused);
+                               ?? VirtualTreeUtil.FindAncestor<ListView>(focused);
 
                 if (listView != null)
                 {
@@ -2763,10 +2763,10 @@ namespace FastExplorer.Views.Pages
 
                 // DataGrid優先（DataGridCell -> Row -> Grid の順で拾う）
                 var dataGridCell = focused as DataGridCell
-                                   ?? VisualTreeUtil.FindAncestor<DataGridCell>(focused);
+                                   ?? VirtualTreeUtil.FindAncestor<DataGridCell>(focused);
                 var dataGrid = dataGridCell != null
-                    ? VisualTreeUtil.FindAncestor<DataGrid>(dataGridCell)
-                    : (focused as DataGrid ?? VisualTreeUtil.FindAncestor<DataGrid>(focused));
+                    ? VirtualTreeUtil.FindAncestor<DataGrid>(dataGridCell)
+                    : (focused as DataGrid ?? VirtualTreeUtil.FindAncestor<DataGrid>(focused));
 
                 if (dataGrid != null)
                 {
@@ -2792,7 +2792,7 @@ namespace FastExplorer.Views.Pages
 
                 // DataGridが無いなら ListView を拾う（System ListView）
                 var listView = focused as ListView
-                               ?? VisualTreeUtil.FindAncestor<ListView>(focused);
+                               ?? VirtualTreeUtil.FindAncestor<ListView>(focused);
 
                 if (listView != null)
                 {
@@ -3046,7 +3046,7 @@ namespace FastExplorer.Views.Pages
                 var focusedElement = Keyboard.FocusedElement as DependencyObject;
                 if (focusedElement != null)
                 {
-                    focusedListView = VisualTreeUtil.FindAncestor<ListView>(focusedElement);
+                    focusedListView = VirtualTreeUtil.FindAncestor<ListView>(focusedElement);
                 }
 
                 // アクティブなタブのViewModelを取得
@@ -4132,7 +4132,7 @@ namespace FastExplorer.Views.Pages
                     // 分割ペインモードの場合、クリックされた要素がどのペインに属しているかを判定
                     // GetPaneForElementではなく、TabControlを直接検索して確実に判定
                     var element = border as FrameworkElement;
-                    var tabControl = VisualTreeUtil.FindAncestor<TabControl>(element);
+                    var tabControl = VirtualTreeUtil.FindAncestor<TabControl>(element);
                     if (tabControl != null)
                     {
                         var column = Grid.GetColumn(tabControl);
@@ -4177,7 +4177,7 @@ namespace FastExplorer.Views.Pages
             if (_paneCache.TryGetValue(element, out var cachedPane))
             {
                 // キャッシュされた値が有効かどうかを確認するため、TabControlを直接検索して検証
-                var tabControl = VisualTreeUtil.FindAncestor<TabControl>(element);
+                var tabControl = VirtualTreeUtil.FindAncestor<TabControl>(element);
                 if (tabControl != null)
                 {
                     var column = Grid.GetColumn(tabControl);
@@ -4196,7 +4196,7 @@ namespace FastExplorer.Views.Pages
             }
 
             // キャッシュがない、または無効な場合は、TabControlを直接検索
-            var tabControlDirect = VisualTreeUtil.FindAncestor<TabControl>(element);
+            var tabControlDirect = VirtualTreeUtil.FindAncestor<TabControl>(element);
             if (tabControlDirect != null)
             {
                 var column = Grid.GetColumn(tabControlDirect);
@@ -4402,9 +4402,9 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            var parentListView = VisualTreeUtil.FindAncestor<ListView>(itemForParent);
-            var parentUiListView = VisualTreeUtil.FindAncestor<ListView>(itemForParent); // Wpf.Ui.Controls.ListView のつもりなら型を直してください
-            var parentDataGrid = VisualTreeUtil.FindAncestor<DataGrid>(itemForParent);
+            var parentListView = VirtualTreeUtil.FindAncestor<ListView>(itemForParent);
+            var parentUiListView = VirtualTreeUtil.FindAncestor<ListView>(itemForParent); // Wpf.Ui.Controls.ListView のつもりなら型を直してください
+            var parentDataGrid = VirtualTreeUtil.FindAncestor<DataGrid>(itemForParent);
 
             // 選択アイテム収集（ドラッグ用）※あなたの元ロジックを維持
             _draggedItems = new List<FileSystemItem>();
@@ -4861,14 +4861,14 @@ namespace FastExplorer.Views.Pages
             else if (sender is DependencyObject depObj)
             {
                 // senderがコントロールでない場合、ビジュアルツリーをたどってコントロールを見つける
-                dataGrid = VisualTreeUtil.FindAncestor<DataGrid>(depObj);
+                dataGrid = VirtualTreeUtil.FindAncestor<DataGrid>(depObj);
                 if (dataGrid != null)
                 {
                     dropTargetTab = GetTabForDataGrid(dataGrid);
                 }
                 else
                 {
-                    listView = VisualTreeUtil.FindAncestor<ListView>(depObj);
+                    listView = VirtualTreeUtil.FindAncestor<ListView>(depObj);
                     if (listView != null)
                     {
                         dropTargetTab = GetTabForListView(listView);
@@ -4876,7 +4876,7 @@ namespace FastExplorer.Views.Pages
                     else
                     {
                         // Wpf.Ui.Controls.ListViewが見つからない場合、ListViewを探す
-                        systemListView = VisualTreeUtil.FindAncestor<ListView>(depObj);
+                        systemListView = VirtualTreeUtil.FindAncestor<ListView>(depObj);
                         if (systemListView != null)
                         {
                             dropTargetTab = GetTabForListView(systemListView);
@@ -5006,7 +5006,7 @@ namespace FastExplorer.Views.Pages
             ListViewItem? listViewItem = null;
             if (e.OriginalSource is DependencyObject depObj)
             {
-                listViewItem = VisualTreeUtil.FindAncestor<ListViewItem>(depObj);
+                listViewItem = VirtualTreeUtil.FindAncestor<ListViewItem>(depObj);
             }
 
             // 同じアイテムの場合は何もしない
@@ -5083,14 +5083,14 @@ namespace FastExplorer.Views.Pages
             else if (sender is DependencyObject depObj)
             {
                 // senderがコントロールでない場合、ビジュアルツリーをたどってコントロールを見つける
-                dataGrid = VisualTreeUtil.FindAncestor<DataGrid>(depObj);
+                dataGrid = VirtualTreeUtil.FindAncestor<DataGrid>(depObj);
                 if (dataGrid != null)
                 {
                     dropTargetTab = GetTabForDataGrid(dataGrid);
                 }
                 else
                 {
-                    listView = VisualTreeUtil.FindAncestor<ListView>(depObj);
+                    listView = VirtualTreeUtil.FindAncestor<ListView>(depObj);
                     if (listView != null)
                     {
                         dropTargetTab = GetTabForListView(listView);
@@ -5098,7 +5098,7 @@ namespace FastExplorer.Views.Pages
                     else
                     {
                         // Wpf.Ui.Controls.ListViewが見つからない場合、ListViewを探す
-                        systemListView = VisualTreeUtil.FindAncestor<ListView>(depObj);
+                        systemListView = VirtualTreeUtil.FindAncestor<ListView>(depObj);
                         if (systemListView != null)
                         {
                             dropTargetTab = GetTabForListView(systemListView);
@@ -5290,11 +5290,11 @@ namespace FastExplorer.Views.Pages
             if (ViewModel.IsSplitPaneEnabled)
             {
                 // TabControlを探して、左ペインか右ペインかを判定
-                var tabControl = VisualTreeUtil.FindAncestor<TabControl>(listView);
+                var tabControl = VirtualTreeUtil.FindAncestor<TabControl>(listView);
                 if (tabControl != null)
                 {
                     // 親のGridを探して、GridのColumnを確認（最も確実な方法）
-                    var parentGrid = VisualTreeUtil.FindAncestor<Grid>(tabControl);
+                    var parentGrid = VirtualTreeUtil.FindAncestor<Grid>(tabControl);
                     if (parentGrid != null)
                     {
                         var column = Grid.GetColumn(tabControl);
@@ -5374,11 +5374,11 @@ namespace FastExplorer.Views.Pages
             if (ViewModel.IsSplitPaneEnabled)
             {
                 // TabControlを探して、左ペインか右ペインかを判定
-                var tabControl = VisualTreeUtil.FindAncestor<TabControl>(dataGrid);
+                var tabControl = VirtualTreeUtil.FindAncestor<TabControl>(dataGrid);
                 if (tabControl != null)
                 {
                     // 親のGridを探して、GridのColumnを確認（最も確実な方法）
-                    var parentGrid = VisualTreeUtil.FindAncestor<Grid>(tabControl);
+                    var parentGrid = VirtualTreeUtil.FindAncestor<Grid>(tabControl);
                     if (parentGrid != null)
                     {
                         var column = Grid.GetColumn(tabControl);
@@ -6521,7 +6521,7 @@ namespace FastExplorer.Views.Pages
                 return;
 
             // クリックされたListViewを取得
-            var listView = VisualTreeUtil.FindAncestor<ListView>(header);
+            var listView = VirtualTreeUtil.FindAncestor<ListView>(header);
             if (listView == null)
                 return;
 
@@ -6667,7 +6667,7 @@ namespace FastExplorer.Views.Pages
             if (clickPosition.X >= 0 && clickPosition.X <= resizeHandleWidth)
             {
                 // ListViewを取得
-                var listView = VisualTreeUtil.FindAncestor<ListView>(header);
+                var listView = VirtualTreeUtil.FindAncestor<ListView>(header);
                 if (listView?.View is GridView gridView)
                 {
                     var currentColumn = header.Column;
@@ -6697,7 +6697,7 @@ namespace FastExplorer.Views.Pages
                 return;
 
             // ListViewを取得
-            var listView = VisualTreeUtil.FindAncestor<ListView>(header);
+            var listView = VirtualTreeUtil.FindAncestor<ListView>(header);
             if (listView == null)
                 return;
 
@@ -7052,7 +7052,7 @@ namespace FastExplorer.Views.Pages
             {
                 // 分割ペインモードの場合、ボタンがどのペインに属しているかを判定
                 // ボタンの親要素を辿ってTabControlを見つけ、そのTabControlがどのGridのColumnに配置されているかで判定
-                var tabControl = VisualTreeUtil.FindAncestor<TabControl>(buttonElement);
+                var tabControl = VirtualTreeUtil.FindAncestor<TabControl>(buttonElement);
                 if (tabControl != null)
                 {
                     int column = Grid.GetColumn(tabControl);
@@ -7874,7 +7874,7 @@ namespace FastExplorer.Views.Pages
                         // TabControlの親要素を検索（高速化：キャッシュを活用）
                         if (!_tabControlCache.TryGetValue(tabItem, out var tabControl))
                         {
-                            tabControl = VisualTreeUtil.FindAncestor<TabControl>(tabItem);
+                            tabControl = VirtualTreeUtil.FindAncestor<TabControl>(tabItem);
                             _tabControlCache[tabItem] = tabControl;
                         }
                         if (tabControl != null)
@@ -7994,7 +7994,7 @@ namespace FastExplorer.Views.Pages
                     TabControl? sourceTabControl = null;
                     if (_draggedTabItem != null && !_tabControlCache.TryGetValue(_draggedTabItem, out sourceTabControl))
                     {
-                        sourceTabControl = VisualTreeUtil.FindAncestor<TabControl>(_draggedTabItem);
+                        sourceTabControl = VirtualTreeUtil.FindAncestor<TabControl>(_draggedTabItem);
                         if (_draggedTabItem != null)
                         {
                             _tabControlCache[_draggedTabItem] = sourceTabControl;
@@ -8027,7 +8027,7 @@ namespace FastExplorer.Views.Pages
                 ExplorerTab? targetTab = null;
                 if (hitTestResult?.VisualHit != null)
                 {
-                    targetTabItem = VisualTreeUtil.FindAncestor<TabItem>(hitTestResult.VisualHit);
+                    targetTabItem = VirtualTreeUtil.FindAncestor<TabItem>(hitTestResult.VisualHit);
                     if (targetTabItem != null && targetTabItem.DataContext is ExplorerTab tab)
                     {
                         targetTab = tab;
@@ -8555,7 +8555,7 @@ namespace FastExplorer.Views.Pages
             _originalFullPath = item.FullPath;
             
             // DataGridの編集モードに入る
-            var dataGrid = VisualTreeUtil.FindAncestor<DataGrid>(dataGridRow);
+            var dataGrid = VirtualTreeUtil.FindAncestor<DataGrid>(dataGridRow);
             if (dataGrid != null)
             {
                 // 行を選択
@@ -8635,7 +8635,7 @@ namespace FastExplorer.Views.Pages
             _renamingTab = tab ?? GetActiveTab();
 
             // DataGridの列幅に基づいてTextBoxのMaxWidthを更新
-            var dataGrid = VisualTreeUtil.FindAncestor<DataGrid>(dataGridRow);
+            var dataGrid = VirtualTreeUtil.FindAncestor<DataGrid>(dataGridRow);
             if (dataGrid != null)
             {
                 UpdateTextBoxMaxWidth(textBox, dataGrid);
@@ -9544,7 +9544,7 @@ namespace FastExplorer.Views.Pages
             // DataGridCellのクリックイベントをDataGridRowに委譲して、行全体のクリックを処理できるようにする
             if (sender is DataGridCell dataGridCell)
             {
-                var dataGridRow = VisualTreeUtil.FindAncestor<DataGridRow>(dataGridCell);
+                var dataGridRow = VirtualTreeUtil.FindAncestor<DataGridRow>(dataGridCell);
                 if (dataGridRow != null)
                 {
                     // DataGridRowのイベントハンドラーを呼び出す
@@ -10173,10 +10173,10 @@ namespace FastExplorer.Views.Pages
                 var source = e.OriginalSource as DependencyObject;
 
                 // クリック先が DataGrid 内か？
-                var clickedGrid = VisualTreeUtil.FindAncestor<DataGrid>(source);
+                var clickedGrid = VirtualTreeUtil.FindAncestor<DataGrid>(source);
 
                 // 現在フォーカスされている DataGrid（＝編集中の可能性あり）
-                var focusedGrid = VisualTreeUtil.FindAncestor<DataGrid>(
+                var focusedGrid = VirtualTreeUtil.FindAncestor<DataGrid>(
                     Keyboard.FocusedElement as DependencyObject);
 
                 // DataGrid の外をクリックした or 別の DataGrid をクリックした
@@ -10197,7 +10197,7 @@ namespace FastExplorer.Views.Pages
         private static DataGrid? GetFocusedDataGrid()
         {
             var fe = Keyboard.FocusedElement as DependencyObject;
-            return VisualTreeUtil.FindAncestor<DataGrid>(fe);
+            return VirtualTreeUtil.FindAncestor<DataGrid>(fe);
         }
 
         private static void CommitEditIfOpen(DataGrid? grid)
