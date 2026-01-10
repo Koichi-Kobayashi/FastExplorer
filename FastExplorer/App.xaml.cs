@@ -10,6 +10,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -185,6 +186,32 @@ namespace FastExplorer
 
             // DB初期化
             await DbInitializer.EnsureDatabaseAsync();
+
+            var outcome = await StoreAutoUpdater.CheckAndUpdateAsync();
+
+            if (outcome == StoreAutoUpdater.UpdateOutcome.Completed)
+            {
+                // 更新が入った場合：
+                // 多くのケースで「再起動」が望ましい（更新されたバイナリを確実に読み直す）
+                
+                // WPFUIのMessageBoxを使用して多言語化対応のメッセージを表示
+                var messageBox = new Wpf.Ui.Controls.MessageBox
+                {
+                    Title = LocalizationHelper.GetString("Information"),
+                    Content = LocalizationHelper.GetString("UpdateInstalledMessage"),
+                    PrimaryButtonText = LocalizationHelper.GetString("OK"),
+                    Owner = Current.MainWindow
+                };
+                await messageBox.ShowDialogAsync();
+
+                // 自動再起動を実行
+                RestartApplication();
+            }
+            else if (outcome == StoreAutoUpdater.UpdateOutcome.Error)
+            {
+                // 必要ならログだけ出して続行
+                // MessageBox.Show("更新の確認に失敗しました。");
+            }
         }
 
         /// <summary>
@@ -1021,6 +1048,56 @@ namespace FastExplorer
         private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
         {
             // For more info see https://docs.microsoft.com/en-us/dotnet/api/system.windows.application.dispatcherunhandledexception?view=windowsdesktop-6.0
+        }
+
+        /// <summary>
+        /// アプリケーションを自動再起動します
+        /// </summary>
+        private void RestartApplication()
+        {
+            try
+            {
+                // 実行ファイルパスを取得（.NET 6以降のEnvironment.ProcessPathを使用、フォールバックあり）
+                string? exePath = null;
+                
+                // .NET 6以降の場合
+                if (Environment.ProcessPath != null)
+                {
+                    exePath = Environment.ProcessPath;
+                }
+                // フォールバック: アセンブリの場所から取得
+                else
+                {
+                    var assemblyLocation = Assembly.GetExecutingAssembly().Location;
+                    if (!string.IsNullOrEmpty(assemblyLocation))
+                    {
+                        exePath = assemblyLocation;
+                    }
+                    // さらにフォールバック: プロセスのメインモジュールから取得
+                    else
+                    {
+                        exePath = Process.GetCurrentProcess().MainModule?.FileName;
+                    }
+                }
+
+                if (!string.IsNullOrEmpty(exePath) && File.Exists(exePath))
+                {
+                    // 新しいプロセスを起動してから現在のプロセスを終了
+                    Process.Start(exePath);
+                    Shutdown();
+                }
+                else
+                {
+                    // 実行ファイルが見つからない場合は通常の終了
+                    Shutdown();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"アプリケーション再起動エラー: {ex.Message}");
+                // エラーが発生した場合は通常の終了
+                Shutdown();
+            }
         }
     }
 }

@@ -766,4 +766,7 @@
   <data name="OK" xml:space="preserve">
     <value>확인</value>
   </data>
+  <data name="UpdateInstalledMessage" xml:space="preserve">
+    <value>업데이트가 설치되었습니다. 앱이 다시 시작됩니다.</value>
+  </data>
 </root>

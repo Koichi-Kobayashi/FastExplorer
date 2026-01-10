@@ -766,4 +766,7 @@
   <data name="OK" xml:space="preserve">
     <value>OK</value>
   </data>
+  <data name="UpdateInstalledMessage" xml:space="preserve">
+    <value>Update installed. The app will restart.</value>
+  </data>
 </root>

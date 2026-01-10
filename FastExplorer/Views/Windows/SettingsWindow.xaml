@@ -91,7 +91,7 @@
                     </ui:NavigationViewItem>
                     <ui:NavigationViewItem
                         x:Name="TagsNavItem"
-                        Content="タグ"
+                        Content="{helpers:LocalizationHelperExtension Tags}"
                         Tag="Tags">
                         <ui:NavigationViewItem.Icon>
                             <ui:SymbolIcon Symbol="Tag24" />

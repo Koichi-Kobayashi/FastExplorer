@@ -766,4 +766,7 @@
   <data name="OK" xml:space="preserve">
     <value>确定</value>
   </data>
+  <data name="UpdateInstalledMessage" xml:space="preserve">
+    <value>更新已安装。应用将重新启动。</value>
+  </data>
 </root>

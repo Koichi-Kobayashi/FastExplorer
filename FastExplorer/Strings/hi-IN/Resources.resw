@@ -766,4 +766,7 @@
   <data name="OK" xml:space="preserve">
     <value>ठीक</value>
   </data>
+  <data name="UpdateInstalledMessage" xml:space="preserve">
+    <value>अपडेट स्थापित किया गया। ऐप पुनः प्रारंभ होगा।</value>
+  </data>
 </root>
