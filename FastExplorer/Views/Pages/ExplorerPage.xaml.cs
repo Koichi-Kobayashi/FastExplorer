@@ -2414,8 +2414,29 @@ namespace FastExplorer.Views.Pages
 
             if (e.Key == Key.Escape)
             {
+                // リネーム中の場合は処理しない（RenameTextBox_PreviewKeyDownで処理される）
+                if (_isRenaming)
+                {
+                    // e.Handledは設定しない（RenameTextBox_PreviewKeyDownで処理されるため）
+                    return;
+                }
+
+                // テキストボックスにフォーカスがある場合は処理しない
+                var source = e.OriginalSource;
+                if (source is TextBox or System.Windows.Controls.RichTextBox)
+                {
+                    return;
+                }
+
+                // Keyboard.FocusedElementがTextBoxの場合も処理しない
+                var focusedElement = Keyboard.FocusedElement;
+                if (focusedElement is TextBox or System.Windows.Controls.RichTextBox)
+                {
+                    return;
+                }
+
                 // フォーカス中の DataGrid を探す
-                var dg = VisualTreeUtil.FindAncestor<DataGrid>(Keyboard.FocusedElement as DependencyObject);
+                var dg = VisualTreeUtil.FindAncestor<DataGrid>(focusedElement as DependencyObject);
                 if (dg != null)
                 {
                     // Behavior 側に CancelRenameIfNeeded を public にして呼ぶのもOK
@@ -9239,7 +9260,21 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void CancelRename()
         {
+            // LostFocusイベントが発生してCommitRename()が呼ばれるのを防ぐため、
+            // 先に_isRenamingと_isCommittingRenameを設定し、イベントハンドラーを解除する
+            _isRenaming = false;
+            _isCommittingRename = true; // CommitRename()が実行されないようにする
+            
+            if (_renameTextBox != null)
+            {
+                _renameTextBox.LostFocus -= RenameTextBox_LostFocus;
+            }
+            
             EndRename();
+            
+            // EndRename()の最後で_isCommittingRenameをリセットする必要があるが、
+            // EndRename()ではリセットしていないため、ここでリセットする
+            _isCommittingRename = false;
         }
 
         /// <summary>
@@ -9248,6 +9283,18 @@ namespace FastExplorer.Views.Pages
         /// <param name="success">リネームが成功した場合はtrue、キャンセルされた場合はfalse</param>
         private void EndRename(bool success = false)
         {
+            // リネームがキャンセルされた場合、元の名前に戻す（ListViewの場合のみ必要）
+            // DataGridの場合は、CancelEdit()が自動的に処理するため不要
+            if (!success && _renamingItem != null && _originalItemName != null && _renamingListViewItem != null)
+            {
+                _renamingItem.Name = _originalItemName;
+                // CollectionViewSourceのViewをリフレッシュして、ソート順序を更新
+                if (_renamingTab?.ViewModel != null)
+                {
+                    _renamingTab.ViewModel.RefreshItemView();
+                }
+            }
+
             // DataGridの編集モードを終了
             if (_renamingDataGridRow != null)
             {
@@ -9257,7 +9304,7 @@ namespace FastExplorer.Views.Pages
                     if (success)
                     {
                         // リネームが成功した場合は、編集モードをコミット
-                        // FileSystemWatcherが新しい名前を検出してViewModelが自動的に更新される
+                        // UpdateSourceTrigger=Explicitにより、CommitEdit()でバインディングが明示的にコミットされる
                         dataGrid.CommitEdit();
                         
                         // リネームされたアイテムを選択してフォーカスを当てる
@@ -9319,14 +9366,13 @@ namespace FastExplorer.Views.Pages
                     else
                     {
                         // リネームがキャンセルされた場合は、編集モードをキャンセル
-                        // CancelEdit() だけだとフォーカスが迷子になりやすいので、
-                        // 編集終了後に「行へフォーカス復帰」まで行う。
+                        // UpdateSourceTrigger=Explicitにより、CancelEdit()で編集前の値に自動的に戻る
                         var itemToFocus = _renamingItem; // クリアされる前に退避
-
+                        
                         dataGrid.CancelEdit(DataGridEditingUnit.Cell);
                         dataGrid.CancelEdit(DataGridEditingUnit.Row);
 
-                        // 編集終了がUIに反映された「後」に戻すのがコツ
+                        // 編集終了がUIに反映された「後」にフォーカスを戻す
                         Dispatcher.BeginInvoke(new Action(() =>
                         {
                             RestoreDataGridRowFocus(dataGrid, itemToFocus);
@@ -9446,6 +9492,9 @@ namespace FastExplorer.Views.Pages
             }
             else if (e.Key == Key.Escape)
             {
+                // LostFocusイベントが非同期で処理されてCommitRename()が呼ばれるのを防ぐため、
+                // 先に_isRenamingをfalseに設定する（CancelRename()内でも設定しているが、ここで先に設定することで確実に防ぐ）
+                _isRenaming = false;
                 CancelRename();
                 e.Handled = true;
             }
@@ -9651,7 +9700,9 @@ namespace FastExplorer.Views.Pages
             // 少し遅延させて、別の操作（例：エラーダイアログ）によるフォーカス喪失を処理
             Dispatcher.BeginInvoke(new Action(() =>
             {
-                if (_isRenaming && _renameTextBox != null && !_renameTextBox.IsFocused)
+                // CancelRename()が呼ばれた場合は、_isRenamingがfalseになっているため、ここでチェック
+                // また、_isCommittingRenameがtrueの場合は、既にCommitRename()が実行中なので、重複実行を防ぐ
+                if (_isRenaming && !_isCommittingRename && _renameTextBox != null && !_renameTextBox.IsFocused)
                 {
                     // リネーム開始から短い時間（300ms）以内のフォーカス喪失は無視
                     // これは、クリックで編集モードに入った直後の予期しないフォーカス喪失を防ぐため

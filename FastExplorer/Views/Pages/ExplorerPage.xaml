@@ -279,17 +279,17 @@
                     <TextBox
                         x:Name="FileNameTextBox"
                         MinWidth="200"
-                        HorizontalAlignment="Stretch"
                         Padding="2,1"
+                        HorizontalAlignment="Stretch"
                         VerticalAlignment="Center"
                         Background="{DynamicResource ControlFillColorDefaultBrush}"
                         BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
                         BorderThickness="1"
                         FontSize="14"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                        ScrollViewer.HorizontalScrollBarVisibility="Auto"
                         TextOptions.TextFormattingMode="Display"
                         TextOptions.TextRenderingMode="ClearType"
-                        ScrollViewer.HorizontalScrollBarVisibility="Auto"
                         Visibility="Collapsed" />
                 </Grid>
             </StackPanel>
@@ -1472,18 +1472,18 @@
                                             x:Name="FileNameTextBox"
                                             MinWidth="200"
                                             MaxWidth="314"
-                                            HorizontalAlignment="Stretch"
                                             Padding="2,1"
+                                            HorizontalAlignment="Stretch"
                                             VerticalAlignment="Center"
                                             Background="{DynamicResource ControlFillColorDefaultBrush}"
                                             BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
                                             BorderThickness="1"
                                             FontSize="14"
                                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                            Text="{Binding Name, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                                            ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                            Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=Explicit}"
                                             TextOptions.TextFormattingMode="Display"
-                                            TextOptions.TextRenderingMode="ClearType"
-                                            ScrollViewer.HorizontalScrollBarVisibility="Auto" />
+                                            TextOptions.TextRenderingMode="ClearType" />
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
@@ -2909,18 +2909,18 @@
                                                     x:Name="FileNameTextBox"
                                                     MinWidth="200"
                                                     MaxWidth="314"
-                                                    HorizontalAlignment="Stretch"
                                                     Padding="2,1"
+                                                    HorizontalAlignment="Stretch"
                                                     VerticalAlignment="Center"
                                                     Background="{DynamicResource ControlFillColorDefaultBrush}"
                                                     BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
                                                     BorderThickness="1"
                                                     FontSize="14"
                                                     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                                    Text="{Binding Name, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                                                    ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                                    Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=Explicit}"
                                                     TextOptions.TextFormattingMode="Display"
-                                                    TextOptions.TextRenderingMode="ClearType"
-                                                    ScrollViewer.HorizontalScrollBarVisibility="Auto" />
+                                                    TextOptions.TextRenderingMode="ClearType" />
                                             </StackPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellEditingTemplate>
