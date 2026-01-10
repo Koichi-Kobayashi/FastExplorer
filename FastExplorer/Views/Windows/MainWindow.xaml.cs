@@ -1,16 +1,12 @@
-﻿using FastExplorer.Helpers;
+﻿using FastExplorer.DevTools;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ShellContextMenu;
 using FastExplorer.ViewModels.Windows;
-using FastExplorer.Views.Pages;
 using Microsoft.Extensions.DependencyInjection;
-using System;
 using System.IO;
-using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
-using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -85,6 +81,7 @@ namespace FastExplorer.Views.Windows
         )
         {
             InitializeComponent();
+            DebugKeyEventTracer.Attach(this);
 
             ViewModel = viewModel;
             DataContext = this;

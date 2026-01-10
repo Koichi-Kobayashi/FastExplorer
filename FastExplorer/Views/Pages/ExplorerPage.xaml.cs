@@ -1,5 +1,6 @@
 ﻿using Chappy.Wpf.Controls.Behaviors;
 using Chappy.Wpf.Controls.Util;
+using FastExplorer.DevTools;
 using FastExplorer.Helpers;
 using FastExplorer.Helpers.Converter;
 using FastExplorer.Models;
@@ -22,8 +23,6 @@ using DataObject = System.Windows.DataObject;
 using DragDropEffects = System.Windows.DragDropEffects;
 using DragEventArgs = System.Windows.DragEventArgs;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
-//using ListView = Wpf.Ui.Controls.ListView;
-//using ListViewItem = Wpf.Ui.Controls.ListViewItem;
 using MenuItem = Wpf.Ui.Controls.MenuItem;
 using MessageBox = Wpf.Ui.Controls.MessageBox;
 using MouseEventArgs = System.Windows.Input.MouseEventArgs;
@@ -142,6 +141,8 @@ namespace FastExplorer.Views.Pages
             _undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
 
             InitializeComponent();
+
+            DebugKeyEventTracer.Attach(this);
 
             // ActivePaneの変更を監視して、ListViewの背景色を更新
             ViewModel.PropertyChanged += ViewModel_PropertyChanged;
