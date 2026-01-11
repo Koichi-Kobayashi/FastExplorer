@@ -4769,87 +4769,39 @@ namespace FastExplorer.ViewModels.Pages
             try
             {
                 int processedCount = 0;
+                var fileSystemService = App.Services.GetService(typeof(FileSystemService)) as FileSystemService;
+                if (fileSystemService == null)
+                {
+                    System.Diagnostics.Debug.WriteLine("ExplorerViewModel.OnDrop: FileSystemService is null");
+                    await ShowErrorDialogAsync(
+                        LocalizationHelper.GetString("Error", "エラー"),
+                        LocalizationHelper.GetString("FailedToDrop", "ドロップ処理に失敗しました。"));
+                    return;
+                }
+
                 if (isCopy)
                 {
-                    // コピー処理
+                    // コピー処理（同名フォルダーは統合、同名ファイルは上書き/スキップ確認）
                     foreach (var srcPath in sourcePaths)
                     {
-                        if (File.Exists(srcPath))
+                        bool success = await fileSystemService.CopyItemAsync(srcPath, destinationPath, overwrite: false);
+                        if (success)
                         {
-                            string fileName = Path.GetFileName(srcPath);
-                            string destPath = Path.Combine(destinationPath, fileName);
-                            int counter = 1;
-                            while (File.Exists(destPath))
-                            {
-                                string nameWithoutExt = Path.GetFileNameWithoutExtension(fileName);
-                                string extension = Path.GetExtension(fileName);
-                                fileName = $"{nameWithoutExt} ({counter}){extension}";
-                                destPath = Path.Combine(destinationPath, fileName);
-                                counter++;
-                            }
-                            File.Copy(srcPath, destPath, false);
                             processedCount++;
-                            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Copied file {srcPath} to {destPath}");
-                        }
-                        else if (Directory.Exists(srcPath))
-                        {
-                            string dirName = Path.GetFileName(srcPath);
-                            if (string.IsNullOrEmpty(dirName))
-                            {
-                                dirName = "New Folder";
-                            }
-                            string destPath = Path.Combine(destinationPath, dirName);
-                            int counter = 1;
-                            while (Directory.Exists(destPath))
-                            {
-                                destPath = Path.Combine(destinationPath, $"{dirName} ({counter})");
-                                counter++;
-                            }
-                            CopyDirectory(srcPath, destPath);
-                            processedCount++;
-                            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Copied directory {srcPath} to {destPath}");
+                            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Copied item {srcPath} to {destinationPath}");
                         }
                     }
                 }
                 else
                 {
-                    // 移動処理
+                    // 移動処理（同名フォルダーは統合、同名ファイルは上書き/スキップ確認）
                     foreach (var srcPath in sourcePaths)
                     {
-                        if (File.Exists(srcPath))
+                        bool success = await fileSystemService.MoveItemAsync(srcPath, destinationPath);
+                        if (success)
                         {
-                            string fileName = Path.GetFileName(srcPath);
-                            string destPath = Path.Combine(destinationPath, fileName);
-                            int counter = 1;
-                            while (File.Exists(destPath))
-                            {
-                                string nameWithoutExt = Path.GetFileNameWithoutExtension(fileName);
-                                string extension = Path.GetExtension(fileName);
-                                fileName = $"{nameWithoutExt} ({counter}){extension}";
-                                destPath = Path.Combine(destinationPath, fileName);
-                                counter++;
-                            }
-                            File.Move(srcPath, destPath);
                             processedCount++;
-                            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Moved file {srcPath} to {destPath}");
-                        }
-                        else if (Directory.Exists(srcPath))
-                        {
-                            string dirName = Path.GetFileName(srcPath);
-                            if (string.IsNullOrEmpty(dirName))
-                            {
-                                dirName = "New Folder";
-                            }
-                            string destPath = Path.Combine(destinationPath, dirName);
-                            int counter = 1;
-                            while (Directory.Exists(destPath))
-                            {
-                                destPath = Path.Combine(destinationPath, $"{dirName} ({counter})");
-                                counter++;
-                            }
-                            Directory.Move(srcPath, destPath);
-                            processedCount++;
-                            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Moved directory {srcPath} to {destPath}");
+                            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Moved item {srcPath} to {destinationPath}");
                         }
                     }
                 }
@@ -4865,28 +4817,6 @@ namespace FastExplorer.ViewModels.Pages
                 await ShowErrorDialogAsync(
                     LocalizationHelper.GetString("Error", "エラー"),
                     $"{LocalizationHelper.GetString("FailedToDrop", "ドロップ処理に失敗しました。")}\n{ex.Message}");
-            }
-        }
-
-        /// <summary>
-        /// ディレクトリを再帰的にコピーします
-        /// </summary>
-        private void CopyDirectory(string sourceDir, string destDir)
-        {
-            Directory.CreateDirectory(destDir);
-
-            foreach (var file in Directory.GetFiles(sourceDir))
-            {
-                string fileName = Path.GetFileName(file);
-                string destFile = Path.Combine(destDir, fileName);
-                File.Copy(file, destFile, false);
-            }
-
-            foreach (var dir in Directory.GetDirectories(sourceDir))
-            {
-                string dirName = Path.GetFileName(dir);
-                string destSubDir = Path.Combine(destDir, dirName);
-                CopyDirectory(dir, destSubDir);
             }
         }
 

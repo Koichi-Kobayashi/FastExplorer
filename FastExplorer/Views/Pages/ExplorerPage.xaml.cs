@@ -5069,6 +5069,10 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
+            // 受理したD&DはOS標準処理にフォールバックさせない（(1)(2)…の別名コピー等が発生し得るため）
+            // 以降で失敗しても、FastExplorer側で一貫した動作（統合/上書き確認）を担保する。
+            e.Handled = true;
+
             // Wpf.Ui.Controls.ListView、ListView、またはDataGridのいずれかを受け入れる
             ListView? listView = sender as ListView;
             ListView? systemListView = sender as ListView;
@@ -5225,18 +5229,12 @@ namespace FastExplorer.Views.Pages
             // ViewModelのメソッドを使用してドロップ処理を実行
             bool anySuccess = await ViewModel.DropItemsAsync(sourcePaths, destinationPath, isCopy);
 
-            if (anySuccess)
-            {
-                // FileSystemWatcherが自動的にファイル変更を検知して更新するため、明示的なRefreshは不要
-                // ドロップ先のタブと移動元のディレクトリを開いているタブは、FileSystemWatcherが監視しているため
-                // ファイルやフォルダーの変更が検出されると自動的にListViewが更新される
-                e.Handled = true;
-            }
-            else
-            {
-                // 操作が失敗した場合は、イベントを処理済みとしてマークしない
-                e.Handled = false;
-            }
+            // FileSystemWatcherが自動的にファイル変更を検知して更新するため、明示的なRefreshは不要
+            // ドロップ先のタブと移動元のディレクトリを開いているタブは、FileSystemWatcherが監視しているため
+            // ファイルやフォルダーの変更が検出されると自動的にListViewが更新される
+            //
+            // anySuccess が false の場合も OS に処理を渡さない（予期しない別名コピー等を防ぐ）
+            // e.Handled は冒頭で true に設定済み。
         }
 
         /// <summary>
