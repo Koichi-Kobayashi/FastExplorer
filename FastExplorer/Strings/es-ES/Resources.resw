@@ -287,7 +287,7 @@
     <value>Ya existe un archivo con el mismo nombre.&amp;#xA;&amp;#xA;Origen: {0}&amp;#xA;Destino: {1}&amp;#xA;&amp;#xA;¿Desea sobrescribirlo?</value>
   </data>
   <data name="FileOverwriteConfirmMessageFallback" xml:space="preserve">
-    <value>Ya existe un archivo con el mismo nombre.&amp;#xA;&amp;#xA;Origen: {0}&amp;#xA;Destino: {1}&amp;#xA;&amp;#xA;¿Desea sobrescribirlo?&amp;#xA;&amp;#xA;(Seleccione &amp;quot;Sí&amp;quot; para sobrescribir todos los archivos)</value>
+    <value>Ya existe un archivo con el mismo nombre.&amp;#xA;&amp;#xA;Origen: {0}&amp;#xA;Destino: {1}&amp;#xA;&amp;#xA;¿Desea sobrescribirlo?</value>
   </data>
   <data name="FileOverwriteConfirmTitle" xml:space="preserve">
     <value>Confirmación de sobrescritura de archivo</value>

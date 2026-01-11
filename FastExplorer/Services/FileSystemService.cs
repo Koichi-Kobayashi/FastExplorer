@@ -1415,15 +1415,17 @@ namespace FastExplorer.Services
                 Title = LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
                 Content = string.Format(
                     LocalizationHelper.GetString("FileOverwriteConfirmMessageFallback", 
-                        "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？\n\n（すべて上書きする場合は「はい」を選択してください）"),
+                        "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？"),
                     sourcePath, destinationPath),
                 PrimaryButtonText = LocalizationHelper.GetString("Yes", "はい"),
-                CloseButtonText = LocalizationHelper.GetString("No", "いいえ"),
+                SecondaryButtonText = LocalizationHelper.GetString("No", "いいえ"),
+                CloseButtonText = LocalizationHelper.GetString("YesToAll", "すべて『はい』"),
                 Owner = mainWindow
             };
             var msgResult = await messageBox.ShowDialogAsync();
 
-            return msgResult == MessageBoxResult.Primary ? "Yes" : "No";
+            return msgResult == MessageBoxResult.Primary ? "Yes" :
+                   msgResult == MessageBoxResult.Secondary ? "No" : "YesToAll";
         }
 
         #endregion

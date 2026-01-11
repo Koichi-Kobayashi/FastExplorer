@@ -287,7 +287,7 @@
     <value>同じ名前のファイルが既に存在します。&amp;#xA;&amp;#xA;コピー元: {0}&amp;#xA;コピー先: {1}&amp;#xA;&amp;#xA;上書きしますか？</value>
   </data>
   <data name="FileOverwriteConfirmMessageFallback" xml:space="preserve">
-    <value>同じ名前のファイルが既に存在します。&amp;#xA;&amp;#xA;コピー元: {0}&amp;#xA;コピー先: {1}&amp;#xA;&amp;#xA;上書きしますか？&amp;#xA;&amp;#xA;（すべて上書きする場合は「はい」を選択してください）</value>
+    <value>同じ名前のファイルが既に存在します。&amp;#xA;&amp;#xA;コピー元: {0}&amp;#xA;コピー先: {1}&amp;#xA;&amp;#xA;上書きしますか？</value>
   </data>
   <data name="FileOverwriteConfirmTitle" xml:space="preserve">
     <value>ファイルの上書き確認</value>
