@@ -1039,12 +1039,12 @@ namespace FastExplorer.Views.Windows
         /// </summary>
         private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            //// F5キーでListViewを最新化
+            //// F5キーでListViewを最新化（F5はここでしか掴めない https://github.com/lepoco/wpfui/discussions/1641）
             //if (e.Key == Key.F5)
             //{
-            //    // テキストボックスやエディットコントロールにフォーカスがある場合は処理しない
+            //    // テキストボックスやエディットコントロールにフォーカスがあるf場合は処理しない
             //    var source = e.OriginalSource;
-            //    if (source is System.Windows.Controls.TextBox or 
+            //    if (source is System.Windows.Controls.TextBox or
             //        System.Windows.Controls.RichTextBox)
             //    {
             //        return;
@@ -1066,12 +1066,12 @@ namespace FastExplorer.Views.Windows
 
             //            if (leftTab?.ViewModel != null)
             //            {
-            //                leftTab.ViewModel.RefreshCommand.Execute(null);
+            //                leftTab.ViewModel.Refresh();
             //            }
 
             //            if (rightTab?.ViewModel != null)
             //            {
-            //                rightTab.ViewModel.RefreshCommand.Execute(null);
+            //                rightTab.ViewModel.Refresh();
             //            }
             //        }
             //        else
@@ -1080,7 +1080,7 @@ namespace FastExplorer.Views.Windows
             //            var targetTab = _cachedExplorerPageViewModel.SelectedTab;
             //            if (targetTab?.ViewModel != null)
             //            {
-            //                targetTab.ViewModel.RefreshCommand.Execute(null);
+            //                targetTab.ViewModel.Refresh();
             //            }
             //        }
             //    }

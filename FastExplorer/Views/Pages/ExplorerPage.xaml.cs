@@ -7,6 +7,7 @@ using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -578,6 +579,13 @@ namespace FastExplorer.Views.Pages
 
             // F2で編集中から抜けたときの処理を登録
             SubscribeToNameCloseEditing();
+
+#if DEBUG
+            RouteKeyTracer.AttachRouteByName<DataGrid>(
+                this,
+                "SplitFileDataGrid",
+                Key.F5);
+#endif
         }
 
         /// <summary>

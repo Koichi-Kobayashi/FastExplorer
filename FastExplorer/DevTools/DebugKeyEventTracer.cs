@@ -46,13 +46,16 @@ internal static class DebugKeyEventTracer
 
         var fe = d as FrameworkElement;
 
-        System.Diagnostics.Debug.WriteLine(
-            $"[{phase}] " +     
-            $"Key={e.Key,-8} " +
+        var src = e.OriginalSource as FrameworkElement;
+
+        Debug.WriteLine(
+            $"[{phase}] Key={e.Key,-8} " +
             $"Handled={e.Handled,-5} " +
             $"Focus={Keyboard.FocusedElement?.GetType().Name,-20} " +
             $"Sender={fe?.GetType().Name,-20} " +
-            $"Name={fe?.Name}"
-        );
+            $"Name={fe?.Name,-12} " +
+            $"Src={src?.GetType().Name,-20} " +
+            $"SrcName={src?.Name}"
+    );
     }
 }
