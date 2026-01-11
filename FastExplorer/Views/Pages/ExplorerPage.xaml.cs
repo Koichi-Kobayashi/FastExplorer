@@ -9298,87 +9298,20 @@ namespace FastExplorer.Views.Pages
             // DataGridの編集モードを終了
             if (_renamingDataGridRow != null)
             {
-                var dataGrid = ItemsControl.ItemsControlFromItemContainer(_renamingDataGridRow) as DataGrid;
-                if (dataGrid != null)
-                {
-                    if (success)
-                    {
-                        // リネームが成功した場合は、編集モードをコミット
-                        // UpdateSourceTrigger=Explicitにより、CommitEdit()でバインディングが明示的にコミットされる
-                        dataGrid.CommitEdit();
-                        
-                        // リネームされたアイテムを選択してフォーカスを当てる
-                        if (_renamingItem != null)
-                        {
-                            dataGrid.SelectedItem = _renamingItem;
-                            dataGrid.ScrollIntoView(_renamingItem);
-                            
-                            // DataGridにフォーカスを当てて、上下キーで移動できるようにする
-                            Dispatcher.BeginInvoke(new Action(() =>
-                            {
-                                dataGrid.UpdateLayout();
-                                
-                                // リネームされたアイテムの行を見つける
-                                var row = dataGrid.ItemContainerGenerator.ContainerFromItem(_renamingItem) as DataGridRow;
-                                if (row != null)
-                                {
-                                    // 行を選択状態にして、キーボードナビゲーションを有効にする
-                                    row.IsSelected = true;
-                                    
-                                    // 名前列（最初の列）を取得
-                                    DataGridColumn? nameColumn = null;
-                                    foreach (DataGridColumn column in dataGrid.Columns)
-                                    {
-                                        if (column.DisplayIndex == 0)
-                                        {
-                                            nameColumn = column;
-                                            break;
-                                        }
-                                    }
-                                    
-                                    if (nameColumn != null)
-                                    {
-                                        // CurrentCellを設定して、キーボードナビゲーションを有効にする（編集モードに入らない）
-                                        var cellInfo = new DataGridCellInfo(_renamingItem, nameColumn);
-                                        dataGrid.CurrentCell = cellInfo;
-                                    }
-                                    
-                                    // DataGridにフォーカスを当てる（キーボードナビゲーションのため）
-                                    dataGrid.Focus();
-                                    
-                                    // 名前列のセルを見つけてフォーカスを当てる（確実にフォーカスを当てるため）
-                                    var nameCell = FindNameCellInRow(row);
-                                    if (nameCell != null)
-                                    {
-                                        // セルにフォーカスを当てる（編集モードに入らないようにする）
-                                        nameCell.Focusable = true;
-                                        nameCell.Focus();
-                                    }
-                                }
-                                else
-                                {
-                                    // 行が見つからない場合は、DataGridにフォーカスを当てる
-                                    dataGrid.Focus();
-                                }
-                            }), DispatcherPriority.Input);
-                        }
-                    }
-                    else
-                    {
-                        // リネームがキャンセルされた場合は、編集モードをキャンセル
-                        // UpdateSourceTrigger=Explicitにより、CancelEdit()で編集前の値に自動的に戻る
-                        var itemToFocus = _renamingItem; // クリアされる前に退避
-                        
-                        dataGrid.CancelEdit(DataGridEditingUnit.Cell);
-                        dataGrid.CancelEdit(DataGridEditingUnit.Row);
+                var pane = ViewModel.ActivePane;     // これも退避（後で変わる可能性あり）
+                var item = _renamingItem;            // ★ここで退避（null になる前に掴む）
 
-                        // 編集終了がUIに反映された「後」にフォーカスを戻す
-                        Dispatcher.BeginInvoke(new Action(() =>
-                        {
-                            RestoreDataGridRowFocus(dataGrid, itemToFocus);
-                        }), DispatcherPriority.Input);
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    var dataGrid = FindDataGridInPane(pane);
+                    if (dataGrid != null)
+                    {
+                        dataGrid.Focus();
+                        // リネーム対象にフォーカスを当てる
+                        RestoreRenameItemFocus(dataGrid, item);
+
                     }
-                }
+                }), DispatcherPriority.Input);
             }
 
             if (_renameTextBox != null)
@@ -9423,62 +9356,54 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// DataGridの行にフォーカスを復元します
+        /// リネーム対象にフォーカスを当てます
         /// </summary>
-        /// <param name="grid"></param>
-        /// <param name="item"></param>
-        private void RestoreDataGridRowFocus(DataGrid grid, FileSystemItem? item)
+        /// <param name="dataGrid"></param>
+        private void RestoreRenameItemFocus(DataGrid dataGrid, FileSystemItem renamingItem)
         {
-            if (grid == null) return;
-
-            // まずグリッドにフォーカス（キーボード操作復帰のため）
-            grid.Focus();
-
-            if (item == null)
-                return;
-
-            // 選択と表示位置を揃える
-            if (!Equals(grid.SelectedItem, item))
-                grid.SelectedItem = item;
-
-            grid.ScrollIntoView(item);
-            grid.UpdateLayout();
-
-            // 行と先頭列セルにフォーカスを当てる（Explorer っぽい挙動）
-            var row = grid.ItemContainerGenerator.ContainerFromItem(item) as DataGridRow;
-            if (row == null)
-                return;
-
-            row.IsSelected = true;
-
-            // DisplayIndex==0 の列（名前列想定）を CurrentCell に入れる
-            DataGridColumn? nameColumn = null;
-            foreach (var col in grid.Columns)
+            // リネームされたアイテムの行を見つける
+            var row = dataGrid.ItemContainerGenerator.ContainerFromItem(renamingItem) as DataGridRow;
+            if (row != null)
             {
-                if (col.DisplayIndex == 0)
+                // 行を選択状態にして、キーボードナビゲーションを有効にする
+                row.IsSelected = true;
+
+                // 名前列（最初の列）を取得
+                DataGridColumn? nameColumn = null;
+                foreach (DataGridColumn column in dataGrid.Columns)
                 {
-                    nameColumn = col;
-                    break;
+                    if (column.DisplayIndex == 0)
+                    {
+                        nameColumn = column;
+                        break;
+                    }
                 }
-            }
 
-            if (nameColumn != null)
-                grid.CurrentCell = new DataGridCellInfo(item, nameColumn);
+                if (nameColumn != null)
+                {
+                    // CurrentCellを設定して、キーボードナビゲーションを有効にする（編集モードに入らない）
+                    var cellInfo = new DataGridCellInfo(_renamingItem, nameColumn);
+                    dataGrid.CurrentCell = cellInfo;
+                }
 
-            // 可能なら名前セルへフォーカス
-            var nameCell = FindNameCellInRow(row);
-            if (nameCell != null)
-            {
-                nameCell.Focusable = true;
-                nameCell.Focus();
+                // DataGridにフォーカスを当てる（キーボードナビゲーションのため）
+                dataGrid.Focus();
+
+                // 名前列のセルを見つけてフォーカスを当てる（確実にフォーカスを当てるため）
+                var nameCell = FindNameCellInRow(row);
+                if (nameCell != null)
+                {
+                    // セルにフォーカスを当てる（編集モードに入らないようにする）
+                    nameCell.Focusable = true;
+                    nameCell.Focus();
+                }
             }
             else
             {
-                // セルが取れない時は行にフォーカス
-                row.Focus();
+                // 行が見つからない場合は、DataGridにフォーカスを当てる
+                dataGrid.Focus();
             }
         }
-
 
         /// <summary>
         /// リネームTextBoxでキーが押されたときのハンドラー
