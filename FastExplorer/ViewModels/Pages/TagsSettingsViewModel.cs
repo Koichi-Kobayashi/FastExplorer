@@ -1,7 +1,8 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FastExplorer.Data;
+using FastExplorer.Services;
 using FastExplorer.Views.Windows;
 using Microsoft.Data.Sqlite;
 using Wpf.Ui.Controls;
@@ -172,6 +173,9 @@ namespace FastExplorer.ViewModels.Pages
 
                 // タグを削除
                 await TagKeysRepository.DeleteTagKeyAsync(conn, tag.Key);
+
+                // ナビゲーション等へタグ変更を通知
+                TagChangeNotifier.NotifyTagsChanged();
 
                 // タグ一覧を再読み込み
                 await LoadTagsAsync();

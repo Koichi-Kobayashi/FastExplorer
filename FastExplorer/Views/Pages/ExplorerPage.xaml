@@ -1,4 +1,4 @@
-﻿<UserControl
+<UserControl
     x:Class="FastExplorer.Views.Pages.ExplorerPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -37,6 +37,7 @@
         <converter:BooleanToGridLengthConverter x:Key="BooleanToGridLengthConverter" />
         <converter:FileIconWithSizeConverter x:Key="FileIconWithSizeConverter" />
         <converter:IconSizeToItemWidthConverter x:Key="IconSizeToItemWidthConverter" />
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
 
         <!--  ListView用の共通スタイル（重複を削減）  -->
         <Style x:Key="FileListViewGridViewColumnHeaderStyle" TargetType="GridViewColumnHeader">
@@ -1425,6 +1426,10 @@
                     UseLayoutRounding="True"
                     VirtualizingStackPanel.CacheLength="2,2"
                     VirtualizingStackPanel.CacheLengthUnit="Item">
+                    <DataGrid.Resources>
+                        <!-- DataGridColumn から ViewModel を参照するため -->
+                        <helpers:BindingProxy x:Key="TagViewProxy" Data="{Binding ViewModel}" />
+                    </DataGrid.Resources>
                     <DataGrid.Style>
                         <Style TargetType="DataGrid">
                             <!-- ViewModeがDetails以外のときはDataGridが上に残って切り替わらないため、既定はCollapsed -->
@@ -1537,6 +1542,31 @@
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn
+                            Width="420"
+                            Header="フルパス"
+                            IsReadOnly="True"
+                            SortMemberPath="FullPath">
+                            <DataGridTemplateColumn.Visibility>
+                                <Binding
+                                    Converter="{StaticResource BooleanToVisibilityConverter}"
+                                    Path="Data.IsTagView"
+                                    Source="{StaticResource TagViewProxy}" />
+                            </DataGridTemplateColumn.Visibility>
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock
+                                        Padding="8,0"
+                                        VerticalAlignment="Center"
+                                        FontSize="13"
+                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                        Text="{Binding FullPath, Mode=OneWay, FallbackValue=''}"
+                                        TextOptions.TextFormattingMode="Display"
+                                        TextOptions.TextRenderingMode="ClearType"
+                                        TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <DataGridTemplateColumn
                             Width="120"
@@ -2891,6 +2921,10 @@
                             UseLayoutRounding="True"
                             VirtualizingStackPanel.CacheLength="2,2"
                             VirtualizingStackPanel.CacheLengthUnit="Item">
+                            <DataGrid.Resources>
+                                <!-- DataGridColumn から ViewModel を参照するため -->
+                                <helpers:BindingProxy x:Key="TagViewProxy" Data="{Binding ViewModel}" />
+                            </DataGrid.Resources>
                             <DataGrid.Style>
                                 <Style TargetType="DataGrid">
                                     <!-- ViewModeがDetails以外のときはDataGridが上に残って切り替わらないため、既定はCollapsed -->
@@ -3004,6 +3038,31 @@
                                             </StackPanel>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellEditingTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn
+                                    Width="420"
+                                    Header="フルパス"
+                                    IsReadOnly="True"
+                                    SortMemberPath="FullPath">
+                                    <DataGridTemplateColumn.Visibility>
+                                        <Binding
+                                            Converter="{StaticResource BooleanToVisibilityConverter}"
+                                            Path="Data.IsTagView"
+                                            Source="{StaticResource TagViewProxy}" />
+                                    </DataGridTemplateColumn.Visibility>
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock
+                                                Padding="8,0"
+                                                VerticalAlignment="Center"
+                                                FontSize="13"
+                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                Text="{Binding FullPath, Mode=OneWay, FallbackValue=''}"
+                                                TextOptions.TextFormattingMode="Display"
+                                                TextOptions.TextRenderingMode="ClearType"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTemplateColumn
                                     Width="120"

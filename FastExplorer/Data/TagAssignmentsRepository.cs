@@ -1,4 +1,4 @@
-﻿using Microsoft.Data.Sqlite;
+using Microsoft.Data.Sqlite;
 using SharpCompress.Common;
 using static Vanara.PInvoke.Kernel32;
 
@@ -408,6 +408,88 @@ namespace FastExplorer.Data
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// 指定したタグキー（tag_keys.key）が設定されているパスと、そのパスに付いているタグ一覧を取得します。
+        /// </summary>
+        public static async Task<IReadOnlyList<TaggedPathDto>> GetTaggedPathsByTagKeyAsync(
+            SqliteConnection conn,
+            string tagKey,
+            SqliteTransaction? tx = null,
+            CancellationToken ct = default)
+        {
+            if (conn is null) throw new ArgumentNullException(nameof(conn));
+            if (string.IsNullOrWhiteSpace(tagKey)) throw new ArgumentException("tagKey is required.", nameof(tagKey));
+            if (conn.State != System.Data.ConnectionState.Open)
+                await conn.OpenAsync(ct).ConfigureAwait(false);
+
+            await using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                SELECT DISTINCT a.path
+                FROM tag_assignments a
+                JOIN tags t ON t.tag_id = a.tag_id AND t.owner IS NULL
+                JOIN tag_keys k ON k.tag_key_id = t.tag_key_id
+                WHERE k.key = $tagKey
+                ORDER BY a.path;
+                """;
+            cmd.Parameters.AddWithValue("$tagKey", tagKey);
+
+            var paths = new List<string>();
+            await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            {
+                paths.Add(reader.GetString(0));
+            }
+
+            var result = new List<TaggedPathDto>();
+            foreach (var path in paths)
+            {
+                var tags = await GetTagsForPathAsync(conn, path, tx, ct).ConfigureAwait(false);
+                result.Add(new TaggedPathDto(
+                    path: path,
+                    tags: tags.ToList()
+                ));
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// 指定したタグキー（tag_keys.key）が設定されているパス一覧を取得します（高速：pathのみ）。
+        /// </summary>
+        public static async Task<IReadOnlyList<string>> GetPathsByTagKeyAsync(
+            SqliteConnection conn,
+            string tagKey,
+            SqliteTransaction? tx = null,
+            CancellationToken ct = default)
+        {
+            if (conn is null) throw new ArgumentNullException(nameof(conn));
+            if (string.IsNullOrWhiteSpace(tagKey)) throw new ArgumentException("tagKey is required.", nameof(tagKey));
+            if (conn.State != System.Data.ConnectionState.Open)
+                await conn.OpenAsync(ct).ConfigureAwait(false);
+
+            await using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                SELECT DISTINCT a.path
+                FROM tag_assignments a
+                JOIN tags t ON t.tag_id = a.tag_id AND t.owner IS NULL
+                JOIN tag_keys k ON k.tag_key_id = t.tag_key_id
+                WHERE k.key = $tagKey
+                ORDER BY a.path;
+                """;
+            cmd.Parameters.AddWithValue("$tagKey", tagKey);
+
+            var paths = new List<string>();
+            await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            {
+                paths.Add(reader.GetString(0));
+            }
+
+            return paths;
         }
     }
 

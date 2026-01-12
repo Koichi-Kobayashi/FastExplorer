@@ -1,4 +1,4 @@
-﻿using FastExplorer.DevTools;
+using FastExplorer.DevTools;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ShellContextMenu;
@@ -843,7 +843,8 @@ namespace FastExplorer.Views.Windows
                 return;
             }
             
-            
+            // tag:xxx は ExplorerViewModel 側で“タグ付き一覧”として解釈する（ここでは通常のパスと同じ扱いでOK）
+
             // 設定メニューアイテムがクリックされた場合、設定ウィンドウを開く
             if (tag == "SETTINGS")
             {
@@ -906,67 +907,20 @@ namespace FastExplorer.Views.Windows
                 return;
             }
             
-            // ViewModelをキャッシュから取得（なければ取得してキャッシュ）
-            if (_cachedExplorerPageViewModel == null)
+            // グループやプレースホルダーなどはナビゲート対象ではない
+            if (tag.EndsWith("_GROUP", StringComparison.Ordinal) ||
+                tag.EndsWith("_PLACEHOLDER", StringComparison.Ordinal) ||
+                tag == "TAGS_EMPTY" ||
+                tag == "PINNED_GROUP" ||
+                tag == "DRIVES_GROUP" ||
+                tag == "CLOUD_DRIVES_GROUP")
             {
-                _cachedExplorerPageViewModel = App.Services.GetService(ExplorerPageViewModelType) as ViewModels.Pages.ExplorerPageViewModel;
+                return;
             }
-            
-            // エクスプローラーページにナビゲート（共通処理、nullチェック削減で高速化）
-            _navigationService?.Navigate(ExplorerPageType);
-            
-            // ReadOnlySpan<char>を使用してメモリ割り当てを削減（高速化）
-            var isHome = tag.AsSpan().SequenceEqual(HomeTag.AsSpan());
-            
-            // ホームアイテムとお気に入りアイテムの処理を統合（メモリ割り当て削減）
-            // DispatcherPriority.Normalに変更して高速化（Loadedはレイアウト完了まで待つため遅い）
-            // 1つのBeginInvokeに統合してオーバーヘッドを削減
-            // 条件分岐を簡略化してキャプチャする変数を削減（高速化）
-            if (isHome)
-            {
-                _ = Dispatcher.BeginInvoke(new System.Action(() =>
-                {
-                    // 分割ペインモードを考慮してホームにナビゲート
-                    if (_cachedExplorerPageViewModel != null)
-                    {
-                        // NavigateToHomeInActivePaneCommandを使用して、アクティブなペインのタブにホームに移動
-                        if (_cachedExplorerPageViewModel.NavigateToHomeInActivePaneCommand?.CanExecute(null) == true)
-                        {
-                            _cachedExplorerPageViewModel.NavigateToHomeInActivePaneCommand.Execute(null);
-                        }
-                    }
-                }), DispatcherPriority.Normal);
-            }
-            else
-            {
-                var path = tag; // クロージャで使用するため変数に保存
-                _ = Dispatcher.BeginInvoke(new System.Action(() =>
-                {
-                    // 分割ペインモードを考慮してタブを取得
-                    Models.ExplorerTab? selectedTab = null;
-                    if (_cachedExplorerPageViewModel != null)
-                    {
-                        if (_cachedExplorerPageViewModel.IsSplitPaneEnabled)
-                        {
-                            // 分割ペインモードの場合、アクティブなペインのタブを使用
-                            var activePane = _cachedExplorerPageViewModel.ActivePane;
-                            selectedTab = activePane == 0 ? _cachedExplorerPageViewModel.SelectedLeftPaneTab
-                                : activePane == 2 ? _cachedExplorerPageViewModel.SelectedRightPaneTab
-                                : _cachedExplorerPageViewModel.SelectedLeftPaneTab ?? _cachedExplorerPageViewModel.SelectedRightPaneTab;
-                        }
-                        else
-                        {
-                            // 通常モード
-                            selectedTab = _cachedExplorerPageViewModel.SelectedTab;
-                        }
-                    }
-                    
-                    if (selectedTab?.ViewModel != null)
-                    {
-                        selectedTab.ViewModel.NavigateToPathCommand.Execute(path);
-                    }
-                }), DispatcherPriority.Normal);
-            }
+
+            // HOME は空文字（ホーム）として扱い、それ以外はそのままパス（tag: / shell: / 通常パス）として渡す
+            var pathToNavigate = tag == HomeTag ? string.Empty : tag;
+            ViewModel.NavigateToPathInActivePane(pathToNavigate);
         }
 
         /// <summary>

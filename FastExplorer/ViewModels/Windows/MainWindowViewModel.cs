@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -7,11 +7,14 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Input;
+using FastExplorer.Data;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
+using Microsoft.Data.Sqlite;
 using Wpf.Ui;
 using Wpf.Ui.Controls;
 
@@ -42,6 +45,7 @@ namespace FastExplorer.ViewModels.Windows
         private NavigationViewItem? _pinnedGroup;
         private NavigationViewItem? _drivesGroup;
         private NavigationViewItem? _cloudDrivesGroup;
+        private NavigationViewItem? _tagsGroup;
         
         // Application.Currentをキャッシュ（パフォーマンス向上）
         private static System.Windows.Application? _cachedApplication;
@@ -88,9 +92,23 @@ namespace FastExplorer.ViewModels.Windows
             var app = _cachedApplication ?? (_cachedApplication = System.Windows.Application.Current);
             app?.Dispatcher.BeginInvoke(new System.Action(() =>
             {
+                _ = LoadTagsAsync();
                 LoadDrives();
                 LoadCloudDrives();
             }), System.Windows.Threading.DispatcherPriority.Background);
+
+            // タグキー（tag_keys）変更通知で、ナビのタグ一覧も更新
+            TagChangeNotifier.TagsChanged -= TagChangeNotifier_TagsChanged;
+            TagChangeNotifier.TagsChanged += TagChangeNotifier_TagsChanged;
+        }
+
+        private void TagChangeNotifier_TagsChanged(object? sender, EventArgs e)
+        {
+            var app = _cachedApplication ?? (_cachedApplication = System.Windows.Application.Current);
+            app?.Dispatcher.BeginInvoke(new System.Action(() =>
+            {
+                _ = LoadTagsAsync();
+            }), DispatcherPriority.Background);
         }
 
         /// <summary>
@@ -135,6 +153,26 @@ namespace FastExplorer.ViewModels.Windows
 
             // ピン留めされたフォルダーを追加
             AddPinnedFolders();
+
+            // タググループ（展開可能）
+            // NOTE: Tag を string にすると MainWindow 側の ItemInvoked ロジックに拾われる可能性があるため、Tag は null にしておく
+            _tagsGroup = new NavigationViewItem()
+            {
+                Content = LocalizationHelper.GetString("Tags", "タグ"),
+                Icon = CreateTagIconElement("#3B82F6"),
+                Tag = null,
+                IsExpanded = true
+            };
+            MenuItems.Add(_tagsGroup);
+
+            // タグは後で読み込む（プレースホルダーを追加）
+            var tagsPlaceholder = new NavigationViewItem()
+            {
+                Content = LocalizationHelper.GetString("Loading", "読み込み中..."),
+                IsEnabled = false,
+                Tag = "TAGS_PLACEHOLDER"
+            };
+            _tagsGroup.MenuItems.Add(tagsPlaceholder);
 
             // ドライブグループ（展開可能）
             _drivesGroup = new NavigationViewItem()
@@ -181,8 +219,169 @@ namespace FastExplorer.ViewModels.Windows
                 Icon = new SymbolIcon { Symbol = SymbolRegular.Globe24 },
                 Tag = "NETWORK"
             };
-            networkItem.Click += (s, e) => NavigateToPath("shell:NetworkPlacesFolder");
+            networkItem.Click += (s, e) => NavigateToPathInActivePane("shell:NetworkPlacesFolder");
             MenuItems.Add(networkItem);
+        }
+
+        /// <summary>
+        /// 登録済みのタグキー一覧を読み込み、ナビゲーションメニューへ反映します。
+        /// </summary>
+        private async Task LoadTagsAsync(CancellationToken cancellationToken = default)
+        {
+            if (_tagsGroup == null)
+                return;
+
+            try
+            {
+                // プレースホルダーを削除
+                var placeholder = _tagsGroup.MenuItems
+                    .OfType<NavigationViewItem>()
+                    .FirstOrDefault(item => item.Tag is string tag && tag == "TAGS_PLACEHOLDER");
+                if (placeholder != null)
+                    _tagsGroup.MenuItems.Remove(placeholder);
+
+                // 既存のタグ項目を一旦クリア（プレースホルダー以外）
+                _tagsGroup.MenuItems.Clear();
+
+                var dbPath = DbInitializer.GetDbPath();
+                if (!System.IO.File.Exists(dbPath))
+                {
+                    // DB未作成の場合は空表示
+                    _tagsGroup.MenuItems.Add(new NavigationViewItem()
+                    {
+                        Content = LocalizationHelper.GetString("NoTags", "タグなし"),
+                        IsEnabled = false,
+                        Tag = "TAGS_EMPTY"
+                    });
+                    return;
+                }
+
+                await using var conn = new SqliteConnection($"Data Source={dbPath}");
+                await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+                var tagKeys = await TagKeysRepository.GetAllTagKeysAsync(conn, null, cancellationToken).ConfigureAwait(false);
+
+                // UIスレッドに戻して反映（念のため）
+                var app = _cachedApplication ?? (_cachedApplication = System.Windows.Application.Current);
+                app?.Dispatcher.Invoke(() =>
+                {
+                    _tagsGroup.MenuItems.Clear();
+
+                    if (tagKeys.Count == 0)
+                    {
+                        _tagsGroup.MenuItems.Add(new NavigationViewItem()
+                        {
+                            Content = LocalizationHelper.GetString("NoTags", "タグなし"),
+                            IsEnabled = false,
+                            Tag = "TAGS_EMPTY"
+                        });
+                        return;
+                    }
+
+                    foreach (var t in tagKeys)
+                    {
+                        var tagPath = $"tag:{t.key}";
+                        var item = new NavigationViewItem()
+                        {
+                            Content = t.displayName,
+                            Icon = CreateTagIconElement(t.color),
+                            Tag = tagPath
+                        };
+
+                        // ItemInvoked が発火しない環境向けのフォールバック
+                        item.Click += (s, e) => NavigateToPathInActivePane(tagPath);
+
+                        _tagsGroup.MenuItems.Add(item);
+                    }
+                });
+            }
+            catch (Exception)
+            {
+                // 失敗時は空表示にフォールバック
+                var app = _cachedApplication ?? (_cachedApplication = System.Windows.Application.Current);
+                app?.Dispatcher.Invoke(() =>
+                {
+                    _tagsGroup.MenuItems.Clear();
+                    _tagsGroup.MenuItems.Add(new NavigationViewItem()
+                    {
+                        Content = LocalizationHelper.GetString("NoTags", "タグなし"),
+                        IsEnabled = false,
+                        Tag = "TAGS_EMPTY"
+                    });
+                });
+            }
+        }
+
+        private static IconElement CreateTagIconElement(string? colorHex)
+        {
+            SolidColorBrush? brush = null;
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(colorHex))
+                {
+                    var obj = ColorConverter.ConvertFromString(colorHex);
+                    if (obj is Color c)
+                    {
+                        brush = new SolidColorBrush(c);
+                        brush.Freeze();
+                    }
+                }
+            }
+            catch
+            {
+                // フォールバック（テーマ既定の色）
+            }
+
+            // タグ形状の簡易ベクタ（Filled、穴は EvenOdd でくり抜き）
+            var fill = (Brush)(brush ?? Brushes.DodgerBlue);
+
+            var geometry = new StreamGeometry { FillRule = FillRule.EvenOdd };
+            using (var ctx = geometry.Open())
+            {
+                // 外形（右向きタグ）
+                ctx.BeginFigure(new Point(4, 12), isFilled: true, isClosed: true);
+                ctx.LineTo(new Point(12, 4), isStroked: true, isSmoothJoin: false);
+                ctx.LineTo(new Point(20, 4), isStroked: true, isSmoothJoin: false);
+                ctx.LineTo(new Point(20, 12), isStroked: true, isSmoothJoin: false);
+                ctx.LineTo(new Point(12, 20), isStroked: true, isSmoothJoin: false);
+                ctx.LineTo(new Point(4, 12), isStroked: true, isSmoothJoin: false);
+
+                // 穴（円）: EvenOdd で抜く
+                var r = 1.6;
+                var cx = 15.3;
+                var cy = 8.7;
+                ctx.BeginFigure(new Point(cx + r, cy), isFilled: true, isClosed: true);
+                ctx.ArcTo(
+                    new Point(cx - r, cy),
+                    new Size(r, r),
+                    rotationAngle: 0,
+                    isLargeArc: false,
+                    sweepDirection: SweepDirection.Clockwise,
+                    isStroked: true,
+                    isSmoothJoin: false);
+                ctx.ArcTo(
+                    new Point(cx + r, cy),
+                    new Size(r, r),
+                    rotationAngle: 0,
+                    isLargeArc: false,
+                    sweepDirection: SweepDirection.Clockwise,
+                    isStroked: true,
+                    isSmoothJoin: false);
+            }
+            geometry.Freeze();
+
+            var drawing = new GeometryDrawing(fill, null, geometry);
+            drawing.Freeze();
+
+            var image = new DrawingImage(drawing);
+            image.Freeze();
+
+            return new ImageIcon
+            {
+                Source = image,
+                Width = 22,
+                Height = 22
+            };
         }
 
         /// <summary>
@@ -216,7 +415,7 @@ namespace FastExplorer.ViewModels.Windows
                         Icon = new SymbolIcon { Symbol = folder.Icon },
                         Tag = folder.Path
                     };
-                    item.Click += (s, e) => NavigateToPath(folder.Path);
+                    item.Click += (s, e) => NavigateToPathInActivePane(folder.Path);
                     _pinnedGroup.MenuItems.Add(item);
                 }
             }
@@ -289,7 +488,7 @@ namespace FastExplorer.ViewModels.Windows
                         Icon = new SymbolIcon { Symbol = SymbolRegular.HardDrive24 },
                         Tag = drive.Path
                     };
-                    item.Click += (s, e) => NavigateToPath(drive.Path);
+                    item.Click += (s, e) => NavigateToPathInActivePane(drive.Path);
                     _drivesGroup.MenuItems.Add(item);
                 }
 
@@ -302,7 +501,7 @@ namespace FastExplorer.ViewModels.Windows
                         Icon = new SymbolIcon { Symbol = SymbolRegular.HardDrive24 },
                         Tag = drive.Path
                     };
-                    item.Click += (s, e) => NavigateToPath(drive.Path);
+                    item.Click += (s, e) => NavigateToPathInActivePane(drive.Path);
                     _drivesGroup.MenuItems.Add(item);
                 }
             }
@@ -339,7 +538,7 @@ namespace FastExplorer.ViewModels.Windows
                         Icon = new SymbolIcon { Symbol = SymbolRegular.Cloud24 },
                         Tag = oneDrivePath
                     };
-                    oneDriveItem.Click += (s, e) => NavigateToPath(oneDrivePath);
+                    oneDriveItem.Click += (s, e) => NavigateToPathInActivePane(oneDrivePath);
                     _cloudDrivesGroup.MenuItems.Add(oneDriveItem);
                 }
 
@@ -353,7 +552,7 @@ namespace FastExplorer.ViewModels.Windows
                         Icon = new SymbolIcon { Symbol = SymbolRegular.Cloud24 },
                         Tag = iCloudPhotosPath
                     };
-                    iCloudItem.Click += (s, e) => NavigateToPath(iCloudPhotosPath);
+                    iCloudItem.Click += (s, e) => NavigateToPathInActivePane(iCloudPhotosPath);
                     _cloudDrivesGroup.MenuItems.Add(iCloudItem);
                 }
 
@@ -367,7 +566,7 @@ namespace FastExplorer.ViewModels.Windows
                         Icon = new SymbolIcon { Symbol = SymbolRegular.Cloud24 },
                         Tag = googleDrivePath
                     };
-                    googleDriveItem.Click += (s, e) => NavigateToPath(googleDrivePath);
+                    googleDriveItem.Click += (s, e) => NavigateToPathInActivePane(googleDrivePath);
                     _cloudDrivesGroup.MenuItems.Add(googleDriveItem);
                 }
             }
@@ -381,7 +580,11 @@ namespace FastExplorer.ViewModels.Windows
         /// 指定されたパスにナビゲートします（アクティブなペインのタブを使用）
         /// </summary>
         /// <param name="path">ナビゲートするパス</param>
-        private async void NavigateToPath(string path)
+        /// <summary>
+        /// 指定されたパスにナビゲートします（分割ペインの場合はアクティブなペインのタブを使用）
+        /// </summary>
+        /// <param name="path">ナビゲートするパス</param>
+        public async void NavigateToPathInActivePane(string path)
         {
             if (_navigationService != null)
             {
@@ -417,19 +620,11 @@ namespace FastExplorer.ViewModels.Windows
                 // アクティブなペインのタブを取得
                 Models.ExplorerTab? targetTab = GetOrCreateTargetTab(_cachedExplorerPageViewModel, path);
                 
-                // タブが存在する場合、パスにナビゲート（非同期）
+                // タブが存在する場合、パスにナビゲート
                 if (targetTab != null && targetTab.ViewModel != null)
                 {
-                    // IAsyncRelayCommandの場合はExecuteAsyncを使用、それ以外はExecuteを使用
-                    if (targetTab.ViewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
-                    {
-                        // 非同期で実行（awaitしてUIスレッドをブロックしない）
-                        await asyncCommand.ExecuteAsync(path);
-                    }
-                    else
-                    {
-                        targetTab.ViewModel.NavigateToPathCommand.Execute(path);
-                    }
+                    // ExplorerPageViewModel 側も Execute() を使用しているため、ここも統一する
+                    targetTab.ViewModel.NavigateToPathCommand.Execute(path);
                 }
             }
         }
@@ -688,7 +883,7 @@ namespace FastExplorer.ViewModels.Windows
         private async void NavigateToFavorite(string path)
         {
             // NavigateToPathと同じロジックを使用（分割ペインモードを考慮）
-            NavigateToPath(path);
+            NavigateToPathInActivePane(path);
         }
 
         #endregion
@@ -738,6 +933,10 @@ namespace FastExplorer.ViewModels.Windows
             if (_pinnedGroup != null)
             {
                 _pinnedGroup.IsExpanded = true;
+            }
+            if (_tagsGroup != null)
+            {
+                _tagsGroup.IsExpanded = true;
             }
             if (_drivesGroup != null)
             {

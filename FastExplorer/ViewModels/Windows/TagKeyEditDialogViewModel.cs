@@ -1,8 +1,9 @@
-﻿using System.Windows.Media;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FastExplorer.Data;
 using FastExplorer.Helpers;
 using FastExplorer.Helpers.Converter;
+using FastExplorer.Services;
 using Microsoft.Data.Sqlite;
 
 namespace FastExplorer.ViewModels.Windows
@@ -132,6 +133,9 @@ namespace FastExplorer.ViewModels.Windows
                     null,
                     cancellationToken).ConfigureAwait(false);
 
+                // ナビゲーション等へタグ変更を通知
+                TagChangeNotifier.NotifyTagsChanged();
+
                 return true;
             }
             catch (Exception)
@@ -172,6 +176,9 @@ namespace FastExplorer.ViewModels.Windows
 
                 // タグを削除
                 await TagKeysRepository.DeleteTagKeyAsync(conn, _key, null, cancellationToken).ConfigureAwait(false);
+
+                // ナビゲーション等へタグ変更を通知
+                TagChangeNotifier.NotifyTagsChanged();
 
                 return true;
             }

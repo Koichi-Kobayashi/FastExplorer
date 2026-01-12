@@ -39,9 +39,13 @@ namespace FastExplorer.ViewModels.Pages
         
         // 非同期処理の最適化（Dispatcherのキャッシュ）
         private System.Windows.Threading.Dispatcher? _cachedDispatcher;
+
+        // ローディング表示の遅延制御（短い処理で ProgressRing が点滅しないようにする）
+        private int _loadingIndicatorNonce = 0;
         
         // 文字列定数（メモリ割り当てを削減）
         private const string ShellPrefix = "shell:";
+        private const string TagPrefix = "tag:";
         
         // FileSystemWatcher関連
         private FileSystemWatcher? _fileSystemWatcher;
@@ -90,6 +94,12 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         [ObservableProperty]
         private string _currentPath = string.Empty;
+
+        /// <summary>
+        /// タグ（tag:）の仮想パス表示中かどうか
+        /// </summary>
+        [ObservableProperty]
+        private bool _isTagView;
         
         /// <summary>
         /// CurrentPathが変更されたときに呼び出されます
@@ -665,18 +675,16 @@ namespace FastExplorer.ViewModels.Pages
 
             // shell:で始まる特殊なパス（ごみ箱、ネットワークなど）の場合は、パス検証をスキップ
             bool isShellPath = path.StartsWith(ShellPrefix, StringComparison.OrdinalIgnoreCase);
+            bool isTagPath = path.StartsWith(TagPrefix, StringComparison.OrdinalIgnoreCase);
             
             // パス検証を非同期で実行（ネットワークドライブなどの場合にUIをブロックしないようにする）
             // 高速化：IsValidPath内で既にDirectory.Existsを呼び出しているため、重複チェックを削除
-            if (!isShellPath)
+            if (!isShellPath && !isTagPath)
             {
                 var isValid = await Task.Run(() => _fileSystemService.IsValidPath(path));
                 if (!isValid)
                     return;
             }
-
-            if (_isNavigating)
-                return;
 
             // 前のナビゲーションをキャンセル
             _navigationCancellationTokenSource?.Cancel();
@@ -699,7 +707,7 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             // 最近使用したフォルダーに追加（ホームページ以外の場合）
-            if (!string.IsNullOrEmpty(path) && path != CurrentPath)
+            if (!isTagPath && !string.IsNullOrEmpty(path) && path != CurrentPath)
             {
                 AddToRecentFolders(path);
             }
@@ -713,26 +721,41 @@ namespace FastExplorer.ViewModels.Pages
             {
                 IsHomePage = false;
             }
+
+            // tag: ビューに切り替えたときは、検索/フィルターで空表示になりやすいので一旦クリアする
+            if (isTagPath)
+            {
+                ClearSearch();
+            }
             
-            // FileSystemWatcher 由来の強制リフレッシュ（showProgressRing=false）は、
-            // Items.Clear()→バッチ再追加だと一瞬空になってちらつくため、
-            // 取得完了後に1回のバルク更新で差し替える（UIの見た目を安定させる）
-            bool isSilentRefresh =
-                forceRefresh &&
-                !showProgressRing &&
-                string.Equals(CurrentPath, path, StringComparison.OrdinalIgnoreCase) &&
-                Items.Count > 0;
+            // リフレッシュ（同一パスへの forceRefresh）は「取得完了まで既存一覧を保持」して
+            // 最後に差し替えることで、DataGrid が一瞬 0 件になってちらつくのを防ぐ。
+            // - FileSystemWatcher: showProgressRing=false
+            // - 手動リフレッシュ: showProgressRing=true
+            // 既存一覧がある場合は「空にせず」ロード完了後に差し替える（ナビゲーション時のちらつき防止）
+            // ※forceRefresh（リフレッシュ）だけでなく、通常のパス移動でも適用する
+            bool replaceInsteadOfAppend = Items.Count > 0;
+
+            // FullPath列（IsTagView）は「一覧の差し替え」と同時に切り替えたい。
+            // 既存一覧を保持している間に切り替えると、列だけ先に増減して見えてしまうため。
+            if (!replaceInsteadOfAppend)
+            {
+                IsTagView = isTagPath;
+            }
 
             // UIを即座に更新してプログレスリングを表示（起動時の高速化：PropertyChangedを削減）
             // IsLoadingとItems.Clear()を直接設定（UIスレッドで実行されることを前提）
             _showProgressRing = showProgressRing;
-            if (!isSilentRefresh)
+            // 既存一覧がある場合はロード中も表示を維持し、完了後に差し替える
+            if (!replaceInsteadOfAppend)
             {
                 Items.Clear();
-                if (showProgressRing)
-                {
-                    IsLoading = true;
-                }
+            }
+
+            // ProgressRing は短時間だと「点滅してチラつく」ので遅延表示にする
+            if (showProgressRing)
+            {
+                StartLoadingIndicatorDelay(cancellationToken);
             }
             
             // Dispatcherをキャッシュ（パフォーマンス向上、Task.Yieldを削除して高速化）
@@ -752,20 +775,30 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             // 非同期でファイル一覧を読み込み（UIスレッドをブロックしない）
-            // 同期的な処理をTask.Runでラップし、その後UI更新を非同期で行う
-            var fileItems = await Task.Run(() =>
+            IEnumerable<FileSystemItem> fileItems;
+            if (isTagPath)
             {
-                // shell:で始まる特殊なパスの場合は、Shell32 COMを使用してアイテムを取得
-                if (isShellPath)
+                // tag: は Explorer 内部で解釈する仮想パスなので、ここは UI スレッド復帰が前提。
+                // ConfigureAwait(false) を付けると後続が UI スレッドに戻らず、一覧更新が失敗することがある。
+                fileItems = await GetTaggedItemsAsync(path, cancellationToken);
+            }
+            else
+            {
+                // 同期的な処理をTask.Runでラップし、その後UI更新を非同期で行う
+                fileItems = await Task.Run(() =>
                 {
-                    return GetShellFolderItems(path);
-                }
-                else
-                {
-                    // GetItemsは同期的なメソッドなので、Task.Runでラップして非同期化
-                    return _fileSystemService.GetItems(path);
-                }
-            });
+                    // shell:で始まる特殊なパスの場合は、Shell32 COMを使用してアイテムを取得
+                    if (isShellPath)
+                    {
+                        return GetShellFolderItems(path);
+                    }
+                    else
+                    {
+                        // GetItemsは同期的なメソッドなので、Task.Runでラップして非同期化
+                        return _fileSystemService.GetItems(path);
+                    }
+                });
+            }
 
             // キャンセルされた場合は処理を中断
             if (cancellationToken.IsCancellationRequested)
@@ -854,27 +887,21 @@ namespace FastExplorer.ViewModels.Pages
             // タグ情報を取得して各アイテムに設定
             await LoadTagsForItemsAsync(itemList, cancellationToken);
 
-            // ちらつき対策：サイレントリフレッシュは1回のバルク更新で差し替える
-            if (isSilentRefresh)
+            // ちらつき対策：既存一覧がある場合は差し替えで更新する
+            if (replaceInsteadOfAppend)
             {
                 await dispatcher.InvokeAsync(() =>
                 {
                     if (cancellationToken.IsCancellationRequested)
                         return;
 
-                    _isBulkUpdatingItems = true;
-                    try
+                    // 一覧の切替タイミングで列表示も切り替える（タグ⇔通常）
+                    IsTagView = isTagPath;
+                    ReplaceItemsInPlace(itemList, cancellationToken);
+
+                    if (_showProgressRing)
                     {
-                        Items.Clear();
-                        foreach (var item in itemList)
-                        {
-                            Items.Add(item);
-                        }
-                    }
-                    finally
-                    {
-                        _isBulkUpdatingItems = false;
-                        ApplyFilter(); // まとめて1回だけ
+                        IsLoading = false;
                     }
                 }, System.Windows.Threading.DispatcherPriority.Background);
 
@@ -1067,10 +1094,96 @@ namespace FastExplorer.ViewModels.Pages
             }
             finally
             {
-                // IsLoading = falseは、各ケース（少量/大量）でContinueWithを使用して
-                // 非同期に設定されるため、ここでは設定しない
-                // これにより、他のペインの処理をブロックしない
+                // 例外/キャンセル/分岐漏れがあっても ProgressRing が残らないように、
+                // 最後は必ず停止する（短い処理では遅延表示なので、ここで false にしても点滅しない）。
+                _loadingIndicatorNonce++; // 遅延表示タスクを無効化
+                IsLoading = false;
+                _isNavigating = false;
             }
+        }
+
+        private static async Task<IReadOnlyList<FileSystemItem>> GetTaggedItemsAsync(string tagPath, CancellationToken ct)
+        {
+            // tag:xxx を想定
+            var tagKey = tagPath.StartsWith(TagPrefix, StringComparison.OrdinalIgnoreCase)
+                ? tagPath.Substring(TagPrefix.Length).Trim()
+                : tagPath.Trim();
+
+            if (string.IsNullOrWhiteSpace(tagKey))
+                return Array.Empty<FileSystemItem>();
+
+            var dbPath = DbInitializer.GetDbPath();
+            if (!File.Exists(dbPath))
+                return Array.Empty<FileSystemItem>();
+
+            await using var conn = new SqliteConnection($"Data Source={dbPath}");
+            await conn.OpenAsync(ct).ConfigureAwait(false);
+
+            var paths = await TagAssignmentsRepository.GetPathsByTagKeyAsync(conn, tagKey, null, ct).ConfigureAwait(false);
+            if (paths.Count == 0)
+                return Array.Empty<FileSystemItem>();
+
+            var list = new List<FileSystemItem>(paths.Count);
+            foreach (var p in paths)
+            {
+                if (ct.IsCancellationRequested)
+                    break;
+
+                try
+                {
+                    // DBに残っているが実体が移動/削除されている可能性があるため、
+                    // Exists で弾かず「存在しないパスも一覧に表示」する。
+                    var existsDir = Directory.Exists(p);
+                    var existsFile = !existsDir && System.IO.File.Exists(p);
+                    var isDir = existsDir || (!existsFile && p.EndsWith(Path.DirectorySeparatorChar) || p.EndsWith(Path.AltDirectorySeparatorChar));
+
+                    // 表示名は末尾セパレータを除いたファイル名/フォルダー名
+                    var trimmed = p.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                    var name = Path.GetFileName(trimmed);
+                    if (string.IsNullOrEmpty(name))
+                        name = trimmed;
+
+                    var item = new FileSystemItem
+                    {
+                        Name = name,
+                        FullPath = p,
+                        Extension = isDir ? string.Empty : Path.GetExtension(name),
+                        Size = 0,
+                        LastModified = DateTime.MinValue,
+                        IsDirectory = isDir,
+                        Attributes = 0
+                    };
+
+                    // 実体がある場合だけ詳細を埋める
+                    if (existsDir)
+                    {
+                        var di = new DirectoryInfo(p);
+                        item.FullPath = di.FullName;
+                        item.LastModified = di.LastWriteTime;
+                        item.Attributes = di.Attributes;
+                        item.IsDirectory = true;
+                        item.Extension = string.Empty;
+                    }
+                    else if (existsFile)
+                    {
+                        var fi = new FileInfo(p);
+                        item.FullPath = fi.FullName;
+                        item.LastModified = fi.LastWriteTime;
+                        item.Attributes = fi.Attributes;
+                        item.IsDirectory = false;
+                        item.Extension = fi.Extension;
+                        item.Size = fi.Length;
+                    }
+
+                    list.Add(item);
+                }
+                catch
+                {
+                    // 個別失敗はスキップ
+                }
+            }
+
+            return list;
         }
 
         /// <summary>
@@ -1101,6 +1214,7 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             _isNavigating = true;
+            IsTagView = false;
 
             // 履歴に追加する場合、現在のパスを戻る履歴に追加し、進む履歴をクリア
             // ホームボタンを押したときもブラウザーバックで戻れるように、現在のパスが空でない場合のみ履歴に追加
@@ -3650,6 +3764,88 @@ namespace FastExplorer.ViewModels.Pages
         private void ApplyFilter()
         {
             FilteredItemsView?.Refresh();
+        }
+
+        /// <summary>
+        /// DataGrid/ListView の「一瞬空になる」ちらつきを避けるため、Items をクリアせずに差し替えます。
+        /// </summary>
+        private void ReplaceItemsInPlace(IReadOnlyList<FileSystemItem> newItems, CancellationToken ct)
+        {
+            if (ct.IsCancellationRequested)
+                return;
+
+            _isBulkUpdatingItems = true;
+            try
+            {
+                var items = Items;
+                var newCount = newItems.Count;
+                var oldCount = items.Count;
+                var min = newCount < oldCount ? newCount : oldCount;
+
+                for (int i = 0; i < min; i++)
+                {
+                    items[i] = newItems[i];
+                }
+
+                // 余った古い要素を末尾から削除
+                for (int i = oldCount - 1; i >= newCount; i--)
+                {
+                    items.RemoveAt(i);
+                }
+
+                // 足りない分を追加
+                for (int i = oldCount; i < newCount; i++)
+                {
+                    items.Add(newItems[i]);
+                }
+            }
+            finally
+            {
+                _isBulkUpdatingItems = false;
+                ApplyFilter(); // 最後に1回だけ
+            }
+        }
+
+        /// <summary>
+        /// 短時間で終わる処理ではProgressRingを表示しないように、一定時間遅延してからIsLoading=trueにします。
+        /// </summary>
+        private void StartLoadingIndicatorDelay(CancellationToken ct, int delayMs = 150)
+        {
+            var dispatcher = _cachedDispatcher ??= System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher == null)
+                return;
+
+            var nonce = ++_loadingIndicatorNonce;
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Delay(delayMs, ct).ConfigureAwait(false);
+                }
+                catch
+                {
+                    return;
+                }
+
+                if (ct.IsCancellationRequested)
+                    return;
+
+                if (nonce != _loadingIndicatorNonce)
+                    return;
+
+                await dispatcher.InvokeAsync(() =>
+                {
+                    // ナビゲーションが完了/中断している場合は、遅延表示を出さない
+                    if (!_isNavigating)
+                        return;
+
+                    if (!ct.IsCancellationRequested && nonce == _loadingIndicatorNonce)
+                    {
+                        IsLoading = true;
+                    }
+                }, System.Windows.Threading.DispatcherPriority.Background);
+            });
         }
 
         /// <summary>

@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FastExplorer.Data;
@@ -13,6 +13,13 @@ namespace FastExplorer.ViewModels.Windows
     /// </summary>
     public partial class TaggedFilesListDialogViewModel : ObservableObject
     {
+        private readonly string? _filterTagKey;
+
+        public TaggedFilesListDialogViewModel(string? filterTagKey = null)
+        {
+            _filterTagKey = string.IsNullOrWhiteSpace(filterTagKey) ? null : filterTagKey;
+        }
+
         #region プロパティ
 
         /// <summary>
@@ -42,8 +49,16 @@ namespace FastExplorer.ViewModels.Windows
                 await using var conn = new SqliteConnection($"Data Source={dbPath}");
                 await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
 
-                // すべてのタグ設定済みパスを取得
-                var taggedPaths = await TagAssignmentsRepository.GetAllTaggedPathsAsync(conn, null, cancellationToken).ConfigureAwait(false);
+                // タグ設定済みパスを取得（フィルタありの場合は該当タグのみ）
+                IReadOnlyList<TaggedPathDto> taggedPaths;
+                if (_filterTagKey is null)
+                {
+                    taggedPaths = await TagAssignmentsRepository.GetAllTaggedPathsAsync(conn, null, cancellationToken).ConfigureAwait(false);
+                }
+                else
+                {
+                    taggedPaths = await TagAssignmentsRepository.GetTaggedPathsByTagKeyAsync(conn, _filterTagKey, null, cancellationToken).ConfigureAwait(false);
+                }
 
                 // パス一覧を作成
                 var pathsList = new List<TaggedPathItemViewModel>();

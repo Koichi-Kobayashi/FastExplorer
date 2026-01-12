@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using FastExplorer.ViewModels.Windows;
@@ -19,11 +19,19 @@ namespace FastExplorer.Views.Windows
         /// <summary>
         /// <see cref="TaggedFilesListDialog"/>クラスの新しいインスタンスを初期化します
         /// </summary>
-        public TaggedFilesListDialog()
+        public TaggedFilesListDialog(string? filterTagKey = null, string? filterDisplayName = null)
         {
             InitializeComponent();
-            ViewModel = new TaggedFilesListDialogViewModel();
+            ViewModel = new TaggedFilesListDialogViewModel(filterTagKey);
             DataContext = this;
+
+            // タイトルをフィルタに応じて変更
+            if (!string.IsNullOrWhiteSpace(filterTagKey))
+            {
+                var name = string.IsNullOrWhiteSpace(filterDisplayName) ? filterTagKey : filterDisplayName;
+                Title = $"タグ: {name}";
+                TitleBar.Title = $"タグ: {name}";
+            }
             
             // タグ設定済みパス一覧を読み込み
             Loaded += async (s, e) =>
