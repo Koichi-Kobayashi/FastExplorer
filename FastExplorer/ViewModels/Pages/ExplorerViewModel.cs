@@ -4808,8 +4808,8 @@ namespace FastExplorer.ViewModels.Pages
 
                 System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Processed {processedCount} of {sourcePaths.Count} file(s)");
 
-                // リストを更新
-                await Refresh();
+                // リスト更新は FileSystemWatcher 側のスロットリング更新に任せる。
+                // ここで明示的に Refresh() すると Watcher 更新と二重になり、ペインがちらつく原因になる。
             }
             catch (Exception ex)
             {
