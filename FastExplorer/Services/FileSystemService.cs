@@ -378,49 +378,8 @@ namespace FastExplorer.Services
                     {
                         if (!_applyToAll)
                         {
-                            // 上書き確認メッセージを表示（WPF-UIのContentDialogを使用）
-                            string result = "No";
-                            try
-                            {
-                                // UIスレッドが完全に解放されるまで待機（DataGridの編集終了処理を待つ）
-                                await Task.Delay(500);
-                                
-                                // Task.Runで別スレッドから実行し、UIスレッドに戻す際にBeginInvokeを使用
-                                result = await Task.Run(async () =>
-                                {
-                                    // UIスレッドで実行するためのTaskCompletionSource
-                                    var tcs = new TaskCompletionSource<string>();
-                                    
-                                    Application.Current.Dispatcher.BeginInvoke(new System.Action(async () =>
-                                    {
-                                        try
-                                        {
-                                            var dialogResult = await ShowOverwriteConfirmDialogAsync(sourcePath, destinationPath);
-                                            tcs.SetResult(dialogResult);
-                                        }
-                                        catch
-                                        {
-                                            // エラーが発生した場合はフォールバックを使用
-                                            try
-                                            {
-                                                var fallbackResult = await ShowOverwriteConfirmDialogFallbackAsync(sourcePath, destinationPath);
-                                                tcs.SetResult(fallbackResult);
-                                            }
-                                            catch
-                                            {
-                                                tcs.SetResult("No");
-                                            }
-                                        }
-                                    }), System.Windows.Threading.DispatcherPriority.SystemIdle);
-                                    
-                                    return await tcs.Task;
-                                });
-                            }
-                            catch
-                            {
-                                // エラーが発生した場合はフォールバックを使用
-                                result = await ShowOverwriteConfirmDialogFallbackAsync(sourcePath, destinationPath);
-                            }
+                            // 上書き確認メッセージを表示（UIスレッドで実行）
+                            var result = await ConfirmOverwriteAsync(sourcePath, destinationPath);
 
                             // ユーザーが「いいえ」を選択した場合は処理を中断
                             if (result == "No")
@@ -630,49 +589,8 @@ namespace FastExplorer.Services
                     {
                         if (!overwrite)
                         {
-                            // 上書き確認メッセージを表示（WPF-UIのContentDialogを使用）
-                            string result = "No";
-                            try
-                            {
-                                // UIスレッドが完全に解放されるまで待機（DataGridの編集終了処理を待つ）
-                                await Task.Delay(500);
-                                
-                                // Task.Runで別スレッドから実行し、UIスレッドに戻す際にBeginInvokeを使用
-                                result = await Task.Run(async () =>
-                                {
-                                    // UIスレッドで実行するためのTaskCompletionSource
-                                    var tcs = new TaskCompletionSource<string>();
-                                    
-                                    Application.Current.Dispatcher.BeginInvoke(new System.Action(async () =>
-                                    {
-                                        try
-                                        {
-                                            var dialogResult = await ShowOverwriteConfirmDialogAsync(sourcePath, destinationPath);
-                                            tcs.SetResult(dialogResult);
-                                        }
-                                        catch
-                                        {
-                                            // エラーが発生した場合はフォールバックを使用
-                                            try
-                                            {
-                                                var fallbackResult = await ShowOverwriteConfirmDialogFallbackAsync(sourcePath, destinationPath);
-                                                tcs.SetResult(fallbackResult);
-                                            }
-                                            catch
-                                            {
-                                                tcs.SetResult("No");
-                                            }
-                                        }
-                                    }), System.Windows.Threading.DispatcherPriority.SystemIdle);
-                                    
-                                    return await tcs.Task;
-                                });
-                            }
-                            catch
-                            {
-                                // エラーが発生した場合はフォールバックを使用
-                                result = await ShowOverwriteConfirmDialogFallbackAsync(sourcePath, destinationPath);
-                            }
+                            // 上書き確認メッセージを表示（UIスレッドで実行）
+                            var result = await ConfirmOverwriteAsync(sourcePath, destinationPath);
 
                             // ユーザーが「いいえ」を選択した場合は処理を中断
                             if (result == "No")
@@ -754,48 +672,7 @@ namespace FastExplorer.Services
                     
                     if (!_applyToAll)
                     {
-                        string result = "No";
-                        try
-                        {
-                            // UIスレッドが完全に解放されるまで待機（DataGridの編集終了処理を待つ）
-                            await Task.Delay(500);
-                            
-                            // Task.Runで別スレッドから実行し、UIスレッドに戻す際にBeginInvokeを使用
-                            result = await Task.Run(async () =>
-                            {
-                                // UIスレッドで実行するためのTaskCompletionSource
-                                var tcs = new TaskCompletionSource<string>();
-                                
-                                Application.Current.Dispatcher.BeginInvoke(new System.Action(async () =>
-                                {
-                                    try
-                                    {
-                                        var dialogResult = await ShowOverwriteConfirmDialogAsync(file, destFile);
-                                        tcs.SetResult(dialogResult);
-                                    }
-                                    catch
-                                    {
-                                        // エラーが発生した場合はフォールバックを使用
-                                        try
-                                        {
-                                            var fallbackResult = await ShowOverwriteConfirmDialogFallbackAsync(file, destFile);
-                                            tcs.SetResult(fallbackResult);
-                                        }
-                                        catch
-                                        {
-                                            tcs.SetResult("No");
-                                        }
-                                    }
-                                }), System.Windows.Threading.DispatcherPriority.SystemIdle);
-                                
-                                return await tcs.Task;
-                            });
-                        }
-                        catch
-                        {
-                            // エラーが発生した場合はフォールバックを使用
-                            result = await ShowOverwriteConfirmDialogFallbackAsync(file, destFile);
-                        }
+                        var result = await ConfirmOverwriteAsync(file, destFile);
                         
                         if (result == "Yes")
                         {
@@ -881,48 +758,7 @@ namespace FastExplorer.Services
                     
                     if (!_applyToAll)
                     {
-                        string result = "No";
-                        try
-                        {
-                            // UIスレッドが完全に解放されるまで待機（DataGridの編集終了処理を待つ）
-                            await Task.Delay(500);
-                            
-                            // Task.Runで別スレッドから実行し、UIスレッドに戻す際にBeginInvokeを使用
-                            result = await Task.Run(async () =>
-                            {
-                                // UIスレッドで実行するためのTaskCompletionSource
-                                var tcs = new TaskCompletionSource<string>();
-                                
-                                Application.Current.Dispatcher.BeginInvoke(new System.Action(async () =>
-                                {
-                                    try
-                                    {
-                                        var dialogResult = await ShowOverwriteConfirmDialogAsync(file, destFile);
-                                        tcs.SetResult(dialogResult);
-                                    }
-                                    catch
-                                    {
-                                        // エラーが発生した場合はフォールバックを使用
-                                        try
-                                        {
-                                            var fallbackResult = await ShowOverwriteConfirmDialogFallbackAsync(file, destFile);
-                                            tcs.SetResult(fallbackResult);
-                                        }
-                                        catch
-                                        {
-                                            tcs.SetResult("No");
-                                        }
-                                    }
-                                }), System.Windows.Threading.DispatcherPriority.SystemIdle);
-                                
-                                return await tcs.Task;
-                            });
-                        }
-                        catch
-                        {
-                            // エラーが発生した場合はフォールバックを使用
-                            result = await ShowOverwriteConfirmDialogFallbackAsync(file, destFile);
-                        }
+                        var result = await ConfirmOverwriteAsync(file, destFile);
                         
                         if (result == "Yes")
                         {
@@ -1386,6 +1222,44 @@ namespace FastExplorer.Services
         #endregion
 
         #region ダイアログ表示ヘルパーメソッド
+
+        /// <summary>
+        /// 上書き確認をUIスレッドで安全に実行します（DataGridの編集終了処理と競合しないように待機も含む）
+        /// </summary>
+        private async Task<string> ConfirmOverwriteAsync(string sourcePath, string destinationPath)
+        {
+            // UIスレッドが完全に解放されるまで待機（DataGridの編集終了処理を待つ）
+            await Task.Delay(500);
+
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher == null)
+                return "No";
+
+            try
+            {
+                if (dispatcher.CheckAccess())
+                {
+                    return await ShowOverwriteConfirmDialogAsync(sourcePath, destinationPath);
+                }
+
+                var op = dispatcher.InvokeAsync(
+                    () => ShowOverwriteConfirmDialogAsync(sourcePath, destinationPath),
+                    System.Windows.Threading.DispatcherPriority.SystemIdle);
+
+                return await await op.Task;
+            }
+            catch
+            {
+                try
+                {
+                    return await ShowOverwriteConfirmDialogFallbackAsync(sourcePath, destinationPath);
+                }
+                catch
+                {
+                    return "No";
+                }
+            }
+        }
 
         /// <summary>
         /// 上書き確認ダイアログを表示します

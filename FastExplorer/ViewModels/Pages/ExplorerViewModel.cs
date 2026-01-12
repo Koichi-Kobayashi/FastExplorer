@@ -741,6 +741,15 @@ namespace FastExplorer.ViewModels.Pages
                 _cachedDispatcher = System.Windows.Application.Current?.Dispatcher;
             }
             var dispatcher = _cachedDispatcher;
+            if (dispatcher == null)
+            {
+                if (_showProgressRing)
+                {
+                    IsLoading = false;
+                }
+                _isNavigating = false;
+                return;
+            }
 
             // 非同期でファイル一覧を読み込み（UIスレッドをブロックしない）
             // 同期的な処理をTask.Runでラップし、その後UI更新を非同期で行う
@@ -2692,9 +2701,13 @@ namespace FastExplorer.ViewModels.Pages
                                 destinationPathFull.StartsWith(sourcePathFull + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                             {
                                 // エラーダイアログを表示
-                                await Application.Current.Dispatcher.InvokeAsync(async () =>
+                                var uiDispatcher = _cachedDispatcher ?? Application.Current?.Dispatcher;
+                                if (uiDispatcher == null)
+                                    return;
+
+                                await uiDispatcher.InvokeAsync(async () =>
                                 {
-                                    var mainWindow = Application.Current.MainWindow;
+                                    var mainWindow = System.Windows.Application.Current?.MainWindow;
                                     if (mainWindow == null)
                                         return;
 
@@ -2870,9 +2883,15 @@ namespace FastExplorer.ViewModels.Pages
                             // フォルダーが存在する場合は確認ダイアログを表示しない（Windows標準の動作）
                             System.Diagnostics.Debug.WriteLine($"PasteItems: Destination file exists, showing overwrite dialog");
                             
-                            var resultTask = System.Windows.Application.Current.Dispatcher.InvokeAsync(async () =>
+                            var uiDispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
+                            if (uiDispatcher == null)
                             {
-                                var mainWindow = System.Windows.Application.Current.MainWindow;
+                                continue;
+                            }
+
+                            var resultTask = uiDispatcher.InvokeAsync(async () =>
+                            {
+                                var mainWindow = System.Windows.Application.Current?.MainWindow;
                                 if (mainWindow == null)
                                     return "No";
 
@@ -2882,7 +2901,7 @@ namespace FastExplorer.ViewModels.Pages
                                 {
                                     try
                                     {
-                                        if (!System.Windows.Application.Current.Dispatcher.CheckAccess() || contentPresenter.Parent == null)
+                                        if (!uiDispatcher.CheckAccess() || contentPresenter.Parent == null)
                                             throw new InvalidOperationException();
 
                                         var dialogService = new Wpf.Ui.ContentDialogService();
@@ -2965,9 +2984,13 @@ namespace FastExplorer.ViewModels.Pages
                                 destinationPathFull.StartsWith(sourcePathFull + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                             {
                                 // エラーダイアログを表示
-                                await Application.Current.Dispatcher.InvokeAsync(async () =>
+                                var uiDispatcher = _cachedDispatcher ?? Application.Current?.Dispatcher;
+                                if (uiDispatcher == null)
+                                    return;
+
+                                await uiDispatcher.InvokeAsync(async () =>
                                 {
-                                    var mainWindow = Application.Current.MainWindow;
+                                    var mainWindow = System.Windows.Application.Current?.MainWindow;
                                     if (mainWindow == null)
                                         return;
 
@@ -4190,8 +4213,11 @@ namespace FastExplorer.ViewModels.Pages
                 bool hasShortcut = false;
                 if (fileList != null && fileList.Count > 0)
                 {
-                    foreach (string sourcePath in fileList)
+                    foreach (var sourcePathObj in fileList)
                     {
+                        if (sourcePathObj is not string sourcePath)
+                            continue;
+
                         if (string.IsNullOrEmpty(sourcePath))
                             continue;
 

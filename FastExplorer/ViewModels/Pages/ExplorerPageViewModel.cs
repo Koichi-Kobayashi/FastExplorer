@@ -2634,14 +2634,20 @@ namespace FastExplorer.ViewModels.Pages
         #region ドラッグ&ドロップ
 
         /// <summary>
+        /// DataGridのドラッグ＆ドロップ用のペイロードを作成する関数を取得します
+        /// </summary>
+        public Func<System.Collections.IList, System.Windows.IDataObject?> BuildDragPayload
+        {
+            get => BuildDragPayloadImpl;
+        }
+
+        /// <summary>
         /// DataGridのドラッグ＆ドロップ用のペイロードを作成します
         /// </summary>
-        /// <param name="items">ドラッグするアイテムのリスト</param>
-        /// <returns>ドラッグデータオブジェクト</returns>
-        public System.Windows.IDataObject? BuildDragPayload(System.Collections.IList items)
+        private System.Windows.IDataObject? BuildDragPayloadImpl(System.Collections.IList items)
         {
             System.Diagnostics.Debug.WriteLine($"ExplorerPageViewModel.BuildDragPayload: Called with {items?.Count ?? 0} items");
-            
+
             // 現在のタブのViewModelを取得
             var currentTab = SelectedTab ?? SelectedLeftPaneTab ?? SelectedRightPaneTab;
             if (currentTab?.ViewModel == null)
@@ -2650,17 +2656,27 @@ namespace FastExplorer.ViewModels.Pages
                 return null;
             }
 
-            System.Diagnostics.Debug.WriteLine($"ExplorerPageViewModel.BuildDragPayload: Delegating to ExplorerViewModel");
+            System.Diagnostics.Debug.WriteLine("ExplorerPageViewModel.BuildDragPayload: Delegating to ExplorerViewModel");
             // ExplorerViewModelのBuildDragPayloadを呼び出す
+            // items は DataGrid.SelectedItems 由来で null の想定はないが、念のためガード
+            if (items == null)
+                return null;
+
             return currentTab.ViewModel.BuildDragPayload(items);
+        }
+
+        /// <summary>
+        /// DataGridのドロップ処理を行うアクションを取得します
+        /// </summary>
+        public Action<System.Windows.IDataObject, object?> OnDrop
+        {
+            get => OnDropImpl;
         }
 
         /// <summary>
         /// DataGridのドロップ処理を行います
         /// </summary>
-        /// <param name="dataObject">ドロップされたデータオブジェクト</param>
-        /// <param name="targetItem">ドロップ先のアイテム（nullの場合は現在のディレクトリ）</param>
-        public void OnDrop(System.Windows.IDataObject dataObject, object? targetItem)
+        private void OnDropImpl(System.Windows.IDataObject dataObject, object? targetItem)
         {
             System.Diagnostics.Debug.WriteLine($"ExplorerPageViewModel.OnDrop: Called, targetItem={targetItem}");
             

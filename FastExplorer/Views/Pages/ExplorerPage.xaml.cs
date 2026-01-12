@@ -9314,7 +9314,10 @@ namespace FastExplorer.Views.Pages
                     {
                         dataGrid.Focus();
                         // リネーム対象にフォーカスを当てる
-                        RestoreRenameItemFocus(dataGrid, item);
+                        if (item != null)
+                        {
+                            RestoreRenameItemFocus(dataGrid, item);
+                        }
 
                     }
                 }), DispatcherPriority.Input);

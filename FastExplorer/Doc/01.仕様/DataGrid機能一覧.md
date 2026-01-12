@@ -380,6 +380,8 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 - **ViewModel**: `ViewModels/Pages/ExplorerViewModel.cs`
   - `ListViewFontSize`プロパティ
   - `ListViewItemHeight`プロパティ
+- **Page ViewModel**: `ViewModels/Pages/ExplorerPageViewModel.cs`
+  - DataGridのドラッグ&ドロップ処理の中継（`BuildDragPayload` / `OnDrop` のdelegateプロパティ）
 - **サンプルデータ**: `Models/DesignTimeFileSystemItem.cs`
   - デザイン時用のサンプルデータクラス
 
@@ -408,4 +410,10 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 - デザイン時には分割ペインモードのTabControlが表示される
 - 右端の余白（更新日時列より右側）を右クリックすると、フォルダーのコンテキストメニューが表示される
 - 行を選択したときにテキストボックスのように見える罫線は表示されない（`BorderThickness="0"`、`BorderBrush="Transparent"`で設定）
+
+## 18. 整理メモ（内部実装）
+
+- 2026-01-12
+  - DataGridのD&Dは `DataGridDragDropBehavior` がdelegateを要求するため、`ExplorerPageViewModel` 側は `BuildDragPayload`/`OnDrop` を **delegateプロパティ**として提供。
+  - リネーム終了時のフォーカス復帰で、対象アイテムが`null`になり得るケースをガード（`ExplorerPage.xaml.cs`）。
 
