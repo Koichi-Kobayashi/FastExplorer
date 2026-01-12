@@ -2646,17 +2646,13 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private System.Windows.IDataObject? BuildDragPayloadImpl(System.Collections.IList items)
         {
-            System.Diagnostics.Debug.WriteLine($"ExplorerPageViewModel.BuildDragPayload: Called with {items?.Count ?? 0} items");
-
             // 現在のタブのViewModelを取得
             var currentTab = SelectedTab ?? SelectedLeftPaneTab ?? SelectedRightPaneTab;
             if (currentTab?.ViewModel == null)
             {
-                System.Diagnostics.Debug.WriteLine("ExplorerPageViewModel.BuildDragPayload: No current tab or ViewModel");
                 return null;
             }
 
-            System.Diagnostics.Debug.WriteLine("ExplorerPageViewModel.BuildDragPayload: Delegating to ExplorerViewModel");
             // ExplorerViewModelのBuildDragPayloadを呼び出す
             // items は DataGrid.SelectedItems 由来で null の想定はないが、念のためガード
             if (items == null)
@@ -2678,17 +2674,13 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void OnDropImpl(System.Windows.IDataObject dataObject, object? targetItem)
         {
-            System.Diagnostics.Debug.WriteLine($"ExplorerPageViewModel.OnDrop: Called, targetItem={targetItem}");
-            
             // 現在のタブのViewModelを取得
             var currentTab = SelectedTab ?? SelectedLeftPaneTab ?? SelectedRightPaneTab;
             if (currentTab?.ViewModel == null)
             {
-                System.Diagnostics.Debug.WriteLine("ExplorerPageViewModel.OnDrop: No current tab or ViewModel");
                 return;
             }
 
-            System.Diagnostics.Debug.WriteLine($"ExplorerPageViewModel.OnDrop: Delegating to ExplorerViewModel");
             // ExplorerViewModelのOnDropを呼び出す
             currentTab.ViewModel.OnDrop(dataObject, targetItem);
         }

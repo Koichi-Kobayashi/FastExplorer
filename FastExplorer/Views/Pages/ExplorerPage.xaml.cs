@@ -165,7 +165,6 @@ namespace FastExplorer.Views.Pages
                             SubscribeToNewItemCreatedEvent();
                             SubscribeToItemsDeletedEvent();
                             SubscribeToItemsMovedEvent();
-                            SubscribeToItemsMovedEvent();
                         }));
                 }
             };
@@ -181,9 +180,6 @@ namespace FastExplorer.Views.Pages
 
             // 選択タブのViewModelのItemsDeletedイベントを購読
             SubscribeToItemsDeletedEvent();
-
-            // 選択タブのViewModelのItemsMovedイベントを購読
-            SubscribeToItemsMovedEvent();
 
             // 選択タブのViewModelのItemsMovedイベントを購読
             SubscribeToItemsMovedEvent();
@@ -4736,7 +4732,7 @@ namespace FastExplorer.Views.Pages
             // コンテキストメニューが表示中の場合はドラッグ&ドロップを無効化
             if (_isShowingContextMenu)
             {
-                System.Diagnostics.Debug.WriteLine("ListViewItem_PreviewMouseMove: Context menu is showing, disabling drag and drop");
+                // コンテキストメニュー表示中はドラッグ開始しない（ログは高頻度なので出さない）
                 return;
             }
 
@@ -4789,25 +4785,23 @@ namespace FastExplorer.Views.Pages
                     {
                         dataObject.SetData(DataFormats.FileDrop, filePaths.ToArray());
 #if DEBUG
-                        System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseMove: Added FileDrop format: {string.Join(", ", filePaths)}");
+                        // 高頻度ログのため出力しない
 #endif
                     }
                     
 #if DEBUG
-                    System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseMove: Starting drag for {_draggedItems.Count} item(s)");
+                    // 高頻度ログのため出力しない
 #endif
                     var effects = DragDrop.DoDragDrop(sender as DependencyObject ?? this, dataObject, DragDropEffects.Move | DragDropEffects.Copy);
 #if DEBUG
-                    System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseMove: DragDrop completed with effects: {effects}");
+                    // 高頻度ログのため出力しない
 #endif
                     
                     // 外部への移動が成功した場合（Move効果が返された場合）、移動元のタブを更新
                     if ((effects & DragDropEffects.Move) == DragDropEffects.Move && _draggedItems.Count > 0)
                     {
 #if DEBUG
-                        System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseMove: Move effect detected, refreshing source tab");
-                        System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseMove: Moved items: {string.Join(", ", _draggedItems.Select(item => item.FullPath))}");
-                        System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseMove: Note: If dropped outside the application, destination path cannot be determined from DragDrop API");
+                        // 高頻度ログのため出力しない
 #endif
                         //var sourceTab = GetTabForPath(_draggedItem.FullPath);
                         //if (sourceTab != null)
@@ -5223,7 +5217,7 @@ namespace FastExplorer.Views.Pages
             e.Effects = isCopy ? DragDropEffects.Copy : DragDropEffects.Move;
 
 #if DEBUG
-            System.Diagnostics.Debug.WriteLine($"ListView_Drop: Moving {sourcePaths.Count} item(s) from '{firstSourcePath}' to '{destinationPath}' (isCopy: {isCopy})");
+            // ドロップは頻度が高くないが、通常運用では不要なためログは出さない
 #endif
 
             // ViewModelのメソッドを使用してドロップ処理を実行
