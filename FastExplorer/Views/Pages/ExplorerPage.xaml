@@ -35,6 +35,8 @@
         <converter:StringToVisibilityConverter x:Key="StringToVisibilityConverter" />
         <converter:EnumToVisibilityConverter x:Key="EnumToVisibilityConverter" />
         <converter:BooleanToGridLengthConverter x:Key="BooleanToGridLengthConverter" />
+        <converter:FileIconWithSizeConverter x:Key="FileIconWithSizeConverter" />
+        <converter:IconSizeToItemWidthConverter x:Key="IconSizeToItemWidthConverter" />
 
         <!--  ListView用の共通スタイル（重複を削減）  -->
         <Style x:Key="FileListViewGridViewColumnHeaderStyle" TargetType="GridViewColumnHeader">
@@ -397,6 +399,7 @@
             <Border
                 Margin="4"
                 Padding="8"
+                Width="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, Converter={StaticResource IconSizeToItemWidthConverter}}"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Background="Transparent"
@@ -409,16 +412,24 @@
                         Height="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
                         HorizontalAlignment="Center"
                         RenderOptions.BitmapScalingMode="HighQuality"
-                        Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                        SnapsToDevicePixels="True"
+                        UseLayoutRounding="True">
+                        <Image.Source>
+                            <MultiBinding Converter="{StaticResource FileIconWithSizeConverter}">
+                                <Binding />
+                                <Binding Path="DataContext.ViewModel.IconSize" RelativeSource="{RelativeSource AncestorType=ListView}" />
+                            </MultiBinding>
+                        </Image.Source>
+                    </Image>
                     <TextBlock
-                        MaxWidth="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
+                        Width="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, Converter={StaticResource IconSizeToItemWidthConverter}}"
                         Margin="0,4,0,0"
                         HorizontalAlignment="Center"
                         FontSize="11"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
                         TextAlignment="Center"
-                        TextTrimming="CharacterEllipsis"
+                        TextTrimming="None"
                         TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
@@ -445,14 +456,23 @@
                         Margin="0,0,16,0"
                         VerticalAlignment="Center"
                         RenderOptions.BitmapScalingMode="HighQuality"
-                        Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                        SnapsToDevicePixels="True"
+                        UseLayoutRounding="True">
+                        <Image.Source>
+                            <MultiBinding Converter="{StaticResource FileIconWithSizeConverter}">
+                                <Binding />
+                                <Binding Path="DataContext.ViewModel.IconSize" RelativeSource="{RelativeSource AncestorType=ListView}" />
+                            </MultiBinding>
+                        </Image.Source>
+                    </Image>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock
                             FontSize="16"
                             FontWeight="SemiBold"
                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                             Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
-                            TextTrimming="CharacterEllipsis" />
+                            TextTrimming="None"
+                            TextWrapping="Wrap" />
                         <TextBlock
                             Margin="0,4,0,0"
                             FontSize="14"
@@ -1152,7 +1172,7 @@
                     PreviewMouseWheel="ListView_PreviewMouseWheel"
                     RenderOptions.ClearTypeHint="Enabled"
                     ScrollViewer.CanContentScroll="True"
-                    ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                     ScrollViewer.VerticalScrollBarVisibility="Auto"
                     SelectedItem="{Binding ViewModel.SelectedItem, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                     SelectionChanged="ListView_SelectionChanged"
@@ -1242,6 +1262,13 @@
                             <!--  デフォルトで仮想化を有効にする  -->
                             <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
                             <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
+                            <!--
+                            ViewMode切替の瞬間に ItemContainerStyle が未設定(null)へ戻ると、
+                            テーマ既定 ListViewItem スタイル（FindAncestor ItemsControl バインド）に一瞬触れて
+                            System.Windows.Data Error: 4 が出る場合があるため、常に安全なスタイルをベース値として固定する。
+                            ※ ListView.Resources 内のスタイルを参照するため、解決順に依存しない DynamicResource を使用。
+                            -->
+                            <Setter Property="ItemContainerStyle" Value="{DynamicResource ListViewItemStyleNonDetails}" />
                             <Setter Property="Visibility" Value="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
                             <Style.Triggers>
                                 <!--  グループ化が有効な場合、仮想化を無効にし、ItemsPanelをStackPanelに設定  -->
@@ -1292,10 +1319,11 @@
                                     <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetails}" />
                                     <Setter Property="View" Value="{x:Null}" />
                                     <Setter Property="ItemTemplate" Value="{StaticResource IconsViewModelTemplate}" />
+                                    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
                                     <Setter Property="ItemsPanel">
                                         <Setter.Value>
                                             <ItemsPanelTemplate>
-                                                <VirtualizingStackPanel Orientation="Vertical" />
+                                                <WrapPanel Orientation="Horizontal" />
                                             </ItemsPanelTemplate>
                                         </Setter.Value>
                                     </Setter>
@@ -1306,10 +1334,11 @@
                                     <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetails}" />
                                     <Setter Property="View" Value="{x:Null}" />
                                     <Setter Property="ItemTemplate" Value="{StaticResource IconsViewModelTemplate}" />
+                                    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
                                     <Setter Property="ItemsPanel">
                                         <Setter.Value>
                                             <ItemsPanelTemplate>
-                                                <VirtualizingStackPanel Orientation="Vertical" />
+                                                <WrapPanel Orientation="Horizontal" />
                                             </ItemsPanelTemplate>
                                         </Setter.Value>
                                     </Setter>
@@ -1320,10 +1349,11 @@
                                     <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetails}" />
                                     <Setter Property="View" Value="{x:Null}" />
                                     <Setter Property="ItemTemplate" Value="{StaticResource IconsViewModelTemplate}" />
+                                    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
                                     <Setter Property="ItemsPanel">
                                         <Setter.Value>
                                             <ItemsPanelTemplate>
-                                                <VirtualizingStackPanel Orientation="Vertical" />
+                                                <WrapPanel Orientation="Horizontal" />
                                             </ItemsPanelTemplate>
                                         </Setter.Value>
                                     </Setter>
@@ -1397,7 +1427,8 @@
                     VirtualizingStackPanel.CacheLengthUnit="Item">
                     <DataGrid.Style>
                         <Style TargetType="DataGrid">
-                            <Setter Property="Visibility" Value="Visible" />
+                            <!-- ViewModeがDetails以外のときはDataGridが上に残って切り替わらないため、既定はCollapsed -->
+                            <Setter Property="Visibility" Value="Collapsed" />
                             <Setter Property="RowBackground" Value="Transparent" />
                             <Setter Property="AlternatingRowBackground" Value="Transparent" />
                             <Style.Triggers>
@@ -2610,7 +2641,7 @@
                             PreviewMouseWheel="ListView_PreviewMouseWheel"
                             RenderOptions.ClearTypeHint="Enabled"
                             ScrollViewer.CanContentScroll="True"
-                            ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                             ScrollViewer.VerticalScrollBarVisibility="Auto"
                             SelectedItem="{Binding ViewModel.SelectedItem, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                             SelectionChanged="ListView_SelectionChanged"
@@ -2706,6 +2737,8 @@
                                     <!--  デフォルトで仮想化を有効にする  -->
                                     <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
                                     <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
+                                    <!-- ViewMode切替時に ItemContainerStyle が null に戻らないようにベース値を固定（バインドエラー根絶） -->
+                                    <Setter Property="ItemContainerStyle" Value="{DynamicResource ListViewItemStyleNonDetailsNormal}" />
                                     <Setter Property="Visibility" Value="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
@@ -2759,6 +2792,7 @@
                                             <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetailsNormal}" />
                                             <Setter Property="View" Value="{x:Null}" />
                                             <Setter Property="ItemTemplate" Value="{StaticResource IconsViewModelTemplate}" />
+                                            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
                                             <Setter Property="ItemsPanel">
                                                 <Setter.Value>
                                                     <ItemsPanelTemplate>
@@ -2771,6 +2805,7 @@
                                             <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetailsNormal}" />
                                             <Setter Property="View" Value="{x:Null}" />
                                             <Setter Property="ItemTemplate" Value="{StaticResource IconsViewModelTemplate}" />
+                                            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
                                             <Setter Property="ItemsPanel">
                                                 <Setter.Value>
                                                     <ItemsPanelTemplate>
@@ -2783,6 +2818,7 @@
                                             <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetailsNormal}" />
                                             <Setter Property="View" Value="{x:Null}" />
                                             <Setter Property="ItemTemplate" Value="{StaticResource IconsViewModelTemplate}" />
+                                            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
                                             <Setter Property="ItemsPanel">
                                                 <Setter.Value>
                                                     <ItemsPanelTemplate>
@@ -2857,7 +2893,8 @@
                             VirtualizingStackPanel.CacheLengthUnit="Item">
                             <DataGrid.Style>
                                 <Style TargetType="DataGrid">
-                                    <Setter Property="Visibility" Value="Visible" />
+                                    <!-- ViewModeがDetails以外のときはDataGridが上に残って切り替わらないため、既定はCollapsed -->
+                                    <Setter Property="Visibility" Value="Collapsed" />
                                     <Setter Property="RowBackground" Value="Transparent" />
                                     <Setter Property="AlternatingRowBackground" Value="Transparent" />
                                     <Style.Triggers>

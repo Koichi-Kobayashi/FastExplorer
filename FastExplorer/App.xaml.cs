@@ -16,6 +16,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Windows;
+using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Wpf.Ui;
@@ -32,6 +33,7 @@ namespace FastExplorer
     public partial class App
     {
         private ResourceDictionary? _darkThemeResources = null;
+        private static ResourceDictionary? _listViewItemOverrideResources = null;
 
         // The.NET Generic Host provides dependency injection, configuration, logging, and other services.
         // https://docs.microsoft.com/dotnet/core/extensions/generic-host
@@ -201,6 +203,11 @@ namespace FastExplorer
             LoadAndApplyThemeOnStartup();
             // リソース更新は既にLoadAndApplyThemeOnStartup内で実行されているため、ここでは実行しない
 
+            // 既定ListViewItemスタイルが持つ FindAncestor(ItemsControl) バインディング由来の
+            // 「Cannot find source for binding...」を根絶するため、該当プロパティを固定値で上書きしたStyleを
+            // “最優先”で適用する（MergedDictionariesの最後に固定）
+            ApplyListViewItemStyleOverride();
+
             // ウィンドウを表示
             await _host.StartAsync();
 
@@ -258,6 +265,224 @@ namespace FastExplorer
                 TryLogUnhandledException("TaskScheduler.UnobservedTaskException", exArgs.Exception);
                 exArgs.SetObserved();
             };
+        }
+
+        /// <summary>
+        /// 既定の <see cref="ListViewItem"/> スタイルが持つ ItemsControl 祖先参照（FindAncestor）由来の
+        /// バインディングエラーを発生させないように、Horizontal/VerticalContentAlignment を固定値で上書きした
+        /// 派生スタイルを Application.Resources に注入します。
+        /// </summary>
+        public static void ApplyListViewItemStyleOverride()
+        {
+            try
+            {
+                if (Current == null)
+                    return;
+
+                // 上書き用の辞書を（必要なら）作り直す
+                _listViewItemOverrideResources = new ResourceDictionary();
+
+                // System / Wpf.Ui の両方で ListViewItem が存在するため、両方に対して上書きを作る
+                InstallListViewItemStyleOverrideFor(typeof(System.Windows.Controls.ListViewItem), _listViewItemOverrideResources);
+                InstallListViewItemStyleOverrideFor(typeof(Wpf.Ui.Controls.ListViewItem), _listViewItemOverrideResources);
+
+                // MergedDictionaries の最後に必ず置く（リソース探索順の差異に強くする）
+                if (Current.Resources is ResourceDictionary root)
+                {
+                    var merged = root.MergedDictionaries;
+
+                    // 既存があれば除去（参照比較）
+                    for (int i = merged.Count - 1; i >= 0; i--)
+                    {
+                        if (ReferenceEquals(merged[i], _listViewItemOverrideResources))
+                        {
+                            merged.RemoveAt(i);
+                        }
+                    }
+
+                    merged.Add(_listViewItemOverrideResources);
+                }
+            }
+            catch
+            {
+                // 失敗しても起動は継続
+            }
+        }
+
+        private static void InstallListViewItemStyleOverrideFor(Type listViewItemType, ResourceDictionary targetDictionary)
+        {
+            try
+            {
+                // 既定（テーマ）スタイルを取得（MergedDictionaries を含めて探索）
+                if (Current == null)
+                    return;
+
+                var baseStyleObj = Current.FindResource(listViewItemType);
+                if (baseStyleObj is not Style baseStyle)
+                    return;
+
+                // NOTE:
+                // `BasedOn` でテーマStyleを継承すると、Base側の FindAncestor(ItemsControl) Binding Setter が評価されて
+                // System.Windows.Data Error: 4 が発生しうる。
+                // そのため、BasedOnチェーンをフラット化して「コピー」し、Horizontal/VerticalContentAlignment の Setter を
+                // 完全に除去した上で固定値Setterを追加する（= Binding を根絶する）。
+                var flattened = FlattenAndSanitizeStyleChain(baseStyle, listViewItemType);
+                if (flattened == null)
+                    return;
+
+                targetDictionary[listViewItemType] = flattened;
+            }
+            catch
+            {
+                // スタイルが見つからない/取得に失敗しても起動は継続
+            }
+        }
+
+        private static Style? FlattenAndSanitizeStyleChain(Style leafStyle, Type targetType)
+        {
+            try
+            {
+                // root -> leaf の順に並べる（後のStyleほど優先）
+                var chain = new System.Collections.Generic.List<Style>();
+                for (var s = leafStyle; s != null; s = s.BasedOn)
+                    chain.Add(s);
+                chain.Reverse();
+
+                var result = new Style(targetType);
+
+                // Resources（MergedDictionaries含む）を順にマージ
+                foreach (var s in chain)
+                {
+                    // merged dictionaries は参照で追加（テーマ辞書をそのまま使う）
+                    foreach (var md in s.Resources.MergedDictionaries)
+                        result.Resources.MergedDictionaries.Add(md);
+
+                    foreach (var key in s.Resources.Keys)
+                    {
+                        if (key != null)
+                            result.Resources[key] = s.Resources[key];
+                    }
+                }
+
+                // Setters / EventSetters を順にコピー（後勝ち）。
+                // ※ 同じSetterBaseインスタンスは複数コレクションに入れられないため、XAMLシリアライズで複製する。
+                foreach (var s in chain)
+                {
+                    foreach (var setterBase in s.Setters)
+                    {
+                        if (setterBase is Setter st)
+                        {
+                            if (st.Property == System.Windows.Controls.Control.HorizontalContentAlignmentProperty ||
+                                st.Property == System.Windows.Controls.Control.VerticalContentAlignmentProperty)
+                            {
+                                continue; // Binding由来のエラー根絶のため除外
+                            }
+
+                            // Setterは安全に新規生成（TargetNameも保持）
+                            result.Setters.Add(new Setter(st.Property, st.Value, st.TargetName));
+                        }
+                        else if (setterBase is EventSetter es)
+                        {
+                            // イベントハンドラはそのままコピー（テーマ側は通常null/なし）
+                            result.Setters.Add(new EventSetter(es.Event, es.Handler));
+                        }
+                        else
+                        {
+                            // 念のため他のSetterBaseはXAMLで複製を試みる
+                            var cloned = TryXamlClone(setterBase) as SetterBase;
+                            if (cloned != null)
+                                result.Setters.Add(cloned);
+                        }
+                    }
+                }
+
+                // Triggers をチェーン分すべてコピー
+                foreach (var s in chain)
+                {
+                    foreach (var triggerBase in s.Triggers)
+                    {
+                        var cloned = TryXamlClone(triggerBase) as TriggerBase;
+                        if (cloned != null)
+                        {
+                            // Trigger内に Horizontal/VerticalContentAlignment の祖先参照Binding Setterが含まれている場合があるため除去する
+                            RemoveAlignmentSettersFromTrigger(cloned);
+                            result.Triggers.Add(cloned);
+                        }
+                    }
+                }
+
+                // 最後に固定値でAlignmentを付与（必ず優先される）
+                result.Setters.Add(new Setter(System.Windows.Controls.Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
+                result.Setters.Add(new Setter(System.Windows.Controls.Control.VerticalContentAlignmentProperty, VerticalAlignment.Center));
+
+                return result;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static void RemoveAlignmentSettersFromTrigger(TriggerBase trigger)
+        {
+            try
+            {
+                static bool IsAlignmentSetter(SetterBase sb)
+                {
+                    if (sb is not Setter s)
+                        return false;
+
+                    return s.Property == System.Windows.Controls.Control.HorizontalContentAlignmentProperty
+                        || s.Property == System.Windows.Controls.Control.VerticalContentAlignmentProperty;
+                }
+
+                switch (trigger)
+                {
+                    case Trigger t:
+                        RemoveMatchingSetters(t.Setters, IsAlignmentSetter);
+                        break;
+                    case MultiTrigger mt:
+                        RemoveMatchingSetters(mt.Setters, IsAlignmentSetter);
+                        break;
+                    case DataTrigger dt:
+                        RemoveMatchingSetters(dt.Setters, IsAlignmentSetter);
+                        break;
+                    case MultiDataTrigger mdt:
+                        RemoveMatchingSetters(mdt.Setters, IsAlignmentSetter);
+                        break;
+                    default:
+                        // EventTrigger 等は対象外
+                        break;
+                }
+            }
+            catch
+            {
+                // 失敗しても致命的ではない
+            }
+        }
+
+        private static void RemoveMatchingSetters(SetterBaseCollection setters, Func<SetterBase, bool> predicate)
+        {
+            for (int i = setters.Count - 1; i >= 0; i--)
+            {
+                if (predicate(setters[i]))
+                {
+                    setters.RemoveAt(i);
+                }
+            }
+        }
+
+        private static object? TryXamlClone(object obj)
+        {
+            try
+            {
+                var xaml = XamlWriter.Save(obj);
+                return XamlReader.Parse(xaml);
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         private static void TryLogUnhandledException(string source, Exception ex)
@@ -1013,6 +1238,10 @@ namespace FastExplorer
                     }
                 }
             }
+
+            // テーマ変更やリソース再評価のタイミングで ListViewItem の既定スタイルが戻る場合があるため、
+            // 上書き辞書を再度 “最後尾” に適用してバインドエラーを根絶する
+            ApplyListViewItemStyleOverride();
 
             // すべてのThemedSvgIconインスタンスにブラシを再適用（遅延実行でちらつきを防ぐ）
             // 起動時の高速化のため、常にBackground優先度で実行（起動を最速化）

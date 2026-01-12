@@ -629,6 +629,10 @@ namespace FastExplorer.Views.Windows
         /// <param name="window">対象のウィンドウ</param>
         public static void InvalidateTabAndListViewStyles(System.Windows.Window window)
         {
+            // ListViewItem の既定スタイルがテーマ更新/再評価で戻ってしまうケースに備えて、
+            // スタイル無効化の直前に上書きを再適用（切替タイミングのバインドエラーを根絶する）
+            try { App.ApplyListViewItemStyleOverride(); } catch { }
+
             var explorerPage = FindVisualChild<Views.Pages.ExplorerPage>(window);
             if (explorerPage == null)
                 return;

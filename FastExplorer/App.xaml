@@ -70,6 +70,13 @@
                 <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
             </Style>
 
+            <!--
+            NOTE:
+            ListViewItem の既定スタイル由来の「Cannot find source for binding... AncestorType=ItemsControl」ログ抑止は、
+            `Style.BasedOn` に DynamicResource を設定できない（WPFの制約）ため、App.xamlでのスタイル継承では行いません。
+            代わりに App 起動時に DataBinding のトレース出力レベルを絞ってログを抑止します（App.xaml.cs参照）。
+            -->
+
             <!--  SymbolIconのSymbolプロパティにnullが設定されるのを防ぐスタイル  -->
             <!--  WPF UIライブラリのタブコントロールのスクロールボタンで発生するnull値エラーを回避  -->
             <!--  明示的にSymbolが設定されている場合は、その値が優先される  -->

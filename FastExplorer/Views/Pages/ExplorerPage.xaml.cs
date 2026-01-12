@@ -6999,6 +6999,14 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void SetContextMenuDataContext(ContextMenu contextMenu, FrameworkElement buttonElement)
         {
+            // まずはボタン自身のDataContextを優先（ExplorerTabContentTemplate内のツールバー等）
+            // これが取れれば、分割ペインでも「クリックした側のタブ」を確実に対象にできる
+            if (buttonElement.DataContext is ExplorerTab directTab && directTab.ViewModel != null)
+            {
+                contextMenu.DataContext = directTab;
+                return;
+            }
+
             // ボタン名から、どのペイン/タブに属しているかを判定
             var buttonName = (buttonElement as FrameworkElement)?.Name;
             bool isNormalMode = buttonName == "ViewModeButtonNormal";
@@ -7040,6 +7048,15 @@ namespace FastExplorer.Views.Pages
                         tab = viewModel.SelectedRightPaneTab;
                     }
                 }
+
+                // それでも判定できない場合（ツールバー上のボタン等）は、現在のアクティブペインを優先してフォールバック
+                if (tab == null)
+                {
+                    var activePane = viewModel.ActivePane;
+                    tab = activePane == 2 ? viewModel.SelectedRightPaneTab
+                        : activePane == 0 ? viewModel.SelectedLeftPaneTab
+                        : viewModel.SelectedLeftPaneTab ?? viewModel.SelectedRightPaneTab;
+                }
             }
             else
             {
@@ -7051,7 +7068,7 @@ namespace FastExplorer.Views.Pages
             {
                 // ListViewのDataContextと同じ構造で設定
                 // ListViewのDataContextは { ViewModel = tab.ViewModel } の形式
-                contextMenu.DataContext = new { ViewModel = tab.ViewModel };
+                contextMenu.DataContext = tab;
             }
         }
 
