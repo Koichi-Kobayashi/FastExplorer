@@ -3498,10 +3498,8 @@ namespace FastExplorer.ViewModels.Pages
                     }
                     
                     // CollectionViewSourceのViewをリフレッシュして、ソート順序を更新
-                    if (_itemsViewSource?.View != null)
-                    {
-                        _itemsViewSource.View.Refresh();
-                    }
+                    // ※ DataGrid の EditItem トランザクション中は Refresh が例外になるため、必要なら遅延させる
+                    TryRefreshItemsView();
                     
                     updatedItem = item;
                 }
@@ -3521,11 +3519,58 @@ namespace FastExplorer.ViewModels.Pages
 
             dispatcher.Invoke(() =>
             {
-                if (_itemsViewSource?.View != null)
-                {
-                    _itemsViewSource.View.Refresh();
-                }
+                TryRefreshItemsView();
             });
+        }
+
+        /// <summary>
+        /// Items の CollectionView を安全に Refresh します。
+        /// DataGrid の編集中（AddNew/EditItem）だと Refresh が例外になるため、必要なら遅延します。
+        /// </summary>
+        private void TryRefreshItemsView()
+        {
+            var view = _itemsViewSource?.View;
+            if (view == null)
+                return;
+
+            // EditItem/AddNew 中は Refresh が InvalidOperationException になる
+            if (view is IEditableCollectionView editable &&
+                (editable.IsAddingNew || editable.IsEditingItem))
+            {
+                var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
+                if (dispatcher == null)
+                    return;
+
+                // 一旦 UI キューの後ろに回して、編集トランザクションが閉じてから Refresh
+                dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() =>
+                {
+                    try
+                    {
+                        var v2 = _itemsViewSource?.View;
+                        if (v2 is IEditableCollectionView editable2 &&
+                            (editable2.IsAddingNew || editable2.IsEditingItem))
+                        {
+                            return;
+                        }
+                        v2?.Refresh();
+                    }
+                    catch
+                    {
+                        // ignore
+                    }
+                }));
+
+                return;
+            }
+
+            try
+            {
+                view.Refresh();
+            }
+            catch
+            {
+                // ignore
+            }
         }
 
         /// <summary>
@@ -3939,8 +3984,9 @@ namespace FastExplorer.ViewModels.Pages
                 // フォルダーを作成
                 Directory.CreateDirectory(newFolderPath);
 
-                // リストを更新
-                await Refresh();
+                // FileSystemWatcher が自動更新するため、ここで強制 Refresh しない（チラつき防止）
+                // 作成完了を通知して、UI側で選択/リネームを開始できるようにする
+                OnNewItemCreated(newFolderPath);
 
                 return newFolderPath;
             }
@@ -3997,8 +4043,9 @@ namespace FastExplorer.ViewModels.Pages
                 // テキストファイルを作成（空のファイル）
                 File.Create(newFilePath).Dispose();
 
-                // リストを更新
-                await Refresh();
+                // FileSystemWatcher が自動更新するため、ここで強制 Refresh しない（チラつき防止）
+                // 作成完了を通知して、UI側で選択/リネームを開始できるようにする
+                OnNewItemCreated(newFilePath);
 
                 return newFilePath;
             }

@@ -174,20 +174,8 @@ namespace FastExplorer.ShellContextMenu
                 onMenuItemClicked);
 
             // OS標準メニューの場合は、TrackPopupMenuExが返った時点でメニューが閉じられているため、
-            // タイマーでリフレッシュ（メニュー項目がクリックされた場合はonMenuItemClickedで既にリフレッシュされている）
-            if (onClosed != null)
-            {
-                var timer = new System.Windows.Threading.DispatcherTimer
-                {
-                    Interval = TimeSpan.FromMilliseconds(1500) // コマンド実行の完了を待つ
-                };
-                timer.Tick += (s, e) =>
-                {
-                    timer.Stop();
-                    onClosed();
-                };
-                timer.Start();
-            }
+            // コールバックは「メニューが閉じた」タイミングで即時呼ぶ（遅延させると体感が悪く、UIフラグの復帰も遅れる）
+            onClosed?.Invoke();
         }
 
         /// <summary>
@@ -418,27 +406,12 @@ namespace FastExplorer.ShellContextMenu
                     }
 
                     // OS標準メニューの場合は、TrackPopupMenuExが返った時点でメニューが閉じられているため、
-                    // タイマーでリフレッシュ（メニュー項目がクリックされた場合はonMenuItemClickedで既にリフレッシュされている）
-                    if (onClosed != null)
+                    // メニューが閉じた時点でフラグを戻し、コールバックは即時呼ぶ
+                    lock (_lockObject)
                     {
-                        var timer = new System.Windows.Threading.DispatcherTimer
-                        {
-                            Interval = TimeSpan.FromMilliseconds(1500) // コマンド実行の完了を待つ
-                        };
-                        timer.Tick += (s, e) =>
-                        {
-                            timer.Stop();
-                            onClosed();
-                        };
-                        timer.Start();
+                        _isShowingMenu = false;
                     }
-                    else
-                    {
-                        lock (_lockObject)
-                        {
-                            _isShowingMenu = false;
-                        }
-                    }
+                    onClosed?.Invoke();
                 }
                 catch (Exception)
                 {

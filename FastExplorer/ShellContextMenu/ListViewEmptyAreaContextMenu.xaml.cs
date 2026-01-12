@@ -665,11 +665,7 @@ namespace FastExplorer.ShellContextMenu
             {
                 // ViewModelのメソッドを使用
                 var newFolderPath = await _explorerViewModel.CreateNewFolderAsync();
-                if (newFolderPath != null)
-                {
-                    // 名前変更モードを開始
-                    StartRenameForNewItem(newFolderPath);
-                }
+                // リネーム開始は ExplorerPage 側の NewItemCreated イベントで行う（ここでは二重実行しない）
             }
             else
             {
@@ -722,11 +718,7 @@ namespace FastExplorer.ShellContextMenu
             {
                 // ViewModelのメソッドを使用
                 var newFilePath = await _explorerViewModel.CreateNewTextFileAsync();
-                if (newFilePath != null)
-                {
-                    // 名前変更モードを開始
-                    StartRenameForNewItem(newFilePath);
-                }
+                // リネーム開始は ExplorerPage 側の NewItemCreated イベントで行う（ここでは二重実行しない）
             }
             else
             {

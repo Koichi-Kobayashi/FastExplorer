@@ -339,6 +339,7 @@ namespace FastExplorer.Views.Pages
             // 作成されたアイテムを選択してリネームモードを開始
             ExplorerTab? targetTab = null;
             ListView? targetListView = null;
+            DataGrid? targetDataGrid = null;
 
             if (ViewModel.IsSplitPaneEnabled)
             {
@@ -348,11 +349,13 @@ namespace FastExplorer.Views.Pages
                 {
                     targetTab = ViewModel.SelectedLeftPaneTab;
                     targetListView = _cachedLeftListView ?? FindListViewInPane(0);
+                    targetDataGrid = _cachedLeftDataGrid ?? FindDataGridInPane(0);
                 }
                 else if (activePane == 2)
                 {
                     targetTab = ViewModel.SelectedRightPaneTab;
                     targetListView = _cachedRightListView ?? FindListViewInPane(2);
+                    targetDataGrid = _cachedRightDataGrid ?? FindDataGridInPane(2);
                 }
             }
             else
@@ -360,16 +363,17 @@ namespace FastExplorer.Views.Pages
                 // 通常モード
                 targetTab = ViewModel.SelectedTab;
                 targetListView = _cachedSinglePaneListView ?? FindListViewInSinglePane();
+                targetDataGrid = _cachedSinglePaneDataGrid ?? FindDataGridInSinglePane();
             }
 
-            if (targetTab?.ViewModel != null && targetListView != null)
+            if (targetTab?.ViewModel != null)
             {
                 // 少し待ってからリネームを開始（リフレッシュが完了するまで待つ）
                 Dispatcher.BeginInvoke(
                     DispatcherPriority.Loaded,
                     new System.Action(() =>
                     {
-                        StartRenameForNewItem(itemPath, targetListView, targetTab);
+                        StartRenameForNewItem(itemPath, targetListView, targetDataGrid, targetTab);
                     }));
             }
         }
@@ -735,6 +739,26 @@ namespace FastExplorer.Views.Pages
                 {
                     // メニューを表示する直前にフラグを設定
                     _isShowingContextMenu = true;
+
+                    // ListViewEmptyAreaContextMenu は PlacementTarget が ListView のときだけ ListView を保持するため、
+                    // Details(DataGrid) から呼ばれても ListView を取得して渡す（リネーム開始のため）
+                    ListView? listViewForContextMenu = listView;
+                    if (listViewForContextMenu == null)
+                    {
+                        if (ViewModel.IsSplitPaneEnabled)
+                        {
+                            var pane = targetTab == ViewModel.SelectedLeftPaneTab ? 0
+                                     : targetTab == ViewModel.SelectedRightPaneTab ? 2
+                                     : ViewModel.ActivePane;
+                            listViewForContextMenu = pane == 0 ? (_cachedLeftListView ?? FindListViewInPane(0))
+                                                 : pane == 2 ? (_cachedRightListView ?? FindListViewInPane(2))
+                                                 : (_cachedSinglePaneListView ?? FindListViewInSinglePane());
+                        }
+                        else
+                        {
+                            listViewForContextMenu = _cachedSinglePaneListView ?? FindListViewInSinglePane();
+                        }
+                    }
                     
                     var contextMenu = new FastExplorer.ShellContextMenu.ListViewEmptyAreaContextMenu(
                         //refreshCommand: viewModel?.RefreshCommand, // RefreshCommandを渡す
@@ -771,7 +795,7 @@ namespace FastExplorer.Views.Pages
                         startRenameAction: (itemPath, listView) =>
                         {
                             // 新規作成したアイテムの名前変更モードを開始
-                            StartRenameForNewItem(itemPath, listView, targetTab);
+                            StartRenameForNewItem(itemPath, listView, dataGrid, targetTab);
                         },
                         groupByAction: (groupBy) =>
                         {
@@ -837,8 +861,8 @@ namespace FastExplorer.Views.Pages
                             }
                         });
                     
-                    // PlacementTargetにListViewまたはDataGridを設定
-                    contextMenu.PlacementTarget = listView as System.Windows.UIElement ?? dataGrid as System.Windows.UIElement;
+                    // PlacementTargetはListViewを優先（ListViewEmptyAreaContextMenuがListViewを保持できるように）
+                    contextMenu.PlacementTarget = listViewForContextMenu as System.Windows.UIElement ?? listView as System.Windows.UIElement ?? dataGrid as System.Windows.UIElement;
                     contextMenu.Placement = PlacementMode.MousePoint;
                     contextMenu.IsOpen = true;
                     
@@ -868,15 +892,76 @@ namespace FastExplorer.Views.Pages
                 {
                     // メニューを表示する直前にフラグを設定
                     _isShowingContextMenu = true;
+
+                    // OS標準の「新規作成」はシェル側で完結するため、作成されたアイテムを検出してリネーム開始する
+                    // - メニュー表示直前のディレクトリ内容をスナップショット
+                    // - メニュー項目が実行された場合のみ、閉じた後に差分を見て新規1件を検出
+                    var beforeEntries = SnapshotDirectoryEntries(folderPath);
+                    var menuInvoked = false;
+
+                    // リネーム対象のビュー（DetailsはDataGrid、その他はListView）を取得
+                    ListView? listViewForRename = listView;
+                    DataGrid? dataGridForRename = dataGrid;
+                    if (dataGridForRename == null && (targetTab?.ViewModel?.ViewMode ?? Models.ViewMode.Details) == Models.ViewMode.Details)
+                    {
+                        if (ViewModel.IsSplitPaneEnabled)
+                        {
+                            var pane = targetTab == ViewModel.SelectedLeftPaneTab ? 0
+                                     : targetTab == ViewModel.SelectedRightPaneTab ? 2
+                                     : ViewModel.ActivePane;
+                            dataGridForRename = pane == 0 ? (_cachedLeftDataGrid ?? FindDataGridInPane(0))
+                                             : pane == 2 ? (_cachedRightDataGrid ?? FindDataGridInPane(2))
+                                             : (_cachedSinglePaneDataGrid ?? FindDataGridInSinglePane());
+                        }
+                        else
+                        {
+                            dataGridForRename = _cachedSinglePaneDataGrid ?? FindDataGridInSinglePane();
+                        }
+                    }
+                    if (listViewForRename == null)
+                    {
+                        if (ViewModel.IsSplitPaneEnabled)
+                        {
+                            var pane = targetTab == ViewModel.SelectedLeftPaneTab ? 0
+                                     : targetTab == ViewModel.SelectedRightPaneTab ? 2
+                                     : ViewModel.ActivePane;
+                            listViewForRename = pane == 0 ? (_cachedLeftListView ?? FindListViewInPane(0))
+                                           : pane == 2 ? (_cachedRightListView ?? FindListViewInPane(2))
+                                           : (_cachedSinglePaneListView ?? FindListViewInSinglePane());
+                        }
+                        else
+                        {
+                            listViewForRename = _cachedSinglePaneListView ?? FindListViewInSinglePane();
+                        }
+                    }
+
+                    // 既存のonClosed/onMenuItemClickedをラップ
+                    Action? wrappedOnClosed = null;
+                    wrappedOnClosed = () =>
+                    {
+                        // まず既存のクローズ処理を実行（フラグ等）
+                        onClosed?.Invoke();
+
+                        if (!menuInvoked)
+                            return;
+
+                        TryStartRenameForShellCreatedItem(folderPath, beforeEntries, listViewForRename, dataGridForRename, targetTab);
+                    };
+
+                    Action? wrappedOnMenuItemClicked = () =>
+                    {
+                        menuInvoked = true;
+                        onMenuItemClicked?.Invoke();
+                    };
                     
                     FastExplorer.ShellContextMenu.FilesContextMenuWrapper.ShowBackgroundContextMenu(
                         folderPath,
                         window,
                         (int)screenPoint.X,
                         (int)screenPoint.Y,
-                        onClosed,
+                        wrappedOnClosed,
                         listView,
-                        onMenuItemClicked);
+                        wrappedOnMenuItemClicked);
                 }
                 catch (Exception)
                 {
@@ -888,6 +973,78 @@ namespace FastExplorer.Views.Pages
                     throw;
                 }
             }
+        }
+
+        private static HashSet<string> SnapshotDirectoryEntries(string folderPath)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(folderPath) || !System.IO.Directory.Exists(folderPath))
+                    return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                return System.IO.Directory.EnumerateFileSystemEntries(folderPath)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            }
+        }
+
+        private void TryStartRenameForShellCreatedItem(
+            string folderPath,
+            HashSet<string> beforeEntries,
+            ListView? listView,
+            DataGrid? dataGrid,
+            ExplorerTab? targetTab)
+        {
+            if (string.IsNullOrEmpty(folderPath) || targetTab?.ViewModel == null)
+                return;
+
+            var dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
+            var timer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, dispatcher)
+            {
+                Interval = TimeSpan.FromMilliseconds(120)
+            };
+
+            var remaining = 25; // 約3秒
+            timer.Tick += (s, e) =>
+            {
+                if (remaining-- <= 0)
+                {
+                    timer.Stop();
+                    return;
+                }
+
+                List<string> currentEntries;
+                try
+                {
+                    currentEntries = System.IO.Directory.EnumerateFileSystemEntries(folderPath).ToList();
+                }
+                catch
+                {
+                    return;
+                }
+
+                var added = currentEntries
+                    .Where(p => !beforeEntries.Contains(p))
+                    .ToList();
+
+                // 新規作成（GenerateUniqueName等）で複数増えた場合は特定できないのでスキップ
+                if (added.Count != 1)
+                    return;
+
+                var newPath = added[0];
+                if (!System.IO.File.Exists(newPath) && !System.IO.Directory.Exists(newPath))
+                    return;
+
+                timer.Stop();
+
+                // 既存の新規作成リネーム経路へ（Items反映・コンテナ生成待ち込み）
+                StartRenameForNewItem(newPath, listView, dataGrid, targetTab);
+            };
+
+            timer.Start();
         }
 
         private void SubscribeToNameCloseEditing()
@@ -3228,6 +3385,19 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">キーイベント引数</param>
         private void ListView_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            // 名前編集中は、TextBox側の入力（Backspace等）を優先する
+            if (_isRenaming)
+            {
+                return;
+            }
+
+            // テキスト入力コントロールにフォーカスがある場合は処理しない（Backspace等を奪わない）
+            var origSource = e.OriginalSource;
+            if (origSource is TextBox or System.Windows.Controls.RichTextBox ||
+                Keyboard.FocusedElement is TextBox or System.Windows.Controls.RichTextBox)
+            {
+                return;
+            }
 
             var listView = sender as ListView;
             var dataGrid = sender as DataGrid;
@@ -3274,12 +3444,7 @@ namespace FastExplorer.Views.Pages
             if (e.Key == Key.C && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
             {
                 // テキストボックスにフォーカスがある場合は処理しない
-                var source = e.OriginalSource;
-                if (source is TextBox or
-                    System.Windows.Controls.RichTextBox)
-                {
-                    return;
-                }
+                // ※ 冒頭でガード済み
 
                 // 分割ペインモードの場合、アクティブなペインのコントロールのみ処理する
                 if (ViewModel.IsSplitPaneEnabled)
@@ -8857,65 +9022,159 @@ namespace FastExplorer.Views.Pages
         /// 新規作成したアイテムの名前変更モードを開始します
         /// </summary>
         /// <param name="itemPath">作成したアイテムのパス</param>
-        /// <param name="listView">対象のListView</param>
+        /// <param name="listView">対象のListView（Detailsの場合はnullでもよい）</param>
+        /// <param name="dataGrid">対象のDataGrid（Detailsの場合に使用）</param>
         /// <param name="tab">対象のタブ</param>
-        private void StartRenameForNewItem(string itemPath, ListView listView, ExplorerTab? tab)
+        private void StartRenameForNewItem(string itemPath, ListView? listView, DataGrid? dataGrid, ExplorerTab? tab)
         {
-            if (tab?.ViewModel == null || listView == null)
+            if (tab?.ViewModel == null)
                 return;
 
-            const int maxRetries = 10;
-            int retryCount = 0;
-
-            Action? tryStartRename = null;
-            tryStartRename = () =>
+            // Details表示は DataGrid 経由でリネーム開始（ListView前提だとコンテナが生成されず失敗する）
+            if (tab.ViewModel.ViewMode == Models.ViewMode.Details)
             {
-                if (retryCount >= maxRetries)
+                var targetGrid = dataGrid;
+                if (targetGrid == null)
                 {
-                    // ログ出力は不要
+                    if (ViewModel.IsSplitPaneEnabled)
+                    {
+                        var pane = tab == ViewModel.SelectedLeftPaneTab ? 0
+                                 : tab == ViewModel.SelectedRightPaneTab ? 2
+                                 : ViewModel.ActivePane;
+                        targetGrid = pane == 0 ? (_cachedLeftDataGrid ?? FindDataGridInPane(0))
+                                   : pane == 2 ? (_cachedRightDataGrid ?? FindDataGridInPane(2))
+                                   : (_cachedSinglePaneDataGrid ?? FindDataGridInSinglePane());
+                    }
+                    else
+                    {
+                        targetGrid = _cachedSinglePaneDataGrid ?? FindDataGridInSinglePane();
+                    }
+                }
+
+                if (targetGrid != null)
+                {
+                    StartRenameForNewItemInDataGrid(itemPath, targetGrid, tab);
+                }
+                return;
+            }
+
+            // Details以外は ListView 経由
+            if (listView == null)
+            {
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    var pane = tab == ViewModel.SelectedLeftPaneTab ? 0
+                             : tab == ViewModel.SelectedRightPaneTab ? 2
+                             : ViewModel.ActivePane;
+                    listView = pane == 0 ? (_cachedLeftListView ?? FindListViewInPane(0))
+                           : pane == 2 ? (_cachedRightListView ?? FindListViewInPane(2))
+                           : (_cachedSinglePaneListView ?? FindListViewInSinglePane());
+                }
+                else
+                {
+                    listView = _cachedSinglePaneListView ?? FindListViewInSinglePane();
+                }
+            }
+
+            if (listView != null)
+            {
+                StartRenameForNewItemInListView(itemPath, listView, tab);
+            }
+        }
+
+        private void StartRenameForNewItemInDataGrid(string itemPath, DataGrid dataGrid, ExplorerTab tab)
+        {
+            if (tab?.ViewModel == null || dataGrid == null)
+                return;
+
+            // FileSystemWatcher で Items が更新されるのを待つ（Refresh を伴わないため）
+            var dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
+            var timer = new System.Windows.Threading.DispatcherTimer(DispatcherPriority.Background, dispatcher)
+            {
+                Interval = TimeSpan.FromMilliseconds(120)
+            };
+
+            var remaining = 25; // 約3秒
+            timer.Tick += (s, e) =>
+            {
+                if (remaining-- <= 0)
+                {
+                    timer.Stop();
                     return;
                 }
 
-                retryCount++;
-
-                // パスからアイテムを検索
                 var item = tab.ViewModel.Items.FirstOrDefault(i =>
                     string.Equals(i.FullPath, itemPath, StringComparison.OrdinalIgnoreCase));
 
                 if (item == null)
+                    return;
+
+                timer.Stop();
+
+                try
                 {
-                    // アイテムが見つからない場合、再試行
-                    Dispatcher.CurrentDispatcher.BeginInvoke(
-                        DispatcherPriority.Loaded,
-                        tryStartRename);
+                    dataGrid.UnselectAll();
+                }
+                catch { }
+
+                dataGrid.Focus();
+                StartRename(dataGrid, item);
+            };
+
+            timer.Start();
+        }
+
+        /// <summary>
+        /// 新規作成したアイテムの名前変更モードを開始します（ListView用）
+        /// </summary>
+        private void StartRenameForNewItemInListView(string itemPath, ListView listView, ExplorerTab? tab)
+        {
+            if (tab?.ViewModel == null || listView == null)
+                return;
+
+            var dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
+            var timer = new System.Windows.Threading.DispatcherTimer(DispatcherPriority.Background, dispatcher)
+            {
+                Interval = TimeSpan.FromMilliseconds(120)
+            };
+
+            var remaining = 25; // 約3秒
+            timer.Tick += (s, e) =>
+            {
+                if (remaining-- <= 0)
+                {
+                    timer.Stop();
                     return;
                 }
 
-                // アイテムを選択
-                tab.ViewModel.SelectedItem = item;
+                var item = tab.ViewModel.Items.FirstOrDefault(i =>
+                    string.Equals(i.FullPath, itemPath, StringComparison.OrdinalIgnoreCase));
 
-                // ListViewItemを取得（選択後に少し待つ必要がある場合がある）
-                Dispatcher.CurrentDispatcher.BeginInvoke(
-                    DispatcherPriority.Loaded,
-                    () =>
-                    {
-                        var listViewItem = listView.ItemContainerGenerator.ContainerFromItem(item) as ListViewItem;
-                        if (listViewItem != null)
-                        {
-                            StartRenameForItem(listViewItem, item, tab);
-                        }
-                        else if (retryCount < maxRetries)
-                        {
-                            // ListViewItemが見つからない場合、再試行
-                            Dispatcher.CurrentDispatcher.BeginInvoke(
-                                DispatcherPriority.Loaded,
-                                tryStartRename);
-                        }
-                    });
+                if (item == null)
+                    return;
+
+                // まず選択とスクロールでコンテナ生成を促す
+                listView.Focus();
+                try { listView.UnselectAll(); } catch { }
+
+                tab.ViewModel.SelectedItem = item;
+                if (!Equals(listView.SelectedItem, item))
+                    listView.SelectedItem = item;
+
+                listView.ScrollIntoView(item);
+                listView.UpdateLayout();
+
+                var listViewItem = listView.ItemContainerGenerator.ContainerFromItem(item) as ListViewItem;
+                if (listViewItem == null)
+                    return; // 次Tickで再試行
+
+                timer.Stop();
+
+                listViewItem.Focus();
+                StartRenameForItem(listViewItem, item, tab);
             };
 
-            // 初回実行
-            tryStartRename();
+            timer.Start();
         }
 
         /// <summary>
@@ -9136,6 +9395,14 @@ namespace FastExplorer.Views.Pages
 
                         if (renameSuccess)
                         {
+                            // DataGrid（Details）の場合、EditItem トランザクション中に View.Refresh() すると例外になるため
+                            // 先に DataGrid の編集を確定してトランザクションを閉じる
+                            if (_renamingDataGridRow != null)
+                            {
+                                var editingGrid = VirtualTreeUtil.FindAncestor<DataGrid>(_renamingDataGridRow);
+                                CommitEditIfOpen(editingGrid);
+                            }
+
                             // リネームされたアイテムだけを更新（全体のリフレッシュを避けてチラつきを防ぐ）
                             // _originalFullPathを使用してItemsコレクションから検索して更新する
                             var updatedItem = renamingTab.ViewModel.UpdateRenamedItem(oldPath, newPath);
