@@ -48,6 +48,7 @@ namespace FastExplorer.ViewModels.Pages
         private System.Windows.Threading.DispatcherTimer? _refreshTimer;
         private bool _refreshPending = false;
         private bool _isRenaming = false; // リネーム処理中フラグ（FileSystemWatcherの更新を一時的に無効化するため）
+        private bool _isBulkUpdatingItems = false; // Items一括更新中フラグ（ApplyFilter連打を抑止してちらつきを減らす）
         
         // プログレスリング表示制御
         private bool _showProgressRing = true;
@@ -381,7 +382,13 @@ namespace FastExplorer.ViewModels.Pages
             FilteredItemsView.Filter = FilterItem;
             
             // Itemsコレクションが変更されたときにフィルターを再適用
-            Items.CollectionChanged += (s, e) => ApplyFilter();
+            Items.CollectionChanged += (s, e) =>
+            {
+                if (!_isBulkUpdatingItems)
+                {
+                    ApplyFilter();
+                }
+            };
             
             // グループ化を初期化
             UpdateGrouping();
@@ -707,13 +714,25 @@ namespace FastExplorer.ViewModels.Pages
                 IsHomePage = false;
             }
             
+            // FileSystemWatcher 由来の強制リフレッシュ（showProgressRing=false）は、
+            // Items.Clear()→バッチ再追加だと一瞬空になってちらつくため、
+            // 取得完了後に1回のバルク更新で差し替える（UIの見た目を安定させる）
+            bool isSilentRefresh =
+                forceRefresh &&
+                !showProgressRing &&
+                string.Equals(CurrentPath, path, StringComparison.OrdinalIgnoreCase) &&
+                Items.Count > 0;
+
             // UIを即座に更新してプログレスリングを表示（起動時の高速化：PropertyChangedを削減）
             // IsLoadingとItems.Clear()を直接設定（UIスレッドで実行されることを前提）
-            Items.Clear();
             _showProgressRing = showProgressRing;
-            if (showProgressRing)
+            if (!isSilentRefresh)
             {
-                IsLoading = true;
+                Items.Clear();
+                if (showProgressRing)
+                {
+                    IsLoading = true;
+                }
             }
             
             // Dispatcherをキャッシュ（パフォーマンス向上、Task.Yieldを削除して高速化）
@@ -825,6 +844,43 @@ namespace FastExplorer.ViewModels.Pages
 
             // タグ情報を取得して各アイテムに設定
             await LoadTagsForItemsAsync(itemList, cancellationToken);
+
+            // ちらつき対策：サイレントリフレッシュは1回のバルク更新で差し替える
+            if (isSilentRefresh)
+            {
+                await dispatcher.InvokeAsync(() =>
+                {
+                    if (cancellationToken.IsCancellationRequested)
+                        return;
+
+                    _isBulkUpdatingItems = true;
+                    try
+                    {
+                        Items.Clear();
+                        foreach (var item in itemList)
+                        {
+                            Items.Add(item);
+                        }
+                    }
+                    finally
+                    {
+                        _isBulkUpdatingItems = false;
+                        ApplyFilter(); // まとめて1回だけ
+                    }
+                }, System.Windows.Threading.DispatcherPriority.Background);
+
+                // FileSystemWatcherを更新（UIスレッドで実行、優先度を下げて起動を高速化）
+                _ = dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new System.Action(() =>
+                {
+                    if (!cancellationToken.IsCancellationRequested)
+                    {
+                        UpdateFileSystemWatcher(path);
+                    }
+                }));
+
+                _isNavigating = false;
+                return;
+            }
 
             // UIスレッドでバッチ更新（ListView表示の超高速化：バッチサイズを最適化）
             // バッチサイズを小さくして、UIの応答性を向上（ユーザー操作を可能にする）
