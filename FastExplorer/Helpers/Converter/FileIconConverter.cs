@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -8,6 +9,7 @@ using System.Windows.Data;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using FastExplorer.Models;
 
 namespace FastExplorer.Helpers.Converter
 {
@@ -19,10 +21,16 @@ namespace FastExplorer.Helpers.Converter
         [DllImport("shell32.dll", CharSet = CharSet.Auto)]
         private static extern IntPtr SHGetFileInfo(string pszPath, uint dwFileAttributes, ref SHFILEINFO psfi, uint cbSizeFileInfo, uint uFlags);
 
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool DestroyIcon(IntPtr hIcon);
+
         private const uint SHGFI_ICON = 0x100;
         private const uint SHGFI_LARGEICON = 0x0;
         private const uint SHGFI_SMALLICON = 0x1;
         private const uint SHGFI_USEFILEATTRIBUTES = 0x10;
+
+        private const uint FILE_ATTRIBUTE_DIRECTORY = 0x10;
+        private const uint FILE_ATTRIBUTE_NORMAL = 0x80;
 
         [StructLayout(LayoutKind.Sequential)]
         private struct SHFILEINFO
@@ -36,41 +44,64 @@ namespace FastExplorer.Helpers.Converter
             public string szTypeName;
         }
 
-        private static readonly Dictionary<string, ImageSource> _iconCache = new Dictionary<string, ImageSource>();
+        // Binding / Converter が将来的に非同期化されても安全なようにスレッドセーフにしておく
+        private static readonly ConcurrentDictionary<string, ImageSource> _iconCache = new(StringComparer.OrdinalIgnoreCase);
 
         public object? Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            if (value is not string fullPath || string.IsNullOrEmpty(fullPath))
-            {
-                return GetDefaultIcon();
-            }
-
-            // キャッシュをチェック
-            string cacheKey = fullPath.ToLowerInvariant();
-            if (_iconCache.TryGetValue(cacheKey, out ImageSource? cachedIcon))
-            {
-                return cachedIcon;
-            }
-
             try
             {
-                // ディレクトリの場合は実際のパスを使用
-                if (Directory.Exists(fullPath))
+                // パフォーマンス重視：ディスクアクセス(Exists)を避け、FileSystemItemの情報で判定する
+                if (value is FileSystemItem item)
                 {
-                    return GetIconFromShell(fullPath, isDirectory: true);
+                    if (item.IsDirectory)
+                    {
+                        return GetCachedOrCreate("folder", () =>
+                            GetIconFromShell(
+                                path: "Folder",
+                                dwFileAttributes: FILE_ATTRIBUTE_DIRECTORY,
+                                useFileAttributes: true));
+                    }
+
+                    var fullPath = item.FullPath ?? string.Empty;
+                    var ext = (item.Extension ?? string.Empty).Trim();
+                    if (string.IsNullOrEmpty(ext))
+                        ext = ".noext";
+
+                    // exe/lnk/ico は “拡張子だけ” だとアイコンが変わりやすいので個別に拾う（件数が多くない想定）
+                    if (ext.Equals(".exe", StringComparison.OrdinalIgnoreCase) ||
+                        ext.Equals(".lnk", StringComparison.OrdinalIgnoreCase) ||
+                        ext.Equals(".ico", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var key = $"path:{fullPath}";
+                        return GetCachedOrCreate(key, () =>
+                            GetIconFromShell(
+                                path: fullPath,
+                                dwFileAttributes: 0,
+                                useFileAttributes: false));
+                    }
+
+                    var typeKey = $"ext:{ext.ToLowerInvariant()}";
+                    return GetCachedOrCreate(typeKey, () =>
+                        GetIconFromShell(
+                            path: ext,
+                            dwFileAttributes: FILE_ATTRIBUTE_NORMAL,
+                            useFileAttributes: true));
                 }
 
-                // ファイルの場合は実際のパスを使用
-                if (File.Exists(fullPath))
+                // 後方互換：stringが来た場合でも、基本は拡張子ベースに寄せて固まりを避ける
+                if (value is string fullPathStr && !string.IsNullOrEmpty(fullPathStr))
                 {
-                    return GetIconFromShell(fullPath, isDirectory: false);
-                }
+                    var ext = Path.GetExtension(fullPathStr);
+                    if (string.IsNullOrEmpty(ext))
+                        ext = ".noext";
 
-                // ファイルが存在しない場合は拡張子からアイコンを取得
-                string extension = Path.GetExtension(fullPath).ToLowerInvariant();
-                if (!string.IsNullOrEmpty(extension))
-                {
-                    return GetIconFromShell(extension, isDirectory: false, useFileAttributes: true);
+                    var typeKey = $"ext:{ext.ToLowerInvariant()}";
+                    return GetCachedOrCreate(typeKey, () =>
+                        GetIconFromShell(
+                            path: ext,
+                            dwFileAttributes: FILE_ATTRIBUTE_NORMAL,
+                            useFileAttributes: true));
                 }
             }
             catch
@@ -81,7 +112,17 @@ namespace FastExplorer.Helpers.Converter
             return GetDefaultIcon();
         }
 
-        private ImageSource GetIconFromShell(string path, bool isDirectory, bool useFileAttributes = false)
+        private ImageSource GetCachedOrCreate(string cacheKey, Func<ImageSource> factory)
+        {
+            if (_iconCache.TryGetValue(cacheKey, out var cached))
+                return cached;
+
+            var created = factory();
+            _iconCache.TryAdd(cacheKey, created);
+            return created;
+        }
+
+        private ImageSource GetIconFromShell(string path, uint dwFileAttributes, bool useFileAttributes)
         {
             SHFILEINFO shfi = new SHFILEINFO();
             // より高解像度のアイコンを取得するため、SHGFI_LARGEICONを使用
@@ -91,34 +132,30 @@ namespace FastExplorer.Helpers.Converter
                 flags |= SHGFI_USEFILEATTRIBUTES;
             }
 
-            IntPtr hIcon = SHGetFileInfo(path, 0, ref shfi, (uint)Marshal.SizeOf(shfi), flags);
+            IntPtr hIcon = SHGetFileInfo(path, dwFileAttributes, ref shfi, (uint)Marshal.SizeOf(shfi), flags);
             
             if (hIcon != IntPtr.Zero && shfi.hIcon != IntPtr.Zero)
             {
                 try
                 {
-                    using (Icon icon = Icon.FromHandle(shfi.hIcon))
-                    {
-                        ImageSource imageSource = Imaging.CreateBitmapSourceFromHIcon(
-                            icon.Handle,
-                            System.Windows.Int32Rect.Empty,
-                            BitmapSizeOptions.FromEmptyOptions());
-                        
-                        imageSource.Freeze(); // フリーズしてスレッドセーフにする
-                        
-                        // キャッシュに保存
-                        string cacheKey = path.ToLowerInvariant();
-                        if (!_iconCache.ContainsKey(cacheKey))
-                        {
-                            _iconCache[cacheKey] = imageSource;
-                        }
-                        
-                        return imageSource;
-                    }
+                    // Icon.FromHandle はハンドルの所有権を持たないため、CreateBitmapSourceFromHIcon 後に DestroyIcon が必要
+                    using var icon = Icon.FromHandle(shfi.hIcon);
+                    ImageSource imageSource = Imaging.CreateBitmapSourceFromHIcon(
+                        icon.Handle,
+                        System.Windows.Int32Rect.Empty,
+                        BitmapSizeOptions.FromEmptyOptions());
+
+                    imageSource.Freeze(); // フリーズしてスレッドセーフにする
+                    return imageSource;
                 }
                 catch
                 {
                     return GetDefaultIcon();
+                }
+                finally
+                {
+                    // リソースリーク防止（大量表示時の固まり/劣化を抑える）
+                    _ = DestroyIcon(shfi.hIcon);
                 }
             }
 
@@ -128,18 +165,12 @@ namespace FastExplorer.Helpers.Converter
         private ImageSource GetDefaultIcon()
         {
             // デフォルトアイコンを返す（ドキュメントアイコン）
-            string cacheKey = ".default";
-            if (_iconCache.TryGetValue(cacheKey, out ImageSource? cachedIcon))
-            {
-                return cachedIcon;
-            }
-
-            ImageSource defaultIcon = GetIconFromShell(".txt", isDirectory: false, useFileAttributes: true);
-            if (!_iconCache.ContainsKey(cacheKey))
-            {
-                _iconCache[cacheKey] = defaultIcon;
-            }
-            return defaultIcon;
+            const string cacheKey = "ext:.default";
+            return GetCachedOrCreate(cacheKey, () =>
+                GetIconFromShell(
+                    path: ".txt",
+                    dwFileAttributes: FILE_ATTRIBUTE_NORMAL,
+                    useFileAttributes: true));
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)

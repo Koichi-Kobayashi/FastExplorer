@@ -265,7 +265,7 @@
                     Margin="0,0,12,0"
                     VerticalAlignment="Center"
                     RenderOptions.BitmapScalingMode="HighQuality"
-                    Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                    Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                 <Grid>
                     <TextBlock
                         x:Name="FileNameTextBlock"
@@ -338,7 +338,7 @@
                     Margin="0,0,8,0"
                     VerticalAlignment="Center"
                     RenderOptions.BitmapScalingMode="HighQuality"
-                    Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                    Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                 <TextBlock
                     VerticalAlignment="Center"
                     FontSize="14"
@@ -369,7 +369,7 @@
                         Margin="0,0,12,0"
                         VerticalAlignment="Center"
                         RenderOptions.BitmapScalingMode="HighQuality"
-                        Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                        Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock
                             FontSize="14"
@@ -409,7 +409,7 @@
                         Height="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
                         HorizontalAlignment="Center"
                         RenderOptions.BitmapScalingMode="HighQuality"
-                        Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                        Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                     <TextBlock
                         MaxWidth="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
                         Margin="0,4,0,0"
@@ -445,7 +445,7 @@
                         Margin="0,0,16,0"
                         VerticalAlignment="Center"
                         RenderOptions.BitmapScalingMode="HighQuality"
-                        Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                        Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock
                             FontSize="16"
@@ -515,7 +515,7 @@
                         Margin="0,0,12,0"
                         VerticalAlignment="Center"
                         RenderOptions.BitmapScalingMode="HighQuality"
-                        Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                        Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Name, Mode=OneWay}" />
                         <TextBlock
@@ -1141,7 +1141,8 @@
                     SelectionChanged="ListView_SelectionChanged"
                     SelectionMode="Extended"
                     UseLayoutRounding="True"
-                    VirtualizingStackPanel.CacheLength="0,1000">
+                    VirtualizingStackPanel.CacheLength="2,2"
+                    VirtualizingStackPanel.CacheLengthUnit="Item">
                     <ListView.Resources>
                         <Style BasedOn="{StaticResource FileListViewGridViewColumnHeaderStyle}" TargetType="GridViewColumnHeader" />
                         <!--  デフォルトのListViewItemスタイル（バインディングエラーを防ぐ）  -->
@@ -1375,7 +1376,8 @@
                     SelectionMode="Extended"
                     SelectionUnit="FullRow"
                     UseLayoutRounding="True"
-                    VirtualizingStackPanel.CacheLength="0,1000">
+                    VirtualizingStackPanel.CacheLength="2,2"
+                    VirtualizingStackPanel.CacheLengthUnit="Item">
                     <DataGrid.Style>
                         <Style TargetType="DataGrid">
                             <Setter Property="Visibility" Value="Visible" />
@@ -1443,7 +1445,7 @@
                                             Margin="4,0,12,0"
                                             VerticalAlignment="Center"
                                             RenderOptions.BitmapScalingMode="HighQuality"
-                                            Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                                            Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                                         <TextBlock
                                             VerticalAlignment="Center"
                                             FontSize="14"
@@ -1467,7 +1469,7 @@
                                             Margin="4,0,12,0"
                                             VerticalAlignment="Center"
                                             RenderOptions.BitmapScalingMode="HighQuality"
-                                            Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                                            Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                                         <TextBox
                                             x:Name="FileNameTextBox"
                                             MinWidth="200"
@@ -2575,7 +2577,8 @@
                             SelectionChanged="ListView_SelectionChanged"
                             SelectionMode="Extended"
                             UseLayoutRounding="True"
-                            VirtualizingStackPanel.CacheLength="0,1000"
+                            VirtualizingStackPanel.CacheLength="2,2"
+                            VirtualizingStackPanel.CacheLengthUnit="Item"
                             VirtualizingStackPanel.IsVirtualizing="True"
                             VirtualizingStackPanel.VirtualizationMode="Recycling">
                             <ListView.Resources>
@@ -2811,7 +2814,8 @@
                             SelectionMode="Extended"
                             SelectionUnit="FullRow"
                             UseLayoutRounding="True"
-                            VirtualizingStackPanel.CacheLength="0,1000">
+                            VirtualizingStackPanel.CacheLength="2,2"
+                            VirtualizingStackPanel.CacheLengthUnit="Item">
                             <DataGrid.Style>
                                 <Style TargetType="DataGrid">
                                     <Setter Property="Visibility" Value="Visible" />
@@ -2880,7 +2884,7 @@
                                                     Margin="4,0,12,0"
                                                     VerticalAlignment="Center"
                                                     RenderOptions.BitmapScalingMode="HighQuality"
-                                                    Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                                                    Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                                                 <TextBlock
                                                     VerticalAlignment="Center"
                                                     FontSize="14"
@@ -2904,7 +2908,7 @@
                                                     Margin="4,0,12,0"
                                                     VerticalAlignment="Center"
                                                     RenderOptions.BitmapScalingMode="HighQuality"
-                                                    Source="{Binding FullPath, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                                                    Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                                                 <TextBox
                                                     x:Name="FileNameTextBox"
                                                     MinWidth="200"
