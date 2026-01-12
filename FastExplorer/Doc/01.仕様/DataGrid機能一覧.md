@@ -9,6 +9,7 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 ## 1. キーボード操作
 
 ### 基本操作
+
 - **F2**: 選択アイテムのリネーム開始
   - DataGridRowが選択されている状態でF2キーを押すと、名前編集モードに入る
   - `StartRename(System.Windows.Controls.DataGrid dataGrid)`メソッドで処理
@@ -25,17 +26,20 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
   - DataGridにフォーカスを維持（セルフォーカスを防ぐ）
 
 ### クリップボード操作
+
 - **Ctrl+C**: 選択アイテムのコピー（ListViewと同じイベントハンドラーを使用）
 - **Ctrl+X**: 選択アイテムのカット（ListViewと同じイベントハンドラーを使用）
 - **Ctrl+V**: ペースト（現在のフォルダーに、ListViewと同じイベントハンドラーを使用）
 - **Ctrl+A**: すべてのアイテムを選択（ListViewと同じイベントハンドラーを使用）
 
 ### ナビゲーション操作
+
 - **Backspace**: 親フォルダーに移動（ListViewと同じイベントハンドラーを使用）
 
 ## 2. マウス操作
 
 ### クリック操作
+
 - **シングルクリック（選択済みアイテム）**: 
   - 既に選択されているDataGridRowをクリックすると、500ms後に名前編集モードに入る
   - `StartRenameTimerForDataGridRow`メソッドでタイマーを開始
@@ -47,6 +51,7 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
   - リネーム直後（500ms以内）のダブルクリックは無視（ListViewと同じイベントハンドラーを使用）
 
 ### 右クリック操作
+
 - **ファイル/フォルダー上で右クリック**: 
   - ファイル/フォルダーのコンテキストメニュー表示
   - `DataGridRow_PreviewMouseRightButtonDown`と`DataGridRow_MouseRightButtonUp`で処理
@@ -59,10 +64,12 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
   - 行のコンテキストメニューが表示されないように、`DataGridRow_PreviewMouseRightButtonDown`と`DataGridRow_MouseRightButtonUp`で処理をスキップ
 
 ### マウスボタン操作
+
 - **XButton1（戻る）**: 親フォルダーに移動（ListViewと同じイベントハンドラーを使用）
 - **XButton2（進む）**: 次に進む（ListViewと同じイベントハンドラーを使用）
 
 ### ホイール操作
+
 - **Ctrl+ホイール**: フォントサイズと行の高さを変更（8pt〜24pt、10%刻み）
   - `ListView_PreviewMouseWheel`イベントハンドラーで処理
   - 既にロードされている行も即座に更新される
@@ -71,6 +78,7 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 ## 3. ドラッグ&ドロップ
 
 ### 内部ドラッグ&ドロップ
+
 - DataGrid内でファイル/フォルダーをドラッグして移動/コピー（ListViewと同じイベントハンドラーを使用）
 - `DataGridRow`に`PreviewMouseLeftButtonDown`と`PreviewMouseMove`イベントハンドラーを設定
 - `ListViewItem_PreviewMouseLeftButtonDown`と`ListViewItem_PreviewMouseMove`を拡張してDataGridRowも処理
@@ -82,15 +90,18 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 - ドラッグ開始の閾値: 5ピクセル以上移動した場合
 
 ### 外部ドラッグ&ドロップ
+
 - 外部アプリケーション（デスクトップなど）からのファイル/フォルダーをドロップ（ListViewと同じイベントハンドラーを使用）
 - 標準データ形式（DataFormats.FileDrop）を使用
 
 ### ドラッグオーバー処理
+
 - ドロップ先の判定（フォルダー上か空領域か、ListViewと同じイベントハンドラーを使用）
 - ドライブが異なる場合はコピー、同じ場合は移動
 - ドラッグ中の視覚的フィードバック
 
 ### ドロップ処理
+
 - ファイル/フォルダーの移動またはコピー（ListViewと同じイベントハンドラーを使用）
 - 上書き確認ダイアログ表示
 - 複数ファイルの一括処理対応
@@ -102,6 +113,7 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 ## 4. 選択機能
 
 ### 選択モード
+
 - **単一選択**: クリックで選択
 - **複数選択（Extended）**: 
   - Ctrl+クリック: 個別選択/解除
@@ -113,11 +125,13 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
   - `ListView_PreviewMouseMove`と`ListView_PreviewMouseLeftButtonUp`で処理
 
 ### 選択状態の視覚的フィードバック
+
 - **マウスオーバー**: `ControlFillColorSecondaryBrush`で背景色を変更
 - **選択中**: `AccentFillColorDefaultBrush`で背景色を変更
 - `DataGrid.RowStyle`の`IsMouseOver`と`IsSelected`トリガーで実装
 
 ### 選択状態の同期
+
 - DataGridの選択とViewModelのSelectedItemを同期
 - 選択変更時にViewModelを更新（`SelectionChanged`イベント）
 - 複数選択時は、DataGridの`SelectedItems`をViewModelの`SelectedItems`に同期
@@ -126,17 +140,20 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 ## 5. 表示機能
 
 ### 列表示
+
 - **名前列**: アイコンとファイル名を表示（幅350px）
 - **サイズ列**: フォーマット済みサイズを表示（右揃え、幅120px）
 - **種類列**: 拡張子を表示（幅90px）
 - **更新日時列**: フォーマット済み日時を表示（幅200px）
 
 ### 垂直方向の配置
+
 - すべての列の内容が垂直方向に中央揃え
 - `DataGrid.CellStyle`で`VerticalAlignment="Center"`と`VerticalContentAlignment="Center"`を設定
 - 各列の`TextBlock`にも`VerticalAlignment="Center"`を設定
 
 ### 背景色とテーマ対応
+
 - 背景色をテーマカラーに合わせる
 - 行の背景色を透明にして、DataGridの背景色を表示
 - セルの背景色も透明に設定
@@ -145,11 +162,13 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 ## 6. フォントサイズ機能
 
 ### フォントサイズ設定
+
 - フォントサイズをListViewに合わせて設定可能
 - `ViewModel.ListViewFontSize`に基づいて各列の`TextBlock`のフォントサイズを設定
 - Ctrl+マウスホイールで動的に変更可能（8pt〜24pt、10%刻み）
 
 ### 動的更新
+
 - `DataGridRow_Loaded`イベントでフォントサイズを設定
 - `DataGridRow_Unloaded`イベントでキャッシュから削除（メモリリーク防止）
 - `_dataGridRowCache`でキャッシュ管理
@@ -158,6 +177,7 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 ## 7. フォーカス管理
 
 ### フォーカス処理
+
 - `GotFocus`イベントでDataGridにフォーカスが移ったときの処理（ListViewと同じイベントハンドラーを使用）
 - 分割ペインモード: アクティブペインの自動切り替え
 - 背景色の更新: アクティブペインの背景色を変更
@@ -172,6 +192,7 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 ## 8. スクロール機能
 
 ### スクロール処理
+
 - スクロール位置のリセット: フォルダー移動時にスクロール位置を0に戻す（ListViewと同じ処理）
 - `ScrollViewer.CanContentScroll="True"`でコンテンツスクロールを有効化
 - 水平/垂直スクロールバーの自動表示
@@ -179,17 +200,20 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 ## 9. 仮想化機能
 
 ### 仮想化
+
 - `VirtualizingStackPanel.CacheLength="0,1000"`でキャッシュ範囲を設定
 - パフォーマンス最適化のため仮想化を有効化
 
 ## 10. デザイン時サポート
 
 ### サンプルデータ表示
+
 - `d:ItemsSource`でデザイン時にサンプルデータを表示
 - `DesignTimeFileSystemItem.SampleItems`を使用
 - 8つのサンプルアイテム（フォルダーとファイル）を表示
 
 ### デザイン時の表示制御
+
 - `d:Visibility="Visible"`でデザイン時にDataGridを表示
 - 単一ペインモードのTabControlは`d:Visibility="Collapsed"`で非表示
 - 分割ペインモードのTabControlは`d:Visibility="Visible"`で表示
@@ -197,10 +221,12 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 ## 11. 名前編集機能
 
 ### リネーム開始方法
+
 - **F2キー**: DataGridRowが選択されている状態でF2キーを押すと、即座に名前編集モードに入る
 - **シングルクリック**: 既に選択されているDataGridRowをクリックすると、500ms後に名前編集モードに入る
 
 ### リネーム処理の実装
+
 - `StartRename(System.Windows.Controls.DataGrid dataGrid)`: F2キーでリネームを開始
 - `StartRenameForDataGridRow`: DataGridRowのリネーム処理を開始
 - `StartRenameForDataGridRowInternal`: リネーム処理の内部実装
@@ -209,15 +235,18 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 - `FindDataGridCellRecursive`: 再帰的にDataGridCellを探す
 
 ### リネーム確定方法
+
 - **Enterキー**: リネームTextBoxでEnterキーを押すと、名称変更が確定される
 - **別のセルをクリック**: リネーム中に別のDataGridCellをクリックすると、名称変更が確定される
   - `DataGridCell_PreviewMouseLeftButtonDown`イベントハンドラーで処理
   - リネーム中のセル以外をクリックした場合に確定
 
 ### リネームキャンセル方法
+
 - **Escapeキー**: リネームTextBoxでEscapeキーを押すと、リネームがキャンセルされる
 
 ### リネーム時の動作
+
 - **TextBoxの表示**: FileNameTextBlockを非表示にし、FileNameTextBoxを表示
 - **前面表示**: TextBoxを前面に表示するため、親要素のZIndexを1000に設定
 - **テキスト選択**: 
@@ -227,11 +256,13 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 - **イベントハンドラー**: `RenameTextBox_KeyDown`と`RenameTextBox_LostFocus`を追加
 
 ### リネーム終了時の動作
+
 - **ZIndexのリセット**: リネーム終了時に親要素のZIndexを0にリセット
 - **TextBoxの非表示**: FileNameTextBoxを非表示にし、FileNameTextBlockを表示
 - **イベントハンドラーの削除**: 追加したイベントハンドラーを削除
 
 ### リネーム処理の最適化
+
 - **DataGridRowの生成待機**: DataGridRowがまだ生成されていない場合は、生成されるまで待機（最大5回試行）
 - **セルの検索再試行**: セルが見つからない場合は、少し待ってから再試行
 - **TextBlock/TextBoxの検索再試行**: TextBlockやTextBoxが見つからない場合は、最大3回まで再試行
@@ -239,6 +270,7 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 ## 12. イベントハンドラー
 
 ### 実装済みイベントハンドラー
+
 - `ListView_KeyDown`: キーボード操作（DataGridでも使用）
 - `ListView_MouseDoubleClick`: ダブルクリック操作（DataGridでも使用）
 - `ListView_MouseButtonDown`: マウスボタン操作（DataGridでも使用）
@@ -265,19 +297,23 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 ## 13. パフォーマンス最適化
 
 ### キャッシュ機能
+
 - `_dataGridRowCache`: DataGridRowの高さとフォントサイズをキャッシュ
 - メモリリーク防止のため、アンロード時にキャッシュから削除
 
 ### 検索機能
+
 - `FindDataGridInSinglePane`: 単一ペインモードのDataGridを検索（キャッシュ付き）
 - `FindDataGridInPane`: 分割ペインモードのDataGridを検索（キャッシュ付き）
 - `_cachedSinglePaneDataGrid`, `_cachedLeftDataGrid`, `_cachedRightDataGrid`でキャッシュ管理
 
 ### 右端余白判定機能
+
 - `IsRightEmptyArea`: DataGridの右端の余白をクリックしたかどうかを判定
 - 列の幅の合計とクリック位置を比較して判定
 
 ### ボックス選択機能
+
 - `_isBoxSelecting`: ボックス選択中かどうかを示すフラグ
 - `_boxSelectStartPoint`: ボックス選択の開始位置
 - `_boxSelectDataGrid`: ボックス選択中のDataGridを保持
@@ -286,6 +322,7 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 - ボックス選択中はドラッグ&ドロップを無効化（`ListViewItem_PreviewMouseMove`で処理）
 
 ### 複数選択ドラッグ&ドロップ機能
+
 - `_draggedItems`: 複数選択されたアイテムのリストを保持
 - `ListViewItem_PreviewMouseLeftButtonDown`: 選択されたすべてのアイテムを`_draggedItems`に設定
   - DataGrid: `SelectedItems`から取得
@@ -301,6 +338,7 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 ## 14. スタイル設定
 
 ### DataGridスタイル
+
 - 背景色を透明に設定
 - 行の背景色を透明に設定
 - セルの背景色と境界線を透明に設定
@@ -311,12 +349,14 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 - `HeadersVisibility="Column"`: 列ヘッダーのみ表示
 
 ### DataGridRowスタイル
+
 - 背景色を透明に設定
 - 最小高さを32pxに設定（ViewModelの設定で変更可能）
 - マウスオーバー時の背景色変更
 - 選択時の背景色変更
 
 ### DataGridCellスタイル
+
 - 背景色を透明に設定
 - 境界線を透明に設定（`BorderThickness="0"`、`BorderBrush="Transparent"`）
 - 垂直方向の中央揃え
@@ -346,9 +386,11 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 ## 16. ListViewとの違い
 
 ### 実装されていない機能
+
 - **グループ化**: DataGridでは実装されていない（ListViewのみ）
 
 ### 実装されている機能
+
 - 基本的な操作（キーボード、マウス、ドラッグ&ドロップ）はListViewと同じイベントハンドラーを使用
 - フォントサイズの設定はListViewと同様に動作（Ctrl+マウスホイールで動的変更可能）
 - 右クリックメニューはDataGrid専用のイベントハンドラーで実装
@@ -366,3 +408,4 @@ DataGridは、ListViewの詳細モード（ViewMode.Details）が有効なとき
 - デザイン時には分割ペインモードのTabControlが表示される
 - 右端の余白（更新日時列より右側）を右クリックすると、フォルダーのコンテキストメニューが表示される
 - 行を選択したときにテキストボックスのように見える罫線は表示されない（`BorderThickness="0"`、`BorderBrush="Transparent"`で設定）
+

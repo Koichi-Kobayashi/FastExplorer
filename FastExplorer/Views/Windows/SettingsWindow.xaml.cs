@@ -120,10 +120,8 @@ namespace FastExplorer.Views.Windows
             catch (Exception ex)
             {
                 // エラーが発生してもウィンドウは表示する
-#if DEBUG
                 System.Diagnostics.Debug.WriteLine($"Error in SettingsWindow Loaded event: {ex.Message}");
                 System.Diagnostics.Debug.WriteLine($"Stack trace: {ex.StackTrace}");
-#endif
             }
         }
 

@@ -959,8 +959,11 @@ namespace FastExplorer.ShellContextMenu
                 bool hasShortcut = false;
                 if (fileList != null && fileList.Count > 0)
                 {
-                    foreach (string sourcePath in fileList)
+                    foreach (var sourcePathObj in fileList)
                     {
+                        if (sourcePathObj is not string sourcePath)
+                            continue;
+
                         if (string.IsNullOrEmpty(sourcePath))
                             continue;
 

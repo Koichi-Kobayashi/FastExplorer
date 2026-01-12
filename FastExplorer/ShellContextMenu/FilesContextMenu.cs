@@ -375,7 +375,7 @@ namespace FastExplorer.ShellContextMenu
                     {
                         // 3) Desktop から目的フォルダに Bind（IShellFolder を得る）
                         Guid iidIShellFolder = typeof(IShellFolder).GUID;
-                        hr = desktop.BindToObject(pidl, null, in iidIShellFolder, out object folderObj);
+                        hr = desktop.BindToObject(pidl, null, in iidIShellFolder, out object? folderObj);
                         if (hr.Failed || folderObj == null)
                         {
                             return null;
@@ -388,7 +388,7 @@ namespace FastExplorer.ShellContextMenu
                             // 4) "フォルダー自身（背景）" の IContextMenu を CreateViewObject で取得
                             //    ※ GetUIObjectOf は "子アイテム" 用が主。背景は CreateViewObject が定番。
                             Guid iidIContextMenu = typeof(IContextMenu).GUID;
-                            hr = folder.CreateViewObject(ownerHwnd, in iidIContextMenu, out object cmObj);
+                            hr = folder.CreateViewObject(ownerHwnd, in iidIContextMenu, out object? cmObj);
                             if (hr.Failed || cmObj == null)
                             {
                                 return null;
