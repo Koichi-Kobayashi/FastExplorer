@@ -567,6 +567,7 @@
                                 VerticalAlignment="Center"
                                 Orientation="Horizontal">
                                 <ui:Button
+                                    x:Name="HomeButton"
                                     Margin="0,0,4,0"
                                     Padding="8,4"
                                     Appearance="Secondary"
@@ -616,6 +617,7 @@
                         </ScrollViewer>
                         <!--  パス編集ボタン（右端固定）  -->
                         <ui:Button
+                            x:Name="EditPathButton"
                             Grid.Column="1"
                             Margin="4,0,0,0"
                             Padding="4,2"
@@ -663,6 +665,7 @@
                         </Grid.ColumnDefinitions>
 
                         <ui:Button
+                            x:Name="BackButton"
                             Grid.Column="0"
                             Margin="0,0,4,0"
                             Appearance="Secondary"
@@ -676,6 +679,7 @@
                         </ui:Button>
 
                         <ui:Button
+                            x:Name="UpButton"
                             Grid.Column="1"
                             Margin="0,0,4,0"
                             Appearance="Secondary"
@@ -688,6 +692,7 @@
                         </ui:Button>
 
                         <ui:Button
+                            x:Name="ForwardButton"
                             Grid.Column="2"
                             Margin="0,0,4,0"
                             Appearance="Secondary"
@@ -701,6 +706,7 @@
                         </ui:Button>
 
                         <ui:Button
+                            x:Name="RefreshButton"
                             Grid.Column="3"
                             Margin="0,0,4,0"
                             Appearance="Secondary"
@@ -713,6 +719,7 @@
                         </ui:Button>
 
                         <ui:Button
+                            x:Name="AddToFavoritesButton"
                             Grid.Column="4"
                             Margin="0,0,4,0"
                             Appearance="Secondary"
@@ -726,6 +733,7 @@
                         </ui:Button>
 
                         <ui:Button
+                            x:Name="ToggleSplitPaneButton"
                             Grid.Column="5"
                             Margin="0,0,4,0"
                             Appearance="Secondary"
@@ -738,6 +746,7 @@
                         </ui:Button>
 
                         <ui:Button
+                            x:Name="CopyPathButton"
                             Grid.Column="6"
                             Margin="0,0,4,0"
                             Appearance="Secondary"
@@ -750,6 +759,7 @@
                         </ui:Button>
 
                         <ui:Button
+                            x:Name="TogglePreviewButton"
                             Grid.Column="7"
                             Margin="0,0,4,0"
                             Appearance="Secondary"
@@ -973,6 +983,7 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBox
+                                    x:Name="SearchTextBox"
                                     Grid.Column="0"
                                     VerticalAlignment="Center"
                                     Background="Transparent"
@@ -999,6 +1010,7 @@
                                     </TextBox.Style>
                                 </TextBox>
                                 <ui:Button
+                                    x:Name="ClearSearchButton"
                                     Grid.Column="1"
                                     Margin="4,0,0,0"
                                     Padding="4"
@@ -1791,6 +1803,7 @@
 
             <!--  左ペイン  -->
             <TabControl
+                x:Name="LeftPaneTabControl"
                 Grid.Column="0"
                 Margin="0,0,0,0"
                 d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
@@ -1852,6 +1865,7 @@
 
             <!--  右ペイン  -->
             <TabControl
+                x:Name="RightPaneTabControl"
                 Grid.Column="2"
                 Margin="0,0,0,0"
                 d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
@@ -1904,6 +1918,7 @@
 
         <!--  通常モード（分割ペイン無効時）  -->
         <TabControl
+            x:Name="SinglePaneTabControl"
             Grid.Row="1"
             Grid.ColumnSpan="2"
             Margin="0,0,0,4"
@@ -1983,6 +1998,7 @@
                                         VerticalAlignment="Center"
                                         Orientation="Horizontal">
                                         <ui:Button
+                                            x:Name="HomeButtonNormal"
                                             Margin="0,0,4,0"
                                             Padding="8,4"
                                             Appearance="Secondary"
@@ -2053,6 +2069,7 @@
                                 </ScrollViewer>
                                 <!--  パス編集ボタン（右端固定）  -->
                                 <ui:Button
+                                    x:Name="EditPathButtonNormal"
                                     Grid.Column="1"
                                     Margin="4,0,0,0"
                                     Padding="4,2"
@@ -2100,6 +2117,7 @@
                                 </Grid.ColumnDefinitions>
 
                                 <ui:Button
+                                    x:Name="BackButtonNormal"
                                     Grid.Column="0"
                                     Margin="0,0,4,0"
                                     Appearance="Secondary"
@@ -2113,6 +2131,7 @@
                                 </ui:Button>
 
                                 <ui:Button
+                                    x:Name="UpButtonNormal"
                                     Grid.Column="1"
                                     Margin="0,0,4,0"
                                     Appearance="Secondary"
@@ -2125,6 +2144,7 @@
                                 </ui:Button>
 
                                 <ui:Button
+                                    x:Name="ForwardButtonNormal"
                                     Grid.Column="2"
                                     Margin="0,0,4,0"
                                     Appearance="Secondary"
@@ -2138,6 +2158,7 @@
                                 </ui:Button>
 
                                 <ui:Button
+                                    x:Name="RefreshButtonNormal"
                                     Grid.Column="3"
                                     Margin="0,0,4,0"
                                     Appearance="Secondary"
@@ -2150,6 +2171,7 @@
                                 </ui:Button>
 
                                 <ui:Button
+                                    x:Name="AddToFavoritesButtonNormal"
                                     Grid.Column="4"
                                     Margin="0,0,4,0"
                                     Appearance="Secondary"
@@ -2163,6 +2185,7 @@
                                 </ui:Button>
 
                                 <ui:Button
+                                    x:Name="ToggleSplitPaneButtonNormal"
                                     Grid.Column="5"
                                     Margin="0,0,4,0"
                                     Appearance="Secondary"
@@ -2175,6 +2198,7 @@
                                 </ui:Button>
 
                                 <ui:Button
+                                    x:Name="CopyPathButtonNormal"
                                     Grid.Column="6"
                                     Margin="0,0,4,0"
                                     Appearance="Secondary"
@@ -2187,6 +2211,7 @@
                                 </ui:Button>
 
                                 <ui:Button
+                                    x:Name="TogglePreviewButtonNormal"
                                     Grid.Column="7"
                                     Margin="0,0,4,0"
                                     Appearance="Secondary"
