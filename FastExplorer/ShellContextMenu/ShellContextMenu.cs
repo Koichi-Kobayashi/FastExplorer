@@ -306,9 +306,6 @@ namespace FastExplorer.ShellContextMenu
 
                     if (menuItemCount < 0)
                     {
-#if DEBUG
-                        System.Diagnostics.Debug.WriteLine($"[ShellContextMenu] QueryContextMenu failed: {menuItemCount}");
-#endif
                         return;
                     }
 
@@ -344,15 +341,8 @@ namespace FastExplorer.ShellContextMenu
                                 ownerHwnd,
                                 IntPtr.Zero);
 
-#if DEBUG
-                            System.Diagnostics.Debug.WriteLine($"[ShellContextMenu] TrackPopupMenuEx returned: {selected}");
-#endif
-
                             if (selected != 0)
                             {
-#if DEBUG
-                                System.Diagnostics.Debug.WriteLine($"[ShellContextMenu] Invoking command: {selected - idCmdFirst}");
-#endif
                                 // メニュー項目がクリックされたことを通知
                                 onMenuItemClicked?.Invoke();
 
@@ -367,22 +357,13 @@ namespace FastExplorer.ShellContextMenu
 
                                 if (hr != 0)
                                 {
-#if DEBUG
-                                    System.Diagnostics.Debug.WriteLine($"[ShellContextMenu] InvokeCommand failed: 0x{hr:X8}");
-#endif
                                 }
                                 else
                                 {
-#if DEBUG
-                                    System.Diagnostics.Debug.WriteLine($"[ShellContextMenu] InvokeCommand completed");
-#endif
                                 }
                             }
                             else
                             {
-#if DEBUG
-                                System.Diagnostics.Debug.WriteLine($"[ShellContextMenu] No command selected (selected == 0)");
-#endif
                             }
                         }
                         finally
@@ -407,24 +388,15 @@ namespace FastExplorer.ShellContextMenu
             catch (InvalidOperationException)
             {
                 // 想定される例外のみ再スロー（デバッグ時のみログ出力）
-#if DEBUG
-                System.Diagnostics.Debug.WriteLine("[ShellContextMenu] InvalidOperationExceptionが発生しました");
-#endif
                 throw;
             }
             catch (COMException)
             {
                 // COM例外は無視（デバッグ時のみログ出力）
-#if DEBUG
-                System.Diagnostics.Debug.WriteLine("[ShellContextMenu] COMExceptionが発生しました");
-#endif
             }
             catch (Exception)
             {
                 // その他の予期しない例外（デバッグ時のみログ出力）
-#if DEBUG
-                System.Diagnostics.Debug.WriteLine("[ShellContextMenu] 予期しない例外が発生しました");
-#endif
             }
             finally
             {

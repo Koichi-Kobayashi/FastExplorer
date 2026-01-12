@@ -726,7 +726,6 @@ namespace FastExplorer.Views.Pages
 
             // 設定を取得して、どちらのメニューを表示するか判定
             var contextMenuType = GetContextMenuType();
-            System.Diagnostics.Debug.WriteLine($"ShowFolderContextMenu: contextMenuType = {contextMenuType}");
             
             if (contextMenuType == Services.ContextMenuType.Custom)
             {
@@ -795,7 +794,6 @@ namespace FastExplorer.Views.Pages
                             }
                             catch (Exception ex)
                             {
-                                System.Diagnostics.Debug.WriteLine($"ShowFolderContextMenu: Error opening folder: {ex.Message}");
                             }
                         },
                         openWithAction: (path) =>
@@ -816,7 +814,6 @@ namespace FastExplorer.Views.Pages
                             }
                             catch (Exception ex)
                             {
-                                System.Diagnostics.Debug.WriteLine($"ShowFolderContextMenu: Error showing OpenWith dialog: {ex.Message}");
                             }
                         },
                         showPropertiesAction: (path) =>
@@ -833,7 +830,6 @@ namespace FastExplorer.Views.Pages
                             }
                             catch (Exception ex)
                             {
-                                System.Diagnostics.Debug.WriteLine($"ShowFolderContextMenu: Error showing properties: {ex.Message}");
                             }
                         });
                     
@@ -852,7 +848,6 @@ namespace FastExplorer.Views.Pages
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"ShowFolderContextMenu: Error showing custom menu: {ex.Message}");
                     // エラーが発生した場合はフラグをリセット
                     _isShowingContextMenu = false;
                     _previewMouseRightButtonDownHandled = false;
@@ -2305,7 +2300,6 @@ namespace FastExplorer.Views.Pages
             // コンテキストメニューが表示中の場合は処理しない（メニューが閉じるのを防ぐため）
             if (_isShowingContextMenu)
             {
-                System.Diagnostics.Debug.WriteLine("ListView_PreviewMouseDown: Context menu is showing, skipping");
                 return;
             }
 
@@ -2454,14 +2448,12 @@ namespace FastExplorer.Views.Pages
             // Ctrl+Cが押された場合、コピー操作を実行
             if (e.Key == Key.C && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
             {
-                System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: Ctrl+C detected");
 
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
                 if (source is TextBox or
                     System.Windows.Controls.RichTextBox)
                 {
-                    System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: TextBox/RichTextBox has focus, ignoring");
                     return;
                 }
 
@@ -2488,29 +2480,24 @@ namespace FastExplorer.Views.Pages
                     targetTab = ViewModel.SelectedTab;
                 }
 
-                System.Diagnostics.Debug.WriteLine($"ExplorerPage_PreviewKeyDown: targetTab={targetTab != null}, ViewModel={targetTab?.ViewModel != null}");
 
                 if (targetTab?.ViewModel != null)
                 {
                     var selectedItem = targetTab.ViewModel.SelectedItem;
-                    System.Diagnostics.Debug.WriteLine($"ExplorerPage_PreviewKeyDown: SelectedItem={selectedItem?.FullPath ?? "null"}");
 
                     if (selectedItem != null)
                     {
-                        System.Diagnostics.Debug.WriteLine($"ExplorerPage_PreviewKeyDown: Ctrl+C pressed, copying: {selectedItem.FullPath}");
                         targetTab.ViewModel.CopyItemsCommand.Execute(null);
                         e.Handled = true;
                     }
                     else
                     {
-                        System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: Ctrl+C pressed, but SelectedItem is null");
                         // SelectedItemがnullでも、e.Handledを設定して標準のクリップボード操作を防ぐ
                         e.Handled = true;
                     }
                 }
                 else
                 {
-                    System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: Ctrl+C pressed, but targetTab or ViewModel is null");
                 }
                 return;
             }
@@ -2563,14 +2550,12 @@ namespace FastExplorer.Views.Pages
             // Ctrl+Vが押された場合、ペースト操作を実行
             if (e.Key == Key.V && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
             {
-                System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: Ctrl+V detected");
 
                 // テキストボックスにフォーカスがある場合は処理しない
                 var source = e.OriginalSource;
                 if (source is TextBox or
                     System.Windows.Controls.RichTextBox)
                 {
-                    System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: TextBox/RichTextBox has focus, ignoring");
                     return;
                 }
 
@@ -2597,12 +2582,10 @@ namespace FastExplorer.Views.Pages
                     targetTab = ViewModel.SelectedTab;
                 }
 
-                System.Diagnostics.Debug.WriteLine($"ExplorerPage_PreviewKeyDown: targetTab={targetTab != null}, ViewModel={targetTab?.ViewModel != null}");
 
                 if (targetTab?.ViewModel != null)
                 {
                     var canPaste = targetTab.ViewModel.CanPaste();
-                    System.Diagnostics.Debug.WriteLine($"ExplorerPage_PreviewKeyDown: Ctrl+V pressed, CanPaste: {canPaste}");
                     if (canPaste)
                     {
                         _ = targetTab.ViewModel.PasteItemsCommand.ExecuteAsync(null);
@@ -2611,7 +2594,6 @@ namespace FastExplorer.Views.Pages
                 }
                 else
                 {
-                    System.Diagnostics.Debug.WriteLine("ExplorerPage_PreviewKeyDown: Ctrl+V pressed, but targetTab or ViewModel is null");
                 }
                 return;
             }
@@ -2860,12 +2842,10 @@ namespace FastExplorer.Views.Pages
                         // ダイアログがOKで閉じられた場合、タグ情報を更新
                         if (result == true)
                         {
-                            System.Diagnostics.Debug.WriteLine("ExplorerPage: タグ編集ダイアログがOKで閉じられました。タグ情報を更新します。");
                             _ = targetTab.ViewModel.RefreshTagsAsync();
                         }
                         else
                         {
-                            System.Diagnostics.Debug.WriteLine("ExplorerPage: タグ編集ダイアログがキャンセルで閉じられました。");
                         }
                         
                         e.Handled = true;
@@ -3242,7 +3222,6 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">キーイベント引数</param>
         private void ListView_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            System.Diagnostics.Debug.WriteLine($"ListView_KeyDown: Key={e.Key}, Modifiers={Keyboard.Modifiers}");
 
             var listView = sender as ListView;
             var dataGrid = sender as DataGrid;
@@ -3335,18 +3314,15 @@ namespace FastExplorer.Views.Pages
                     var selectedItem = targetTab.ViewModel.SelectedItem;
                     if (selectedItem != null)
                     {
-                        System.Diagnostics.Debug.WriteLine($"ListView_KeyDown: Ctrl+C pressed, copying: {selectedItem.FullPath}");
                         targetTab.ViewModel.CopyItemsCommand.Execute(null);
                         e.Handled = true;
                     }
                     else
                     {
-                        System.Diagnostics.Debug.WriteLine("ListView_KeyDown: Ctrl+C pressed, but SelectedItem is null");
                     }
                 }
                 else
                 {
-                    System.Diagnostics.Debug.WriteLine("ListView_KeyDown: Ctrl+C pressed, but targetTab or ViewModel is null");
                 }
                 return;
             }
@@ -5462,18 +5438,15 @@ namespace FastExplorer.Views.Pages
             if (_isShowingContextMenu || (_previewMouseRightButtonDownHandled && !_clickedOnEmptyColumnArea))
             {
                 e.Handled = true;
-                System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseRightButtonUp_Handler: Event handled to prevent OS menu (menu is showing: {_isShowingContextMenu}, preview handled: {_previewMouseRightButtonDownHandled}, empty column: {_clickedOnEmptyColumnArea})");
             }
             else if (_clickedOnEmptyColumnArea)
             {
-                System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseRightButtonUp_Handler: Empty column area clicked, allowing ListView_MouseRightButtonUp to handle");
             }
             else
             {
                 // メニューが開いていない場合でも、PreviewMouseRightButtonDownで処理済みの可能性があるため、
                 // イベントを処理済みとしてマークしない（OSのメニューを表示するため）
                 // ただし、メニューが開く直前の場合は、イベントを処理済みとしてマークする
-                System.Diagnostics.Debug.WriteLine("ListViewItem_PreviewMouseRightButtonUp_Handler: Menu is not showing, but checking if menu is about to show");
             }
         }
 
@@ -5492,7 +5465,6 @@ namespace FastExplorer.Views.Pages
 
             var elementType = originalSource.GetType();
             var typeName = elementType.Name;
-            System.Diagnostics.Debug.WriteLine($"IsClickOnColumnContent: Checking element type: {typeName}, FullName: {elementType.FullName}");
 
             // ListViewItemとクリック位置が指定されている場合、位置ベースの判定を最初に行う（最も確実）
             if (listViewItem != null && e != null)
@@ -5519,19 +5491,16 @@ namespace FastExplorer.Views.Pages
                             }
                         }
                         totalColumnWidth += width;
-                        System.Diagnostics.Debug.WriteLine($"IsClickOnColumnContent: Column width: {width} (ActualWidth: {column.ActualWidth}, Width: {column.Width})");
                     }
                     
                     // GridViewRowPresenterのMargin（8,4）を考慮
                     totalColumnWidth += 8; // 左マージン
                     
-                    System.Diagnostics.Debug.WriteLine($"IsClickOnColumnContent: Click position X: {clickPosition.X}, Total column width: {totalColumnWidth}, ListViewItem width: {listViewItem.ActualWidth}, ListViewItem RenderSize: {listViewItem.RenderSize.Width}");
                     
                     // クリック位置が列の幅の合計を超えている場合は空領域
                     // 少し余裕を持たせて判定（5ピクセル程度の誤差を許容）
                     if (clickPosition.X > totalColumnWidth + 5)
                     {
-                        System.Diagnostics.Debug.WriteLine($"IsClickOnColumnContent: Click position X ({clickPosition.X}) exceeds total column width ({totalColumnWidth}), treating as empty column area");
                         return false;
                     }
                 }
@@ -5540,14 +5509,12 @@ namespace FastExplorer.Views.Pages
             // ListViewItem自体をクリックした場合は空領域として扱う
             if (originalSource is ListViewItem)
             {
-                System.Diagnostics.Debug.WriteLine("IsClickOnColumnContent: Clicked on ListViewItem itself (empty column area)");
                 return false;
             }
 
             // GridViewRowPresenter自体をクリックした場合は空領域として扱う（列の右端の空き領域）
             if (typeName == "GridViewRowPresenter")
             {
-                System.Diagnostics.Debug.WriteLine("IsClickOnColumnContent: Clicked on GridViewRowPresenter (empty column area)");
                 return false;
             }
 
@@ -5558,7 +5525,6 @@ namespace FastExplorer.Views.Pages
                 originalSource is Grid ||
                 originalSource is TextBox)
             {
-                System.Diagnostics.Debug.WriteLine($"IsClickOnColumnContent: Clicked on actual column content ({typeName})");
                 return true;
             }
 
@@ -5568,11 +5534,9 @@ namespace FastExplorer.Views.Pages
                 // Borderに子要素があればコンテンツとして扱う
                 if (VisualTreeHelper.GetChildrenCount(border) > 0)
                 {
-                    System.Diagnostics.Debug.WriteLine("IsClickOnColumnContent: Clicked on Border with children (column content)");
                     return true;
                 }
                 // 子要素がないBorderは空領域として扱う
-                System.Diagnostics.Debug.WriteLine("IsClickOnColumnContent: Clicked on Border without children (empty column area)");
                 return false;
             }
 
@@ -5588,14 +5552,12 @@ namespace FastExplorer.Views.Pages
                     // ListViewItemに到達した場合は空領域
                     if (current is ListViewItem)
                     {
-                        System.Diagnostics.Debug.WriteLine("IsClickOnColumnContent: Reached ListViewItem without finding content (empty column area)");
                         return false;
                     }
 
                     // GridViewRowPresenterに到達した場合は空領域（列の右端の空き領域）
                     if (currentTypeName == "GridViewRowPresenter")
                     {
-                        System.Diagnostics.Debug.WriteLine("IsClickOnColumnContent: Reached GridViewRowPresenter without finding content (empty column area)");
                         return false;
                     }
 
@@ -5606,7 +5568,6 @@ namespace FastExplorer.Views.Pages
                         current is Grid ||
                         current is TextBox)
                     {
-                        System.Diagnostics.Debug.WriteLine($"IsClickOnColumnContent: Found content element in parent ({currentTypeName})");
                         return true;
                     }
 
@@ -5615,7 +5576,6 @@ namespace FastExplorer.Views.Pages
                     {
                         if (VisualTreeHelper.GetChildrenCount(borderParent) > 0)
                         {
-                            System.Diagnostics.Debug.WriteLine("IsClickOnColumnContent: Found Border with children in parent (column content)");
                             return true;
                         }
                     }
@@ -5625,7 +5585,6 @@ namespace FastExplorer.Views.Pages
             }
 
             // デフォルトは空領域として扱う
-            System.Diagnostics.Debug.WriteLine($"IsClickOnColumnContent: Default to empty column area for {typeName}");
             return false;
         }
 
@@ -5637,12 +5596,10 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスボタンイベント引数</param>
         private void ListViewItem_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
         {
-            System.Diagnostics.Debug.WriteLine("ListViewItem_PreviewMouseRightButtonDown called");
 
             // 既にメニューを表示中の場合は、既存のメニューを閉じて新しいメニューを表示する
             if (_isShowingContextMenu)
             {
-                System.Diagnostics.Debug.WriteLine("ListViewItem_PreviewMouseRightButtonDown: Context menu is already showing, closing existing menu");
                 // 既存のメニューを閉じる（FilesContextMenuWrapperが自動的に処理する）
                 // 新しいメニューを表示するため、フラグはリセットしない（新しいメニュー表示時に設定される）
                 // ただし、一時的にフラグをfalseにして、新しいメニューの表示を許可する
@@ -5674,7 +5631,6 @@ namespace FastExplorer.Views.Pages
             // ListView_MouseRightButtonUpで空領域のメニューを表示させる
             if (listViewItem != null && !IsClickOnColumnContent(e.OriginalSource, listViewItem, e))
             {
-                System.Diagnostics.Debug.WriteLine("ListViewItem_PreviewMouseRightButtonDown: Clicked on empty column area, allowing ListView_MouseRightButtonUp to handle");
                 // 空領域をクリックしたことを記録（ListViewItem_MouseRightButtonUpで処理をスキップするため）
                 _clickedOnEmptyColumnArea = true;
                 _previewMouseRightButtonDownHandled = true; // 処理済みとしてマーク（ただしメニューは表示しない）
@@ -5688,7 +5644,6 @@ namespace FastExplorer.Views.Pages
             // listViewItemがnullの場合は、元の処理に戻る
             if (listViewItem == null)
             {
-                System.Diagnostics.Debug.WriteLine("ListViewItem_PreviewMouseRightButtonDown: listViewItem is null, skipping");
                 return;
             }
 
@@ -5735,7 +5690,6 @@ namespace FastExplorer.Views.Pages
                     }
                     else
                     {
-                        System.Diagnostics.Debug.WriteLine("ListViewItem_PreviewMouseRightButtonDown: Window is null");
                         _isShowingContextMenu = false; // エラー時はフラグをリセット
                         _previewMouseRightButtonDownHandled = false;
                         _clickedOnEmptyColumnArea = false;
@@ -5743,12 +5697,10 @@ namespace FastExplorer.Views.Pages
                 }
                 else
                 {
-                    System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseRightButtonDown: File path is invalid or doesn't exist: {filePath}");
                 }
             }
             else
             {
-                System.Diagnostics.Debug.WriteLine($"ListViewItem_PreviewMouseRightButtonDown: DataContext is not FileSystemItem. Sender type: {sender?.GetType().Name}, ListViewItem: {listViewItem?.GetType().Name}");
             }
         }
 
@@ -5802,12 +5754,11 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスボタンイベント引数</param>
         private void DataGridRow_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
         {
-            System.Diagnostics.Debug.WriteLine("DataGridRow_PreviewMouseRightButtonDown called");
 
             // 既にメニューを表示中の場合は、既存のメニューを閉じて新しいメニューを表示する
             if (_isShowingContextMenu)
             {
-                System.Diagnostics.Debug.WriteLine("DataGridRow_PreviewMouseRightButtonDown: Context menu is already showing, closing existing menu");
+                // ログ出力は不要
                 _isShowingContextMenu = false;
             }
             
@@ -5835,7 +5786,7 @@ namespace FastExplorer.Views.Pages
             // dataGridRowがnullの場合は、元の処理に戻る
             if (dataGridRow == null)
             {
-                System.Diagnostics.Debug.WriteLine("DataGridRow_PreviewMouseRightButtonDown: dataGridRow is null, skipping");
+                // ログ出力は不要
                 return;
             }
 
@@ -5843,7 +5794,7 @@ namespace FastExplorer.Views.Pages
             var dataGrid = ItemsControl.ItemsControlFromItemContainer(dataGridRow) as DataGrid;
             if (dataGrid != null && IsRightEmptyArea(dataGrid, e))
             {
-                System.Diagnostics.Debug.WriteLine("DataGridRow_PreviewMouseRightButtonDown: Right empty area clicked, skipping (will be handled by ListView_MouseRightButtonUp)");
+                // ログ出力は不要
                 // イベントを処理済みにしない（ListView_MouseRightButtonUpで処理するため）
                 return;
             }
@@ -5889,23 +5840,23 @@ namespace FastExplorer.Views.Pages
                         }
                         catch (Exception ex)
                         {
-                            System.Diagnostics.Debug.WriteLine($"DataGridRow_PreviewMouseRightButtonDown: Error showing context menu: {ex.Message}");
+                            // ログ出力は不要
                             _isShowingContextMenu = false;
                         }
                     }
                     else
                     {
-                        System.Diagnostics.Debug.WriteLine("DataGridRow_PreviewMouseRightButtonDown: Window is null");
+                        // ログ出力は不要
                     }
                 }
                 else
                 {
-                    System.Diagnostics.Debug.WriteLine($"DataGridRow_PreviewMouseRightButtonDown: File path is invalid or doesn't exist: {filePath}");
+                    // ログ出力は不要
                 }
             }
             else
             {
-                System.Diagnostics.Debug.WriteLine($"DataGridRow_PreviewMouseRightButtonDown: DataContext is not FileSystemItem. Sender type: {sender?.GetType().Name}, DataGridRow: {dataGridRow?.GetType().Name}");
+                // ログ出力は不要
             }
         }
 
@@ -5916,19 +5867,19 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスボタンイベント引数</param>
         private void DataGridRow_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
-            System.Diagnostics.Debug.WriteLine("DataGridRow_MouseRightButtonUp called");
+            // ログ出力は不要
 
             // 既にメニューを表示中の場合は処理をスキップ
             if (_isShowingContextMenu)
             {
-                System.Diagnostics.Debug.WriteLine("DataGridRow_MouseRightButtonUp: Context menu is already showing, skipping");
+                // ログ出力は不要
                 return;
             }
 
             // PreviewMouseRightButtonDownで既に処理済みの場合は処理をスキップ
             if (_previewMouseRightButtonDownHandled)
             {
-                System.Diagnostics.Debug.WriteLine($"DataGridRow_MouseRightButtonUp: Already handled by PreviewMouseRightButtonDown, skipping");
+                // ログ出力は不要
                 e.Handled = true;
                 return;
             }
@@ -5955,7 +5906,7 @@ namespace FastExplorer.Views.Pages
                 var dataGrid = ItemsControl.ItemsControlFromItemContainer(dataGridRow) as DataGrid;
                 if (dataGrid != null && IsRightEmptyArea(dataGrid, e))
                 {
-                    System.Diagnostics.Debug.WriteLine("DataGridRow_MouseRightButtonUp: Right empty area clicked, skipping (will be handled by ListView_MouseRightButtonUp)");
+                    // ログ出力は不要
                     // イベントを処理済みにしない（ListView_MouseRightButtonUpで処理するため）
                     return;
                 }
@@ -6001,7 +5952,7 @@ namespace FastExplorer.Views.Pages
                         }
                         catch (Exception ex)
                         {
-                            System.Diagnostics.Debug.WriteLine($"DataGridRow_MouseRightButtonUp: Error showing context menu: {ex.Message}");
+                            // ログ出力は不要
                             _isShowingContextMenu = false;
                         }
                     }
@@ -6078,13 +6029,13 @@ namespace FastExplorer.Views.Pages
 
         private void ListViewItem_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
-            System.Diagnostics.Debug.WriteLine("ListViewItem_MouseRightButtonUp called");
+            // ログ出力は不要
 
             // 空領域（アイテムのない列）をクリックした場合は処理しない（ListView_MouseRightButtonUpで処理する）
             // ただし、イベントを処理済みにしない（ListView_MouseRightButtonUpが呼ばれるようにする）
             if (_clickedOnEmptyColumnArea)
             {
-                System.Diagnostics.Debug.WriteLine("ListViewItem_MouseRightButtonUp: Clicked on empty column area, skipping (will be handled by ListView_MouseRightButtonUp)");
+                // ログ出力は不要
                 // e.Handled = true; を設定しない（ListView_MouseRightButtonUpで処理するため）
                 return;
             }
@@ -6093,7 +6044,7 @@ namespace FastExplorer.Views.Pages
             // （FilesContextMenuWrapperが既存のメニューを閉じる処理を持っているため）
             if (_isShowingContextMenu)
             {
-                System.Diagnostics.Debug.WriteLine("ListViewItem_MouseRightButtonUp: Context menu is already showing, closing existing menu for new menu");
+                // ログ出力は不要
                 // 新しいメニューを表示するため、フラグを一時的にfalseにして新しいメニューの表示を許可する
                 _isShowingContextMenu = false;
             }
@@ -6101,7 +6052,7 @@ namespace FastExplorer.Views.Pages
             // PreviewMouseRightButtonDownで既に処理済みの場合は処理しない（ただし、空領域をクリックした場合は除く）
             if (_previewMouseRightButtonDownHandled && !_clickedOnEmptyColumnArea)
             {
-                System.Diagnostics.Debug.WriteLine($"ListViewItem_MouseRightButtonUp: Already handled by PreviewMouseRightButtonDown (column content clicked), skipping");
+                // ログ出力は不要
                 e.Handled = true; // OSのメニューを防ぐために、イベントを処理済みとしてマーク
                 return;
             }
@@ -6194,7 +6145,7 @@ namespace FastExplorer.Views.Pages
             // （FilesContextMenuWrapperが既存のメニューを閉じる処理を持っているため）
             if (_isShowingContextMenu && !_clickedOnEmptyColumnArea)
             {
-                System.Diagnostics.Debug.WriteLine("ListView_MouseRightButtonUp: Context menu is already showing, closing existing menu for new menu");
+                // ログ出力は不要
                 // 新しいメニューを表示するため、フラグを一時的にfalseにして新しいメニューの表示を許可する
                 _isShowingContextMenu = false;
             }
@@ -6560,7 +6511,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="groupBy">グループ化の種類（"None", "Name", "Type", "DateModified"）</param>
         public void SetGroupBy(string groupBy)
         {
-            System.Diagnostics.Debug.WriteLine($"ExplorerPage.SetGroupBy called with: {groupBy}");
+            // ログ出力は不要
             
             // 現在のタブを取得
             ExplorerTab? targetTab = null;
@@ -6578,12 +6529,12 @@ namespace FastExplorer.Views.Pages
 
             if (targetTab?.ViewModel != null)
             {
-                System.Diagnostics.Debug.WriteLine($"ExplorerPage.SetGroupBy: Calling ViewModel.SetGroupBy on tab");
+                // ログ出力は不要
                 targetTab.ViewModel.SetGroupBy(groupBy);
             }
             else
             {
-                System.Diagnostics.Debug.WriteLine($"ExplorerPage.SetGroupBy: targetTab or ViewModel is null. targetTab = {targetTab != null}");
+                // ログ出力は不要
             }
         }
 
@@ -8896,7 +8847,7 @@ namespace FastExplorer.Views.Pages
             {
                 if (retryCount >= maxRetries)
                 {
-                    System.Diagnostics.Debug.WriteLine($"名前変更モード開始失敗: 最大再試行回数に達しました ({itemPath})");
+                    // ログ出力は不要
                     return;
                 }
 
@@ -8967,7 +8918,7 @@ namespace FastExplorer.Views.Pages
             _renamingItem = item;
             _originalItemName = item.Name; // リネーム開始時の元の名前を保存
             _originalFullPath = item.FullPath; // リネーム開始時の元のフルパスを保存
-            System.Diagnostics.Debug.WriteLine($"StartRenameForItem: Saved originalItemName={_originalItemName}, originalFullPath={_originalFullPath}");
+            // ログ出力は不要
             _renameTextBox = textBox;
             _renameTextBlock = textBlock;
             _renamingListViewItem = listViewItem;
@@ -10030,7 +9981,7 @@ namespace FastExplorer.Views.Pages
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"ShowFileSortDialog error: {ex.Message}");
+                // ログ出力は不要
             }
         }
 

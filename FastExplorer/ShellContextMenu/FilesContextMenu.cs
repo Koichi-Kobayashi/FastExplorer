@@ -93,7 +93,7 @@ namespace FastExplorer.ShellContextMenu
             }
             catch (Exception ex) when (ex is COMException or UnauthorizedAccessException)
             {
-                System.Diagnostics.Debug.WriteLine(ex);
+                // ログ出力は不要
             }
 
             return false;
@@ -107,14 +107,12 @@ namespace FastExplorer.ShellContextMenu
             // 既に破棄されている場合は処理しない
             if (disposedValue)
             {
-                System.Diagnostics.Debug.WriteLine("InvokeItem: FilesContextMenu is already disposed");
                 return false;
             }
 
             // _cMenuがnullの場合は処理しない
             if (_cMenu == null)
             {
-                System.Diagnostics.Debug.WriteLine("InvokeItem: _cMenu is null");
                 return false;
             }
 
@@ -149,23 +147,19 @@ namespace FastExplorer.ShellContextMenu
             catch (OperationCanceledException)
             {
                 // 操作がキャンセルされた場合は無視
-                System.Diagnostics.Debug.WriteLine("InvokeItem: Operation was canceled");
                 return false;
             }
             catch (ObjectDisposedException)
             {
                 // 既に破棄されている場合は無視
-                System.Diagnostics.Debug.WriteLine("InvokeItem: FilesContextMenu was disposed");
                 return false;
             }
             catch (Exception ex) when (ex is COMException or UnauthorizedAccessException)
             {
-                System.Diagnostics.Debug.WriteLine($"InvokeItem: {ex}");
                 return false;
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"InvokeItem: Unexpected error: {ex}");
                 return false;
             }
         }
@@ -216,12 +210,8 @@ namespace FastExplorer.ShellContextMenu
         /// <returns>Selected menu item ID, or 0 if cancelled</returns>
         public async Task<uint> ShowNativeMenu(IntPtr ownerHwnd, int x, int y)
         {
-            System.Diagnostics.Debug.WriteLine(
-                $"ShowNativeMenu: ownerHwnd=0x{ownerHwnd.ToInt64():X}, x={x}, y={y}");
-
             if (disposedValue || _hMenu == null || _hMenu.IsInvalid || _cMenu == null)
             {
-                System.Diagnostics.Debug.WriteLine("ShowNativeMenu: invalid state");
                 return 0;
             }
 
@@ -231,9 +221,6 @@ namespace FastExplorer.ShellContextMenu
             uint selected = await System.Windows.Application.Current.Dispatcher
                 .InvokeAsync(() =>
                 {
-                    System.Diagnostics.Debug.WriteLine(
-                        $"ShowNativeMenu: TrackPopupMenuEx hMenu=0x{_hMenu.DangerousGetHandle().ToInt64():X}");
-
                     return User32.TrackPopupMenuEx(
                         _hMenu,
                         User32.TrackPopupMenuFlags.TPM_RETURNCMD |
@@ -243,8 +230,6 @@ namespace FastExplorer.ShellContextMenu
                         ownerHwnd,
                         null!);
                 });
-
-            System.Diagnostics.Debug.WriteLine($"ShowNativeMenu: selected={selected}");
 
             if (selected == 0)
                 return 0;
@@ -275,7 +260,7 @@ namespace FastExplorer.ShellContextMenu
             }
             catch (Exception ex) when (ex is COMException or UnauthorizedAccessException)
             {
-                System.Diagnostics.Debug.WriteLine($"ShowNativeMenu: InvokeCommand failed: {ex}");
+                // ログ出力は不要
             }
 
             return selected;
@@ -337,7 +322,6 @@ namespace FastExplorer.ShellContextMenu
             uint flags = 0x00000000,
             Func<string, bool>? itemFilter = null)
         {
-            System.Diagnostics.Debug.WriteLine($"flags={(CMF)flags}");
             if (string.IsNullOrEmpty(folderPath))
                 return null;
 
@@ -515,8 +499,6 @@ namespace FastExplorer.ShellContextMenu
                 // MFT_STRING = 0x00000000
                 if ((menuItem.Type & 0x000000FF) == 0)
                 {
-                    System.Diagnostics.Debug.WriteLine("Item {0} ({1}): {2}", index, menuItemInfo.wID, menuItemInfo.dwTypeData);
-
                     menuItem.Label = menuItemInfo.dwTypeData;
                     if (_cMenu is not null)
                     {
@@ -550,7 +532,7 @@ namespace FastExplorer.ShellContextMenu
 
                     if (menuItemInfo.hSubMenu != Vanara.PInvoke.HMENU.NULL)
                     {
-                        System.Diagnostics.Debug.WriteLine("Item {0}: has submenu", index);
+                        // ログ出力は不要
                         var subItems = new List<Win32ContextMenuItem>();
                         var hSubMenu = menuItemInfo.hSubMenu;
 
@@ -561,7 +543,7 @@ namespace FastExplorer.ShellContextMenu
 
                         menuItem.SubItems = subItems;
 
-                        System.Diagnostics.Debug.WriteLine("Item {0}: done submenu", index);
+                        // ログ出力は不要
 
                         void LoadSubMenu()
                         {
@@ -572,7 +554,7 @@ namespace FastExplorer.ShellContextMenu
                             catch (Exception ex) when (ex is InvalidCastException or ArgumentException)
                             {
                                 // TODO: Investigate why this exception happen
-                                System.Diagnostics.Debug.WriteLine(ex);
+                                // ログ出力は不要
                             }
                             catch (Exception ex) when (ex is COMException or NotImplementedException)
                             {
@@ -585,7 +567,7 @@ namespace FastExplorer.ShellContextMenu
                 }
                 else
                 {
-                    System.Diagnostics.Debug.WriteLine("Item {0}: {1}", index, menuItemInfo.fType.ToString());
+                    // ログ出力は不要
                 }
 
                 container.Dispose();
@@ -598,7 +580,6 @@ namespace FastExplorer.ShellContextMenu
             // 既に破棄されている場合は処理しない
             if (disposedValue)
             {
-                System.Diagnostics.Debug.WriteLine("LoadSubMenu: FilesContextMenu is already disposed");
                 return Task.FromResult(false);
             }
 
@@ -619,18 +600,16 @@ namespace FastExplorer.ShellContextMenu
                     catch (OperationCanceledException)
                     {
                         // 操作がキャンセルされた場合は無視
-                        System.Diagnostics.Debug.WriteLine("LoadSubMenu: Operation was canceled");
                         return false;
                     }
                     catch (ObjectDisposedException)
                     {
                         // 既に破棄されている場合は無視
-                        System.Diagnostics.Debug.WriteLine("LoadSubMenu: FilesContextMenu was disposed");
                         return false;
                     }
                     catch (Exception ex)
                     {
-                        System.Diagnostics.Debug.WriteLine($"LoadSubMenu: Error: {ex}");
+                        // ログ出力は不要
                         return false;
                     }
                 });
@@ -656,15 +635,11 @@ namespace FastExplorer.ShellContextMenu
             {
                 commandString = new SafeCoTaskMemString(512);
                 cMenu.GetCommandString(new IntPtr(offset), flags, IntPtr.Zero, commandString, (uint)commandString.Capacity - 1);
-                System.Diagnostics.Debug.WriteLine("Verb {0}: {1}", offset, commandString);
-
                 return commandString.ToString();
             }
             catch (Exception ex) when (ex is InvalidCastException or ArgumentException)
             {
                 // TODO: Investigate why this exception happen
-                System.Diagnostics.Debug.WriteLine(ex);
-
                 return null;
             }
             catch (Exception ex) when (ex is COMException or NotImplementedException)

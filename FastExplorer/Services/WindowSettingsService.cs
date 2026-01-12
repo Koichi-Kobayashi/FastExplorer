@@ -109,14 +109,11 @@ namespace FastExplorer.Services
             try
             {
                 var json = JsonSerializer.Serialize(_settings, new JsonSerializerOptions { WriteIndented = true });
-                System.Diagnostics.Debug.WriteLine($"WindowSettingsService: Saving ContextMenuType = {_settings.ContextMenuType} ({(int)_settings.ContextMenuType})");
-                System.Diagnostics.Debug.WriteLine($"WindowSettingsService: JSON content (ContextMenuType part): {json.Substring(Math.Max(0, json.IndexOf("\"ContextMenuType\"")), Math.Min(100, json.Length - Math.Max(0, json.IndexOf("\"ContextMenuType\""))))}");
                 File.WriteAllText(_settingsFilePath, json);
-                System.Diagnostics.Debug.WriteLine($"WindowSettingsService: Settings saved to {_settingsFilePath}");
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"WindowSettingsService: Error saving settings: {ex.Message}");
+                // ログ出力は不要
             }
         }
 
@@ -133,15 +130,14 @@ namespace FastExplorer.Services
                 if (contextMenuTypeIndex >= 0)
                 {
                     var contextMenuTypePart = json.Substring(contextMenuTypeIndex, Math.Min(50, json.Length - contextMenuTypeIndex));
-                    System.Diagnostics.Debug.WriteLine($"WindowSettingsService: JSON content (ContextMenuType part): {contextMenuTypePart}");
+                    _ = contextMenuTypePart; // ログ出力は不要（デバッグ用に抽出していた）
                 }
                 _settings = JsonSerializer.Deserialize<WindowSettings>(json) ?? new WindowSettings();
-                System.Diagnostics.Debug.WriteLine($"WindowSettingsService: Loaded ContextMenuType = {_settings.ContextMenuType} ({(int)_settings.ContextMenuType}) from {_settingsFilePath}");
             }
             catch (Exception ex)
             {
                 // ファイルが存在しない、または読み込みに失敗した場合はデフォルト設定を使用
-                System.Diagnostics.Debug.WriteLine($"WindowSettingsService: Error loading settings: {ex.Message}, using default settings");
+                // ログ出力は不要
                 _settings = new WindowSettings();
             }
         }

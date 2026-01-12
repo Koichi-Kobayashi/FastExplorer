@@ -77,19 +77,17 @@ namespace FastExplorer.Helpers
                         _currentLanguage = LoadFromReswFile(englishReswFilePath);
                         if (_currentLanguage != null && _currentLanguage.Count > 0)
                         {
-                            System.Diagnostics.Debug.WriteLine($"言語ファイルが見つからないため、英語を使用します: {languageCode}");
                             return;
                         }
                     }
                 }
 
                 // 英語も見つからない場合はnull
-                System.Diagnostics.Debug.WriteLine($"言語ファイルが見つかりません: {languageCode}");
                 _currentLanguage = null;
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"言語ファイルの読み込みエラー: {ex.Message}");
+                // ログ出力は不要
                 // エラーが発生した場合は、英語を試す
                 if (languageCode != "en-US")
                 {
@@ -163,9 +161,9 @@ namespace FastExplorer.Helpers
 
                 return result;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                System.Diagnostics.Debug.WriteLine($"ResWファイルの読み込みエラー: {ex.Message}");
+                // ログ出力は不要
                 return null;
             }
         }

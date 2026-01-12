@@ -209,18 +209,15 @@ namespace FastExplorer.ViewModels.Pages
                     try
                     {
                         var menuType = settings.ContextMenuType;
-                        System.Diagnostics.Debug.WriteLine($"SettingsViewModel: Loading ContextMenuType from settings: {menuType} ({(int)menuType})");
                         // ThemedShellは削除されたため、OSStandardに変換
                         if (menuType == Services.ContextMenuType.ThemedShell)
                         {
-                            System.Diagnostics.Debug.WriteLine("SettingsViewModel: ThemedShell is deprecated, converting to OSStandard");
                             menuType = Services.ContextMenuType.OSStandard;
                             // 設定ファイルにも保存
                             settings.ContextMenuType = menuType;
                             _windowSettingsService.SaveSettings(settings);
                         }
                         ContextMenuType = menuType;
-                        System.Diagnostics.Debug.WriteLine($"SettingsViewModel: ContextMenuType loaded: {ContextMenuType} ({(int)ContextMenuType})");
                         // UseFastExplorerContextMenuは後方互換性のため読み込むが、ContextMenuTypeが既に設定されている場合は更新しない
                         // UseFastExplorerContextMenuプロパティは、ContextMenuTypeに基づいて自動的に計算されるため、明示的に設定する必要はない
                         // ただし、古い設定ファイルとの互換性のため、プロパティの値を同期する
@@ -396,12 +393,10 @@ namespace FastExplorer.ViewModels.Pages
             // 設定読み込み中は、設定を保存しない（無限ループを防ぐため）
             if (_isLoadingSettings)
             {
-                System.Diagnostics.Debug.WriteLine($"SettingsViewModel: ContextMenuType changed to {value} ({(int)value}) - skipping save (loading settings)");
                 return;
             }
             
             // 設定を即座に保存
-            System.Diagnostics.Debug.WriteLine($"SettingsViewModel: ContextMenuType changed to {value} ({(int)value})");
             var settings = _windowSettingsService.GetSettings();
             var oldValue = settings.ContextMenuType;
             settings.ContextMenuType = value;
@@ -409,18 +404,17 @@ namespace FastExplorer.ViewModels.Pages
             
             // 保存後の値を確認
             var savedSettings = _windowSettingsService.GetSettings();
-            System.Diagnostics.Debug.WriteLine($"SettingsViewModel: ContextMenuType saved: {savedSettings.ContextMenuType} ({(int)savedSettings.ContextMenuType})");
-            System.Diagnostics.Debug.WriteLine($"SettingsViewModel: Old value was: {oldValue} ({(int)oldValue}), New value is: {value} ({(int)value})");
+            _ = savedSettings;
+            _ = oldValue;
             
             // キャッシュを無効化（パフォーマンス改善のため）
             try
             {
                 FastExplorer.ShellContextMenu.FilesContextMenuWrapper.InvalidateContextMenuTypeCache();
-                System.Diagnostics.Debug.WriteLine($"SettingsViewModel: ContextMenuType cache invalidated successfully");
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                System.Diagnostics.Debug.WriteLine($"SettingsViewModel: Error invalidating cache: {ex.Message}");
+                // ログ出力は不要
             }
         }
 
@@ -438,12 +432,10 @@ namespace FastExplorer.ViewModels.Pages
             // ContextMenuTypeがCustomの場合は変更しない（CustomはUseFastExplorerContextMenuの範囲外）
             if (ContextMenuType == Services.ContextMenuType.Custom)
             {
-                System.Diagnostics.Debug.WriteLine($"SettingsViewModel: UseFastExplorerContextMenu changed to {value}, but ContextMenuType is Custom, skipping update");
                 return;
             }
             
             // ContextMenuTypeを更新（ThemedShellは削除されたため、Customのみをサポート）
-            System.Diagnostics.Debug.WriteLine($"SettingsViewModel: UseFastExplorerContextMenu changed to {value}, updating ContextMenuType");
             ContextMenuType = value ? Services.ContextMenuType.Custom : Services.ContextMenuType.OSStandard;
         }
 
@@ -538,15 +530,12 @@ namespace FastExplorer.ViewModels.Pages
         {
             if (value != null && !_isLoadingSettings && !_isNavigatingFrom)
             {
-                System.Diagnostics.Debug.WriteLine($"OnSelectedLanguageChanged called: {value.Code} - {value.Name}");
-                
                 // 現在の言語コードを取得（変更前）
                 var currentLanguageCode = LocalizationHelper.CurrentLanguageCode;
                 
                 // 言語が実際に変更されたかどうかを確認
                 if (currentLanguageCode == value.Code)
                 {
-                    System.Diagnostics.Debug.WriteLine("Language code is the same, skipping");
                     return;
                 }
                 
@@ -593,16 +582,11 @@ namespace FastExplorer.ViewModels.Pages
                             RestartApplication();
                         }
                     }
-                    catch (Exception ex)
+                    catch (Exception)
                     {
-                        System.Diagnostics.Debug.WriteLine($"メッセージボックス表示エラー: {ex.Message}");
-                        System.Diagnostics.Debug.WriteLine($"Stack trace: {ex.StackTrace}");
+                        // ログ出力は不要
                     }
                 }), System.Windows.Threading.DispatcherPriority.Normal);
-            }
-            else
-            {
-                System.Diagnostics.Debug.WriteLine($"OnSelectedLanguageChanged skipped: value={value?.Code}, _isLoadingSettings={_isLoadingSettings}, _isNavigatingFrom={_isNavigatingFrom}");
             }
         }
 
@@ -620,7 +604,7 @@ namespace FastExplorer.ViewModels.Pages
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"ExplorerPage要素更新エラー: {ex.Message}");
+                _ = ex; // ログ出力は不要
             }
         }
 
@@ -815,9 +799,9 @@ namespace FastExplorer.ViewModels.Pages
                 // すべてのComboBoxItemを検索して更新
                 UpdateComboBoxItemsRecursive(settingsWindow);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                System.Diagnostics.Debug.WriteLine($"設定ページテキスト更新エラー: {ex.Message}");
+                // ログ出力は不要
             }
         }
 
@@ -1172,18 +1156,15 @@ namespace FastExplorer.ViewModels.Pages
             try
             {
                 var menuType = settings.ContextMenuType;
-                System.Diagnostics.Debug.WriteLine($"SettingsViewModel: InitializeViewModel - Loading ContextMenuType from settings: {menuType} ({(int)menuType})");
                 // ThemedShellは削除されたため、OSStandardに変換
                 if (menuType == Services.ContextMenuType.ThemedShell)
                 {
-                    System.Diagnostics.Debug.WriteLine("SettingsViewModel: InitializeViewModel - ThemedShell is deprecated, converting to OSStandard");
                     menuType = Services.ContextMenuType.OSStandard;
                     // 設定ファイルにも保存
                     settings.ContextMenuType = menuType;
                     _windowSettingsService.SaveSettings(settings);
                 }
                 ContextMenuType = menuType;
-                System.Diagnostics.Debug.WriteLine($"SettingsViewModel: InitializeViewModel - ContextMenuType loaded: {ContextMenuType} ({(int)ContextMenuType})");
             }
             finally
             {
@@ -1286,49 +1267,35 @@ namespace FastExplorer.ViewModels.Pages
                 // 言語名称は直接読み込む（CurrentLanguageCodeを変更しない）
                 var jaName = LoadLanguageName("ja-JP", LocalizationHelper.GetString("LanguageName"));
                 var jaLanguage = new LanguageItem("ja-JP", jaName);
-                System.Diagnostics.Debug.WriteLine($"日本語の言語名称: {jaName}");
                 AvailableLanguages.Add(jaLanguage);
 
                 var enName = LoadLanguageName("en-US", "English");
                 var enLanguage = new LanguageItem("en-US", enName);
-                System.Diagnostics.Debug.WriteLine($"英語の言語名称: {enName}");
                 AvailableLanguages.Add(enLanguage);
 
                 var zhHansName = LoadLanguageName("zh-Hans", "简体中文");
                 var zhHansLanguage = new LanguageItem("zh-Hans", zhHansName);
-                System.Diagnostics.Debug.WriteLine($"中国語（簡体字）の言語名称: {zhHansName}");
                 AvailableLanguages.Add(zhHansLanguage);
 
                 var esName = LoadLanguageName("es-ES", "Español");
                 var esLanguage = new LanguageItem("es-ES", esName);
-                System.Diagnostics.Debug.WriteLine($"スペイン語の言語名称: {esName}");
                 AvailableLanguages.Add(esLanguage);
 
                 var deName = LoadLanguageName("de-DE", "Deutsch");
                 var deLanguage = new LanguageItem("de-DE", deName);
-                System.Diagnostics.Debug.WriteLine($"ドイツ語の言語名称: {deName}");
                 AvailableLanguages.Add(deLanguage);
 
                 var frName = LoadLanguageName("fr-FR", "Français");
                 var frLanguage = new LanguageItem("fr-FR", frName);
-                System.Diagnostics.Debug.WriteLine($"フランス語の言語名称: {frName}");
                 AvailableLanguages.Add(frLanguage);
 
                 var koName = LoadLanguageName("ko-KR", "한국어");
                 var koLanguage = new LanguageItem("ko-KR", koName);
-                System.Diagnostics.Debug.WriteLine($"韓国語の言語名称: {koName}");
                 AvailableLanguages.Add(koLanguage);
 
                 var hiName = LoadLanguageName("hi-IN", "हिन्दी");
                 var hiLanguage = new LanguageItem("hi-IN", hiName);
-                System.Diagnostics.Debug.WriteLine($"ヒンディー語の言語名称: {hiName}");
                 AvailableLanguages.Add(hiLanguage);
-
-                System.Diagnostics.Debug.WriteLine($"利用可能な言語数: {AvailableLanguages.Count}");
-                foreach (var lang in AvailableLanguages)
-                {
-                    System.Diagnostics.Debug.WriteLine($"  - {lang.Code}: {lang.Name}");
-                }
 
                 // 現在の言語を設定から読み込んで選択
                 var settings = _windowSettingsService.GetSettings();
@@ -1337,7 +1304,6 @@ namespace FastExplorer.ViewModels.Pages
                 
                 // SelectedLanguageを設定する（_isLoadingSettingsがtrueの間はOnSelectedLanguageChangedが実行されない）
                 SelectedLanguage = selectedLang;
-                System.Diagnostics.Debug.WriteLine($"選択された言語: {SelectedLanguage?.Code} - {SelectedLanguage?.Name}");
             }
             finally
             {
@@ -1371,7 +1337,6 @@ namespace FastExplorer.ViewModels.Pages
                     var languageDict = LoadFromReswFile(reswFilePath);
                     if (languageDict != null && languageDict.TryGetValue("LanguageName", out var name) && !string.IsNullOrEmpty(name))
                     {
-                        System.Diagnostics.Debug.WriteLine($"ResWファイルから言語名称を読み込みました ({languageCode}): {name}");
                         return name;
                     }
                 }
@@ -1386,19 +1351,16 @@ namespace FastExplorer.ViewModels.Pages
                         var languageDict = LoadFromReswFile(englishReswFilePath);
                         if (languageDict != null && languageDict.TryGetValue("LanguageName", out var name) && !string.IsNullOrEmpty(name))
                         {
-                            System.Diagnostics.Debug.WriteLine($"言語ファイルが見つからないため、英語の言語名称を使用します: {languageCode}");
                             return name;
                         }
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                System.Diagnostics.Debug.WriteLine($"言語名称の読み込みエラー ({languageCode}): {ex.Message}");
-                System.Diagnostics.Debug.WriteLine($"スタックトレース: {ex.StackTrace}");
+                // ログ出力は不要
             }
 
-            System.Diagnostics.Debug.WriteLine($"デフォルト名称を使用します ({languageCode}): {defaultName}");
             return defaultName;
         }
 
@@ -1446,9 +1408,9 @@ namespace FastExplorer.ViewModels.Pages
 
                 return result;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                System.Diagnostics.Debug.WriteLine($"ResWファイルの読み込みエラー: {ex.Message}");
+                // ログ出力は不要
                 return null;
             }
         }
@@ -2041,9 +2003,9 @@ namespace FastExplorer.ViewModels.Pages
                     Application.Current.Shutdown();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                System.Diagnostics.Debug.WriteLine($"アプリケーション再起動エラー: {ex.Message}");
+                // ログ出力は不要
             }
         }
 

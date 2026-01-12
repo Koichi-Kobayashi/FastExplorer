@@ -117,11 +117,9 @@ namespace FastExplorer.Views.Windows
                 SetActiveNavigationItem(GeneralNavItem);
                 NavigateToPage(typeof(GeneralSettingsPage));
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // エラーが発生してもウィンドウは表示する
-                System.Diagnostics.Debug.WriteLine($"Error in SettingsWindow Loaded event: {ex.Message}");
-                System.Diagnostics.Debug.WriteLine($"Stack trace: {ex.StackTrace}");
             }
         }
 

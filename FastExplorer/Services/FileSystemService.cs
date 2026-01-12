@@ -447,7 +447,7 @@ namespace FastExplorer.Services
                             {
                                 // 元のファイルが消えている場合は、コピーから復元を試みる
                                 // ただし、これは通常発生しない
-                                System.Diagnostics.Debug.WriteLine($"警告: 移動に失敗し、元のファイルが見つかりません: {sourcePath}");
+                                // ログ出力は不要
                             }
                             throw;
                         }
@@ -499,7 +499,7 @@ namespace FastExplorer.Services
             catch (Exception ex)
             {
                 // エラーの詳細をログに記録
-                System.Diagnostics.Debug.WriteLine($"MoveItemAsyncエラー: {ex.Message}, パス: {sourcePath} -> {destinationDirectory}");
+                // ログ出力は不要
                 
                 // 移動に失敗した場合、元のファイルが存在することを確認
                 if (File.Exists(sourcePath) || Directory.Exists(sourcePath))
@@ -510,7 +510,7 @@ namespace FastExplorer.Services
                 else
                 {
                     // 元のファイルが存在しない場合は警告をログに記録
-                    System.Diagnostics.Debug.WriteLine($"警告: 移動に失敗し、元のファイルが見つかりません: {sourcePath}");
+                    // ログ出力は不要
                     return false;
                 }
             }
@@ -796,7 +796,7 @@ namespace FastExplorer.Services
                             // 念のため元のファイルが存在することを確認
                             if (!File.Exists(file))
                             {
-                                System.Diagnostics.Debug.WriteLine($"警告: 移動に失敗し、元のファイルが見つかりません: {file}");
+                            // ログ出力は不要
                             }
                             // エラーを再スローして上位のエラーハンドリングに委ねる
                             throw;
@@ -823,7 +823,7 @@ namespace FastExplorer.Services
                         // 念のため元のファイルが存在することを確認
                         if (!File.Exists(file))
                         {
-                            System.Diagnostics.Debug.WriteLine($"警告: 移動に失敗し、元のファイルが見つかりません: {file}");
+                            // ログ出力は不要
                         }
                         // エラーを再スローして上位のエラーハンドリングに委ねる
                         throw;
@@ -862,11 +862,11 @@ namespace FastExplorer.Services
                     // 移動に失敗した場合、元のディレクトリが存在することを確認
                     if (!Directory.Exists(dir))
                     {
-                        System.Diagnostics.Debug.WriteLine($"警告: ディレクトリ移動に失敗し、元のディレクトリが見つかりません: {dir}");
+                        // ログ出力は不要
                     }
                     else
                     {
-                        System.Diagnostics.Debug.WriteLine($"MoveDirectoryRecursiveAsync: サブディレクトリ移動に失敗: {ex.Message}, パス: {dir} -> {destDir}");
+                        // ログ出力は不要
                     }
                     // エラーを再スローして上位のエラーハンドリングに委ねる
                     throw;
@@ -885,7 +885,7 @@ namespace FastExplorer.Services
             {
                 // 削除に失敗した場合は無視（すでに移動済みのファイルがあるため）
                 // ただし、エラーの詳細をログに記録
-                System.Diagnostics.Debug.WriteLine($"MoveDirectoryRecursiveAsync: ディレクトリ削除に失敗: {ex.Message}, パス: {sourceDir}");
+                // ログ出力は不要
             }
         }
 
@@ -992,7 +992,7 @@ namespace FastExplorer.Services
             catch (Exception ex)
             {
                 // エラーの詳細をログに記録
-                System.Diagnostics.Debug.WriteLine($"DeleteToRecycleBinエラー: {ex.Message}, パス: {path}");
+                // ログ出力は不要
                 return false;
             }
         }
@@ -1028,14 +1028,14 @@ namespace FastExplorer.Services
                 catch (Exception ex)
                 {
                     // その他のエラーの場合はログに記録して失敗を返す
-                    System.Diagnostics.Debug.WriteLine($"DeleteFolderToRecycleBinWithRetryエラー: {ex.Message}, パス: {folderPath}, リトライ: {i + 1}/{retry}");
+                    // ログ出力は不要
                     if (i == retry - 1)
                     {
                         // 最後までダメなら、残骸調査用に "今残ってるもの" をログに出す
                         try
                         {
                             var remains = Directory.EnumerateFileSystemEntries(folderPath, "*", System.IO.SearchOption.AllDirectories).Take(50).ToList();
-                            System.Diagnostics.Debug.WriteLine($"Delete failed (0x80070091). Remains example: {string.Join(", ", remains)}");
+                            // ログ出力は不要
                         }
                         catch
                         {
@@ -1052,7 +1052,7 @@ namespace FastExplorer.Services
                 if (Directory.Exists(folderPath))
                 {
                     var remains = Directory.EnumerateFileSystemEntries(folderPath, "*", System.IO.SearchOption.AllDirectories).Take(50).ToList();
-                    System.Diagnostics.Debug.WriteLine($"Delete failed (0x80070091) after {retry} retries. Remains example: {string.Join(", ", remains)}");
+                    // ログ出力は不要
                 }
             }
             catch

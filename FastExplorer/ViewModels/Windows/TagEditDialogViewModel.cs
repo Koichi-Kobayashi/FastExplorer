@@ -112,21 +112,18 @@ namespace FastExplorer.ViewModels.Windows
                 // ファイルパスの検証
                 if (string.IsNullOrWhiteSpace(_filePath))
                 {
-                    System.Diagnostics.Debug.WriteLine("TagEditDialogViewModel.SaveTagsAsync: ファイルパスが空です");
                     return false;
                 }
 
                 // ファイルが存在することを確認（念のため）
                 if (!System.IO.File.Exists(_filePath) && !System.IO.Directory.Exists(_filePath))
                 {
-                    System.Diagnostics.Debug.WriteLine($"TagEditDialogViewModel.SaveTagsAsync: ファイルが存在しません: {_filePath}");
                     // ファイルが存在しない場合でも、タグの設定は続行（ファイルが削除された後でもタグ情報を保持する場合がある）
                 }
 
                 var dbPath = DbInitializer.GetDbPath();
                 if (!System.IO.File.Exists(dbPath))
                 {
-                    System.Diagnostics.Debug.WriteLine("TagEditDialogViewModel.SaveTagsAsync: データベースファイルが存在しません");
                     return false;
                 }
 
@@ -139,7 +136,7 @@ namespace FastExplorer.ViewModels.Windows
                     .Select(t => t.Key)
                     .ToList();
 
-                System.Diagnostics.Debug.WriteLine($"TagEditDialogViewModel.SaveTagsAsync: ファイルパス={_filePath}, 選択されたタグ数={selectedTagKeys.Count}");
+                // ログ出力は不要
 
                 // タグを設定（データベースのtag_assignmentsテーブルのみを更新、ファイルシステムには一切影響しない）
                 var (added, removed) = await TagAssignmentsRepository.SetTagsAsync(
@@ -149,13 +146,12 @@ namespace FastExplorer.ViewModels.Windows
                     null,
                     cancellationToken).ConfigureAwait(false);
 
-                System.Diagnostics.Debug.WriteLine($"TagEditDialogViewModel.SaveTagsAsync: 追加={added}, 削除={removed}");
+                // ログ出力は不要
 
                 return true;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                System.Diagnostics.Debug.WriteLine($"TagEditDialogViewModel.SaveTagsAsync: エラーが発生しました: {ex.Message}, スタックトレース: {ex.StackTrace}");
                 return false;
             }
         }

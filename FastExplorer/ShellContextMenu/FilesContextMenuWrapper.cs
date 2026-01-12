@@ -247,7 +247,6 @@ namespace FastExplorer.ShellContextMenu
                     var hr = ShellContextMenuService.Win32.SHParseDisplayName(folderPath, IntPtr.Zero, out pidl, 0, out attributes);
                     if (hr != 0 || pidl == IntPtr.Zero)
                     {
-                        System.Diagnostics.Debug.WriteLine($"ShowBackgroundContextMenuNativeAsync: PIDL取得に失敗 (HRESULT: 0x{hr:X8})");
                         lock (_lockObject)
                         {
                             _isShowingMenu = false;
@@ -260,7 +259,6 @@ namespace FastExplorer.ShellContextMenu
                     hr = ShellContextMenuService.Win32.SHGetDesktopFolder(out psfDesktop);
                     if (hr != 0 || psfDesktop == IntPtr.Zero)
                     {
-                        System.Diagnostics.Debug.WriteLine($"ShowBackgroundContextMenuNativeAsync: デスクトップフォルダー取得に失敗 (HRESULT: 0x{hr:X8})");
                         lock (_lockObject)
                         {
                             _isShowingMenu = false;
@@ -272,7 +270,6 @@ namespace FastExplorer.ShellContextMenu
                     var desktopFolder = (ContextMenuLibrary.IShellFolder)System.Runtime.InteropServices.Marshal.GetObjectForIUnknown(psfDesktop);
                     if (desktopFolder == null)
                     {
-                        System.Diagnostics.Debug.WriteLine("ShowBackgroundContextMenuNativeAsync: IShellFolderオブジェクトの取得に失敗");
                         lock (_lockObject)
                         {
                             _isShowingMenu = false;
@@ -286,7 +283,6 @@ namespace FastExplorer.ShellContextMenu
                     desktopFolder.BindToObject(pidl, IntPtr.Zero, guidIShellFolder, out ppvFolder);
                     if (ppvFolder == IntPtr.Zero)
                     {
-                        System.Diagnostics.Debug.WriteLine("ShowBackgroundContextMenuNativeAsync: フォルダーオブジェクトの取得に失敗");
                         lock (_lockObject)
                         {
                             _isShowingMenu = false;
@@ -300,7 +296,6 @@ namespace FastExplorer.ShellContextMenu
                         var folder = (ContextMenuLibrary.IShellFolder)System.Runtime.InteropServices.Marshal.GetObjectForIUnknown(ppvFolder);
                         if (folder == null)
                         {
-                            System.Diagnostics.Debug.WriteLine("ShowBackgroundContextMenuNativeAsync: IShellFolderオブジェクトの取得に失敗");
                             lock (_lockObject)
                             {
                                 _isShowingMenu = false;
@@ -316,7 +311,6 @@ namespace FastExplorer.ShellContextMenu
 
                         if (contextMenu == null)
                         {
-                            System.Diagnostics.Debug.WriteLine("ShowBackgroundContextMenuNativeAsync: コンテキストメニューの作成に失敗");
                             lock (_lockObject)
                             {
                                 _isShowingMenu = false;
@@ -329,7 +323,6 @@ namespace FastExplorer.ShellContextMenu
                         hMenu = ShellContextMenuService.Win32.CreatePopupMenu();
                         if (hMenu == IntPtr.Zero)
                         {
-                            System.Diagnostics.Debug.WriteLine("ShowBackgroundContextMenuNativeAsync: ポップアップメニューの作成に失敗");
                             lock (_lockObject)
                             {
                                 _isShowingMenu = false;
@@ -345,7 +338,6 @@ namespace FastExplorer.ShellContextMenu
 
                         if (menuItemCount < 0)
                         {
-                            System.Diagnostics.Debug.WriteLine($"ShowBackgroundContextMenuNativeAsync: QueryContextMenuが失敗しました (HRESULT: 0x{menuItemCount:X8})");
                             lock (_lockObject)
                             {
                                 _isShowingMenu = false;
@@ -1023,7 +1015,6 @@ namespace FastExplorer.ShellContextMenu
                         }
                         catch (Exception ex)
                         {
-                            System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error creating folder: {ex.Message}");
                             Application.Current!.Dispatcher.InvokeAsync(async () =>
                             {
                                 var messageBox = new Wpf.Ui.Controls.MessageBox
@@ -1104,7 +1095,6 @@ namespace FastExplorer.ShellContextMenu
                         }
                         catch (Exception ex)
                         {
-                            System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error creating text file: {ex.Message}");
                             Application.Current!.Dispatcher.InvokeAsync(async () =>
                             {
                                 var messageBox = new Wpf.Ui.Controls.MessageBox
@@ -1166,7 +1156,6 @@ namespace FastExplorer.ShellContextMenu
                         }
                         catch (Exception ex)
                         {
-                            System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error extracting zip file: {ex.Message}");
                             await Application.Current!.Dispatcher.InvokeAsync(async () =>
                             {
                                 var messageBox = new Wpf.Ui.Controls.MessageBox
@@ -1234,7 +1223,6 @@ namespace FastExplorer.ShellContextMenu
                         }
                         catch (Exception ex)
                         {
-                            System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error compressing files: {ex.Message}");
                             Application.Current!.Dispatcher.InvokeAsync(async () =>
                             {
                                 var messageBox = new Wpf.Ui.Controls.MessageBox
@@ -1295,7 +1283,7 @@ namespace FastExplorer.ShellContextMenu
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error opening properties dialog: {ex.Message}");
+                    _ = ex; // ログ出力は不要
                 }
             };
             wpfContextMenu.Items.Add(propertiesMenuItem);
@@ -1318,7 +1306,7 @@ namespace FastExplorer.ShellContextMenu
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Error in Closed event: {ex.Message}");
+                    _ = ex; // ログ出力は不要
                 }
             };
 
@@ -1381,7 +1369,6 @@ namespace FastExplorer.ShellContextMenu
                 // MousePointモードを使用して、マウスの位置に自動的に表示されるようにする
                 // これにより、座標変換の問題を回避し、マルチモニター環境でも正しく動作する
                 wpfContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
-                System.Diagnostics.Debug.WriteLine($"ShowCustomContextMenu: Using MousePoint placement at screen ({x}, {y}), PlacementTarget: {targetElement.GetType().Name}");
 
                 if (ownerWindow != null)
                 {
@@ -1484,12 +1471,10 @@ namespace FastExplorer.ShellContextMenu
                     try
                     {
                         var timeSinceOpen = DateTime.Now - menuOpenTime;
-                        System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Context menu closed. Reason: {e.Source}, IsOpen: {wpfContextMenu.IsOpen}, Time since open: {timeSinceOpen.TotalMilliseconds}ms");
 
                         // メニューが開いてから300ms以内に閉じた場合は、再オープンする
                         if (timeSinceOpen.TotalMilliseconds < 300 && wpfContextMenu.StaysOpen)
                         {
-                            System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Menu closed too quickly, reopening...");
                             try
                             {
                                 var dispatcher = Application.Current?.Dispatcher;
@@ -1500,7 +1485,6 @@ namespace FastExplorer.ShellContextMenu
                                         if (!wpfContextMenu.IsOpen)
                                         {
                                             wpfContextMenu.IsOpen = true;
-                                            System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Menu reopened");
                                         }
                                     }), System.Windows.Threading.DispatcherPriority.Normal);
                                 }
@@ -1508,23 +1492,21 @@ namespace FastExplorer.ShellContextMenu
                             catch (OperationCanceledException)
                             {
                                 // 操作がキャンセルされた場合は無視
-                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Dispatcher.BeginInvoke was canceled when reopening menu");
                             }
                             catch (InvalidOperationException)
                             {
                                 // Dispatcherが無効な場合は無視
-                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Dispatcher is invalid when reopening menu");
                             }
                             catch (Exception ex)
                             {
-                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error reopening menu: {ex.GetType().Name} - {ex.Message}");
+                                _ = ex; // ログ出力は不要
                             }
                             return; // 再オープンする場合は、ここで処理を終了
                         }
 
                         // メニューが閉じる原因をデバッグするため、スタックトレースを出力（デバッグビルド時のみ）
 #if DEBUG
-                        System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Stack trace: {Environment.StackTrace}");
+                        // ログ出力は不要
 #endif
 
                         lock (_lockObject)
@@ -1551,11 +1533,10 @@ namespace FastExplorer.ShellContextMenu
                             catch (OperationCanceledException)
                             {
                                 // 操作がキャンセルされた場合は無視
-                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: WaitForCompletionAsync was canceled");
                             }
                             catch (Exception ex)
                             {
-                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error waiting for task completion: {ex.GetType().Name} - {ex.Message}");
+                                _ = ex; // ログ出力は不要
                             }
 
                             try
@@ -1566,16 +1547,16 @@ namespace FastExplorer.ShellContextMenu
                             catch (OperationCanceledException)
                             {
                                 // 操作がキャンセルされた場合は無視
-                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Dispose was canceled");
+                                // ログ出力は不要
                             }
                             catch (ObjectDisposedException)
                             {
                                 // 既に破棄されている場合は無視
-                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: ContextMenu was already disposed");
+                                // ログ出力は不要
                             }
                             catch (Exception ex)
                             {
-                                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error disposing context menu: {ex.GetType().Name} - {ex.Message}");
+                                _ = ex; // ログ出力は不要
                             }
                             finally
                             {
@@ -1600,16 +1581,16 @@ namespace FastExplorer.ShellContextMenu
                                 catch (OperationCanceledException)
                                 {
                                     // 操作がキャンセルされた場合は無視
-                                    System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Dispatcher.Invoke was canceled");
+                                    // ログ出力は不要
                                 }
                                 catch (InvalidOperationException)
                                 {
                                     // Dispatcherが無効な場合は無視
-                                    System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Dispatcher is invalid");
+                                    // ログ出力は不要
                                 }
                                 catch (Exception ex)
                                 {
-                                    System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error clearing menu tag: {ex.GetType().Name} - {ex.Message}");
+                                    _ = ex; // ログ出力は不要
                                 }
                             }
                         }
@@ -1621,23 +1602,23 @@ namespace FastExplorer.ShellContextMenu
                         }
                         catch (Exception ex)
                         {
-                            System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error in onClosed callback: {ex.GetType().Name} - {ex.Message}");
+                            _ = ex; // ログ出力は不要
                         }
                     }
                     catch (OperationCanceledException)
                     {
                         // 操作がキャンセルされた場合は無視（メニューが閉じられたため）
-                        System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Closed event handler was canceled");
+                        // ログ出力は不要
                     }
                     catch (ObjectDisposedException)
                     {
                         // オブジェクトが破棄された場合は無視
-                        System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Closed event handler - Object was disposed");
+                        // ログ出力は不要
                     }
                     catch (Exception ex)
                     {
                         // その他の例外も無視してアプリケーションをクラッシュさせない
-                        System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Unexpected error in Closed event handler: {ex.GetType().Name} - {ex.Message}");
+                        _ = ex; // ログ出力は不要
                     }
                     finally
                     {
@@ -1649,7 +1630,7 @@ namespace FastExplorer.ShellContextMenu
                         }
                         catch (Exception ex)
                         {
-                            System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error in onClosed callback (finally): {ex.GetType().Name} - {ex.Message}");
+                            _ = ex; // ログ出力は不要
                         }
                     }
                 };
@@ -1657,9 +1638,7 @@ namespace FastExplorer.ShellContextMenu
                 // メニューが開かれたことを確認（エラー時のフラグリセット用）
                 wpfContextMenu.Opened += (s, e) =>
                 {
-                    System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Context menu opened");
                     // メニューが開いた直後に閉じるのを防ぐため、StaysOpenをtrueに設定（既にtrueに設定済み）
-                    System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: StaysOpen is already true to prevent immediate closing");
 
                     // メニューの外をクリックしたときにメニューを閉じる処理を追加
                     // PreviewMouseDownイベントを使用して、メニューの外をクリックしたときにメニューを閉じる
@@ -1703,11 +1682,9 @@ namespace FastExplorer.ShellContextMenu
                             if (args.ChangedButton == System.Windows.Input.MouseButton.Left)
                             {
                                 args.Handled = true;
-                                System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Menu closed by outside left click, event handled to prevent ListView refresh");
                             }
                             else
                             {
-                                System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Menu closed by outside click");
                             }
                         }
                     };
@@ -1728,7 +1705,6 @@ namespace FastExplorer.ShellContextMenu
                         {
                             var mainWindow = Application.Current!.MainWindow ?? ownerWindow;
                             mainWindow.PreviewMouseDown -= closeMenuHandler;
-                            System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: PreviewMouseDown handler removed on menu close");
                             // イベントハンドラーを削除
                             if (closedHandler != null)
                             {
@@ -1774,7 +1750,6 @@ namespace FastExplorer.ShellContextMenu
             catch (OperationCanceledException)
             {
                 // 操作がキャンセルされた場合は無視
-                System.Diagnostics.Debug.WriteLine("FilesContextMenuWrapper: Operation was canceled");
                 lock (_lockObject)
                 {
                     _isShowingMenu = false;
@@ -1783,7 +1758,7 @@ namespace FastExplorer.ShellContextMenu
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"FilesContextMenuWrapper: Error showing context menu: {ex}");
+                _ = ex; // ログ出力は不要
                 lock (_lockObject)
                 {
                     _isShowingMenu = false;
@@ -1880,13 +1855,13 @@ namespace FastExplorer.ShellContextMenu
                                     }
                                     catch (Exception ex)
                                     {
-                                        System.Diagnostics.Debug.WriteLine($"Error setting icon on UI thread: {ex}");
+                                        _ = ex; // ログ出力は不要
                                     }
                                 }));
                             }
                             catch (Exception ex)
                             {
-                                System.Diagnostics.Debug.WriteLine($"Error loading icon asynchronously: {ex}");
+                                _ = ex; // ログ出力は不要
                             }
                         });
                     }
@@ -1965,22 +1940,22 @@ namespace FastExplorer.ShellContextMenu
                             catch (ObjectDisposedException)
                             {
                                 // contextMenuが既に破棄されている場合は無視
-                                System.Diagnostics.Debug.WriteLine("MenuItem Click: ContextMenu was disposed");
+                                // ログ出力は不要
                             }
                             catch (OperationCanceledException)
                             {
                                 // 操作がキャンセルされた場合は無視
-                                System.Diagnostics.Debug.WriteLine("MenuItem Click: Operation was canceled");
+                                // ログ出力は不要
                             }
                             catch (Exception ex) when (ex is COMException or UnauthorizedAccessException)
                             {
                                 // COM例外やアクセス権限例外は無視
-                                System.Diagnostics.Debug.WriteLine($"MenuItem Click: COM/Access exception: {ex}");
+                                _ = ex; // ログ出力は不要
                             }
                             catch (Exception ex)
                             {
                                 // その他の予期しない例外も無視してアプリケーションをクラッシュさせない
-                                System.Diagnostics.Debug.WriteLine($"MenuItem Click: Error invoking menu item: {ex}");
+                                _ = ex; // ログ出力は不要
                             }
                         };
                     }
@@ -2002,7 +1977,6 @@ namespace FastExplorer.ShellContextMenu
                 var loadResult = await contextMenu.LoadSubMenu(subItems);
                 if (!loadResult)
                 {
-                    System.Diagnostics.Debug.WriteLine("LoadSubMenuAsync: Failed to load submenu");
                     return;
                 }
 
@@ -2084,13 +2058,13 @@ namespace FastExplorer.ShellContextMenu
                                         }
                                         catch (Exception ex)
                                         {
-                                            System.Diagnostics.Debug.WriteLine($"Error setting submenu icon on UI thread: {ex}");
+                                            _ = ex; // ログ出力は不要
                                         }
                                     }));
                                 }
                                 catch (Exception ex)
                                 {
-                                    System.Diagnostics.Debug.WriteLine($"Error loading submenu icon asynchronously: {ex}");
+                                    _ = ex; // ログ出力は不要
                                 }
                             });
                         }
@@ -2169,22 +2143,22 @@ namespace FastExplorer.ShellContextMenu
                                 catch (ObjectDisposedException)
                                 {
                                     // contextMenuが既に破棄されている場合は無視
-                                    System.Diagnostics.Debug.WriteLine("SubMenuItem Click: ContextMenu was disposed");
+                                    // ログ出力は不要
                                 }
                                 catch (OperationCanceledException)
                                 {
                                     // 操作がキャンセルされた場合は無視
-                                    System.Diagnostics.Debug.WriteLine("SubMenuItem Click: Operation was canceled");
+                                    // ログ出力は不要
                                 }
                                 catch (Exception ex) when (ex is COMException or UnauthorizedAccessException)
                                 {
                                     // COM例外やアクセス権限例外は無視
-                                    System.Diagnostics.Debug.WriteLine($"SubMenuItem Click: COM/Access exception: {ex}");
+                                    _ = ex; // ログ出力は不要
                                 }
                                 catch (Exception ex)
                                 {
                                     // その他の予期しない例外も無視してアプリケーションをクラッシュさせない
-                                    System.Diagnostics.Debug.WriteLine($"SubMenuItem Click: Error invoking submenu item: {ex}");
+                                    _ = ex; // ログ出力は不要
                                 }
                             };
                         }
@@ -2196,16 +2170,16 @@ namespace FastExplorer.ShellContextMenu
             catch (OperationCanceledException)
             {
                 // 操作がキャンセルされた場合は無視
-                System.Diagnostics.Debug.WriteLine("LoadSubMenuAsync: Operation was canceled");
+                // ログ出力は不要
             }
             catch (ObjectDisposedException)
             {
                 // contextMenuが既に破棄されている場合は無視
-                System.Diagnostics.Debug.WriteLine("LoadSubMenuAsync: ContextMenu was disposed");
+                // ログ出力は不要
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"LoadSubMenuAsync: Error loading submenu: {ex}");
+                _ = ex; // ログ出力は不要
             }
         }
 
@@ -2266,7 +2240,6 @@ namespace FastExplorer.ShellContextMenu
         {
             if (menuItem == null || contextMenu == null)
             {
-                System.Diagnostics.Debug.WriteLine("InvokeShellMenuItemAsync: menuItem or contextMenu is null");
                 return;
             }
 
@@ -2275,7 +2248,6 @@ namespace FastExplorer.ShellContextMenu
                 var menuId = menuItem.ID;
                 if (menuId < 0)
                 {
-                    System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: Invalid menu ID: {menuId}");
                     return;
                 }
 
@@ -2306,7 +2278,6 @@ namespace FastExplorer.ShellContextMenu
 
                     if (completedTask == timeoutTask)
                     {
-                        System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: Operation timed out after 30 seconds (verb: {verb})");
                         return;
                     }
 
@@ -2318,30 +2289,26 @@ namespace FastExplorer.ShellContextMenu
                 catch (OperationCanceledException)
                 {
                     // 操作がキャンセルされた場合は無視（contextMenuが破棄された場合など）
-                    System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: Operation was canceled (verb: {verb})");
                     return;
                 }
             }
-            catch (ObjectDisposedException ex)
+            catch (ObjectDisposedException)
             {
                 // contextMenuが既に破棄されている場合は無視
-                System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: ContextMenu was disposed: {ex.Message}");
             }
-            catch (OperationCanceledException ex)
+            catch (OperationCanceledException)
             {
                 // 操作がキャンセルされた場合は無視（contextMenuが破棄された場合など）
-                System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: Operation was canceled: {ex.Message}");
             }
             catch (Exception ex) when (ex is COMException or UnauthorizedAccessException)
             {
                 // COM例外やアクセス権限例外は無視
-                System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: COM/Access exception: {ex.GetType().Name} - {ex.Message}");
+                _ = ex; // ログ出力は不要
             }
             catch (Exception ex)
             {
                 // その他の予期しない例外も無視してアプリケーションをクラッシュさせない
-                System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: Error invoking menu item ({menuItem.Label}): {ex.GetType().Name} - {ex.Message}");
-                System.Diagnostics.Debug.WriteLine($"InvokeShellMenuItemAsync: Stack trace: {ex.StackTrace}");
+                _ = ex; // ログ出力は不要
             }
         }
 
@@ -2496,7 +2463,7 @@ namespace FastExplorer.ShellContextMenu
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"GetAssociatedProgramName: Error getting program name: {ex.Message}");
+                _ = ex; // ログ出力は不要
             }
 
             return null;
@@ -2553,7 +2520,6 @@ namespace FastExplorer.ShellContextMenu
                     }
                     catch (Exception ex)
                     {
-                        System.Diagnostics.Debug.WriteLine($"CreateOpenMenuItem: Error opening file: {ex.Message}");
                         Application.Current.Dispatcher.InvokeAsync(async () =>
                         {
                             var messageBox = new Wpf.Ui.Controls.MessageBox
@@ -2572,7 +2538,7 @@ namespace FastExplorer.ShellContextMenu
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"CreateOpenMenuItem: Error creating open menu item: {ex.Message}");
+                _ = ex; // ログ出力は不要
                 return null;
             }
         }
@@ -2700,7 +2666,7 @@ namespace FastExplorer.ShellContextMenu
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"GetAssociatedPrograms: Error getting programs: {ex.Message}");
+                _ = ex; // ログ出力は不要
             }
 
             return programs;
@@ -2732,7 +2698,7 @@ namespace FastExplorer.ShellContextMenu
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"GetProgramInfo: Error getting program info: {ex.Message}");
+                _ = ex; // ログ出力は不要
             }
 
             return null;
@@ -2765,7 +2731,7 @@ namespace FastExplorer.ShellContextMenu
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"GetProgramInfoFromPath: Error getting program info from path: {ex.Message}");
+                _ = ex; // ログ出力は不要
             }
 
             return null;
@@ -2810,7 +2776,7 @@ namespace FastExplorer.ShellContextMenu
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"GetLocalizedDisplayName: Error getting localized display name: {ex.Message}");
+                _ = ex; // ログ出力は不要
             }
 
             return null;
@@ -2958,7 +2924,7 @@ namespace FastExplorer.ShellContextMenu
                         }
                         catch (Exception ex)
                         {
-                            System.Diagnostics.Debug.WriteLine($"CreateOpenWithMenuItem: Error opening file with program: {ex.Message}");
+                            _ = ex; // ログ出力は不要
                             Application.Current!.Dispatcher.InvokeAsync(async () =>
                             {
                                 var messageBox = new Wpf.Ui.Controls.MessageBox
@@ -2980,7 +2946,7 @@ namespace FastExplorer.ShellContextMenu
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"CreateOpenWithMenuItem: Error creating open with menu item: {ex.Message}");
+                _ = ex; // ログ出力は不要
                 return null;
             }
         }
@@ -3013,7 +2979,7 @@ namespace FastExplorer.ShellContextMenu
                     try
                     {
                         // PowerShellを優先的に使用
-                        var powershellPath = GetPowerShellPath();
+                        var powershellPath = FastExplorer.Helpers.PowerShellPathHelper.GetPowerShellPath();
                         if (!string.IsNullOrEmpty(powershellPath))
                         {
                             var processStartInfo = new ProcessStartInfo
@@ -3040,7 +3006,7 @@ namespace FastExplorer.ShellContextMenu
                     }
                     catch (Exception ex)
                     {
-                        System.Diagnostics.Debug.WriteLine($"CreateOpenTerminalMenuItem: Error opening terminal: {ex.Message}");
+                        _ = ex; // ログ出力は不要
                         Application.Current.Dispatcher.InvokeAsync(async () =>
                         {
                             var messageBox = new Wpf.Ui.Controls.MessageBox
@@ -3059,68 +3025,9 @@ namespace FastExplorer.ShellContextMenu
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"CreateOpenTerminalMenuItem: Error creating open terminal menu item: {ex.Message}");
+                _ = ex; // ログ出力は不要
                 return null;
             }
-        }
-
-        /// <summary>
-        /// PowerShellのパスを取得します
-        /// </summary>
-        private static string? GetPowerShellPath()
-        {
-            try
-            {
-                // PowerShell 7 (pwsh.exe) を優先的に探す
-                var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-                var programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-                var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-
-                // PowerShell 7の一般的なパス
-                var possiblePaths = new[]
-                {
-                    Path.Combine(programFiles, "PowerShell", "7", "pwsh.exe"),
-                    Path.Combine(programFilesX86, "PowerShell", "7", "pwsh.exe"),
-                    Path.Combine(localAppData, "Microsoft", "WindowsApps", "pwsh.exe"),
-                    @"C:\Program Files\PowerShell\7\pwsh.exe",
-                    @"C:\Program Files (x86)\PowerShell\7\pwsh.exe"
-                };
-
-                foreach (var path in possiblePaths)
-                {
-                    if (File.Exists(path))
-                        return path;
-                }
-
-                // PowerShell 5.1 (powershell.exe) を探す
-                var system32 = Environment.GetFolderPath(Environment.SpecialFolder.System);
-                var powershellPath = Path.Combine(system32, "WindowsPowerShell", "v1.0", "powershell.exe");
-                if (File.Exists(powershellPath))
-                    return powershellPath;
-
-                // 環境変数PATHから探す
-                var pathEnv = Environment.GetEnvironmentVariable("PATH");
-                if (!string.IsNullOrEmpty(pathEnv))
-                {
-                    var paths = pathEnv.Split(Path.PathSeparator);
-                    foreach (var path in paths)
-                    {
-                        var pwshPath = Path.Combine(path, "pwsh.exe");
-                        if (File.Exists(pwshPath))
-                            return pwshPath;
-
-                        var psPath = Path.Combine(path, "powershell.exe");
-                        if (File.Exists(psPath))
-                            return psPath;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"GetPowerShellPath: Error getting PowerShell path: {ex.Message}");
-            }
-
-            return null;
         }
 
         /// <summary>

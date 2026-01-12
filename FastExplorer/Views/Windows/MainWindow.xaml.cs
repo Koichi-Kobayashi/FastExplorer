@@ -205,7 +205,6 @@ namespace FastExplorer.Views.Windows
                     // 既存のClickイベントハンドラーを削除してから追加（重複を避けるため）
                     navItem.Click -= SettingsMenuItem_Click;
                     navItem.Click += SettingsMenuItem_Click;
-                    System.Diagnostics.Debug.WriteLine("Settings menu item Click handler attached");
                 }
             }
         }
@@ -219,7 +218,6 @@ namespace FastExplorer.Views.Windows
         /// </summary>
         private void SettingsMenuItem_Click(object sender, RoutedEventArgs e)
         {
-            System.Diagnostics.Debug.WriteLine("Settings menu item clicked");
             
             try
             {
@@ -228,7 +226,6 @@ namespace FastExplorer.Views.Windows
                 {
                     if (window is Views.Windows.SettingsWindow existingSettingsWindow)
                     {
-                        System.Diagnostics.Debug.WriteLine("Settings window already exists, activating it");
                         // 既に開いている場合はアクティブにする
                         existingSettingsWindow.Activate();
                         existingSettingsWindow.WindowState = WindowState.Normal;
@@ -241,18 +238,15 @@ namespace FastExplorer.Views.Windows
                 var settingsViewModel = App.Services.GetService<ViewModels.Pages.SettingsViewModel>();
                 if (settingsViewModel == null)
                 {
-                    System.Diagnostics.Debug.WriteLine("SettingsViewModel is null");
                     return;
                 }
                 
-                System.Diagnostics.Debug.WriteLine("SettingsViewModel retrieved successfully");
                 
                 // SettingsWindowを作成して表示
                 var settingsWindow = new SettingsWindow(settingsViewModel)
                 {
                     Owner = this
                 };
-                System.Diagnostics.Debug.WriteLine("About to show settings window");
                 
                 // メッセージフックを無効化してSettingsWindowの閉じるボタンが正常に動作するようにする
                 // メッセージフックが有効な状態だと、WindowChromeの処理に影響を与え、
@@ -264,8 +258,6 @@ namespace FastExplorer.Views.Windows
                 }
                 catch (Exception dialogEx)
                 {
-                    System.Diagnostics.Debug.WriteLine($"Error showing settings dialog: {dialogEx.Message}");
-                    System.Diagnostics.Debug.WriteLine($"Stack trace: {dialogEx.StackTrace}");
                 }
                 finally
                 {
@@ -277,13 +269,10 @@ namespace FastExplorer.Views.Windows
                     }), System.Windows.Threading.DispatcherPriority.Normal);
                 }
                 
-                System.Diagnostics.Debug.WriteLine("Settings window closed");
             }
             catch (Exception ex)
             {
                 // エラーが発生した場合はログに出力
-                System.Diagnostics.Debug.WriteLine($"Error opening settings window: {ex.Message}");
-                System.Diagnostics.Debug.WriteLine($"Stack trace: {ex.StackTrace}");
             }
         }
 
@@ -829,7 +818,6 @@ namespace FastExplorer.Views.Windows
         private void RootNavigation_ItemInvoked(object sender, object args)
         {
             // デバッグ: メソッドが呼び出されたことを確認
-            System.Diagnostics.Debug.WriteLine("RootNavigation_ItemInvoked called");
             
             // NavigationViewItemがクリックされた場合の処理
             // リフレクションを使用してInvokedItemContainerプロパティにアクセス（キャッシュを使用）
@@ -844,25 +832,20 @@ namespace FastExplorer.Views.Windows
             
             if (_cachedInvokedItemContainerProperty == null)
             {
-                System.Diagnostics.Debug.WriteLine("InvokedItemContainer property is null");
                 return;
             }
             
             var invokedItem = _cachedInvokedItemContainerProperty.GetValue(args) as NavigationViewItem;
-            System.Diagnostics.Debug.WriteLine($"InvokedItem: {invokedItem}, Tag: {invokedItem?.Tag}, Tag type: {invokedItem?.Tag?.GetType().Name}");
             
             if (invokedItem?.Tag is not string tag)
             {
-                System.Diagnostics.Debug.WriteLine("Tag is not a string or invokedItem is null");
                 return;
             }
             
-            System.Diagnostics.Debug.WriteLine($"Tag value: '{tag}'");
             
             // 設定メニューアイテムがクリックされた場合、設定ウィンドウを開く
             if (tag == "SETTINGS")
             {
-                System.Diagnostics.Debug.WriteLine("SETTINGS tag matched, opening settings window");
                 try
                 {
                     // 既に開いている設定ウィンドウをチェック
@@ -870,7 +853,6 @@ namespace FastExplorer.Views.Windows
                     {
                         if (window is Views.Windows.SettingsWindow existingSettingsWindow)
                         {
-                            System.Diagnostics.Debug.WriteLine("Settings window already exists, activating it");
                             // 既に開いている場合はアクティブにする
                             existingSettingsWindow.Activate();
                             existingSettingsWindow.WindowState = WindowState.Normal;
@@ -883,18 +865,15 @@ namespace FastExplorer.Views.Windows
                     var settingsViewModel = App.Services.GetService<ViewModels.Pages.SettingsViewModel>();
                     if (settingsViewModel == null)
                     {
-                        System.Diagnostics.Debug.WriteLine("SettingsViewModel is null");
                         return;
                     }
                     
-                    System.Diagnostics.Debug.WriteLine("SettingsViewModel retrieved successfully");
                     
                     // SettingsWindowを作成して表示
                     var settingsWindow = new SettingsWindow(settingsViewModel)
                     {
                         Owner = this
                     };
-                    System.Diagnostics.Debug.WriteLine("About to show settings window");
                     
                     // メッセージフックを無効化してSettingsWindowの閉じるボタンが正常に動作するようにする
                     // メッセージフックが有効な状態だと、WindowChromeの処理に影響を与え、
@@ -906,8 +885,6 @@ namespace FastExplorer.Views.Windows
                     }
                     catch (Exception dialogEx)
                     {
-                        System.Diagnostics.Debug.WriteLine($"Error showing settings dialog: {dialogEx.Message}");
-                        System.Diagnostics.Debug.WriteLine($"Stack trace: {dialogEx.StackTrace}");
                     }
                     finally
                     {
@@ -919,13 +896,10 @@ namespace FastExplorer.Views.Windows
                         }), System.Windows.Threading.DispatcherPriority.Normal);
                     }
                     
-                    System.Diagnostics.Debug.WriteLine("Settings window closed");
                 }
                 catch (Exception ex)
                 {
                     // エラーが発生した場合はログに出力
-                    System.Diagnostics.Debug.WriteLine($"Error opening settings window: {ex.Message}");
-                    System.Diagnostics.Debug.WriteLine($"Stack trace: {ex.StackTrace}");
                 }
                 return;
             }

@@ -1172,17 +1172,13 @@ namespace FastExplorer.ViewModels.Pages
         {
             if (Items == null || Items.Count == 0)
             {
-                System.Diagnostics.Debug.WriteLine("ExplorerViewModel.RefreshTagsAsync: Itemsが空です");
                 return;
             }
-
-            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.RefreshTagsAsync: 開始、Items数={Items.Count}");
 
             // UIスレッドで実行
             var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
             if (dispatcher == null)
             {
-                System.Diagnostics.Debug.WriteLine("ExplorerViewModel.RefreshTagsAsync: Dispatcherが取得できません");
                 return;
             }
 
@@ -1191,8 +1187,6 @@ namespace FastExplorer.ViewModels.Pages
             
             // タグ情報を取得（バックグラウンドスレッドで実行）
             await LoadTagsForItemsAsync(itemList, cancellationToken).ConfigureAwait(false);
-
-            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.RefreshTagsAsync: タグ情報取得完了、UI更新を開始");
 
             // UIスレッドでItemsコレクションを再設定してUIを更新
             // FileSystemItemがINotifyPropertyChangedを実装していないため、コレクションを再設定することでUIを更新
@@ -1206,7 +1200,6 @@ namespace FastExplorer.ViewModels.Pages
                 {
                     Items.Add(item);
                 }
-                System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.RefreshTagsAsync: UI更新完了、Items数={Items.Count}");
             }, System.Windows.Threading.DispatcherPriority.Background);
         }
 
@@ -1804,7 +1797,6 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="groupBy">グループ化の種類（"None", "Name", "Type", "DateModified"）</param>
         public void SetGroupBy(string groupBy)
         {
-            System.Diagnostics.Debug.WriteLine($"SetGroupBy called with: {groupBy}");
             _groupBy = groupBy;
             IsGroupingEnabled = groupBy != "None";
             UpdateGrouping();
@@ -1815,11 +1807,8 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void UpdateGrouping()
         {
-            System.Diagnostics.Debug.WriteLine($"UpdateGrouping called, _groupBy = {_groupBy}");
-            
             if (_itemsViewSource?.View == null)
             {
-                System.Diagnostics.Debug.WriteLine("UpdateGrouping: _itemsViewSource or View is null");
                 return;
             }
 
@@ -1827,12 +1816,10 @@ namespace FastExplorer.ViewModels.Pages
 
             // 既存のグループ化をクリア
             view.GroupDescriptions.Clear();
-            System.Diagnostics.Debug.WriteLine($"UpdateGrouping: Cleared existing group descriptions. Current count: {view.GroupDescriptions.Count}");
 
             // グループ化が"None"の場合は何もしない
             if (_groupBy == "None")
             {
-                System.Diagnostics.Debug.WriteLine("UpdateGrouping: GroupBy is None, skipping grouping");
                 view.Refresh();
                 IsGroupingEnabled = false; // グループ化が無効になったことを通知
                 // FilteredItemsViewの変更通知を発生させてListViewを更新
@@ -1851,16 +1838,12 @@ namespace FastExplorer.ViewModels.Pages
 
             if (groupDescription != null)
             {
-                System.Diagnostics.Debug.WriteLine($"UpdateGrouping: Adding group description for {_groupBy}");
                 view.GroupDescriptions.Add(groupDescription);
-                System.Diagnostics.Debug.WriteLine($"UpdateGrouping: Group description added. Current count: {view.GroupDescriptions.Count}");
                 
                 // グループ化を適用するためにViewを更新
                 view.Refresh();
-                System.Diagnostics.Debug.WriteLine("UpdateGrouping: View refreshed");
                 
                 IsGroupingEnabled = true; // グループ化が有効になったことを通知
-                System.Diagnostics.Debug.WriteLine($"UpdateGrouping: IsGroupingEnabled set to {IsGroupingEnabled}");
                 
                 // FilteredItemsViewの変更通知を発生させてListViewを更新
                 OnPropertyChanged(nameof(FilteredItemsView));
@@ -1868,20 +1851,13 @@ namespace FastExplorer.ViewModels.Pages
                 // 更新後のグループ情報を確認
                 if (view.Groups != null)
                 {
-                    System.Diagnostics.Debug.WriteLine($"UpdateGrouping: After refresh, Groups count: {view.Groups.Count}");
                     foreach (CollectionViewGroup group in view.Groups)
                     {
-                        System.Diagnostics.Debug.WriteLine($"UpdateGrouping: After refresh, Group name: {group.Name}, Item count: {group.ItemCount}");
                     }
-                }
-                else
-                {
-                    System.Diagnostics.Debug.WriteLine("UpdateGrouping: view.Groups is null");
                 }
             }
             else
             {
-                System.Diagnostics.Debug.WriteLine($"UpdateGrouping: No group description created for {_groupBy}");
                 IsGroupingEnabled = false; // グループ化が無効になったことを通知
                 // FilteredItemsViewの変更通知を発生させてListViewを更新
                 OnPropertyChanged(nameof(FilteredItemsView));
@@ -1895,17 +1871,14 @@ namespace FastExplorer.ViewModels.Pages
         {
             public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
             {
-                System.Diagnostics.Debug.WriteLine($"NameGroupConverter.Convert called with value: {value}, type: {value?.GetType().Name}");
                 if (value is string name && !string.IsNullOrEmpty(name))
                 {
                     // 最初の文字でグループ化（大文字小文字を区別しない）
                     char firstChar = char.ToUpperInvariant(name[0]);
                     string result = char.IsLetter(firstChar) ? firstChar.ToString() :
                                     char.IsDigit(firstChar) ? "0-9" : "#";
-                    System.Diagnostics.Debug.WriteLine($"NameGroupConverter.Convert returning: {result}");
                     return result;
                 }
-                System.Diagnostics.Debug.WriteLine($"NameGroupConverter.Convert returning: ?");
                 return "?";
             }
 
@@ -2399,14 +2372,11 @@ namespace FastExplorer.ViewModels.Pages
             
             if (itemsToCopy.Count == 0)
             {
-                System.Diagnostics.Debug.WriteLine("CopyItems: No items selected, returning");
                 return;
             }
 
             try
             {
-                System.Diagnostics.Debug.WriteLine($"CopyItems: Copying {itemsToCopy.Count} item(s)");
-                
                 // StringCollectionを作成
                 var fileList = new System.Collections.Specialized.StringCollection();
                 foreach (var item in itemsToCopy)
@@ -2419,7 +2389,6 @@ namespace FastExplorer.ViewModels.Pages
                 
                 if (fileList.Count == 0)
                 {
-                    System.Diagnostics.Debug.WriteLine("CopyItems: No valid file paths, returning");
                     return;
                 }
                 
@@ -2444,8 +2413,7 @@ namespace FastExplorer.ViewModels.Pages
                 // クリップボードの内容を確認
                 var clipboardData = System.Windows.Clipboard.GetDataObject();
                 var hasFileDrop = clipboardData?.GetDataPresent(System.Windows.DataFormats.FileDrop);
-                System.Diagnostics.Debug.WriteLine($"CopyItems: Clipboard set with {fileArray.Length} file(s): {string.Join(", ", fileArray)}");
-                System.Diagnostics.Debug.WriteLine($"CopyItems: Clipboard has FileDrop format: {hasFileDrop}");
+                _ = hasFileDrop;
                 
                 // FastExplorer独自の形式も設定（Ctrl+Vでの貼り付け時に使用）
                 // ただし、SetFileDropListの後に設定すると、Windows標準のシェルコンテキストメニューで
@@ -2454,11 +2422,9 @@ namespace FastExplorer.ViewModels.Pages
                 // dataObject.SetData(FastExplorerClipboardFormat, true);
                 // System.Windows.Clipboard.SetDataObject(dataObject, copy: true);
                 
-                System.Diagnostics.Debug.WriteLine("CopyItems: Successfully copied to clipboard");
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                System.Diagnostics.Debug.WriteLine($"CopyItems: Error - {ex.Message}");
                 // エラーハンドリング
             }
         }
@@ -2475,14 +2441,11 @@ namespace FastExplorer.ViewModels.Pages
             
             if (itemsToCut.Count == 0)
             {
-                System.Diagnostics.Debug.WriteLine("CutItems: No items selected, returning");
                 return;
             }
 
             try
             {
-                System.Diagnostics.Debug.WriteLine($"CutItems: Cutting {itemsToCut.Count} item(s)");
-                
                 // StringCollectionを作成
                 var fileList = new System.Collections.Specialized.StringCollection();
                 foreach (var item in itemsToCut)
@@ -2495,7 +2458,6 @@ namespace FastExplorer.ViewModels.Pages
                 
                 if (fileList.Count == 0)
                 {
-                    System.Diagnostics.Debug.WriteLine("CutItems: No valid file paths, returning");
                     return;
                 }
                 
@@ -2526,15 +2488,12 @@ namespace FastExplorer.ViewModels.Pages
                 var clipboardData = System.Windows.Clipboard.GetDataObject();
                 var hasFileDrop = clipboardData?.GetDataPresent(System.Windows.DataFormats.FileDrop);
                 var hasCutFormat = clipboardData?.GetDataPresent(FastExplorerCutFormat);
-                System.Diagnostics.Debug.WriteLine($"CutItems: Clipboard set with {fileArray.Length} file(s): {string.Join(", ", fileArray)}");
-                System.Diagnostics.Debug.WriteLine($"CutItems: Clipboard has FileDrop format: {hasFileDrop}");
-                System.Diagnostics.Debug.WriteLine($"CutItems: Clipboard has FastExplorerCutFormat: {hasCutFormat}");
+                _ = hasFileDrop;
+                _ = hasCutFormat;
                 
-                System.Diagnostics.Debug.WriteLine("CutItems: Successfully cut to clipboard");
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                System.Diagnostics.Debug.WriteLine($"CutItems: Error - {ex.Message}");
                 // エラーハンドリング
             }
         }
@@ -2545,27 +2504,20 @@ namespace FastExplorer.ViewModels.Pages
         [RelayCommand]
         private async Task PasteItems()
         {
-            System.Diagnostics.Debug.WriteLine($"PasteItems: CurrentPath={CurrentPath}, IsHomePage={IsHomePage}");
-            
             try
             {
                 // 現在のパスが空の場合はホームページなので、貼り付けできない
                 if (string.IsNullOrEmpty(CurrentPath) || IsHomePage)
                 {
-                    System.Diagnostics.Debug.WriteLine("PasteItems: Cannot paste - CurrentPath is empty or IsHomePage is true");
                     return;
                 }
 
                 // クリップボードからデータを取得
-                System.Diagnostics.Debug.WriteLine("PasteItems: Getting clipboard data");
                 var dataObject = System.Windows.Clipboard.GetDataObject();
                 if (dataObject == null)
                 {
-                    System.Diagnostics.Debug.WriteLine("PasteItems: Clipboard dataObject is null");
                     return;
                 }
-
-                System.Diagnostics.Debug.WriteLine("PasteItems: Clipboard dataObject retrieved");
                 
                 // ファイルドロップリストを取得
                 System.Collections.Specialized.StringCollection? fileList = null;
@@ -2616,11 +2568,8 @@ namespace FastExplorer.ViewModels.Pages
                 // ファイルリストが取得できない場合は終了
                 if (fileList == null || fileList.Count == 0)
                 {
-                    System.Diagnostics.Debug.WriteLine("PasteItems: fileList is null or empty");
                     return;
                 }
-
-                System.Diagnostics.Debug.WriteLine($"PasteItems: fileList.Count={fileList.Count}");
                 
                 // カット操作かどうかを判定
                 // 仕様: Ctrl+X/Vで切り取り貼り付けする場合、ドライブが異なる場合はコピー、同じ場合は移動
@@ -2642,7 +2591,6 @@ namespace FastExplorer.ViewModels.Pages
                     }
                 }
                 
-                System.Diagnostics.Debug.WriteLine($"PasteItems: isCutOperation={isCutOperation}");
 
                 // 各ファイル/フォルダを処理
                 var dispatcher = _cachedDispatcher ??= System.Windows.Application.Current?.Dispatcher;
@@ -2653,25 +2601,20 @@ namespace FastExplorer.ViewModels.Pages
                 bool applyToAll = false; // 「すべて『はい』」フラグ
                 foreach (string sourcePath in fileList!)
                 {
-                    System.Diagnostics.Debug.WriteLine($"PasteItems: Processing sourcePath={sourcePath}");
-                    
                     if (string.IsNullOrEmpty(sourcePath))
                     {
-                        System.Diagnostics.Debug.WriteLine("PasteItems: sourcePath is null or empty, skipping");
                         continue;
                     }
 
                     // ソースパスが存在するか確認
                     if (!File.Exists(sourcePath) && !Directory.Exists(sourcePath))
                     {
-                        System.Diagnostics.Debug.WriteLine($"PasteItems: sourcePath does not exist, skipping: {sourcePath}");
                         continue;
                     }
 
                     // 同じパスの場合はスキップ
                     if (string.Equals(sourcePath, CurrentPath, StringComparison.OrdinalIgnoreCase))
                     {
-                        System.Diagnostics.Debug.WriteLine("PasteItems: sourcePath equals CurrentPath, skipping");
                         continue;
                     }
 
@@ -2681,7 +2624,6 @@ namespace FastExplorer.ViewModels.Pages
                     // カット操作の場合、同じフォルダ内への移動はスキップ（移動先が同じなので意味がない）
                     if (isCutOperation && string.Equals(sourceParent, CurrentPath, StringComparison.OrdinalIgnoreCase))
                     {
-                        System.Diagnostics.Debug.WriteLine("PasteItems: sourceParent equals CurrentPath (cut operation), skipping");
                         continue;
                     }
                     
@@ -2728,15 +2670,12 @@ namespace FastExplorer.ViewModels.Pages
                         }
                         
                         // カット操作：移動
-                        System.Diagnostics.Debug.WriteLine($"PasteItems: Moving {sourcePath} to {CurrentPath}");
                         var success = await Task.Run(() => _fileSystemService.MoveItem(sourcePath, CurrentPath));
                         if (!success)
                         {
-                            System.Diagnostics.Debug.WriteLine($"PasteItems: MoveItem failed for {sourcePath}");
                             // エラーメッセージを表示（必要に応じて）
                             continue;
                         }
-                        System.Diagnostics.Debug.WriteLine($"PasteItems: MoveItem succeeded for {sourcePath}");
                         anyOperationSucceeded = true;
                         
                         // FileSystemWatcherが自動的に更新するため、ItemsMovedイベントの発行は不要
@@ -2744,7 +2683,7 @@ namespace FastExplorer.ViewModels.Pages
                     else
                     {
                         // コピー操作：コピー
-                        System.Diagnostics.Debug.WriteLine($"PasteItems: Copying {sourcePath} to {CurrentPath}");
+                        // ログ出力は不要
                         
                         var fileName = Path.GetFileName(sourcePath);
                         var destinationPath = Path.Combine(CurrentPath, fileName);
@@ -2763,7 +2702,7 @@ namespace FastExplorer.ViewModels.Pages
                         if (isSameFolder)
                         {
                             // 同じフォルダ内へのコピー: 常に「 - コピー」を付ける（Windows 11の動作）
-                            System.Diagnostics.Debug.WriteLine($"PasteItems: Same folder copy, adding copy suffix");
+                            // ログ出力は不要
                             
                             var directory = Path.GetDirectoryName(destinationPath);
                             string copySuffix = LocalizationHelper.GetString("CopySuffix");
@@ -2875,13 +2814,13 @@ namespace FastExplorer.ViewModels.Pages
                                 }
                             }
                             
-                            System.Diagnostics.Debug.WriteLine($"PasteItems: Copy with suffix, new destination path: {finalDestinationPath}");
+                            // ログ出力は不要
                         }
                         else if (destinationFileExists && !applyToAll)
                         {
                             // 異なるフォルダへのコピーで同名ファイルが存在する場合: 上書き確認ダイアログを表示
                             // フォルダーが存在する場合は確認ダイアログを表示しない（Windows標準の動作）
-                            System.Diagnostics.Debug.WriteLine($"PasteItems: Destination file exists, showing overwrite dialog");
+                            // ログ出力は不要
                             
                             var uiDispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
                             if (uiDispatcher == null)
@@ -2957,14 +2896,14 @@ namespace FastExplorer.ViewModels.Pages
                             // ユーザーが「いいえ」を選択した場合はスキップ
                             if (result == "No")
                             {
-                                System.Diagnostics.Debug.WriteLine($"PasteItems: User chose No, skipping {sourcePath}");
+                                // ログ出力は不要
                                 continue;
                             }
 
                             // 「すべて『はい』」が選択された場合は、以降の上書きを許可
                             if (result == "YesToAll")
                             {
-                                System.Diagnostics.Debug.WriteLine($"PasteItems: User chose YesToAll, applying to all remaining items");
+                                // ログ出力は不要
                                 applyToAll = true;
                             }
                             
@@ -3024,7 +2963,7 @@ namespace FastExplorer.ViewModels.Pages
                                 }
                                 catch (Exception ex)
                                 {
-                                    System.Diagnostics.Debug.WriteLine($"PasteItems: Copy failed - {ex.Message}");
+                                    // ログ出力は不要
                                     return false;
                                 }
                             });
@@ -3060,7 +2999,7 @@ namespace FastExplorer.ViewModels.Pages
                                 }
                                 catch (Exception ex)
                                 {
-                                    System.Diagnostics.Debug.WriteLine($"PasteItems: Failed to copy folder from {sourcePath} to {finalDestinationPath}: {ex.Message}");
+                                    // ログ出力は不要
                                     success = false;
                                 }
                             }
@@ -3077,11 +3016,11 @@ namespace FastExplorer.ViewModels.Pages
                         
                         if (!success)
                         {
-                            System.Diagnostics.Debug.WriteLine($"PasteItems: CopyItem failed for {sourcePath}");
+                            // ログ出力は不要
                             // エラーメッセージを表示（必要に応じて）
                             continue;
                         }
-                        System.Diagnostics.Debug.WriteLine($"PasteItems: CopyItem succeeded for {sourcePath} to {finalDestinationPath}");
+                        // ログ出力は不要
                         anyOperationSucceeded = true;
                     }
                 }
@@ -3092,14 +3031,14 @@ namespace FastExplorer.ViewModels.Pages
                 // FileSystemWatcherが自動的にリフレッシュするため、ここでは明示的なリフレッシュは行わない
                 if (anyOperationSucceeded)
                 {
-                    System.Diagnostics.Debug.WriteLine($"PasteItems: Operation succeeded, FileSystemWatcher will handle refresh");
+                    // ログ出力は不要
                 }
                 
-                System.Diagnostics.Debug.WriteLine("PasteItems: Completed successfully");
+                // ログ出力は不要
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"PasteItems: Exception occurred - {ex.Message}, StackTrace: {ex.StackTrace}");
+                // ログ出力は不要
                 // エラーハンドリング
             }
         }
@@ -3961,7 +3900,7 @@ namespace FastExplorer.ViewModels.Pages
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"ShowProperties: Error - {ex.Message}");
+                // ログ出力は不要
             }
         }
 
@@ -4005,7 +3944,7 @@ namespace FastExplorer.ViewModels.Pages
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"フォルダー作成エラー: {ex.Message}");
+                // ログ出力は不要
                 await ShowErrorDialogAsync(
                     LocalizationHelper.GetString("Error", "エラー"),
                     $"{LocalizationHelper.GetString("FailedToCreateFolder", "フォルダーの作成に失敗しました。")}\n{ex.Message}");
@@ -4063,7 +4002,7 @@ namespace FastExplorer.ViewModels.Pages
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"テキストファイル作成エラー: {ex.Message}");
+                // ログ出力は不要
                 await ShowErrorDialogAsync(
                     LocalizationHelper.GetString("Error", "エラー"),
                     $"{LocalizationHelper.GetString("FailedToCreateTextFile", "テキストファイルの作成に失敗しました。")}\n{ex.Message}");
@@ -4126,7 +4065,7 @@ namespace FastExplorer.ViewModels.Pages
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"ショートカット作成エラー: {ex.Message}");
+                // ログ出力は不要
                 await ShowErrorDialogAsync(
                     LocalizationHelper.GetString("Error", "エラー"),
                     $"{LocalizationHelper.GetString("FailedToCreateShortcut", "ショートカットの作成に失敗しました。")}\n{ex.Message}");
@@ -4390,7 +4329,7 @@ namespace FastExplorer.ViewModels.Pages
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"ショートカット貼り付けエラー: {ex.Message}");
+                // ログ出力は不要
                 await ShowErrorDialogAsync(
                     LocalizationHelper.GetString("Error", "エラー"),
                     $"{LocalizationHelper.GetString("FailedToPasteShortcut", "ショートカットの貼り付けに失敗しました。")}\n{ex.Message}");
@@ -4472,7 +4411,7 @@ namespace FastExplorer.ViewModels.Pages
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"スタートメニューにショートカット作成エラー: {ex.Message}");
+                // ログ出力は不要
                 await ShowErrorDialogAsync(
                     LocalizationHelper.GetString("Error", "エラー"),
                     $"{LocalizationHelper.GetString("FailedToPinToStart", "スタートメニューにショートカットの作成に失敗しました。")}\n{ex.Message}");
@@ -4493,7 +4432,7 @@ namespace FastExplorer.ViewModels.Pages
             try
             {
                 // PowerShellを優先的に使用
-                var powershellPath = GetPowerShellPath();
+                var powershellPath = FastExplorer.Helpers.PowerShellPathHelper.GetPowerShellPath();
                 if (!string.IsNullOrEmpty(powershellPath))
                 {
                     var processStartInfo = new System.Diagnostics.ProcessStartInfo
@@ -4522,71 +4461,12 @@ namespace FastExplorer.ViewModels.Pages
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"ターミナルで開くエラー: {ex.Message}");
+                // ログ出力は不要
                 await ShowErrorDialogAsync(
                     LocalizationHelper.GetString("Error", "エラー"),
                     $"{LocalizationHelper.GetString("OpenTerminalError", "ターミナルを開く際にエラーが発生しました。")}\n{ex.Message}");
                 return false;
             }
-        }
-
-        /// <summary>
-        /// PowerShellのパスを取得します
-        /// </summary>
-        private static string? GetPowerShellPath()
-        {
-            try
-            {
-                // PowerShell 7 (pwsh.exe) を優先的に探す
-                var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-                var programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-                var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-
-                // PowerShell 7の一般的なパス
-                var possiblePaths = new[]
-                {
-                    Path.Combine(programFiles, "PowerShell", "7", "pwsh.exe"),
-                    Path.Combine(programFilesX86, "PowerShell", "7", "pwsh.exe"),
-                    Path.Combine(localAppData, "Microsoft", "WindowsApps", "pwsh.exe"),
-                    @"C:\Program Files\PowerShell\7\pwsh.exe",
-                    @"C:\Program Files (x86)\PowerShell\7\pwsh.exe"
-                };
-
-                foreach (var path in possiblePaths)
-                {
-                    if (File.Exists(path))
-                        return path;
-                }
-
-                // PowerShell 5.1 (powershell.exe) を探す
-                var system32 = Environment.GetFolderPath(Environment.SpecialFolder.System);
-                var powershellPath = Path.Combine(system32, "WindowsPowerShell", "v1.0", "powershell.exe");
-                if (File.Exists(powershellPath))
-                    return powershellPath;
-
-                // 環境変数PATHから探す
-                var pathEnv = Environment.GetEnvironmentVariable("PATH");
-                if (!string.IsNullOrEmpty(pathEnv))
-                {
-                    var paths = pathEnv.Split(Path.PathSeparator);
-                    foreach (var path in paths)
-                    {
-                        var pwshPath = Path.Combine(path, "pwsh.exe");
-                        if (File.Exists(pwshPath))
-                            return pwshPath;
-
-                        var psPath = Path.Combine(path, "powershell.exe");
-                        if (File.Exists(psPath))
-                            return psPath;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"GetPowerShellPath: Error getting PowerShell path: {ex.Message}");
-            }
-
-            return null;
         }
 
         /// <summary>
@@ -4617,7 +4497,7 @@ namespace FastExplorer.ViewModels.Pages
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"エラーダイアログ表示エラー: {ex.Message}");
+                // ログ出力は不要
                 var messageBox = new Wpf.Ui.Controls.MessageBox
                 {
                     Title = title,
@@ -4647,11 +4527,8 @@ namespace FastExplorer.ViewModels.Pages
         /// <returns>ドラッグデータオブジェクト</returns>
         private System.Windows.IDataObject? BuildDragPayloadImpl(System.Collections.IList items)
         {
-            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.BuildDragPayload: Called with {items?.Count ?? 0} items");
-            
             if (items == null || items.Count == 0)
             {
-                System.Diagnostics.Debug.WriteLine("ExplorerViewModel.BuildDragPayload: items is null or empty");
                 return null;
             }
 
@@ -4669,11 +4546,8 @@ namespace FastExplorer.ViewModels.Pages
 
             if (fileSystemItems.Count == 0)
             {
-                System.Diagnostics.Debug.WriteLine("ExplorerViewModel.BuildDragPayload: No FileSystemItem found in items");
                 return null;
             }
-
-            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.BuildDragPayload: Found {fileSystemItems.Count} FileSystemItem(s)");
 
             // 内部のドラッグ＆ドロップ用（カスタム形式）
             // 最初のアイテムを設定（後方互換性のため）
@@ -4697,7 +4571,6 @@ namespace FastExplorer.ViewModels.Pages
                 dataObject.SetData(System.Windows.DataFormats.FileDrop, filePaths.ToArray());
             }
 
-            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.BuildDragPayload: Returning dataObject with {fileSystemItems.Count} item(s)");
             return dataObject;
         }
 
@@ -4716,11 +4589,8 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="targetItem">ドロップ先のアイテム（nullの場合は現在のディレクトリ）</param>
         private async void OnDropImpl(System.Windows.IDataObject dataObject, object? targetItem)
         {
-            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Called, targetItem={targetItem}");
-            
             if (dataObject == null)
             {
-                System.Diagnostics.Debug.WriteLine("ExplorerViewModel.OnDrop: dataObject is null");
                 return;
             }
 
@@ -4728,11 +4598,8 @@ namespace FastExplorer.ViewModels.Pages
             bool hasFileDrop = dataObject.GetDataPresent(System.Windows.DataFormats.FileDrop);
             bool hasFileSystemItem = dataObject.GetDataPresent("FileSystemItem");
 
-            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: hasFileDrop={hasFileDrop}, hasFileSystemItem={hasFileSystemItem}");
-
             if (!hasFileDrop && !hasFileSystemItem)
             {
-                System.Diagnostics.Debug.WriteLine("ExplorerViewModel.OnDrop: No valid data format found");
                 return;
             }
 
@@ -4762,7 +4629,6 @@ namespace FastExplorer.ViewModels.Pages
                 if (dataObject.GetDataPresent("FileSystemItems"))
                 {
                     var draggedItemsData = dataObject.GetData("FileSystemItems");
-                    System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: FileSystemItems data type: {draggedItemsData?.GetType().FullName ?? "null"}");
                     
                     List<FileSystemItem>? draggedItems = null;
                     
@@ -4783,8 +4649,6 @@ namespace FastExplorer.ViewModels.Pages
                         }
                     }
                     
-                    System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: FileSystemItems found, count={draggedItems?.Count ?? 0}");
-                    
                     if (draggedItems != null && draggedItems.Count > 0)
                     {
                         sourcePaths = new List<string>();
@@ -4793,13 +4657,11 @@ namespace FastExplorer.ViewModels.Pages
                             if (item != null && !string.IsNullOrEmpty(item.FullPath))
                             {
                                 sourcePaths.Add(item.FullPath);
-                                System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Added path: {item.FullPath}");
                             }
                         }
                         if (sourcePaths.Count > 0)
                         {
                             sourcePath = sourcePaths[0];
-                            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: sourcePaths count={sourcePaths.Count}, first={sourcePath}");
                         }
                     }
                 }
@@ -4807,13 +4669,11 @@ namespace FastExplorer.ViewModels.Pages
                 // FileSystemItemsが存在しない場合、単一アイテムとして処理
                 if (sourcePaths == null || sourcePaths.Count == 0)
                 {
-                    System.Diagnostics.Debug.WriteLine("ExplorerViewModel.OnDrop: FileSystemItems not found or empty, trying FileSystemItem");
                     var draggedItem = dataObject.GetData("FileSystemItem") as FileSystemItem;
                     if (draggedItem != null)
                     {
                         sourcePath = draggedItem.FullPath;
                         sourcePaths = new List<string> { sourcePath };
-                        System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Single item, path={sourcePath}");
                     }
                 }
             }
@@ -4829,16 +4689,12 @@ namespace FastExplorer.ViewModels.Pages
 
             if (string.IsNullOrEmpty(sourcePath) || sourcePaths == null || sourcePaths.Count == 0)
             {
-                System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Invalid source paths. sourcePath={sourcePath}, sourcePaths count={sourcePaths?.Count ?? 0}");
                 return;
             }
-
-            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Processing {sourcePaths.Count} file(s) to {destinationPath}");
 
             // 同じパスへのドロップは無視
             if (sourcePaths.Any(p => string.Equals(p, destinationPath, StringComparison.OrdinalIgnoreCase)))
             {
-                System.Diagnostics.Debug.WriteLine("ExplorerViewModel.OnDrop: Dropping to same path, ignoring");
                 return;
             }
 
@@ -4846,15 +4702,12 @@ namespace FastExplorer.ViewModels.Pages
             bool isDifferentDrive = ViewModels.Pages.ExplorerPageViewModel.IsDifferentDrive(sourcePath, destinationPath);
             bool isCopy = isDifferentDrive;
 
-            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: isCopy={isCopy}, isDifferentDrive={isDifferentDrive}");
-
             try
             {
                 int processedCount = 0;
                 var fileSystemService = App.Services.GetService(typeof(FileSystemService)) as FileSystemService;
                 if (fileSystemService == null)
                 {
-                    System.Diagnostics.Debug.WriteLine("ExplorerViewModel.OnDrop: FileSystemService is null");
                     await ShowErrorDialogAsync(
                         LocalizationHelper.GetString("Error", "エラー"),
                         LocalizationHelper.GetString("FailedToDrop", "ドロップ処理に失敗しました。"));
@@ -4870,7 +4723,6 @@ namespace FastExplorer.ViewModels.Pages
                         if (success)
                         {
                             processedCount++;
-                            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Copied item {srcPath} to {destinationPath}");
                         }
                     }
                 }
@@ -4883,19 +4735,15 @@ namespace FastExplorer.ViewModels.Pages
                         if (success)
                         {
                             processedCount++;
-                            System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Moved item {srcPath} to {destinationPath}");
                         }
                     }
                 }
-
-                System.Diagnostics.Debug.WriteLine($"ExplorerViewModel.OnDrop: Processed {processedCount} of {sourcePaths.Count} file(s)");
 
                 // リスト更新は FileSystemWatcher 側のスロットリング更新に任せる。
                 // ここで明示的に Refresh() すると Watcher 更新と二重になり、ペインがちらつく原因になる。
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"ドロップ処理エラー: {ex.Message}");
                 await ShowErrorDialogAsync(
                     LocalizationHelper.GetString("Error", "エラー"),
                     $"{LocalizationHelper.GetString("FailedToDrop", "ドロップ処理に失敗しました。")}\n{ex.Message}");

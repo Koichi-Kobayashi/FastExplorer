@@ -2592,18 +2592,11 @@ namespace FastExplorer.ViewModels.Pages
                         failedPaths.Add(sourcePath);
                     }
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
-                    // エラーが発生した場合はログに記録
-                    System.Diagnostics.Debug.WriteLine($"DropItemsAsyncエラー: {ex.Message}, パス: {sourcePath}");
+                    // ログ出力は不要
                     failedPaths.Add(sourcePath);
                 }
-            }
-
-            // 失敗したパスがある場合はログに記録
-            if (failedPaths.Count > 0)
-            {
-                System.Diagnostics.Debug.WriteLine($"DropItemsAsync: {failedPaths.Count}個のアイテムの処理に失敗しました");
             }
 
             return anySuccess;

@@ -1092,9 +1092,8 @@ namespace FastExplorer
                     Shutdown();
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                System.Diagnostics.Debug.WriteLine($"アプリケーション再起動エラー: {ex.Message}");
                 // エラーが発生した場合は通常の終了
                 Shutdown();
             }

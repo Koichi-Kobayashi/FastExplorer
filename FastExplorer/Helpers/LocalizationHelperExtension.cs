@@ -50,9 +50,8 @@ namespace FastExplorer.Helpers
 
                 return LocalizationHelper.GetString(Key, DefaultValue ?? Key);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                System.Diagnostics.Debug.WriteLine($"LocalizationHelperExtension.ProvideValue エラー: {ex.Message}");
                 return DefaultValue ?? Key ?? string.Empty;
             }
         }

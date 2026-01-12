@@ -94,7 +94,6 @@ namespace FastExplorer.ShellContextMenu
 
             // 多言語化テキストを設定（テーマカラー設定後に実行）
             // LocalizationHelperが正しく初期化されていることを確認
-            System.Diagnostics.Debug.WriteLine($"ListViewEmptyAreaContextMenu: CurrentLanguageCode = {LocalizationHelper.CurrentLanguageCode}");
             SetLocalizedTexts();
 
             // 言語変更イベントに購読して、言語が変更されたときにテキストを更新
@@ -170,25 +169,21 @@ namespace FastExplorer.ShellContextMenu
             // グループメニューのイベントハンドラーを設定
             GroupNoneMenuItem.Click += (s, e) =>
             {
-                System.Diagnostics.Debug.WriteLine($"GroupNoneMenuItem.Click: _groupByAction = {_groupByAction != null}");
                 _groupByAction?.Invoke("None");
                 this.IsOpen = false;
             };
             GroupByNameMenuItem.Click += (s, e) =>
             {
-                System.Diagnostics.Debug.WriteLine($"GroupByNameMenuItem.Click: _groupByAction = {_groupByAction != null}");
                 _groupByAction?.Invoke("Name");
                 this.IsOpen = false;
             };
             GroupByTypeMenuItem.Click += (s, e) =>
             {
-                System.Diagnostics.Debug.WriteLine($"GroupByTypeMenuItem.Click: _groupByAction = {_groupByAction != null}");
                 _groupByAction?.Invoke("Type");
                 this.IsOpen = false;
             };
             GroupByDateModifiedMenuItem.Click += (s, e) =>
             {
-                System.Diagnostics.Debug.WriteLine($"GroupByDateModifiedMenuItem.Click: _groupByAction = {_groupByAction != null}");
                 _groupByAction?.Invoke("DateModified");
                 this.IsOpen = false;
             };
@@ -349,7 +344,7 @@ namespace FastExplorer.ShellContextMenu
         {
             // デバッグ: 言語コードと取得値を確認
             var layoutText = LocalizationHelper.GetString("Layout", "レイアウト");
-            System.Diagnostics.Debug.WriteLine($"ListViewEmptyAreaContextMenu.SetLocalizedTexts: Layout = '{layoutText}'");
+            // ログ出力は不要
             
             // メインメニューのテキストを設定（デフォルト値を明示的に指定）
             LayoutText.Text = layoutText;
@@ -649,9 +644,8 @@ namespace FastExplorer.ShellContextMenu
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                System.Diagnostics.Debug.WriteLine($"エラーダイアログ表示エラー: {ex.Message}");
                 var messageBox = new Wpf.Ui.Controls.MessageBox
                 {
                     Title = title,
@@ -711,7 +705,7 @@ namespace FastExplorer.ShellContextMenu
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"フォルダー作成エラー: {ex.Message}");
+                    // ログ出力は不要
                     await ShowErrorDialogAsync(
                         LocalizationHelper.GetString("Error", "エラー"),
                         $"{LocalizationHelper.GetString("FailedToCreateFolder", "フォルダーの作成に失敗しました。")}\n{ex.Message}");
@@ -782,7 +776,7 @@ namespace FastExplorer.ShellContextMenu
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"テキストファイル作成エラー: {ex.Message}");
+                    // ログ出力は不要
                     await ShowErrorDialogAsync(
                         LocalizationHelper.GetString("Error", "エラー"),
                         $"{LocalizationHelper.GetString("FailedToCreateTextFile", "テキストファイルの作成に失敗しました。")}\n{ex.Message}");
@@ -848,7 +842,7 @@ namespace FastExplorer.ShellContextMenu
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"ショートカット作成エラー: {ex.Message}");
+                    // ログ出力は不要
                     await ShowErrorDialogAsync(
                         LocalizationHelper.GetString("Error", "エラー"),
                         $"{LocalizationHelper.GetString("FailedToCreateShortcut", "ショートカットの作成に失敗しました。")}\n{ex.Message}");
@@ -1136,7 +1130,7 @@ namespace FastExplorer.ShellContextMenu
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"ショートカット貼り付けエラー: {ex.Message}");
+                // ログ出力は不要
                 await ShowErrorDialogAsync(
                     LocalizationHelper.GetString("Error", "エラー"),
                     $"{LocalizationHelper.GetString("FailedToPasteShortcut", "ショートカットの貼り付けに失敗しました。")}\n{ex.Message}");
@@ -1227,7 +1221,7 @@ namespace FastExplorer.ShellContextMenu
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"スタートメニューにショートカット作成エラー: {ex.Message}");
+                    // ログ出力は不要
                     await ShowErrorDialogAsync(
                         LocalizationHelper.GetString("Error", "エラー"),
                         $"{LocalizationHelper.GetString("FailedToPinToStart", "スタートメニューにショートカットの作成に失敗しました。")}\n{ex.Message}");
@@ -1257,7 +1251,7 @@ namespace FastExplorer.ShellContextMenu
                 try
                 {
                     // PowerShellを優先的に使用
-                    var powershellPath = GetPowerShellPath();
+                        var powershellPath = FastExplorer.Helpers.PowerShellPathHelper.GetPowerShellPath();
                     if (!string.IsNullOrEmpty(powershellPath))
                     {
                         var processStartInfo = new System.Diagnostics.ProcessStartInfo
@@ -1286,7 +1280,7 @@ namespace FastExplorer.ShellContextMenu
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Debug.WriteLine($"ターミナルで開くエラー: {ex.Message}");
+                    // ログ出力は不要
                     await ShowErrorDialogAsync(
                         LocalizationHelper.GetString("Error", "エラー"),
                         $"{LocalizationHelper.GetString("OpenTerminalError", "ターミナルを開く際にエラーが発生しました。")}\n{ex.Message}");
@@ -1294,64 +1288,6 @@ namespace FastExplorer.ShellContextMenu
             }
         }
 
-        /// <summary>
-        /// PowerShellのパスを取得します（フォールバック用）
-        /// </summary>
-        private static string? GetPowerShellPath()
-        {
-            try
-            {
-                // PowerShell 7 (pwsh.exe) を優先的に探す
-                var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-                var programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-                var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-
-                // PowerShell 7の一般的なパス
-                var possiblePaths = new[]
-                {
-                    Path.Combine(programFiles, "PowerShell", "7", "pwsh.exe"),
-                    Path.Combine(programFilesX86, "PowerShell", "7", "pwsh.exe"),
-                    Path.Combine(localAppData, "Microsoft", "WindowsApps", "pwsh.exe"),
-                    @"C:\Program Files\PowerShell\7\pwsh.exe",
-                    @"C:\Program Files (x86)\PowerShell\7\pwsh.exe"
-                };
-
-                foreach (var path in possiblePaths)
-                {
-                    if (File.Exists(path))
-                        return path;
-                }
-
-                // PowerShell 5.1 (powershell.exe) を探す
-                var system32 = Environment.GetFolderPath(Environment.SpecialFolder.System);
-                var powershellPath = Path.Combine(system32, "WindowsPowerShell", "v1.0", "powershell.exe");
-                if (File.Exists(powershellPath))
-                    return powershellPath;
-
-                // 環境変数PATHから探す
-                var pathEnv = Environment.GetEnvironmentVariable("PATH");
-                if (!string.IsNullOrEmpty(pathEnv))
-                {
-                    var paths = pathEnv.Split(Path.PathSeparator);
-                    foreach (var path in paths)
-                    {
-                        var pwshPath = Path.Combine(path, "pwsh.exe");
-                        if (File.Exists(pwshPath))
-                            return pwshPath;
-
-                        var psPath = Path.Combine(path, "powershell.exe");
-                        if (File.Exists(psPath))
-                            return psPath;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"GetPowerShellPath: Error getting PowerShell path: {ex.Message}");
-            }
-
-            return null;
-        }
     }
 }
 
