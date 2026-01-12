@@ -9,6 +9,7 @@ using FastExplorer.Views.Windows;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -21,6 +22,7 @@ using Wpf.Ui;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 using Wpf.Ui.DependencyInjection;
+using FastExplorer.Logging;
 
 namespace FastExplorer
 {
@@ -45,6 +47,22 @@ namespace FastExplorer
                 {
                     c.SetBasePath(basePath);
                 }
+            })
+            .ConfigureLogging(logging =>
+            {
+                // 例外時のみファイル出力する方針のため、最小構成にする
+                logging.ClearProviders();
+                logging.SetMinimumLevel(LogLevel.Error);
+
+                var logDir = Path.Combine(AppContext.BaseDirectory, "logs");
+                logging.AddProvider(new RollingFileLoggerProvider(new RollingFileLoggerOptions
+                {
+                    LogDirectoryPath = logDir,
+                    FilePrefix = "FastExplorer",
+                    MinimumLevel = LogLevel.Error,
+                    MaxFileBytes = 100L * 1024L * 1024L,
+                    RetentionDays = 7
+                }));
             })
             .ConfigureServices((context, services) =>
             {
@@ -112,6 +130,8 @@ namespace FastExplorer
         /// <param name="e">スタートアップイベント引数</param>
         private async void OnStartup(object sender, StartupEventArgs e)
         {
+            InitializeExceptionLogging();
+
             // DLLの先読み（初回使用時の遅延を防ぐ）
             PreloadRequiredDlls();
             
@@ -211,6 +231,49 @@ namespace FastExplorer
             {
                 // 必要ならログだけ出して続行
                 // MessageBox.Show("更新の確認に失敗しました。");
+            }
+        }
+
+        private void InitializeExceptionLogging()
+        {
+            // UIスレッド例外
+            DispatcherUnhandledException += (_, exArgs) =>
+            {
+                TryLogUnhandledException("DispatcherUnhandledException", exArgs.Exception);
+                // ここでは握りつぶさず、そのまま既定動作（クラッシュ）に任せる
+            };
+
+            // 非UIスレッドの未処理例外
+            AppDomain.CurrentDomain.UnhandledException += (_, exArgs) =>
+            {
+                if (exArgs.ExceptionObject is Exception ex)
+                {
+                    TryLogUnhandledException("AppDomain.UnhandledException", ex);
+                }
+            };
+
+            // 未監視Task例外（既定では致命的にならないことが多いが、ログは残す）
+            TaskScheduler.UnobservedTaskException += (_, exArgs) =>
+            {
+                TryLogUnhandledException("TaskScheduler.UnobservedTaskException", exArgs.Exception);
+                exArgs.SetObserved();
+            };
+        }
+
+        private static void TryLogUnhandledException(string source, Exception ex)
+        {
+            try
+            {
+                var loggerFactory = Services.GetService(typeof(ILoggerFactory)) as ILoggerFactory;
+                if (loggerFactory != null)
+                {
+                    var logger = loggerFactory.CreateLogger("FastExplorer.UnhandledException");
+                    logger.LogCritical(ex, "Unhandled exception ({Source})", source);
+                }
+            }
+            catch
+            {
+                // ログ処理中の例外でアプリを落とさない
             }
         }
 
