@@ -28,7 +28,7 @@
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
     </Window.Resources>
 
-    <Grid>
+    <Grid x:Name="RootGrid">
         <Grid.Style>
             <Style TargetType="Grid">
                 <!--  デフォルトはライトテーマのテーマカラー背景  -->
@@ -55,11 +55,11 @@
             ShowMaximize="True"
             ShowMinimize="True">
             <ui:TitleBar.Icon>
-                <ui:ImageIcon Source="pack://application:,,,/Assets/Icon/FastExplorer.ico" />
+                <ui:ImageIcon x:Name="TitleBarIcon" Source="pack://application:,,,/Assets/Icon/FastExplorer.ico" />
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 
-        <Grid Grid.Row="1">
+        <Grid x:Name="ContentGrid" Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="250" />
                 <ColumnDefinition Width="*" />

@@ -31,7 +31,7 @@
         <converter:StringToBrushConverter x:Key="StringToBrushConverter" />
     </Window.Resources>
 
-    <Grid>
+    <Grid x:Name="RootGrid">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -44,12 +44,13 @@
             Grid.Row="0" />
 
         <ScrollViewer
+            x:Name="ContentScrollViewer"
             Grid.Row="1"
             Margin="20"
             VerticalScrollBarVisibility="Auto">
-            <StackPanel>
+            <StackPanel x:Name="ContentPanel">
                 <!--  ファイルパス表示  -->
-                <Grid Margin="0,0,0,20">
+                <Grid x:Name="FilePathGrid" Margin="0,0,0,20">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
@@ -61,6 +62,7 @@
                         FontWeight="SemiBold"
                         Text="{helpers:LocalizationHelperExtension FilePath}" />
                     <TextBox
+                        x:Name="FilePathTextBox"
                         Grid.Row="1"
                         IsReadOnly="True"
                         Text="{Binding ViewModel.FilePathDisplay, Mode=OneWay}"
@@ -73,7 +75,7 @@
                     FontSize="13"
                     FontWeight="SemiBold"
                     Text="{helpers:LocalizationHelperExtension Tags}" />
-                <ItemsControl ItemsSource="{Binding ViewModel.Tags}">
+                <ItemsControl x:Name="TagsItemsControl" ItemsSource="{Binding ViewModel.Tags}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <CheckBox
@@ -98,12 +100,13 @@
 
         <!--  ボタン  -->
         <Border
+            x:Name="ButtonsBorder"
             Grid.Row="2"
             Padding="20"
             Background="{DynamicResource ControlFillColorDefaultBrush}"
             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
             BorderThickness="0,1,0,0">
-            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+            <StackPanel x:Name="ButtonsPanel" HorizontalAlignment="Right" Orientation="Horizontal">
                 <ui:Button
                     x:Name="OkButton"
                     Margin="0,0,10,0"

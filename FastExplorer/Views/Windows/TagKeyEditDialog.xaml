@@ -21,7 +21,7 @@
     <Window.Resources>
         <converter:StringToBrushConverter x:Key="ColorToBrushConverter" />
     </Window.Resources>
-    <Grid>
+    <Grid x:Name="RootGrid">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -32,7 +32,7 @@
             Title="{helpers:LocalizationHelperExtension TagEditTitle}"
             Grid.Row="0" />
 
-        <Grid Grid.Row="1" Margin="24">
+        <Grid x:Name="ContentGrid" Grid.Row="1" Margin="24">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -59,18 +59,20 @@
                 Grid.Row="2"
                 Margin="0,0,0,8"
                 Text="{helpers:LocalizationHelperExtension ColorLabel}" />
-            <Grid Grid.Row="3" Margin="0,0,0,16">
+            <Grid x:Name="ColorRowGrid" Grid.Row="3" Margin="0,0,0,16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <ui:TextBox
+                    x:Name="ColorCodeTextBox"
                     Grid.Column="0"
                     Margin="0,0,8,0"
                     IsReadOnly="True"
                     Text="{Binding ViewModel.Color, Mode=OneWay}" />
                 <Border
+                    x:Name="SelectedColorPreviewBorder"
                     Grid.Column="1"
                     Width="40"
                     Height="40"
@@ -80,6 +82,7 @@
                     BorderThickness="1"
                     CornerRadius="2" />
                 <ui:Button
+                    x:Name="ColorSelectButton"
                     Grid.Column="2"
                     Click="ColorSelectButton_Click"
                     Content="{helpers:LocalizationHelperExtension SelectColor}" />
@@ -99,6 +102,7 @@
 
             <!--  ボタン  -->
             <StackPanel
+                x:Name="ButtonsPanel"
                 Grid.Row="6"
                 HorizontalAlignment="Right"
                 Orientation="Horizontal">

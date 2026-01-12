@@ -18,7 +18,7 @@
     WindowCornerPreference="Round"
     WindowStartupLocation="CenterOwner"
     mc:Ignorable="d">
-    <Grid>
+    <Grid x:Name="RootGrid">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -29,7 +29,7 @@
             Title="色の選択"
             Grid.Row="0" />
 
-        <Grid Grid.Row="1" Margin="24">
+        <Grid x:Name="ContentGrid" Grid.Row="1" Margin="24">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
@@ -37,6 +37,7 @@
 
             <!--  カラーピッカー  -->
             <chappy:ColorPicker
+                x:Name="ColorPicker"
                 Grid.Row="0"
                 Margin="0,0,0,16"
                 SelectedColor="{Binding SelectedColor, Mode=TwoWay}"
@@ -44,6 +45,7 @@
 
             <!--  ボタン  -->
             <StackPanel
+                x:Name="ButtonsPanel"
                 Grid.Row="1"
                 HorizontalAlignment="Right"
                 Orientation="Horizontal">

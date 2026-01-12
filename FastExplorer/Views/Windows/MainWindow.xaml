@@ -28,14 +28,14 @@
     WindowCornerPreference="Round"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
-    <Grid UseLayoutRounding="True">
+    <Grid x:Name="RootGrid" UseLayoutRounding="True">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <!--  背景画像レイヤー（最下層）  -->
-        <Grid Grid.RowSpan="2" Panel.ZIndex="0">
+        <Grid x:Name="BackgroundImageLayerGrid" Grid.RowSpan="2" Panel.ZIndex="0">
             <Grid.Background>
                 <ImageBrush
                     x:Name="BackgroundImageBrush"
@@ -60,7 +60,7 @@
             PaneDisplayMode="Left"
             PaneOpened="RootNavigation_PaneOpened">
             <ui:NavigationView.ContentOverlay>
-                <Grid>
+                <Grid x:Name="RootNavigationContentOverlayGrid">
                     <ui:SnackbarPresenter x:Name="SnackbarPresenter" />
                 </Grid>
             </ui:NavigationView.ContentOverlay>
@@ -85,7 +85,7 @@
             Panel.ZIndex="3"
             CloseWindowByDoubleClickOnIcon="True">
             <ui:TitleBar.Icon>
-                <ui:ImageIcon Source="/Assets/Icon/FastExplorer.ico" />
+                <ui:ImageIcon x:Name="TitleBarIcon" Source="/Assets/Icon/FastExplorer.ico" />
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 

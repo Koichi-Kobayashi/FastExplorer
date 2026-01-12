@@ -21,7 +21,7 @@
     <Window.Resources>
         <converter:StringToBrushConverter x:Key="ColorToBrushConverter" />
     </Window.Resources>
-    <Grid>
+    <Grid x:Name="RootGrid">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -33,7 +33,7 @@
             Title="タグ設定済みファイル一覧"
             Grid.Row="0" />
 
-        <Grid Grid.Row="1" Margin="20">
+        <Grid x:Name="ContentGrid" Grid.Row="1" Margin="20">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
@@ -52,12 +52,13 @@
                 <DataGrid.Columns>
                     <!--  パス列  -->
                     <DataGridTextColumn
+                        x:Name="PathColumn"
                         Width="*"
                         Binding="{Binding Path}"
                         Header="パス" />
 
                     <!--  タグ列  -->
-                    <DataGridTemplateColumn Width="*" Header="タグ">
+                    <DataGridTemplateColumn x:Name="TagsColumn" Width="*" Header="タグ">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <ItemsControl ItemsSource="{Binding Tags}">
@@ -86,7 +87,7 @@
                     </DataGridTemplateColumn>
 
                     <!--  タグ編集ボタン列  -->
-                    <DataGridTemplateColumn Width="Auto" Header="操作">
+                    <DataGridTemplateColumn x:Name="ActionsColumn" Width="Auto" Header="操作">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <ui:Button
@@ -101,6 +102,7 @@
 
             <!--  閉じるボタン  -->
             <ui:Button
+                x:Name="CloseButton"
                 Grid.Row="1"
                 Margin="0,16,0,0"
                 HorizontalAlignment="Right"

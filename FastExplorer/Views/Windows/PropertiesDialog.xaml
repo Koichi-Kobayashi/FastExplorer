@@ -27,7 +27,7 @@
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
     </Window.Resources>
 
-    <Grid>
+    <Grid x:Name="RootGrid">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -40,13 +40,14 @@
             Grid.Row="0" />
 
         <TabControl
+            x:Name="PropertiesTabControl"
             Grid.Row="1"
             Margin="20"
             TabStripPlacement="Top">
             <!--  一般タブ  -->
-            <TabItem Header="{helpers:LocalizationHelperExtension General}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="20">
+            <TabItem x:Name="GeneralTab" Header="{helpers:LocalizationHelperExtension General}">
+                <ScrollViewer x:Name="GeneralScrollViewer" VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="GeneralPanel" Margin="20">
                         <!--  アイテム名  -->
                         <Grid Margin="0,0,0,15">
                             <Grid.ColumnDefinitions>
@@ -120,35 +121,42 @@
                             Text="{helpers:LocalizationHelperExtension Attributes}" />
 
                         <CheckBox
+                            x:Name="ReadOnlyCheckBox"
                             Margin="0,0,0,10"
                             Content="{helpers:LocalizationHelperExtension ReadOnly}"
                             IsChecked="{Binding ViewModel.IsReadOnly, Mode=TwoWay}" />
 
                         <CheckBox
+                            x:Name="HiddenCheckBox"
                             Margin="0,0,0,10"
                             Content="{helpers:LocalizationHelperExtension Hidden}"
                             IsChecked="{Binding ViewModel.IsHidden, Mode=TwoWay}" />
 
                         <CheckBox
+                            x:Name="SystemCheckBox"
                             Margin="0,0,0,10"
                             Content="{helpers:LocalizationHelperExtension System}"
                             IsChecked="{Binding ViewModel.IsSystem, Mode=TwoWay}" />
 
-                        <CheckBox Content="{helpers:LocalizationHelperExtension Archive}" IsChecked="{Binding ViewModel.IsArchive, Mode=TwoWay}" />
+                        <CheckBox
+                            x:Name="ArchiveCheckBox"
+                            Content="{helpers:LocalizationHelperExtension Archive}"
+                            IsChecked="{Binding ViewModel.IsArchive, Mode=TwoWay}" />
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
 
             <!--  セキュリティタブ  -->
-            <TabItem Header="{helpers:LocalizationHelperExtension Security}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="20">
+            <TabItem x:Name="SecurityTab" Header="{helpers:LocalizationHelperExtension Security}">
+                <ScrollViewer x:Name="SecurityScrollViewer" VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="SecurityPanel" Margin="20">
                         <TextBlock
                             Margin="0,0,0,15"
                             FontWeight="Bold"
                             Text="{helpers:LocalizationHelperExtension Permissions}" />
 
                         <DataGrid
+                            x:Name="PermissionsDataGrid"
                             Margin="0,0,0,15"
                             AutoGenerateColumns="False"
                             CanUserAddRows="False"
@@ -156,14 +164,15 @@
                             IsReadOnly="True"
                             ItemsSource="{Binding ViewModel.SecurityInfo}">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Binding="{Binding Identity}" Header="{helpers:LocalizationHelperExtension UserOrGroup}" />
-                                <DataGridTextColumn Binding="{Binding Rights}" Header="{helpers:LocalizationHelperExtension Permissions}" />
-                                <DataGridTextColumn Binding="{Binding AccessControlType}" Header="{helpers:LocalizationHelperExtension AccessType}" />
+                                <DataGridTextColumn x:Name="UserOrGroupColumn" Binding="{Binding Identity}" Header="{helpers:LocalizationHelperExtension UserOrGroup}" />
+                                <DataGridTextColumn x:Name="PermissionsColumn" Binding="{Binding Rights}" Header="{helpers:LocalizationHelperExtension Permissions}" />
+                                <DataGridTextColumn x:Name="AccessTypeColumn" Binding="{Binding AccessControlType}" Header="{helpers:LocalizationHelperExtension AccessType}" />
                             </DataGrid.Columns>
                         </DataGrid>
 
                         <!--  エラーメッセージ  -->
                         <TextBlock
+                            x:Name="SecurityErrorMessageTextBlock"
                             Foreground="Red"
                             Text="{Binding ViewModel.ErrorMessage, Mode=OneWay}"
                             TextWrapping="Wrap"
@@ -173,9 +182,9 @@
             </TabItem>
 
             <!--  詳細タブ  -->
-            <TabItem Header="{helpers:LocalizationHelperExtension Details}">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="20">
+            <TabItem x:Name="DetailsTab" Header="{helpers:LocalizationHelperExtension Details}">
+                <ScrollViewer x:Name="DetailsScrollViewer" VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="DetailsPanel" Margin="20">
                         <!--  作成日時  -->
                         <Grid Margin="0,0,0,15">
                             <Grid.ColumnDefinitions>
@@ -230,16 +239,18 @@
 
         <!--  ボタン  -->
         <Grid
+            x:Name="ButtonsGrid"
             Grid.Row="2"
             Margin="20"
             HorizontalAlignment="Right">
-            <StackPanel Orientation="Horizontal">
+            <StackPanel x:Name="ButtonsPanel" Orientation="Horizontal">
                 <ui:Button
+                    x:Name="ApplyButton"
                     Margin="0,0,10,0"
                     Appearance="Primary"
                     Command="{Binding ViewModel.SaveAttributesCommand}"
                     Content="{helpers:LocalizationHelperExtension Apply}" />
-                <ui:Button Click="CloseButton_Click" Content="{helpers:LocalizationHelperExtension Close}" />
+                <ui:Button x:Name="CloseButton" Click="CloseButton_Click" Content="{helpers:LocalizationHelperExtension Close}" />
             </StackPanel>
         </Grid>
     </Grid>
