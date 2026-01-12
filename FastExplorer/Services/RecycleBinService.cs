@@ -1,6 +1,9 @@
 ﻿using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
 
 namespace FastExplorer.Services
 {
@@ -97,373 +100,225 @@ namespace FastExplorer.Services
                 string fileName = Path.GetFileName(originalPath);
                 string? originalDirectory = Path.GetDirectoryName(originalPath);
 
-                // まず最新の10件を検索（削除時刻が指定されている場合）
-                int searchEndIndex = deletedAt.HasValue && count > 10 ? Math.Min(10, count) : count;
-                
-                for (int i = 0; i < searchEndIndex; i++)
+                static string? SafeToString(object? value)
                 {
-                    object? item = null;
+                    try { return value?.ToString(); } catch { return null; }
+                }
+
+                static DateTime? TryToDateTime(object? value)
+                {
                     try
                     {
-                        try
-                        {
-                            item = dynamicItems.Item(i);
-                        }
-                        catch
-                        {
-                            continue;
-                        }
+                        if (value == null) return null;
+                        return Convert.ToDateTime(value);
+                    }
+                    catch
+                    {
+                        return null;
+                    }
+                }
 
-                        if (item == null)
-                            continue;
+                static object? TryGetExtendedProperty(dynamic dynamicItem, string propertyName)
+                {
+                    try { return dynamicItem.ExtendedProperty(propertyName); } catch { return null; }
+                }
 
-                        dynamic dynamicItem = item;
+                static bool LooksLikeFullPath(string? value)
+                {
+                    if (string.IsNullOrWhiteSpace(value)) return false;
+                    // 例: C:\...
+                    return value.Length >= 3 && char.IsLetter(value[0]) && value[1] == ':' && (value[2] == '\\' || value[2] == '/');
+                }
 
-                        // アイテムの元のパスを取得（複数の方法を試す）
-                        string? originalLocation = null;
-                        try
+                bool IsRestored()
+                {
+                    return File.Exists(originalPath) || Directory.Exists(originalPath);
+                }
+
+                bool TryRestoreItem(dynamic dynamicItem)
+                {
+                    // まず Verbs() から復元コマンドを探して実行（ローカライズに強い）
+                    try
+                    {
+                        object? verbsObj = null;
+                        try { verbsObj = dynamicItem.Verbs(); } catch { verbsObj = null; }
+
+                        if (verbsObj != null)
                         {
-                            // 方法1: System.Recycle.OriginalLocation
-                            var extendedProperty = dynamicItem.ExtendedProperty("System.Recycle.OriginalLocation");
-                            originalLocation = extendedProperty?.ToString();
-                        }
-                        catch
-                        {
-                            // ExtendedPropertyの取得に失敗した場合は、別の方法を試す
-                        }
-
-                        // 元のパスと一致するアイテムを探す
-                        // ファイル名も確認（元のパスが取得できない場合に備える）
-                        string? itemName = null;
-                        try
-                        {
-                            itemName = dynamicItem.Name?.ToString();
-                        }
-                        catch
-                        {
-                            continue;
-                        }
-
-                        bool matches = false;
-                        if (!string.IsNullOrEmpty(originalLocation) &&
-                            string.Equals(originalLocation, originalPath, StringComparison.OrdinalIgnoreCase))
-                        {
-                            matches = true;
-                        }
-                        else if (!string.IsNullOrEmpty(itemName) &&
-                                 string.Equals(itemName, fileName, StringComparison.OrdinalIgnoreCase))
-                        {
-                            // OriginalLocationが取得できない場合は、ファイル名が一致していれば削除時刻に関係なく一致とみなす
-                            // （OriginalLocationが取得できない場合、削除時刻の情報が不正確な可能性があるため）
-                            if (string.IsNullOrEmpty(originalLocation))
-                            {
-                                matches = true;
-                            }
-                            else if (deletedAt.HasValue)
-                            {
-                                // OriginalLocationが取得できた場合は、削除時刻も確認
-                                try
-                                {
-                                    // 削除日時を取得
-                                    var dateDeletedProperty = dynamicItem.ExtendedProperty("System.Recycle.DateDeleted");
-                                    if (dateDeletedProperty != null)
-                                    {
-                                        var dateDeleted = Convert.ToDateTime(dateDeletedProperty);
-                                        // 削除時刻が近い場合（5分以内）は一致とみなす
-                                        var timeDiff = Math.Abs((dateDeleted - deletedAt.Value).TotalMinutes);
-                                        if (timeDiff <= 5)
-                                        {
-                                            matches = true;
-                                        }
-                                    }
-                                    else
-                                    {
-                                        // 削除日時が取得できない場合は、ファイル名のみで一致とみなす
-                                        matches = true;
-                                    }
-                                }
-                                catch
-                                {
-                                    // 削除日時の取得に失敗した場合は、ファイル名のみで一致とみなす
-                                    matches = true;
-                                }
-                            }
-                            else
-                            {
-                                // 削除時刻が指定されていない場合は、ファイル名のみで一致とみなす
-                                matches = true;
-                            }
-                        }
-
-                        if (matches)
-                        {
-                            // 復元コマンドを実行
-                            // まずVerbs()を使用して正確なverb名を取得してから実行
-                            object? verbs = null;
-                            try
-                            {
-                                verbs = dynamicItem.Verbs();
-                            }
-                            catch
-                            {
-                                continue;
-                            }
-
-                            if (verbs == null)
-                                continue;
-
-                            dynamic dynamicVerbs = verbs;
-
+                            dynamic verbs = verbsObj;
                             int verbCount;
-                            try
-                            {
-                                verbCount = dynamicVerbs.Count;
-                            }
-                            catch
-                            {
-                                continue;
-                            }
+                            try { verbCount = verbs.Count; } catch { verbCount = 0; }
 
-                            // 復元verbを探す
-                            bool restoreVerbFound = false;
                             for (int j = 0; j < verbCount; j++)
                             {
-                                object? verb = null;
+                                object? verbObj = null;
+                                try { verbObj = verbs.Item(j); } catch { continue; }
+                                if (verbObj == null) continue;
+
+                                dynamic verb = verbObj;
+                                var verbName = SafeToString(verb.Name);
+                                if (string.IsNullOrWhiteSpace(verbName)) continue;
+
+                                // & を含むケースがあるので除去して判定
+                                var normalized = verbName.Replace("&", string.Empty, StringComparison.OrdinalIgnoreCase);
+
+                                bool isRestoreVerb =
+                                    normalized.Contains("復元", StringComparison.OrdinalIgnoreCase) ||
+                                    normalized.Contains("元に戻す", StringComparison.OrdinalIgnoreCase) ||
+                                    normalized.Contains("戻す", StringComparison.OrdinalIgnoreCase) ||
+                                    normalized.Contains("Restore", StringComparison.OrdinalIgnoreCase) ||
+                                    normalized.IndexOf("estore", StringComparison.OrdinalIgnoreCase) >= 0;
+
+                                if (!isRestoreVerb) continue;
+
                                 try
                                 {
-                                    try
+                                    verb.DoIt();
+                                    // 実際に復元されたか確認（非同期になることがある）
+                                    for (int k = 0; k < 10; k++)
                                     {
-                                        verb = dynamicVerbs.Item(j);
-                                    }
-                                    catch
-                                    {
-                                        continue;
-                                    }
-
-                                    if (verb == null)
-                                        continue;
-
-                                    dynamic dynamicVerb = verb;
-
-                                    string? verbName = null;
-                                    try
-                                    {
-                                        verbName = dynamicVerb.Name?.ToString();
-                                    }
-                                    catch
-                                    {
-                                        continue;
-                                    }
-
-                                    // "復元"または"Restore"コマンドを探す
-                                    if (!string.IsNullOrEmpty(verbName))
-                                    {
-                                        // 日本語環境では"復元"または"元に戻す"、英語環境では"Restore"など
-                                        bool isRestoreVerb = verbName.Contains("復元", StringComparison.OrdinalIgnoreCase) ||
-                                                             verbName.Contains("元に戻す", StringComparison.OrdinalIgnoreCase) ||
-                                                             verbName.Contains("戻す", StringComparison.OrdinalIgnoreCase) ||
-                                                             verbName.Contains("Restore", StringComparison.OrdinalIgnoreCase) ||
-                                                             verbName.Contains("&Restore", StringComparison.OrdinalIgnoreCase) ||
-                                                             verbName.Contains("ESTORE", StringComparison.OrdinalIgnoreCase) ||
-                                                             verbName.IndexOf("estore", StringComparison.OrdinalIgnoreCase) >= 0;
-
-                                        if (isRestoreVerb)
-                                        {
-                                            restoreVerbFound = true;
-                                            try
-                                            {
-                                                // DoIt()を呼び出して復元
-                                                dynamicVerb.DoIt();
-                                                // 少し待機して復元が完了するのを待つ
-                                                System.Threading.Thread.Sleep(100);
-                                                return true;
-                                            }
-                                            catch
-                                            {
-                                                // DoItの実行に失敗した場合は次のverbを試す
-                                                continue;
-                                            }
-                                        }
+                                        Thread.Sleep(50);
+                                        if (IsRestored()) return true;
                                     }
                                 }
                                 catch
                                 {
-                                    // verbの処理中にエラーが発生した場合はスキップ
-                                    continue;
-                                }
-                            }
-
-                            // Verbs()で見つからなかった場合、InvokeVerb("Restore")を試す
-                            if (!restoreVerbFound)
-                            {
-                                try
-                                {
-                                    dynamicItem.InvokeVerb("Restore");
-                                    System.Threading.Thread.Sleep(100);
-                                    return true;
-                                }
-                                catch
-                                {
-                                    // InvokeVerbも失敗した場合はスキップ
-                                    continue;
+                                    // 次の verb を試す
                                 }
                             }
                         }
                     }
                     catch
                     {
-                        // itemの処理中にエラーが発生した場合はスキップ
-                        continue;
+                        // Verbs 探索自体が失敗する環境もあるため、フォールバックへ
                     }
-                }
 
-                // 最新の10件で見つからなかった場合、残りのアイテムも検索
-                if (deletedAt.HasValue && count > 10 && searchEndIndex < count)
-                {
-                    for (int i = searchEndIndex; i < count; i++)
+                    // フォールバック: InvokeVerb をいくつか試す
+                    string[] fallbackVerbs = new[] { "Restore", "RESTORE", "復元", "元に戻す", "戻す" };
+                    foreach (var v in fallbackVerbs)
                     {
-                        object? item = null;
                         try
                         {
-                            try
+                            dynamicItem.InvokeVerb(v);
+                            for (int k = 0; k < 10; k++)
                             {
-                                item = dynamicItems.Item(i);
-                            }
-                            catch
-                            {
-                                continue;
-                            }
-
-                            if (item == null)
-                                continue;
-
-                            dynamic dynamicItem = item;
-
-                            // アイテムの元のパスを取得
-                            string? originalLocation = null;
-                            try
-                            {
-                                var extendedProperty = dynamicItem.ExtendedProperty("System.Recycle.OriginalLocation");
-                                originalLocation = extendedProperty?.ToString();
-                            }
-                            catch
-                            {
-                                // ExtendedPropertyの取得に失敗した場合はスキップ
-                                continue;
-                            }
-
-                            // 元のパスと一致するアイテムを探す
-                            if (!string.IsNullOrEmpty(originalLocation) &&
-                                string.Equals(originalLocation, originalPath, StringComparison.OrdinalIgnoreCase))
-                            {
-                                // 復元コマンドを実行
-                                // まずVerbs()を使用して正確なverb名を取得してから実行
-                                object? verbs = null;
-                                try
-                                {
-                                    verbs = dynamicItem.Verbs();
-                                }
-                                catch
-                                {
-                                    continue;
-                                }
-
-                                if (verbs == null)
-                                    continue;
-
-                                dynamic dynamicVerbs = verbs;
-
-                                int verbCount;
-                                try
-                                {
-                                    verbCount = dynamicVerbs.Count;
-                                }
-                                catch
-                                {
-                                    continue;
-                                }
-
-                                // 復元verbを探す
-                                for (int j = 0; j < verbCount; j++)
-                                {
-                                    object? verb = null;
-                                    try
-                                    {
-                                        try
-                                        {
-                                            verb = dynamicVerbs.Item(j);
-                                        }
-                                        catch
-                                        {
-                                            continue;
-                                        }
-
-                                        if (verb == null)
-                                            continue;
-
-                                        dynamic dynamicVerb = verb;
-
-                                        string? verbName = null;
-                                        try
-                                        {
-                                            verbName = dynamicVerb.Name?.ToString();
-                                        }
-                                        catch
-                                        {
-                                            continue;
-                                        }
-
-                                        // "復元"または"Restore"コマンドを探す
-                                        if (!string.IsNullOrEmpty(verbName))
-                                        {
-                                            bool isRestoreVerb = verbName.Contains("復元", StringComparison.OrdinalIgnoreCase) ||
-                                                                 verbName.Contains("元に戻す", StringComparison.OrdinalIgnoreCase) ||
-                                                                 verbName.Contains("戻す", StringComparison.OrdinalIgnoreCase) ||
-                                                                 verbName.Contains("Restore", StringComparison.OrdinalIgnoreCase) ||
-                                                                 verbName.Contains("&Restore", StringComparison.OrdinalIgnoreCase) ||
-                                                                 verbName.Contains("ESTORE", StringComparison.OrdinalIgnoreCase) ||
-                                                                 verbName.IndexOf("estore", StringComparison.OrdinalIgnoreCase) >= 0;
-
-                                            if (isRestoreVerb)
-                                            {
-                                                try
-                                                {
-                                                    dynamicVerb.DoIt();
-                                                    System.Threading.Thread.Sleep(100);
-                                                    return true;
-                                                }
-                                                catch
-                                                {
-                                                    continue;
-                                                }
-                                            }
-                                        }
-                                    }
-                                    catch
-                                    {
-                                        continue;
-                                    }
-                                }
-
-                                // Verbs()で見つからなかった場合、InvokeVerb("Restore")を試す
-                                try
-                                {
-                                    dynamicItem.InvokeVerb("Restore");
-                                    System.Threading.Thread.Sleep(100);
-                                    return true;
-                                }
-                                catch
-                                {
-                                    continue;
-                                }
+                                Thread.Sleep(50);
+                                if (IsRestored()) return true;
                             }
                         }
                         catch
                         {
-                            // itemの処理中にエラーが発生した場合はスキップ
-                            continue;
+                            // 次を試す
                         }
                     }
+
+                    return false;
+                }
+
+                // COM コレクションの index が 0-based / 1-based どちらでも動くようにする
+                bool zeroBased = true;
+                try
+                {
+                    _ = dynamicItems.Item(0);
+                }
+                catch
+                {
+                    zeroBased = false;
+                }
+
+                int firstIndex = zeroBased ? 0 : 1;
+                int lastExclusive = zeroBased ? count : count + 1;
+
+                var candidates = new List<(int Score, DateTime? DateDeleted, dynamic Item)>();
+
+                for (int i = firstIndex; i < lastExclusive; i++)
+                {
+                    object? itemObj = null;
+                    try { itemObj = dynamicItems.Item(i); } catch { continue; }
+                    if (itemObj == null) continue;
+
+                    dynamic dynamicItem = itemObj;
+
+                    // できるだけ多くの情報を取得してスコアリング
+                    var originalLocation = SafeToString(TryGetExtendedProperty(dynamicItem, "System.Recycle.OriginalLocation"));
+                    var dateDeleted = TryToDateTime(TryGetExtendedProperty(dynamicItem, "System.Recycle.DateDeleted"));
+
+                    // ゴミ箱内の表示名（環境によっては $Rxxxx になり得るため、プロパティも試す）
+                    var itemName =
+                        SafeToString(dynamicItem.Name) ??
+                        SafeToString(TryGetExtendedProperty(dynamicItem, "System.ItemNameDisplay")) ??
+                        SafeToString(TryGetExtendedProperty(dynamicItem, "System.ItemNameDisplayWithoutExtension"));
+
+                    string? derivedFullPath = null;
+                    if (!string.IsNullOrWhiteSpace(originalLocation))
+                    {
+                        if (LooksLikeFullPath(originalLocation) &&
+                            string.Equals(originalLocation, originalPath, StringComparison.OrdinalIgnoreCase))
+                        {
+                            derivedFullPath = originalLocation;
+                        }
+                        else if (!string.IsNullOrEmpty(originalDirectory) &&
+                                 string.Equals(originalLocation, originalDirectory, StringComparison.OrdinalIgnoreCase))
+                        {
+                            derivedFullPath = Path.Combine(originalLocation, fileName);
+                        }
+                        else if (LooksLikeFullPath(originalLocation) &&
+                                 string.Equals(Path.GetFileName(originalLocation), fileName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            // full path っぽいが originalDirectory と一致しない場合でもファイル名一致なら候補にする
+                            derivedFullPath = originalLocation;
+                        }
+                    }
+
+                    int score = 0;
+
+                    bool exactPathMatch =
+                        (!string.IsNullOrEmpty(originalLocation) && string.Equals(originalLocation, originalPath, StringComparison.OrdinalIgnoreCase)) ||
+                        (!string.IsNullOrEmpty(derivedFullPath) && string.Equals(derivedFullPath, originalPath, StringComparison.OrdinalIgnoreCase));
+
+                    if (exactPathMatch) score += 1000;
+
+                    if (!string.IsNullOrEmpty(itemName) &&
+                        string.Equals(itemName, fileName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        score += 120;
+                    }
+
+                    if (!string.IsNullOrEmpty(originalDirectory) &&
+                        !string.IsNullOrEmpty(originalLocation) &&
+                        string.Equals(originalLocation, originalDirectory, StringComparison.OrdinalIgnoreCase))
+                    {
+                        score += 60;
+                    }
+
+                    if (deletedAt.HasValue && dateDeleted.HasValue)
+                    {
+                        var minutes = Math.Abs((dateDeleted.Value - deletedAt.Value).TotalMinutes);
+                        // 近いほど加点（0分で+80、10分で+0）
+                        score += Math.Max(0, 80 - (int)(minutes * 8));
+                    }
+                    else if (deletedAt.HasValue && !dateDeleted.HasValue)
+                    {
+                        // 削除日時が取れない環境でも候補から落とし切らない
+                        score += 10;
+                    }
+
+                    // 何も一致しないものは除外
+                    if (score > 0)
+                        candidates.Add((score, dateDeleted, dynamicItem));
+                }
+
+                if (candidates.Count == 0)
+                    return false;
+
+                // 有力順に復元を試す（複数候補がある場合もあるため）
+                foreach (var c in candidates
+                             .OrderByDescending(x => x.Score)
+                             .ThenByDescending(x => x.DateDeleted ?? DateTime.MinValue)
+                             .Take(25))
+                {
+                    if (TryRestoreItem(c.Item))
+                        return true;
                 }
             }
             catch
