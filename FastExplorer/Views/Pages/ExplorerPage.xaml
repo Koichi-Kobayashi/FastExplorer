@@ -544,6 +544,7 @@
 
                 <!--  パスインジケーター（ブレッドクラム）  -->
                 <Border
+                    x:Name="BreadcrumbBorder"
                     Grid.Row="0"
                     Grid.Column="0"
                     Grid.ColumnSpan="3"
@@ -551,13 +552,14 @@
                     Background="{DynamicResource ControlFillColorDefaultBrush}"
                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                     BorderThickness="0,0,0,1">
-                    <Grid Margin="12,8">
+                    <Grid x:Name="BreadcrumbGrid" Margin="12,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <!--  パンくずリスト（スクロール可能）  -->
                         <ScrollViewer
+                            x:Name="BreadcrumbScrollViewer"
                             Grid.Column="0"
                             VerticalAlignment="Center"
                             HorizontalScrollBarVisibility="Disabled"
@@ -579,6 +581,7 @@
                                     </ui:Button.Icon>
                                 </ui:Button>
                                 <ItemsControl
+                                    x:Name="BreadcrumbItemsControl"
                                     VerticalAlignment="Center"
                                     DataContext="{Binding ViewModel}"
                                     ItemsSource="{Binding CurrentPath, Mode=OneWay, Converter={StaticResource PathToBreadcrumbItemsConverter}}">
@@ -642,6 +645,7 @@
 
                 <!--  ツールバー  -->
                 <Border
+                    x:Name="ToolbarBorder"
                     Grid.Row="1"
                     Grid.Column="0"
                     Grid.ColumnSpan="3"
@@ -649,7 +653,7 @@
                     Background="{DynamicResource ControlFillColorDefaultBrush}"
                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                     BorderThickness="0,0,0,1">
-                    <Grid Margin="8,6">
+                    <Grid x:Name="ToolbarGrid" Margin="8,6">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
@@ -969,6 +973,7 @@
 
                         <!--  検索ボックス  -->
                         <Border
+                            x:Name="SearchBorder"
                             Grid.Column="9"
                             Width="100"
                             Margin="8,0,0,0"
@@ -977,7 +982,7 @@
                             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                             BorderThickness="1"
                             CornerRadius="4">
-                            <Grid>
+                            <Grid x:Name="SearchGrid">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
@@ -1977,6 +1982,7 @@
 
                         <!--  パスインジケーター（ブレッドクラム）  -->
                         <Border
+                            x:Name="BreadcrumbBorderNormal"
                             Grid.Row="0"
                             Grid.Column="0"
                             Grid.ColumnSpan="3"
@@ -1984,13 +1990,14 @@
                             Background="{DynamicResource ControlFillColorDefaultBrush}"
                             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                             BorderThickness="0,0,0,1">
-                            <Grid Margin="12,8">
+                            <Grid x:Name="BreadcrumbGridNormal" Margin="12,8">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <!--  パンくずリスト（スクロール可能）  -->
                                 <ScrollViewer
+                                    x:Name="BreadcrumbScrollViewerNormal"
                                     Grid.Column="0"
                                     VerticalAlignment="Center"
                                     HorizontalScrollBarVisibility="Disabled"
@@ -2023,6 +2030,7 @@
                                             </ui:Button.Icon>
                                         </ui:Button>
                                         <ItemsControl
+                                            x:Name="BreadcrumbItemsControlNormal"
                                             VerticalAlignment="Center"
                                             DataContext="{Binding ViewModel}"
                                             ItemsSource="{Binding CurrentPath, Mode=OneWay, Converter={StaticResource PathToBreadcrumbItemsConverter}}">
@@ -2096,6 +2104,7 @@
 
                         <!--  ツールバー  -->
                         <Border
+                            x:Name="ToolbarBorderNormal"
                             Grid.Row="1"
                             Grid.Column="0"
                             Grid.ColumnSpan="3"
@@ -2103,7 +2112,7 @@
                             Background="{DynamicResource ControlFillColorDefaultBrush}"
                             BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                             BorderThickness="0,0,0,1">
-                            <Grid Margin="8,6">
+                            <Grid x:Name="ToolbarGridNormal" Margin="8,6">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
@@ -2423,6 +2432,7 @@
 
                                 <!--  検索ボックス  -->
                                 <Border
+                                    x:Name="SearchBorderNormal"
                                     Grid.Column="9"
                                     Width="100"
                                     Margin="8,0,0,0"
@@ -2431,12 +2441,13 @@
                                     BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                                     BorderThickness="1"
                                     CornerRadius="4">
-                                    <Grid>
+                                    <Grid x:Name="SearchGridNormal">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <TextBox
+                                            x:Name="SearchTextBoxNormal"
                                             Grid.Column="0"
                                             VerticalAlignment="Center"
                                             Background="Transparent"
@@ -2463,6 +2474,7 @@
                                             </TextBox.Style>
                                         </TextBox>
                                         <ui:Button
+                                            x:Name="ClearSearchButtonNormal"
                                             Grid.Column="1"
                                             Margin="4,0,0,0"
                                             Padding="4"
