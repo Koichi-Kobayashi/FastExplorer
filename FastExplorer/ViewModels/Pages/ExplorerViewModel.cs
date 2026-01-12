@@ -1,4 +1,4 @@
-﻿using Cysharp.Text;
+using Cysharp.Text;
 using FastExplorer.Data;
 using FastExplorer.Helpers;
 using FastExplorer.Models;

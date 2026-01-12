@@ -10,7 +10,7 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Media;
-using System.Xml.Linq;
+using System.Xml;
 using Microsoft.Win32;
 using Wpf.Ui.Abstractions.Controls;
 using Wpf.Ui.Appearance;
@@ -40,6 +40,11 @@ namespace FastExplorer.ViewModels.Pages
 
         // アセンブリのバージョンをキャッシュ（パフォーマンス向上）
         private static string? _cachedAssemblyVersion;
+
+        // 言語名をキャッシュ（設定画面表示の高速化）
+        private static readonly object _languageNameCacheLock = new();
+        private static readonly Dictionary<string, string> _languageNameCache = new();
+        private static string? _cachedStringsRootDirectory;
 
         #endregion
 
@@ -1321,38 +1326,44 @@ namespace FastExplorer.ViewModels.Pages
         {
             try
             {
-                var assembly = System.Reflection.Assembly.GetExecutingAssembly();
-                var assemblyLocation = assembly.Location;
-                var assemblyDirectory = Path.GetDirectoryName(assemblyLocation);
-                if (string.IsNullOrEmpty(assemblyDirectory))
+                // キャッシュがあれば即返す（I/O削減）
+                lock (_languageNameCacheLock)
                 {
-                    assemblyDirectory = AppDomain.CurrentDomain.BaseDirectory;
+                    if (_languageNameCache.TryGetValue(languageCode, out var cachedName) && !string.IsNullOrEmpty(cachedName))
+                    {
+                        return cachedName;
+                    }
                 }
 
                 // まず指定された言語の.reswファイルを試す
-                var reswFilePath = Path.Combine(assemblyDirectory, "Strings", languageCode, "Resources.resw");
-                
-                if (File.Exists(reswFilePath))
+                var stringsRoot = GetStringsRootDirectory();
+                var reswFilePath = Path.Combine(stringsRoot, languageCode, "Resources.resw");
+
+                if (File.Exists(reswFilePath) &&
+                    TryReadReswValue(reswFilePath, "LanguageName", out var name) &&
+                    !string.IsNullOrEmpty(name))
                 {
-                    var languageDict = LoadFromReswFile(reswFilePath);
-                    if (languageDict != null && languageDict.TryGetValue("LanguageName", out var name) && !string.IsNullOrEmpty(name))
+                    lock (_languageNameCacheLock)
                     {
-                        return name;
+                        _languageNameCache[languageCode] = name;
                     }
+                    return name;
                 }
 
                 // .reswファイルが見つからない場合は英語を試す
                 if (languageCode != "en-US")
                 {
-                    var englishReswFilePath = Path.Combine(assemblyDirectory, "Strings", "en-US", "Resources.resw");
-                    
-                    if (File.Exists(englishReswFilePath))
+                    var englishReswFilePath = Path.Combine(stringsRoot, "en-US", "Resources.resw");
+
+                    if (File.Exists(englishReswFilePath) &&
+                        TryReadReswValue(englishReswFilePath, "LanguageName", out var enName) &&
+                        !string.IsNullOrEmpty(enName))
                     {
-                        var languageDict = LoadFromReswFile(englishReswFilePath);
-                        if (languageDict != null && languageDict.TryGetValue("LanguageName", out var name) && !string.IsNullOrEmpty(name))
+                        lock (_languageNameCacheLock)
                         {
-                            return name;
+                            _languageNameCache[languageCode] = enName;
                         }
+                        return enName;
                     }
                 }
             }
@@ -1361,83 +1372,93 @@ namespace FastExplorer.ViewModels.Pages
                 // ログ出力は不要
             }
 
+            // フォールバックもキャッシュ（存在しない/読めない場合のI/O削減）
+            lock (_languageNameCacheLock)
+            {
+                _languageNameCache[languageCode] = defaultName;
+            }
             return defaultName;
         }
 
         /// <summary>
-        /// .reswファイルからリソースを読み込みます
+        /// Stringsディレクトリのルートを取得します（キャッシュ）
         /// </summary>
-        /// <param name="reswFilePath">.reswファイルのパス</param>
-        /// <returns>リソースの辞書</returns>
-        private Dictionary<string, string>? LoadFromReswFile(string reswFilePath)
+        private static string GetStringsRootDirectory()
         {
+            if (!string.IsNullOrEmpty(_cachedStringsRootDirectory))
+            {
+                return _cachedStringsRootDirectory;
+            }
+
+            var assembly = System.Reflection.Assembly.GetExecutingAssembly();
+            var assemblyLocation = assembly.Location;
+            var assemblyDirectory = Path.GetDirectoryName(assemblyLocation);
+            if (string.IsNullOrEmpty(assemblyDirectory))
+            {
+                assemblyDirectory = AppDomain.CurrentDomain.BaseDirectory;
+            }
+
+            _cachedStringsRootDirectory = Path.Combine(assemblyDirectory, "Strings");
+            return _cachedStringsRootDirectory;
+        }
+
+        /// <summary>
+        /// .reswファイルから指定キーのvalueを高速に読み取ります（必要なキーのみ、前方読み）
+        /// </summary>
+        private static bool TryReadReswValue(string reswFilePath, string key, out string? value)
+        {
+            value = null;
             try
             {
-                var result = new Dictionary<string, string>();
-                var doc = XDocument.Load(reswFilePath);
-                var root = doc.Root;
-                if (root == null)
+                var settings = new XmlReaderSettings
                 {
-                    return null;
-                }
+                    IgnoreComments = true,
+                    IgnoreWhitespace = true,
+                    DtdProcessing = DtdProcessing.Prohibit
+                };
 
-                // XNamespaceを定義
-                XNamespace ns = "";
-
-                // data要素を取得
-                var dataElements = root.Elements(ns + "data");
-                
-                foreach (var dataElement in dataElements)
+                using var reader = XmlReader.Create(reswFilePath, settings);
+                while (reader.Read())
                 {
-                    var nameAttribute = dataElement.Attribute("name");
-                    if (nameAttribute == null)
+                    if (reader.NodeType != XmlNodeType.Element || reader.Name != "data")
                     {
                         continue;
                     }
 
-                    var key = nameAttribute.Value;
-                    var valueElement = dataElement.Element(ns + "value");
-                    if (valueElement != null)
+                    var nameAttr = reader.GetAttribute("name");
+                    if (!string.Equals(nameAttr, key, StringComparison.Ordinal))
                     {
-                        var value = valueElement.Value;
-                        // XMLエスケープを解除
-                        value = UnescapeXml(value);
-                        result[key] = value;
+                        continue;
+                    }
+
+                    // <data ...> の中を読み進めて <value> を探す
+                    if (reader.IsEmptyElement)
+                    {
+                        return false;
+                    }
+
+                    while (reader.Read())
+                    {
+                        if (reader.NodeType == XmlNodeType.Element && reader.Name == "value")
+                        {
+                            value = reader.ReadElementContentAsString();
+                            return !string.IsNullOrEmpty(value);
+                        }
+
+                        // </data> まで到達したら終了
+                        if (reader.NodeType == XmlNodeType.EndElement && reader.Name == "data")
+                        {
+                            break;
+                        }
                     }
                 }
-
-                return result;
             }
-            catch (Exception)
+            catch
             {
                 // ログ出力は不要
-                return null;
-            }
-        }
-
-        /// <summary>
-        /// XMLエスケープを解除します
-        /// </summary>
-        /// <param name="text">エスケープされたテキスト</param>
-        /// <returns>エスケープ解除されたテキスト</returns>
-        private static string UnescapeXml(string text)
-        {
-            if (string.IsNullOrEmpty(text))
-            {
-                return text;
             }
 
-            // XMLエンティティをデコード
-            text = text.Replace("&amp;", "&");
-            text = text.Replace("&lt;", "<");
-            text = text.Replace("&gt;", ">");
-            text = text.Replace("&quot;", "\"");
-            text = text.Replace("&apos;", "'");
-            // XMLの改行エンティティを実際の改行に変換
-            text = text.Replace("&#xA;", "\n");
-            text = text.Replace("&#xD;", "\r");
-            
-            return text;
+            return false;
         }
 
         #endregion
