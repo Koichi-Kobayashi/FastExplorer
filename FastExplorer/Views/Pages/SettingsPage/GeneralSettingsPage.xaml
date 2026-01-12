@@ -16,15 +16,17 @@
     ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     mc:Ignorable="d">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="24,24,24,0">
+    <ScrollViewer x:Name="RootScrollViewer" VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="RootPanel" Margin="24,24,24,0">
             <TextBlock
+                x:Name="PageTitleTextBlock"
                 FontSize="20"
                 FontWeight="Medium"
                 Text="{localization:LocalizationHelperExtension General}" />
 
             <!--  右クリックメニュー  -->
             <TextBlock
+                x:Name="ContextMenuSectionTitleTextBlock"
                 Margin="0,24,0,8"
                 FontSize="16"
                 FontWeight="Medium"
@@ -41,11 +43,13 @@
 
             <!--  言語設定  -->
             <TextBlock
+                x:Name="LanguageSectionTitleTextBlock"
                 Margin="0,24,0,8"
                 FontSize="16"
                 FontWeight="Medium"
                 Text="{localization:LocalizationHelperExtension Language}" />
             <ComboBox
+                x:Name="LanguageComboBox"
                 Width="200"
                 Margin="0,8,0,0"
                 HorizontalAlignment="Left"
@@ -56,6 +60,7 @@
 
             <!--  日付の形式  -->
             <TextBlock
+                x:Name="DateFormatSectionTitleTextBlock"
                 Margin="0,24,0,8"
                 FontSize="16"
                 FontWeight="Medium"

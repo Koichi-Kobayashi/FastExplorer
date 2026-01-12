@@ -16,45 +16,53 @@
     ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     mc:Ignorable="d">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="24,24,24,0">
+    <ScrollViewer x:Name="RootScrollViewer" VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="RootPanel" Margin="24,24,24,0">
             <TextBlock
+                x:Name="PageTitleTextBlock"
                 FontSize="20"
                 FontWeight="Medium"
                 Text="{localization:LocalizationHelperExtension AboutApplication}" />
             <TextBlock
+                x:Name="AppVersionTextBlock"
                 Margin="0,24,0,0"
                 FontSize="14"
                 Text="{Binding ViewModel.AppVersion, Mode=OneWay}" />
             <TextBlock
+                x:Name="ApplicationDescriptionTextBlock"
                 Margin="0,12,0,0"
                 FontSize="12"
                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                 Text="{localization:LocalizationHelperExtension ApplicationDescription}"
                 TextWrapping="Wrap" />
             <TextBlock
+                x:Name="AppMadeWithAITextBlock"
                 Margin="0,24,0,0"
                 FontSize="12"
                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                 Text="{localization:LocalizationHelperExtension AppMadeWithAI}"
                 TextWrapping="Wrap" />
-            <StackPanel Margin="0,24,0,0" Orientation="Horizontal">
+            <StackPanel x:Name="CursorVersionPanel" Margin="0,24,0,0" Orientation="Horizontal">
                 <TextBlock
+                    x:Name="CursorVersionLabelTextBlock"
                     FontSize="12"
                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                     Text="{localization:LocalizationHelperExtension CursorVersion}" />
                 <TextBlock
+                    x:Name="CursorVersionValueTextBlock"
                     Margin="8,0,0,0"
                     FontSize="12"
                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                     Text="{Binding ViewModel.CursorVersion, Mode=OneWay}" />
             </StackPanel>
-            <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+            <StackPanel x:Name="WpfUiVersionPanel" Margin="0,12,0,0" Orientation="Horizontal">
                 <TextBlock
+                    x:Name="WpfUiVersionLabelTextBlock"
                     FontSize="12"
                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                     Text="{localization:LocalizationHelperExtension WpfUiVersion}" />
                 <TextBlock
+                    x:Name="WpfUiVersionValueTextBlock"
                     Margin="8,0,0,0"
                     FontSize="12"
                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"

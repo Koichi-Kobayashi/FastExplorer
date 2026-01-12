@@ -21,20 +21,23 @@
         <converter:EnumToBooleanConverter x:Key="EnumToBooleanConverter" />
         <converter:ThemeColorSelectionConverter x:Key="ThemeColorSelectionConverter" />
     </UserControl.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="24,24,24,0">
+    <ScrollViewer x:Name="RootScrollViewer" VerticalScrollBarVisibility="Auto">
+        <StackPanel x:Name="RootPanel" Margin="24,24,24,0">
             <TextBlock
+                x:Name="PageTitleTextBlock"
                 FontSize="20"
                 FontWeight="Medium"
                 Text="{localization:LocalizationHelperExtension Appearance}" />
 
             <!--  テーマ  -->
             <TextBlock
+                x:Name="ThemeSectionTitleTextBlock"
                 Margin="0,24,0,8"
                 FontSize="16"
                 FontWeight="Medium"
                 Text="{localization:LocalizationHelperExtension Theme}" />
             <RadioButton
+                x:Name="LightThemeRadioButton"
                 Margin="0,8,0,0"
                 Command="{Binding ViewModel.ChangeThemeCommand, Mode=OneWay}"
                 CommandParameter="theme_light"
@@ -42,6 +45,7 @@
                 GroupName="themeSelect"
                 IsChecked="{Binding ViewModel.CurrentTheme, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=Light, Mode=OneWay}" />
             <RadioButton
+                x:Name="DarkThemeRadioButton"
                 Margin="0,8,0,0"
                 Command="{Binding ViewModel.ChangeThemeCommand, Mode=OneWay}"
                 CommandParameter="theme_dark"
@@ -51,11 +55,13 @@
 
             <!--  テーマカラー  -->
             <TextBlock
+                x:Name="ThemeColorSectionTitleTextBlock"
                 Margin="0,24,0,8"
                 FontSize="16"
                 FontWeight="Medium"
                 Text="{localization:LocalizationHelperExtension ThemeColor}" />
             <TextBlock
+                x:Name="ThemeColorDescriptionTextBlock"
                 Margin="0,0,0,8"
                 FontSize="12"
                 Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -115,28 +121,32 @@
 
             <!--  背景画像  -->
             <Expander
+                x:Name="BackgroundImageExpander"
                 Margin="0,24,0,0"
                 Header="{localization:LocalizationHelperExtension BackgroundImage}"
                 IsExpanded="False">
-                <StackPanel Margin="0,12,0,0">
-                    <Grid Margin="0,0,0,0">
+                <StackPanel x:Name="BackgroundImagePanel" Margin="0,12,0,0">
+                    <Grid x:Name="BackgroundImagePathGrid" Margin="0,0,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBox
+                            x:Name="BackgroundImagePathTextBox"
                             Grid.Column="0"
                             Margin="0,0,8,0"
                             IsReadOnly="True"
                             Text="{Binding ViewModel.BackgroundImagePath, Mode=OneWay}"
                             ToolTip="{Binding ViewModel.BackgroundImagePath, Mode=OneWay}" />
                         <Button
+                            x:Name="BrowseBackgroundImageButton"
                             Grid.Column="1"
                             Margin="0,0,4,0"
                             Command="{Binding ViewModel.BrowseBackgroundImageCommand, Mode=OneWay}"
                             Content="{localization:LocalizationHelperExtension Browse}" />
                         <Button
+                            x:Name="ClearBackgroundImageButton"
                             Grid.Column="2"
                             Margin="0,0,4,0"
                             Command="{Binding ViewModel.ClearBackgroundImageCommand, Mode=OneWay}"
@@ -144,8 +154,9 @@
                             ToolTip="{localization:LocalizationHelperExtension ClearBackgroundImage}" />
                     </Grid>
 
-                    <TextBlock Margin="0,16,0,8" Text="{localization:LocalizationHelperExtension Opacity}" />
+                    <TextBlock x:Name="BackgroundImageOpacityLabelTextBlock" Margin="0,16,0,8" Text="{localization:LocalizationHelperExtension Opacity}" />
                     <Slider
+                        x:Name="BackgroundImageOpacitySlider"
                         Margin="0,0,0,0"
                         IsMoveToPointEnabled="True"
                         Maximum="1.0"
@@ -153,8 +164,9 @@
                         TickFrequency="0.1"
                         Value="{Binding ViewModel.BackgroundImageOpacity, Mode=TwoWay}" />
 
-                    <TextBlock Margin="0,16,0,8" Text="{localization:LocalizationHelperExtension Stretch}" />
+                    <TextBlock x:Name="BackgroundImageStretchLabelTextBlock" Margin="0,16,0,8" Text="{localization:LocalizationHelperExtension Stretch}" />
                     <ComboBox
+                        x:Name="BackgroundImageStretchComboBox"
                         Margin="0,0,0,0"
                         SelectedValue="{Binding ViewModel.BackgroundImageStretchString, Mode=TwoWay}"
                         SelectedValuePath="Tag">
@@ -165,8 +177,9 @@
                         <ComboBoxItem Content="{localization:LocalizationHelperExtension HalfSize}" Tag="HalfSize" />
                     </ComboBox>
 
-                    <TextBlock Margin="0,16,0,8" Text="{localization:LocalizationHelperExtension VerticalAlignment}" />
+                    <TextBlock x:Name="BackgroundImageVerticalAlignmentLabelTextBlock" Margin="0,16,0,8" Text="{localization:LocalizationHelperExtension VerticalAlignment}" />
                     <ComboBox
+                        x:Name="BackgroundImageVerticalAlignmentComboBox"
                         Margin="0,0,0,0"
                         SelectedValue="{Binding ViewModel.BackgroundImageVerticalAlignmentString, Mode=TwoWay}"
                         SelectedValuePath="Tag">
@@ -175,8 +188,9 @@
                         <ComboBoxItem Content="{localization:LocalizationHelperExtension Bottom}" Tag="End" />
                     </ComboBox>
 
-                    <TextBlock Margin="0,16,0,8" Text="{localization:LocalizationHelperExtension HorizontalAlignment}" />
+                    <TextBlock x:Name="BackgroundImageHorizontalAlignmentLabelTextBlock" Margin="0,16,0,8" Text="{localization:LocalizationHelperExtension HorizontalAlignment}" />
                     <ComboBox
+                        x:Name="BackgroundImageHorizontalAlignmentComboBox"
                         Margin="0,0,0,0"
                         SelectedValue="{Binding ViewModel.BackgroundImageHorizontalAlignmentString, Mode=TwoWay}"
                         SelectedValuePath="Tag">

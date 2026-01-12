@@ -84,7 +84,7 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="12">
+    <Grid x:Name="RootGrid" Margin="12">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="16" />
@@ -92,7 +92,7 @@
         </Grid.ColumnDefinitions>
 
         <!--  左：カスタム（パレット選択）  -->
-        <Grid Grid.Column="0">
+        <Grid x:Name="LeftPaneGrid" Grid.Column="0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -100,29 +100,31 @@
             </Grid.RowDefinitions>
 
             <!--  検索・オプション  -->
-            <DockPanel Grid.Row="0" LastChildFill="True">
+            <DockPanel x:Name="SearchDockPanel" Grid.Row="0" LastChildFill="True">
                 <TextBox
+                    x:Name="SearchTextBox"
                     Width="240"
                     Margin="0,0,10,0"
                     VerticalContentAlignment="Center"
                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                     ToolTip="例: rose / sky / slate / 100 など" />
                 <CheckBox
+                    x:Name="ShowDeeperShadesCheckBox"
                     VerticalAlignment="Center"
                     Content="300/400も表示"
                     IsChecked="{Binding ShowDeeperShades}" />
             </DockPanel>
 
             <!--  最近/お気に入り  -->
-            <Grid Grid.Row="1" Margin="0,8,0,0">
+            <Grid x:Name="RecentAndFavoriteGrid" Grid.Row="1" Margin="0,8,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Grid.Column="0">
-                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="最近使った色" />
-                    <ItemsControl ItemsSource="{Binding RecentSwatches}">
+                <StackPanel x:Name="RecentPanel" Grid.Column="0">
+                    <TextBlock x:Name="RecentTitleTextBlock" Style="{StaticResource SectionTitleStyle}" Text="最近使った色" />
+                    <ItemsControl x:Name="RecentItemsControl" ItemsSource="{Binding RecentSwatches}">
 
                         <!--  ===== デザイン時だけ使われるダミー =====  -->
                         <d:ItemsControl.ItemsSource>
@@ -202,9 +204,9 @@
                     </ItemsControl>
                 </StackPanel>
 
-                <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                    <TextBlock Style="{StaticResource SectionTitleStyle}" Text="お気に入り" />
-                    <ItemsControl ItemsSource="{Binding FavoriteSwatches}">
+                <StackPanel x:Name="FavoritePanel" Grid.Column="1" Margin="10,0,0,0">
+                    <TextBlock x:Name="FavoriteTitleTextBlock" Style="{StaticResource SectionTitleStyle}" Text="お気に入り" />
+                    <ItemsControl x:Name="FavoriteItemsControl" ItemsSource="{Binding FavoriteSwatches}">
                         <!--  ===== デザイン時だけ使われるダミー =====  -->
                         <d:ItemsControl.ItemsSource>
                             <x:Array Type="{x:Type design:DesignTimeColorSwatch}">
@@ -285,15 +287,17 @@
 
             <!--  全パレット  -->
             <TextBlock
+                x:Name="AllPaletteTitleTextBlock"
                 Grid.Row="2"
                 Style="{StaticResource SectionTitleStyle}"
                 Text="Tailwind パレット（Main を選択）" />
 
             <ScrollViewer
+                x:Name="AllPaletteScrollViewer"
                 Grid.Row="2"
                 Margin="0,30,0,0"
                 VerticalScrollBarVisibility="Auto">
-                <ItemsControl ItemsSource="{Binding AllSwatchesView}">
+                <ItemsControl x:Name="AllPaletteItemsControl" ItemsSource="{Binding AllSwatchesView}">
                     <!--  ===== デザイン時だけ使われるダミー =====  -->
                     <d:ItemsControl.ItemsSource>
                         <x:Array Type="{x:Type design:DesignTimeColorSwatch}">
@@ -390,19 +394,21 @@
 
         <!--  右：プレビュー＆保存  -->
         <Border
+            x:Name="RightPaneBorder"
             Grid.Column="2"
             Padding="12"
             BorderBrush="#22000000"
             BorderThickness="1"
             CornerRadius="12">
-            <StackPanel>
+            <StackPanel x:Name="RightPanePanel">
 
                 <TextBlock
+                    x:Name="PreviewTitleTextBlock"
                     FontSize="16"
                     FontWeight="SemiBold"
                     Text="プレビュー（3色セット）" />
 
-                <Grid Margin="0,10,0,0">
+                <Grid x:Name="PreviewGrid" Margin="0,10,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
@@ -441,12 +447,13 @@
                 <!--  ミニUI  -->
                 <TextBlock Style="{StaticResource SectionTitleStyle}" Text="ミニプレビュー" />
                 <Border
+                    x:Name="MiniPreviewBorder"
                     Padding="10"
                     Background="{Binding MainBrush}"
                     BorderBrush="#22000000"
                     BorderThickness="1"
                     CornerRadius="12">
-                    <Grid>
+                    <Grid x:Name="MiniPreviewGrid">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="32" />
                             <RowDefinition Height="*" />
@@ -522,29 +529,33 @@
 
                 <!--  保存  -->
                 <TextBlock Style="{StaticResource SectionTitleStyle}" Text="保存" />
-                <Grid>
+                <Grid x:Name="SaveNamesGrid">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <TextBox
+                        x:Name="CustomNameJaTextBox"
                         Grid.Column="0"
                         Margin="0,0,8,0"
                         Text="{Binding CustomNameJa, UpdateSourceTrigger=PropertyChanged}"
                         ToolTip="名前（日本語）" />
                     <TextBox
+                        x:Name="CustomNameEnTextBox"
                         Grid.Column="1"
                         Text="{Binding CustomNameEn, UpdateSourceTrigger=PropertyChanged}"
                         ToolTip="名前（英語）" />
                 </Grid>
 
                 <Button
+                    x:Name="SaveCustomThemeButton"
                     Height="36"
                     Margin="0,10,0,0"
                     Command="{Binding SaveCustomThemeCommand}"
                     Content="このテーマを追加" />
 
                 <TextBlock
+                    x:Name="StatusMessageTextBlock"
                     Margin="0,8,0,0"
                     Opacity="0.7"
                     Text="{Binding StatusMessage}" />

@@ -21,7 +21,7 @@
         <converter:StringToBrushConverter x:Key="ColorToBrushConverter" />
         <converter:InverseBooleanConverter x:Key="InverseBooleanConverter" />
     </UserControl.Resources>
-    <Grid Margin="24">
+    <Grid x:Name="RootGrid" Margin="24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -30,6 +30,7 @@
         </Grid.RowDefinitions>
 
         <TextBlock
+            x:Name="PageTitleTextBlock"
             Grid.Row="0"
             FontSize="20"
             FontWeight="Medium"
@@ -37,6 +38,7 @@
 
         <!--  タグ作成ボタン  -->
         <ui:Button
+            x:Name="CreateTagButton"
             Grid.Row="1"
             Margin="0,24,0,16"
             HorizontalAlignment="Left"
@@ -45,6 +47,7 @@
 
         <!--  タグ設定済みファイル一覧ボタン  -->
         <ui:Button
+            x:Name="ShowTaggedFilesButton"
             Grid.Row="2"
             Margin="0,0,0,16"
             HorizontalAlignment="Left"
@@ -69,7 +72,7 @@
             VerticalScrollBarVisibility="Auto">
             <DataGrid.Columns>
                 <!--  タグの色  -->
-                <DataGridTemplateColumn Width="80" Header="色">
+                <DataGridTemplateColumn x:Name="TagColorColumn" Width="80" Header="色">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <Border
@@ -85,6 +88,7 @@
 
                 <!--  タグ名  -->
                 <DataGridTextColumn
+                    x:Name="TagNameColumn"
                     Width="*"
                     Binding="{Binding DisplayName}"
                     Header="タグ名"
@@ -92,13 +96,14 @@
 
                 <!--  表示順  -->
                 <DataGridTextColumn
+                    x:Name="SortOrderColumn"
                     Width="100"
                     Binding="{Binding SortOrder}"
                     Header="表示順"
                     IsReadOnly="True" />
 
                 <!--  編集ボタン  -->
-                <DataGridTemplateColumn Width="80" Header="編集">
+                <DataGridTemplateColumn x:Name="EditColumn" Width="80" Header="編集">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <ui:Button
@@ -112,7 +117,7 @@
                 </DataGridTemplateColumn>
 
                 <!--  削除ボタン  -->
-                <DataGridTemplateColumn Width="80" Header="削除">
+                <DataGridTemplateColumn x:Name="DeleteColumn" Width="80" Header="削除">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <ui:Button

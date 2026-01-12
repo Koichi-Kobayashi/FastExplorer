@@ -1779,7 +1779,7 @@
 
     </UserControl.Resources>
 
-    <Grid Margin="0">
+    <Grid x:Name="RootGrid" Margin="0">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="279*" />
             <ColumnDefinition Width="521*" />
@@ -1791,6 +1791,7 @@
 
         <!--  分割ペインモード  -->
         <Grid
+            x:Name="SplitPaneGrid"
             Grid.Row="1"
             Grid.ColumnSpan="2"
             Margin="0,0,0,4"
@@ -1855,6 +1856,7 @@
 
             <!--  分割バー  -->
             <GridSplitter
+                x:Name="SplitPaneGridSplitter"
                 Grid.Column="1"
                 Width="4"
                 HorizontalAlignment="Stretch"
