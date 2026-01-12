@@ -392,11 +392,11 @@ namespace FastExplorer.ShellContextMenu
             }
             catch (COMException)
             {
-                // COM例外は無視（デバッグ時のみログ出力）
+                throw;
             }
             catch (Exception)
             {
-                // その他の予期しない例外（デバッグ時のみログ出力）
+                throw;
             }
             finally
             {

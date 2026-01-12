@@ -675,6 +675,7 @@ namespace FastExplorer.Views.Pages
                 _previewMouseRightButtonDownHandled = false;
                 _clickedOnEmptyColumnArea = false;
                 onClosed?.Invoke();
+                throw;
             }
         }
 
@@ -792,8 +793,9 @@ namespace FastExplorer.Views.Pages
                                     System.Diagnostics.Process.Start(processStartInfo);
                                 }
                             }
-                            catch (Exception ex)
+                            catch (Exception)
                             {
+                                throw;
                             }
                         },
                         openWithAction: (path) =>
@@ -812,8 +814,9 @@ namespace FastExplorer.Views.Pages
                                     System.Diagnostics.Process.Start(processStartInfo);
                                 }
                             }
-                            catch (Exception ex)
+                            catch (Exception)
                             {
+                                throw;
                             }
                         },
                         showPropertiesAction: (path) =>
@@ -828,8 +831,9 @@ namespace FastExplorer.Views.Pages
                                     propertiesDialog.ShowDialog();
                                 }
                             }
-                            catch (Exception ex)
+                            catch (Exception)
                             {
+                                throw;
                             }
                         });
                     
@@ -846,13 +850,14 @@ namespace FastExplorer.Views.Pages
                         onClosed?.Invoke();
                     };
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
                     // エラーが発生した場合はフラグをリセット
                     _isShowingContextMenu = false;
                     _previewMouseRightButtonDownHandled = false;
                     _clickedOnEmptyColumnArea = false;
                     onClosed?.Invoke();
+                    throw;
                 }
             }
             else
@@ -880,6 +885,7 @@ namespace FastExplorer.Views.Pages
                     _previewMouseRightButtonDownHandled = false;
                     _clickedOnEmptyColumnArea = false;
                     onClosed?.Invoke();
+                    throw;
                 }
             }
         }
@@ -5838,10 +5844,11 @@ namespace FastExplorer.Views.Pages
                         {
                             ShowFileContextMenu(filePath, window, screenPoint, dataGridRow, targetTab);
                         }
-                        catch (Exception ex)
+                        catch (Exception)
                         {
                             // ログ出力は不要
                             _isShowingContextMenu = false;
+                            throw;
                         }
                     }
                     else
@@ -5950,10 +5957,11 @@ namespace FastExplorer.Views.Pages
                         {
                             ShowFileContextMenu(filePath, window, screenPoint, dataGridRow);
                         }
-                        catch (Exception ex)
+                        catch (Exception)
                         {
                             // ログ出力は不要
                             _isShowingContextMenu = false;
+                            throw;
                         }
                     }
                 }
@@ -9979,9 +9987,10 @@ namespace FastExplorer.Views.Pages
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // ログ出力は不要
+                throw;
             }
         }
 

@@ -85,7 +85,7 @@ namespace FastExplorer.Helpers
                 // 英語も見つからない場合はnull
                 _currentLanguage = null;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // ログ出力は不要
                 // エラーが発生した場合は、英語を試す

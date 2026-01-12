@@ -414,7 +414,7 @@ namespace FastExplorer.ViewModels.Pages
             }
             catch (Exception)
             {
-                // ログ出力は不要
+                throw;
             }
         }
 
@@ -584,7 +584,7 @@ namespace FastExplorer.ViewModels.Pages
                     }
                     catch (Exception)
                     {
-                        // ログ出力は不要
+                        throw;
                     }
                 }), System.Windows.Threading.DispatcherPriority.Normal);
             }

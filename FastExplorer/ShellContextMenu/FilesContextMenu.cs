@@ -158,7 +158,7 @@ namespace FastExplorer.ShellContextMenu
             {
                 return false;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return false;
             }
@@ -607,7 +607,7 @@ namespace FastExplorer.ShellContextMenu
                         // 既に破棄されている場合は無視
                         return false;
                     }
-                    catch (Exception ex)
+                    catch (Exception)
                     {
                         // ログ出力は不要
                         return false;

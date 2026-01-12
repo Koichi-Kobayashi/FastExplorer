@@ -119,7 +119,7 @@ namespace FastExplorer.Views.Windows
             }
             catch (Exception)
             {
-                // エラーが発生してもウィンドウは表示する
+                throw;
             }
         }
 
@@ -221,11 +221,7 @@ namespace FastExplorer.Views.Windows
             }
             catch (Exception)
             {
-                // エラー時はデフォルトページにフォールバック
-                if (pageType != typeof(GeneralSettingsPage))
-                {
-                    NavigateToPage(typeof(GeneralSettingsPage));
-                }
+                throw;
             }
         }
     }

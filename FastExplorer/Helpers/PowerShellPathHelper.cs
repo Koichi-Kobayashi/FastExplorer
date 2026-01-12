@@ -62,7 +62,7 @@ public static class PowerShellPathHelper
         }
         catch (Exception)
         {
-            // ログ出力は不要
+            throw;
         }
 
         return null;

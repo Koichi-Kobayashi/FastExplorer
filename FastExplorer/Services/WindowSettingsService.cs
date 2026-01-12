@@ -111,9 +111,9 @@ namespace FastExplorer.Services
                 var json = JsonSerializer.Serialize(_settings, new JsonSerializerOptions { WriteIndented = true });
                 File.WriteAllText(_settingsFilePath, json);
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                // ログ出力は不要
+                throw;
             }
         }
 
@@ -134,7 +134,7 @@ namespace FastExplorer.Services
                 }
                 _settings = JsonSerializer.Deserialize<WindowSettings>(json) ?? new WindowSettings();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // ファイルが存在しない、または読み込みに失敗した場合はデフォルト設定を使用
                 // ログ出力は不要

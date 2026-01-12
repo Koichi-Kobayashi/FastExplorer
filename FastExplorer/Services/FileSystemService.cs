@@ -496,7 +496,7 @@ namespace FastExplorer.Services
 
                 return true;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // エラーの詳細をログに記録
                 // ログ出力は不要
@@ -857,7 +857,7 @@ namespace FastExplorer.Services
                 {
                     await MoveDirectoryRecursiveAsync(dir, destDir, originalSourceDir);
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
                     // 移動に失敗した場合、元のディレクトリが存在することを確認
                     if (!Directory.Exists(dir))
@@ -881,7 +881,7 @@ namespace FastExplorer.Services
                     Directory.Delete(sourceDir);
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // 削除に失敗した場合は無視（すでに移動済みのファイルがあるため）
                 // ただし、エラーの詳細をログに記録
@@ -989,7 +989,7 @@ namespace FastExplorer.Services
                     return false;
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // エラーの詳細をログに記録
                 // ログ出力は不要
@@ -1025,7 +1025,7 @@ namespace FastExplorer.Services
                     Thread.Sleep(80 * (i + 1));
                     continue;
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
                     // その他のエラーの場合はログに記録して失敗を返す
                     // ログ出力は不要

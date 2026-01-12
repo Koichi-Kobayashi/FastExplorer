@@ -256,8 +256,9 @@ namespace FastExplorer.Views.Windows
                 {
                     settingsWindow.ShowDialog();
                 }
-                catch (Exception dialogEx)
+                catch (Exception)
                 {
+                    throw;
                 }
                 finally
                 {
@@ -270,9 +271,9 @@ namespace FastExplorer.Views.Windows
                 }
                 
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                // エラーが発生した場合はログに出力
+                throw;
             }
         }
 
@@ -883,8 +884,9 @@ namespace FastExplorer.Views.Windows
                     {
                         settingsWindow.ShowDialog();
                     }
-                    catch (Exception dialogEx)
+                    catch (Exception)
                     {
+                        throw;
                     }
                     finally
                     {
@@ -897,9 +899,9 @@ namespace FastExplorer.Views.Windows
                     }
                     
                 }
-                catch (Exception ex)
+                catch (Exception)
                 {
-                    // エラーが発生した場合はログに出力
+                    throw;
                 }
                 return;
             }

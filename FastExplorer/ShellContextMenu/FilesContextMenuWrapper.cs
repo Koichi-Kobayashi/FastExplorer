@@ -110,7 +110,7 @@ namespace FastExplorer.ShellContextMenu
                         }
                         catch (Exception)
                         {
-                            // その他の例外も無視
+                            throw;
                         }
                     }
                 }
@@ -124,7 +124,7 @@ namespace FastExplorer.ShellContextMenu
                 }
                 catch (Exception)
                 {
-                    // その他の例外も無視
+                throw;
                 }
             }
         }
@@ -447,6 +447,7 @@ namespace FastExplorer.ShellContextMenu
                         _isShowingMenu = false;
                     }
                     onClosed?.Invoke();
+                    throw;
                 }
                 finally
                 {

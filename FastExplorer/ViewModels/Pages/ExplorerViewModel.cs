@@ -2961,7 +2961,7 @@ namespace FastExplorer.ViewModels.Pages
                                     File.Copy(sourcePath, finalDestinationPath, overwrite: true);
                                     return true;
                                 }
-                                catch (Exception ex)
+                                catch (Exception)
                                 {
                                     // ログ出力は不要
                                     return false;
@@ -2997,7 +2997,7 @@ namespace FastExplorer.ViewModels.Pages
                                         }
                                     });
                                 }
-                                catch (Exception ex)
+                                catch (Exception)
                                 {
                                     // ログ出力は不要
                                     success = false;
@@ -3036,10 +3036,11 @@ namespace FastExplorer.ViewModels.Pages
                 
                 // ログ出力は不要
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // ログ出力は不要
                 // エラーハンドリング
+                throw;
             }
         }
 
@@ -3898,9 +3899,10 @@ namespace FastExplorer.ViewModels.Pages
                 };
                 dialog.ShowDialog();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // ログ出力は不要
+                throw;
             }
         }
 
@@ -4495,7 +4497,7 @@ namespace FastExplorer.ViewModels.Pages
                     }
                 }
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 // ログ出力は不要
                 var messageBox = new Wpf.Ui.Controls.MessageBox
