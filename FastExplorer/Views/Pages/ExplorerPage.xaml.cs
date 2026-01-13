@@ -172,6 +172,10 @@ namespace FastExplorer.Views.Pages
             Loaded += ExplorerPage_Loaded;
             Unloaded += ExplorerPage_Unloaded;
 
+            // タグ割り当て変更通知（右クリックの「タグ付与」等）で表示中のタグを更新
+            TagAssignmentsChangeNotifier.TagAssignmentsChanged -= TagAssignmentsChangeNotifier_TagAssignmentsChanged;
+            TagAssignmentsChangeNotifier.TagAssignmentsChanged += TagAssignmentsChangeNotifier_TagAssignmentsChanged;
+
             // 初期の選択タブのViewModelのPropertyChangedイベントを購読
             SubscribeToSelectedTabViewModel();
 
@@ -183,6 +187,30 @@ namespace FastExplorer.Views.Pages
 
             // 選択タブのViewModelのItemsMovedイベントを購読
             SubscribeToItemsMovedEvent();
+        }
+
+        private void TagAssignmentsChangeNotifier_TagAssignmentsChanged(object? sender, EventArgs e)
+        {
+            // 表示中のタブだけ更新（全タブ更新は重いので避ける）
+            try
+            {
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    var left = ViewModel.SelectedLeftPaneTab?.ViewModel;
+                    var right = ViewModel.SelectedRightPaneTab?.ViewModel;
+                    if (left != null) _ = left.RefreshTagsAsync();
+                    if (right != null && !ReferenceEquals(left, right)) _ = right.RefreshTagsAsync();
+                }
+                else
+                {
+                    var current = ViewModel.SelectedTab?.ViewModel;
+                    if (current != null) _ = current.RefreshTagsAsync();
+                }
+            }
+            catch
+            {
+                // 例外は握りつぶす（通知でUIが落ちないように）
+            }
         }
 
         #endregion
@@ -593,6 +621,9 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ExplorerPage_Unloaded(object sender, RoutedEventArgs e)
         {
+            // 通知購読解除（リーク防止）
+            TagAssignmentsChangeNotifier.TagAssignmentsChanged -= TagAssignmentsChangeNotifier_TagAssignmentsChanged;
+
             var _hostWindow = Window.GetWindow(this);
             if (_hostWindow == null) return;
 
@@ -663,8 +694,25 @@ namespace FastExplorer.Views.Pages
                     _isShowingContextMenu = true;
                 }
                 
+                // 複数選択がある場合はそれを優先（右クリックで「選択中まとめて」操作できるようにする）
+                var selectedPaths = viewModel?.SelectedItems != null && viewModel.SelectedItems.Count > 0
+                    ? viewModel.SelectedItems
+                        .Where(i => i != null && !string.IsNullOrWhiteSpace(i.FullPath))
+                        .Select(i => i.FullPath)
+                        .ToList()
+                    : new List<string>();
+
+                if (selectedPaths.Count == 0 && !string.IsNullOrWhiteSpace(filePath))
+                {
+                    selectedPaths.Add(filePath);
+                }
+                else if (!string.IsNullOrWhiteSpace(filePath) && !selectedPaths.Contains(filePath, StringComparer.OrdinalIgnoreCase))
+                {
+                    selectedPaths.Add(filePath);
+                }
+
                 FastExplorer.ShellContextMenu.FilesContextMenuWrapper.ShowContextMenu(
-                    new[] { filePath },
+                    selectedPaths.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
                     window,
                     (int)screenPoint.X,
                     (int)screenPoint.Y,

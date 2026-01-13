@@ -1,8 +1,11 @@
 // Copyright (c) Files Community
 // Licensed under the MIT License.
 
+using FastExplorer.Data;
+using FastExplorer.Controls;
 using FastExplorer.Helpers;
 using FastExplorer.Services;
+using Microsoft.Data.Sqlite;
 using Microsoft.Win32;
 using SharpCompress.Common;
 using SharpCompress.Writers;
@@ -892,6 +895,17 @@ namespace FastExplorer.ShellContextMenu
                         wpfContextMenu.Items.Insert(0, openTerminalMenuItem);
                         wpfContextMenu.Items.Insert(1, new System.Windows.Controls.Separator());
                     }
+                }
+            }
+
+            // 「タグ」サブメニュー（タグ一覧から選択して付与）
+            if (hasFilesOrFolders)
+            {
+                var tagMenuItem = CreateTagAssignMenuItem(filePaths, backgroundBrush, borderBrush, foregroundBrush, ownerWindow, onMenuItemClicked, wpfContextMenu);
+                if (tagMenuItem != null)
+                {
+                    wpfContextMenu.Items.Add(new System.Windows.Controls.Separator());
+                    wpfContextMenu.Items.Add(tagMenuItem);
                 }
             }
 
@@ -2284,6 +2298,211 @@ namespace FastExplorer.ShellContextMenu
                 // その他の予期しない例外も無視してアプリケーションをクラッシュさせない
                 _ = ex; // ログ出力は不要
             }
+        }
+
+        private static MenuItem CreateTagAssignMenuItem(
+            string[] filePaths,
+            System.Windows.Media.Brush backgroundBrush,
+            System.Windows.Media.Brush borderBrush,
+            System.Windows.Media.Brush foregroundBrush,
+            Window ownerWindow,
+            Action? onMenuItemClicked,
+            WpfContextMenu wpfContextMenu)
+        {
+            var tagMenuItem = new MenuItem
+            {
+                Header = LocalizationHelper.GetString("Tags", "タグ"),
+                Padding = new Thickness(8, 6, 8, 6),
+                MinHeight = 32,
+                Background = backgroundBrush,
+                Foreground = foregroundBrush
+            };
+
+            // ★サブメニューが開くためには Items が1つ以上必要
+            // （Items が空だと SubmenuOpened が発火せず、動的生成できない）
+            tagMenuItem.Items.Add(new MenuItem
+            {
+                Header = LocalizationHelper.GetString("Loading", "読み込み中..."),
+                Padding = new Thickness(8, 6, 8, 6),
+                MinHeight = 32,
+                Background = backgroundBrush,
+                Foreground = foregroundBrush,
+                IsEnabled = false
+            });
+
+            // サブメニューのスタイルを適用
+            tagMenuItem.SubmenuOpened += (s, e) =>
+            {
+                Application.Current!.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
+                {
+                    ApplySubmenuStyle(tagMenuItem, backgroundBrush, borderBrush, foregroundBrush);
+                }));
+            };
+
+            // サブメニューは都度作り直し（タグ一覧が更新され得るため）
+            tagMenuItem.SubmenuOpened += async (s, e) =>
+            {
+                tagMenuItem.Items.Clear();
+
+                // 先に「読み込み中…」を出す（体感改善）
+                var loading = new MenuItem
+                {
+                    Header = LocalizationHelper.GetString("Loading", "読み込み中..."),
+                    Padding = new Thickness(8, 6, 8, 6),
+                    MinHeight = 32,
+                    Background = backgroundBrush,
+                    Foreground = foregroundBrush,
+                    IsEnabled = false
+                };
+                tagMenuItem.Items.Add(loading);
+
+                IReadOnlyList<TagKeyDto> tagKeys = Array.Empty<TagKeyDto>();
+                try
+                {
+                    tagKeys = await Task.Run(async () =>
+                    {
+                        var dbPath = DbInitializer.GetDbPath();
+                        if (!File.Exists(dbPath))
+                            return (IReadOnlyList<TagKeyDto>)Array.Empty<TagKeyDto>();
+
+                        await using var conn = new SqliteConnection($"Data Source={dbPath}");
+                        await conn.OpenAsync().ConfigureAwait(false);
+                        return await TagKeysRepository.GetAllTagKeysAsync(conn).ConfigureAwait(false);
+                    }).ConfigureAwait(false);
+                }
+                catch
+                {
+                    tagKeys = Array.Empty<TagKeyDto>();
+                }
+
+                await Application.Current!.Dispatcher.InvokeAsync(() =>
+                {
+                    tagMenuItem.Items.Clear();
+
+                    if (tagKeys.Count == 0)
+                    {
+                        tagMenuItem.Items.Add(new MenuItem
+                        {
+                            Header = LocalizationHelper.GetString("NoTags", "タグなし"),
+                            Padding = new Thickness(8, 6, 8, 6),
+                            MinHeight = 32,
+                            Background = backgroundBrush,
+                            Foreground = foregroundBrush,
+                            IsEnabled = false
+                        });
+                        return;
+                    }
+
+                    foreach (var t in tagKeys)
+                    {
+                        var iconBrush = TryParseBrush(t.color) ?? foregroundBrush;
+                        var sub = new MenuItem
+                        {
+                            Header = t.displayName,
+                            Padding = new Thickness(8, 6, 8, 6),
+                            MinHeight = 32,
+                            Background = backgroundBrush,
+                            Foreground = foregroundBrush,
+                            Tag = t.key,
+                            Icon = new FluentIconElement
+                            {
+                                FontSize = 16,
+                                Foreground = iconBrush,
+                                Icon = FluentIcons.Common.Icon.Tag,
+                                IconVariant = FluentIcons.Common.IconVariant.Filled
+                            }
+                        };
+
+                        sub.Click += async (_, args) =>
+                        {
+                            args.Handled = true;
+                            onMenuItemClicked?.Invoke();
+                            wpfContextMenu.IsOpen = false;
+
+                            var tagKey = t.key;
+                            var paths = filePaths
+                                .Where(p => !string.IsNullOrWhiteSpace(p))
+                                .Select(p => p.Trim().Trim('"'))
+                                .Distinct(StringComparer.OrdinalIgnoreCase)
+                                .ToArray();
+
+                            try
+                            {
+                                await Task.Run(async () =>
+                                {
+                                    var dbPath = DbInitializer.GetDbPath();
+                                    if (!File.Exists(dbPath))
+                                        return;
+
+                                    await using var conn = new SqliteConnection($"Data Source={dbPath}");
+                                    await conn.OpenAsync().ConfigureAwait(false);
+
+                                    await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync().ConfigureAwait(false);
+                                    foreach (var p in paths)
+                                    {
+                                        // 既に付いているなら解除、付いていないなら付与（トグル動作）
+                                        var hasTag = await TagAssignmentsRepository.HasTagAsync(conn, p, tagKey, tx).ConfigureAwait(false);
+                                        if (hasTag)
+                                            await TagAssignmentsRepository.UnassignTagAsync(conn, p, tagKey, tx).ConfigureAwait(false);
+                                        else
+                                            await TagAssignmentsRepository.AssignTagAsync(conn, p, tagKey, tx).ConfigureAwait(false);
+                                    }
+                                    await tx.CommitAsync().ConfigureAwait(false);
+                                }).ConfigureAwait(false);
+                            }
+                            catch
+                            {
+                                // 失敗してもUIは落とさない
+                                return;
+                            }
+
+                            // タグ表示更新（FileSystemWatcherでは反映されないため通知）
+                            try
+                            {
+                                Application.Current?.Dispatcher.Invoke(() =>
+                                {
+                                    TagAssignmentsChangeNotifier.NotifyTagAssignmentsChanged();
+                                });
+                            }
+                            catch
+                            {
+                            }
+                        };
+
+                        tagMenuItem.Items.Add(sub);
+                    }
+
+                    // Items を差し替えると Popup テンプレートが再生成されることがあるため、
+                    // ここでもう一度サブメニューのスタイルを適用してテーマカラーを維持する。
+                    Application.Current.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
+                    {
+                        ApplySubmenuStyle(tagMenuItem, backgroundBrush, borderBrush, foregroundBrush);
+                    }));
+                }, System.Windows.Threading.DispatcherPriority.Background);
+            };
+
+            return tagMenuItem;
+        }
+
+        private static System.Windows.Media.Brush? TryParseBrush(string? colorHex)
+        {
+            if (string.IsNullOrWhiteSpace(colorHex))
+                return null;
+
+            try
+            {
+                var obj = System.Windows.Media.ColorConverter.ConvertFromString(colorHex);
+                if (obj is System.Windows.Media.Color c)
+                {
+                    var b = new System.Windows.Media.SolidColorBrush(c);
+                    b.Freeze();
+                    return b;
+                }
+            }
+            catch
+            {
+            }
+            return null;
         }
 
         /// <summary>
