@@ -153,6 +153,82 @@ namespace FastExplorer.Data
             return result;
         }
 
+        /// <summary>
+        /// 指定されたパス一覧に対して、タグ詳細（key/display_name/color/sort_order/assigned_utc）を一括取得する。
+        /// TEMP TABLE 方式（temp_paths）で IN 句を避ける。
+        /// </summary>
+        public static async Task<Dictionary<string, List<TagDto>>> GetTagsByPathsAsync(
+            SqliteConnection conn,
+            IEnumerable<string> paths,
+            SqliteTransaction? tx = null,
+            CancellationToken ct = default)
+        {
+            if (conn is null) throw new ArgumentNullException(nameof(conn));
+            if (paths is null) throw new ArgumentNullException(nameof(paths));
+            if (conn.State != System.Data.ConnectionState.Open)
+                await conn.OpenAsync(ct).ConfigureAwait(false);
+
+            var pathList = paths
+                .Where(p => !string.IsNullOrWhiteSpace(p))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            if (pathList.Count == 0) return new Dictionary<string, List<TagDto>>(StringComparer.OrdinalIgnoreCase);
+
+            await ExecuteNonQueryAsync(conn, """
+                CREATE TEMP TABLE IF NOT EXISTS temp_paths (
+                    path TEXT NOT NULL PRIMARY KEY
+                );
+                DELETE FROM temp_paths;
+                """, tx, ct).ConfigureAwait(false);
+
+            await BulkInsertPathsAsync(conn, pathList, tx, ct).ConfigureAwait(false);
+
+            var result = new Dictionary<string, List<TagDto>>(StringComparer.OrdinalIgnoreCase);
+
+            await using (var cmd = conn.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = """
+                    SELECT
+                      p.path,
+                      k.key,
+                      k.display_name,
+                      k.color,
+                      k.sort_order,
+                      COALESCE(a.assigned_utc, '') AS assigned_utc
+                    FROM temp_paths p
+                    LEFT JOIN tag_assignments a ON a.path = p.path
+                    LEFT JOIN tags t            ON t.tag_id = a.tag_id AND t.owner IS NULL
+                    LEFT JOIN tag_keys k        ON k.tag_key_id = t.tag_key_id
+                    WHERE k.key IS NOT NULL
+                    ORDER BY p.path, k.sort_order, k.display_name;
+                    """;
+
+                await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+                while (await reader.ReadAsync(ct).ConfigureAwait(false))
+                {
+                    var path = reader.GetString(0);
+                    var key = reader.GetString(1);
+                    var displayName = reader.GetString(2);
+                    var color = reader.IsDBNull(3) ? "" : reader.GetString(3);
+                    var sortOrder = reader.IsDBNull(4) ? 0 : reader.GetInt32(4);
+                    var assignedUtc = reader.IsDBNull(5) ? "" : reader.GetString(5);
+
+                    if (!result.TryGetValue(path, out var list))
+                    {
+                        list = new List<TagDto>();
+                        result[path] = list;
+                    }
+
+                    list.Add(new TagDto(key, displayName, color, sortOrder, assignedUtc));
+                }
+            }
+
+            // タグが無いパスは辞書に含まれない。呼び出し側で TryGetValue して空扱いにする。
+            return result;
+        }
+
         private static async Task BulkInsertPathsAsync(
             SqliteConnection conn,
             IReadOnlyList<string> pathList,

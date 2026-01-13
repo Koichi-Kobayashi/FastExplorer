@@ -1,4 +1,6 @@
-﻿using System.IO;
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
 using Cysharp.Text;
 using FastExplorer.Helpers;
 using FastExplorer.Services;
@@ -49,6 +51,11 @@ namespace FastExplorer.Models
         /// タグ表示文字列を取得または設定します（例: "Home, Work"）
         /// </summary>
         public string TagsText { get; set; } = string.Empty;
+
+        /// <summary>
+        /// タグ表示用バッジ一覧（アイコン表示用）
+        /// </summary>
+        public IReadOnlyList<TagBadge> Tags { get; set; } = Array.Empty<TagBadge>();
 
         // キャッシュ用フィールド（ListView表示の高速化）
         private string? _cachedFormattedSize;

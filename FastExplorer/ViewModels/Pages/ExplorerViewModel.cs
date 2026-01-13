@@ -11,6 +11,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Wpf.Ui.Abstractions.Controls;
 using Wpf.Ui.Controls;
@@ -42,6 +43,9 @@ namespace FastExplorer.ViewModels.Pages
 
         // ローディング表示の遅延制御（短い処理で ProgressRing が点滅しないようにする）
         private int _loadingIndicatorNonce = 0;
+
+        // タグ色ブラシのキャッシュ（一覧のタグアイコン用）
+        private readonly Dictionary<string, SolidColorBrush> _tagBrushCache = new(StringComparer.OrdinalIgnoreCase);
         
         // 文字列定数（メモリ割り当てを削減）
         private const string ShellPrefix = "shell:";
@@ -1143,42 +1147,77 @@ namespace FastExplorer.ViewModels.Pages
 
                 try
                 {
-                    // DBに残っているが実体が移動/削除されている可能性があるため、
-                    // Exists で弾かず「存在しないパスも一覧に表示」する。
-                    var existsDir = Directory.Exists(p);
-                    var existsFile = !existsDir && System.IO.File.Exists(p);
-                    var isDir = existsDir || (!existsFile && p.EndsWith(Path.DirectorySeparatorChar) || p.EndsWith(Path.AltDirectorySeparatorChar));
+                    // DBに保存されたパスは「引用符付き」「不可視文字混入」「末尾セパレータ付き」などがあり得るため、
+                    // まずは安全に正規化してから存在判定する（ここが壊れると更新日時が MinValue になり、ダブルクリックで開けない）。
+                    var rawPath = (p ?? string.Empty).Trim();
+                    rawPath = rawPath.Trim('"');
+                    rawPath = SanitizePathForFs(rawPath);
+                    rawPath = rawPath.Replace('/', '\\');
+
+                    // 末尾セパレータは Path.TrimEndingDirectorySeparator を使う（ルートは保持される）
+                    var normalizedPath = string.IsNullOrEmpty(rawPath) ? rawPath : Path.TrimEndingDirectorySeparator(rawPath);
+
+                    bool exists = false;
+                    bool isDir = false;
+                    FileAttributes attrs = 0;
+
+                    if (!string.IsNullOrEmpty(normalizedPath))
+                    {
+                        try
+                        {
+                            attrs = File.GetAttributes(normalizedPath);
+                            exists = true;
+                            isDir = (attrs & FileAttributes.Directory) != 0;
+                        }
+                        catch
+                        {
+                            exists = false;
+                        }
+                    }
+
+                    if (!exists)
+                    {
+                        // 実体が無い場合は、末尾セパレータや拡張子から推定
+                        if (!string.IsNullOrEmpty(rawPath) &&
+                            (rawPath.EndsWith(Path.DirectorySeparatorChar) || rawPath.EndsWith(Path.AltDirectorySeparatorChar)))
+                        {
+                            isDir = true;
+                        }
+                        else
+                        {
+                            isDir = !Path.HasExtension(normalizedPath);
+                        }
+                    }
 
                     // 表示名は末尾セパレータを除いたファイル名/フォルダー名
-                    var trimmed = p.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                    var name = Path.GetFileName(trimmed);
+                    var name = Path.GetFileName(normalizedPath);
                     if (string.IsNullOrEmpty(name))
-                        name = trimmed;
+                        name = normalizedPath;
 
                     var item = new FileSystemItem
                     {
                         Name = name,
-                        FullPath = p,
+                        FullPath = rawPath,
                         Extension = isDir ? string.Empty : Path.GetExtension(name),
                         Size = 0,
                         LastModified = DateTime.MinValue,
                         IsDirectory = isDir,
-                        Attributes = 0
+                        Attributes = exists ? attrs : 0
                     };
 
                     // 実体がある場合だけ詳細を埋める
-                    if (existsDir)
+                    if (exists && isDir)
                     {
-                        var di = new DirectoryInfo(p);
+                        var di = new DirectoryInfo(normalizedPath);
                         item.FullPath = di.FullName;
                         item.LastModified = di.LastWriteTime;
                         item.Attributes = di.Attributes;
                         item.IsDirectory = true;
                         item.Extension = string.Empty;
                     }
-                    else if (existsFile)
+                    else if (exists && !isDir)
                     {
-                        var fi = new FileInfo(p);
+                        var fi = new FileInfo(normalizedPath);
                         item.FullPath = fi.FullName;
                         item.LastModified = fi.LastWriteTime;
                         item.Attributes = fi.Attributes;
@@ -1196,6 +1235,47 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             return list;
+        }
+
+        private static string SanitizePathForFs(string path)
+        {
+            if (string.IsNullOrEmpty(path))
+                return string.Empty;
+
+            // よく混入する不可視文字/制御文字を除去する（ファイル存在判定やProcess.Startを壊す）
+            bool needsCleanup = false;
+            for (int i = 0; i < path.Length; i++)
+            {
+                var c = path[i];
+                if (char.IsControl(c) ||
+                    c == '\u200B' || c == '\u200C' || c == '\u200D' || c == '\uFEFF' ||
+                    c == '\u200E' || c == '\u200F' ||
+                    (c >= '\u202A' && c <= '\u202E') ||
+                    (c >= '\u2066' && c <= '\u2069'))
+                {
+                    needsCleanup = true;
+                    break;
+                }
+            }
+
+            if (!needsCleanup)
+                return path;
+
+            var sb = new System.Text.StringBuilder(path.Length);
+            for (int i = 0; i < path.Length; i++)
+            {
+                var c = path[i];
+                if (char.IsControl(c) ||
+                    c == '\u200B' || c == '\u200C' || c == '\u200D' || c == '\uFEFF' ||
+                    c == '\u200E' || c == '\u200F' ||
+                    (c >= '\u202A' && c <= '\u202E') ||
+                    (c >= '\u2066' && c <= '\u2069'))
+                {
+                    continue;
+                }
+                sb.Append(c);
+            }
+            return sb.ToString();
         }
 
         /// <summary>
@@ -1356,6 +1436,13 @@ namespace FastExplorer.ViewModels.Pages
                     null,
                     cancellationToken).ConfigureAwait(false);
 
+                // バッジ用に詳細タグ情報も一括取得（path -> TagDto[]）
+                var tagsByPath = await TagLookupRepository.GetTagsByPathsAsync(
+                    conn,
+                    paths,
+                    null,
+                    cancellationToken).ConfigureAwait(false);
+
                 // 各アイテムにタグ情報を設定
                 foreach (var item in itemList)
                 {
@@ -1367,6 +1454,25 @@ namespace FastExplorer.ViewModels.Pages
                     {
                         item.TagsText = string.Empty;
                     }
+
+                    if (tagsByPath.TryGetValue(item.FullPath, out var tags) && tags is { Count: > 0 })
+                    {
+                        var badges = new List<TagBadge>(tags.Count);
+                        foreach (var t in tags)
+                        {
+                            badges.Add(new TagBadge
+                            {
+                                Key = t.key,
+                                DisplayName = t.displayName,
+                                Brush = GetOrCreateTagBrush(t.color)
+                            });
+                        }
+                        item.Tags = badges;
+                    }
+                    else
+                    {
+                        item.Tags = Array.Empty<TagBadge>();
+                    }
                 }
             }
             catch (Exception)
@@ -1375,8 +1481,39 @@ namespace FastExplorer.ViewModels.Pages
                 foreach (var item in itemList)
                 {
                     item.TagsText = string.Empty;
+                    item.Tags = Array.Empty<TagBadge>();
                 }
             }
+        }
+
+        private SolidColorBrush GetOrCreateTagBrush(string? colorHex)
+        {
+            if (string.IsNullOrWhiteSpace(colorHex))
+                return Brushes.DodgerBlue as SolidColorBrush ?? new SolidColorBrush(Colors.DodgerBlue);
+
+            if (_tagBrushCache.TryGetValue(colorHex, out var cached))
+                return cached;
+
+            try
+            {
+                var obj = ColorConverter.ConvertFromString(colorHex);
+                if (obj is Color c)
+                {
+                    var b = new SolidColorBrush(c);
+                    b.Freeze();
+                    _tagBrushCache[colorHex] = b;
+                    return b;
+                }
+            }
+            catch
+            {
+                // ignore
+            }
+
+            var fallback = new SolidColorBrush(Colors.DodgerBlue);
+            fallback.Freeze();
+            _tagBrushCache[colorHex] = fallback;
+            return fallback;
         }
 
         #endregion
