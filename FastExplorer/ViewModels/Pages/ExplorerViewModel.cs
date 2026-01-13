@@ -665,6 +665,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="showProgressRing">プログレスリングを表示するかどうか</param>
         public async Task NavigateToDirectoryAsync(string path, bool addToHistory = true, bool forceRefresh = false, bool showProgressRing = true)
         {
+            bool navigationFinalized = false;
             // 既に同じパスにいる場合は、何もしない（ListViewを再構築しない）
             // ただし、forceRefreshがtrueの場合は強制的にリフレッシュ
             if (!forceRefresh && CurrentPath == path && Items.Count > 0)
@@ -750,6 +751,7 @@ namespace FastExplorer.ViewModels.Pages
             if (!replaceInsteadOfAppend)
             {
                 Items.Clear();
+                OnPropertyChanged(nameof(Items));
             }
 
             // ProgressRing は短時間だと「点滅してチラつく」ので遅延表示にする
@@ -771,6 +773,7 @@ namespace FastExplorer.ViewModels.Pages
                     IsLoading = false;
                 }
                 _isNavigating = false;
+                navigationFinalized = true;
                 return;
             }
 
@@ -899,10 +902,7 @@ namespace FastExplorer.ViewModels.Pages
                     IsTagView = isTagPath;
                     ReplaceItemsInPlace(itemList, cancellationToken);
 
-                    if (_showProgressRing)
-                    {
-                        IsLoading = false;
-                    }
+                    IsLoading = false;
                 }, System.Windows.Threading.DispatcherPriority.Background);
 
                 // FileSystemWatcherを更新（UIスレッドで実行、優先度を下げて起動を高速化）
@@ -915,6 +915,7 @@ namespace FastExplorer.ViewModels.Pages
                 }));
 
                 _isNavigating = false;
+                navigationFinalized = true;
                 return;
             }
 
@@ -940,10 +941,12 @@ namespace FastExplorer.ViewModels.Pages
                     // 少量の場合は一度に追加
                     // BeginInvokeを使用して、UIスレッドをブロックしない
                     // 優先度をBackgroundに下げて、ユーザー入力の優先度を上げる
+                    _isBulkUpdatingItems = true;
                     var operation = dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new System.Action(() =>
                     {
                         if (!cancellationToken.IsCancellationRequested)
                         {
+                            // 追加中の ApplyFilter 連打を抑止（最後に1回だけ適用）
                             // コレクションの容量を事前に確保してメモリ再割り当てを削減
                             // ObservableCollectionは内部でListを使用しているため、容量を事前に確保できないが、
                             // 個別のAdd()呼び出しを最適化（ループ展開で小さいリストを高速化）
@@ -973,34 +976,30 @@ namespace FastExplorer.ViewModels.Pages
                             // アイテム追加完了時に即座にIsLoading = falseを設定
                             // UIスレッドで直接実行されるため、確実に動作する
                             if (_showProgressRing)
-                {
-                    IsLoading = false;
-                }
-                        }
-                    }));
-                    
-                    // すべてのアイテム追加が完了したら、_isNavigating = falseを設定
-                    _ = operation.Task.ContinueWith(t =>
-                    {
-                        if (!cancellationToken.IsCancellationRequested)
-                        {
-                            var dispatcher3 = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
-                            if (dispatcher3 != null)
                             {
-                                dispatcher3.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new System.Action(() =>
-                                {
-                                    _isNavigating = false;
-                                }));
+                                IsLoading = false;
                             }
                         }
-                    }, TaskScheduler.Default);
+
+                        // 最後に1回だけフィルターを適用
+                        _isBulkUpdatingItems = false;
+                        ApplyFilter();
+                        OnPropertyChanged(nameof(Items));
+                        IsLoading = false;
+                        _isNavigating = false;
+                    }));
+
+                    await operation.Task;
+                    navigationFinalized = true;
                 }
                 else
                 {
                     // 大量の場合はバッチ更新（ListView表示の超高速化：バッチサイズを最適化）
                     // 中間リストを作成せず、直接インデックスアクセスでメモリ割り当てを削減
                     // itemList.Countを一度だけ取得してキャッシュ（パフォーマンス向上）
+                    _isBulkUpdatingItems = true;
                     var totalCount = itemList.Count;
+                    System.Windows.Threading.DispatcherOperation? lastOp = null;
                     for (int i = 0; i < totalCount; i += batchSize)
                     {
                         if (cancellationToken.IsCancellationRequested)
@@ -1063,6 +1062,7 @@ namespace FastExplorer.ViewModels.Pages
                                 }
                             }
                         }));
+                        lastOp = operation;
                         
                         // 各バッチ追加後にUIスレッドに処理を戻して、ユーザー操作を可能にする
                         // 待機時間を長めにして、UIスレッドに他の処理（ユーザー入力など）を処理する機会を与える
@@ -1070,13 +1070,22 @@ namespace FastExplorer.ViewModels.Pages
                         // より長い待機時間で、UI操作（ファイル選択など）を確実に可能にする
                         await Task.Delay(20);
                     }
-                    
-                    // すべてのバッチ追加が完了したら、_isNavigating = falseを設定
-                    var dispatcher4 = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
-                    dispatcher4?.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new System.Action(() =>
+
+                    if (lastOp != null)
                     {
+                        await lastOp.Task;
+                    }
+
+                    // 最後に1回だけフィルターを適用して完了
+                    await dispatcher.InvokeAsync(() =>
+                    {
+                        _isBulkUpdatingItems = false;
+                        ApplyFilter();
+                        OnPropertyChanged(nameof(Items));
+                        IsLoading = false;
                         _isNavigating = false;
-                    }));
+                    }, System.Windows.Threading.DispatcherPriority.Background);
+                    navigationFinalized = true;
                 }
 
                 // FileSystemWatcherを更新（UIスレッドで実行、優先度を下げて起動を高速化）
@@ -1094,11 +1103,14 @@ namespace FastExplorer.ViewModels.Pages
             }
             finally
             {
-                // 例外/キャンセル/分岐漏れがあっても ProgressRing が残らないように、
-                // 最後は必ず停止する（短い処理では遅延表示なので、ここで false にしても点滅しない）。
-                _loadingIndicatorNonce++; // 遅延表示タスクを無効化
-                IsLoading = false;
-                _isNavigating = false;
+                // 例外/キャンセルで途中終了した場合のみ後始末（正常完了は各パスで行う）
+                if (!navigationFinalized)
+                {
+                    _loadingIndicatorNonce++; // 遅延表示タスクを無効化
+                    IsLoading = false;
+                    _isNavigating = false;
+                    _isBulkUpdatingItems = false;
+                }
             }
         }
 
@@ -3803,6 +3815,9 @@ namespace FastExplorer.ViewModels.Pages
             {
                 _isBulkUpdatingItems = false;
                 ApplyFilter(); // 最後に1回だけ
+                // ExplorerPageViewModel は Items の PropertyChanged でステータスバーを更新しているため、
+                // コレクション内容変更後に明示的に通知する（Items.Count が 0 のままに見えるのを防ぐ）
+                OnPropertyChanged(nameof(Items));
             }
         }
 
