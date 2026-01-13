@@ -1,10 +1,11 @@
-﻿<ui:FluentWindow
+<ui:FluentWindow
     x:Class="FastExplorer.Views.Windows.TaggedFilesListDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:helpers="clr-namespace:FastExplorer.Helpers"
+    xmlns:ic="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="タグ設定済みファイル一覧"
@@ -69,16 +70,22 @@
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border
-                                                Margin="0,0,8,0"
-                                                Padding="6,2"
-                                                Background="{Binding color, Converter={StaticResource ColorToBrushConverter}}"
-                                                CornerRadius="2">
+                                            <StackPanel
+                                                Margin="0,0,12,0"
+                                                VerticalAlignment="Center"
+                                                Orientation="Horizontal">
+                                                <ic:FluentIcon
+                                                    Margin="0,0,6,0"
+                                                    FontSize="18"
+                                                    Foreground="{Binding color, Converter={StaticResource ColorToBrushConverter}}"
+                                                    Icon="Tag"
+                                                    IconVariant="Filled" />
                                                 <TextBlock
+                                                    VerticalAlignment="Center"
                                                     FontSize="12"
-                                                    Foreground="White"
+                                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                                     Text="{Binding displayName}" />
-                                            </Border>
+                                            </StackPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>

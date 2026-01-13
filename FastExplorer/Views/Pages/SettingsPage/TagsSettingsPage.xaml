@@ -5,6 +5,7 @@
     xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:helpers="clr-namespace:FastExplorer.Helpers"
+    xmlns:ic="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
     xmlns:local="clr-namespace:FastExplorer.Views.Pages.SettingsPage"
     xmlns:localization="clr-namespace:FastExplorer.Helpers"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -72,16 +73,20 @@
             VerticalScrollBarVisibility="Auto">
             <DataGrid.Columns>
                 <!--  タグの色  -->
-                <DataGridTemplateColumn x:Name="TagColorColumn" Width="80" Header="色">
+                <DataGridTemplateColumn
+                    x:Name="TagColorColumn"
+                    Width="80"
+                    Header="色">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <Border
-                                Width="40"
-                                Height="20"
+                            <ic:FluentIcon
+                                Margin="0"
                                 HorizontalAlignment="Left"
                                 VerticalAlignment="Center"
-                                Background="{Binding Color, Converter={StaticResource ColorToBrushConverter}}"
-                                CornerRadius="2" />
+                                FontSize="20"
+                                Foreground="{Binding Color, Converter={StaticResource ColorToBrushConverter}}"
+                                Icon="Tag"
+                                IconVariant="Filled" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
@@ -103,7 +108,10 @@
                     IsReadOnly="True" />
 
                 <!--  編集ボタン  -->
-                <DataGridTemplateColumn x:Name="EditColumn" Width="80" Header="編集">
+                <DataGridTemplateColumn
+                    x:Name="EditColumn"
+                    Width="80"
+                    Header="編集">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <ui:Button
@@ -117,7 +125,10 @@
                 </DataGridTemplateColumn>
 
                 <!--  削除ボタン  -->
-                <DataGridTemplateColumn x:Name="DeleteColumn" Width="80" Header="削除">
+                <DataGridTemplateColumn
+                    x:Name="DeleteColumn"
+                    Width="80"
+                    Header="削除">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <ui:Button
