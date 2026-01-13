@@ -596,6 +596,13 @@ namespace FastExplorer.Views.Pages
             // 初期の選択タブのViewModelのPropertyChangedイベントを購読（Loaded後に実行）
             SubscribeToSelectedTabViewModel();
 
+            // 起動直後はウィンドウが非アクティブのまま表示されることがあり、
+            // Activated イベント依存の更新が走らずホームのドライブ情報が空になる場合がある。
+            // そのため、ページロード時にもホーム表示中タブの動的データを再読込しておく。
+            Dispatcher.BeginInvoke(
+                DispatcherPriority.Background,
+                new System.Action(RefreshHomeDataIfNeededOnStartup));
+
             // 初期化完了を遅延実行（ListViewの表示が完了した後）
             Dispatcher.BeginInvoke(
                 DispatcherPriority.Loaded,
@@ -614,6 +621,32 @@ namespace FastExplorer.Views.Pages
                 "SplitFileDataGrid",
                 Key.F5);
 #endif
+        }
+
+        private void RefreshHomeDataIfNeededOnStartup()
+        {
+            try
+            {
+                if (ViewModel.IsSplitPaneEnabled)
+                {
+                    RefreshHomeIfNeeded(ViewModel.SelectedLeftPaneTab?.ViewModel);
+                    RefreshHomeIfNeeded(ViewModel.SelectedRightPaneTab?.ViewModel);
+                }
+                else
+                {
+                    RefreshHomeIfNeeded(ViewModel.SelectedTab?.ViewModel);
+                }
+            }
+            catch
+            {
+                // 起動処理で例外が出ても UI を落とさない
+            }
+
+            static void RefreshHomeIfNeeded(ViewModels.Pages.ExplorerViewModel? vm)
+            {
+                if (vm?.IsHomePage == true)
+                    vm.RefreshHomePageDataOnActivated();
+            }
         }
 
         /// <summary>

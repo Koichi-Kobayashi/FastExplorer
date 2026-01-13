@@ -1,4 +1,4 @@
-﻿using FastExplorer.Data;
+using FastExplorer.Data;
 using FastExplorer.Controls;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
@@ -43,6 +43,9 @@ public partial class MainWindowViewModel : ObservableObject
     
     // Application.Currentをキャッシュ（パフォーマンス向上）
     private static System.Windows.Application? _cachedApplication;
+
+    // ウィンドウ再アクティブ化時のホーム再読込を間引く（Activatedは連続で発火することがある）
+    private long _lastHomeRefreshTick;
 
     #endregion
 
@@ -803,6 +806,48 @@ public partial class MainWindowViewModel : ObservableObject
     #endregion
 
     #region ナビゲーション
+
+    /// <summary>
+    /// メインウィンドウがアクティブ化されたときに呼び出します。
+    /// ホーム画面表示中のタブについて、ドライブ情報などを再取得します。
+    /// </summary>
+    public void OnMainWindowActivated()
+    {
+        // Activated が短時間に連続発火するケースがあるため、最低限の間引き
+        var now = Environment.TickCount64;
+        var last = System.Threading.Interlocked.Read(ref _lastHomeRefreshTick);
+        if (now - last < 750)
+            return;
+        System.Threading.Interlocked.Exchange(ref _lastHomeRefreshTick, now);
+
+        // ExplorerPageViewModel を取得（キャッシュ優先）
+        if (_cachedExplorerPageViewModel == null)
+        {
+            _cachedExplorerPageViewModel = App.Services.GetService(ExplorerPageViewModelType) as ViewModels.Pages.ExplorerPageViewModel;
+        }
+
+        var explorerPageViewModel = _cachedExplorerPageViewModel;
+        if (explorerPageViewModel == null)
+            return;
+
+        try
+        {
+            // 分割ペイン/単一ペイン両対応で、ホーム表示中タブのみ再読込
+            RefreshHomeIfNeeded(explorerPageViewModel.SelectedTab?.ViewModel);
+            RefreshHomeIfNeeded(explorerPageViewModel.SelectedLeftPaneTab?.ViewModel);
+            RefreshHomeIfNeeded(explorerPageViewModel.SelectedRightPaneTab?.ViewModel);
+        }
+        catch
+        {
+            // ここで例外が上がっても UI を落とさない
+        }
+
+        static void RefreshHomeIfNeeded(ViewModels.Pages.ExplorerViewModel? viewModel)
+        {
+            if (viewModel?.IsHomePage == true)
+                viewModel.RefreshHomePageDataOnActivated();
+        }
+    }
 
     /// <summary>
     /// ホームページにナビゲートします

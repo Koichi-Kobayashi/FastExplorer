@@ -386,6 +386,11 @@ namespace FastExplorer.ViewModels.Pages
         {
             _fileSystemService = fileSystemService;
             _favoriteService = favoriteService;
+
+            // 起動直後などで Dispatcher が未キャッシュのままだと、
+            // ホームのドライブ読み込み完了処理（_isNavigating解除）が走らず UI が更新されないことがあるため、
+            // ここで UI Dispatcher を先にキャッシュしておく。
+            _cachedDispatcher ??= System.Windows.Application.Current?.Dispatcher;
             
             // CollectionViewSourceを初期化
             _itemsViewSource = new CollectionViewSource
@@ -1293,6 +1298,9 @@ namespace FastExplorer.ViewModels.Pages
 
         #region ホームページ
 
+        // ウィンドウ再アクティブ化などでホームを再読込する際の多重実行防止
+        private int _homeActivationRefreshInProgress;
+
         /// <summary>
         /// ホームページを表示します
         /// </summary>
@@ -1359,14 +1367,58 @@ namespace FastExplorer.ViewModels.Pages
                 }
                 finally
                 {
-                    // Dispatcherをキャッシュから使用
-                    var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
-                    dispatcher?.Invoke(() =>
+                    // Dispatcher を確実に取得（起動直後の null を避ける）
+                    var dispatcher = _cachedDispatcher ??= System.Windows.Application.Current?.Dispatcher;
+                    if (dispatcher != null)
                     {
-                        // ホームページではプログレスリングを表示しない
+                        dispatcher.Invoke(() =>
+                        {
+                            // ホームページではプログレスリングを表示しない
+                            IsLoading = false;
+                            _isNavigating = false;
+                        }, System.Windows.Threading.DispatcherPriority.Send);
+                    }
+                    else
+                    {
+                        // Dispatcher が取れない極端なケースでも、ナビゲーション中フラグは解除して復帰できるようにする
                         IsLoading = false;
                         _isNavigating = false;
-                    }, System.Windows.Threading.DispatcherPriority.Send);
+                    }
+                }
+            });
+        }
+
+        /// <summary>
+        /// ウィンドウの再アクティブ化時などに、ホーム画面の動的データを再取得します。
+        /// 起動時/再アクティブ化で問題になりやすい「ドライブ一覧」だけを更新し、不要な再構築は避けます。
+        /// </summary>
+        public void RefreshHomePageDataOnActivated()
+        {
+            // ホーム表示中のみ
+            if (!IsHomePage)
+                return;
+
+            // ナビゲーション中は既にリロードが走っている可能性が高いので触らない
+            if (_isNavigating)
+                return;
+
+            if (System.Threading.Interlocked.Exchange(ref _homeActivationRefreshInProgress, 1) == 1)
+                return;
+
+            // ドライブ列挙は時間がかかることがあるため、バックグラウンドで走らせる
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await LoadDrivesAsync().ConfigureAwait(false);
+                }
+                catch
+                {
+                    // 例外は握りつぶす（再アクティブ化でアプリが落ちないように）
+                }
+                finally
+                {
+                    System.Threading.Interlocked.Exchange(ref _homeActivationRefreshInProgress, 0);
                 }
             });
         }

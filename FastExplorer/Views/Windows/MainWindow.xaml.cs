@@ -1,4 +1,4 @@
-﻿using FastExplorer.DevTools;
+using FastExplorer.DevTools;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ShellContextMenu;
@@ -182,6 +182,10 @@ public partial class MainWindow : INavigationWindow
         
         // ウィンドウサイズ変更時に背景画像を更新（HalfSizeの場合）
         this.SizeChanged += MainWindow_SizeChanged;
+
+        // タスクバー/ショートカットからの「再度起動」（実質: 既存ウィンドウの再アクティブ化）で
+        // ホーム画面のドライブ情報などが古い/空のままになるケースがあるため、アクティブ化時に必要分だけ再読込する。
+        this.Activated += MainWindow_Activated;
     }
 
     #endregion
@@ -212,6 +216,18 @@ public partial class MainWindow : INavigationWindow
     #endregion
 
     #region メニューイベントハンドラー
+
+    private void MainWindow_Activated(object? sender, EventArgs e)
+    {
+        try
+        {
+            ViewModel.OnMainWindowActivated();
+        }
+        catch
+        {
+            // アクティブ化通知でアプリが落ちないように握りつぶす
+        }
+    }
 
     /// <summary>
     /// Settingsメニュー項目がクリックされたときに呼び出されます
