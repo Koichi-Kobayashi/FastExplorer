@@ -1,4 +1,4 @@
-using FastExplorer.Data;
+﻿using FastExplorer.Data;
 using FastExplorer.Controls;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
@@ -148,28 +148,16 @@ public partial class MainWindowViewModel : ObservableObject
         // ピン留めされたフォルダーを追加
         AddPinnedFolders();
 
-        // タググループ（展開可能）
-        // NOTE: Tag を string にすると MainWindow 側の ItemInvoked ロジックに拾われる可能性があるため、Tag は null にしておく
-        _tagsGroup = new NavigationViewItem()
-        {
-            Content = LocalizationHelper.GetString("Tags", "タグ"),
-            Icon = new FluentIconElement
-            {
-                Icon = FluentIcons.Common.Icon.Tag,
-                IconVariant = IconVariant.Filled,
-                FontSize = 20,
-                Foreground = CreateTagBrush("#3B82F6")
-            },
-            Tag = null,
-            IsExpanded = true
-        };
-        MenuItems.Add(_tagsGroup);
-
         // ドライブグループ（展開可能）
         _drivesGroup = new NavigationViewItem()
         {
             Content = LocalizationHelper.GetString("Drives", "ドライブ"),
-            Icon = new SymbolIcon { Symbol = SymbolRegular.HardDrive24 },
+            Icon = new FluentIconElement
+            {
+                Icon = FluentIcons.Common.Icon.HardDrive,
+                IconVariant = IconVariant.Regular,
+                FontSize = 20
+            },
             Tag = "DRIVES_GROUP",
             IsExpanded = true // デフォルトで展開
         };
@@ -183,6 +171,22 @@ public partial class MainWindowViewModel : ObservableObject
             Tag = "DRIVES_PLACEHOLDER"
         };
         _drivesGroup.MenuItems.Add(drivesPlaceholder);
+
+        // タググループ（展開可能）
+        // NOTE: Tag を string にすると MainWindow 側の ItemInvoked ロジックに拾われる可能性があるため、Tag は null にしておく
+        _tagsGroup = new NavigationViewItem()
+        {
+            Content = LocalizationHelper.GetString("Tags", "タグ"),
+            Icon = new FluentIconElement
+            {
+                Icon = FluentIcons.Common.Icon.Tag,
+                IconVariant = IconVariant.Regular,
+                FontSize = 20
+            },
+            Tag = null,
+            IsExpanded = true
+        };
+        MenuItems.Add(_tagsGroup);
 
         // タグは後で読み込む（プレースホルダーを追加）
         var tagsPlaceholder = new NavigationViewItem()
