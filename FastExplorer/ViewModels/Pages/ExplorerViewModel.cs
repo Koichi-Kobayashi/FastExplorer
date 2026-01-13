@@ -2479,6 +2479,28 @@ namespace FastExplorer.ViewModels.Pages
             // パスの比較は不要（FileSystemWatcherが監視しているディレクトリ内の変更のみが通知される）
             if (!string.IsNullOrEmpty(CurrentPath))
             {
+                // 削除された場合、タグ割当がDBに残ると tag: 一覧に「削除済み」が出続けるため、DB側も削除する
+                if (e.ChangeType == WatcherChangeTypes.Deleted)
+                {
+                    _ = Task.Run(async () =>
+                    {
+                        try
+                        {
+                            var dbPath = DbInitializer.GetDbPath();
+                            if (!File.Exists(dbPath))
+                                return;
+
+                            await using var conn = new SqliteConnection($"Data Source={dbPath}");
+                            await conn.OpenAsync().ConfigureAwait(false);
+                            await TagAssignmentsRepository.ClearTagsAsync(conn, e.FullPath).ConfigureAwait(false);
+                        }
+                        catch
+                        {
+                            // ignore
+                        }
+                    });
+                }
+
                 // スロットリング：一定時間内の複数のイベントを1つにまとめる
                 ScheduleRefresh();
             }
@@ -2499,6 +2521,25 @@ namespace FastExplorer.ViewModels.Pages
             // パスの比較は不要（FileSystemWatcherが監視しているディレクトリ内の変更のみが通知される）
             if (!string.IsNullOrEmpty(CurrentPath))
             {
+                // パス変更（リネーム/移動）をDBに反映（タグ割当が切れないようにする）
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        var dbPath = DbInitializer.GetDbPath();
+                        if (!File.Exists(dbPath))
+                            return;
+
+                        await using var conn = new SqliteConnection($"Data Source={dbPath}");
+                        await conn.OpenAsync().ConfigureAwait(false);
+                        await TagAssignmentsRepository.UpdatePathAsync(conn, e.OldFullPath, e.FullPath).ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                        // ignore
+                    }
+                });
+
                 // スロットリング：一定時間内の複数のイベントを1つにまとめる
                 ScheduleRefresh();
             }

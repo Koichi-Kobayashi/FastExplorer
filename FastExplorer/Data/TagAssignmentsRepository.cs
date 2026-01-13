@@ -1,6 +1,5 @@
 using Microsoft.Data.Sqlite;
-using SharpCompress.Common;
-using static Vanara.PInvoke.Kernel32;
+using System.IO;
 
 namespace FastExplorer.Data
 {
@@ -186,6 +185,45 @@ namespace FastExplorer.Data
             cmd.Transaction = tx;
             cmd.CommandText = "DELETE FROM tag_assignments WHERE path = $path;";
             cmd.Parameters.AddWithValue("$path", path);
+            await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// パスの変更（リネーム/移動）を tag_assignments に反映します。
+        /// - ファイルの場合は oldPath のみ更新
+        /// - フォルダーの場合は oldPath 配下もまとめて更新（prefix 置換）
+        /// </summary>
+        public static async Task UpdatePathAsync(
+            SqliteConnection conn,
+            string oldPath,
+            string newPath,
+            SqliteTransaction? tx = null,
+            CancellationToken ct = default)
+        {
+            if (conn is null) throw new ArgumentNullException(nameof(conn));
+            if (string.IsNullOrWhiteSpace(oldPath)) throw new ArgumentException("oldPath is required.", nameof(oldPath));
+            if (string.IsNullOrWhiteSpace(newPath)) throw new ArgumentException("newPath is required.", nameof(newPath));
+            if (conn.State != System.Data.ConnectionState.Open)
+                await conn.OpenAsync(ct).ConfigureAwait(false);
+
+            oldPath = oldPath.Trim().Trim('"');
+            newPath = newPath.Trim().Trim('"');
+
+            // フォルダー配下置換用に末尾セパレータを正規化（ルートでも壊れない）
+            var oldPrefix = Path.TrimEndingDirectorySeparator(oldPath);
+            var newPrefix = Path.TrimEndingDirectorySeparator(newPath);
+
+            await using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                UPDATE tag_assignments
+                SET path = $newPrefix || SUBSTR(path, LENGTH($oldPrefix) + 1)
+                WHERE path = $oldPrefix
+                   OR path LIKE $oldPrefix || '\%' ESCAPE '\';
+                """;
+            cmd.Parameters.AddWithValue("$oldPrefix", oldPrefix);
+            cmd.Parameters.AddWithValue("$newPrefix", newPrefix);
+
             await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         }
 
