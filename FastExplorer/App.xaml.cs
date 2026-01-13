@@ -1,4 +1,4 @@
-﻿using FastExplorer.Data;
+using FastExplorer.Data;
 using FastExplorer.Helpers;
 using FastExplorer.Helpers.Converter;
 using FastExplorer.Services;
@@ -54,7 +54,12 @@ namespace FastExplorer
                 logging.ClearProviders();
                 logging.SetMinimumLevel(LogLevel.Error);
 
-                var logDir = Path.Combine(AppContext.BaseDirectory, "logs");
+                // MSIX/Program Files 配下など、BaseDirectory は書き込み不可になり得るため、
+                // ユーザーごとの LocalAppData 配下へ出力する。
+                var logDir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "FastExplorer",
+                    "logs");
                 logging.AddProvider(new RollingFileLoggerProvider(new RollingFileLoggerOptions
                 {
                     LogDirectoryPath = logDir,

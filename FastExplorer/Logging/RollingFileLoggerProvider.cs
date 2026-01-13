@@ -110,6 +110,7 @@ internal sealed class RollingFileWriter : IDisposable
 {
     private readonly RollingFileLoggerOptions _options;
     private readonly object _gate = new();
+    private readonly bool _isAvailable;
 
     private DateOnly _currentDateLocal;
     private int _currentIndex;
@@ -119,19 +120,35 @@ internal sealed class RollingFileWriter : IDisposable
     public RollingFileWriter(RollingFileLoggerOptions options)
     {
         _options = options;
-        Directory.CreateDirectory(_options.LogDirectoryPath);
+        try
+        {
+            Directory.CreateDirectory(_options.LogDirectoryPath);
 
-        _currentDateLocal = DateOnly.FromDateTime(DateTime.Now);
-        _currentIndex = FindNextIndex(_currentDateLocal, startIndex: 0);
-        OpenWriterFor(_currentDateLocal, _currentIndex);
+            _currentDateLocal = DateOnly.FromDateTime(DateTime.Now);
+            _currentIndex = FindNextIndex(_currentDateLocal, startIndex: 0);
+            OpenWriterFor(_currentDateLocal, _currentIndex);
 
-        CleanupOldFiles_NoThrow();
+            CleanupOldFiles_NoThrow();
+            _isAvailable = true;
+        }
+        catch
+        {
+            // ログの初期化に失敗してもアプリを落とさない（書き込み不可パス等）
+            _isAvailable = false;
+            _currentDateLocal = DateOnly.FromDateTime(DateTime.Now);
+            _currentIndex = 0;
+            _writer = null;
+            _stream = null;
+        }
     }
 
-    public bool IsEnabled(LogLevel level) => level >= _options.MinimumLevel;
+    public bool IsEnabled(LogLevel level) => _isAvailable && level >= _options.MinimumLevel;
 
     public void Write(LogEntry entry)
     {
+        if (!_isAvailable)
+            return;
+
         // ログはローカル時刻で見やすく
         var tsLocal = entry.TimestampUtc.ToLocalTime();
 
