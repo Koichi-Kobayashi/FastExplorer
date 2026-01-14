@@ -433,6 +433,15 @@
   <data name="NoNetworkPlaces" xml:space="preserve">
     <value>Aucun emplacement réseau. Vous pouvez désactiver le widget si vous n&amp;apos;utilisez pas d&amp;apos;emplacements réseau.</value>
   </data>
+  <data name="Disable" xml:space="preserve">
+    <value>Désactiver</value>
+  </data>
+  <data name="Widgets" xml:space="preserve">
+    <value>Widgets</value>
+  </data>
+  <data name="RecentFiles" xml:space="preserve">
+    <value>Fichiers récents</value>
+  </data>
   <data name="NoPreview" xml:space="preserve">
     <value>Impossible d&amp;apos;afficher l&amp;apos;aperçu</value>
   </data>
@@ -498,6 +507,9 @@
   </data>
   <data name="QuickAccess" xml:space="preserve">
     <value>Accès rapide</value>
+  </data>
+  <data name="QuickAccessRecentFoldersMaxCountLabel" xml:space="preserve">
+    <value>Nombre de dossiers récents à mémoriser (1–10)</value>
   </data>
   <data name="ReadOnly" xml:space="preserve">
     <value>Lecture seule</value>

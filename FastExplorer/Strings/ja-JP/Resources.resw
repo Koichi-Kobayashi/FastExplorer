@@ -433,6 +433,15 @@
   <data name="NoNetworkPlaces" xml:space="preserve">
     <value>ネットワークの場所がありません。ネットワークの場所を使用しない場合は、ウィジェットを無効にすることができます。</value>
   </data>
+  <data name="Disable" xml:space="preserve">
+    <value>無効にする</value>
+  </data>
+  <data name="Widgets" xml:space="preserve">
+    <value>ウィジェット</value>
+  </data>
+  <data name="RecentFiles" xml:space="preserve">
+    <value>最近使用したファイル</value>
+  </data>
   <data name="NoPreview" xml:space="preserve">
     <value>プレビューを表示できません</value>
   </data>
@@ -498,6 +507,9 @@
   </data>
   <data name="QuickAccess" xml:space="preserve">
     <value>クイック アクセス</value>
+  </data>
+  <data name="QuickAccessRecentFoldersMaxCountLabel" xml:space="preserve">
+    <value>最近使用したフォルダーの記憶数（1～10）</value>
   </data>
   <data name="ReadOnly" xml:space="preserve">
     <value>読み取り専用</value>

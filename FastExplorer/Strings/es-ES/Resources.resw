@@ -433,6 +433,15 @@
   <data name="NoNetworkPlaces" xml:space="preserve">
     <value>No hay ubicaciones de red. Puede deshabilitar el widget si no usa ubicaciones de red.</value>
   </data>
+  <data name="Disable" xml:space="preserve">
+    <value>Deshabilitar</value>
+  </data>
+  <data name="Widgets" xml:space="preserve">
+    <value>Widgets</value>
+  </data>
+  <data name="RecentFiles" xml:space="preserve">
+    <value>Archivos recientes</value>
+  </data>
   <data name="NoPreview" xml:space="preserve">
     <value>No se puede mostrar la vista previa</value>
   </data>
@@ -498,6 +507,9 @@
   </data>
   <data name="QuickAccess" xml:space="preserve">
     <value>Acceso rápido</value>
+  </data>
+  <data name="QuickAccessRecentFoldersMaxCountLabel" xml:space="preserve">
+    <value>Carpetas recientes a recordar (1–10)</value>
   </data>
   <data name="ReadOnly" xml:space="preserve">
     <value>Solo lectura</value>

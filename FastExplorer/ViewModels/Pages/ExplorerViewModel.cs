@@ -30,12 +30,14 @@ namespace FastExplorer.ViewModels.Pages
 
         private readonly FileSystemService _fileSystemService;
         private readonly FavoriteService? _favoriteService;
+        private readonly WindowSettingsService? _windowSettingsService;
         private bool _isInitialized = false;
+        private bool _isQuickAccessRestored = false;
         private readonly Stack<string> _backHistory = new();
         private readonly Stack<string> _forwardHistory = new();
         private bool _isNavigating = false;
         private readonly List<FileSystemItem> _recentFiles = new();
-        private readonly List<FavoriteItem> _recentFolders = new();
+        private readonly Dictionary<string, QuickAccessFolderUsage> _quickAccessFolderUsages = new(StringComparer.OrdinalIgnoreCase);
         private CancellationTokenSource? _navigationCancellationTokenSource;
         
         // 非同期処理の最適化（Dispatcherのキャッシュ）
@@ -215,6 +217,24 @@ namespace FastExplorer.ViewModels.Pages
         private bool _isHomePage = true;
 
         /// <summary>
+        /// ホームの「ネットワークの場所」ウィジェットを表示するかどうか
+        /// </summary>
+        [ObservableProperty]
+        private bool _isNetworkPlacesWidgetEnabled = true;
+
+        /// <summary>
+        /// ホームの「クイックアクセス」ウィジェットを表示するかどうか
+        /// </summary>
+        [ObservableProperty]
+        private bool _isQuickAccessWidgetEnabled = true;
+
+        /// <summary>
+        /// ホームの「最近使用したファイル」ウィジェットを表示するかどうか
+        /// </summary>
+        [ObservableProperty]
+        private bool _isRecentFilesWidgetEnabled = true;
+
+        /// <summary>
         /// 戻る操作が可能かどうか（WPFUIのNavigationViewと同様）
         /// </summary>
         [ObservableProperty]
@@ -382,15 +402,24 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         /// <param name="fileSystemService">ファイルシステムサービス</param>
         /// <param name="favoriteService">お気に入りサービス</param>
-        public ExplorerViewModel(FileSystemService fileSystemService, FavoriteService? favoriteService = null)
+        /// <param name="windowSettingsService">ウィンドウ設定サービス（クイックアクセス設定用）</param>
+        public ExplorerViewModel(FileSystemService fileSystemService, FavoriteService? favoriteService = null, WindowSettingsService? windowSettingsService = null)
         {
             _fileSystemService = fileSystemService;
             _favoriteService = favoriteService;
+            _windowSettingsService = windowSettingsService;
 
             // 起動直後などで Dispatcher が未キャッシュのままだと、
             // ホームのドライブ読み込み完了処理（_isNavigating解除）が走らず UI が更新されないことがあるため、
             // ここで UI Dispatcher を先にキャッシュしておく。
             _cachedDispatcher ??= System.Windows.Application.Current?.Dispatcher;
+
+            // タブ用 ViewModel は InitializeViewModel() が呼ばれずに NavigateToHome() へ直行するため、
+            // ここで一度だけクイックアクセス（よく使うフォルダー）を復元しておく。
+            EnsureQuickAccessRestored();
+
+            // ホームウィジェット設定も先に反映
+            LoadHomeWidgetSettingsIfNeeded();
             
             // CollectionViewSourceを初期化
             _itemsViewSource = new CollectionViewSource
@@ -456,6 +485,8 @@ namespace FastExplorer.ViewModels.Pages
             // デフォルトでホームページを表示
             if (!_isInitialized)
             {
+                // 起動時にクイックアクセス（よく使うフォルダー）を復元してからホームを表示
+                EnsureQuickAccessRestored();
                 NavigateToHome();
                 _isInitialized = true;
             }
@@ -1307,6 +1338,9 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="addToHistory">履歴に追加するかどうか</param>
         public void NavigateToHome(bool addToHistory = true)
         {
+            // ホーム表示前に、クイックアクセス（よく使うフォルダー）を一度だけ復元しておく
+            EnsureQuickAccessRestored();
+            LoadHomeWidgetSettingsIfNeeded();
             
             if (_isNavigating)
             {
@@ -1345,14 +1379,29 @@ namespace FastExplorer.ViewModels.Pages
             // FileSystemWatcherを停止（ホームページでは監視しない）
             CleanupFileSystemWatcher();
 
-            // ピン留めフォルダーを読み込み（同期的、軽量）
-            LoadPinnedFolders();
+            if (IsQuickAccessWidgetEnabled)
+            {
+                // ピン留めフォルダーを読み込み（同期的、軽量）
+                LoadPinnedFolders();
+                // 最近使用したフォルダーを読み込み（同期的、軽量）
+                LoadRecentFolders();
+            }
+            else
+            {
+                // 非表示時はリストもクリアして、表示が残らないようにする
+                PinnedFolders.Clear();
+                RecentFoldersList.Clear();
+            }
 
-            // 最近使用したファイルを読み込み（同期的、軽量）
-            LoadRecentFiles();
-
-            // 最近使用したフォルダーを読み込み（同期的、軽量）
-            LoadRecentFolders();
+            if (IsRecentFilesWidgetEnabled)
+            {
+                // 最近使用したファイルを読み込み（同期的、軽量）
+                LoadRecentFiles();
+            }
+            else
+            {
+                RecentFilesList.Clear();
+            }
 
             // ドライブ情報を非同期で読み込み（UIスレッドをブロックしない）
             _ = Task.Run(async () =>
@@ -1625,34 +1674,41 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void LoadRecentFolders()
         {
+            EnsureQuickAccessRestored();
+            LoadHomeWidgetSettingsIfNeeded();
             var recentFoldersList = RecentFoldersList;
             recentFoldersList.Clear();
-            // 最大20件まで保持、表示は最大10件
-            var count = Math.Min(_recentFolders.Count, 10);
-            // リストの容量を事前に確保
-            var validFolders = new List<FavoriteItem>(count);
-            for (int i = 0; i < count; i++)
+
+            if (!IsQuickAccessWidgetEnabled)
             {
-                var folder = _recentFolders[i];
-                var path = folder.Path;
-                // フォルダーが存在する場合のみ追加
-                if (!string.IsNullOrEmpty(path))
-                {
-                    // shell:で始まるパスは常に有効
-                    if (path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase))
-                    {
-                        validFolders.Add(folder);
-                    }
-                    else if (Directory.Exists(path))
-                    {
-                        validFolders.Add(folder);
-                    }
-                }
+                return;
             }
-            // 一括追加（メモリ割り当てを削減）
-            foreach (var folder in validFolders)
+
+            var maxCount = GetQuickAccessRecentFoldersMaxCount();
+
+            // 頻度（回数）降順、同率は最終アクセス降順
+            var ordered = _quickAccessFolderUsages.Values
+                .OrderByDescending(x => x.AccessCount)
+                .ThenByDescending(x => x.LastAccessedUtcTicks)
+                .ThenBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
+                .Take(maxCount)
+                .ToList();
+
+            // 表示用（存在確認はここで行う）
+            foreach (var usage in ordered)
             {
-                recentFoldersList.Add(folder);
+                var path = usage.Path;
+                if (string.IsNullOrEmpty(path))
+                    continue;
+
+                if (path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) || Directory.Exists(path))
+                {
+                    recentFoldersList.Add(new FavoriteItem
+                    {
+                        Name = BuildFolderDisplayName(path),
+                        Path = path
+                    });
+                }
             }
         }
 
@@ -1668,51 +1724,10 @@ namespace FastExplorer.ViewModels.Pages
                 if (string.IsNullOrEmpty(folderPath))
                     return;
 
-                var folderName = Path.GetFileName(folderPath);
-                if (string.IsNullOrEmpty(folderName))
-                {
-                    // ルートディレクトリの場合は、ドライブ名を使用
-                    var root = Path.GetPathRoot(folderPath);
-                    if (!string.IsNullOrEmpty(root))
-                    {
-                        folderName = root.TrimEnd('\\');
-                    }
-                    else
-                    {
-                        folderName = folderPath;
-                    }
-                }
+                RegisterQuickAccessFolderAccess(folderPath);
 
-                var favorite = new FavoriteItem
-                {
-                    Name = folderName,
-                    Path = folderPath
-                };
-
-                // 既に存在する場合は削除
-                var folderPathSpan = folderPath.AsSpan();
-                var folderPathLength = folderPathSpan.Length;
-                var recentFoldersCount = _recentFolders.Count;
-                for (int i = recentFoldersCount - 1; i >= 0; i--)
-                {
-                    var existingPath = _recentFolders[i].Path;
-                    var existingPathSpan = existingPath.AsSpan();
-                    // 長さチェックを先に行う（高速化）
-                    if (existingPathSpan.Length == folderPathLength &&
-                        existingPathSpan.CompareTo(folderPathSpan, StringComparison.OrdinalIgnoreCase) == 0)
-                    {
-                        _recentFolders.RemoveAt(i);
-                        break; // 一度見つかったら終了
-                    }
-                }
-                // 先頭に追加
-                _recentFolders.Insert(0, favorite);
-                // 最大20件まで保持
-                var currentRecentFoldersCount = _recentFolders.Count;
-                if (currentRecentFoldersCount > 20)
-                {
-                    _recentFolders.RemoveRange(20, currentRecentFoldersCount - 20);
-                }
+                // 終了時の保存に加えて、更新時点でも保存しておく（クラッシュ等でも失われにくくする）
+                SaveQuickAccessRecentFoldersToSettings();
 
                 // ホームページ表示中の場合は更新
                 if (IsHomePage)
@@ -1723,6 +1738,333 @@ namespace FastExplorer.ViewModels.Pages
             catch
             {
                 // エラーハンドリング
+            }
+        }
+
+        private int GetQuickAccessRecentFoldersMaxCount()
+        {
+            try
+            {
+                var settingsService = _windowSettingsService ?? App.Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
+                var value = settingsService?.GetSettings().QuickAccessRecentFoldersMaxCount ?? 10;
+                if (value < 1) return 1;
+                if (value > 10) return 10;
+                return value;
+            }
+            catch
+            {
+                return 10;
+            }
+        }
+
+        /// <summary>
+        /// 設定からクイックアクセス（最近使用フォルダー）を復元します。
+        /// </summary>
+        private void RestoreQuickAccessRecentFoldersFromSettings()
+        {
+            try
+            {
+                var settingsService = _windowSettingsService ?? App.Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
+                if (settingsService == null)
+                    return;
+
+                var settings = settingsService.GetSettings();
+                _quickAccessFolderUsages.Clear();
+
+                var maxCount = GetQuickAccessRecentFoldersMaxCount();
+
+                // 1) 新形式（頻度ベース）
+                var usages = settings.QuickAccessFolderUsages;
+                if (usages is { Count: > 0 })
+                {
+                    foreach (var u in usages)
+                    {
+                        if (u == null || string.IsNullOrWhiteSpace(u.Path))
+                            continue;
+
+                        var path = u.Path.Trim();
+                        var count = u.AccessCount;
+                        if (count < 1) count = 1;
+                        if (!_quickAccessFolderUsages.ContainsKey(path))
+                        {
+                            _quickAccessFolderUsages[path] = new QuickAccessFolderUsage
+                            {
+                                Path = path,
+                                AccessCount = count,
+                                LastAccessedUtcTicks = u.LastAccessedUtcTicks
+                            };
+                        }
+                    }
+                    TrimQuickAccessToMaxCount(maxCount);
+                    return;
+                }
+
+                // 2) 旧形式（MRUパス一覧）からの移行
+                var paths = settings.QuickAccessRecentFolderPaths;
+                if (paths == null || paths.Count == 0)
+                    return;
+
+                var now = DateTime.UtcNow.Ticks;
+                var order = 0;
+                foreach (var p in paths)
+                {
+                    if (string.IsNullOrWhiteSpace(p))
+                        continue;
+                    var path = p.Trim();
+                    if (_quickAccessFolderUsages.ContainsKey(path))
+                        continue;
+
+                    // 旧MRUは「先頭が最新」なので、LastAccessedは先頭ほど新しい値にする
+                    _quickAccessFolderUsages[path] = new QuickAccessFolderUsage
+                    {
+                        Path = path,
+                        AccessCount = 1,
+                        LastAccessedUtcTicks = now - order
+                    };
+                    order++;
+                    if (_quickAccessFolderUsages.Count >= maxCount)
+                        break;
+                }
+
+                // 移行後は新形式でも保存しておく
+                SaveQuickAccessRecentFoldersToSettings();
+            }
+            catch
+            {
+                // 復元に失敗しても起動を妨げない
+            }
+        }
+
+        /// <summary>
+        /// 設定へクイックアクセス（最近使用フォルダー）を保存します（パスのみ、先頭が最新）。
+        /// </summary>
+        public void SaveQuickAccessRecentFoldersToSettings()
+        {
+            try
+            {
+                var settingsService = _windowSettingsService ?? App.Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
+                if (settingsService == null)
+                    return;
+
+                var settings = settingsService.GetSettings();
+                var maxCount = GetQuickAccessRecentFoldersMaxCount();
+
+                // 新形式（頻度ベース）を保存
+                var ordered = _quickAccessFolderUsages.Values
+                    .OrderByDescending(x => x.AccessCount)
+                    .ThenByDescending(x => x.LastAccessedUtcTicks)
+                    .ThenBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
+                    .Take(maxCount)
+                    .Select(x => new QuickAccessFolderUsage
+                    {
+                        Path = x.Path,
+                        AccessCount = x.AccessCount,
+                        LastAccessedUtcTicks = x.LastAccessedUtcTicks
+                    })
+                    .ToList();
+
+                settings.QuickAccessFolderUsages = ordered;
+
+                // 旧形式も更新（互換性のため、パスのみ）
+                settings.QuickAccessRecentFolderPaths = ordered.Select(x => x.Path).ToList();
+                settingsService.SaveSettings(settings);
+            }
+            catch
+            {
+                // 保存に失敗しても UI を落とさない
+            }
+        }
+
+        /// <summary>
+        /// 現在のクイックアクセス（よく使うフォルダー）情報をスナップショットとして返します（頻度順）。
+        /// </summary>
+        public IReadOnlyList<QuickAccessFolderUsage> GetQuickAccessRecentFolderPathsSnapshot()
+        {
+            try
+            {
+                var maxCount = GetQuickAccessRecentFoldersMaxCount();
+                return _quickAccessFolderUsages.Values
+                    .OrderByDescending(x => x.AccessCount)
+                    .ThenByDescending(x => x.LastAccessedUtcTicks)
+                    .ThenBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
+                    .Take(maxCount)
+                    .Select(x => new QuickAccessFolderUsage
+                    {
+                        Path = x.Path,
+                        AccessCount = x.AccessCount,
+                        LastAccessedUtcTicks = x.LastAccessedUtcTicks
+                    })
+                    .ToList();
+            }
+            catch
+            {
+                return Array.Empty<QuickAccessFolderUsage>();
+            }
+        }
+
+        private static string BuildFolderDisplayName(string folderPath)
+        {
+            try
+            {
+                var folderName = Path.GetFileName(folderPath);
+                if (!string.IsNullOrEmpty(folderName))
+                {
+                    return folderName;
+                }
+
+                // ルートディレクトリの場合は、ドライブ名を使用
+                var root = Path.GetPathRoot(folderPath);
+                if (!string.IsNullOrEmpty(root))
+                {
+                    return root.TrimEnd('\\');
+                }
+
+                return folderPath;
+            }
+            catch
+            {
+                return folderPath;
+            }
+        }
+
+        private void RegisterQuickAccessFolderAccess(string folderPath)
+        {
+            EnsureQuickAccessRestored();
+            if (string.IsNullOrWhiteSpace(folderPath))
+                return;
+
+            var path = folderPath.Trim();
+            var nowTicks = DateTime.UtcNow.Ticks;
+
+            if (_quickAccessFolderUsages.TryGetValue(path, out var existing))
+            {
+                existing.AccessCount = existing.AccessCount < int.MaxValue ? existing.AccessCount + 1 : int.MaxValue;
+                existing.LastAccessedUtcTicks = nowTicks;
+            }
+            else
+            {
+                _quickAccessFolderUsages[path] = new QuickAccessFolderUsage
+                {
+                    Path = path,
+                    AccessCount = 1,
+                    LastAccessedUtcTicks = nowTicks
+                };
+            }
+
+            TrimQuickAccessToMaxCount(GetQuickAccessRecentFoldersMaxCount());
+        }
+
+        private void TrimQuickAccessToMaxCount(int maxCount)
+        {
+            if (maxCount < 1) maxCount = 1;
+            if (maxCount > 10) maxCount = 10;
+
+            if (_quickAccessFolderUsages.Count <= maxCount)
+                return;
+
+            var keep = _quickAccessFolderUsages.Values
+                .OrderByDescending(x => x.AccessCount)
+                .ThenByDescending(x => x.LastAccessedUtcTicks)
+                .ThenBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
+                .Take(maxCount)
+                .Select(x => x.Path)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var toRemove = _quickAccessFolderUsages.Keys.Where(k => !keep.Contains(k)).ToList();
+            foreach (var k in toRemove)
+            {
+                _quickAccessFolderUsages.Remove(k);
+            }
+        }
+
+        private void EnsureQuickAccessRestored()
+        {
+            if (_isQuickAccessRestored)
+                return;
+
+            _isQuickAccessRestored = true;
+            RestoreQuickAccessRecentFoldersFromSettings();
+        }
+
+        private void LoadHomeWidgetSettingsIfNeeded()
+        {
+            try
+            {
+                var settingsService = _windowSettingsService ?? App.Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
+                if (settingsService == null)
+                    return;
+
+                var settings = settingsService.GetSettings();
+                IsNetworkPlacesWidgetEnabled = settings.IsNetworkPlacesWidgetEnabled;
+                IsQuickAccessWidgetEnabled = settings.IsQuickAccessWidgetEnabled;
+                IsRecentFilesWidgetEnabled = settings.IsRecentFilesWidgetEnabled;
+            }
+            catch
+            {
+                // ignore
+            }
+        }
+
+        public void SetNetworkPlacesWidgetEnabled(bool enabled)
+        {
+            IsNetworkPlacesWidgetEnabled = enabled;
+        }
+
+        public void SetQuickAccessWidgetEnabled(bool enabled)
+        {
+            IsQuickAccessWidgetEnabled = enabled;
+
+            // ホーム表示中なら即反映（表示/非表示に合わせてデータも更新）
+            if (IsHomePage)
+            {
+                if (enabled)
+                {
+                    LoadPinnedFolders();
+                    LoadRecentFolders();
+                }
+                else
+                {
+                    PinnedFolders.Clear();
+                    RecentFoldersList.Clear();
+                }
+            }
+        }
+
+        public void SetRecentFilesWidgetEnabled(bool enabled)
+        {
+            IsRecentFilesWidgetEnabled = enabled;
+
+            if (IsHomePage)
+            {
+                if (enabled)
+                {
+                    LoadRecentFiles();
+                }
+                else
+                {
+                    RecentFilesList.Clear();
+                }
+            }
+        }
+
+        [RelayCommand]
+        private void DisableNetworkPlacesWidget()
+        {
+            try
+            {
+                var settingsService = _windowSettingsService ?? App.Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
+                if (settingsService == null)
+                    return;
+
+                var settings = settingsService.GetSettings();
+                settings.IsNetworkPlacesWidgetEnabled = false;
+                settingsService.SaveSettings(settings);
+
+                IsNetworkPlacesWidgetEnabled = false;
+            }
+            catch
+            {
+                // ignore
             }
         }
 
@@ -1825,37 +2167,93 @@ namespace FastExplorer.ViewModels.Pages
         {
             var recentFilesList = RecentFilesList;
             recentFilesList.Clear();
-            // 簡易実装：最近アクセスしたファイルを保持
-            // 実際の実装では、Windowsのジャンプリストやファイルアクセス履歴を使用
-            // LINQのTake()を直接ループに置き換え（メモリ割り当てを削減）
+            if (!IsRecentFilesWidgetEnabled)
+            {
+                return;
+            }
+            const int maxItems = 10;
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            // 1) アプリ内の最近使用（セッション内）
             var recentFilesCount = _recentFiles.Count;
-            var count = Math.Min(recentFilesCount, 10);
-            // リストの容量を事前に確保（最大10件）
+            var count = Math.Min(recentFilesCount, maxItems);
             var validFiles = new List<FileSystemItem>(count);
             for (int i = 0; i < count; i++)
             {
                 var file = _recentFiles[i];
                 var fullPath = file.FullPath;
-                // ファイルシステムアクセスを最適化（IsDirectoryで分岐）
+                if (string.IsNullOrWhiteSpace(fullPath))
+                    continue;
+
+                // ファイルのみ表示（RecentFiles なのでディレクトリは除外）
                 if (file.IsDirectory)
+                    continue;
+
+                if (File.Exists(fullPath))
                 {
-                    if (Directory.Exists(fullPath))
-                    {
+                    if (seen.Add(fullPath))
                         validFiles.Add(file);
-                    }
-                }
-                else
-                {
-                    if (File.Exists(fullPath))
-                    {
-                        validFiles.Add(file);
-                    }
                 }
             }
-            // 一括追加（メモリ割り当てを削減）
             foreach (var file in validFiles)
             {
                 recentFilesList.Add(file);
+            }
+
+            // 2) Windows の「最近使った項目」（Recent Items フォルダー）から補完
+            if (recentFilesList.Count < maxItems)
+            {
+                try
+                {
+                    var recentDir = Environment.GetFolderPath(Environment.SpecialFolder.Recent);
+                    if (!string.IsNullOrWhiteSpace(recentDir) && Directory.Exists(recentDir))
+                    {
+                        // .lnk の更新日時が新しい順で拾う（必要件数より多めに見て欠損を吸収）
+                        var candidates = new DirectoryInfo(recentDir)
+                            .EnumerateFiles("*.lnk", SearchOption.TopDirectoryOnly)
+                            .OrderByDescending(f => f.LastWriteTimeUtc)
+                            .Take(maxItems * 6);
+
+                        foreach (var lnk in candidates)
+                        {
+                            if (recentFilesList.Count >= maxItems)
+                                break;
+
+                            var targetPath = Helpers.ShellLinkResolver.TryResolveTargetPath(lnk.FullName);
+                            if (string.IsNullOrWhiteSpace(targetPath))
+                                continue;
+
+                            if (!File.Exists(targetPath))
+                                continue;
+
+                            if (!seen.Add(targetPath))
+                                continue;
+
+                            try
+                            {
+                                var fi = new FileInfo(targetPath);
+                                recentFilesList.Add(new FileSystemItem
+                                {
+                                    Name = fi.Name,
+                                    FullPath = fi.FullName,
+                                    Extension = fi.Extension,
+                                    Size = fi.Length,
+                                    LastModified = fi.LastWriteTime,
+                                    IsDirectory = false,
+                                    Attributes = fi.Attributes
+                                });
+                            }
+                            catch
+                            {
+                                // ignore invalid entry
+                            }
+                        }
+                    }
+                }
+                catch
+                {
+                    // ignore
+                }
             }
         }
 

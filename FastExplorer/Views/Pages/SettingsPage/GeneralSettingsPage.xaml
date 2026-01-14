@@ -17,7 +17,7 @@
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     mc:Ignorable="d">
     <ScrollViewer x:Name="RootScrollViewer" VerticalScrollBarVisibility="Auto">
-        <StackPanel x:Name="RootPanel" Margin="24,24,24,0">
+        <StackPanel x:Name="RootPanel" Margin="24,24,24,24">
             <TextBlock
                 x:Name="PageTitleTextBlock"
                 FontSize="20"
@@ -81,6 +81,95 @@
                 <ComboBoxItem Content="{localization:LocalizationHelperExtension System}" />
                 <ComboBoxItem Content="{localization:LocalizationHelperExtension Universal}" />
             </ComboBox>
+
+            <!--  ウィジェット  -->
+            <ui:CardExpander Margin="0,24,0,8">
+                <ui:CardExpander.Header>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ui:TextBlock
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            FontSize="16"
+                            FontTypography="Body"
+                            Text="{localization:LocalizationHelperExtension Widgets}" />
+                    </Grid>
+                </ui:CardExpander.Header>
+                <StackPanel Margin="0,0,0,0">
+                    <Grid Margin="0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <!--  クイックアクセス  -->
+                        <TextBlock
+                            x:Name="QuickAccessSectionTitleTextBlock"
+                            Margin="0,0,0,0"
+                            FontSize="16"
+                            Text="{localization:LocalizationHelperExtension QuickAccess}" />
+                        <ui:ToggleSwitch
+                            Grid.Column="1"
+                            HorizontalAlignment="Right"
+                            IsChecked="{Binding ViewModel.IsQuickAccessWidgetEnabled, Mode=TwoWay}" />
+                        <TextBlock
+                            x:Name="QuickAccessRecentFoldersMaxCountLabelTextBlock"
+                            Grid.Row="1"
+                            Margin="0,8,0,8"
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{localization:LocalizationHelperExtension QuickAccessRecentFoldersMaxCountLabel}" />
+                        <ui:NumberBox
+                            x:Name="QuickAccessRecentFoldersMaxCountNumberBox"
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            Width="120"
+                            Margin="0,8,0,8"
+                            HorizontalAlignment="Left"
+                            Maximum="10"
+                            Minimum="1"
+                            Value="{Binding ViewModel.QuickAccessRecentFoldersMaxCount, Mode=TwoWay}" />
+
+                        <!--  ネットワークドライブ  -->
+                        <TextBlock
+                            Grid.Row="2"
+                            VerticalAlignment="Center"
+                            Text="{localization:LocalizationHelperExtension NetworkPlaces}" />
+                        <ui:ToggleSwitch
+                            Grid.Row="2"
+                            Grid.Column="1"
+                            HorizontalAlignment="Right"
+                            IsChecked="{Binding ViewModel.IsNetworkPlacesWidgetEnabled, Mode=TwoWay}" />
+
+                        <!--  最近使用したファイル  -->
+                        <TextBlock
+                            Grid.Row="3"
+                            Margin="0,8,0,8"
+                            VerticalAlignment="Center"
+                            Text="{localization:LocalizationHelperExtension RecentFiles}" />
+                        <ui:ToggleSwitch
+                            Grid.Row="3"
+                            Grid.Column="1"
+                            HorizontalAlignment="Right"
+                            IsChecked="{Binding ViewModel.IsRecentFilesWidgetEnabled, Mode=TwoWay}" />
+                    </Grid>
+                </StackPanel>
+            </ui:CardExpander>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

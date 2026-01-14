@@ -433,6 +433,15 @@
   <data name="NoNetworkPlaces" xml:space="preserve">
     <value>没有网络位置。如果不使用网络位置，可以禁用该小部件。</value>
   </data>
+  <data name="Disable" xml:space="preserve">
+    <value>禁用</value>
+  </data>
+  <data name="Widgets" xml:space="preserve">
+    <value>小部件</value>
+  </data>
+  <data name="RecentFiles" xml:space="preserve">
+    <value>最近使用的文件</value>
+  </data>
   <data name="NoPreview" xml:space="preserve">
     <value>无法显示预览</value>
   </data>
@@ -498,6 +507,9 @@
   </data>
   <data name="QuickAccess" xml:space="preserve">
     <value>快速访问</value>
+  </data>
+  <data name="QuickAccessRecentFoldersMaxCountLabel" xml:space="preserve">
+    <value>最近文件夹记忆数量（1–10）</value>
   </data>
   <data name="ReadOnly" xml:space="preserve">
     <value>只读</value>

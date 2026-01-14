@@ -433,6 +433,15 @@
   <data name="NoNetworkPlaces" xml:space="preserve">
     <value>कोई नेटवर्क स्थान नहीं। यदि आप नेटवर्क स्थान का उपयोग नहीं करते हैं तो आप विजेट को अक्षम कर सकते हैं।</value>
   </data>
+  <data name="Disable" xml:space="preserve">
+    <value>अक्षम करें</value>
+  </data>
+  <data name="Widgets" xml:space="preserve">
+    <value>विजेट</value>
+  </data>
+  <data name="RecentFiles" xml:space="preserve">
+    <value>हाल ही में उपयोग की गई फ़ाइलें</value>
+  </data>
   <data name="NoPreview" xml:space="preserve">
     <value>पूर्वावलोकन प्रदर्शित नहीं कर सकते</value>
   </data>
@@ -498,6 +507,9 @@
   </data>
   <data name="QuickAccess" xml:space="preserve">
     <value>त्वरित पहुंच</value>
+  </data>
+  <data name="QuickAccessRecentFoldersMaxCountLabel" xml:space="preserve">
+    <value>हाल के फ़ोल्डर याद रखें (1–10)</value>
   </data>
   <data name="ReadOnly" xml:space="preserve">
     <value>केवल पढ़ने के लिए</value>

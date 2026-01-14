@@ -1,4 +1,4 @@
-﻿using FastExplorer.Controls;
+using FastExplorer.Controls;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
@@ -178,6 +178,30 @@ namespace FastExplorer.ViewModels.Pages
         [ObservableProperty]
         private Services.DateFormatType _dateFormat = Services.DateFormatType.App;
 
+        /// <summary>
+        /// ホーム(クイックアクセス)の「最近使用したフォルダー」を何件まで記憶するか（1～10）。
+        /// </summary>
+        [ObservableProperty]
+        private int _quickAccessRecentFoldersMaxCount = 10;
+
+        /// <summary>
+        /// ホームの「ネットワークの場所」ウィジェットを表示するかどうか。
+        /// </summary>
+        [ObservableProperty]
+        private bool _isNetworkPlacesWidgetEnabled = true;
+
+        /// <summary>
+        /// ホームの「クイックアクセス」ウィジェットを表示するかどうか。
+        /// </summary>
+        [ObservableProperty]
+        private bool _isQuickAccessWidgetEnabled = true;
+
+        /// <summary>
+        /// ホームの「最近使用したファイル」ウィジェットを表示するかどうか。
+        /// </summary>
+        [ObservableProperty]
+        private bool _isRecentFilesWidgetEnabled = true;
+
         #endregion
 
         #region ナビゲーション
@@ -238,6 +262,21 @@ namespace FastExplorer.ViewModels.Pages
                     DateFormat = settings.DateFormat;
                     // DateFormatHelperも更新
                     Helpers.DateFormatHelper.CurrentDateFormat = DateFormat;
+
+                    // クイックアクセス（最近フォルダー）の記憶数
+                    var recentMax = settings.QuickAccessRecentFoldersMaxCount;
+                    if (recentMax < 1) recentMax = 1;
+                    if (recentMax > 10) recentMax = 10;
+                    QuickAccessRecentFoldersMaxCount = recentMax;
+
+                    // ネットワークの場所ウィジェット
+                    IsNetworkPlacesWidgetEnabled = settings.IsNetworkPlacesWidgetEnabled;
+
+                    // クイックアクセスウィジェット
+                    IsQuickAccessWidgetEnabled = settings.IsQuickAccessWidgetEnabled;
+
+                    // 最近使用したファイルウィジェット
+                    IsRecentFilesWidgetEnabled = settings.IsRecentFilesWidgetEnabled;
                     
                     // プロパティを設定（値が変更された場合のみ変更通知を発火）
                     var newPath = settings.BackgroundImagePath;
@@ -343,6 +382,21 @@ namespace FastExplorer.ViewModels.Pages
                 
                 // 日付形式の設定を保存
                 settings.DateFormat = DateFormat;
+
+                // クイックアクセス（最近フォルダー）の記憶数を保存（1～10に丸める）
+                var recentMaxToSave = QuickAccessRecentFoldersMaxCount;
+                if (recentMaxToSave < 1) recentMaxToSave = 1;
+                if (recentMaxToSave > 10) recentMaxToSave = 10;
+                settings.QuickAccessRecentFoldersMaxCount = recentMaxToSave;
+
+                // ネットワークの場所ウィジェット
+                settings.IsNetworkPlacesWidgetEnabled = IsNetworkPlacesWidgetEnabled;
+
+                // クイックアクセスウィジェット
+                settings.IsQuickAccessWidgetEnabled = IsQuickAccessWidgetEnabled;
+
+                // 最近使用したファイルウィジェット
+                settings.IsRecentFilesWidgetEnabled = IsRecentFilesWidgetEnabled;
                 
                 // DataGridの設定を保存
                 // 背景画像の設定を保存
@@ -462,6 +516,177 @@ namespace FastExplorer.ViewModels.Pages
             
             // DateFormatHelperを更新
             Helpers.DateFormatHelper.CurrentDateFormat = value;
+        }
+
+        /// <summary>
+        /// QuickAccessRecentFoldersMaxCount が変更されたときに呼び出されます
+        /// </summary>
+        partial void OnQuickAccessRecentFoldersMaxCountChanged(int value)
+        {
+            // 設定読み込み中は保存しない
+            if (_isLoadingSettings)
+            {
+                return;
+            }
+
+            var clamped = value;
+            if (clamped < 1) clamped = 1;
+            if (clamped > 10) clamped = 10;
+
+            // 値を丸めた結果が異なる場合は、プロパティも丸めた値に戻す
+            if (clamped != value)
+            {
+                QuickAccessRecentFoldersMaxCount = clamped;
+                return;
+            }
+
+            var settings = _windowSettingsService.GetSettings();
+            settings.QuickAccessRecentFoldersMaxCount = clamped;
+            _windowSettingsService.SaveSettings(settings);
+        }
+
+        partial void OnIsNetworkPlacesWidgetEnabledChanged(bool value)
+        {
+            if (_isLoadingSettings)
+            {
+                return;
+            }
+
+            var settings = _windowSettingsService.GetSettings();
+            settings.IsNetworkPlacesWidgetEnabled = value;
+            _windowSettingsService.SaveSettings(settings);
+
+            // 開いているホームにも即反映
+            try
+            {
+                var explorerPageViewModel = App.Services.GetService(ExplorerPageViewModelType) as ExplorerPageViewModel;
+                if (explorerPageViewModel == null)
+                {
+                    return;
+                }
+
+                static void ApplyToTab(ExplorerTab? tab, bool enabled)
+                {
+                    tab?.ViewModel?.SetNetworkPlacesWidgetEnabled(enabled);
+                }
+
+                ApplyToTab(explorerPageViewModel.SelectedTab, value);
+                ApplyToTab(explorerPageViewModel.SelectedLeftPaneTab, value);
+                ApplyToTab(explorerPageViewModel.SelectedRightPaneTab, value);
+
+                foreach (var tab in explorerPageViewModel.Tabs)
+                {
+                    ApplyToTab(tab, value);
+                }
+                foreach (var tab in explorerPageViewModel.LeftPaneTabs)
+                {
+                    ApplyToTab(tab, value);
+                }
+                foreach (var tab in explorerPageViewModel.RightPaneTabs)
+                {
+                    ApplyToTab(tab, value);
+                }
+            }
+            catch
+            {
+                // 反映に失敗しても設定保存は成功している
+            }
+        }
+
+        partial void OnIsQuickAccessWidgetEnabledChanged(bool value)
+        {
+            if (_isLoadingSettings)
+            {
+                return;
+            }
+
+            var settings = _windowSettingsService.GetSettings();
+            settings.IsQuickAccessWidgetEnabled = value;
+            _windowSettingsService.SaveSettings(settings);
+
+            // 開いているホームにも即反映
+            try
+            {
+                var explorerPageViewModel = App.Services.GetService(ExplorerPageViewModelType) as ExplorerPageViewModel;
+                if (explorerPageViewModel == null)
+                {
+                    return;
+                }
+
+                static void ApplyToTab(ExplorerTab? tab, bool enabled)
+                {
+                    tab?.ViewModel?.SetQuickAccessWidgetEnabled(enabled);
+                }
+
+                ApplyToTab(explorerPageViewModel.SelectedTab, value);
+                ApplyToTab(explorerPageViewModel.SelectedLeftPaneTab, value);
+                ApplyToTab(explorerPageViewModel.SelectedRightPaneTab, value);
+
+                foreach (var tab in explorerPageViewModel.Tabs)
+                {
+                    ApplyToTab(tab, value);
+                }
+                foreach (var tab in explorerPageViewModel.LeftPaneTabs)
+                {
+                    ApplyToTab(tab, value);
+                }
+                foreach (var tab in explorerPageViewModel.RightPaneTabs)
+                {
+                    ApplyToTab(tab, value);
+                }
+            }
+            catch
+            {
+                // ignore
+            }
+        }
+
+        partial void OnIsRecentFilesWidgetEnabledChanged(bool value)
+        {
+            if (_isLoadingSettings)
+            {
+                return;
+            }
+
+            var settings = _windowSettingsService.GetSettings();
+            settings.IsRecentFilesWidgetEnabled = value;
+            _windowSettingsService.SaveSettings(settings);
+
+            // 開いているホームにも即反映
+            try
+            {
+                var explorerPageViewModel = App.Services.GetService(ExplorerPageViewModelType) as ExplorerPageViewModel;
+                if (explorerPageViewModel == null)
+                {
+                    return;
+                }
+
+                static void ApplyToTab(ExplorerTab? tab, bool enabled)
+                {
+                    tab?.ViewModel?.SetRecentFilesWidgetEnabled(enabled);
+                }
+
+                ApplyToTab(explorerPageViewModel.SelectedTab, value);
+                ApplyToTab(explorerPageViewModel.SelectedLeftPaneTab, value);
+                ApplyToTab(explorerPageViewModel.SelectedRightPaneTab, value);
+
+                foreach (var tab in explorerPageViewModel.Tabs)
+                {
+                    ApplyToTab(tab, value);
+                }
+                foreach (var tab in explorerPageViewModel.LeftPaneTabs)
+                {
+                    ApplyToTab(tab, value);
+                }
+                foreach (var tab in explorerPageViewModel.RightPaneTabs)
+                {
+                    ApplyToTab(tab, value);
+                }
+            }
+            catch
+            {
+                // ignore
+            }
         }
 
         /// <summary>
@@ -1180,6 +1405,25 @@ namespace FastExplorer.ViewModels.Pages
             DateFormat = settings.DateFormat;
             // DateFormatHelperも更新
             Helpers.DateFormatHelper.CurrentDateFormat = DateFormat;
+
+            // クイックアクセス（最近フォルダー）の記憶数
+            var recentMax = settings.QuickAccessRecentFoldersMaxCount;
+            if (recentMax < 1) recentMax = 1;
+            if (recentMax > 10) recentMax = 10;
+            QuickAccessRecentFoldersMaxCount = recentMax;
+
+            // ウィジェット（ホーム）
+            _isLoadingSettings = true;
+            try
+            {
+                IsNetworkPlacesWidgetEnabled = settings.IsNetworkPlacesWidgetEnabled;
+                IsQuickAccessWidgetEnabled = settings.IsQuickAccessWidgetEnabled;
+                IsRecentFilesWidgetEnabled = settings.IsRecentFilesWidgetEnabled;
+            }
+            finally
+            {
+                _isLoadingSettings = false;
+            }
             
             // DataGridの設定を読み込む
             // 背景画像の設定を読み込む

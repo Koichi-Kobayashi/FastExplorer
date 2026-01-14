@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -686,7 +686,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="skipInitialNavigation">初期ナビゲーションをスキップするかどうか（起動時など）</param>
         internal ExplorerTab CreateTabInternal(string? pathToOpen = null, bool skipInitialNavigation = false)
         {
-            var viewModel = new ExplorerViewModel(_fileSystemService, _favoriteService);
+            var viewModel = new ExplorerViewModel(_fileSystemService, _favoriteService, _windowSettingsService);
             
             var tab = new ExplorerTab
             {
@@ -1235,6 +1235,18 @@ namespace FastExplorer.ViewModels.Pages
                 viewModel.CurrentPath = string.Empty;
             }
 
+            // 「ホームタブ（空パス）」は、復元時などに NavigateToHome() が呼ばれないケースがあるため、
+            // 最初の表示時にここでホームデータ（クイックアクセス等）を読み込む。
+            if (!tab.IsItemsLoaded && string.IsNullOrEmpty(currentPath))
+            {
+                _ = dispatcher.InvokeAsync(() =>
+                {
+                    // 履歴は増やさない（タブ選択による表示切り替えのため）
+                    viewModel.NavigateToHome(addToHistory: false);
+                    tab.IsItemsLoaded = true;
+                }, System.Windows.Threading.DispatcherPriority.Loaded);
+            }
+
             // タブが最初に表示される場合のみ、非同期でアイテムを読み込む
             if (!tab.IsItemsLoaded && !string.IsNullOrEmpty(currentPath))
             {
@@ -1568,7 +1580,7 @@ namespace FastExplorer.ViewModels.Pages
         {
             try
             {
-                var viewModel = new ExplorerViewModel(_fileSystemService, _favoriteService);
+                var viewModel = new ExplorerViewModel(_fileSystemService, _favoriteService, _windowSettingsService);
                 var tab = new ExplorerTab
                 {
                     Title = GetTabTitleFromPath(path),

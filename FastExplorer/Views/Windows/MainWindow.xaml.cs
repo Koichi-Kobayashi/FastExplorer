@@ -499,6 +499,112 @@ public partial class MainWindow : INavigationWindow
             {
                 // タブ情報の取得に失敗した場合は無視
             }
+
+            // クイックアクセス（最近使用したフォルダー）を保存
+            try
+            {
+                // キャッシュされたViewModelを使用（なければ取得してキャッシュ）
+                if (_cachedExplorerPageViewModel == null)
+                {
+                    _cachedExplorerPageViewModel = App.Services.GetService(ExplorerPageViewModelType) as ViewModels.Pages.ExplorerPageViewModel;
+                }
+
+                var explorerVm = _cachedExplorerPageViewModel;
+                if (explorerVm != null)
+                {
+                    var maxCount = settings.QuickAccessRecentFoldersMaxCount;
+                    if (maxCount < 1) maxCount = 1;
+                    if (maxCount > 10) maxCount = 10;
+
+                    // アクティブタブを優先してマージ（重複は統合、回数は加算、最終アクセスは最大）
+                    var merged = new Dictionary<string, Services.QuickAccessFolderUsage>(StringComparer.OrdinalIgnoreCase);
+
+                    void MergeFrom(ViewModels.Pages.ExplorerViewModel? vm)
+                    {
+                        if (vm == null)
+                            return;
+
+                        foreach (var u in vm.GetQuickAccessRecentFolderPathsSnapshot())
+                        {
+                            if (u == null || string.IsNullOrWhiteSpace(u.Path))
+                                continue;
+
+                            var path = u.Path.Trim();
+                            if (merged.TryGetValue(path, out var existing))
+                            {
+                                // 回数は加算（溢れは抑制）
+                                var sum = (long)existing.AccessCount + (long)u.AccessCount;
+                                existing.AccessCount = sum >= int.MaxValue ? int.MaxValue : (int)sum;
+                                if (u.LastAccessedUtcTicks > existing.LastAccessedUtcTicks)
+                                    existing.LastAccessedUtcTicks = u.LastAccessedUtcTicks;
+                            }
+                            else
+                            {
+                                merged[path] = new Services.QuickAccessFolderUsage
+                                {
+                                    Path = path,
+                                    AccessCount = u.AccessCount < 1 ? 1 : u.AccessCount,
+                                    LastAccessedUtcTicks = u.LastAccessedUtcTicks
+                                };
+                            }
+                        }
+                    }
+
+                    // 1) アクティブなペイン/タブ
+                    if (explorerVm.IsSplitPaneEnabled)
+                    {
+                        var activePane = explorerVm.ActivePane;
+                        if (activePane == 0)
+                        {
+                            MergeFrom(explorerVm.SelectedLeftPaneTab?.ViewModel);
+                            MergeFrom(explorerVm.SelectedRightPaneTab?.ViewModel);
+                        }
+                        else if (activePane == 2)
+                        {
+                            MergeFrom(explorerVm.SelectedRightPaneTab?.ViewModel);
+                            MergeFrom(explorerVm.SelectedLeftPaneTab?.ViewModel);
+                        }
+                        else
+                        {
+                            MergeFrom(explorerVm.SelectedLeftPaneTab?.ViewModel);
+                            MergeFrom(explorerVm.SelectedRightPaneTab?.ViewModel);
+                        }
+
+                        // 2) 残りのタブもマージ（左→右）
+                        foreach (var tab in explorerVm.LeftPaneTabs)
+                        {
+                            MergeFrom(tab.ViewModel);
+                        }
+                        foreach (var tab in explorerVm.RightPaneTabs)
+                        {
+                            MergeFrom(tab.ViewModel);
+                        }
+                    }
+                    else
+                    {
+                        MergeFrom(explorerVm.SelectedTab?.ViewModel);
+                        foreach (var tab in explorerVm.Tabs)
+                        {
+                            MergeFrom(tab.ViewModel);
+                        }
+                    }
+
+                    // 最終的に上位maxCountのみ保存
+                    var ordered = merged.Values
+                        .OrderByDescending(x => x.AccessCount)
+                        .ThenByDescending(x => x.LastAccessedUtcTicks)
+                        .ThenBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
+                        .Take(maxCount)
+                        .ToList();
+
+                    settings.QuickAccessFolderUsages = ordered;
+                    settings.QuickAccessRecentFolderPaths = ordered.Select(x => x.Path).ToList(); // 互換用
+                }
+            }
+            catch
+            {
+                // クイックアクセス保存に失敗しても閉じる処理は続行
+            }
             
             _windowSettingsService.SaveSettings(settings);
         }

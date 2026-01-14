@@ -1,10 +1,31 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
 
 namespace FastExplorer.Services
 {
+    /// <summary>
+    /// クイックアクセス（よく使うフォルダー）の統計情報。
+    /// </summary>
+    public class QuickAccessFolderUsage
+    {
+        /// <summary>
+        /// フォルダー（または shell: など）のパス
+        /// </summary>
+        public string Path { get; set; } = string.Empty;
+
+        /// <summary>
+        /// アクセス回数
+        /// </summary>
+        public int AccessCount { get; set; } = 0;
+
+        /// <summary>
+        /// 最終アクセス（UTC ticks）
+        /// </summary>
+        public long LastAccessedUtcTicks { get; set; } = 0;
+    }
+
     /// <summary>
     /// 右クリックメニューのタイプを表す列挙型
     /// </summary>
@@ -279,6 +300,38 @@ namespace FastExplorer.Services
         /// 日付形式のタイプを取得または設定します
         /// </summary>
         public DateFormatType DateFormat { get; set; } = DateFormatType.App;
+
+        /// <summary>
+        /// ホーム(クイックアクセス)の「最近使用したフォルダー」を何件まで記憶するか（1～10）。
+        /// </summary>
+        public int QuickAccessRecentFoldersMaxCount { get; set; } = 10;
+
+        /// <summary>
+        /// ホーム(クイックアクセス)の「最近使用したフォルダー」の履歴（先頭が最新）。
+        /// 互換性維持のため残す（新規は QuickAccessFolderUsages を使用）。
+        /// </summary>
+        public List<string> QuickAccessRecentFolderPaths { get; set; } = new();
+
+        /// <summary>
+        /// ホーム(クイックアクセス)で「よく使うフォルダー」として記憶する情報（頻度ベース）。
+        /// AccessCount 降順、同率は LastAccessedUtcTicks 降順で表示・保存します。
+        /// </summary>
+        public List<QuickAccessFolderUsage> QuickAccessFolderUsages { get; set; } = new();
+
+        /// <summary>
+        /// ホームの「ネットワークの場所」ウィジェットを表示するかどうか。
+        /// </summary>
+        public bool IsNetworkPlacesWidgetEnabled { get; set; } = true;
+
+        /// <summary>
+        /// ホームの「クイックアクセス」ウィジェットを表示するかどうか。
+        /// </summary>
+        public bool IsQuickAccessWidgetEnabled { get; set; } = true;
+
+        /// <summary>
+        /// ホームの「最近使用したファイル」ウィジェットを表示するかどうか。
+        /// </summary>
+        public bool IsRecentFilesWidgetEnabled { get; set; } = true;
 
         #endregion
     }
