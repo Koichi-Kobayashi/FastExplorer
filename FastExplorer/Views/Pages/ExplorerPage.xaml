@@ -1064,6 +1064,8 @@
                     Grid.Row="2"
                     HorizontalScrollBarVisibility="Disabled"
                     VerticalScrollBarVisibility="Auto"
+                    Background="Transparent"
+                    PreviewMouseDown="HomePageScrollViewer_PreviewMouseDown"
                     Visibility="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <StackPanel Margin="16">
                         <!--  クイックアクセス  -->
@@ -2604,6 +2606,8 @@
                             Grid.Row="2"
                             HorizontalScrollBarVisibility="Disabled"
                             VerticalScrollBarVisibility="Auto"
+                            Background="Transparent"
+                            PreviewMouseDown="HomePageScrollViewer_PreviewMouseDown"
                             Visibility="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <StackPanel Margin="16">
                                 <!--  クイックアクセス  -->

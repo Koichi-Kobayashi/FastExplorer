@@ -2602,6 +2602,43 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
+        /// ホームページ（ScrollViewer）の余白がクリックされたときに、該当ペインをアクティブにします。
+        /// </summary>
+        private void HomePageScrollViewer_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            // コンテキストメニューが表示中の場合は処理しない（メニューが閉じるのを防ぐため）
+            if (_isShowingContextMenu)
+                return;
+
+            // 単一ペインでは ActivePane の概念がないため、分割ペイン時のみ処理
+            if (!ViewModel.IsSplitPaneEnabled)
+                return;
+
+            if (sender is not FrameworkElement element)
+                return;
+
+            var pane = GetPaneForElement(element);
+            if (pane != 0 && pane != 2)
+                return;
+
+            // ViewModelのActivePaneプロパティを更新（これによりPropertyChangedが発火し、背景色が更新される）
+            var previousActivePane = ViewModel.ActivePane;
+            ViewModel.ActivePane = pane;
+
+            // ActivePaneが変更されなかった場合（既に同じ値の場合）、手動で背景色を更新
+            if (previousActivePane == pane)
+            {
+                _cachedLeftListView = null;
+                _cachedRightListView = null;
+                _cachedSinglePaneListView = null;
+                _cachedLeftDataGrid = null;
+                _cachedRightDataGrid = null;
+                _cachedSinglePaneDataGrid = null;
+                UpdateListViewBackgroundColorsDelayed();
+            }
+        }
+
+        /// <summary>
         /// UserControlレベルでキーが押されたときに呼び出されます（キー処理はすべてここ）
         /// 
         /// WPF のキーイベントは この順番で流れます
