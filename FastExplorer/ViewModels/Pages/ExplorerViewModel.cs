@@ -1981,6 +1981,12 @@ namespace FastExplorer.ViewModels.Pages
         {
             if (_isQuickAccessRestored)
                 return;
+            // 起動直後など DI の初期化タイミングによっては WindowSettingsService が取れない場合がある。
+            // ここで復元済みフラグを立ててしまうと、以降二度と復元されずクイックアクセスが空のままになるため、
+            // サービスが取得できたタイミングでのみ「復元済み」とする。
+            var settingsService = _windowSettingsService ?? App.Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
+            if (settingsService == null)
+                return;
 
             _isQuickAccessRestored = true;
             RestoreQuickAccessRecentFoldersFromSettings();
