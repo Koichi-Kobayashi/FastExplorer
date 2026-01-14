@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
@@ -30,10 +30,12 @@ namespace FastExplorer.Services
         /// <summary>
         /// ContentDialogを表示するためのContentPresenterを設定します
         /// </summary>
+        /// <param name="contentPresenter">ContentDialogを表示するためのContentPresenter</param>
         public void SetContentPresenter(ContentPresenter contentPresenter)
         {
             _contentPresenter = contentPresenter;
         }
+
         #region ファイル・ディレクトリ取得
 
         /// <summary>

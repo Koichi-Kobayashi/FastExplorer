@@ -185,6 +185,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// 指定されたタブコレクションのItemsを再設定してListViewを更新します
         /// </summary>
+        /// <param name="tabs">更新するタブのコレクション</param>
         private static void RefreshTabsItems(ObservableCollection<ExplorerTab> tabs)
         {
             foreach (var tab in tabs)
@@ -486,6 +487,8 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// 起動時のパスが存在する場合、タブを移動します
         /// </summary>
+        /// <param name="startupPath">起動時に開くパス</param>
+        /// <param name="tab">移動先のタブ</param>
         private static async Task NavigateToStartupPathIfExistsAsync(string? startupPath, ExplorerTab? tab)
         {
             if (!string.IsNullOrEmpty(startupPath) && tab != null)
@@ -510,6 +513,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// 単一タブモードを初期化します
         /// </summary>
+        /// <param name="startupPath">起動時に開くパス</param>
         private async Task InitializeSingleTabModeAsync(string? startupPath)
         {
             // 既存のタブをすべて削除
@@ -559,6 +563,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// 通常モードを初期化します
         /// </summary>
+        /// <param name="startupPath">起動時に開くパス</param>
         private async Task InitializeNormalModeAsync(string? startupPath)
         {
             if (Tabs.Count == 0)
@@ -712,6 +717,8 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// ViewModelにPropertyChangedイベントハンドラーをアタッチします
         /// </summary>
+        /// <param name="tab">イベントハンドラーをアタッチするタブ</param>
+        /// <param name="viewModel">イベントハンドラーをアタッチするViewModel</param>
         private void AttachPropertyChangedHandler(ExplorerTab tab, ExplorerViewModel viewModel)
         {
             // UpdateStatusBarデリゲートをキャッシュ（メモリ割り当てを削減）
@@ -757,6 +764,8 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// タブを指定されたパスに移動します
         /// </summary>
+        /// <param name="tab">移動するタブ</param>
+        /// <param name="pathToOpen">移動先のパス。nullまたは空の場合はホームに移動</param>
         private void NavigateTabToPath(ExplorerTab tab, string? pathToOpen)
         {
             if (!string.IsNullOrEmpty(pathToOpen))
@@ -837,6 +846,11 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// タブ削除後に選択タブを更新します
         /// </summary>
+        /// <param name="tabs">タブのコレクション</param>
+        /// <param name="removedIndex">削除されたタブのインデックス</param>
+        /// <param name="removedTab">削除されたタブ</param>
+        /// <param name="getSelectedTab">現在選択されているタブを取得する関数</param>
+        /// <param name="setSelectedTab">選択タブを設定するアクション</param>
         private static void UpdateSelectedTabAfterRemoval(
             ObservableCollection<ExplorerTab> tabs,
             int removedIndex,
@@ -1183,6 +1197,8 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// タブ選択変更時の共通処理を実行します
         /// </summary>
+        /// <param name="tab">選択されたタブ</param>
+        /// <param name="activePaneToSet">設定するアクティブペイン（0=左ペイン、2=右ペイン、null=設定しない）</param>
         private void HandleTabSelectionChanged(ExplorerTab? tab, int? activePaneToSet = null)
         {
             var dispatcher = _cachedDispatcher ?? (_cachedDispatcher = System.Windows.Application.Current?.Dispatcher);
@@ -1534,6 +1550,9 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// 指定されたペインのタブを復元します
         /// </summary>
+        /// <param name="tabPaths">復元するタブのパスのリスト</param>
+        /// <param name="tabs">タブを追加するコレクション</param>
+        /// <param name="setSelectedTab">選択タブを設定するアクション</param>
         private void RestorePaneTabs(List<string> tabPaths, ObservableCollection<ExplorerTab> tabs, Action<ExplorerTab> setSelectedTab)
         {
             if (tabPaths == null || tabPaths.Count == 0)
@@ -1576,6 +1595,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         /// <param name="path">復元するパス</param>
         /// <param name="isFirstTab">最初のタブかどうか（最初のタブは同期的に処理）</param>
+        /// <returns>作成されたタブ。作成に失敗した場合はnull</returns>
         private ExplorerTab? CreateAndRestoreTab(string? path, bool isFirstTab = false)
         {
             try
@@ -1616,6 +1636,8 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// 残りのタブを復元します
         /// </summary>
+        /// <param name="tabPaths">復元するタブのパスのリスト</param>
+        /// <param name="tabs">タブを追加するコレクション</param>
         private void RestoreRemainingTabs(System.Collections.Generic.List<string> tabPaths, ObservableCollection<ExplorerTab> tabs)
         {
             foreach (var path in tabPaths)
@@ -1631,6 +1653,8 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// パスからタブのタイトルを取得します
         /// </summary>
+        /// <param name="path">タイトルを取得するパス</param>
+        /// <returns>タブのタイトル。パスが空の場合は「ホーム」</returns>
         private string GetTabTitleFromPath(string? path)
         {
             if (string.IsNullOrEmpty(path))
@@ -1719,6 +1743,8 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// 移動するアクティブなタブを取得します
         /// </summary>
+        /// <param name="tab">ドラッグされたタブ</param>
+        /// <returns>移動するアクティブなタブ</returns>
         private ExplorerTab GetActiveTabForMove(ExplorerTab tab)
         {
             if (IsSplitPaneEnabled)
@@ -2184,6 +2210,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// 現在のアプリケーションの実行ファイルパスを取得します
         /// </summary>
+        /// <returns>実行ファイルのパス。取得できない場合はnull</returns>
         private static string? GetApplicationExecutablePath()
         {
             // .NET 6以降では、Environment.ProcessPathを使用
@@ -2227,6 +2254,8 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// パスからコマンドライン引数を構築します
         /// </summary>
+        /// <param name="pathToOpen">コマンドライン引数に変換するパス</param>
+        /// <returns>コマンドライン引数として使用可能な文字列。パスが無効な場合は空文字列</returns>
         private static string BuildPathArgument(string? pathToOpen)
         {
             if (string.IsNullOrEmpty(pathToOpen) || !System.IO.Directory.Exists(pathToOpen))
@@ -2240,6 +2269,8 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// 新しいプロセスを起動します
         /// </summary>
+        /// <param name="exePath">実行ファイルのパス</param>
+        /// <param name="arguments">コマンドライン引数</param>
         private static void StartNewProcess(string exePath, string arguments)
         {
             var processStartInfo = new System.Diagnostics.ProcessStartInfo
@@ -2260,6 +2291,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// タブのイベントハンドラーとデリゲートをクリーンアップします
         /// </summary>
+        /// <param name="tab">クリーンアップするタブ</param>
         private void CleanupTab(ExplorerTab tab)
         {
             // イベントハンドラーを解除（メモリリーク防止）
@@ -2279,6 +2311,10 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// タブを一括削除するヘルパーメソッド（逆順で削除してパフォーマンスを向上）
         /// </summary>
+        /// <param name="tabs">タブのコレクション</param>
+        /// <param name="startIndex">削除開始インデックス</param>
+        /// <param name="endIndex">削除終了インデックス</param>
+        /// <param name="cleanupAction">タブ削除前に実行するクリーンアップアクション</param>
         private static void RemoveTabsInRange(ObservableCollection<ExplorerTab> tabs, int startIndex, int endIndex, System.Action<ExplorerTab> cleanupAction)
         {
             // 逆順で削除してインデックスのずれを防ぐ
@@ -2454,6 +2490,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// 右クリックメニューの設定を取得します（毎回最新の設定を読み込む）
         /// </summary>
+        /// <returns>FastExplorer独自の右クリックメニューを使用する場合はtrue、それ以外の場合はfalse</returns>
         public bool GetUseFastExplorerContextMenu()
         {
             // WindowSettingsServiceを取得（キャッシュがあれば使用）
@@ -2474,6 +2511,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// ContextMenuType設定を取得します（毎回最新の設定を読み込む）
         /// </summary>
+        /// <returns>コンテキストメニューの種類</returns>
         public Services.ContextMenuType GetContextMenuType()
         {
             // WindowSettingsServiceを取得（キャッシュがあれば使用）
