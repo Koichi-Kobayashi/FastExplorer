@@ -1479,6 +1479,57 @@
                         <Style TargetType="DataGridRow">
                             <Setter Property="Background" Value="Transparent" />
                             <Setter Property="MinHeight" Value="32" />
+                            <!-- BorderThickness はレイアウトに影響して行高が増えやすいので、テンプレート内の Stroke(描画)で罫線を出す -->
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="{x:Type DataGridRow}">
+                                        <Grid SnapsToDevicePixels="True">
+                                            <Border Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
+                                                <SelectiveScrollingGrid>
+                                                    <SelectiveScrollingGrid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </SelectiveScrollingGrid.ColumnDefinitions>
+                                                    <SelectiveScrollingGrid.RowDefinitions>
+                                                        <RowDefinition Height="*" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </SelectiveScrollingGrid.RowDefinitions>
+                                                    <DataGridCellsPresenter
+                                                        Grid.Column="1"
+                                                        ItemsPanel="{TemplateBinding ItemsPanel}"
+                                                        SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                                                    <DataGridDetailsPresenter
+                                                        Grid.Row="1"
+                                                        Grid.Column="1"
+                                                        SelectiveScrollingGrid.SelectiveScrollingOrientation="{Binding AreRowDetailsFrozen, ConverterParameter={x:Static SelectiveScrollingOrientation.Vertical}, Converter={x:Static DataGrid.RowDetailsScrollingConverter}, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                                        Visibility="{TemplateBinding DetailsVisibility}" />
+                                                    <DataGridRowHeader
+                                                        Grid.Row="0"
+                                                        Grid.RowSpan="2"
+                                                        Grid.Column="0"
+                                                        SelectiveScrollingGrid.SelectiveScrollingOrientation="Vertical"
+                                                        Visibility="{Binding HeadersVisibility, ConverterParameter={x:Static DataGridHeadersVisibility.Row}, Converter={x:Static DataGrid.HeadersVisibilityConverter}, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}" />
+                                                </SelectiveScrollingGrid>
+                                            </Border>
+
+                                            <!-- 選択時の罫線（描画のみ。高さは増えない） -->
+                                            <Rectangle
+                                                x:Name="SelectionBorder"
+                                                Stroke="{DynamicResource ControlElevationBorderBrush}"
+                                                StrokeThickness="1"
+                                                SnapsToDevicePixels="True"
+                                                Visibility="Collapsed"
+                                                IsHitTestVisible="False" />
+                                        </Grid>
+
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="SelectionBorder" Property="Visibility" Value="Visible" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
                             <EventSetter Event="Loaded" Handler="DataGridRow_Loaded" />
                             <EventSetter Event="Unloaded" Handler="DataGridRow_Unloaded" />
                             <EventSetter Event="PreviewMouseLeftButtonDown" Handler="ListViewItem_PreviewMouseLeftButtonDown" />
@@ -1491,8 +1542,6 @@
                                 </Trigger>
                                 <Trigger Property="IsSelected" Value="True">
                                     <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                                    <Setter Property="BorderBrush" Value="{DynamicResource ControlElevationBorderBrush}" />
-                                    <Setter Property="BorderThickness" Value="1" />
                                 </Trigger>
                             </Style.Triggers>
                         </Style>
@@ -3022,6 +3071,57 @@
                                 <Style TargetType="DataGridRow">
                                     <Setter Property="Background" Value="Transparent" />
                                     <Setter Property="MinHeight" Value="32" />
+                                    <!-- BorderThickness はレイアウトに影響して行高が増えやすいので、テンプレート内の Stroke(描画)で罫線を出す -->
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="{x:Type DataGridRow}">
+                                                <Grid SnapsToDevicePixels="True">
+                                                    <Border Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
+                                                        <SelectiveScrollingGrid>
+                                                            <SelectiveScrollingGrid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </SelectiveScrollingGrid.ColumnDefinitions>
+                                                            <SelectiveScrollingGrid.RowDefinitions>
+                                                                <RowDefinition Height="*" />
+                                                                <RowDefinition Height="Auto" />
+                                                            </SelectiveScrollingGrid.RowDefinitions>
+                                                            <DataGridCellsPresenter
+                                                                Grid.Column="1"
+                                                                ItemsPanel="{TemplateBinding ItemsPanel}"
+                                                                SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                                                            <DataGridDetailsPresenter
+                                                                Grid.Row="1"
+                                                                Grid.Column="1"
+                                                                SelectiveScrollingGrid.SelectiveScrollingOrientation="{Binding AreRowDetailsFrozen, ConverterParameter={x:Static SelectiveScrollingOrientation.Vertical}, Converter={x:Static DataGrid.RowDetailsScrollingConverter}, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
+                                                                Visibility="{TemplateBinding DetailsVisibility}" />
+                                                            <DataGridRowHeader
+                                                                Grid.Row="0"
+                                                                Grid.RowSpan="2"
+                                                                Grid.Column="0"
+                                                                SelectiveScrollingGrid.SelectiveScrollingOrientation="Vertical"
+                                                                Visibility="{Binding HeadersVisibility, ConverterParameter={x:Static DataGridHeadersVisibility.Row}, Converter={x:Static DataGrid.HeadersVisibilityConverter}, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}" />
+                                                        </SelectiveScrollingGrid>
+                                                    </Border>
+
+                                                    <!-- 選択時の罫線（描画のみ。高さは増えない） -->
+                                                    <Rectangle
+                                                        x:Name="SelectionBorder"
+                                                        Stroke="{DynamicResource ControlElevationBorderBrush}"
+                                                        StrokeThickness="1"
+                                                        SnapsToDevicePixels="True"
+                                                        Visibility="Collapsed"
+                                                        IsHitTestVisible="False" />
+                                                </Grid>
+
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsSelected" Value="True">
+                                                        <Setter TargetName="SelectionBorder" Property="Visibility" Value="Visible" />
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
                                     <EventSetter Event="Loaded" Handler="DataGridRow_Loaded" />
                                     <EventSetter Event="Unloaded" Handler="DataGridRow_Unloaded" />
                                     <EventSetter Event="PreviewMouseRightButtonDown" Handler="DataGridRow_PreviewMouseRightButtonDown" />
@@ -3032,8 +3132,6 @@
                                         </Trigger>
                                         <Trigger Property="IsSelected" Value="True">
                                             <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                                            <Setter Property="BorderBrush" Value="{DynamicResource ControlElevationBorderBrush}" />
-                                            <Setter Property="BorderThickness" Value="1" />
                                         </Trigger>
                                     </Style.Triggers>
                                 </Style>
