@@ -2370,6 +2370,15 @@ namespace FastExplorer.Views.Pages
                 }
             }
 
+            // DataGrid の「右端余白（列の合計幅より右）」をダブルクリックした場合は、
+            // 行上であってもアイテムを開かずに親フォルダーへ移動する（Explorer 互換）
+            if (dataGrid != null && IsRightEmptyArea(dataGrid, e))
+            {
+                targetTab.ViewModel.NavigateToParentCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+
             // クリックされたアイテムを取得
             var clickedDataItem = clickedItem?.DataContext as Models.FileSystemItem ?? clickedRow?.DataContext as Models.FileSystemItem;
             
