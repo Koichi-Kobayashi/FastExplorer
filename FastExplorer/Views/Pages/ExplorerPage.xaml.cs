@@ -4305,7 +4305,33 @@ namespace FastExplorer.Views.Pages
                     if (hitTestResult != null)
                     {
                         var hitElement = hitTestResult.VisualHit as DependencyObject;
-                        var row = hitElement != null ? dataGrid.ContainerFromElement(hitElement) as DataGridRow : null;
+                        // ContainerFromElement だけだとテンプレート構造やクリック位置によって null になることがあるため、
+                        // 祖先探索でも DataGridRow を拾う（「上下の帯だけ選択にならない」対策）
+                        var row =
+                            (hitElement != null ? VirtualTreeUtil.FindAncestor<DataGridRow>(hitElement) : null)
+                            ?? (hitElement != null ? dataGrid.ContainerFromElement(hitElement) as DataGridRow : null);
+
+                        // DataGrid はクリック位置によっては既定の行選択が入らないことがあるため、
+                        // 行がヒットしている場合はここで選択を明示的に合わせる（修飾キー無しの通常クリックのみ）
+                        if (row != null && Keyboard.Modifiers == ModifierKeys.None)
+                        {
+                            var item = row.Item;
+
+                            // 複数選択中に「選択済み行」を押したケースは、Explorer互換の挙動のため既定/Behaviorに任せる
+                            if (!(dataGrid.SelectedItems.Count > 1 && dataGrid.SelectedItems.Contains(item)))
+                            {
+                                if (!Equals(dataGrid.SelectedItem, item))
+                                {
+                                    dataGrid.SelectedItems.Clear();
+                                    dataGrid.SelectedItem = item;
+                                }
+
+                                row.IsSelected = true;
+
+                                if (dataGrid.Columns.Count > 0)
+                                    dataGrid.CurrentCell = new DataGridCellInfo(item, dataGrid.Columns[0]);
+                            }
+                        }
 
                 if (row == null)
                 {
