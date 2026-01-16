@@ -1,4 +1,4 @@
-<UserControl
+﻿<UserControl
     x:Class="FastExplorer.Views.Pages.ExplorerPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -402,9 +402,9 @@
         <!--  アイコン表示用のDataTemplate  -->
         <DataTemplate x:Key="IconsViewModelTemplate" DataType="{x:Type models:FileSystemItem}">
             <Border
+                Width="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, Converter={StaticResource IconSizeToItemWidthConverter}}"
                 Margin="4"
                 Padding="8"
-                Width="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, Converter={StaticResource IconSizeToItemWidthConverter}}"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Background="Transparent"
@@ -1062,16 +1062,14 @@
                 <ScrollViewer
                     x:Name="SinglePaneHomePageScrollViewer"
                     Grid.Row="2"
-                    HorizontalScrollBarVisibility="Disabled"
-                    VerticalScrollBarVisibility="Auto"
                     Background="Transparent"
+                    HorizontalScrollBarVisibility="Disabled"
                     PreviewMouseDown="HomePageScrollViewer_PreviewMouseDown"
+                    VerticalScrollBarVisibility="Auto"
                     Visibility="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <StackPanel Margin="16">
                         <!--  クイックアクセス  -->
-                        <StackPanel
-                            Margin="0,0,0,24"
-                            Visibility="{Binding ViewModel.IsQuickAccessWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <StackPanel Margin="0,0,0,24" Visibility="{Binding ViewModel.IsQuickAccessWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <TextBlock
                                 Margin="0,0,0,12"
                                 FontSize="16"
@@ -1123,9 +1121,7 @@
                         </StackPanel>
 
                         <!--  ネットワークの場所  -->
-                        <StackPanel
-                            Margin="0,0,0,24"
-                            Visibility="{Binding ViewModel.IsNetworkPlacesWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <StackPanel Margin="0,0,0,24" Visibility="{Binding ViewModel.IsNetworkPlacesWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <TextBlock
                                 Margin="0,0,0,12"
                                 FontSize="16"
@@ -1157,9 +1153,7 @@
                         </StackPanel>
 
                         <!--  最近使用したファイル  -->
-                        <StackPanel
-                            Margin="0,0,0,0"
-                            Visibility="{Binding ViewModel.IsRecentFilesWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <StackPanel Margin="0,0,0,0" Visibility="{Binding ViewModel.IsRecentFilesWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <TextBlock
                                 Margin="0,0,0,12"
                                 FontSize="16"
@@ -1295,10 +1289,10 @@
                             <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
                             <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
                             <!--
-                            ViewMode切替の瞬間に ItemContainerStyle が未設定(null)へ戻ると、
-                            テーマ既定 ListViewItem スタイル（FindAncestor ItemsControl バインド）に一瞬触れて
-                            System.Windows.Data Error: 4 が出る場合があるため、常に安全なスタイルをベース値として固定する。
-                            ※ ListView.Resources 内のスタイルを参照するため、解決順に依存しない DynamicResource を使用。
+                                ViewMode切替の瞬間に ItemContainerStyle が未設定(null)へ戻ると、
+                                テーマ既定 ListViewItem スタイル（FindAncestor ItemsControl バインド）に一瞬触れて
+                                System.Windows.Data Error: 4 が出る場合があるため、常に安全なスタイルをベース値として固定する。
+                                ※ ListView.Resources 内のスタイルを参照するため、解決順に依存しない DynamicResource を使用。
                             -->
                             <Setter Property="ItemContainerStyle" Value="{DynamicResource ListViewItemStyleNonDetails}" />
                             <Setter Property="Visibility" Value="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
@@ -1458,12 +1452,12 @@
                     VirtualizingStackPanel.CacheLength="2,2"
                     VirtualizingStackPanel.CacheLengthUnit="Item">
                     <DataGrid.Resources>
-                        <!-- DataGridColumn から ViewModel を参照するため -->
+                        <!--  DataGridColumn から ViewModel を参照するため  -->
                         <helpers:BindingProxy x:Key="TagViewProxy" Data="{Binding ViewModel}" />
                     </DataGrid.Resources>
                     <DataGrid.Style>
                         <Style TargetType="DataGrid">
-                            <!-- ViewModeがDetails以外のときはDataGridが上に残って切り替わらないため、既定はCollapsed -->
+                            <!--  ViewModeがDetails以外のときはDataGridが上に残って切り替わらないため、既定はCollapsed  -->
                             <Setter Property="Visibility" Value="Collapsed" />
                             <Setter Property="RowBackground" Value="Transparent" />
                             <Setter Property="AlternatingRowBackground" Value="Transparent" />
@@ -1479,7 +1473,7 @@
                         <Style TargetType="DataGridRow">
                             <Setter Property="Background" Value="Transparent" />
                             <Setter Property="MinHeight" Value="32" />
-                            <!-- BorderThickness はレイアウトに影響して行高が増えやすいので、テンプレート内の Stroke(描画)で罫線を出す -->
+                            <!--  BorderThickness はレイアウトに影響して行高が増えやすいので、テンプレート内の Stroke(描画)で罫線を出す  -->
                             <Setter Property="Template">
                                 <Setter.Value>
                                     <ControlTemplate TargetType="{x:Type DataGridRow}">
@@ -1512,14 +1506,14 @@
                                                 </SelectiveScrollingGrid>
                                             </Border>
 
-                                            <!-- 選択時の罫線（描画のみ。高さは増えない） -->
+                                            <!--  選択時の罫線（描画のみ。高さは増えない）  -->
                                             <Rectangle
                                                 x:Name="SelectionBorder"
+                                                IsHitTestVisible="False"
+                                                SnapsToDevicePixels="True"
                                                 Stroke="{DynamicResource ControlElevationBorderBrush}"
                                                 StrokeThickness="1"
-                                                SnapsToDevicePixels="True"
-                                                Visibility="Collapsed"
-                                                IsHitTestVisible="False" />
+                                                Visibility="Collapsed" />
                                         </Grid>
 
                                         <ControlTemplate.Triggers>
@@ -2655,16 +2649,14 @@
                         <ScrollViewer
                             x:Name="SplitPaneHomePageScrollViewer"
                             Grid.Row="2"
-                            HorizontalScrollBarVisibility="Disabled"
-                            VerticalScrollBarVisibility="Auto"
                             Background="Transparent"
+                            HorizontalScrollBarVisibility="Disabled"
                             PreviewMouseDown="HomePageScrollViewer_PreviewMouseDown"
+                            VerticalScrollBarVisibility="Auto"
                             Visibility="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <StackPanel Margin="16">
                                 <!--  クイックアクセス  -->
-                                <StackPanel
-                                    Margin="0,0,0,24"
-                                    Visibility="{Binding ViewModel.IsQuickAccessWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <StackPanel Margin="0,0,0,24" Visibility="{Binding ViewModel.IsQuickAccessWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                                     <TextBlock
                                         Margin="0,0,0,12"
                                         FontSize="16"
@@ -2716,9 +2708,7 @@
                                 </StackPanel>
 
                                 <!--  ネットワークの場所  -->
-                                <StackPanel
-                                    Margin="0,0,0,24"
-                                    Visibility="{Binding ViewModel.IsNetworkPlacesWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <StackPanel Margin="0,0,0,24" Visibility="{Binding ViewModel.IsNetworkPlacesWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                                     <TextBlock
                                         Margin="0,0,0,12"
                                         FontSize="16"
@@ -2750,9 +2740,7 @@
                                 </StackPanel>
 
                                 <!--  最近使用したファイル  -->
-                                <StackPanel
-                                    Margin="0,0,0,0"
-                                    Visibility="{Binding ViewModel.IsRecentFilesWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <StackPanel Margin="0,0,0,0" Visibility="{Binding ViewModel.IsRecentFilesWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
                                     <TextBlock
                                         Margin="0,0,0,12"
                                         FontSize="16"
@@ -2892,7 +2880,7 @@
                                     <!--  デフォルトで仮想化を有効にする  -->
                                     <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
                                     <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
-                                    <!-- ViewMode切替時に ItemContainerStyle が null に戻らないようにベース値を固定（バインドエラー根絶） -->
+                                    <!--  ViewMode切替時に ItemContainerStyle が null に戻らないようにベース値を固定（バインドエラー根絶）  -->
                                     <Setter Property="ItemContainerStyle" Value="{DynamicResource ListViewItemStyleNonDetailsNormal}" />
                                     <Setter Property="Visibility" Value="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
                                     <Style.Triggers>
@@ -3047,12 +3035,12 @@
                             VirtualizingStackPanel.CacheLength="2,2"
                             VirtualizingStackPanel.CacheLengthUnit="Item">
                             <DataGrid.Resources>
-                                <!-- DataGridColumn から ViewModel を参照するため -->
+                                <!--  DataGridColumn から ViewModel を参照するため  -->
                                 <helpers:BindingProxy x:Key="TagViewProxy" Data="{Binding ViewModel}" />
                             </DataGrid.Resources>
                             <DataGrid.Style>
                                 <Style TargetType="DataGrid">
-                                    <!-- ViewModeがDetails以外のときはDataGridが上に残って切り替わらないため、既定はCollapsed -->
+                                    <!--  ViewModeがDetails以外のときはDataGridが上に残って切り替わらないため、既定はCollapsed  -->
                                     <Setter Property="Visibility" Value="Collapsed" />
                                     <Setter Property="RowBackground" Value="Transparent" />
                                     <Setter Property="AlternatingRowBackground" Value="Transparent" />
@@ -3071,7 +3059,7 @@
                                 <Style TargetType="DataGridRow">
                                     <Setter Property="Background" Value="Transparent" />
                                     <Setter Property="MinHeight" Value="32" />
-                                    <!-- BorderThickness はレイアウトに影響して行高が増えやすいので、テンプレート内の Stroke(描画)で罫線を出す -->
+                                    <!--  BorderThickness はレイアウトに影響して行高が増えやすいので、テンプレート内の Stroke(描画)で罫線を出す  -->
                                     <Setter Property="Template">
                                         <Setter.Value>
                                             <ControlTemplate TargetType="{x:Type DataGridRow}">
@@ -3104,14 +3092,14 @@
                                                         </SelectiveScrollingGrid>
                                                     </Border>
 
-                                                    <!-- 選択時の罫線（描画のみ。高さは増えない） -->
+                                                    <!--  選択時の罫線（描画のみ。高さは増えない）  -->
                                                     <Rectangle
                                                         x:Name="SelectionBorder"
+                                                        IsHitTestVisible="False"
+                                                        SnapsToDevicePixels="True"
                                                         Stroke="{DynamicResource ControlElevationBorderBrush}"
                                                         StrokeThickness="1"
-                                                        SnapsToDevicePixels="True"
-                                                        Visibility="Collapsed"
-                                                        IsHitTestVisible="False" />
+                                                        Visibility="Collapsed" />
                                                 </Grid>
 
                                                 <ControlTemplate.Triggers>
