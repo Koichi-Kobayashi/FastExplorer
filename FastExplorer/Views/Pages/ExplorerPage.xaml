@@ -1645,7 +1645,7 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <DataGridTemplateColumn
-                            Width="120"
+                            Width="100"
                             Header="{localization:LocalizationHelperExtension Size}"
                             IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>
@@ -1700,7 +1700,7 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <DataGridTemplateColumn
-                            Width="200"
+                            Width="150"
                             Header="{localization:LocalizationHelperExtension Tags}"
                             IsReadOnly="True">
                             <DataGridTemplateColumn.CellTemplate>
@@ -3229,7 +3229,7 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTemplateColumn
-                                    Width="120"
+                                    Width="100"
                                     Header="{localization:LocalizationHelperExtension Size}"
                                     IsReadOnly="True">
                                     <DataGridTemplateColumn.CellTemplate>
@@ -3248,7 +3248,7 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTemplateColumn
-                                    Width="180"
+                                    Width="120"
                                     Header="{localization:LocalizationHelperExtension Type}"
                                     IsReadOnly="True">
                                     <DataGridTemplateColumn.CellTemplate>
@@ -3298,13 +3298,12 @@
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <StackPanel Margin="0,0,8,0" Orientation="Horizontal">
-                                                            <Path
-                                                                Width="14"
-                                                                Height="14"
+                                                            <ic:FluentIcon
                                                                 VerticalAlignment="Center"
-                                                                Data="M20 5H4C3.45 5 3 5.45 3 6V18C3 18.55 3.45 19 4 19H20C20.55 19 21 18.55 21 18V6C21 5.45 20.55 5 20 5ZM17 12L14 15L11 12L14 9L17 12Z"
-                                                                Fill="{Binding Brush}"
-                                                                Stretch="Uniform" />
+                                                                FontSize="14"
+                                                                Foreground="{Binding Brush}"
+                                                                Icon="Tag"
+                                                                IconVariant="Filled" />
                                                             <TextBlock
                                                                 Margin="4,0,0,0"
                                                                 VerticalAlignment="Center"
