@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -621,7 +621,7 @@ namespace FastExplorer.ShellContextMenu
         /// <summary>
         /// エラーダイアログを表示します
         /// </summary>
-        private async System.Threading.Tasks.Task ShowErrorDialogAsync(string title, string message)
+        private async Task ShowErrorDialogAsync(string title, string message)
         {
             try
             {
@@ -629,10 +629,10 @@ namespace FastExplorer.ShellContextMenu
                 var mainWindow = Application.Current.MainWindow;
                 if (mainWindow != null)
                 {
-                    var contentPresenter = mainWindow.FindName("RootContentDialog") as ContentPresenter;
-                    if (contentPresenter != null)
+                    var contentDialogHost = mainWindow.FindName("RootContentDialog") as Wpf.Ui.Controls.ContentDialogHost;
+                    if (contentDialogHost != null)
                     {
-                        var contentDialog = new ContentDialog(contentPresenter)
+                        var contentDialog = new ContentDialog(contentDialogHost)
                         {
                             Title = title,
                             Content = message,

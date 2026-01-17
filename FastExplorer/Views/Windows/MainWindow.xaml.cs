@@ -106,13 +106,6 @@ public partial class MainWindow : INavigationWindow
             // ViewModelにNavigationServiceを設定
             viewModel.SetNavigationService(navigationService);
             
-            // FileSystemServiceにContentPresenterを設定
-            var fileSystemService = App.Services.GetService<FileSystemService>();
-            if (fileSystemService != null && RootContentDialog != null)
-            {
-                fileSystemService.SetContentPresenter(RootContentDialog);
-            }
-            
             // 背景画像を読み込む（起動を高速化するため遅延実行）
             _ = Dispatcher.BeginInvoke(DispatcherPriority.Background, new System.Action(() =>
             {

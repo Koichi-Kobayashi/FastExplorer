@@ -1,8 +1,9 @@
-using Cysharp.Text;
+﻿using Cysharp.Text;
 using FastExplorer.Data;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
+using FastExplorer.Views.Windows;
 using Microsoft.Data.Sqlite;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -3594,17 +3595,17 @@ namespace FastExplorer.ViewModels.Pages
                                 if (mainWindow == null)
                                     return "No";
 
-                                var contentPresenter = mainWindow.FindName("RootContentDialog") as ContentPresenter;
+                                var contentDialogHost = mainWindow.FindName("RootContentDialog") as Wpf.Ui.Controls.ContentDialogHost;
                                 
-                                if (contentPresenter != null)
+                                if (contentDialogHost != null)
                                 {
                                     try
                                     {
-                                        if (!uiDispatcher.CheckAccess() || contentPresenter.Parent == null)
+                                        if (!uiDispatcher.CheckAccess() || contentDialogHost.Parent == null)
                                             throw new InvalidOperationException();
 
                                         var dialogService = new Wpf.Ui.ContentDialogService();
-                                        dialogService.SetDialogHost(contentPresenter);
+                                        dialogService.SetDialogHost(contentDialogHost);
 
                                         var dialog = new Wpf.Ui.Controls.ContentDialog
                                         {
@@ -5374,10 +5375,10 @@ namespace FastExplorer.ViewModels.Pages
                 var mainWindow = System.Windows.Application.Current?.MainWindow;
                 if (mainWindow != null)
                 {
-                    var contentPresenter = mainWindow.FindName("RootContentDialog") as System.Windows.Controls.ContentPresenter;
-                    if (contentPresenter != null)
+                    var contentDialogHost = mainWindow.FindName("RootContentDialog") as Wpf.Ui.Controls.ContentDialogHost;
+                    if (contentDialogHost != null)
                     {
-                        var contentDialog = new Wpf.Ui.Controls.ContentDialog(contentPresenter)
+                        var contentDialog = new Wpf.Ui.Controls.ContentDialog(contentDialogHost)
                         {
                             Title = title,
                             Content = message,
