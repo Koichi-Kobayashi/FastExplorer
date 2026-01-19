@@ -124,6 +124,7 @@ namespace FastExplorer.Views.Pages
         private bool _renameCandidate;
         private FileSystemItem? _renameCandidateItem;
         private DataGrid? _renameCandidateGrid;
+        private bool _suppressDelayedRenameOnMouseUp;
 
         #endregion
 
@@ -4638,6 +4639,15 @@ namespace FastExplorer.Views.Pages
             _draggedItem = null;
             _draggedItems = null;
 
+            if (_isRenaming && _renamingDataGridRow != null)
+            {
+                if (TryCommitRenameFromClick(e.OriginalSource as DependencyObject, sender as DataGridRow))
+                {
+                    e.Handled = true;
+                    return;
+                }
+            }
+
             // Ctrl/Shift は複数選択なので遅延リネームしない
             var modifiers = Keyboard.Modifiers;
             bool isMultiSelectMode =
@@ -4975,6 +4985,16 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ListView_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
+            if (_suppressDelayedRenameOnMouseUp)
+            {
+                _suppressDelayedRenameOnMouseUp = false;
+                CancelDelayedRename();
+                _renameCandidate = false;
+                _renameCandidateItem = null;
+                _renameCandidateGrid = null;
+                return;
+            }
+
             // 既存：矩形選択の終了
             if (_isBoxSelecting)
             {
@@ -9425,6 +9445,10 @@ namespace FastExplorer.Views.Pages
             // 処理中フラグを設定して、重複実行を防ぐ
             _isCommittingRename = true;
             _isRenaming = false;
+            CancelDelayedRename();
+            _renameCandidate = false;
+            _renameCandidateItem = null;
+            _renameCandidateGrid = null;
 
             try
             {
@@ -9660,6 +9684,10 @@ namespace FastExplorer.Views.Pages
             // 先に_isRenamingと_isCommittingRenameを設定し、イベントハンドラーを解除する
             _isRenaming = false;
             _isCommittingRename = true; // CommitRename()が実行されないようにする
+            CancelDelayedRename();
+            _renameCandidate = false;
+            _renameCandidateItem = null;
+            _renameCandidateGrid = null;
             
             if (_renameTextBox != null)
             {
@@ -9848,20 +9876,9 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void DataGridCell_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            // リネーム中の場合、別のセルをクリックしたらリネームを確定
-            if (_isRenaming && sender is DataGridCell clickedCell)
+            if (_isRenaming && TryCommitRenameFromClick(e.OriginalSource as DependencyObject))
             {
-                // クリックされたセルがリネーム中のセルでない場合、リネームを確定
-                if (_renamingDataGridRow != null)
-                {
-                    var nameCell = FindNameCellInRow(_renamingDataGridRow);
-                    if (nameCell != clickedCell)
-                    {
-                        // リネームを確定
-                        CommitRename();
-                        e.Handled = true;
-                    }
-                }
+                e.Handled = true;
                 return;
             }
 
@@ -10504,9 +10521,16 @@ namespace FastExplorer.Views.Pages
                 var focusedGrid = VirtualTreeUtil.FindAncestor<DataGrid>(
                     Keyboard.FocusedElement as DependencyObject);
 
-                // DataGrid の外をクリックした or 別の DataGrid をクリックした
-                if (focusedGrid != null && focusedGrid != clickedGrid)
+                if (_isRenaming && focusedGrid != null && !IsOnRenameTextBox(source))
                 {
+                    // 同じ DataGrid 内の余白/別セルでも確定（余白クリックの挙動に合わせる）
+                    CommitRename();
+                    _suppressDelayedRenameOnMouseUp = true;
+                    e.Handled = true;
+                }
+                else if (focusedGrid != null && focusedGrid != clickedGrid)
+                {
+                    // DataGrid の外をクリックした or 別の DataGrid をクリックした
                     CommitRenameIfNeeded(focusedGrid);
                 }
             }
@@ -10517,6 +10541,30 @@ namespace FastExplorer.Views.Pages
             // 編集中でなくても害はない
             grid.CommitEdit(DataGridEditingUnit.Cell, true);
             grid.CommitEdit(DataGridEditingUnit.Row, true);
+        }
+
+        private bool TryCommitRenameFromClick(DependencyObject? source, DataGridRow? clickedRow = null)
+        {
+            if (!_isRenaming || _renameTextBox == null)
+                return false;
+
+            if (IsOnRenameTextBox(source))
+                return false;
+
+            var row = clickedRow ?? (source != null ? VirtualTreeUtil.FindAncestor<DataGridRow>(source) : null);
+            if (row == null)
+                return false;
+
+            CommitRename();
+            _suppressDelayedRenameOnMouseUp = true;
+            return true;
+        }
+
+        private bool IsOnRenameTextBox(DependencyObject? source)
+        {
+            return source != null &&
+                   (ReferenceEquals(source, _renameTextBox) ||
+                    ReferenceEquals(VirtualTreeUtil.FindAncestor<TextBox>(source), _renameTextBox));
         }
 
         private static DataGrid? GetFocusedDataGrid()
