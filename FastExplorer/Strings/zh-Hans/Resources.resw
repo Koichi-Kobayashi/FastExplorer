@@ -775,6 +775,12 @@
   <data name="TagDeleteNotAllowed" xml:space="preserve">
     <value>此标签无法删除，因为它已分配给路径。</value>
   </data>
+  <data name="Other" xml:space="preserve">
+    <value>其他</value>
+  </data>
+  <data name="FileFolderSelectionFirstColumn" xml:space="preserve">
+    <value>第一列中选择文件/文件夹</value>
+  </data>
   <data name="OK" xml:space="preserve">
     <value>确定</value>
   </data>

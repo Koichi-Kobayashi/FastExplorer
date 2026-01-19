@@ -1,4 +1,4 @@
-﻿<UserControl
+<UserControl
     x:Class="FastExplorer.Views.Pages.ExplorerPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -1411,6 +1411,7 @@
                     Grid.Row="2"
                     Grid.Column="0"
                     behaviors:BoxSelectBehavior.IsEnabled="True"
+                    behaviors:BoxSelectBehavior.IsRowSelectionFirstColumnOnly="{Binding ViewModel.IsRowSelectionFirstColumnOnly, RelativeSource={RelativeSource AncestorType=local:ExplorerPage}}"
                     behaviors:DataGridDragDropBehavior.BuildPayload="{Binding ViewModel.BuildDragPayload}"
                     behaviors:DataGridDragDropBehavior.DropHandler="{Binding ViewModel.OnDrop}"
                     behaviors:DataGridDragDropBehavior.IsEnabled="True"
@@ -2995,6 +2996,7 @@
                             Grid.Row="2"
                             Grid.Column="0"
                             behaviors:BoxSelectBehavior.IsEnabled="True"
+                            behaviors:BoxSelectBehavior.IsRowSelectionFirstColumnOnly="{Binding ViewModel.IsRowSelectionFirstColumnOnly, RelativeSource={RelativeSource AncestorType=local:ExplorerPage}}"
                             behaviors:DataGridDragDropBehavior.BuildPayload="{Binding ViewModel.BuildDragPayload}"
                             behaviors:DataGridDragDropBehavior.DropHandler="{Binding ViewModel.OnDrop}"
                             behaviors:DataGridDragDropBehavior.IsEnabled="True"

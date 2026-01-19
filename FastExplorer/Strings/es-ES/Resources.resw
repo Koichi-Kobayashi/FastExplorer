@@ -775,6 +775,12 @@
   <data name="TagDeleteNotAllowed" xml:space="preserve">
     <value>Esta etiqueta no se puede eliminar porque está asignada a rutas.</value>
   </data>
+  <data name="Other" xml:space="preserve">
+    <value>Otros</value>
+  </data>
+  <data name="FileFolderSelectionFirstColumn" xml:space="preserve">
+    <value>Seleccionar archivos/carpetas en la primera columna</value>
+  </data>
   <data name="OK" xml:space="preserve">
     <value>Aceptar</value>
   </data>

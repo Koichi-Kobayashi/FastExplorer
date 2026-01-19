@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using System.Windows.Controls;
 using FastExplorer.ViewModels.Pages;
 using FastExplorer.Views.Pages.SettingsPage;
@@ -23,6 +23,7 @@ namespace FastExplorer.Views.Windows
             { "General", typeof(GeneralSettingsPage) },
             { "Appearance", typeof(AppearanceSettingsPage) },
             { "Tags", typeof(TagsSettingsPage) },
+            { "Other", typeof(OtherSettingsPage) },
             { "About", typeof(AboutSettingsPage) }
         };
         
@@ -64,6 +65,7 @@ namespace FastExplorer.Views.Windows
             _pageFactories[typeof(GeneralSettingsPage)] = () => new GeneralSettingsPage(ViewModel);
             _pageFactories[typeof(AppearanceSettingsPage)] = () => new AppearanceSettingsPage(ViewModel);
             _pageFactories[typeof(TagsSettingsPage)] = () => new TagsSettingsPage();
+            _pageFactories[typeof(OtherSettingsPage)] = () => new OtherSettingsPage(ViewModel);
             _pageFactories[typeof(AboutSettingsPage)] = () => new AboutSettingsPage(ViewModel);
         }
 
@@ -106,6 +108,11 @@ namespace FastExplorer.Views.Windows
                 {
                     SetActiveNavigationItem(TagsNavItem);
                     NavigateToPage(typeof(TagsSettingsPage));
+                };
+                OtherNavItem.PreviewMouseLeftButtonDown += (s, args) =>
+                {
+                    SetActiveNavigationItem(OtherNavItem);
+                    NavigateToPage(typeof(OtherSettingsPage));
                 };
                 AboutNavItem.PreviewMouseLeftButtonDown += (s, args) =>
                 {

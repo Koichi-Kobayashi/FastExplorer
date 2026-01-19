@@ -1,4 +1,4 @@
-﻿using FastExplorer.Controls;
+using FastExplorer.Controls;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
@@ -202,6 +202,12 @@ namespace FastExplorer.ViewModels.Pages
         [ObservableProperty]
         private bool _isRecentFilesWidgetEnabled = true;
 
+        /// <summary>
+        /// DataGridの行選択を1列目のみに制限するかどうか。
+        /// </summary>
+        [ObservableProperty]
+        private bool _isRowSelectionFirstColumnOnly = false;
+
         #endregion
 
         #region ナビゲーション
@@ -277,6 +283,9 @@ namespace FastExplorer.ViewModels.Pages
 
                     // 最近使用したファイルウィジェット
                     IsRecentFilesWidgetEnabled = settings.IsRecentFilesWidgetEnabled;
+
+                    // DataGrid 行選択（1列目のみ）
+                    IsRowSelectionFirstColumnOnly = settings.IsRowSelectionFirstColumnOnly;
                     
                     // プロパティを設定（値が変更された場合のみ変更通知を発火）
                     var newPath = settings.BackgroundImagePath;
@@ -397,6 +406,9 @@ namespace FastExplorer.ViewModels.Pages
 
                 // 最近使用したファイルウィジェット
                 settings.IsRecentFilesWidgetEnabled = IsRecentFilesWidgetEnabled;
+
+                // DataGrid 行選択（1列目のみ）
+                settings.IsRowSelectionFirstColumnOnly = IsRowSelectionFirstColumnOnly;
                 
                 // DataGridの設定を保存
                 // 背景画像の設定を保存
@@ -681,6 +693,36 @@ namespace FastExplorer.ViewModels.Pages
                 foreach (var tab in explorerPageViewModel.RightPaneTabs)
                 {
                     ApplyToTab(tab, value);
+                }
+            }
+            catch
+            {
+                // ignore
+            }
+        }
+
+        partial void OnIsRowSelectionFirstColumnOnlyChanged(bool value)
+        {
+            if (_isLoadingSettings)
+            {
+                return;
+            }
+
+            var settings = _windowSettingsService.GetSettings();
+            settings.IsRowSelectionFirstColumnOnly = value;
+            _windowSettingsService.SaveSettings(settings);
+
+            try
+            {
+                var explorerPageViewModel = App.Services.GetService(ExplorerPageViewModelType) as ExplorerPageViewModel;
+                if (explorerPageViewModel == null)
+                {
+                    return;
+                }
+
+                if (explorerPageViewModel.IsRowSelectionFirstColumnOnly != value)
+                {
+                    explorerPageViewModel.IsRowSelectionFirstColumnOnly = value;
                 }
             }
             catch
@@ -1122,6 +1164,10 @@ namespace FastExplorer.ViewModels.Pages
                 key = "AdvancedSettings";
             else if (currentText == "FastExplorer について" || currentText == "About FastExplorer")
                 key = "AboutApplication";
+            else if (currentText == "その他" || currentText == "Other")
+                key = "Other";
+            else if (currentText == "ファイル/フォルダー選択は1列目" || currentText == "Select files/folders in the first column")
+                key = "FileFolderSelectionFirstColumn";
 
             if (key != null)
             {
@@ -1419,6 +1465,7 @@ namespace FastExplorer.ViewModels.Pages
                 IsNetworkPlacesWidgetEnabled = settings.IsNetworkPlacesWidgetEnabled;
                 IsQuickAccessWidgetEnabled = settings.IsQuickAccessWidgetEnabled;
                 IsRecentFilesWidgetEnabled = settings.IsRecentFilesWidgetEnabled;
+                IsRowSelectionFirstColumnOnly = settings.IsRowSelectionFirstColumnOnly;
             }
             finally
             {

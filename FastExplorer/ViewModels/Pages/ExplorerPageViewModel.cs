@@ -65,6 +65,9 @@ namespace FastExplorer.ViewModels.Pages
         // PropertyChangedイベントハンドラーの管理（メモリリーク防止）
         private readonly System.Collections.Generic.Dictionary<ExplorerTab, PropertyChangedEventHandler> _propertyChangedHandlers = new();
 
+        private bool _isSettingsViewModelSubscribed = false;
+        private PropertyChangedEventHandler? _settingsViewModelPropertyChangedHandler;
+
         #endregion
 
         #region プロパティ
@@ -116,6 +119,12 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         [ObservableProperty]
         private int _activePane = -1;
+
+        /// <summary>
+        /// DataGridの行選択を1列目のみに制限するかどうか。
+        /// </summary>
+        [ObservableProperty]
+        private bool _isRowSelectionFirstColumnOnly = false;
 
         #endregion
 
@@ -363,8 +372,30 @@ namespace FastExplorer.ViewModels.Pages
             {
                 _hasNavigatedTo = true;
 
+                SubscribeToSettingsViewModel();
+
                 // UIスレッドに処理を戻して、ウィンドウが表示されるようにする
                 await Task.Yield();
+
+                // 設定を読み込む（設定の読み込みだけを非同期化）
+                var settings = await Task.Run(() =>
+                {
+                    try
+                    {
+                        var windowSettingsService = _windowSettingsService ??
+                            (_cachedWindowSettingsService ??= App.Services.GetService(WindowSettingsServiceType) as WindowSettingsService);
+                        return windowSettingsService?.GetSettings();
+                    }
+                    catch
+                    {
+                        return null;
+                    }
+                });
+
+                if (settings != null)
+                {
+                    IsRowSelectionFirstColumnOnly = settings.IsRowSelectionFirstColumnOnly;
+                }
 
                 // 単一タブモードの場合は、分割ペインを無効にする
                 if (isSingleTabMode)
@@ -373,21 +404,6 @@ namespace FastExplorer.ViewModels.Pages
                 }
                 else
                 {
-                    // 分割ペインの設定を読み込む（設定の読み込みだけを非同期化）
-                    var settings = await Task.Run(() =>
-                    {
-                        try
-                        {
-                            var windowSettingsService = _windowSettingsService ??
-                                (_cachedWindowSettingsService ??= App.Services.GetService(WindowSettingsServiceType) as WindowSettingsService);
-                            return windowSettingsService?.GetSettings();
-                        }
-                        catch
-                        {
-                            return null;
-                        }
-                    });
-                    
                     if (settings != null && IsSplitPaneEnabled != settings.IsSplitPaneEnabled)
                     {
                         IsSplitPaneEnabled = settings.IsSplitPaneEnabled;
@@ -452,6 +468,39 @@ namespace FastExplorer.ViewModels.Pages
                     }
                 }
             }
+        }
+
+        private void SubscribeToSettingsViewModel()
+        {
+            if (_isSettingsViewModelSubscribed)
+            {
+                return;
+            }
+
+            if (_cachedSettingsViewModel == null)
+            {
+                _cachedSettingsViewModel = App.Services.GetService(SettingsViewModelType) as SettingsViewModel;
+            }
+
+            if (_cachedSettingsViewModel == null)
+            {
+                return;
+            }
+
+            _settingsViewModelPropertyChangedHandler = (s, e) =>
+            {
+                if (e.PropertyName == nameof(SettingsViewModel.IsRowSelectionFirstColumnOnly))
+                {
+                    var value = _cachedSettingsViewModel.IsRowSelectionFirstColumnOnly;
+                    if (IsRowSelectionFirstColumnOnly != value)
+                    {
+                        IsRowSelectionFirstColumnOnly = value;
+                    }
+                }
+            };
+
+            _cachedSettingsViewModel.PropertyChanged += _settingsViewModelPropertyChangedHandler;
+            _isSettingsViewModelSubscribed = true;
         }
 
         /// <summary>

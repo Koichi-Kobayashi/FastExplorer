@@ -775,6 +775,12 @@
   <data name="TagDeleteNotAllowed" xml:space="preserve">
     <value>Cette étiquette ne peut pas être supprimée car elle est assignée à des chemins.</value>
   </data>
+  <data name="Other" xml:space="preserve">
+    <value>Autres</value>
+  </data>
+  <data name="FileFolderSelectionFirstColumn" xml:space="preserve">
+    <value>Sélectionner les fichiers/dossiers dans la première colonne</value>
+  </data>
   <data name="OK" xml:space="preserve">
     <value>OK</value>
   </data>

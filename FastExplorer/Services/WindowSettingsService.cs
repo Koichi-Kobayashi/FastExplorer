@@ -333,6 +333,11 @@ namespace FastExplorer.Services
         /// </summary>
         public bool IsRecentFilesWidgetEnabled { get; set; } = true;
 
+        /// <summary>
+        /// DataGridの行選択を1列目のみに制限するかどうか。
+        /// </summary>
+        public bool IsRowSelectionFirstColumnOnly { get; set; } = false;
+
         #endregion
     }
 }

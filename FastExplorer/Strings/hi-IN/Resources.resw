@@ -775,6 +775,12 @@
   <data name="TagDeleteNotAllowed" xml:space="preserve">
     <value>इस टैग को हटाया नहीं जा सकता क्योंकि यह पथों को सौंपा गया है।</value>
   </data>
+  <data name="Other" xml:space="preserve">
+    <value>अन्य</value>
+  </data>
+  <data name="FileFolderSelectionFirstColumn" xml:space="preserve">
+    <value>पहली कॉलम में फ़ाइल/फ़ोल्डर चुनें</value>
+  </data>
   <data name="OK" xml:space="preserve">
     <value>ठीक</value>
   </data>

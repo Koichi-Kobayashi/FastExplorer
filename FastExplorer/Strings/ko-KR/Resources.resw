@@ -775,6 +775,12 @@
   <data name="TagDeleteNotAllowed" xml:space="preserve">
     <value>이 태그는 경로에 할당되어 있어 삭제할 수 없습니다.</value>
   </data>
+  <data name="Other" xml:space="preserve">
+    <value>기타</value>
+  </data>
+  <data name="FileFolderSelectionFirstColumn" xml:space="preserve">
+    <value>첫 번째 열에서 파일/폴더 선택</value>
+  </data>
   <data name="OK" xml:space="preserve">
     <value>확인</value>
   </data>

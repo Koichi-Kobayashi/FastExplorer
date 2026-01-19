@@ -775,6 +775,12 @@
   <data name="TagDeleteNotAllowed" xml:space="preserve">
     <value>This tag cannot be deleted because it is assigned to paths.</value>
   </data>
+  <data name="Other" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="FileFolderSelectionFirstColumn" xml:space="preserve">
+    <value>Select files/folders in the first column</value>
+  </data>
   <data name="OK" xml:space="preserve">
     <value>OK</value>
   </data>
