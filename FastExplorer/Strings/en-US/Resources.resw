@@ -787,4 +787,22 @@
   <data name="UpdateInstalledMessage" xml:space="preserve">
     <value>Update installed. The app will restart.</value>
   </data>
+  <data name="CheckLatestVersion" xml:space="preserve">
+    <value>Check for updates</value>
+  </data>
+  <data name="CheckingForUpdates" xml:space="preserve">
+    <value>Checking for updates...</value>
+  </data>
+  <data name="UpdateAvailablePrompt" xml:space="preserve">
+    <value>A new version is available. Exit and update now?</value>
+  </data>
+  <data name="NoUpdateAvailableMessage" xml:space="preserve">
+    <value>You're up to date.</value>
+  </data>
+  <data name="UpdateCheckFailedMessage" xml:space="preserve">
+    <value>Failed to check for updates.</value>
+  </data>
+  <data name="UpdateCheckUnpackagedMessage" xml:space="preserve">
+    <value>Update checks are available only for the Store version.</value>
+  </data>
 </root>

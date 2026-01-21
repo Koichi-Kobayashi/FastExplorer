@@ -208,6 +208,12 @@ namespace FastExplorer.ViewModels.Pages
         [ObservableProperty]
         private bool _isRowSelectionFirstColumnOnly = false;
 
+        /// <summary>
+        /// バージョンチェック中かどうか
+        /// </summary>
+        [ObservableProperty]
+        private bool _isCheckingForUpdates = false;
+
         #endregion
 
         #region ナビゲーション
@@ -2059,6 +2065,119 @@ namespace FastExplorer.ViewModels.Pages
             }
         }
 
+
+        #endregion
+
+        #region 更新チェック
+
+        /// <summary>
+        /// 最新版の確認を行います
+        /// </summary>
+        [RelayCommand]
+        private async Task CheckForUpdatesAsync()
+        {
+            if (IsCheckingForUpdates)
+            {
+                return;
+            }
+
+            IsCheckingForUpdates = true;
+            try
+            {
+                var ownerWindow = GetDialogOwnerWindow();
+                var checkResult = await StoreAutoUpdater.CheckForUpdatesAsync();
+
+                switch (checkResult.Status)
+                {
+                    case StoreAutoUpdater.UpdateCheckStatus.SkippedUnpackaged:
+                        await ShowInformationMessageAsync("UpdateCheckUnpackagedMessage", ownerWindow);
+                        return;
+                    case StoreAutoUpdater.UpdateCheckStatus.Error:
+                        await ShowInformationMessageAsync("UpdateCheckFailedMessage", ownerWindow);
+                        return;
+                    case StoreAutoUpdater.UpdateCheckStatus.NoUpdate:
+                        await ShowInformationMessageAsync("NoUpdateAvailableMessage", ownerWindow);
+                        return;
+                    case StoreAutoUpdater.UpdateCheckStatus.UpdateAvailable:
+                        break;
+                    default:
+                        await ShowInformationMessageAsync("UpdateCheckFailedMessage", ownerWindow);
+                        return;
+                }
+
+                var confirmMessageBox = new Wpf.Ui.Controls.MessageBox
+                {
+                    Title = LocalizationHelper.GetString("Information"),
+                    Content = LocalizationHelper.GetString("UpdateAvailablePrompt"),
+                    PrimaryButtonText = LocalizationHelper.GetString("Yes"),
+                    CloseButtonText = LocalizationHelper.GetString("No")
+                };
+
+                if (ownerWindow != null)
+                {
+                    confirmMessageBox.Owner = ownerWindow;
+                }
+
+                var confirmResult = await confirmMessageBox.ShowDialogAsync();
+                if (confirmResult != Wpf.Ui.Controls.MessageBoxResult.Primary)
+                {
+                    return;
+                }
+
+                var updateOutcome = await StoreAutoUpdater.InstallUpdatesAsync(checkResult.Updates);
+                if (updateOutcome == StoreAutoUpdater.UpdateOutcome.Completed ||
+                    updateOutcome == StoreAutoUpdater.UpdateOutcome.Started)
+                {
+                    RestartApplication();
+                }
+                else if (updateOutcome == StoreAutoUpdater.UpdateOutcome.Error)
+                {
+                    await ShowInformationMessageAsync("UpdateCheckFailedMessage", ownerWindow);
+                }
+            }
+            finally
+            {
+                IsCheckingForUpdates = false;
+            }
+        }
+
+        private static Window? GetDialogOwnerWindow()
+        {
+            foreach (Window window in Application.Current.Windows)
+            {
+                if (window.IsLoaded && window.IsVisible && window.IsActive)
+                {
+                    return window;
+                }
+            }
+
+            foreach (Window window in Application.Current.Windows)
+            {
+                if (window.IsLoaded && window.IsVisible)
+                {
+                    return window;
+                }
+            }
+
+            return Application.Current.MainWindow;
+        }
+
+        private static async Task ShowInformationMessageAsync(string contentKey, Window? owner)
+        {
+            var messageBox = new Wpf.Ui.Controls.MessageBox
+            {
+                Title = LocalizationHelper.GetString("Information"),
+                Content = LocalizationHelper.GetString(contentKey),
+                CloseButtonText = LocalizationHelper.GetString("OK")
+            };
+
+            if (owner != null)
+            {
+                messageBox.Owner = owner;
+            }
+
+            await messageBox.ShowDialogAsync();
+        }
 
         #endregion
 

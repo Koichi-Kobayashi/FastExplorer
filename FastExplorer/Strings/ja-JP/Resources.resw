@@ -787,4 +787,22 @@
   <data name="UpdateInstalledMessage" xml:space="preserve">
     <value>更新をインストールしました。アプリを再起動します。</value>
   </data>
+  <data name="CheckLatestVersion" xml:space="preserve">
+    <value>最新版の確認</value>
+  </data>
+  <data name="CheckingForUpdates" xml:space="preserve">
+    <value>確認中...</value>
+  </data>
+  <data name="UpdateAvailablePrompt" xml:space="preserve">
+    <value>終了して更新しますか？</value>
+  </data>
+  <data name="NoUpdateAvailableMessage" xml:space="preserve">
+    <value>現在、最新バージョンです。</value>
+  </data>
+  <data name="UpdateCheckFailedMessage" xml:space="preserve">
+    <value>更新の確認に失敗しました。</value>
+  </data>
+  <data name="UpdateCheckUnpackagedMessage" xml:space="preserve">
+    <value>ストア版以外では更新の確認ができません。</value>
+  </data>
 </root>

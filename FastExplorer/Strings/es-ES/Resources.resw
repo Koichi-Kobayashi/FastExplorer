@@ -787,4 +787,22 @@
   <data name="UpdateInstalledMessage" xml:space="preserve">
     <value>Actualización instalada. La aplicación se reiniciará.</value>
   </data>
+  <data name="CheckLatestVersion" xml:space="preserve">
+    <value>Buscar actualizaciones</value>
+  </data>
+  <data name="CheckingForUpdates" xml:space="preserve">
+    <value>Buscando actualizaciones...</value>
+  </data>
+  <data name="UpdateAvailablePrompt" xml:space="preserve">
+    <value>Hay una nueva versión. ¿Salir y actualizar ahora?</value>
+  </data>
+  <data name="NoUpdateAvailableMessage" xml:space="preserve">
+    <value>Ya estás en la última versión.</value>
+  </data>
+  <data name="UpdateCheckFailedMessage" xml:space="preserve">
+    <value>No se pudo comprobar las actualizaciones.</value>
+  </data>
+  <data name="UpdateCheckUnpackagedMessage" xml:space="preserve">
+    <value>La comprobación de actualizaciones solo está disponible en la versión de la Store.</value>
+  </data>
 </root>

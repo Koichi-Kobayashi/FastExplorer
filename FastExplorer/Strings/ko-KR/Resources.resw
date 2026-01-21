@@ -787,4 +787,22 @@
   <data name="UpdateInstalledMessage" xml:space="preserve">
     <value>업데이트가 설치되었습니다. 앱이 다시 시작됩니다.</value>
   </data>
+  <data name="CheckLatestVersion" xml:space="preserve">
+    <value>업데이트 확인</value>
+  </data>
+  <data name="CheckingForUpdates" xml:space="preserve">
+    <value>업데이트 확인 중...</value>
+  </data>
+  <data name="UpdateAvailablePrompt" xml:space="preserve">
+    <value>새 버전이 있습니다. 종료하고 업데이트할까요?</value>
+  </data>
+  <data name="NoUpdateAvailableMessage" xml:space="preserve">
+    <value>최신 버전입니다.</value>
+  </data>
+  <data name="UpdateCheckFailedMessage" xml:space="preserve">
+    <value>업데이트 확인에 실패했습니다.</value>
+  </data>
+  <data name="UpdateCheckUnpackagedMessage" xml:space="preserve">
+    <value>스토어 버전에서만 업데이트 확인이 가능합니다.</value>
+  </data>
 </root>
