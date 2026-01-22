@@ -4,6 +4,7 @@
 using FastExplorer.Data;
 using FastExplorer.Controls;
 using FastExplorer.Helpers;
+using FastExplorer.Models;
 using FastExplorer.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.Win32;
@@ -845,7 +846,7 @@ namespace FastExplorer.ShellContextMenu
             }
 
             // カスタムメニュー項目を追加
-            // メニューの順序：開く、新規作成、圧縮、プロパティ
+            // メニューの順序：開く、新規作成、圧縮、削除、プロパティ
             var firstPath = filePaths.Length > 0 ? filePaths[0] : string.Empty;
             var isZipFile = !string.IsNullOrEmpty(firstPath) && File.Exists(firstPath) && IsZipFile(firstPath);
             var isDirectory = !string.IsNullOrEmpty(firstPath) && Directory.Exists(firstPath);
@@ -1239,6 +1240,45 @@ namespace FastExplorer.ShellContextMenu
                     });
                 };
                 wpfContextMenu.Items.Add(compressMenuItem);
+            }
+
+            // 削除メニュー項目（ファイルまたはフォルダーが選択されている場合）
+            if (hasFilesOrFolders && explorerViewModel != null)
+            {
+                var deleteMenuItem = new MenuItem
+                {
+                    Header = LocalizationHelper.GetString("Delete", "削除"),
+                    Padding = new Thickness(8, 6, 8, 6),
+                    MinHeight = 32,
+                    Background = backgroundBrush,
+                    Foreground = foregroundBrush
+                };
+                deleteMenuItem.Click += async (s, e) =>
+                {
+                    e.Handled = true;
+                    onMenuItemClicked?.Invoke();
+                    wpfContextMenu.IsOpen = false;
+
+                    var targetPaths = new HashSet<string>(filePaths.Where(p => !string.IsNullOrWhiteSpace(p)), StringComparer.OrdinalIgnoreCase);
+                    var itemsToDelete = new List<FileSystemItem>();
+                    foreach (var item in explorerViewModel.Items)
+                    {
+                        if (targetPaths.Contains(item.FullPath))
+                        {
+                            itemsToDelete.Add(item);
+                        }
+                    }
+
+                    if (itemsToDelete.Count > 0)
+                    {
+                        await explorerViewModel.DeleteItemsCommand.ExecuteAsync(itemsToDelete);
+                    }
+                    else
+                    {
+                        await explorerViewModel.DeleteItemsCommand.ExecuteAsync(null);
+                    }
+                };
+                wpfContextMenu.Items.Add(deleteMenuItem);
             }
 
             // セパレーターを追加（圧縮メニューとプロパティメニューの間）
