@@ -720,7 +720,7 @@ namespace FastExplorer.Services
                     return false;
 
                 var iidDataObject = IID_IDataObject;
-                hr = Win32.SHCreateDataObject(pidlRecycleBin, (uint)childPidls.Count, childPidls.ToArray(), recycleBinFolder, ref iidDataObject, out dataObject);
+                hr = Win32.SHCreateDataObject(pidlRecycleBin, (uint)childPidls.Count, childPidls.ToArray(), IntPtr.Zero, ref iidDataObject, out dataObject);
                 if (hr != 0 || dataObject == null)
                     return false;
 
@@ -802,6 +802,10 @@ namespace FastExplorer.Services
             object? shell = null;
             object? recycleBin = null;
             object? itemsObj = null;
+            IntPtr pidlRecycleBin = IntPtr.Zero;
+            var absPidls = new List<IntPtr>();
+            var childPidls = new List<IntPtr>();
+            bool keepResources = false;
             try
             {
                 Type? shellType = Type.GetTypeFromProgID("Shell.Application");
@@ -928,25 +932,39 @@ namespace FastExplorer.Services
                 if (selectedEntries.Count == 0)
                     return null;
 
-                object[] shellItems = selectedEntries
-                    .Select(x => x.Item)
-                    .ToArray();
-
-                object? comDataObj;
-                try
-                {
-                    const string IID_IDataObjectString = "{0000010e-0000-0000-C000-000000000046}";
-                    comDataObj = TryInvokeMember(recycleBin, "GetUIObjectOf", BindingFlags.InvokeMethod, new object[] { 0, shellItems, IID_IDataObjectString });
-                }
-                catch
-                {
-                    return null;
-                }
-
-                if (comDataObj == null)
+                uint attrs = 0;
+                int hr = Win32.SHParseDisplayName("shell:RecycleBinFolder", IntPtr.Zero, out pidlRecycleBin, 0, out attrs);
+                if (hr != 0 || pidlRecycleBin == IntPtr.Zero)
                     return null;
 
-                return new WpfDataObject((ComIDataObject)comDataObj);
+                foreach (var entry in selectedEntries)
+                {
+                    hr = Win32.SHGetIDListFromObject(entry.Item, out var pidlItem);
+                    if (hr != 0 || pidlItem == IntPtr.Zero)
+                        continue;
+
+                    absPidls.Add(pidlItem);
+                    var relative = Win32.ILFindLastID(pidlItem);
+                    if (relative != IntPtr.Zero)
+                    {
+                        var cloned = Win32.ILClone(relative);
+                        if (cloned != IntPtr.Zero)
+                        {
+                            childPidls.Add(cloned);
+                        }
+                    }
+                }
+
+                if (childPidls.Count == 0)
+                    return null;
+
+                var iidDataObject = IID_IDataObject;
+                hr = Win32.SHCreateDataObject(pidlRecycleBin, (uint)childPidls.Count, childPidls.ToArray(), IntPtr.Zero, ref iidDataObject, out var dataObject);
+                if (hr != 0 || dataObject == null)
+                    return null;
+
+                keepResources = true;
+                return new ShellDragDataObject(dataObject, childPidls, pidlRecycleBin);
             }
             catch
             {
@@ -968,7 +986,101 @@ namespace FastExplorer.Services
                 {
                     Marshal.ReleaseComObject(shell);
                 }
+
+                if (!keepResources)
+                {
+                    foreach (var pidl in absPidls)
+                    {
+                        if (pidl != IntPtr.Zero)
+                            Win32.CoTaskMemFree(pidl);
+                    }
+
+                    foreach (var pidl in childPidls)
+                    {
+                        if (pidl != IntPtr.Zero)
+                            Win32.CoTaskMemFree(pidl);
+                    }
+
+                    if (pidlRecycleBin != IntPtr.Zero)
+                    {
+                        Win32.CoTaskMemFree(pidlRecycleBin);
+                    }
+                }
             }
+        }
+
+        private sealed class ShellDragDataObject : System.Windows.IDataObject
+        {
+            private readonly System.Windows.IDataObject _inner;
+            private readonly List<IntPtr> _childPidls;
+            private readonly IntPtr _pidlRecycleBin;
+
+            public ShellDragDataObject(
+                ComIDataObject dataObject,
+                List<IntPtr> childPidls,
+                IntPtr pidlRecycleBin)
+            {
+                _inner = new WpfDataObject(dataObject);
+                _childPidls = childPidls;
+                _pidlRecycleBin = pidlRecycleBin;
+            }
+
+            ~ShellDragDataObject()
+            {
+                try
+                {
+                    foreach (var pidl in _childPidls)
+                    {
+                        if (pidl != IntPtr.Zero)
+                            Win32.CoTaskMemFree(pidl);
+                    }
+
+                    if (_pidlRecycleBin != IntPtr.Zero)
+                    {
+                        Win32.CoTaskMemFree(_pidlRecycleBin);
+                    }
+                }
+                catch
+                {
+                    // ignore cleanup errors
+                }
+            }
+
+            public object? GetData(string format, bool autoConvert)
+                => _inner.GetData(format, autoConvert);
+
+            public object? GetData(string format)
+                => _inner.GetData(format);
+
+            public object? GetData(Type format)
+                => _inner.GetData(format);
+
+            public bool GetDataPresent(string format, bool autoConvert)
+                => _inner.GetDataPresent(format, autoConvert);
+
+            public bool GetDataPresent(string format)
+                => _inner.GetDataPresent(format);
+
+            public bool GetDataPresent(Type format)
+                => _inner.GetDataPresent(format);
+
+            public string[] GetFormats(bool autoConvert)
+                => _inner.GetFormats(autoConvert);
+
+            public string[] GetFormats()
+                => _inner.GetFormats();
+
+            public void SetData(object data)
+                => _inner.SetData(data);
+
+            public void SetData(string format, object data)
+                => _inner.SetData(format, data);
+
+            public void SetData(string format, object data, bool autoConvert)
+                => _inner.SetData(format, data, autoConvert);
+
+            public void SetData(Type format, object data)
+                => _inner.SetData(format, data);
         }
 
         private static string? SafeToString(object? value)
@@ -1163,7 +1275,10 @@ namespace FastExplorer.Services
             internal static extern IntPtr ILFindLastID(IntPtr pidl);
 
             [DllImport("shell32.dll")]
-            internal static extern int SHCreateDataObject(IntPtr pidlFolder, uint cidl, [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 1)] IntPtr[] apidl, IShellFolder psf, ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out ComIDataObject dataObj);
+            internal static extern IntPtr ILClone(IntPtr pidl);
+
+            [DllImport("shell32.dll")]
+            internal static extern int SHCreateDataObject(IntPtr pidlFolder, uint cidl, [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 1)] IntPtr[] apidl, IntPtr pdtInner, ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out ComIDataObject dataObj);
 
             [DllImport("shell32.dll")]
             internal static extern int SHDoDragDrop(IntPtr hwnd, ComIDataObject dataObj, IDropSource dropSource, int okEffects, out int effect);

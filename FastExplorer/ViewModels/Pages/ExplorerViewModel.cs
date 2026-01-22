@@ -5694,6 +5694,16 @@ namespace FastExplorer.ViewModels.Pages
             // 選択されたアイテムのリストを設定（1つでも複数でも設定）
             dataObject.SetData("FileSystemItems", fileSystemItems);
 
+            if (IsRecycleBinView)
+            {
+                var recycleBinService = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
+                var shellDataObject = recycleBinService?.CreateShellDataObjectForRecycleBinItems(fileSystemItems);
+                if (shellDataObject != null)
+                {
+                    return shellDataObject;
+                }
+            }
+
             // 外部アプリケーション（デスクトップなど）へのドラッグ＆ドロップ用（標準形式）
             var filePaths = new List<string>();
             foreach (var draggedItem in fileSystemItems)

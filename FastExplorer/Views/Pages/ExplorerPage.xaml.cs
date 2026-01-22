@@ -5240,6 +5240,24 @@ namespace FastExplorer.Views.Pages
                         dataObject.SetData("FileSystemItems", _draggedItems);
                     }
                     
+                    var listView = VirtualTreeUtil.FindAncestor<ListView>(sender as DependencyObject);
+                    var sourceTab = listView != null ? GetTabForListView(listView) : null;
+                    var isRecycleBinView = sourceTab?.ViewModel?.IsRecycleBinView == true;
+
+                    if (isRecycleBinView)
+                    {
+                        var recycleBinService = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
+                        var shellDataObject = recycleBinService?.CreateShellDataObjectForRecycleBinItems(_draggedItems);
+                        if (shellDataObject != null)
+                        {
+                            DragDrop.DoDragDrop(sender as DependencyObject ?? this, shellDataObject, DragDropEffects.Move | DragDropEffects.Copy);
+                            _isDragging = false;
+                            _draggedItem = null;
+                            _draggedItems = null;
+                            return;
+                        }
+                    }
+
                     // 外部アプリケーション（デスクトップなど）へのドラッグ＆ドロップ用（標準形式）
                     var filePaths = new List<string>();
                     foreach (var draggedItem in _draggedItems)
