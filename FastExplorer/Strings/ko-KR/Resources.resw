@@ -523,6 +523,12 @@
   <data name="RecycleBin" xml:space="preserve">
     <value>휴지통</value>
   </data>
+  <data name="RestoreToOriginalLocation" xml:space="preserve">
+    <value>원래 위치로 복원</value>
+  </data>
+  <data name="DeleteFromRecycleBin" xml:space="preserve">
+    <value>휴지통에서 삭제</value>
+  </data>
   <data name="Refresh" xml:space="preserve">
     <value>새로 고침</value>
   </data>

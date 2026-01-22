@@ -523,6 +523,12 @@
   <data name="RecycleBin" xml:space="preserve">
     <value>回收站</value>
   </data>
+  <data name="RestoreToOriginalLocation" xml:space="preserve">
+    <value>还原到原始位置</value>
+  </data>
+  <data name="DeleteFromRecycleBin" xml:space="preserve">
+    <value>从回收站删除</value>
+  </data>
   <data name="Refresh" xml:space="preserve">
     <value>刷新</value>
   </data>

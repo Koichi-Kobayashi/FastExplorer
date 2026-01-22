@@ -523,6 +523,12 @@
   <data name="RecycleBin" xml:space="preserve">
     <value>रीसाइकिल बिन</value>
   </data>
+  <data name="RestoreToOriginalLocation" xml:space="preserve">
+    <value>मूल स्थान पर पुनर्स्थापित करें</value>
+  </data>
+  <data name="DeleteFromRecycleBin" xml:space="preserve">
+    <value>रीसाइकिल बिन से हटाएं</value>
+  </data>
   <data name="Refresh" xml:space="preserve">
     <value>रीफ़्रेश करें</value>
   </data>

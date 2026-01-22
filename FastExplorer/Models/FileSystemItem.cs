@@ -68,6 +68,11 @@ namespace FastExplorer.Models
         public string DeletedDateText { get; set; } = string.Empty;
 
         /// <summary>
+        /// ごみ箱のShell FolderItem（ドラッグ＆ドロップ用）
+        /// </summary>
+        public object? RecycleBinShellItem { get; set; }
+
+        /// <summary>
         /// タグ表示用バッジ一覧（アイコン表示用）
         /// </summary>
         public IReadOnlyList<TagBadge> Tags { get; set; } = Array.Empty<TagBadge>();

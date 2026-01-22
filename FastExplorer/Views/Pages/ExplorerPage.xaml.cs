@@ -8,7 +8,9 @@ using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
@@ -145,7 +147,6 @@ namespace FastExplorer.Views.Pages
             InitializeComponent();
 
             DebugKeyEventTracer.Attach(this);
-
             // ActivePaneの変更を監視して、ListViewの背景色を更新
             ViewModel.PropertyChanged += ViewModel_PropertyChanged;
 
@@ -689,6 +690,12 @@ namespace FastExplorer.Views.Pages
             }
             var viewModel = targetTab?.ViewModel;
 
+            if (viewModel?.IsRecycleBinView == true)
+            {
+                ShowRecycleBinItemContextMenu(window, screenPoint, placementTarget, viewModel, filePath);
+                return;
+            }
+
             // リフレッシュ用のコールバック（高速化のため、最小限の処理のみ）
             Action? onClosed = null;
             Action? onMenuItemClicked = null;
@@ -764,6 +771,146 @@ namespace FastExplorer.Views.Pages
                 onClosed?.Invoke();
                 throw;
             }
+        }
+
+        private void ShowRecycleBinItemContextMenu(Window window, Point screenPoint, FrameworkElement? placementTarget, ExplorerViewModel viewModel, string filePath)
+        {
+            var selectedItems = viewModel.SelectedItems != null && viewModel.SelectedItems.Count > 0
+                ? viewModel.SelectedItems.Where(i => i != null).ToList()
+                : new List<FileSystemItem>();
+
+            if (selectedItems.Count == 0 && !string.IsNullOrWhiteSpace(filePath))
+            {
+                var item = viewModel.Items.FirstOrDefault(i => string.Equals(i.FullPath, filePath, StringComparison.OrdinalIgnoreCase));
+                if (item != null)
+                {
+                    selectedItems.Add(item);
+                }
+            }
+
+            if (selectedItems.Count == 0)
+            {
+                return;
+            }
+
+            _isShowingContextMenu = true;
+
+            var contextMenu = new System.Windows.Controls.ContextMenu();
+
+            var restoreItem = new MenuItem
+            {
+                Header = LocalizationHelper.GetString("RestoreToOriginalLocation", "元の場所に戻す")
+            };
+            restoreItem.Click += async (_, __) =>
+            {
+                await RestoreRecycleBinItemsAsync(selectedItems, viewModel);
+            };
+
+            var deleteItem = new MenuItem
+            {
+                Header = LocalizationHelper.GetString("DeleteFromRecycleBin", "ごみ箱から削除する")
+            };
+            deleteItem.Click += async (_, __) =>
+            {
+                await DeleteRecycleBinItemsAsync(selectedItems, viewModel);
+            };
+
+            contextMenu.Items.Add(restoreItem);
+            contextMenu.Items.Add(deleteItem);
+            contextMenu.Closed += (_, __) =>
+            {
+                _isShowingContextMenu = false;
+                _previewMouseRightButtonDownHandled = false;
+                _clickedOnEmptyColumnArea = false;
+            };
+
+            contextMenu.PlacementTarget = placementTarget ?? window;
+            contextMenu.Placement = PlacementMode.AbsolutePoint;
+            contextMenu.HorizontalOffset = screenPoint.X;
+            contextMenu.VerticalOffset = screenPoint.Y;
+            contextMenu.IsOpen = true;
+        }
+
+        private async Task RestoreRecycleBinItemsAsync(IReadOnlyList<FileSystemItem> items, ExplorerViewModel viewModel)
+        {
+            var recycleBinService = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
+            if (recycleBinService == null)
+                return;
+
+            await Task.Run(() =>
+            {
+                foreach (var item in items)
+                {
+                    if (item == null)
+                        continue;
+
+                    var originalPath = string.IsNullOrWhiteSpace(item.FullPath) ? item.OriginalPath : item.FullPath;
+                    if (string.IsNullOrWhiteSpace(originalPath))
+                        continue;
+
+                    var deletedAt = item.DeletedDate == DateTime.MinValue ? (DateTime?)null : item.DeletedDate;
+                    recycleBinService.RestoreFromRecycleBin(originalPath, deletedAt);
+                }
+            });
+
+            await viewModel.Refresh(showProgressRing: false);
+        }
+
+        private async Task RestoreRecycleBinItemsToAsync(IReadOnlyList<FileSystemItem> items, ExplorerViewModel viewModel, string destinationPath)
+        {
+            var recycleBinService = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
+            var fileSystemService = App.Services.GetService(typeof(FileSystemService)) as FileSystemService;
+            if (recycleBinService == null || fileSystemService == null)
+                return;
+
+            foreach (var item in items)
+            {
+                if (item == null)
+                    continue;
+
+                var originalPath = string.IsNullOrWhiteSpace(item.FullPath) ? item.OriginalPath : item.FullPath;
+                if (string.IsNullOrWhiteSpace(originalPath))
+                    continue;
+
+                var deletedAt = item.DeletedDate == DateTime.MinValue ? (DateTime?)null : item.DeletedDate;
+                var restored = await Task.Run(() => recycleBinService.RestoreFromRecycleBin(originalPath, deletedAt));
+                if (!restored)
+                    continue;
+
+                var originalDirectory = Path.GetDirectoryName(originalPath);
+                if (!string.IsNullOrEmpty(originalDirectory) &&
+                    !string.Equals(originalDirectory, destinationPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    await fileSystemService.MoveItemAsync(originalPath, destinationPath);
+                }
+            }
+
+            await viewModel.Refresh(showProgressRing: false);
+        }
+
+        private async Task DeleteRecycleBinItemsAsync(IReadOnlyList<FileSystemItem> items, ExplorerViewModel viewModel)
+        {
+            var recycleBinService = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
+            if (recycleBinService == null)
+                return;
+
+            await Task.Run(() =>
+            {
+                foreach (var item in items)
+                {
+                    if (item == null)
+                        continue;
+
+                    var originalPath = string.IsNullOrWhiteSpace(item.FullPath) ? item.OriginalPath : item.FullPath;
+                    if (string.IsNullOrWhiteSpace(originalPath))
+                        continue;
+
+                    var deletedAt = item.DeletedDate == DateTime.MinValue ? (DateTime?)null : item.DeletedDate;
+                    recycleBinService.DeleteFromRecycleBin(originalPath, deletedAt);
+                }
+            });
+
+            await viewModel.Refresh(showProgressRing: false);
         }
 
         /// <summary>
@@ -4824,6 +4971,7 @@ namespace FastExplorer.Views.Pages
                 _renameCandidateGrid = null;
                 CancelDelayedRename();
             }
+
         }
 
         private void CancelDelayedRename()
@@ -5113,7 +5261,10 @@ namespace FastExplorer.Views.Pages
 #if DEBUG
                     // 高頻度ログのため出力しない
 #endif
-                    var effects = DragDrop.DoDragDrop(sender as DependencyObject ?? this, dataObject, DragDropEffects.Move | DragDropEffects.Copy);
+                    var effects = DragDrop.DoDragDrop(
+                        sender as DependencyObject ?? this,
+                        dataObject,
+                        DragDropEffects.Move | DragDropEffects.Copy);
 #if DEBUG
                     // 高頻度ログのため出力しない
 #endif
@@ -5137,6 +5288,7 @@ namespace FastExplorer.Views.Pages
                 }
             }
         }
+
 
         /// <summary>
         /// ListViewでドラッグオーバーされたときに呼び出されます（ホバー表示）

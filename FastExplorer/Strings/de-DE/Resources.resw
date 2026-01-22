@@ -523,6 +523,12 @@
   <data name="RecycleBin" xml:space="preserve">
     <value>Papierkorb</value>
   </data>
+  <data name="RestoreToOriginalLocation" xml:space="preserve">
+    <value>An ursprünglichen Ort wiederherstellen</value>
+  </data>
+  <data name="DeleteFromRecycleBin" xml:space="preserve">
+    <value>Aus dem Papierkorb löschen</value>
+  </data>
   <data name="Refresh" xml:space="preserve">
     <value>Aktualisieren</value>
   </data>

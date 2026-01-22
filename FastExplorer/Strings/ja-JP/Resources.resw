@@ -523,6 +523,12 @@
   <data name="RecycleBin" xml:space="preserve">
     <value>ごみ箱</value>
   </data>
+  <data name="RestoreToOriginalLocation" xml:space="preserve">
+    <value>元の場所に戻す</value>
+  </data>
+  <data name="DeleteFromRecycleBin" xml:space="preserve">
+    <value>ごみ箱から削除する</value>
+  </data>
   <data name="Refresh" xml:space="preserve">
     <value>最新の情報に更新</value>
   </data>

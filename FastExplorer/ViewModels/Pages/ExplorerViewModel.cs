@@ -2968,6 +2968,15 @@ namespace FastExplorer.ViewModels.Pages
                         ? (SafeToString(item.Path) ?? string.Empty)
                         : originalPath;
 
+                    if (!string.IsNullOrEmpty(originalPath))
+                    {
+                        var originalFileName = Path.GetFileName(originalPath);
+                        if (!string.Equals(originalFileName, name, StringComparison.OrdinalIgnoreCase))
+                        {
+                            fullPath = Path.Combine(originalPath, name);
+                        }
+                    }
+
                     items.Add(new FileSystemItem
                     {
                         Name = name,
@@ -2979,7 +2988,8 @@ namespace FastExplorer.ViewModels.Pages
                         Attributes = FileAttributes.Normal,
                         OriginalPath = originalPath,
                         DeletedDate = deletedDate,
-                        DeletedDateText = deletedDateText
+                        DeletedDateText = deletedDateText,
+                        RecycleBinShellItem = itemObj
                     });
                 }
             }
@@ -5746,6 +5756,7 @@ namespace FastExplorer.ViewModels.Pages
 
             if (string.IsNullOrEmpty(destinationPath))
                 return;
+
 
             // ドラッグ元のパスを取得
             string? sourcePath = null;

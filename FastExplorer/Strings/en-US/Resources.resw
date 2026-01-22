@@ -523,6 +523,12 @@
   <data name="RecycleBin" xml:space="preserve">
     <value>Recycle Bin</value>
   </data>
+  <data name="RestoreToOriginalLocation" xml:space="preserve">
+    <value>Restore to original location</value>
+  </data>
+  <data name="DeleteFromRecycleBin" xml:space="preserve">
+    <value>Delete from Recycle Bin</value>
+  </data>
   <data name="Refresh" xml:space="preserve">
     <value>Refresh</value>
   </data>

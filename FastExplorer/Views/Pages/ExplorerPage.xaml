@@ -41,6 +41,7 @@
         <converter:DriveColumnsConverter x:Key="DriveColumnsConverter" />
         <converter:IconSizeToItemWidthConverter x:Key="IconSizeToItemWidthConverter" />
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+        <converter:InverseBooleanConverter x:Key="InverseBooleanConverter" />
 
         <!--  ListView用の共通スタイル（重複を削減）  -->
         <Style x:Key="FileListViewGridViewColumnHeaderStyle" TargetType="GridViewColumnHeader">
