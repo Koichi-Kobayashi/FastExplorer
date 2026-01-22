@@ -854,7 +854,7 @@ namespace FastExplorer.Views.Pages
                 }
             });
 
-            await viewModel.Refresh(showProgressRing: false);
+            viewModel.RemoveItemsFromView(items);
         }
 
         private async Task RestoreRecycleBinItemsToAsync(IReadOnlyList<FileSystemItem> items, ExplorerViewModel viewModel, string destinationPath)
@@ -886,7 +886,7 @@ namespace FastExplorer.Views.Pages
                 }
             }
 
-            await viewModel.Refresh(showProgressRing: false);
+            viewModel.RemoveItemsFromView(items);
         }
 
         private async Task DeleteRecycleBinItemsAsync(IReadOnlyList<FileSystemItem> items, ExplorerViewModel viewModel)
@@ -911,7 +911,7 @@ namespace FastExplorer.Views.Pages
                 }
             });
 
-            await viewModel.Refresh(showProgressRing: false);
+            viewModel.RemoveItemsFromView(items);
         }
 
         /// <summary>

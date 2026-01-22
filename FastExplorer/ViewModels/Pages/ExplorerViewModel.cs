@@ -3019,8 +3019,7 @@ namespace FastExplorer.ViewModels.Pages
                         Attributes = FileAttributes.Normal,
                         OriginalPath = originalPath,
                         DeletedDate = deletedDate,
-                        DeletedDateText = deletedDateText,
-                        RecycleBinShellItem = itemObj
+                        DeletedDateText = deletedDateText
                     });
                 }
             }
