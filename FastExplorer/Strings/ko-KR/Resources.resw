@@ -391,6 +391,9 @@
   <data name="Location" xml:space="preserve">
     <value>위치</value>
   </data>
+  <data name="DeletedDate" xml:space="preserve">
+    <value>삭제 날짜</value>
+  </data>
   <data name="MinutesAgo" xml:space="preserve">
     <value>{0}분 전</value>
   </data>

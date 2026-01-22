@@ -1455,6 +1455,7 @@
                     <DataGrid.Resources>
                         <!--  DataGridColumn から ViewModel を参照するため  -->
                         <helpers:BindingProxy x:Key="TagViewProxy" Data="{Binding ViewModel}" />
+                        <helpers:BindingProxy x:Key="RecycleBinViewProxy" Data="{Binding ViewModel}" />
                     </DataGrid.Resources>
                     <DataGrid.Style>
                         <Style TargetType="DataGrid">
@@ -1646,6 +1647,56 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <DataGridTemplateColumn
+                            Width="420"
+                            Header="{localization:LocalizationHelperExtension Location}"
+                            IsReadOnly="True"
+                            SortMemberPath="OriginalPath">
+                            <DataGridTemplateColumn.Visibility>
+                                <Binding
+                                    Converter="{StaticResource BooleanToVisibilityConverter}"
+                                    Path="Data.IsRecycleBinView"
+                                    Source="{StaticResource RecycleBinViewProxy}" />
+                            </DataGridTemplateColumn.Visibility>
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock
+                                        Padding="8,0"
+                                        VerticalAlignment="Center"
+                                        FontSize="13"
+                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                        Text="{Binding OriginalPath, Mode=OneWay, FallbackValue=''}"
+                                        TextOptions.TextFormattingMode="Display"
+                                        TextOptions.TextRenderingMode="ClearType"
+                                        TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn
+                            Width="160"
+                            Header="{localization:LocalizationHelperExtension DeletedDate}"
+                            IsReadOnly="True"
+                            SortMemberPath="DeletedDate">
+                            <DataGridTemplateColumn.Visibility>
+                                <Binding
+                                    Converter="{StaticResource BooleanToVisibilityConverter}"
+                                    Path="Data.IsRecycleBinView"
+                                    Source="{StaticResource RecycleBinViewProxy}" />
+                            </DataGridTemplateColumn.Visibility>
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock
+                                        Padding="8,0"
+                                        VerticalAlignment="Center"
+                                        FontSize="13"
+                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                        Text="{Binding DeletedDateText, Mode=OneWay, FallbackValue=''}"
+                                        TextOptions.TextFormattingMode="Display"
+                                        TextOptions.TextRenderingMode="ClearType"
+                                        TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn
                             Width="100"
                             Header="{localization:LocalizationHelperExtension Size}"
                             IsReadOnly="True">
@@ -1686,6 +1737,12 @@
                             Width="200"
                             Header="{localization:LocalizationHelperExtension LastModified}"
                             IsReadOnly="True">
+                            <DataGridTemplateColumn.Visibility>
+                                <Binding
+                                    Converter="{StaticResource InverseBooleanToVisibilityConverter}"
+                                    Path="Data.IsRecycleBinView"
+                                    Source="{StaticResource RecycleBinViewProxy}" />
+                            </DataGridTemplateColumn.Visibility>
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock
@@ -1704,6 +1761,12 @@
                             Width="150"
                             Header="{localization:LocalizationHelperExtension Tags}"
                             IsReadOnly="True">
+                            <DataGridTemplateColumn.Visibility>
+                                <Binding
+                                    Converter="{StaticResource InverseBooleanToVisibilityConverter}"
+                                    Path="Data.IsRecycleBinView"
+                                    Source="{StaticResource RecycleBinViewProxy}" />
+                            </DataGridTemplateColumn.Visibility>
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <ItemsControl Margin="8,0" ItemsSource="{Binding Tags, Mode=OneWay}">
@@ -3039,6 +3102,7 @@
                             <DataGrid.Resources>
                                 <!--  DataGridColumn から ViewModel を参照するため  -->
                                 <helpers:BindingProxy x:Key="TagViewProxy" Data="{Binding ViewModel}" />
+                                <helpers:BindingProxy x:Key="RecycleBinViewProxy" Data="{Binding ViewModel}" />
                             </DataGrid.Resources>
                             <DataGrid.Style>
                                 <Style TargetType="DataGrid">
@@ -3231,6 +3295,56 @@
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
                                 <DataGridTemplateColumn
+                                    Width="420"
+                                    Header="{localization:LocalizationHelperExtension Location}"
+                                    IsReadOnly="True"
+                                    SortMemberPath="OriginalPath">
+                                    <DataGridTemplateColumn.Visibility>
+                                        <Binding
+                                            Converter="{StaticResource BooleanToVisibilityConverter}"
+                                            Path="Data.IsRecycleBinView"
+                                            Source="{StaticResource RecycleBinViewProxy}" />
+                                    </DataGridTemplateColumn.Visibility>
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock
+                                                Padding="8,0"
+                                                VerticalAlignment="Center"
+                                                FontSize="13"
+                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                Text="{Binding OriginalPath, Mode=OneWay, FallbackValue=''}"
+                                                TextOptions.TextFormattingMode="Display"
+                                                TextOptions.TextRenderingMode="ClearType"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn
+                                    Width="160"
+                                    Header="{localization:LocalizationHelperExtension DeletedDate}"
+                                    IsReadOnly="True"
+                                    SortMemberPath="DeletedDate">
+                                    <DataGridTemplateColumn.Visibility>
+                                        <Binding
+                                            Converter="{StaticResource BooleanToVisibilityConverter}"
+                                            Path="Data.IsRecycleBinView"
+                                            Source="{StaticResource RecycleBinViewProxy}" />
+                                    </DataGridTemplateColumn.Visibility>
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock
+                                                Padding="8,0"
+                                                VerticalAlignment="Center"
+                                                FontSize="13"
+                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                        Text="{Binding DeletedDateText, Mode=OneWay, FallbackValue=''}"
+                                                TextOptions.TextFormattingMode="Display"
+                                                TextOptions.TextRenderingMode="ClearType"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn
                                     Width="100"
                                     Header="{localization:LocalizationHelperExtension Size}"
                                     IsReadOnly="True">
@@ -3267,10 +3381,16 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTemplateColumn
-                                    Width="200"
-                                    Header="{localization:LocalizationHelperExtension LastModified}"
-                                    IsReadOnly="True">
+                            <DataGridTemplateColumn
+                                Width="200"
+                                Header="{localization:LocalizationHelperExtension LastModified}"
+                                IsReadOnly="True">
+                                <DataGridTemplateColumn.Visibility>
+                                    <Binding
+                                        Converter="{StaticResource InverseBooleanToVisibilityConverter}"
+                                        Path="Data.IsRecycleBinView"
+                                        Source="{StaticResource RecycleBinViewProxy}" />
+                                </DataGridTemplateColumn.Visibility>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock
@@ -3285,10 +3405,16 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTemplateColumn
-                                    Width="200"
-                                    Header="{localization:LocalizationHelperExtension Tags}"
-                                    IsReadOnly="True">
+                            <DataGridTemplateColumn
+                                Width="200"
+                                Header="{localization:LocalizationHelperExtension Tags}"
+                                IsReadOnly="True">
+                                <DataGridTemplateColumn.Visibility>
+                                    <Binding
+                                        Converter="{StaticResource InverseBooleanToVisibilityConverter}"
+                                        Path="Data.IsRecycleBinView"
+                                        Source="{StaticResource RecycleBinViewProxy}" />
+                                </DataGridTemplateColumn.Visibility>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <ItemsControl Margin="8,0" ItemsSource="{Binding Tags, Mode=OneWay}">

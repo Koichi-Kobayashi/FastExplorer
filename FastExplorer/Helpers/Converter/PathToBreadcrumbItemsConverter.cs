@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -37,6 +37,17 @@ namespace FastExplorer.Helpers.Converter
             
             try
             {
+                // shell: の特殊パスは正規化しない（作業ディレクトリに解決されてしまうため）
+                if (path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase))
+                {
+                    items.Add(new BreadcrumbItem
+                    {
+                        Name = GetLocalizedFolderName(path, path),
+                        Path = path
+                    });
+                    return items;
+                }
+
                 // パスを正規化
                 var normalizedPath = Path.GetFullPath(path);
                 

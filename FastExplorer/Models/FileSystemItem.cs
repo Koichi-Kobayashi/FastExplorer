@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using Cysharp.Text;
@@ -51,6 +51,21 @@ namespace FastExplorer.Models
         /// タグ表示文字列を取得または設定します（例: "Home, Work"）
         /// </summary>
         public string TagsText { get; set; } = string.Empty;
+
+        /// <summary>
+        /// ごみ箱アイテムの元の場所を取得または設定します
+        /// </summary>
+        public string OriginalPath { get; set; } = string.Empty;
+
+        /// <summary>
+        /// ごみ箱アイテムの削除日時を取得または設定します
+        /// </summary>
+        public DateTime DeletedDate { get; set; }
+
+        /// <summary>
+        /// ごみ箱アイテムの削除日時（表示用テキスト）を取得または設定します
+        /// </summary>
+        public string DeletedDateText { get; set; } = string.Empty;
 
         /// <summary>
         /// タグ表示用バッジ一覧（アイコン表示用）
@@ -107,6 +122,21 @@ namespace FastExplorer.Models
                 _cachedLastModified = LastModified;
                 _cachedDateFormat = currentDateFormat;
                 return _cachedFormattedDate;
+            }
+        }
+
+        /// <summary>
+        /// 削除日時の表示文字列を取得します（ごみ箱用）
+        /// </summary>
+        public string FormattedDeletedDate
+        {
+            get
+            {
+                if (DeletedDate == DateTime.MinValue)
+                {
+                    return string.Empty;
+                }
+                return DateFormatHelper.FormatDate(DeletedDate);
             }
         }
 

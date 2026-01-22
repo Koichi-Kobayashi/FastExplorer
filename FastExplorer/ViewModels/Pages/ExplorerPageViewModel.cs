@@ -1709,6 +1709,16 @@ namespace FastExplorer.ViewModels.Pages
             if (string.IsNullOrEmpty(path))
                 return LocalizationHelper.GetString("Home", "ホーム");
 
+            if (path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.Equals(path, "shell:RecycleBinFolder", StringComparison.OrdinalIgnoreCase))
+                    return LocalizationHelper.GetString("RecycleBin", "ごみ箱");
+                if (string.Equals(path, "shell:NetworkPlacesFolder", StringComparison.OrdinalIgnoreCase))
+                    return LocalizationHelper.GetString("Network", "ネットワーク");
+
+                return path;
+            }
+
             var folderName = Path.GetFileName(path);
             // ルートディレクトリ（例：C:\）の場合は、パス自体を表示
             if (string.IsNullOrEmpty(folderName))

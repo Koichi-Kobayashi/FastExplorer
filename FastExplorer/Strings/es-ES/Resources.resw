@@ -391,6 +391,9 @@
   <data name="Location" xml:space="preserve">
     <value>Ubicación</value>
   </data>
+  <data name="DeletedDate" xml:space="preserve">
+    <value>Fecha de eliminación</value>
+  </data>
   <data name="MinutesAgo" xml:space="preserve">
     <value>hace {0} minutos</value>
   </data>

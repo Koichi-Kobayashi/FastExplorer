@@ -1,4 +1,4 @@
-﻿using Cysharp.Text;
+using Cysharp.Text;
 using FastExplorer.Data;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
@@ -7,6 +7,7 @@ using FastExplorer.Views.Windows;
 using Microsoft.Data.Sqlite;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -16,6 +17,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Wpf.Ui.Abstractions.Controls;
 using Wpf.Ui.Controls;
+using System.Threading;
 using MessageBox = Wpf.Ui.Controls.MessageBox;
 using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
 using ViewMode = FastExplorer.Models.ViewMode;
@@ -107,6 +109,12 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         [ObservableProperty]
         private bool _isTagView;
+
+        /// <summary>
+        /// ごみ箱（shell:RecycleBinFolder）表示中かどうか
+        /// </summary>
+        [ObservableProperty]
+        private bool _isRecycleBinView;
         
         /// <summary>
         /// CurrentPathが変更されたときに呼び出されます
@@ -718,6 +726,7 @@ namespace FastExplorer.ViewModels.Pages
             // shell:で始まる特殊なパス（ごみ箱、ネットワークなど）の場合は、パス検証をスキップ
             bool isShellPath = path.StartsWith(ShellPrefix, StringComparison.OrdinalIgnoreCase);
             bool isTagPath = path.StartsWith(TagPrefix, StringComparison.OrdinalIgnoreCase);
+            bool isRecycleBinPath = string.Equals(path, "shell:RecycleBinFolder", StringComparison.OrdinalIgnoreCase);
             
             // パス検証を非同期で実行（ネットワークドライブなどの場合にUIをブロックしないようにする）
             // 高速化：IsValidPath内で既にDirectory.Existsを呼び出しているため、重複チェックを削除
@@ -778,11 +787,12 @@ namespace FastExplorer.ViewModels.Pages
             // ※forceRefresh（リフレッシュ）だけでなく、通常のパス移動でも適用する
             bool replaceInsteadOfAppend = Items.Count > 0;
 
-            // FullPath列（IsTagView）は「一覧の差し替え」と同時に切り替えたい。
+            // FullPath列（IsTagView）/ごみ箱列（IsRecycleBinView）は「一覧の差し替え」と同時に切り替えたい。
             // 既存一覧を保持している間に切り替えると、列だけ先に増減して見えてしまうため。
             if (!replaceInsteadOfAppend)
             {
                 IsTagView = isTagPath;
+                IsRecycleBinView = isRecycleBinPath;
             }
 
             // UIを即座に更新してプログレスリングを表示（起動時の高速化：PropertyChangedを削減）
@@ -829,19 +839,16 @@ namespace FastExplorer.ViewModels.Pages
             else
             {
                 // 同期的な処理をTask.Runでラップし、その後UI更新を非同期で行う
-                fileItems = await Task.Run(() =>
+                // shell:はSTAスレッドで処理（MTAだとNameSpaceがnullになる環境がある）
+                if (isShellPath)
                 {
-                    // shell:で始まる特殊なパスの場合は、Shell32 COMを使用してアイテムを取得
-                    if (isShellPath)
-                    {
-                        return GetShellFolderItems(path);
-                    }
-                    else
-                    {
-                        // GetItemsは同期的なメソッドなので、Task.Runでラップして非同期化
-                        return _fileSystemService.GetItems(path);
-                    }
-                });
+                    fileItems = await GetShellFolderItemsAsync(path, cancellationToken);
+                }
+                else
+                {
+                    // GetItemsは同期的なメソッドなので、Task.Runでラップして非同期化
+                    fileItems = await Task.Run(() => _fileSystemService.GetItems(path), cancellationToken);
+                }
             }
 
             // キャンセルされた場合は処理を中断
@@ -941,6 +948,7 @@ namespace FastExplorer.ViewModels.Pages
 
                     // 一覧の切替タイミングで列表示も切り替える（タグ⇔通常）
                     IsTagView = isTagPath;
+                    IsRecycleBinView = isRecycleBinPath;
                     ReplaceItemsInPlace(itemList, cancellationToken);
 
                     IsLoading = false;
@@ -1350,6 +1358,7 @@ namespace FastExplorer.ViewModels.Pages
 
             _isNavigating = true;
             IsTagView = false;
+            IsRecycleBinView = false;
 
             // 履歴に追加する場合、現在のパスを戻る履歴に追加し、進む履歴をクリア
             // ホームボタンを押したときもブラウザーバックで戻れるように、現在のパスが空でない場合のみ履歴に追加
@@ -2373,6 +2382,7 @@ namespace FastExplorer.ViewModels.Pages
                 "Type" => "Extension",
                 "DateModified" => "LastModified",
                 "DateCreated" => "LastModified", // DateCreatedプロパティがないため、LastModifiedを使用
+                "DeletedDate" => "DeletedDate",
                 _ => columnName
             };
 
@@ -2436,6 +2446,7 @@ namespace FastExplorer.ViewModels.Pages
             const string SizeColumn = "Size";
             const string ExtensionColumn = "Extension";
             const string LastModifiedColumn = "LastModified";
+            const string DeletedDateColumn = "DeletedDate";
 
             // 並列ソート：Array.Sortを使用してメモリ割り当てを削減
             var itemsArray = itemList.ToArray();
@@ -2456,6 +2467,7 @@ namespace FastExplorer.ViewModels.Pages
                     SizeColumn => x.Size.CompareTo(y.Size),
                     ExtensionColumn => string.Compare(x.Extension, y.Extension, StringComparison.OrdinalIgnoreCase),
                     LastModifiedColumn => x.LastModified.CompareTo(y.LastModified),
+                    DeletedDateColumn => x.DeletedDate.CompareTo(y.DeletedDate),
                     _ => string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase)
                 };
 
@@ -2483,6 +2495,7 @@ namespace FastExplorer.ViewModels.Pages
             const string SizeColumn = "Size";
             const string ExtensionColumn = "Extension";
             const string LastModifiedColumn = "LastModified";
+            const string DeletedDateColumn = "DeletedDate";
 
             // ソート実行（比較関数を最適化）
             itemList.Sort((x, y) =>
@@ -2503,6 +2516,7 @@ namespace FastExplorer.ViewModels.Pages
                     SizeColumn => x.Size.CompareTo(y.Size),
                     ExtensionColumn => string.Compare(x.Extension, y.Extension, StringComparison.OrdinalIgnoreCase),
                     LastModifiedColumn => x.LastModified.CompareTo(y.LastModified),
+                    DeletedDateColumn => x.DeletedDate.CompareTo(y.DeletedDate),
                     _ => string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase)
                 };
 
@@ -2685,6 +2699,11 @@ namespace FastExplorer.ViewModels.Pages
             
             try
             {
+                if (string.Equals(shellPath, "shell:RecycleBinFolder", StringComparison.OrdinalIgnoreCase))
+                {
+                    return GetRecycleBinItems();
+                }
+
                 // Shell32 COMを使用してShellフォルダーにアクセス
                 Type? shellType = Type.GetTypeFromProgID("Shell.Application");
                 if (shellType != null)
@@ -2757,12 +2776,13 @@ namespace FastExplorer.ViewModels.Pages
                                             var itemType = item.GetType();
                                             
                                             // パスを取得（COMオブジェクトのプロパティは通常nullを返さないため、null許容演算子を使用）
-                                            string path = (string)itemType.InvokeMember(
+                                            var pathObj = itemType.InvokeMember(
                                                 "Path",
                                                 GetPropertyFlags,
                                                 null,
                                                 item,
-                                                null)!;
+                                                null);
+                                            string path = pathObj as string ?? string.Empty;
 
                                             // 名前を取得
                                             string name = (string)itemType.InvokeMember(
@@ -2863,6 +2883,219 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             return items;
+        }
+
+        /// <summary>
+        /// ごみ箱のアイテムを取得します（元の場所・削除日時を含む）
+        /// </summary>
+        private IEnumerable<FileSystemItem> GetRecycleBinItems()
+        {
+            var items = new List<FileSystemItem>(64);
+            object? shell = null;
+            object? recycleBin = null;
+            object? recycleItems = null;
+
+            try
+            {
+                Type? shellType = Type.GetTypeFromProgID("Shell.Application");
+                if (shellType == null)
+                    return items;
+
+                shell = Activator.CreateInstance(shellType);
+                if (shell == null)
+                    return items;
+
+                dynamic dynamicShell = shell;
+                recycleBin = dynamicShell.NameSpace(10); // 10 = Recycle Bin
+                if (recycleBin == null)
+                    return items;
+
+                dynamic dynamicRecycleBin = recycleBin;
+                recycleItems = dynamicRecycleBin.Items();
+                if (recycleItems == null)
+                    return items;
+
+                dynamic dynamicItems = recycleItems;
+                int count;
+                try
+                {
+                    count = dynamicItems.Count;
+                }
+                catch
+                {
+                    return items;
+                }
+
+                for (int i = 0; i < count; i++)
+                {
+                    object? itemObj;
+                    try
+                    {
+                        itemObj = dynamicItems.Item(i);
+                    }
+                    catch
+                    {
+                        continue;
+                    }
+
+                    if (itemObj == null)
+                        continue;
+
+                    dynamic item = itemObj;
+
+                    string name = SafeToString(item.Name) ?? string.Empty;
+                    string originalPath = SafeToString(TryGetExtendedProperty(item, "System.Recycle.OriginalLocation"))
+                        ?? SafeToString(dynamicRecycleBin.GetDetailsOf(item, 1))
+                        ?? string.Empty;
+                    string deletedDateText = SafeToString(dynamicRecycleBin.GetDetailsOf(item, 2)) ?? string.Empty;
+                    DateTime deletedDate = TryToDateTimeFromObject(TryGetExtendedProperty(item, "System.Recycle.DateDeleted"))
+                        ?? TryToDateTime(deletedDateText)
+                        ?? DateTime.MinValue;
+
+                    long size = TryToLong(item.Size);
+                    bool isDirectory = false;
+                    try
+                    {
+                        isDirectory = item.IsFolder;
+                    }
+                    catch
+                    {
+                        isDirectory = string.IsNullOrEmpty(Path.GetExtension(name));
+                    }
+
+                    string extension = isDirectory ? string.Empty : Path.GetExtension(name);
+                    string fullPath = string.IsNullOrEmpty(originalPath)
+                        ? (SafeToString(item.Path) ?? string.Empty)
+                        : originalPath;
+
+                    items.Add(new FileSystemItem
+                    {
+                        Name = name,
+                        FullPath = fullPath,
+                        Extension = extension,
+                        Size = size,
+                        LastModified = deletedDate,
+                        IsDirectory = isDirectory,
+                        Attributes = FileAttributes.Normal,
+                        OriginalPath = originalPath,
+                        DeletedDate = deletedDate,
+                        DeletedDateText = deletedDateText
+                    });
+                }
+            }
+            catch
+            {
+                // ごみ箱の取得に失敗した場合は空のリストを返す
+            }
+
+            return items;
+        }
+
+        private static string? SafeToString(object? value)
+        {
+            try { return value?.ToString(); } catch { return null; }
+        }
+
+        private static object? TryGetExtendedProperty(dynamic dynamicItem, string propertyName)
+        {
+            try { return dynamicItem.ExtendedProperty(propertyName); } catch { return null; }
+        }
+
+        private static DateTime? TryToDateTime(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return null;
+
+            if (DateTime.TryParse(value, CultureInfo.CurrentCulture, DateTimeStyles.AllowWhiteSpaces, out var dt))
+            {
+                return dt;
+            }
+
+            if (DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out dt))
+            {
+                return dt;
+            }
+
+            return null;
+        }
+
+        private static DateTime? TryToDateTimeFromObject(object? value)
+        {
+            if (value == null)
+                return null;
+
+            if (value is DateTime dt)
+                return dt;
+
+            if (value is string s)
+                return TryToDateTime(s);
+
+            try
+            {
+                return Convert.ToDateTime(value, CultureInfo.CurrentCulture);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static long TryToLong(object? value)
+        {
+            try
+            {
+                if (value == null) return 0;
+                if (value is long l) return l;
+                if (value is int i) return i;
+                if (value is double d) return Convert.ToInt64(d);
+
+                var s = value.ToString();
+                if (string.IsNullOrWhiteSpace(s)) return 0;
+                if (long.TryParse(s, NumberStyles.AllowThousands, CultureInfo.CurrentCulture, out var parsed))
+                    return parsed;
+            }
+            catch
+            {
+                // ignore
+            }
+            return 0;
+        }
+
+        /// <summary>
+        /// Shellフォルダーの取得をSTAスレッドで実行します
+        /// </summary>
+        private Task<IEnumerable<FileSystemItem>> GetShellFolderItemsAsync(string shellPath, CancellationToken cancellationToken)
+        {
+            var tcs = new TaskCompletionSource<IEnumerable<FileSystemItem>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        tcs.TrySetResult(Array.Empty<FileSystemItem>());
+                        return;
+                    }
+                    var items = GetShellFolderItems(shellPath);
+                    tcs.TrySetResult(items);
+                }
+                catch
+                {
+                    tcs.TrySetResult(Array.Empty<FileSystemItem>());
+                }
+            })
+            {
+                IsBackground = true
+            };
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+
+            if (cancellationToken.CanBeCanceled)
+            {
+                cancellationToken.Register(() => tcs.TrySetResult(Array.Empty<FileSystemItem>()));
+            }
+
+            return tcs.Task;
         }
 
         #endregion
