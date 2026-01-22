@@ -480,6 +480,23 @@ namespace FastExplorer.ShellContextMenu
                     };
                 }
             }
+
+            // サブメニューのフォントサイズをメインメニューに合わせる
+            foreach (var item in menuItem.Items.OfType<MenuItem>())
+            {
+                item.FontSize = 14.0;
+                if (item.Header is System.Windows.Controls.Grid headerGrid)
+                {
+                    foreach (var textBlock in headerGrid.Children.OfType<System.Windows.Controls.TextBlock>())
+                    {
+                        textBlock.FontSize = 14.0;
+                    }
+                }
+                else if (item.Header is System.Windows.Controls.TextBlock headerText)
+                {
+                    headerText.FontSize = 14.0;
+                }
+            }
         }
 
         /// <summary>
@@ -584,7 +601,8 @@ namespace FastExplorer.ShellContextMenu
             var textBlock = new System.Windows.Controls.TextBlock
             {
                 Text = text,
-                VerticalAlignment = VerticalAlignment.Center
+                VerticalAlignment = VerticalAlignment.Center,
+                FontSize = 14.0
             };
             System.Windows.Controls.Grid.SetColumn(textBlock, 1);
 

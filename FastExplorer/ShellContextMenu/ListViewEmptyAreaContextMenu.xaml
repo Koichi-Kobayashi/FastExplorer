@@ -294,7 +294,7 @@
                     Height="16"
                     Margin="-8,0,12,0"
                     VerticalAlignment="Center"
-                    Symbol="Window24" />
+                    Symbol="WindowConsole20" />
                 <TextBlock
                     x:Name="OpenTerminalText"
                     VerticalAlignment="Center"

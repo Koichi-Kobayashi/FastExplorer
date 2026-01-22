@@ -153,6 +153,7 @@
   <ItemGroup>
     <PRIResource Include="..\FastExplorer\Strings\**\*.resw">
       <Link>Strings\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <SubType>Designer</SubType>
     </PRIResource>
   </ItemGroup>
   <Target Name="SetAppxManifestVersion" BeforeTargets="Build">

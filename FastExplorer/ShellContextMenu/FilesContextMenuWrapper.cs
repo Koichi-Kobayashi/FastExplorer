@@ -1,4 +1,4 @@
-// Copyright (c) Files Community
+﻿// Copyright (c) Files Community
 // Licensed under the MIT License.
 
 using FastExplorer.Data;
@@ -6,6 +6,7 @@ using FastExplorer.Controls;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
+using FluentIcons.Common;
 using Microsoft.Data.Sqlite;
 using Microsoft.Win32;
 using SharpCompress.Common;
@@ -19,6 +20,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Wpf.Ui.Controls;
 using MenuItem = Wpf.Ui.Controls.MenuItem;
 using TextBlock = System.Windows.Controls.TextBlock;
 using WpfContextMenu = System.Windows.Controls.ContextMenu;
@@ -925,6 +927,7 @@ namespace FastExplorer.ShellContextMenu
                 {
                     // Wpf.Ui.Controls.MenuItemでは&がアクセスキーとして機能しないため、&を削除
                     Header = LocalizationHelper.GetString("New", "新規作成"),
+                    Icon = new SymbolIcon { Symbol = SymbolRegular.Folder24 },
                     Padding = new Thickness(8, 6, 8, 6),
                     MinHeight = 32,
                     Background = backgroundBrush,
@@ -945,6 +948,7 @@ namespace FastExplorer.ShellContextMenu
                 var newFolderMenuItem = new MenuItem
                 {
                     Header = LocalizationHelper.GetString("Folder", "フォルダー"),
+                    Icon = new SymbolIcon { Symbol = SymbolRegular.Folder24 },
                     Padding = new Thickness(8, 6, 8, 6),
                     MinHeight = 32,
                     Background = backgroundBrush,
@@ -1031,6 +1035,7 @@ namespace FastExplorer.ShellContextMenu
                 var newTextFileMenuItem = new MenuItem
                 {
                     Header = LocalizationHelper.GetString("TextDocument", "テキストファイル"),
+                    Icon = new SymbolIcon { Symbol = SymbolRegular.Document24 },
                     Padding = new Thickness(8, 6, 8, 6),
                     MinHeight = 32,
                     Background = backgroundBrush,
@@ -1128,6 +1133,7 @@ namespace FastExplorer.ShellContextMenu
                 var extractMenuItem = new MenuItem
                 {
                     Header = LocalizationHelper.GetString("ExtractHere", "ここに展開"),
+                    Icon = new SymbolIcon { Symbol = SymbolRegular.Document24 },
                     Padding = new Thickness(8, 6, 8, 6),
                     MinHeight = 32,
                     Background = backgroundBrush,
@@ -1181,6 +1187,7 @@ namespace FastExplorer.ShellContextMenu
                 var compressMenuItem = new MenuItem
                 {
                     Header = LocalizationHelper.GetString("Compress", "圧縮"),
+                    Icon = new SymbolIcon { Symbol = SymbolRegular.Document24 },
                     Padding = new Thickness(8, 6, 8, 6),
                     MinHeight = 32,
                     Background = backgroundBrush,
@@ -1248,6 +1255,7 @@ namespace FastExplorer.ShellContextMenu
                 var deleteMenuItem = new MenuItem
                 {
                     Header = LocalizationHelper.GetString("Delete", "削除"),
+                    Icon = new SymbolIcon { Symbol = SymbolRegular.Delete24 },
                     Padding = new Thickness(8, 6, 8, 6),
                     MinHeight = 32,
                     Background = backgroundBrush,
@@ -1291,6 +1299,7 @@ namespace FastExplorer.ShellContextMenu
             var propertiesMenuItem = new MenuItem
             {
                 Header = LocalizationHelper.GetString("Properties", "プロパティ"),
+                Icon = new SymbolIcon { Symbol = SymbolRegular.Settings24 },
                 Padding = new Thickness(8, 6, 8, 6),
                 MinHeight = 32,
                 Background = backgroundBrush,
@@ -2365,6 +2374,7 @@ namespace FastExplorer.ShellContextMenu
             var tagMenuItem = new MenuItem
             {
                 Header = LocalizationHelper.GetString("Tags", "タグ"),
+                Icon = new SymbolIcon { Symbol = SymbolRegular.Pin24 },
                 Padding = new Thickness(8, 6, 8, 6),
                 MinHeight = 32,
                 Background = backgroundBrush,
@@ -2735,6 +2745,7 @@ namespace FastExplorer.ShellContextMenu
                 var openMenuItem = new MenuItem
                 {
                     Header = menuHeader,
+                    Icon = new SymbolIcon { Symbol = SymbolRegular.Document24 },
                     Padding = new Thickness(8, 6, 8, 6),
                     MinHeight = 32,
                     Background = backgroundBrush,
@@ -3113,6 +3124,7 @@ namespace FastExplorer.ShellContextMenu
                 var openWithMenuItem = new MenuItem
                 {
                     Header = LocalizationHelper.GetString("OpenWith", "プログラムを指定して開く"),
+                    Icon = new SymbolIcon { Symbol = SymbolRegular.Document24 },
                     Padding = new Thickness(8, 6, 8, 6),
                     MinHeight = 32,
                     Background = backgroundBrush,
@@ -3210,6 +3222,7 @@ namespace FastExplorer.ShellContextMenu
                 var openTerminalMenuItem = new MenuItem
                 {
                     Header = LocalizationHelper.GetString("OpenTerminal", "ターミナルで開く"),
+                    Icon = new SymbolIcon { Symbol = SymbolRegular.WindowConsole20 },
                     Padding = new Thickness(8, 6, 8, 6),
                     MinHeight = 32,
                     Background = backgroundBrush,
