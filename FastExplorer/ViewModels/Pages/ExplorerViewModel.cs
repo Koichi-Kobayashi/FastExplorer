@@ -921,6 +921,13 @@ namespace FastExplorer.ViewModels.Pages
                 return;
             }
 
+            // ごみ箱は削除日時の降順を初期ソートとして適用
+            if (isRecycleBinPath)
+            {
+                _sortColumn = "DeletedDate";
+                _sortAscending = false;
+            }
+
             // アイテムをソート（ListView表示の高速化：ソート処理を非同期化しつつ、UI表示をブロックしない）
             // 大量のアイテムがある場合は並列ソートを使用
             // ソート処理を開始しつつ、UI更新を先に開始してListViewの表示を高速化
@@ -2468,12 +2475,15 @@ namespace FastExplorer.ViewModels.Pages
             var itemsArray = itemList.ToArray();
             Array.Sort(itemsArray, (x, y) =>
             {
-                // ディレクトリを常に先に表示（早期リターンでパフォーマンス向上）
-                var xIsDir = x.IsDirectory;
-                var yIsDir = y.IsDirectory;
-                if (xIsDir != yIsDir)
+                // ごみ箱の削除日時ソートではフォルダー優先を無効化
+                if (!IsRecycleBinView || _sortColumn != DeletedDateColumn)
                 {
-                    return xIsDir ? -1 : 1;
+                    var xIsDir = x.IsDirectory;
+                    var yIsDir = y.IsDirectory;
+                    if (xIsDir != yIsDir)
+                    {
+                        return xIsDir ? -1 : 1;
+                    }
                 }
 
                 // 列に応じてソート（switch式を使用してパフォーマンス向上）
@@ -2516,12 +2526,15 @@ namespace FastExplorer.ViewModels.Pages
             // ソート実行（比較関数を最適化）
             itemList.Sort((x, y) =>
             {
-                // ディレクトリを常に先に表示（早期リターンでパフォーマンス向上）
-                var xIsDir = x.IsDirectory;
-                var yIsDir = y.IsDirectory;
-                if (xIsDir != yIsDir)
+                // ごみ箱の削除日時ソートではフォルダー優先を無効化
+                if (!IsRecycleBinView || _sortColumn != DeletedDateColumn)
                 {
-                    return xIsDir ? -1 : 1;
+                    var xIsDir = x.IsDirectory;
+                    var yIsDir = y.IsDirectory;
+                    if (xIsDir != yIsDir)
+                    {
+                        return xIsDir ? -1 : 1;
+                    }
                 }
 
                 // 列に応じてソート（switch式を使用してパフォーマンス向上）
@@ -2898,7 +2911,9 @@ namespace FastExplorer.ViewModels.Pages
                 // エラーハンドリング：空のリストを返す
             }
 
-            return items;
+            return items
+                .OrderByDescending(x => x.DeletedDate)
+                .ToList();
         }
 
         /// <summary>
