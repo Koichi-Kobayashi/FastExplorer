@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -20,7 +20,7 @@ namespace FastExplorer.ShellContextMenu
     {
         private readonly Action<string>? _sortByColumnAction;
         private readonly Action<string>? _setLayoutAction;
-        private readonly Action<string, System.Windows.Controls.ListView>? _startRenameAction;
+        private readonly Action<string, System.Windows.Controls.ListView?>? _startRenameAction;
         private readonly Action<string>? _groupByAction;
         private readonly Action<string>? _openAction;
         private readonly Action<string>? _openWithAction;
@@ -55,7 +55,7 @@ namespace FastExplorer.ShellContextMenu
             string? currentPath = null,
             Action<string>? sortByColumnAction = null,
             Action<string>? setLayoutAction = null,
-            Action<string, System.Windows.Controls.ListView>? startRenameAction = null,
+            Action<string, System.Windows.Controls.ListView?>? startRenameAction = null,
             Action<string>? groupByAction = null,
             Action<string>? openAction = null,
             Action<string>? openWithAction = null,
@@ -609,7 +609,7 @@ namespace FastExplorer.ShellContextMenu
         /// <param name="itemPath">作成したアイテムのパス</param>
         private void StartRenameForNewItem(string itemPath)
         {
-            if (_listView == null || _startRenameAction == null)
+            if (_startRenameAction == null)
                 return;
 
             // リスト更新後に名前変更を開始するため、少し遅延させる
@@ -665,7 +665,11 @@ namespace FastExplorer.ShellContextMenu
             {
                 // ViewModelのメソッドを使用
                 var newFolderPath = await _explorerViewModel.CreateNewFolderAsync();
-                // リネーム開始は ExplorerPage 側の NewItemCreated イベントで行う（ここでは二重実行しない）
+                if (!string.IsNullOrEmpty(newFolderPath))
+                {
+                    // NewItemCreatedが拾えない場合のフォールバックとして直接リネーム開始
+                    StartRenameForNewItem(newFolderPath);
+                }
             }
             else
             {
@@ -718,7 +722,11 @@ namespace FastExplorer.ShellContextMenu
             {
                 // ViewModelのメソッドを使用
                 var newFilePath = await _explorerViewModel.CreateNewTextFileAsync();
-                // リネーム開始は ExplorerPage 側の NewItemCreated イベントで行う（ここでは二重実行しない）
+                if (!string.IsNullOrEmpty(newFilePath))
+                {
+                    // NewItemCreatedが拾えない場合のフォールバックとして直接リネーム開始
+                    StartRenameForNewItem(newFilePath);
+                }
             }
             else
             {

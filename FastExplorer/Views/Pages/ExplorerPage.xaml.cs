@@ -752,7 +752,8 @@ namespace FastExplorer.Views.Pages
                     (int)screenPoint.Y,
                     onClosed,
                     placementTarget,
-                    onMenuItemClicked);
+                    onMenuItemClicked,
+                    viewModel);
             }
             catch (Exception)
             {

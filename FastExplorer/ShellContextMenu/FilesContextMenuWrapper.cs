@@ -144,7 +144,8 @@ namespace FastExplorer.ShellContextMenu
         /// <param name="onClosed">Optional callback when the menu is closed (メニューが閉じられたときのコールバック)</param>
         /// <param name="placementTarget">Optional placement target for the context menu (メニューの配置ターゲット)</param>
         /// <param name="onMenuItemClicked">Optional callback when a menu item is clicked (メニュー項目がクリックされたときのコールバック)</param>
-        public static void ShowContextMenu(string[] filePaths, Window ownerWindow, int x, int y, Action? onClosed = null, System.Windows.FrameworkElement? placementTarget = null, Action? onMenuItemClicked = null)
+        /// <param name="explorerViewModel">Optional ExplorerViewModel for creation workflow (作成処理用ViewModel)</param>
+        public static void ShowContextMenu(string[] filePaths, Window ownerWindow, int x, int y, Action? onClosed = null, System.Windows.FrameworkElement? placementTarget = null, Action? onMenuItemClicked = null, ViewModels.Pages.ExplorerViewModel? explorerViewModel = null)
         {
             if (filePaths == null || filePaths.Length == 0)
                 return;
@@ -158,7 +159,7 @@ namespace FastExplorer.ShellContextMenu
             if (contextMenuType == ContextMenuType.Custom)
             {
                 // 独自右クリックメニューを表示（カスタムメニュー項目）
-                ShowCustomContextMenu(filePaths, ownerWindow, x, y, onClosed, placementTarget, onMenuItemClicked);
+                ShowCustomContextMenu(filePaths, ownerWindow, x, y, onClosed, placementTarget, onMenuItemClicked, explorerViewModel);
                 return;
             }
 
@@ -786,7 +787,7 @@ namespace FastExplorer.ShellContextMenu
         /// <summary>
         /// 独自右クリックメニューを表示します（カスタムメニュー項目）
         /// </summary>
-        private static void ShowCustomContextMenu(string[] filePaths, Window ownerWindow, int x, int y, Action? onClosed = null, System.Windows.FrameworkElement? placementTarget = null, Action? onMenuItemClicked = null)
+        private static void ShowCustomContextMenu(string[] filePaths, Window ownerWindow, int x, int y, Action? onClosed = null, System.Windows.FrameworkElement? placementTarget = null, Action? onMenuItemClicked = null, ViewModels.Pages.ExplorerViewModel? explorerViewModel = null)
         {
             // テーマカラーを取得
             var backgroundBrush = ownerWindow.TryFindResource("ApplicationBackgroundBrush") as System.Windows.Media.Brush
@@ -954,6 +955,12 @@ namespace FastExplorer.ShellContextMenu
                     onMenuItemClicked?.Invoke();
                     wpfContextMenu.IsOpen = false;
 
+                    if (explorerViewModel != null)
+                    {
+                        await explorerViewModel.CreateNewFolderAsync();
+                        return;
+                    }
+
                     await Task.Run(() =>
                     {
                         try
@@ -1033,6 +1040,12 @@ namespace FastExplorer.ShellContextMenu
                     e.Handled = true;
                     onMenuItemClicked?.Invoke();
                     wpfContextMenu.IsOpen = false;
+
+                    if (explorerViewModel != null)
+                    {
+                        await explorerViewModel.CreateNewTextFileAsync();
+                        return;
+                    }
 
                     await Task.Run(() =>
                     {
