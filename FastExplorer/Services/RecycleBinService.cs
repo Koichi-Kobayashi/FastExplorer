@@ -829,44 +829,7 @@ namespace FastExplorer.Services
                 if (count <= 0)
                     return null;
 
-                var entries = new List<RecycleBinEntry>(count);
-                for (int i = 0; i < count; i++)
-                {
-                    var itemObj = TryInvokeMember(itemsObj, "Item", BindingFlags.InvokeMethod, new object[] { i });
-                    if (itemObj == null)
-                        continue;
-
-                    string originalLocation = string.Empty;
-                    string deletedDateText = string.Empty;
-                    try
-                    {
-                        var details1 = TryInvokeMember(recycleBin, "GetDetailsOf", BindingFlags.InvokeMethod, new object[] { itemObj, 1 });
-                        var details2 = TryInvokeMember(recycleBin, "GetDetailsOf", BindingFlags.InvokeMethod, new object[] { itemObj, 2 });
-                        originalLocation = SafeToString(details1) ?? string.Empty;
-                        deletedDateText = SafeToString(details2) ?? string.Empty;
-                    }
-                    catch
-                    {
-                        // 取得失敗時は空のまま
-                    }
-
-                    var originalLocationFallback = SafeToString(TryGetExtendedProperty(itemObj, "System.Recycle.OriginalLocation"));
-                    if (!string.IsNullOrWhiteSpace(originalLocationFallback))
-                    {
-                        originalLocation = originalLocationFallback;
-                    }
-
-                    var dateDeleted = TryToDateTime(TryGetExtendedProperty(itemObj, "System.Recycle.DateDeleted"));
-                    var itemName =
-                        SafeToString(TryGetProperty(itemObj, "Name")) ??
-                        SafeToString(TryGetExtendedProperty(itemObj, "System.ItemNameDisplay")) ??
-                        SafeToString(TryGetExtendedProperty(itemObj, "System.ItemNameDisplayWithoutExtension"));
-
-                    entries.Add(new RecycleBinEntry(itemObj, originalLocation, itemName, dateDeleted)
-                    {
-                        DeletedDateText = deletedDateText
-                    });
-                }
+                var entries = BuildRecycleBinEntries(recycleBin, itemsObj, count);
 
                 var selectedEntries = MatchRecycleBinEntries(itemList, entries, out _);
 
@@ -993,44 +956,7 @@ namespace FastExplorer.Services
                 if (count <= 0)
                     return Array.Empty<Models.FileSystemItem>();
 
-                var entries = new List<RecycleBinEntry>(count);
-                for (int i = 0; i < count; i++)
-                {
-                    var itemObj = TryInvokeMember(itemsObj, "Item", BindingFlags.InvokeMethod, new object[] { i });
-                    if (itemObj == null)
-                        continue;
-
-                    string originalLocation = string.Empty;
-                    string deletedDateText = string.Empty;
-                    try
-                    {
-                        var details1 = TryInvokeMember(recycleBin, "GetDetailsOf", BindingFlags.InvokeMethod, new object[] { itemObj, 1 });
-                        var details2 = TryInvokeMember(recycleBin, "GetDetailsOf", BindingFlags.InvokeMethod, new object[] { itemObj, 2 });
-                        originalLocation = SafeToString(details1) ?? string.Empty;
-                        deletedDateText = SafeToString(details2) ?? string.Empty;
-                    }
-                    catch
-                    {
-                        // ignore
-                    }
-
-                    var originalLocationFallback = SafeToString(TryGetExtendedProperty(itemObj, "System.Recycle.OriginalLocation"));
-                    if (!string.IsNullOrWhiteSpace(originalLocationFallback))
-                    {
-                        originalLocation = originalLocationFallback;
-                    }
-
-                    var dateDeleted = TryToDateTime(TryGetExtendedProperty(itemObj, "System.Recycle.DateDeleted"));
-                    var itemName =
-                        SafeToString(TryGetProperty(itemObj, "Name")) ??
-                        SafeToString(TryGetExtendedProperty(itemObj, "System.ItemNameDisplay")) ??
-                        SafeToString(TryGetExtendedProperty(itemObj, "System.ItemNameDisplayWithoutExtension"));
-
-                    entries.Add(new RecycleBinEntry(itemObj, originalLocation, itemName, dateDeleted)
-                    {
-                        DeletedDateText = deletedDateText
-                    });
-                }
+                var entries = BuildRecycleBinEntries(recycleBin, itemsObj, count);
 
                 _ = MatchRecycleBinEntries(itemList, entries, out var missing);
                 return missing;
@@ -1133,6 +1059,50 @@ namespace FastExplorer.Services
             }
 
             return selectedEntries;
+        }
+
+        private static List<RecycleBinEntry> BuildRecycleBinEntries(object recycleBin, object itemsObj, int count)
+        {
+            var entries = new List<RecycleBinEntry>(count);
+            for (int i = 0; i < count; i++)
+            {
+                var itemObj = TryInvokeMember(itemsObj, "Item", BindingFlags.InvokeMethod, new object[] { i });
+                if (itemObj == null)
+                    continue;
+
+                string originalLocation = string.Empty;
+                string deletedDateText = string.Empty;
+                try
+                {
+                    var details1 = TryInvokeMember(recycleBin, "GetDetailsOf", BindingFlags.InvokeMethod, new object[] { itemObj, 1 });
+                    var details2 = TryInvokeMember(recycleBin, "GetDetailsOf", BindingFlags.InvokeMethod, new object[] { itemObj, 2 });
+                    originalLocation = SafeToString(details1) ?? string.Empty;
+                    deletedDateText = SafeToString(details2) ?? string.Empty;
+                }
+                catch
+                {
+                    // 取得失敗時は空のまま
+                }
+
+                var originalLocationFallback = SafeToString(TryGetExtendedProperty(itemObj, "System.Recycle.OriginalLocation"));
+                if (!string.IsNullOrWhiteSpace(originalLocationFallback))
+                {
+                    originalLocation = originalLocationFallback;
+                }
+
+                var dateDeleted = TryToDateTime(TryGetExtendedProperty(itemObj, "System.Recycle.DateDeleted"));
+                var itemName =
+                    SafeToString(TryGetProperty(itemObj, "Name")) ??
+                    SafeToString(TryGetExtendedProperty(itemObj, "System.ItemNameDisplay")) ??
+                    SafeToString(TryGetExtendedProperty(itemObj, "System.ItemNameDisplayWithoutExtension"));
+
+                entries.Add(new RecycleBinEntry(itemObj, originalLocation, itemName, dateDeleted)
+                {
+                    DeletedDateText = deletedDateText
+                });
+            }
+
+            return entries;
         }
 
         private sealed class ShellDragDataObject : System.Windows.IDataObject

@@ -4771,7 +4771,6 @@ namespace FastExplorer.Views.Pages
         private FileSystemItem? _renamingItem = null;
 
         private bool _pendingRecycleBinRefresh = false;
-        private Window? _ownerWindow;
 
         // ドラッグ&ドロップのホバー効果用の変数
         private ListViewItem? _hoverListViewItem = null;
