@@ -663,6 +663,7 @@ namespace FastExplorer.Views.Pages
             if (_hostWindow == null) return;
 
             _hostWindow.Deactivated -= HostWindow_Deactivated;
+            _hostWindow.Activated -= HostWindow_Activated;
             _hostWindow.RemoveHandler(UIElement.PreviewMouseDownEvent,
                 new MouseButtonEventHandler(HostWindow_PreviewMouseDown));
 
@@ -1282,6 +1283,7 @@ namespace FastExplorer.Views.Pages
             var _hostWindow = Window.GetWindow(this);
             if (_hostWindow == null) return;
             _hostWindow.Deactivated += HostWindow_Deactivated;
+            _hostWindow.Activated += HostWindow_Activated;
             // 重要：Handled済みの入力も拾えるように AddHandler を使う
             _hostWindow.AddHandler(UIElement.PreviewMouseDownEvent,
                 new MouseButtonEventHandler(HostWindow_PreviewMouseDown), true);
@@ -1320,6 +1322,24 @@ namespace FastExplorer.Views.Pages
 
             if (focusedGrid != null)
                 CommitEditIfOpen(focusedGrid);
+
+            if (ViewModel.SelectedTab?.ViewModel?.IsRecycleBinView == true)
+            {
+                _pendingRecycleBinRefresh = true;
+            }
+        }
+
+        /// <summary>
+        /// ドロップでフォーカスが戻ったタイミングでごみ箱を再読込します。
+        /// </summary>
+        private void HostWindow_Activated(object? sender, EventArgs e)
+        {
+            if (!_pendingRecycleBinRefresh)
+                return;
+
+            _pendingRecycleBinRefresh = false;
+            var refreshTab = ViewModel.SelectedTab ?? GetActiveTab();
+            _ = RefreshRecycleBinAfterDragAsync(refreshTab);
         }
 
         #endregion
@@ -4750,6 +4770,9 @@ namespace FastExplorer.Views.Pages
         // リネーム用の変数
         private FileSystemItem? _renamingItem = null;
 
+        private bool _pendingRecycleBinRefresh = false;
+        private Window? _ownerWindow;
+
         // ドラッグ&ドロップのホバー効果用の変数
         private ListViewItem? _hoverListViewItem = null;
         private System.Windows.Media.Brush? _originalListViewItemBackground = null;
@@ -5241,7 +5264,8 @@ namespace FastExplorer.Views.Pages
                     }
                     
                     var listView = VirtualTreeUtil.FindAncestor<ListView>(sender as DependencyObject);
-                    var sourceTab = listView != null ? GetTabForListView(listView) : null;
+                    var dataGrid = VirtualTreeUtil.FindAncestor<DataGrid>(sender as DependencyObject);
+                    var sourceTab = listView != null ? GetTabForListView(listView) : GetTabForDataGrid(dataGrid);
                     var isRecycleBinView = sourceTab?.ViewModel?.IsRecycleBinView == true;
 
                     if (isRecycleBinView)
@@ -5250,7 +5274,21 @@ namespace FastExplorer.Views.Pages
                         var shellDataObject = recycleBinService?.CreateShellDataObjectForRecycleBinItems(_draggedItems);
                         if (shellDataObject != null)
                         {
-                            DragDrop.DoDragDrop(sender as DependencyObject ?? this, shellDataObject, DragDropEffects.Move | DragDropEffects.Copy);
+                            var shellEffects = DragDrop.DoDragDrop(
+                                sender as DependencyObject ?? this,
+                                shellDataObject,
+                                DragDropEffects.Move | DragDropEffects.Copy);
+                            var refreshTab = sourceTab ?? ViewModel.SelectedTab ?? GetActiveTab();
+                            var recycleBinServiceForMissing = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
+                            if (recycleBinServiceForMissing != null)
+                            {
+                                var missing = recycleBinServiceForMissing.GetMissingRecycleBinItems(_draggedItems);
+                                if (missing.Count > 0)
+                                {
+                                    refreshTab?.ViewModel?.RemoveItemsFromView(missing);
+                                }
+                            }
+                            _ = RefreshRecycleBinAfterDragAsync(refreshTab);
                             _isDragging = false;
                             _draggedItem = null;
                             _draggedItems = null;
@@ -5287,17 +5325,23 @@ namespace FastExplorer.Views.Pages
                     // 高頻度ログのため出力しない
 #endif
                     
-                    // 外部への移動が成功した場合（Move効果が返された場合）、移動元のタブを更新
-                    if ((effects & DragDropEffects.Move) == DragDropEffects.Move && _draggedItems.Count > 0)
+                    // ごみ箱からのドラッグは完了後に一覧を更新
+                    if (isRecycleBinView)
                     {
 #if DEBUG
                         // 高頻度ログのため出力しない
 #endif
-                        //var sourceTab = GetTabForPath(_draggedItem.FullPath);
-                        //if (sourceTab != null)
-                        //{
-                        //    sourceTab.ViewModel.RefreshCommand.Execute(null);
-                        //}
+                        var refreshTab = sourceTab ?? ViewModel.SelectedTab ?? GetActiveTab();
+                        var recycleBinService = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
+                        if (recycleBinService != null)
+                        {
+                            var missing = recycleBinService.GetMissingRecycleBinItems(_draggedItems);
+                            if (missing.Count > 0)
+                            {
+                                refreshTab?.ViewModel?.RemoveItemsFromView(missing);
+                            }
+                        }
+                        _ = RefreshRecycleBinAfterDragAsync(refreshTab);
                     }
                     
                     _isDragging = false;
@@ -5305,6 +5349,21 @@ namespace FastExplorer.Views.Pages
                     _draggedItems = null;
                 }
             }
+        }
+
+        /// <summary>
+        /// ドロップ完了後の遅延更新（外部シェル更新待ちのため複数回実行）。
+        /// </summary>
+        private static async Task RefreshRecycleBinAfterDragAsync(ExplorerTab? tab)
+        {
+            if (tab?.ViewModel == null)
+                return;
+
+            await Task.Delay(300);
+            await tab.ViewModel.Refresh(showProgressRing: false);
+
+            await Task.Delay(700);
+            await tab.ViewModel.Refresh(showProgressRing: false);
         }
 
 

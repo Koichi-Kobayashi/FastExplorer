@@ -868,66 +868,7 @@ namespace FastExplorer.Services
                     });
                 }
 
-                var selectedEntries = new List<RecycleBinEntry>(itemList.Count);
-                var remaining = new List<RecycleBinEntry>(entries);
-
-                foreach (var target in itemList)
-                {
-                    var targetDirectory = string.IsNullOrWhiteSpace(target.OriginalPath)
-                        ? Path.GetDirectoryName(target.FullPath)
-                        : target.OriginalPath;
-                    var targetName = !string.IsNullOrWhiteSpace(target.FullPath)
-                        ? Path.GetFileName(target.FullPath)
-                        : target.Name;
-                    var targetDeletedAt = target.DeletedDate == DateTime.MinValue ? (DateTime?)null : target.DeletedDate;
-                    var targetDeletedText = target.DeletedDateText ?? string.Empty;
-
-                    int bestScore = int.MinValue;
-                    int bestIndex = -1;
-                    for (int i = 0; i < remaining.Count; i++)
-                    {
-                        var entry = remaining[i];
-                        int score = 0;
-
-                        if (!string.IsNullOrEmpty(entry.ItemName) &&
-                            string.Equals(entry.ItemName, targetName, StringComparison.OrdinalIgnoreCase))
-                        {
-                            score += 120;
-                        }
-
-                        if (!string.IsNullOrEmpty(entry.OriginalLocation) &&
-                            !string.IsNullOrEmpty(targetDirectory) &&
-                            string.Equals(entry.OriginalLocation, targetDirectory, StringComparison.OrdinalIgnoreCase))
-                        {
-                            score += 80;
-                        }
-
-                        if (!string.IsNullOrEmpty(entry.DeletedDateText) &&
-                            !string.IsNullOrEmpty(targetDeletedText) &&
-                            string.Equals(entry.DeletedDateText, targetDeletedText, StringComparison.OrdinalIgnoreCase))
-                        {
-                            score += 60;
-                        }
-
-                        if (targetDeletedAt.HasValue && entry.DateDeleted.HasValue)
-                        {
-                            var minutes = Math.Abs((entry.DateDeleted.Value - targetDeletedAt.Value).TotalMinutes);
-                            score += Math.Max(0, 60 - (int)(minutes * 6));
-                        }
-
-                        if (score > bestScore)
-                        {
-                            bestScore = score;
-                            bestIndex = i;
-                        }
-                    }
-
-                    if (bestIndex >= 0)
-                    {
-                        selectedEntries.Add(remaining[bestIndex]);
-                        remaining.RemoveAt(bestIndex);
-                    }
-                }
+                var selectedEntries = MatchRecycleBinEntries(itemList, entries, out _);
 
                 if (selectedEntries.Count == 0)
                     return null;
@@ -939,19 +880,27 @@ namespace FastExplorer.Services
 
                 foreach (var entry in selectedEntries)
                 {
-                    hr = Win32.SHGetIDListFromObject(entry.Item, out var pidlItem);
-                    if (hr != 0 || pidlItem == IntPtr.Zero)
-                        continue;
-
-                    absPidls.Add(pidlItem);
-                    var relative = Win32.ILFindLastID(pidlItem);
-                    if (relative != IntPtr.Zero)
+                    int hr2 = Win32.SHGetIDListFromObject(entry.Item, out var pidlItem);
+                    try
                     {
-                        var cloned = Win32.ILClone(relative);
-                        if (cloned != IntPtr.Zero)
+                        if (hr2 != 0 || pidlItem == IntPtr.Zero)
+                            continue;
+
+                        absPidls.Add(pidlItem);
+
+                        var relative = Win32.ILFindLastID(pidlItem);
+                        if (relative != IntPtr.Zero)
                         {
-                            childPidls.Add(cloned);
+                            var cloned = Win32.ILClone(relative);
+                            if (cloned != IntPtr.Zero)
+                                childPidls.Add(cloned);
                         }
+                    }
+                    finally
+                    {
+                        // ★ここが重要：FolderItem を解放
+                        if (entry.Item != null && Marshal.IsComObject(entry.Item))
+                            Marshal.ReleaseComObject(entry.Item);
                     }
                 }
 
@@ -1007,6 +956,183 @@ namespace FastExplorer.Services
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// ごみ箱の現在一覧と照合し、既に存在しないアイテムを返します。
+        /// </summary>
+        public IReadOnlyList<Models.FileSystemItem> GetMissingRecycleBinItems(IEnumerable<Models.FileSystemItem> items)
+        {
+            var itemList = items?.Where(i => i != null).ToList();
+            if (itemList == null || itemList.Count == 0)
+                return Array.Empty<Models.FileSystemItem>();
+
+            object? shell = null;
+            object? recycleBin = null;
+            object? itemsObj = null;
+            try
+            {
+                Type? shellType = Type.GetTypeFromProgID("Shell.Application");
+                if (shellType == null)
+                    return Array.Empty<Models.FileSystemItem>();
+
+                shell = Activator.CreateInstance(shellType);
+                if (shell == null)
+                    return Array.Empty<Models.FileSystemItem>();
+
+                dynamic dynamicShell = shell;
+                recycleBin = dynamicShell.NameSpace(CSIDL_BITBUCKET);
+                if (recycleBin == null)
+                    return Array.Empty<Models.FileSystemItem>();
+
+                itemsObj = TryInvokeMember(recycleBin, "Items", BindingFlags.InvokeMethod, null);
+                if (itemsObj == null)
+                    return Array.Empty<Models.FileSystemItem>();
+
+                int count = TryGetPropertyInt(itemsObj, "Count");
+                if (count <= 0)
+                    return Array.Empty<Models.FileSystemItem>();
+
+                var entries = new List<RecycleBinEntry>(count);
+                for (int i = 0; i < count; i++)
+                {
+                    var itemObj = TryInvokeMember(itemsObj, "Item", BindingFlags.InvokeMethod, new object[] { i });
+                    if (itemObj == null)
+                        continue;
+
+                    string originalLocation = string.Empty;
+                    string deletedDateText = string.Empty;
+                    try
+                    {
+                        var details1 = TryInvokeMember(recycleBin, "GetDetailsOf", BindingFlags.InvokeMethod, new object[] { itemObj, 1 });
+                        var details2 = TryInvokeMember(recycleBin, "GetDetailsOf", BindingFlags.InvokeMethod, new object[] { itemObj, 2 });
+                        originalLocation = SafeToString(details1) ?? string.Empty;
+                        deletedDateText = SafeToString(details2) ?? string.Empty;
+                    }
+                    catch
+                    {
+                        // ignore
+                    }
+
+                    var originalLocationFallback = SafeToString(TryGetExtendedProperty(itemObj, "System.Recycle.OriginalLocation"));
+                    if (!string.IsNullOrWhiteSpace(originalLocationFallback))
+                    {
+                        originalLocation = originalLocationFallback;
+                    }
+
+                    var dateDeleted = TryToDateTime(TryGetExtendedProperty(itemObj, "System.Recycle.DateDeleted"));
+                    var itemName =
+                        SafeToString(TryGetProperty(itemObj, "Name")) ??
+                        SafeToString(TryGetExtendedProperty(itemObj, "System.ItemNameDisplay")) ??
+                        SafeToString(TryGetExtendedProperty(itemObj, "System.ItemNameDisplayWithoutExtension"));
+
+                    entries.Add(new RecycleBinEntry(itemObj, originalLocation, itemName, dateDeleted)
+                    {
+                        DeletedDateText = deletedDateText
+                    });
+                }
+
+                _ = MatchRecycleBinEntries(itemList, entries, out var missing);
+                return missing;
+            }
+            catch
+            {
+                return Array.Empty<Models.FileSystemItem>();
+            }
+            finally
+            {
+                if (itemsObj != null && Marshal.IsComObject(itemsObj))
+                {
+                    Marshal.ReleaseComObject(itemsObj);
+                }
+
+                if (recycleBin != null && Marshal.IsComObject(recycleBin))
+                {
+                    Marshal.ReleaseComObject(recycleBin);
+                }
+
+                if (shell != null && Marshal.IsComObject(shell))
+                {
+                    Marshal.ReleaseComObject(shell);
+                }
+            }
+        }
+
+        /// <summary>
+        /// 一覧の項目とごみ箱エントリをスコアで照合し、見つからない項目も返します。
+        /// </summary>
+        private static List<RecycleBinEntry> MatchRecycleBinEntries(
+            List<Models.FileSystemItem> itemList,
+            List<RecycleBinEntry> entries,
+            out List<Models.FileSystemItem> missingItems)
+        {
+            var selectedEntries = new List<RecycleBinEntry>(itemList.Count);
+            var remaining = new List<RecycleBinEntry>(entries);
+            missingItems = new List<Models.FileSystemItem>();
+
+            foreach (var target in itemList)
+            {
+                var targetDirectory = string.IsNullOrWhiteSpace(target.OriginalPath)
+                    ? Path.GetDirectoryName(target.FullPath)
+                    : target.OriginalPath;
+                var targetName = !string.IsNullOrWhiteSpace(target.FullPath)
+                    ? Path.GetFileName(target.FullPath)
+                    : target.Name;
+                var targetDeletedAt = target.DeletedDate == DateTime.MinValue ? (DateTime?)null : target.DeletedDate;
+                var targetDeletedText = target.DeletedDateText ?? string.Empty;
+
+                int bestScore = int.MinValue;
+                int bestIndex = -1;
+                for (int i = 0; i < remaining.Count; i++)
+                {
+                    var entry = remaining[i];
+                    int score = 0;
+
+                    if (!string.IsNullOrEmpty(entry.ItemName) &&
+                        string.Equals(entry.ItemName, targetName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        score += 120;
+                    }
+
+                    if (!string.IsNullOrEmpty(entry.OriginalLocation) &&
+                        !string.IsNullOrEmpty(targetDirectory) &&
+                        string.Equals(entry.OriginalLocation, targetDirectory, StringComparison.OrdinalIgnoreCase))
+                    {
+                        score += 80;
+                    }
+
+                    if (!string.IsNullOrEmpty(entry.DeletedDateText) &&
+                        !string.IsNullOrEmpty(targetDeletedText) &&
+                        string.Equals(entry.DeletedDateText, targetDeletedText, StringComparison.OrdinalIgnoreCase))
+                    {
+                        score += 60;
+                    }
+
+                    if (targetDeletedAt.HasValue && entry.DateDeleted.HasValue)
+                    {
+                        var minutes = Math.Abs((entry.DateDeleted.Value - targetDeletedAt.Value).TotalMinutes);
+                        score += Math.Max(0, 60 - (int)(minutes * 6));
+                    }
+
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        bestIndex = i;
+                    }
+                }
+
+                if (bestIndex >= 0)
+                {
+                    selectedEntries.Add(remaining[bestIndex]);
+                    remaining.RemoveAt(bestIndex);
+                }
+                else
+                {
+                    missingItems.Add(target);
+                }
+            }
+
+            return selectedEntries;
         }
 
         private sealed class ShellDragDataObject : System.Windows.IDataObject

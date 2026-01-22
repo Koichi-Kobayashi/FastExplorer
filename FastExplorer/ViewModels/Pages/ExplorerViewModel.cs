@@ -115,6 +115,22 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         [ObservableProperty]
         private bool _isRecycleBinView;
+
+        /// <summary>
+        /// 現在の一覧から指定アイテムを取り除きます（ごみ箱の即時反映用）。
+        /// </summary>
+        public void RemoveItemsFromView(IEnumerable<FileSystemItem> items)
+        {
+            if (items == null)
+                return;
+
+            foreach (var item in items.ToList())
+            {
+                if (item == null)
+                    continue;
+                Items.Remove(item);
+            }
+        }
         
         /// <summary>
         /// CurrentPathが変更されたときに呼び出されます
