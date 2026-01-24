@@ -16,6 +16,7 @@ using Wpf.Ui.Abstractions.Controls;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 using FastExplorer.Helpers.Converter;
+using Microsoft.Extensions.Logging;
 
 namespace FastExplorer.ViewModels.Pages
 {
@@ -2164,6 +2165,20 @@ namespace FastExplorer.ViewModels.Pages
 
         private static async Task ShowInformationMessageAsync(string contentKey, Window? owner)
         {
+            try
+            {
+                var loggerFactory = App.Services.GetService(typeof(ILoggerFactory)) as ILoggerFactory;
+                if (loggerFactory != null)
+                {
+                    var logger = loggerFactory.CreateLogger("FastExplorer.Settings");
+                    logger.LogInformation("ShowInformationMessage: {ContentKey}", contentKey);
+                }
+            }
+            catch
+            {
+                // ログ処理中の例外でアプリを落とさない
+            }
+
             var messageBox = new Wpf.Ui.Controls.MessageBox
             {
                 Title = LocalizationHelper.GetString("Information"),

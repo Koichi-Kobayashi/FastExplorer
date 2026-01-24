@@ -1,7 +1,8 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Text;
 using Windows.Services.Store;
+using Microsoft.Extensions.Logging;
 
 namespace FastExplorer
 {
@@ -56,8 +57,21 @@ namespace FastExplorer
 
                 return new UpdateCheckResult(UpdateCheckStatus.UpdateAvailable, updates);
             }
-            catch
+            catch (Exception ex)
             {
+                try
+                {
+                    var loggerFactory = App.Services.GetService(typeof(ILoggerFactory)) as ILoggerFactory;
+                    if (loggerFactory != null)
+                    {
+                        var logger = loggerFactory.CreateLogger("FastExplorer.StoreAutoUpdater");
+                        logger.LogError(ex, "CheckForUpdatesAsync failed.");
+                    }
+                }
+                catch
+                {
+                    // ログ処理中の例外でアプリを落とさない
+                }
                 // ここに来るのが「本当のエラー」
                 return new UpdateCheckResult(UpdateCheckStatus.Error, null);
             }
