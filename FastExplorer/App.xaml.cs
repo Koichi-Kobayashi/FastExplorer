@@ -906,6 +906,40 @@ namespace FastExplorer
                         // エラーが発生した場合は無視
                     }
 
+                    // ダークモード時の強調色がライトになるのを防ぐ
+                    if (isDark)
+                    {
+                        try
+                        {
+                            var darkMainColor = Color.FromRgb(0x1E, 0x1E, 0x1E); // #1E1E1E
+                            var darkSecondaryColor = Color.FromRgb(0x25, 0x25, 0x26); // #252526
+                            var darkMainBrush = new SolidColorBrush(darkMainColor);
+                            var darkSecondaryBrush = new SolidColorBrush(darkSecondaryColor);
+
+                            mainDictionary["ControlFillColorDefaultBrush"] = darkSecondaryBrush;
+
+                            var controlSecondaryColor = Color.FromRgb(
+                                (byte)(darkSecondaryColor.R < 245 ? darkSecondaryColor.R + 10 : 255),
+                                (byte)(darkSecondaryColor.G < 245 ? darkSecondaryColor.G + 10 : 255),
+                                (byte)(darkSecondaryColor.B < 245 ? darkSecondaryColor.B + 10 : 255));
+                            mainDictionary["ControlFillColorSecondaryBrush"] = new SolidColorBrush(controlSecondaryColor);
+
+                            mainDictionary["AccentFillColorDefaultBrush"] = darkMainBrush;
+                            var accentSecondaryColor = Color.FromRgb(
+                                (byte)(darkMainColor.R > 20 ? darkMainColor.R - 20 : 0),
+                                (byte)(darkMainColor.G > 20 ? darkMainColor.G - 20 : 0),
+                                (byte)(darkMainColor.B > 20 ? darkMainColor.B - 20 : 0));
+                            mainDictionary["AccentFillColorSecondaryBrush"] = new SolidColorBrush(accentSecondaryColor);
+
+                            mainDictionary["ControlStrokeColorDefaultBrush"] = new SolidColorBrush(Color.FromRgb(0x3F, 0x3F, 0x46));
+                            resourceChanged = true;
+                        }
+                        catch
+                        {
+                            // エラーが発生した場合は無視
+                        }
+                    }
+
                     // テキスト色を更新
                     // ダークモード時は、DarkThemeResources.xamlのリソースを使用（既にMergedDictionariesに追加済み）
                     // ライトモード時は、mainDictionaryに直接設定する
