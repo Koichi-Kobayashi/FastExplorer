@@ -747,6 +747,11 @@ namespace FastExplorer
                     var controlSecondaryBrush = new SolidColorBrush(controlSecondaryColor);
                     mainDictionary["ControlFillColorSecondaryBrush"] = controlSecondaryBrush;
 
+                    // コントロールの境界線色（ヘッダー等）を更新
+                    var controlStrokeColor = Color.FromRgb(0x3F, 0x3F, 0x46); // #3F3F46
+                    var controlStrokeBrush = new SolidColorBrush(controlStrokeColor);
+                    mainDictionary["ControlStrokeColorDefaultBrush"] = controlStrokeBrush;
+
                     // ステータスバーの背景色を更新
                     mainDictionary["StatusBarBackgroundBrush"] = darkSecondaryBrush;
 
