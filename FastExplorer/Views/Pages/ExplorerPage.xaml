@@ -1709,7 +1709,8 @@
                         <DataGridTemplateColumn
                             Width="100"
                             Header="{localization:LocalizationHelperExtension Size}"
-                            IsReadOnly="True">
+                            IsReadOnly="True"
+                            SortMemberPath="Size">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock
@@ -1728,7 +1729,8 @@
                         <DataGridTemplateColumn
                             Width="90"
                             Header="{localization:LocalizationHelperExtension Type}"
-                            IsReadOnly="True">
+                            IsReadOnly="True"
+                            SortMemberPath="Extension">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock
@@ -1746,7 +1748,8 @@
                         <DataGridTemplateColumn
                             Width="200"
                             Header="{localization:LocalizationHelperExtension LastModified}"
-                            IsReadOnly="True">
+                            IsReadOnly="True"
+                            SortMemberPath="LastModified">
                             <DataGridTemplateColumn.Visibility>
                                 <Binding
                                     Converter="{StaticResource InverseBooleanToVisibilityConverter}"
@@ -1770,7 +1773,8 @@
                         <DataGridTemplateColumn
                             Width="150"
                             Header="{localization:LocalizationHelperExtension Tags}"
-                            IsReadOnly="True">
+                            IsReadOnly="True"
+                            SortMemberPath="TagsText">
                             <DataGridTemplateColumn.Visibility>
                                 <Binding
                                     Converter="{StaticResource InverseBooleanToVisibilityConverter}"
@@ -3347,7 +3351,8 @@
                                 <DataGridTemplateColumn
                                     Width="100"
                                     Header="{localization:LocalizationHelperExtension Size}"
-                                    IsReadOnly="True">
+                                    IsReadOnly="True"
+                                    SortMemberPath="Size">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock
@@ -3366,7 +3371,8 @@
                                 <DataGridTemplateColumn
                                     Width="120"
                                     Header="{localization:LocalizationHelperExtension Type}"
-                                    IsReadOnly="True">
+                                    IsReadOnly="True"
+                                    SortMemberPath="Extension">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock
@@ -3384,7 +3390,8 @@
                             <DataGridTemplateColumn
                                 Width="200"
                                 Header="{localization:LocalizationHelperExtension LastModified}"
-                                IsReadOnly="True">
+                                IsReadOnly="True"
+                                SortMemberPath="LastModified">
                                 <DataGridTemplateColumn.Visibility>
                                     <Binding
                                         Converter="{StaticResource InverseBooleanToVisibilityConverter}"
@@ -3408,7 +3415,8 @@
                             <DataGridTemplateColumn
                                 Width="200"
                                 Header="{localization:LocalizationHelperExtension Tags}"
-                                IsReadOnly="True">
+                                IsReadOnly="True"
+                                SortMemberPath="TagsText">
                                 <DataGridTemplateColumn.Visibility>
                                     <Binding
                                         Converter="{StaticResource InverseBooleanToVisibilityConverter}"
