@@ -953,6 +953,29 @@ namespace FastExplorer
                             mainDictionary["TextFillColorPrimaryBrush"] = textPrimaryBrush;
                             mainDictionary["TextFillColorSecondaryBrush"] = textSecondaryBrush;
                             resourceChanged = true;
+
+                            // ライトモードへ戻した直後に罫線が残るのを防ぐため、
+                            // 既定のライト色を再適用する（テーマカラーが未設定の場合のみ）
+                            var windowSettingsService = Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
+                            var themeColorCode = windowSettingsService?.GetSettings().ThemeColorCode;
+                            if (string.IsNullOrEmpty(themeColorCode))
+                            {
+                                var lightMainBrush = new SolidColorBrush(Color.FromRgb(0xF5, 0xF5, 0xF5)); // #F5F5F5
+                                var lightSecondaryBrush = new SolidColorBrush(Color.FromRgb(0xFC, 0xFC, 0xFC)); // #FCFCFC
+                                var lightControlSecondaryBrush = new SolidColorBrush(Color.FromRgb(0xF0, 0xF0, 0xF0)); // #F0F0F0
+                                var lightAccentSecondaryBrush = new SolidColorBrush(Color.FromRgb(0xE5, 0xE5, 0xE5)); // #E5E5E5
+
+                                mainDictionary["ApplicationBackgroundBrush"] = lightMainBrush;
+                                mainDictionary["TabAndNavigationBackgroundBrush"] = lightSecondaryBrush;
+                                mainDictionary["ControlFillColorDefaultBrush"] = lightSecondaryBrush;
+                                mainDictionary["ControlFillColorSecondaryBrush"] = lightControlSecondaryBrush;
+                                mainDictionary["AccentFillColorDefaultBrush"] = lightMainBrush;
+                                mainDictionary["AccentFillColorSecondaryBrush"] = lightAccentSecondaryBrush;
+                            }
+
+                            // 罫線色をライト側の既定値に戻す
+                            mainDictionary["ControlStrokeColorDefaultBrush"] = new SolidColorBrush(Color.FromRgb(0xE0, 0xE0, 0xE0)); // #E0E0E0
+                            resourceChanged = true;
                         }
                         // ダークモード時は、既にMergedDictionariesに追加したDarkThemeResources.xamlのリソースを使用
                         // mainDictionaryには設定しない（リソースの削除は既に上で実行済み）
