@@ -5880,6 +5880,8 @@ namespace FastExplorer.ViewModels.Pages
             // ドライブが異なる場合はコピー、同じ場合は移動
             bool isDifferentDrive = ViewModels.Pages.ExplorerPageViewModel.IsDifferentDrive(sourcePath, destinationPath);
             bool isCopy = isDifferentDrive;
+            var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
+            var undoOperations = new List<IUndoableOperation>();
 
             try
             {
@@ -5898,10 +5900,18 @@ namespace FastExplorer.ViewModels.Pages
                     // コピー処理（同名フォルダーは統合、同名ファイルは上書き/スキップ確認）
                     foreach (var srcPath in sourcePaths)
                     {
+                        var destPath = Path.Combine(destinationPath, Path.GetFileName(srcPath));
+                        bool destinationExisted = File.Exists(destPath) || Directory.Exists(destPath);
+                        bool isDirectory = Directory.Exists(srcPath);
+
                         bool success = await fileSystemService.CopyItemAsync(srcPath, destinationPath, overwrite: false);
                         if (success)
                         {
                             processedCount++;
+                            if (undoRedoService != null && !destinationExisted)
+                            {
+                                undoOperations.Add(new CopyOperation(srcPath, destPath, isDirectory));
+                            }
                         }
                     }
                 }
@@ -5910,12 +5920,28 @@ namespace FastExplorer.ViewModels.Pages
                     // 移動処理（同名フォルダーは統合、同名ファイルは上書き/スキップ確認）
                     foreach (var srcPath in sourcePaths)
                     {
+                        var destPath = Path.Combine(destinationPath, Path.GetFileName(srcPath));
+                        bool destinationExisted = File.Exists(destPath) || Directory.Exists(destPath);
+                        bool isDirectory = Directory.Exists(srcPath);
+
                         bool success = await fileSystemService.MoveItemAsync(srcPath, destinationPath);
                         if (success)
                         {
                             processedCount++;
+                            if (undoRedoService != null && !destinationExisted)
+                            {
+                                undoOperations.Add(new MoveOperation(srcPath, destPath, isDirectory));
+                            }
                         }
                     }
+                }
+
+                if (undoRedoService != null && undoOperations.Count > 0)
+                {
+                    IUndoableOperation operation = undoOperations.Count == 1
+                        ? undoOperations[0]
+                        : new BatchOperation(undoOperations, "ドラッグ＆ドロップ");
+                    undoRedoService.AddOperation(operation);
                 }
 
                 // リスト更新は FileSystemWatcher 側のスロットリング更新に任せる。

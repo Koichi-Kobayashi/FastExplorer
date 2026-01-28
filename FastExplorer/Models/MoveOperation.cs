@@ -1,0 +1,101 @@
+using System.IO;
+
+namespace FastExplorer.Models
+{
+    /// <summary>
+    /// ファイル/フォルダーの移動操作を表すクラス
+    /// </summary>
+    public sealed class MoveOperation : IUndoableOperation
+    {
+        private readonly string _sourcePath;
+        private readonly string _destinationPath;
+        private readonly bool _isDirectory;
+
+        /// <summary>
+        /// 操作の説明
+        /// </summary>
+        public string Description => $"移動: {Path.GetFileName(_sourcePath)}";
+
+        /// <summary>
+        /// <see cref="MoveOperation"/>クラスの新しいインスタンスを初期化します
+        /// </summary>
+        /// <param name="sourcePath">移動元のパス</param>
+        /// <param name="destinationPath">移動先のパス</param>
+        /// <param name="isDirectory">ディレクトリかどうか</param>
+        public MoveOperation(string sourcePath, string destinationPath, bool isDirectory)
+        {
+            _sourcePath = sourcePath;
+            _destinationPath = destinationPath;
+            _isDirectory = isDirectory;
+        }
+
+        /// <summary>
+        /// 操作をUndoします（移動を戻す）
+        /// </summary>
+        /// <returns>Undoに成功した場合はtrue、それ以外の場合はfalse</returns>
+        public bool Undo()
+        {
+            try
+            {
+                // 移動先が存在しない場合は失敗
+                if (!File.Exists(_destinationPath) && !Directory.Exists(_destinationPath))
+                    return false;
+
+                // 移動元が既に存在する場合は失敗
+                if (File.Exists(_sourcePath) || Directory.Exists(_sourcePath))
+                    return false;
+
+                // 移動を実行（元に戻す）
+                if (_isDirectory)
+                {
+                    Directory.Move(_destinationPath, _sourcePath);
+                }
+                else
+                {
+                    File.Move(_destinationPath, _sourcePath);
+                }
+
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 操作をRedoします（再度移動）
+        /// </summary>
+        /// <returns>Redoに成功した場合はtrue、それ以外の場合はfalse</returns>
+        public bool Redo()
+        {
+            try
+            {
+                // 移動元が存在しない場合は失敗
+                if (!File.Exists(_sourcePath) && !Directory.Exists(_sourcePath))
+                    return false;
+
+                // 移動先が既に存在する場合は失敗
+                if (File.Exists(_destinationPath) || Directory.Exists(_destinationPath))
+                    return false;
+
+                // 移動を実行
+                if (_isDirectory)
+                {
+                    Directory.Move(_sourcePath, _destinationPath);
+                }
+                else
+                {
+                    File.Move(_sourcePath, _destinationPath);
+                }
+
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+    }
+}
+
