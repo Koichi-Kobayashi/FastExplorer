@@ -1,4 +1,4 @@
-<UserControl
+﻿<UserControl
     x:Class="FastExplorer.Views.Pages.ExplorerPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -1569,6 +1569,7 @@
                         </Style>
                     </DataGrid.CellStyle>
                     <DataGrid.Columns>
+                        <!--  ファイル名  -->
                         <DataGridTemplateColumn
                             Width="350"
                             Header="{localization:LocalizationHelperExtension Name}"
@@ -1631,6 +1632,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellEditingTemplate>
                         </DataGridTemplateColumn>
+                        <!--  フルパス（ごみ箱のときに表示）  -->
                         <DataGridTemplateColumn
                             Width="420"
                             Header="フルパス"
@@ -1656,6 +1658,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
+                        <!--  元の場所（ごみ箱のときに表示）  -->
                         <DataGridTemplateColumn
                             Width="420"
                             Header="{localization:LocalizationHelperExtension Location}"
@@ -1681,6 +1684,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
+                        <!--  削除日時（ごみ箱のときに表示）  -->
                         <DataGridTemplateColumn
                             Width="160"
                             Header="{localization:LocalizationHelperExtension DeletedDate}"
@@ -1706,6 +1710,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
+                        <!--  サイズ  -->
                         <DataGridTemplateColumn
                             Width="100"
                             Header="{localization:LocalizationHelperExtension Size}"
@@ -1726,6 +1731,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
+                        <!--  拡張子  -->
                         <DataGridTemplateColumn
                             Width="90"
                             Header="{localization:LocalizationHelperExtension Type}"
@@ -1745,6 +1751,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
+                        <!--  更新日時  -->
                         <DataGridTemplateColumn
                             Width="200"
                             Header="{localization:LocalizationHelperExtension LastModified}"
@@ -1770,6 +1777,7 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
+                        <!--  タグ  -->
                         <DataGridTemplateColumn
                             Width="150"
                             Header="{localization:LocalizationHelperExtension Tags}"
@@ -3211,6 +3219,7 @@
                                 </Style>
                             </DataGrid.CellStyle>
                             <DataGrid.Columns>
+                                <!--  ファイル名  -->
                                 <DataGridTemplateColumn
                                     Width="350"
                                     Header="{localization:LocalizationHelperExtension Name}"
@@ -3273,6 +3282,7 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellEditingTemplate>
                                 </DataGridTemplateColumn>
+                                <!--  フルパス（ごみ箱のときに表示）  -->
                                 <DataGridTemplateColumn
                                     Width="420"
                                     Header="フルパス"
@@ -3298,6 +3308,7 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
+                                <!--  元の場所（ごみ箱のときに表示）  -->
                                 <DataGridTemplateColumn
                                     Width="420"
                                     Header="{localization:LocalizationHelperExtension Location}"
@@ -3323,6 +3334,7 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
+                                <!--  削除日時（ごみ箱のときに表示）  -->
                                 <DataGridTemplateColumn
                                     Width="160"
                                     Header="{localization:LocalizationHelperExtension DeletedDate}"
@@ -3341,13 +3353,14 @@
                                                 VerticalAlignment="Center"
                                                 FontSize="13"
                                                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                        Text="{Binding DeletedDateText, Mode=OneWay, FallbackValue=''}"
+                                                Text="{Binding DeletedDateText, Mode=OneWay, FallbackValue=''}"
                                                 TextOptions.TextFormattingMode="Display"
                                                 TextOptions.TextRenderingMode="ClearType"
                                                 TextTrimming="CharacterEllipsis" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
+                                <!--  サイズ  -->
                                 <DataGridTemplateColumn
                                     Width="100"
                                     Header="{localization:LocalizationHelperExtension Size}"
@@ -3368,6 +3381,7 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
+                                <!--  拡張子  -->
                                 <DataGridTemplateColumn
                                     Width="120"
                                     Header="{localization:LocalizationHelperExtension Type}"
@@ -3387,17 +3401,18 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                            <DataGridTemplateColumn
-                                Width="200"
-                                Header="{localization:LocalizationHelperExtension LastModified}"
-                                IsReadOnly="True"
-                                SortMemberPath="LastModified">
-                                <DataGridTemplateColumn.Visibility>
-                                    <Binding
-                                        Converter="{StaticResource InverseBooleanToVisibilityConverter}"
-                                        Path="Data.IsRecycleBinView"
-                                        Source="{StaticResource RecycleBinViewProxy}" />
-                                </DataGridTemplateColumn.Visibility>
+                                <!--  更新日時  -->
+                                <DataGridTemplateColumn
+                                    Width="200"
+                                    Header="{localization:LocalizationHelperExtension LastModified}"
+                                    IsReadOnly="True"
+                                    SortMemberPath="LastModified">
+                                    <DataGridTemplateColumn.Visibility>
+                                        <Binding
+                                            Converter="{StaticResource InverseBooleanToVisibilityConverter}"
+                                            Path="Data.IsRecycleBinView"
+                                            Source="{StaticResource RecycleBinViewProxy}" />
+                                    </DataGridTemplateColumn.Visibility>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock
@@ -3412,17 +3427,18 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                            <DataGridTemplateColumn
-                                Width="200"
-                                Header="{localization:LocalizationHelperExtension Tags}"
-                                IsReadOnly="True"
-                                SortMemberPath="TagsText">
-                                <DataGridTemplateColumn.Visibility>
-                                    <Binding
-                                        Converter="{StaticResource InverseBooleanToVisibilityConverter}"
-                                        Path="Data.IsRecycleBinView"
-                                        Source="{StaticResource RecycleBinViewProxy}" />
-                                </DataGridTemplateColumn.Visibility>
+                                <!--  タグ  -->
+                                <DataGridTemplateColumn
+                                    Width="200"
+                                    Header="{localization:LocalizationHelperExtension Tags}"
+                                    IsReadOnly="True"
+                                    SortMemberPath="TagsText">
+                                    <DataGridTemplateColumn.Visibility>
+                                        <Binding
+                                            Converter="{StaticResource InverseBooleanToVisibilityConverter}"
+                                            Path="Data.IsRecycleBinView"
+                                            Source="{StaticResource RecycleBinViewProxy}" />
+                                    </DataGridTemplateColumn.Visibility>
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <ItemsControl Margin="8,0" ItemsSource="{Binding Tags, Mode=OneWay}">
