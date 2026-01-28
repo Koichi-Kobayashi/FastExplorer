@@ -9534,6 +9534,19 @@ namespace FastExplorer.Views.Pages
                     return;
                 }
 
+                // リネーム確定中は待機。リネーム中なら重複開始を避ける
+                if (_isCommittingRename)
+                    return;
+                if (_isRenaming)
+                {
+                    if (_renamingItem != null &&
+                        string.Equals(_renamingItem.FullPath, itemPath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        timer.Stop();
+                    }
+                    return;
+                }
+
                 var item = tab.ViewModel.Items.FirstOrDefault(i =>
                     string.Equals(i.FullPath, itemPath, StringComparison.OrdinalIgnoreCase));
 
@@ -9541,6 +9554,10 @@ namespace FastExplorer.Views.Pages
                     return;
 
                 timer.Stop();
+                _renameCandidate = false;
+                _renameCandidateItem = null;
+                _renameCandidateGrid = null;
+                CancelDelayedRename();
 
                 try
                 {
@@ -9578,6 +9595,19 @@ namespace FastExplorer.Views.Pages
                     return;
                 }
 
+                // リネーム確定中は待機。リネーム中なら重複開始を避ける
+                if (_isCommittingRename)
+                    return;
+                if (_isRenaming)
+                {
+                    if (_renamingItem != null &&
+                        string.Equals(_renamingItem.FullPath, itemPath, StringComparison.OrdinalIgnoreCase))
+                    {
+                        timer.Stop();
+                    }
+                    return;
+                }
+
                 var item = tab.ViewModel.Items.FirstOrDefault(i =>
                     string.Equals(i.FullPath, itemPath, StringComparison.OrdinalIgnoreCase));
 
@@ -9600,6 +9630,10 @@ namespace FastExplorer.Views.Pages
                     return; // 次Tickで再試行
 
                 timer.Stop();
+                _renameCandidate = false;
+                _renameCandidateItem = null;
+                _renameCandidateGrid = null;
+                CancelDelayedRename();
 
                 listViewItem.Focus();
                 StartRenameForItem(listViewItem, item, tab);
