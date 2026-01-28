@@ -1,4 +1,4 @@
-﻿<UserControl
+<UserControl
     x:Class="FastExplorer.Views.Pages.ExplorerPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -26,6 +26,7 @@
     Focusable="True"
     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
     PreviewKeyDown="ExplorerPage_PreviewKeyDown"
+    PreviewKeyUp="ExplorerPage_PreviewKeyUp"
     PreviewMouseDown="UserControl_PreviewMouseDown"
     SnapsToDevicePixels="True"
     UseLayoutRounding="True"
@@ -1451,7 +1452,7 @@
                     PreviewMouseWheel="ListView_PreviewMouseWheel"
                     RenderOptions.ClearTypeHint="Enabled"
                     RowHeaderWidth="0"
-                    RowHeight="32"
+                    RowHeight="28"
                     ScrollViewer.CanContentScroll="True"
                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
                     ScrollViewer.VerticalScrollBarVisibility="Auto"
@@ -1464,6 +1465,17 @@
                     VirtualizingStackPanel.CacheLengthUnit="Item">
                     <DataGrid.Resources>
                         <!--  DataGridColumn から ViewModel を参照するため  -->
+                        <SolidColorBrush x:Key="DebugGridLineBrush" Color="#80FF0000" />
+                        <Style x:Key="DebugGridLineBorder" TargetType="Border">
+                            <Setter Property="BorderBrush" Value="{StaticResource DebugGridLineBrush}" />
+                            <Setter Property="BorderThickness" Value="0" />
+                            <Setter Property="SnapsToDevicePixels" Value="True" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsDebugGridLinesVisible, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="True">
+                                    <Setter Property="BorderThickness" Value="1" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
                         <helpers:BindingProxy x:Key="TagViewProxy" Data="{Binding ViewModel}" />
                         <helpers:BindingProxy x:Key="RecycleBinViewProxy" Data="{Binding ViewModel}" />
                     </DataGrid.Resources>
@@ -1484,7 +1496,7 @@
                     <DataGrid.RowStyle>
                         <Style TargetType="DataGridRow">
                             <Setter Property="Background" Value="Transparent" />
-                            <Setter Property="MinHeight" Value="32" />
+                            <Setter Property="MinHeight" Value="28" />
                             <!--  BorderThickness はレイアウトに影響して行高が増えやすいので、テンプレート内の Stroke(描画)で罫線を出す  -->
                             <Setter Property="Template">
                                 <Setter.Value>
@@ -1526,6 +1538,13 @@
                                                 Stroke="{DynamicResource ControlElevationBorderBrush}"
                                                 StrokeThickness="1"
                                                 Visibility="Collapsed" />
+                                            <Rectangle
+                                                x:Name="DebugRowBorder"
+                                                IsHitTestVisible="False"
+                                                SnapsToDevicePixels="True"
+                                                Stroke="{StaticResource DebugGridLineBrush}"
+                                                StrokeThickness="1"
+                                                Visibility="{Binding IsDebugGridLinesVisible, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                         </Grid>
 
                                         <ControlTemplate.Triggers>
@@ -1588,14 +1607,16 @@
                                             VerticalAlignment="Center"
                                             RenderOptions.BitmapScalingMode="HighQuality"
                                             Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
-                                        <TextBlock
-                                            VerticalAlignment="Center"
-                                            FontSize="14"
-                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                            Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
-                                            TextOptions.TextFormattingMode="Display"
-                                            TextOptions.TextRenderingMode="ClearType"
-                                            TextTrimming="CharacterEllipsis" />
+                                        <Border Style="{StaticResource DebugGridLineBorder}">
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="14"
+                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
+                                                TextOptions.TextFormattingMode="Display"
+                                                TextOptions.TextRenderingMode="ClearType"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </Border>
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -1616,9 +1637,10 @@
                                             x:Name="FileNameTextBox"
                                             MinWidth="200"
                                             MaxWidth="314"
-                                            Padding="2,1"
+                                            Padding="2,0"
                                             HorizontalAlignment="Stretch"
                                             VerticalAlignment="Center"
+                                            VerticalContentAlignment="Center"
                                             Background="{DynamicResource ControlFillColorDefaultBrush}"
                                             BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
                                             BorderThickness="1"
@@ -1646,15 +1668,17 @@
                             </DataGridTemplateColumn.Visibility>
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock
-                                        Padding="8,0"
-                                        VerticalAlignment="Center"
-                                        FontSize="13"
-                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                        Text="{Binding FullPath, Mode=OneWay, FallbackValue=''}"
-                                        TextOptions.TextFormattingMode="Display"
-                                        TextOptions.TextRenderingMode="ClearType"
-                                        TextTrimming="CharacterEllipsis" />
+                                    <Border Style="{StaticResource DebugGridLineBorder}">
+                                        <TextBlock
+                                            Padding="8,0"
+                                            VerticalAlignment="Center"
+                                            FontSize="13"
+                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                            Text="{Binding FullPath, Mode=OneWay, FallbackValue=''}"
+                                            TextOptions.TextFormattingMode="Display"
+                                            TextOptions.TextRenderingMode="ClearType"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </Border>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -1672,15 +1696,17 @@
                             </DataGridTemplateColumn.Visibility>
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock
-                                        Padding="8,0"
-                                        VerticalAlignment="Center"
-                                        FontSize="13"
-                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                        Text="{Binding OriginalPath, Mode=OneWay, FallbackValue=''}"
-                                        TextOptions.TextFormattingMode="Display"
-                                        TextOptions.TextRenderingMode="ClearType"
-                                        TextTrimming="CharacterEllipsis" />
+                                    <Border Style="{StaticResource DebugGridLineBorder}">
+                                        <TextBlock
+                                            Padding="8,0"
+                                            VerticalAlignment="Center"
+                                            FontSize="13"
+                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                            Text="{Binding OriginalPath, Mode=OneWay, FallbackValue=''}"
+                                            TextOptions.TextFormattingMode="Display"
+                                            TextOptions.TextRenderingMode="ClearType"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </Border>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -1698,15 +1724,17 @@
                             </DataGridTemplateColumn.Visibility>
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock
-                                        Padding="8,0"
-                                        VerticalAlignment="Center"
-                                        FontSize="13"
-                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                        Text="{Binding DeletedDateText, Mode=OneWay, FallbackValue=''}"
-                                        TextOptions.TextFormattingMode="Display"
-                                        TextOptions.TextRenderingMode="ClearType"
-                                        TextTrimming="CharacterEllipsis" />
+                                    <Border Style="{StaticResource DebugGridLineBorder}">
+                                        <TextBlock
+                                            Padding="8,0"
+                                            VerticalAlignment="Center"
+                                            FontSize="13"
+                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                            Text="{Binding DeletedDateText, Mode=OneWay, FallbackValue=''}"
+                                            TextOptions.TextFormattingMode="Display"
+                                            TextOptions.TextRenderingMode="ClearType"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </Border>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -1718,16 +1746,18 @@
                             SortMemberPath="Size">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock
-                                        Padding="8,0"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Center"
-                                        FontSize="14"
-                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                        Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
-                                        TextOptions.TextFormattingMode="Display"
-                                        TextOptions.TextRenderingMode="ClearType"
-                                        TextTrimming="CharacterEllipsis" />
+                                    <Border Style="{StaticResource DebugGridLineBorder}">
+                                        <TextBlock
+                                            Padding="8,0"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            FontSize="14"
+                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                            Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
+                                            TextOptions.TextFormattingMode="Display"
+                                            TextOptions.TextRenderingMode="ClearType"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </Border>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -1739,15 +1769,17 @@
                             SortMemberPath="Extension">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock
-                                        Padding="8,0"
-                                        VerticalAlignment="Center"
-                                        FontSize="14"
-                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                        Text="{Binding Extension, Mode=OneWay, FallbackValue=''}"
-                                        TextOptions.TextFormattingMode="Display"
-                                        TextOptions.TextRenderingMode="ClearType"
-                                        TextTrimming="CharacterEllipsis" />
+                                    <Border Style="{StaticResource DebugGridLineBorder}">
+                                        <TextBlock
+                                            Padding="8,0"
+                                            VerticalAlignment="Center"
+                                            FontSize="14"
+                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                            Text="{Binding Extension, Mode=OneWay, FallbackValue=''}"
+                                            TextOptions.TextFormattingMode="Display"
+                                            TextOptions.TextRenderingMode="ClearType"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </Border>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -1765,15 +1797,17 @@
                             </DataGridTemplateColumn.Visibility>
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock
-                                        Padding="8,0"
-                                        VerticalAlignment="Center"
-                                        FontSize="14"
-                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                        Text="{Binding FormattedDate, Mode=OneWay, FallbackValue=''}"
-                                        TextOptions.TextFormattingMode="Display"
-                                        TextOptions.TextRenderingMode="ClearType"
-                                        TextTrimming="CharacterEllipsis" />
+                                    <Border Style="{StaticResource DebugGridLineBorder}">
+                                        <TextBlock
+                                            Padding="8,0"
+                                            VerticalAlignment="Center"
+                                            FontSize="14"
+                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                            Text="{Binding FormattedDate, Mode=OneWay, FallbackValue=''}"
+                                            TextOptions.TextFormattingMode="Display"
+                                            TextOptions.TextRenderingMode="ClearType"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </Border>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
@@ -1806,12 +1840,14 @@
                                                         Foreground="{Binding Brush}"
                                                         Icon="Tag"
                                                         IconVariant="Filled" />
-                                                    <TextBlock
-                                                        Margin="4,0,0,0"
-                                                        VerticalAlignment="Center"
-                                                        FontSize="14"
-                                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                                        Text="{Binding DisplayName, Mode=OneWay}" />
+                                                    <Border Style="{StaticResource DebugGridLineBorder}">
+                                                        <TextBlock
+                                                            Margin="4,0,0,0"
+                                                            VerticalAlignment="Center"
+                                                            FontSize="14"
+                                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                                            Text="{Binding DisplayName, Mode=OneWay}" />
+                                                    </Border>
                                                 </StackPanel>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>

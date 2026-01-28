@@ -58,6 +58,19 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         public ExplorerPageViewModel ViewModel { get; }
 
+        public static readonly DependencyProperty IsDebugGridLinesVisibleProperty =
+            DependencyProperty.Register(
+                nameof(IsDebugGridLinesVisible),
+                typeof(bool),
+                typeof(ExplorerPage),
+                new PropertyMetadata(false));
+
+        public bool IsDebugGridLinesVisible
+        {
+            get => (bool)GetValue(IsDebugGridLinesVisibleProperty);
+            set => SetValue(IsDebugGridLinesVisibleProperty, value);
+        }
+
         #endregion
 
         #region フィールド
@@ -773,6 +786,7 @@ namespace FastExplorer.Views.Pages
                 throw;
             }
         }
+
 
         private void ShowRecycleBinItemContextMenu(Window window, Point screenPoint, FrameworkElement? placementTarget, ExplorerViewModel viewModel, string filePath)
         {
@@ -2842,6 +2856,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">キーイベント引数</param>
         private void ExplorerPage_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            UpdateDebugGridLinesState();
 
             if (e.Key == Key.F2)
             {
@@ -3559,6 +3574,20 @@ namespace FastExplorer.Views.Pages
                     _spaceKeyDoublePressTimer.Start();
                 }
             }
+        }
+
+        private void ExplorerPage_PreviewKeyUp(object sender, KeyEventArgs e)
+        {
+            UpdateDebugGridLinesState();
+        }
+
+        private void UpdateDebugGridLinesState()
+        {
+            var modifiers = Keyboard.Modifiers;
+            bool visible = (modifiers & ModifierKeys.Control) == ModifierKeys.Control &&
+                           (modifiers & ModifierKeys.Alt) == ModifierKeys.Alt;
+            if (IsDebugGridLinesVisible != visible)
+                IsDebugGridLinesVisible = visible;
         }
 
         private void FileDataGrid_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
