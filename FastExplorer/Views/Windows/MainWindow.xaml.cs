@@ -1,3 +1,4 @@
+using FastExplorer.Controls;
 using FastExplorer.DevTools;
 using FastExplorer.Models;
 using FastExplorer.Services;
@@ -53,6 +54,9 @@ public partial class MainWindow : INavigationWindow
     // 開閉状態
     private bool _isPaneOpenedOrClosedFromCode;
 
+    // CommandBarService
+    private readonly CommandBarService? _commandBarService;
+
     #endregion
 
     #region プロパティ
@@ -87,6 +91,23 @@ public partial class MainWindow : INavigationWindow
         DataContext = this;
         _windowSettingsService = windowSettingsService;
         _navigationService = navigationService;
+
+        // CommandBarServiceを初期化
+        var fileSystemService = App.Services.GetService(typeof(FileSystemService)) as FileSystemService;
+        if (fileSystemService != null)
+        {
+            _commandBarService = new CommandBarService(fileSystemService);
+            CommandBarControl.SetCommandBarService(_commandBarService);
+            // イベントを購読
+            _commandBarService.NavigationRequested += CommandBarService_NavigationRequested;
+            _commandBarService.NewTabRequested += CommandBarService_NewTabRequested;
+            _commandBarService.RefreshRequested += CommandBarService_RefreshRequested;
+            _commandBarService.ViewModeChangeRequested += CommandBarService_ViewModeChangeRequested;
+            _commandBarService.SortChangeRequested += CommandBarService_SortChangeRequested;
+            _commandBarService.FilterRequested += CommandBarService_FilterRequested;
+            _commandBarService.SelectionRequested += CommandBarService_SelectionRequested;
+            _commandBarService.ToggleHiddenRequested += CommandBarService_ToggleHiddenRequested;
+        }
 
         ShowInTaskbar = true; // タスクバーに表示
 
@@ -124,6 +145,9 @@ public partial class MainWindow : INavigationWindow
                 _ = Dispatcher.BeginInvoke(DispatcherPriority.Background, new System.Action(() =>
                 {
                     InvalidateTabAndListViewStyles(window);
+                    
+                    // コマンドバーの初期化
+                    InitializeCommandBarBindings();
                 }));
             }
             ContentRendered += ContentRenderedHandler;
@@ -1732,6 +1756,333 @@ public partial class MainWindow : INavigationWindow
             backgroundImageBrush.ImageSource = null;
             backgroundImageOverlayBrush.ImageSource = null;
             backgroundImageOverlayBrush.Opacity = 0.0;
+        }
+    }
+
+    #endregion
+
+    #region コマンドバー イベントハンドラ
+
+    /// <summary>
+    /// コマンドバーのバインディングを初期化します
+    /// </summary>
+    private void InitializeCommandBarBindings()
+    {
+        if (_cachedExplorerPageViewModel == null)
+        {
+            _cachedExplorerPageViewModel = App.Services.GetService(ExplorerPageViewModelType) as ViewModels.Pages.ExplorerPageViewModel;
+        }
+
+        if (_cachedExplorerPageViewModel == null) return;
+
+        // 初期値を設定
+        UpdateCommandBarCurrentPath();
+
+        // ViewModelの変更を監視
+        _cachedExplorerPageViewModel.PropertyChanged += (s, e) =>
+        {
+            if (e.PropertyName == nameof(ViewModels.Pages.ExplorerPageViewModel.IsSplitPaneEnabled) ||
+                e.PropertyName == nameof(ViewModels.Pages.ExplorerPageViewModel.SelectedLeftPaneTab) ||
+                e.PropertyName == nameof(ViewModels.Pages.ExplorerPageViewModel.SelectedRightPaneTab) ||
+                e.PropertyName == nameof(ViewModels.Pages.ExplorerPageViewModel.SelectedTab) ||
+                e.PropertyName == nameof(ViewModels.Pages.ExplorerPageViewModel.ActivePane))
+            {
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, new System.Action(() =>
+                {
+                    UpdateCommandBarCurrentPath();
+                }));
+            }
+        };
+
+        // 各タブのViewModelのCurrentPath変更も監視
+        SubscribeToTabViewModelChanges();
+    }
+
+    /// <summary>
+    /// タブのViewModelの変更を監視します
+    /// </summary>
+    private void SubscribeToTabViewModelChanges()
+    {
+        if (_cachedExplorerPageViewModel == null) return;
+
+        // 選択タブのViewModelのPropertyChangedを監視
+        void SubscribeToTab(ExplorerTab? tab)
+        {
+            if (tab?.ViewModel == null) return;
+            tab.ViewModel.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(ViewModels.Pages.ExplorerViewModel.CurrentPath))
+                {
+                    Dispatcher.BeginInvoke(DispatcherPriority.Background, new System.Action(() =>
+                    {
+                        UpdateCommandBarCurrentPath();
+                    }));
+                }
+            };
+        }
+
+        // 現在の選択タブを購読
+        if (_cachedExplorerPageViewModel.IsSplitPaneEnabled)
+        {
+            SubscribeToTab(_cachedExplorerPageViewModel.SelectedLeftPaneTab);
+            SubscribeToTab(_cachedExplorerPageViewModel.SelectedRightPaneTab);
+        }
+        else
+        {
+            SubscribeToTab(_cachedExplorerPageViewModel.SelectedTab);
+        }
+
+        // タブ変更時に再購読
+        _cachedExplorerPageViewModel.PropertyChanged += (s, e) =>
+        {
+            if (e.PropertyName == nameof(ViewModels.Pages.ExplorerPageViewModel.SelectedLeftPaneTab) ||
+                e.PropertyName == nameof(ViewModels.Pages.ExplorerPageViewModel.SelectedRightPaneTab) ||
+                e.PropertyName == nameof(ViewModels.Pages.ExplorerPageViewModel.SelectedTab))
+            {
+                if (_cachedExplorerPageViewModel.IsSplitPaneEnabled)
+                {
+                    SubscribeToTab(_cachedExplorerPageViewModel.SelectedLeftPaneTab);
+                    SubscribeToTab(_cachedExplorerPageViewModel.SelectedRightPaneTab);
+                }
+                else
+                {
+                    SubscribeToTab(_cachedExplorerPageViewModel.SelectedTab);
+                }
+            }
+        };
+    }
+
+    /// <summary>
+    /// コマンドバーでコマンドが実行されたときに呼び出されます
+    /// </summary>
+    private void CommandBarControl_CommandExecuted(object? sender, CommandExecutedEventArgs e)
+    {
+        // 結果に応じて通知を表示（必要であれば）
+        if (!e.Result.Success && !string.IsNullOrEmpty(e.Result.ErrorMessage))
+        {
+            // エラーメッセージを表示（簡易実装：デバッグ出力）
+            System.Diagnostics.Debug.WriteLine($"Command Error: {e.Result.ErrorMessage}");
+        }
+    }
+
+    /// <summary>
+    /// コマンドバーでターゲットペインが変更されたときに呼び出されます
+    /// </summary>
+    private void CommandBarControl_TargetPaneChanged(object? sender, int targetPane)
+    {
+        // ViewModelを取得
+        if (_cachedExplorerPageViewModel == null)
+        {
+            _cachedExplorerPageViewModel = App.Services.GetService(ExplorerPageViewModelType) as ViewModels.Pages.ExplorerPageViewModel;
+        }
+
+        if (_cachedExplorerPageViewModel != null)
+        {
+            // ターゲットペインを更新
+            _cachedExplorerPageViewModel.ActivePane = targetPane;
+        }
+
+        // コマンドバーのCurrentPathを更新
+        UpdateCommandBarCurrentPath();
+    }
+
+    /// <summary>
+    /// コマンドバーのCurrentPathとIsSplitPaneEnabledを更新します
+    /// </summary>
+    private void UpdateCommandBarCurrentPath()
+    {
+        if (_cachedExplorerPageViewModel == null)
+        {
+            _cachedExplorerPageViewModel = App.Services.GetService(ExplorerPageViewModelType) as ViewModels.Pages.ExplorerPageViewModel;
+        }
+
+        if (_cachedExplorerPageViewModel == null) return;
+
+        var targetPane = CommandBarControl.TargetPane;
+
+        // IsSplitPaneEnabledを更新
+        CommandBarControl.IsSplitPaneEnabled = _cachedExplorerPageViewModel.IsSplitPaneEnabled;
+
+        string currentPath;
+        if (_cachedExplorerPageViewModel.IsSplitPaneEnabled)
+        {
+            currentPath = targetPane == 0
+                ? _cachedExplorerPageViewModel.SelectedLeftPaneTab?.ViewModel?.CurrentPath ?? string.Empty
+                : _cachedExplorerPageViewModel.SelectedRightPaneTab?.ViewModel?.CurrentPath ?? string.Empty;
+        }
+        else
+        {
+            currentPath = _cachedExplorerPageViewModel.SelectedTab?.ViewModel?.CurrentPath ?? string.Empty;
+        }
+
+        CommandBarControl.CurrentPath = currentPath;
+    }
+
+    /// <summary>
+    /// CommandBarServiceからのナビゲーション要求を処理します
+    /// </summary>
+    private void CommandBarService_NavigationRequested(string path, int targetPane)
+    {
+        ViewModels.Pages.ExplorerViewModel? targetViewModel = GetTargetViewModel(targetPane);
+        if (targetViewModel != null)
+        {
+            _ = targetViewModel.NavigateToDirectoryAsync(path);
+        }
+    }
+
+    /// <summary>
+    /// CommandBarServiceからの新しいタブ要求を処理します
+    /// </summary>
+    private void CommandBarService_NewTabRequested(string path, int targetPane)
+    {
+        if (_cachedExplorerPageViewModel == null)
+        {
+            _cachedExplorerPageViewModel = App.Services.GetService(ExplorerPageViewModelType) as ViewModels.Pages.ExplorerPageViewModel;
+        }
+
+        if (_cachedExplorerPageViewModel == null) return;
+
+        // CreateTabInternalを使用してタブを作成し、適切なコレクションに追加
+        var newTab = _cachedExplorerPageViewModel.CreateTabInternal(path);
+
+        if (_cachedExplorerPageViewModel.IsSplitPaneEnabled)
+        {
+            if (targetPane == 0)
+            {
+                _cachedExplorerPageViewModel.LeftPaneTabs.Add(newTab);
+                _cachedExplorerPageViewModel.SelectedLeftPaneTab = newTab;
+            }
+            else
+            {
+                _cachedExplorerPageViewModel.RightPaneTabs.Add(newTab);
+                _cachedExplorerPageViewModel.SelectedRightPaneTab = newTab;
+            }
+        }
+        else
+        {
+            _cachedExplorerPageViewModel.Tabs.Add(newTab);
+            _cachedExplorerPageViewModel.SelectedTab = newTab;
+        }
+    }
+
+    /// <summary>
+    /// CommandBarServiceからの更新要求を処理します
+    /// </summary>
+    private void CommandBarService_RefreshRequested(int targetPane)
+    {
+        ViewModels.Pages.ExplorerViewModel? targetViewModel = GetTargetViewModel(targetPane);
+        if (targetViewModel != null)
+        {
+            _ = targetViewModel.Refresh();
+        }
+    }
+
+    /// <summary>
+    /// CommandBarServiceからの表示モード変更要求を処理します
+    /// </summary>
+    private void CommandBarService_ViewModeChangeRequested(string viewMode, int targetPane)
+    {
+        ViewModels.Pages.ExplorerViewModel? targetViewModel = GetTargetViewModel(targetPane);
+        if (targetViewModel != null)
+        {
+            targetViewModel.ViewMode = viewMode.ToLowerInvariant() switch
+            {
+                "list" => ViewMode.List,
+                "details" => ViewMode.Details,
+                "tiles" => ViewMode.Tiles,
+                "icons" or "large" => ViewMode.LargeIcons,
+                "medium" => ViewMode.MediumIcons,
+                "small" => ViewMode.SmallIcons,
+                _ => ViewMode.Details
+            };
+        }
+    }
+
+    /// <summary>
+    /// CommandBarServiceからのソート変更要求を処理します
+    /// </summary>
+    private void CommandBarService_SortChangeRequested(string sortBy, int targetPane)
+    {
+        ViewModels.Pages.ExplorerViewModel? targetViewModel = GetTargetViewModel(targetPane);
+        if (targetViewModel != null)
+        {
+            // SortByColumnメソッドを使用
+            var columnName = sortBy.ToLowerInvariant() switch
+            {
+                "name" => "Name",
+                "date" => "DateModified",
+                "size" => "Size",
+                "type" => "Type",
+                _ => "Name"
+            };
+            targetViewModel.SortByColumn(columnName);
+        }
+    }
+
+    /// <summary>
+    /// CommandBarServiceからのフィルタ要求を処理します
+    /// </summary>
+    private void CommandBarService_FilterRequested(string pattern, int targetPane)
+    {
+        ViewModels.Pages.ExplorerViewModel? targetViewModel = GetTargetViewModel(targetPane);
+        if (targetViewModel != null)
+        {
+            targetViewModel.SearchText = pattern;
+        }
+    }
+
+    /// <summary>
+    /// CommandBarServiceからの選択要求を処理します
+    /// </summary>
+    private void CommandBarService_SelectionRequested(string pattern, int targetPane)
+    {
+        // パターンに一致するアイテムを選択
+        ViewModels.Pages.ExplorerViewModel? targetViewModel = GetTargetViewModel(targetPane);
+        if (targetViewModel == null) return;
+
+        // パターンマッチング（簡易実装）
+        // 全選択の場合
+        if (pattern == "*")
+        {
+            // 全アイテムを選択状態にするためにビューを操作する必要がある
+            // ここでは簡易的にデバッグ出力
+            System.Diagnostics.Debug.WriteLine($"Select all requested for pane: {targetPane}");
+            return;
+        }
+
+        System.Diagnostics.Debug.WriteLine($"Select pattern '{pattern}' requested for pane: {targetPane}");
+    }
+
+    /// <summary>
+    /// CommandBarServiceからの隠しファイル表示トグル要求を処理します
+    /// </summary>
+    private void CommandBarService_ToggleHiddenRequested(int targetPane)
+    {
+        // TODO: 隠しファイル表示のトグル機能を実装
+        System.Diagnostics.Debug.WriteLine("ToggleHidden requested for pane: " + targetPane);
+    }
+
+    /// <summary>
+    /// ターゲットペインに対応するViewModelを取得します
+    /// </summary>
+    private ViewModels.Pages.ExplorerViewModel? GetTargetViewModel(int targetPane)
+    {
+        if (_cachedExplorerPageViewModel == null)
+        {
+            _cachedExplorerPageViewModel = App.Services.GetService(ExplorerPageViewModelType) as ViewModels.Pages.ExplorerPageViewModel;
+        }
+
+        if (_cachedExplorerPageViewModel == null) return null;
+
+        if (_cachedExplorerPageViewModel.IsSplitPaneEnabled)
+        {
+            return targetPane == 0
+                ? _cachedExplorerPageViewModel.SelectedLeftPaneTab?.ViewModel
+                : _cachedExplorerPageViewModel.SelectedRightPaneTab?.ViewModel;
+        }
+        else
+        {
+            return _cachedExplorerPageViewModel.SelectedTab?.ViewModel;
         }
     }
 

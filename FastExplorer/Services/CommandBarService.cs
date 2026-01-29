@@ -1,0 +1,1286 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using FastExplorer.Models;
+
+namespace FastExplorer.Services
+{
+    /// <summary>
+    /// コマンドバーの機能を提供するサービス
+    /// </summary>
+    public class CommandBarService
+    {
+        #region フィールド
+
+        private readonly Dictionary<string, CommandDefinition> _commands = new(StringComparer.OrdinalIgnoreCase);
+        private readonly FileSystemService _fileSystemService;
+
+        /// <summary>
+        /// コマンド実行時に呼び出されるイベント
+        /// </summary>
+        public event Action<CommandExecutionContext, CommandResult>? CommandExecuted;
+
+        /// <summary>
+        /// ナビゲーション要求時に呼び出されるイベント
+        /// </summary>
+        public event Action<string, int>? NavigationRequested;
+
+        /// <summary>
+        /// 新しいタブを開く要求時に呼び出されるイベント
+        /// </summary>
+        public event Action<string, int>? NewTabRequested;
+
+        /// <summary>
+        /// 表示モード変更要求時に呼び出されるイベント
+        /// </summary>
+        public event Action<string, int>? ViewModeChangeRequested;
+
+        /// <summary>
+        /// ソート変更要求時に呼び出されるイベント
+        /// </summary>
+        public event Action<string, int>? SortChangeRequested;
+
+        /// <summary>
+        /// 更新要求時に呼び出されるイベント
+        /// </summary>
+        public event Action<int>? RefreshRequested;
+
+        /// <summary>
+        /// フィルター適用要求時に呼び出されるイベント
+        /// </summary>
+        public event Action<string, int>? FilterRequested;
+
+        /// <summary>
+        /// 選択要求時に呼び出されるイベント
+        /// </summary>
+        public event Action<string, int>? SelectionRequested;
+
+        /// <summary>
+        /// 隠しファイル表示トグル要求時に呼び出されるイベント
+        /// </summary>
+        public event Action<int>? ToggleHiddenRequested;
+
+        #endregion
+
+        #region コンストラクタ
+
+        /// <summary>
+        /// <see cref="CommandBarService"/>クラスの新しいインスタンスを初期化します
+        /// </summary>
+        /// <param name="fileSystemService">ファイルシステムサービス</param>
+        public CommandBarService(FileSystemService fileSystemService)
+        {
+            _fileSystemService = fileSystemService;
+            RegisterCommands();
+        }
+
+        #endregion
+
+        #region コマンド登録
+
+        /// <summary>
+        /// すべてのコマンドを登録します
+        /// </summary>
+        private void RegisterCommands()
+        {
+            // ナビゲーション系
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "cd",
+                Aliases = new List<string> { "chdir", "goto" },
+                Description = "指定したパスに移動",
+                Usage = "cd <path>",
+                Category = CommandCategory.Navigation,
+                RequiresArgument = true,
+                MinArguments = 1,
+                MaxArguments = 1
+            });
+
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "..",
+                Aliases = new List<string> { "up", "parent" },
+                Description = "親ディレクトリに移動",
+                Usage = "..",
+                Category = CommandCategory.Navigation,
+                RequiresArgument = false,
+                MinArguments = 0,
+                MaxArguments = 0
+            });
+
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "~",
+                Aliases = new List<string> { "home" },
+                Description = "ホームディレクトリに移動",
+                Usage = "~",
+                Category = CommandCategory.Navigation,
+                RequiresArgument = false,
+                MinArguments = 0,
+                MaxArguments = 0
+            });
+
+            // ファイル操作系
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "mkdir",
+                Aliases = new List<string> { "md", "newfolder" },
+                Description = "新しいフォルダを作成",
+                Usage = "mkdir <name>",
+                Category = CommandCategory.FileOperation,
+                RequiresArgument = true,
+                MinArguments = 1,
+                MaxArguments = 1
+            });
+
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "touch",
+                Aliases = new List<string> { "new", "newfile" },
+                Description = "新しいファイルを作成",
+                Usage = "touch <name>",
+                Category = CommandCategory.FileOperation,
+                RequiresArgument = true,
+                MinArguments = 1,
+                MaxArguments = 1
+            });
+
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "del",
+                Aliases = new List<string> { "rm", "delete", "remove" },
+                Description = "ファイル/フォルダを削除",
+                Usage = "del <name>",
+                Category = CommandCategory.FileOperation,
+                RequiresArgument = true,
+                MinArguments = 1,
+                MaxArguments = -1
+            });
+
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "ren",
+                Aliases = new List<string> { "rename", "mv" },
+                Description = "ファイル/フォルダの名前を変更",
+                Usage = "ren <old> <new>",
+                Category = CommandCategory.FileOperation,
+                RequiresArgument = true,
+                MinArguments = 2,
+                MaxArguments = 2
+            });
+
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "copy",
+                Aliases = new List<string> { "cp" },
+                Description = "ファイル/フォルダをコピー",
+                Usage = "copy <src> <dest>",
+                Category = CommandCategory.FileOperation,
+                RequiresArgument = true,
+                MinArguments = 2,
+                MaxArguments = 2
+            });
+
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "move",
+                Aliases = new List<string> { },
+                Description = "ファイル/フォルダを移動",
+                Usage = "move <src> <dest>",
+                Category = CommandCategory.FileOperation,
+                RequiresArgument = true,
+                MinArguments = 2,
+                MaxArguments = 2
+            });
+
+            // 検索・フィルタ系
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "find",
+                Aliases = new List<string> { "search" },
+                Description = "ファイルを検索",
+                Usage = "find <pattern>",
+                Category = CommandCategory.SearchFilter,
+                RequiresArgument = true,
+                MinArguments = 1,
+                MaxArguments = 1
+            });
+
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "filter",
+                Aliases = new List<string> { "f" },
+                Description = "現在の表示をフィルタ",
+                Usage = "filter <pattern>",
+                Category = CommandCategory.SearchFilter,
+                RequiresArgument = true,
+                MinArguments = 1,
+                MaxArguments = 1
+            });
+
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "grep",
+                Aliases = new List<string> { "findstr" },
+                Description = "ファイル内容を検索",
+                Usage = "grep <text>",
+                Category = CommandCategory.SearchFilter,
+                RequiresArgument = true,
+                MinArguments = 1,
+                MaxArguments = 1
+            });
+
+            // 表示系
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "sort",
+                Aliases = new List<string> { },
+                Description = "ソート順を変更 (name/date/size/type)",
+                Usage = "sort <name|date|size|type>",
+                Category = CommandCategory.View,
+                RequiresArgument = true,
+                MinArguments = 1,
+                MaxArguments = 1
+            });
+
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "view",
+                Aliases = new List<string> { },
+                Description = "表示モードを変更 (list/details/tiles/icons)",
+                Usage = "view <list|details|tiles|icons>",
+                Category = CommandCategory.View,
+                RequiresArgument = true,
+                MinArguments = 1,
+                MaxArguments = 1
+            });
+
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "hidden",
+                Aliases = new List<string> { "showhidden" },
+                Description = "隠しファイルの表示を切り替え",
+                Usage = "hidden",
+                Category = CommandCategory.View,
+                RequiresArgument = false,
+                MinArguments = 0,
+                MaxArguments = 0
+            });
+
+            // 外部連携系
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "cmd",
+                Aliases = new List<string> { },
+                Description = "コマンドプロンプトを開く",
+                Usage = "cmd",
+                Category = CommandCategory.External,
+                RequiresArgument = false,
+                MinArguments = 0,
+                MaxArguments = 0
+            });
+
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "powershell",
+                Aliases = new List<string> { "ps" },
+                Description = "PowerShellを開く",
+                Usage = "powershell",
+                Category = CommandCategory.External,
+                RequiresArgument = false,
+                MinArguments = 0,
+                MaxArguments = 0
+            });
+
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "terminal",
+                Aliases = new List<string> { "wt" },
+                Description = "Windows Terminalを開く",
+                Usage = "terminal",
+                Category = CommandCategory.External,
+                RequiresArgument = false,
+                MinArguments = 0,
+                MaxArguments = 0
+            });
+
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "code",
+                Aliases = new List<string> { "vscode" },
+                Description = "VS Codeで開く",
+                Usage = "code [path]",
+                Category = CommandCategory.External,
+                RequiresArgument = false,
+                MinArguments = 0,
+                MaxArguments = 1
+            });
+
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "explorer",
+                Aliases = new List<string> { "open" },
+                Description = "Windowsエクスプローラーで開く",
+                Usage = "explorer [path]",
+                Category = CommandCategory.External,
+                RequiresArgument = false,
+                MinArguments = 0,
+                MaxArguments = 1
+            });
+
+            // 選択・タブ操作系
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "select",
+                Aliases = new List<string> { "sel" },
+                Description = "パターンでファイルを選択",
+                Usage = "select <pattern|*>",
+                Category = CommandCategory.SelectionTab,
+                RequiresArgument = true,
+                MinArguments = 1,
+                MaxArguments = 1
+            });
+
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "newtab",
+                Aliases = new List<string> { "nt" },
+                Description = "新しいタブで開く",
+                Usage = "newtab [path]",
+                Category = CommandCategory.SelectionTab,
+                RequiresArgument = false,
+                MinArguments = 0,
+                MaxArguments = 1
+            });
+
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "refresh",
+                Aliases = new List<string> { "r", "reload" },
+                Description = "表示を更新",
+                Usage = "refresh",
+                Category = CommandCategory.SelectionTab,
+                RequiresArgument = false,
+                MinArguments = 0,
+                MaxArguments = 0
+            });
+
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "help",
+                Aliases = new List<string> { "?" },
+                Description = "ヘルプを表示",
+                Usage = "help [command]",
+                Category = CommandCategory.SelectionTab,
+                RequiresArgument = false,
+                MinArguments = 0,
+                MaxArguments = 1
+            });
+        }
+
+        /// <summary>
+        /// コマンドを登録します
+        /// </summary>
+        private void RegisterCommand(CommandDefinition command)
+        {
+            _commands[command.Name] = command;
+            foreach (var alias in command.Aliases)
+            {
+                _commands[alias] = command;
+            }
+        }
+
+        #endregion
+
+        #region コマンド解析
+
+        /// <summary>
+        /// 入力文字列をパースしてコマンドコンテキストを生成します
+        /// </summary>
+        /// <param name="input">入力文字列</param>
+        /// <param name="targetPane">ターゲットペイン</param>
+        /// <param name="currentPath">現在のパス</param>
+        /// <param name="isSplitPaneEnabled">分割ペインが有効かどうか</param>
+        /// <returns>コマンド実行コンテキスト</returns>
+        public CommandExecutionContext ParseInput(string input, int targetPane, string currentPath, bool isSplitPaneEnabled)
+        {
+            var context = new CommandExecutionContext
+            {
+                RawInput = input,
+                TargetPane = targetPane,
+                CurrentPath = currentPath,
+                IsSplitPaneEnabled = isSplitPaneEnabled
+            };
+
+            if (string.IsNullOrWhiteSpace(input))
+            {
+                return context;
+            }
+
+            var trimmedInput = input.Trim();
+
+            // パスとして直接認識できる場合
+            if (IsPathInput(trimmedInput))
+            {
+                context.CommandName = "cd";
+                context.Arguments = new List<string> { trimmedInput };
+                return context;
+            }
+
+            // コマンドと引数を分離
+            var parts = ParseCommandLine(trimmedInput);
+            if (parts.Count > 0)
+            {
+                context.CommandName = parts[0];
+                context.Arguments = parts.Skip(1).ToList();
+            }
+
+            return context;
+        }
+
+        /// <summary>
+        /// 入力がパス形式かどうかを判定します
+        /// </summary>
+        private bool IsPathInput(string input)
+        {
+            // ドライブレター形式 (C:\, D:\)
+            if (input.Length >= 2 && char.IsLetter(input[0]) && input[1] == ':')
+            {
+                return true;
+            }
+
+            // 相対パス形式 (.\, ..\)
+            if (input.StartsWith(".\\") || input.StartsWith("..\\") || input.StartsWith("./") || input.StartsWith("../"))
+            {
+                return true;
+            }
+
+            // UNCパス形式 (\\server\share)
+            if (input.StartsWith("\\\\"))
+            {
+                return true;
+            }
+
+            // 絶対パス形式 (\folder)
+            if (input.StartsWith("\\") && !input.StartsWith("\\\\"))
+            {
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// コマンドラインを解析してトークンリストを返します
+        /// </summary>
+        private List<string> ParseCommandLine(string input)
+        {
+            var tokens = new List<string>();
+            var current = new System.Text.StringBuilder();
+            bool inQuotes = false;
+            char quoteChar = '"';
+
+            for (int i = 0; i < input.Length; i++)
+            {
+                char c = input[i];
+
+                if ((c == '"' || c == '\'') && !inQuotes)
+                {
+                    inQuotes = true;
+                    quoteChar = c;
+                }
+                else if (c == quoteChar && inQuotes)
+                {
+                    inQuotes = false;
+                }
+                else if (c == ' ' && !inQuotes)
+                {
+                    if (current.Length > 0)
+                    {
+                        tokens.Add(current.ToString());
+                        current.Clear();
+                    }
+                }
+                else
+                {
+                    current.Append(c);
+                }
+            }
+
+            if (current.Length > 0)
+            {
+                tokens.Add(current.ToString());
+            }
+
+            return tokens;
+        }
+
+        #endregion
+
+        #region オートコンプリート
+
+        /// <summary>
+        /// 入力に基づいてオートコンプリート候補を取得します
+        /// </summary>
+        /// <param name="input">入力文字列</param>
+        /// <param name="currentPath">現在のパス</param>
+        /// <returns>候補リスト</returns>
+        public List<CommandSuggestion> GetSuggestions(string input, string currentPath)
+        {
+            var suggestions = new List<CommandSuggestion>();
+
+            if (string.IsNullOrEmpty(input))
+            {
+                // 空の場合は全コマンドを表示
+                return GetAllCommandSuggestions();
+            }
+
+            var trimmedInput = input.Trim();
+            var parts = ParseCommandLine(trimmedInput);
+
+            if (parts.Count == 0)
+            {
+                return GetAllCommandSuggestions();
+            }
+
+            var firstPart = parts[0].ToLowerInvariant();
+
+            // コマンド名の補完
+            if (parts.Count == 1 && !input.EndsWith(" "))
+            {
+                suggestions.AddRange(GetCommandSuggestions(firstPart));
+            }
+
+            // パス補完
+            if (parts.Count >= 1)
+            {
+                var pathPart = parts.Count > 1 ? parts.Last() : firstPart;
+                
+                // コマンド名の後にスペースがある場合、または入力がパス形式の場合
+                if ((input.EndsWith(" ") || IsPathInput(pathPart)) && parts.Count > 0)
+                {
+                    var pathSuggestions = GetPathSuggestions(pathPart, currentPath);
+                    suggestions.AddRange(pathSuggestions);
+                }
+            }
+
+            // コマンド固有の補完
+            if (_commands.TryGetValue(firstPart, out var command))
+            {
+                suggestions.AddRange(GetCommandSpecificSuggestions(command, parts, currentPath));
+            }
+
+            return suggestions.Take(10).ToList();
+        }
+
+        /// <summary>
+        /// すべてのコマンド候補を取得します
+        /// </summary>
+        private List<CommandSuggestion> GetAllCommandSuggestions()
+        {
+            return _commands.Values
+                .Where(c => c.Name == _commands[c.Name].Name) // エイリアスを除外
+                .OrderBy(c => c.Category)
+                .ThenBy(c => c.Name)
+                .Select(c => new CommandSuggestion
+                {
+                    DisplayText = c.Usage,
+                    CompletionText = c.Name + " ",
+                    Description = c.Description,
+                    Category = c.Category,
+                    IconSymbol = GetIconForCategory(c.Category)
+                })
+                .ToList();
+        }
+
+        /// <summary>
+        /// コマンド名候補を取得します
+        /// </summary>
+        private List<CommandSuggestion> GetCommandSuggestions(string partial)
+        {
+            return _commands.Values
+                .Where(c => c.Name.StartsWith(partial, StringComparison.OrdinalIgnoreCase) ||
+                           c.Aliases.Any(a => a.StartsWith(partial, StringComparison.OrdinalIgnoreCase)))
+                .Where(c => c.Name == _commands[c.Name].Name) // エイリアスを除外
+                .OrderBy(c => c.Name)
+                .Select(c => new CommandSuggestion
+                {
+                    DisplayText = c.Usage,
+                    CompletionText = c.Name + " ",
+                    Description = c.Description,
+                    Category = c.Category,
+                    IconSymbol = GetIconForCategory(c.Category)
+                })
+                .ToList();
+        }
+
+        /// <summary>
+        /// パス候補を取得します
+        /// </summary>
+        private List<CommandSuggestion> GetPathSuggestions(string partial, string currentPath)
+        {
+            var suggestions = new List<CommandSuggestion>();
+
+            try
+            {
+                string basePath;
+                string searchPattern;
+
+                if (string.IsNullOrEmpty(partial))
+                {
+                    basePath = currentPath;
+                    searchPattern = "";
+                }
+                else if (IsPathInput(partial))
+                {
+                    var lastSeparator = partial.LastIndexOfAny(new[] { '\\', '/' });
+                    if (lastSeparator >= 0)
+                    {
+                        basePath = partial.Substring(0, lastSeparator + 1);
+                        searchPattern = partial.Substring(lastSeparator + 1);
+                    }
+                    else
+                    {
+                        basePath = partial;
+                        searchPattern = "";
+                    }
+                }
+                else
+                {
+                    basePath = currentPath;
+                    searchPattern = partial;
+                }
+
+                if (Directory.Exists(basePath))
+                {
+                    var dirs = Directory.GetDirectories(basePath, searchPattern + "*", System.IO.SearchOption.TopDirectoryOnly)
+                        .Take(10)
+                        .Select(d => new CommandSuggestion
+                        {
+                            DisplayText = Path.GetFileName(d),
+                            CompletionText = d + "\\",
+                            Description = "フォルダ",
+                            Category = CommandCategory.Navigation,
+                            IconSymbol = "Folder"
+                        });
+                    suggestions.AddRange(dirs);
+                }
+            }
+            catch
+            {
+                // パス取得エラーは無視
+            }
+
+            return suggestions;
+        }
+
+        /// <summary>
+        /// コマンド固有の候補を取得します
+        /// </summary>
+        private List<CommandSuggestion> GetCommandSpecificSuggestions(CommandDefinition command, List<string> parts, string currentPath)
+        {
+            var suggestions = new List<CommandSuggestion>();
+
+            switch (command.Name)
+            {
+                case "sort":
+                    if (parts.Count == 1 || (parts.Count == 2 && !parts[1].Contains(" ")))
+                    {
+                        var partial = parts.Count > 1 ? parts[1] : "";
+                        var sortOptions = new[] { "name", "date", "size", "type" };
+                        suggestions.AddRange(sortOptions
+                            .Where(o => o.StartsWith(partial, StringComparison.OrdinalIgnoreCase))
+                            .Select(o => new CommandSuggestion
+                            {
+                                DisplayText = $"sort {o}",
+                                CompletionText = $"sort {o}",
+                                Description = $"{o}でソート",
+                                Category = CommandCategory.View
+                            }));
+                    }
+                    break;
+
+                case "view":
+                    if (parts.Count == 1 || (parts.Count == 2 && !parts[1].Contains(" ")))
+                    {
+                        var partial = parts.Count > 1 ? parts[1] : "";
+                        var viewOptions = new[] { "list", "details", "tiles", "icons" };
+                        suggestions.AddRange(viewOptions
+                            .Where(o => o.StartsWith(partial, StringComparison.OrdinalIgnoreCase))
+                            .Select(o => new CommandSuggestion
+                            {
+                                DisplayText = $"view {o}",
+                                CompletionText = $"view {o}",
+                                Description = $"{o}表示",
+                                Category = CommandCategory.View
+                            }));
+                    }
+                    break;
+            }
+
+            return suggestions;
+        }
+
+        /// <summary>
+        /// カテゴリに応じたアイコンを取得します
+        /// </summary>
+        private string GetIconForCategory(CommandCategory category)
+        {
+            return category switch
+            {
+                CommandCategory.Navigation => "FolderArrowRight",
+                CommandCategory.FileOperation => "Document",
+                CommandCategory.SearchFilter => "Search",
+                CommandCategory.View => "Grid",
+                CommandCategory.External => "Open",
+                CommandCategory.SelectionTab => "CheckboxChecked",
+                _ => "Command"
+            };
+        }
+
+        #endregion
+
+        #region コマンド実行
+
+        /// <summary>
+        /// コマンドを実行します
+        /// </summary>
+        /// <param name="context">実行コンテキスト</param>
+        /// <returns>実行結果</returns>
+        public async Task<CommandResult> ExecuteCommandAsync(CommandExecutionContext context)
+        {
+            if (string.IsNullOrEmpty(context.CommandName))
+            {
+                return CommandResult.Fail("コマンドが指定されていません");
+            }
+
+            // コマンドを検索
+            if (!_commands.TryGetValue(context.CommandName, out var command))
+            {
+                return CommandResult.Fail($"不明なコマンド: {context.CommandName}");
+            }
+
+            // 引数の検証
+            if (command.RequiresArgument && context.Arguments.Count < command.MinArguments)
+            {
+                return CommandResult.Fail($"引数が不足しています。使用方法: {command.Usage}");
+            }
+
+            if (command.MaxArguments >= 0 && context.Arguments.Count > command.MaxArguments)
+            {
+                return CommandResult.Fail($"引数が多すぎます。使用方法: {command.Usage}");
+            }
+
+            // コマンドを実行
+            var result = await ExecuteBuiltInCommandAsync(command, context);
+
+            // イベントを発火
+            CommandExecuted?.Invoke(context, result);
+
+            return result;
+        }
+
+        /// <summary>
+        /// 組み込みコマンドを実行します
+        /// </summary>
+        private async Task<CommandResult> ExecuteBuiltInCommandAsync(CommandDefinition command, CommandExecutionContext context)
+        {
+            try
+            {
+                switch (command.Name)
+                {
+                    // ナビゲーション系
+                    case "cd":
+                        return ExecuteNavigate(context);
+
+                    case "..":
+                        return ExecuteNavigateParent(context);
+
+                    case "~":
+                        return ExecuteNavigateHome(context);
+
+                    // ファイル操作系
+                    case "mkdir":
+                        return await ExecuteMkdirAsync(context);
+
+                    case "touch":
+                        return await ExecuteTouchAsync(context);
+
+                    case "del":
+                        return await ExecuteDeleteAsync(context);
+
+                    case "ren":
+                        return await ExecuteRenameAsync(context);
+
+                    case "copy":
+                        return await ExecuteCopyAsync(context);
+
+                    case "move":
+                        return await ExecuteMoveAsync(context);
+
+                    // 検索・フィルタ系
+                    case "find":
+                    case "filter":
+                        return ExecuteFilter(context);
+
+                    case "grep":
+                        return CommandResult.Fail("grep コマンドは未実装です");
+
+                    // 表示系
+                    case "sort":
+                        return ExecuteSort(context);
+
+                    case "view":
+                        return ExecuteView(context);
+
+                    case "hidden":
+                        return ExecuteToggleHidden(context);
+
+                    // 外部連携系
+                    case "cmd":
+                        return ExecuteCmd(context);
+
+                    case "powershell":
+                        return ExecutePowerShell(context);
+
+                    case "terminal":
+                        return ExecuteTerminal(context);
+
+                    case "code":
+                        return ExecuteVSCode(context);
+
+                    case "explorer":
+                        return ExecuteExplorer(context);
+
+                    // 選択・タブ操作系
+                    case "select":
+                        return ExecuteSelect(context);
+
+                    case "newtab":
+                        return ExecuteNewTab(context);
+
+                    case "refresh":
+                        return ExecuteRefresh(context);
+
+                    case "help":
+                        return ExecuteHelp(context);
+
+                    default:
+                        return CommandResult.Fail($"コマンド '{command.Name}' は未実装です");
+                }
+            }
+            catch (Exception ex)
+            {
+                return CommandResult.Fail($"コマンド実行エラー: {ex.Message}");
+            }
+        }
+
+        #endregion
+
+        #region コマンド実装 - ナビゲーション
+
+        private CommandResult ExecuteNavigate(CommandExecutionContext context)
+        {
+            var path = context.Arguments.FirstOrDefault() ?? string.Empty;
+            
+            // 相対パスの解決
+            if (!Path.IsPathRooted(path))
+            {
+                path = Path.GetFullPath(Path.Combine(context.CurrentPath, path));
+            }
+
+            if (!Directory.Exists(path))
+            {
+                return CommandResult.Fail($"パスが見つかりません: {path}");
+            }
+
+            NavigationRequested?.Invoke(path, context.TargetPane);
+            return CommandResult.Ok($"移動: {path}");
+        }
+
+        private CommandResult ExecuteNavigateParent(CommandExecutionContext context)
+        {
+            var parent = Directory.GetParent(context.CurrentPath);
+            if (parent == null)
+            {
+                return CommandResult.Fail("親ディレクトリがありません");
+            }
+
+            NavigationRequested?.Invoke(parent.FullName, context.TargetPane);
+            return CommandResult.Ok($"移動: {parent.FullName}");
+        }
+
+        private CommandResult ExecuteNavigateHome(CommandExecutionContext context)
+        {
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            NavigationRequested?.Invoke(home, context.TargetPane);
+            return CommandResult.Ok($"移動: {home}");
+        }
+
+        #endregion
+
+        #region コマンド実装 - ファイル操作
+
+        private async Task<CommandResult> ExecuteMkdirAsync(CommandExecutionContext context)
+        {
+            var name = context.Arguments.FirstOrDefault();
+            if (string.IsNullOrEmpty(name))
+            {
+                return CommandResult.Fail("フォルダ名を指定してください");
+            }
+
+            var path = Path.Combine(context.CurrentPath, name);
+            
+            if (Directory.Exists(path))
+            {
+                return CommandResult.Fail($"フォルダが既に存在します: {name}");
+            }
+
+            await Task.Run(() => Directory.CreateDirectory(path));
+            RefreshRequested?.Invoke(context.TargetPane);
+            return CommandResult.Ok($"フォルダを作成しました: {name}");
+        }
+
+        private async Task<CommandResult> ExecuteTouchAsync(CommandExecutionContext context)
+        {
+            var name = context.Arguments.FirstOrDefault();
+            if (string.IsNullOrEmpty(name))
+            {
+                return CommandResult.Fail("ファイル名を指定してください");
+            }
+
+            var path = Path.Combine(context.CurrentPath, name);
+            
+            if (File.Exists(path))
+            {
+                return CommandResult.Fail($"ファイルが既に存在します: {name}");
+            }
+
+            await Task.Run(() => File.Create(path).Dispose());
+            RefreshRequested?.Invoke(context.TargetPane);
+            return CommandResult.Ok($"ファイルを作成しました: {name}");
+        }
+
+        private async Task<CommandResult> ExecuteDeleteAsync(CommandExecutionContext context)
+        {
+            var name = context.Arguments.FirstOrDefault();
+            if (string.IsNullOrEmpty(name))
+            {
+                return CommandResult.Fail("ファイル/フォルダ名を指定してください");
+            }
+
+            var path = Path.Combine(context.CurrentPath, name);
+
+            await Task.Run(() =>
+            {
+                if (Directory.Exists(path))
+                {
+                    Directory.Delete(path, true);
+                }
+                else if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+                else
+                {
+                    throw new FileNotFoundException($"ファイル/フォルダが見つかりません: {name}");
+                }
+            });
+
+            RefreshRequested?.Invoke(context.TargetPane);
+            return CommandResult.Ok($"削除しました: {name}");
+        }
+
+        private async Task<CommandResult> ExecuteRenameAsync(CommandExecutionContext context)
+        {
+            if (context.Arguments.Count < 2)
+            {
+                return CommandResult.Fail("旧名と新名を指定してください");
+            }
+
+            var oldName = context.Arguments[0];
+            var newName = context.Arguments[1];
+            var oldPath = Path.Combine(context.CurrentPath, oldName);
+            var newPath = Path.Combine(context.CurrentPath, newName);
+
+            await Task.Run(() =>
+            {
+                if (Directory.Exists(oldPath))
+                {
+                    Directory.Move(oldPath, newPath);
+                }
+                else if (File.Exists(oldPath))
+                {
+                    File.Move(oldPath, newPath);
+                }
+                else
+                {
+                    throw new FileNotFoundException($"ファイル/フォルダが見つかりません: {oldName}");
+                }
+            });
+
+            RefreshRequested?.Invoke(context.TargetPane);
+            return CommandResult.Ok($"名前を変更しました: {oldName} → {newName}");
+        }
+
+        private async Task<CommandResult> ExecuteCopyAsync(CommandExecutionContext context)
+        {
+            if (context.Arguments.Count < 2)
+            {
+                return CommandResult.Fail("コピー元とコピー先を指定してください");
+            }
+
+            var src = context.Arguments[0];
+            var dest = context.Arguments[1];
+            var srcPath = Path.IsPathRooted(src) ? src : Path.Combine(context.CurrentPath, src);
+            var destPath = Path.IsPathRooted(dest) ? dest : Path.Combine(context.CurrentPath, dest);
+
+            await Task.Run(() =>
+            {
+                if (Directory.Exists(srcPath))
+                {
+                    CopyDirectory(srcPath, destPath);
+                }
+                else if (File.Exists(srcPath))
+                {
+                    File.Copy(srcPath, destPath, true);
+                }
+                else
+                {
+                    throw new FileNotFoundException($"コピー元が見つかりません: {src}");
+                }
+            });
+
+            RefreshRequested?.Invoke(context.TargetPane);
+            return CommandResult.Ok($"コピーしました: {src} → {dest}");
+        }
+
+        private static void CopyDirectory(string sourceDir, string destDir)
+        {
+            Directory.CreateDirectory(destDir);
+
+            foreach (var file in Directory.GetFiles(sourceDir))
+            {
+                var destFile = Path.Combine(destDir, Path.GetFileName(file));
+                File.Copy(file, destFile, true);
+            }
+
+            foreach (var dir in Directory.GetDirectories(sourceDir))
+            {
+                var destSubDir = Path.Combine(destDir, Path.GetFileName(dir));
+                CopyDirectory(dir, destSubDir);
+            }
+        }
+
+        private async Task<CommandResult> ExecuteMoveAsync(CommandExecutionContext context)
+        {
+            if (context.Arguments.Count < 2)
+            {
+                return CommandResult.Fail("移動元と移動先を指定してください");
+            }
+
+            var src = context.Arguments[0];
+            var dest = context.Arguments[1];
+            var srcPath = Path.IsPathRooted(src) ? src : Path.Combine(context.CurrentPath, src);
+            var destPath = Path.IsPathRooted(dest) ? dest : Path.Combine(context.CurrentPath, dest);
+
+            await Task.Run(() =>
+            {
+                if (Directory.Exists(srcPath))
+                {
+                    Directory.Move(srcPath, destPath);
+                }
+                else if (File.Exists(srcPath))
+                {
+                    File.Move(srcPath, destPath);
+                }
+                else
+                {
+                    throw new FileNotFoundException($"移動元が見つかりません: {src}");
+                }
+            });
+
+            RefreshRequested?.Invoke(context.TargetPane);
+            return CommandResult.Ok($"移動しました: {src} → {dest}");
+        }
+
+        #endregion
+
+        #region コマンド実装 - 検索・フィルタ
+
+        private CommandResult ExecuteFilter(CommandExecutionContext context)
+        {
+            var pattern = context.Arguments.FirstOrDefault() ?? string.Empty;
+            FilterRequested?.Invoke(pattern, context.TargetPane);
+            return CommandResult.Ok($"フィルタを適用: {pattern}");
+        }
+
+        #endregion
+
+        #region コマンド実装 - 表示
+
+        private CommandResult ExecuteSort(CommandExecutionContext context)
+        {
+            var sortBy = context.Arguments.FirstOrDefault()?.ToLowerInvariant() ?? "name";
+            SortChangeRequested?.Invoke(sortBy, context.TargetPane);
+            return CommandResult.Ok($"ソート: {sortBy}");
+        }
+
+        private CommandResult ExecuteView(CommandExecutionContext context)
+        {
+            var viewMode = context.Arguments.FirstOrDefault()?.ToLowerInvariant() ?? "details";
+            ViewModeChangeRequested?.Invoke(viewMode, context.TargetPane);
+            return CommandResult.Ok($"表示モード: {viewMode}");
+        }
+
+        private CommandResult ExecuteToggleHidden(CommandExecutionContext context)
+        {
+            ToggleHiddenRequested?.Invoke(context.TargetPane);
+            return CommandResult.Ok("隠しファイル表示を切り替えました");
+        }
+
+        #endregion
+
+        #region コマンド実装 - 外部連携
+
+        private CommandResult ExecuteCmd(CommandExecutionContext context)
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "cmd.exe",
+                WorkingDirectory = context.CurrentPath,
+                UseShellExecute = true
+            });
+            return CommandResult.Ok("コマンドプロンプトを開きました");
+        }
+
+        private CommandResult ExecutePowerShell(CommandExecutionContext context)
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                WorkingDirectory = context.CurrentPath,
+                UseShellExecute = true
+            });
+            return CommandResult.Ok("PowerShellを開きました");
+        }
+
+        private CommandResult ExecuteTerminal(CommandExecutionContext context)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "wt.exe",
+                    Arguments = $"-d \"{context.CurrentPath}\"",
+                    UseShellExecute = true
+                });
+                return CommandResult.Ok("Windows Terminalを開きました");
+            }
+            catch
+            {
+                return CommandResult.Fail("Windows Terminalが見つかりません");
+            }
+        }
+
+        private CommandResult ExecuteVSCode(CommandExecutionContext context)
+        {
+            var path = context.Arguments.FirstOrDefault() ?? context.CurrentPath;
+            if (!Path.IsPathRooted(path))
+            {
+                path = Path.Combine(context.CurrentPath, path);
+            }
+
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "code",
+                    Arguments = $"\"{path}\"",
+                    UseShellExecute = true
+                });
+                return CommandResult.Ok($"VS Codeで開きました: {path}");
+            }
+            catch
+            {
+                return CommandResult.Fail("VS Codeが見つかりません");
+            }
+        }
+
+        private CommandResult ExecuteExplorer(CommandExecutionContext context)
+        {
+            var path = context.Arguments.FirstOrDefault() ?? context.CurrentPath;
+            if (!Path.IsPathRooted(path))
+            {
+                path = Path.Combine(context.CurrentPath, path);
+            }
+
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                Arguments = $"\"{path}\"",
+                UseShellExecute = true
+            });
+            return CommandResult.Ok($"エクスプローラーで開きました: {path}");
+        }
+
+        #endregion
+
+        #region コマンド実装 - 選択・タブ操作
+
+        private CommandResult ExecuteSelect(CommandExecutionContext context)
+        {
+            var pattern = context.Arguments.FirstOrDefault() ?? "*";
+            SelectionRequested?.Invoke(pattern, context.TargetPane);
+            return CommandResult.Ok($"選択: {pattern}");
+        }
+
+        private CommandResult ExecuteNewTab(CommandExecutionContext context)
+        {
+            var path = context.Arguments.FirstOrDefault() ?? context.CurrentPath;
+            if (!Path.IsPathRooted(path))
+            {
+                path = Path.Combine(context.CurrentPath, path);
+            }
+
+            NewTabRequested?.Invoke(path, context.TargetPane);
+            return CommandResult.Ok($"新しいタブで開きました: {path}");
+        }
+
+        private CommandResult ExecuteRefresh(CommandExecutionContext context)
+        {
+            RefreshRequested?.Invoke(context.TargetPane);
+            return CommandResult.Ok("更新しました");
+        }
+
+        private CommandResult ExecuteHelp(CommandExecutionContext context)
+        {
+            var commandName = context.Arguments.FirstOrDefault();
+
+            if (string.IsNullOrEmpty(commandName))
+            {
+                // 全コマンド一覧
+                var helpText = string.Join("\n", _commands.Values
+                    .Where(c => c.Name == _commands[c.Name].Name)
+                    .OrderBy(c => c.Category)
+                    .ThenBy(c => c.Name)
+                    .Select(c => $"{c.Usage,-25} - {c.Description}"));
+                return CommandResult.Ok(helpText);
+            }
+            else
+            {
+                // 特定コマンドのヘルプ
+                if (_commands.TryGetValue(commandName, out var command))
+                {
+                    return CommandResult.Ok($"{command.Usage}\n{command.Description}");
+                }
+                return CommandResult.Fail($"不明なコマンド: {commandName}");
+            }
+        }
+
+        #endregion
+    }
+}
