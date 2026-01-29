@@ -118,6 +118,9 @@ namespace FastExplorer.Views.Pages
         // UndoRedoService
         private readonly UndoRedoService? _undoRedoService;
 
+        // CommandBarService
+        private readonly CommandBarService? _commandBarService;
+
         // コンテキストメニュー表示の重複を防ぐためのフラグ
         private bool _isShowingContextMenu = false;
         
@@ -158,7 +161,29 @@ namespace FastExplorer.Views.Pages
             // UndoRedoServiceを取得
             _undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
 
+            // CommandBarServiceを初期化
+            var fileSystemService = App.Services.GetService(typeof(FileSystemService)) as FileSystemService;
+            if (fileSystemService != null)
+            {
+                _commandBarService = new CommandBarService(fileSystemService);
+                // イベントを購読
+                _commandBarService.NavigationRequested += CommandBarService_NavigationRequested;
+                _commandBarService.NewTabRequested += CommandBarService_NewTabRequested;
+                _commandBarService.RefreshRequested += CommandBarService_RefreshRequested;
+                _commandBarService.ViewModeChangeRequested += CommandBarService_ViewModeChangeRequested;
+                _commandBarService.SortChangeRequested += CommandBarService_SortChangeRequested;
+                _commandBarService.FilterRequested += CommandBarService_FilterRequested;
+                _commandBarService.SelectionRequested += CommandBarService_SelectionRequested;
+                _commandBarService.ToggleHiddenRequested += CommandBarService_ToggleHiddenRequested;
+            }
+
             InitializeComponent();
+
+            // CommandBarにサービスを設定
+            if (_commandBarService != null)
+            {
+                CommandBarControl.SetCommandBarService(_commandBarService);
+            }
 
             DebugKeyEventTracer.Attach(this);
             // ActivePaneの変更を監視して、ListViewの背景色を更新
@@ -10863,6 +10888,241 @@ namespace FastExplorer.Views.Pages
             grid.CommitEdit(DataGridEditingUnit.Cell, true);
             grid.CommitEdit(DataGridEditingUnit.Row, true);
         }
+
+        #region コマンドバー イベントハンドラ
+
+        /// <summary>
+        /// コマンドバーでコマンドが実行されたときに呼び出されます
+        /// </summary>
+        private void CommandBarControl_CommandExecuted(object? sender, Controls.CommandExecutedEventArgs e)
+        {
+            // 結果に応じて通知を表示（必要であれば）
+            if (!e.Result.Success && !string.IsNullOrEmpty(e.Result.ErrorMessage))
+            {
+                // エラーメッセージを表示（簡易実装：デバッグ出力）
+                System.Diagnostics.Debug.WriteLine($"Command Error: {e.Result.ErrorMessage}");
+            }
+        }
+
+        /// <summary>
+        /// コマンドバーでターゲットペインが変更されたときに呼び出されます
+        /// </summary>
+        private void CommandBarControl_TargetPaneChanged(object? sender, int targetPane)
+        {
+            // ターゲットペインを更新
+            ViewModel.ActivePane = targetPane;
+
+            // コマンドバーのCurrentPathを更新
+            UpdateCommandBarCurrentPath();
+        }
+
+        /// <summary>
+        /// コマンドバーのCurrentPathを更新します
+        /// </summary>
+        private void UpdateCommandBarCurrentPath()
+        {
+            var targetPane = CommandBarControl.TargetPane;
+            string currentPath;
+
+            if (ViewModel.IsSplitPaneEnabled)
+            {
+                currentPath = targetPane == 0
+                    ? ViewModel.SelectedLeftPaneTab?.ViewModel?.CurrentPath ?? string.Empty
+                    : ViewModel.SelectedRightPaneTab?.ViewModel?.CurrentPath ?? string.Empty;
+            }
+            else
+            {
+                currentPath = ViewModel.SelectedTab?.ViewModel?.CurrentPath ?? string.Empty;
+            }
+
+            CommandBarControl.CurrentPath = currentPath;
+        }
+
+        /// <summary>
+        /// CommandBarServiceからのナビゲーション要求を処理します
+        /// </summary>
+        private void CommandBarService_NavigationRequested(string path, int targetPane)
+        {
+            ExplorerViewModel? targetViewModel = GetTargetViewModel(targetPane);
+            if (targetViewModel != null)
+            {
+                _ = targetViewModel.NavigateToDirectoryAsync(path);
+            }
+        }
+
+        /// <summary>
+        /// CommandBarServiceからの新しいタブ要求を処理します
+        /// </summary>
+        private void CommandBarService_NewTabRequested(string path, int targetPane)
+        {
+            // CreateTabInternalを使用してタブを作成し、適切なコレクションに追加
+            var newTab = ViewModel.CreateTabInternal(path);
+            
+            if (ViewModel.IsSplitPaneEnabled)
+            {
+                if (targetPane == 0)
+                {
+                    ViewModel.LeftPaneTabs.Add(newTab);
+                    ViewModel.SelectedLeftPaneTab = newTab;
+                }
+                else
+                {
+                    ViewModel.RightPaneTabs.Add(newTab);
+                    ViewModel.SelectedRightPaneTab = newTab;
+                }
+            }
+            else
+            {
+                ViewModel.Tabs.Add(newTab);
+                ViewModel.SelectedTab = newTab;
+            }
+        }
+
+        /// <summary>
+        /// CommandBarServiceからの更新要求を処理します
+        /// </summary>
+        private void CommandBarService_RefreshRequested(int targetPane)
+        {
+            ExplorerViewModel? targetViewModel = GetTargetViewModel(targetPane);
+            if (targetViewModel != null)
+            {
+                _ = targetViewModel.Refresh();
+            }
+        }
+
+        /// <summary>
+        /// CommandBarServiceからの表示モード変更要求を処理します
+        /// </summary>
+        private void CommandBarService_ViewModeChangeRequested(string viewMode, int targetPane)
+        {
+            ExplorerViewModel? targetViewModel = GetTargetViewModel(targetPane);
+            if (targetViewModel != null)
+            {
+                targetViewModel.ViewMode = viewMode.ToLowerInvariant() switch
+                {
+                    "list" => ViewMode.List,
+                    "details" => ViewMode.Details,
+                    "tiles" => ViewMode.Tiles,
+                    "icons" or "large" => ViewMode.LargeIcons,
+                    "medium" => ViewMode.MediumIcons,
+                    "small" => ViewMode.SmallIcons,
+                    _ => ViewMode.Details
+                };
+            }
+        }
+
+        /// <summary>
+        /// CommandBarServiceからのソート変更要求を処理します
+        /// </summary>
+        private void CommandBarService_SortChangeRequested(string sortBy, int targetPane)
+        {
+            ExplorerViewModel? targetViewModel = GetTargetViewModel(targetPane);
+            if (targetViewModel != null)
+            {
+                // SortByColumnメソッドを使用
+                var columnName = sortBy.ToLowerInvariant() switch
+                {
+                    "name" => "Name",
+                    "date" => "DateModified",
+                    "size" => "Size",
+                    "type" => "Type",
+                    _ => "Name"
+                };
+                targetViewModel.SortByColumn(columnName);
+            }
+        }
+
+        /// <summary>
+        /// CommandBarServiceからのフィルタ要求を処理します
+        /// </summary>
+        private void CommandBarService_FilterRequested(string pattern, int targetPane)
+        {
+            ExplorerViewModel? targetViewModel = GetTargetViewModel(targetPane);
+            if (targetViewModel != null)
+            {
+                targetViewModel.SearchText = pattern;
+            }
+        }
+
+        /// <summary>
+        /// CommandBarServiceからの選択要求を処理します
+        /// </summary>
+        private void CommandBarService_SelectionRequested(string pattern, int targetPane)
+        {
+            // パターンに一致するアイテムを選択
+            ExplorerViewModel? targetViewModel = GetTargetViewModel(targetPane);
+            if (targetViewModel == null) return;
+
+            // DataGridを取得
+            DataGrid? dataGrid = null;
+            if (ViewModel.IsSplitPaneEnabled)
+            {
+                dataGrid = targetPane == 0 ? _cachedLeftDataGrid : _cachedRightDataGrid;
+            }
+            else
+            {
+                dataGrid = _cachedSinglePaneDataGrid;
+            }
+
+            if (dataGrid == null) return;
+
+            // 全選択の場合
+            if (pattern == "*")
+            {
+                dataGrid.SelectAll();
+                return;
+            }
+
+            // パターンマッチング
+            dataGrid.SelectedItems.Clear();
+            foreach (var item in targetViewModel.Items)
+            {
+                if (MatchWildcard(item.Name, pattern))
+                {
+                    dataGrid.SelectedItems.Add(item);
+                }
+            }
+        }
+
+        /// <summary>
+        /// CommandBarServiceからの隠しファイル表示トグル要求を処理します
+        /// </summary>
+        private void CommandBarService_ToggleHiddenRequested(int targetPane)
+        {
+            // TODO: 隠しファイル表示のトグル機能を実装
+            System.Diagnostics.Debug.WriteLine("ToggleHidden requested for pane: " + targetPane);
+        }
+
+        /// <summary>
+        /// ターゲットペインに対応するViewModelを取得します
+        /// </summary>
+        private ExplorerViewModel? GetTargetViewModel(int targetPane)
+        {
+            if (ViewModel.IsSplitPaneEnabled)
+            {
+                return targetPane == 0
+                    ? ViewModel.SelectedLeftPaneTab?.ViewModel
+                    : ViewModel.SelectedRightPaneTab?.ViewModel;
+            }
+            else
+            {
+                return ViewModel.SelectedTab?.ViewModel;
+            }
+        }
+
+        /// <summary>
+        /// ワイルドカードパターンマッチングを行います
+        /// </summary>
+        private static bool MatchWildcard(string text, string pattern)
+        {
+            // 簡易ワイルドカードマッチング（*と?をサポート）
+            var regexPattern = "^" + System.Text.RegularExpressions.Regex.Escape(pattern)
+                .Replace("\\*", ".*")
+                .Replace("\\?", ".") + "$";
+            return System.Text.RegularExpressions.Regex.IsMatch(text, regexPattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        }
+
+        #endregion
     }
 }
 

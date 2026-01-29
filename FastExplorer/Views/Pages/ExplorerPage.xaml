@@ -2069,6 +2069,17 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
+        <!--  コマンドバー  -->
+        <controls:CommandBar
+            x:Name="CommandBarControl"
+            Grid.Row="0"
+            Grid.ColumnSpan="2"
+            CurrentPath="{Binding ViewModel.SelectedLeftPaneTab.ViewModel.CurrentPath, Mode=OneWay, FallbackValue=''}"
+            IsSplitPaneEnabled="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay}"
+            TargetPane="0"
+            CommandExecuted="CommandBarControl_CommandExecuted"
+            TargetPaneChanged="CommandBarControl_TargetPaneChanged" />
+
         <!--  分割ペインモード  -->
         <Grid
             x:Name="SplitPaneGrid"
