@@ -2866,21 +2866,10 @@ namespace FastExplorer.Views.Pages
                     var dg = GetFocusedDataGrid();
                     if (dg != null)
                     {
-                        // 選択されているアイテムを取得
-                        var selectedItem = dg.SelectedItem as FileSystemItem;
-                        if (selectedItem != null)
-                        {
-                            // StartRenameを呼んでリネーム処理を開始
-                            StartRename(dg, selectedItem);
-                            e.Handled = true;
-                            return;
-                        }
-                        else
-                        {
-                            DataGridEditGuardBehavior.RequestRename(dg);
-                            e.Handled = true;
-                            return;
-                        }
+                        // DataGrid のリネーム処理は Chappy.Wpf.Controls 側に委譲する
+                        DataGridEditGuardBehavior.RequestRename(dg);
+                        e.Handled = true;
+                        return;
                     }
                 }
             }
