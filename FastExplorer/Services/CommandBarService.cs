@@ -582,7 +582,8 @@ namespace FastExplorer.Services
         private List<CommandSuggestion> GetAllCommandSuggestions()
         {
             return _commands.Values
-                .Where(c => c.Name == _commands[c.Name].Name) // エイリアスを除外
+                .GroupBy(c => c.Name)  // 重複を排除
+                .Select(g => g.First())
                 .OrderBy(c => c.Category)
                 .ThenBy(c => c.Name)
                 .Select(c => new CommandSuggestion
@@ -604,7 +605,8 @@ namespace FastExplorer.Services
             return _commands.Values
                 .Where(c => c.Name.StartsWith(partial, StringComparison.OrdinalIgnoreCase) ||
                            c.Aliases.Any(a => a.StartsWith(partial, StringComparison.OrdinalIgnoreCase)))
-                .Where(c => c.Name == _commands[c.Name].Name) // エイリアスを除外
+                .GroupBy(c => c.Name)  // 重複を排除
+                .Select(g => g.First())
                 .OrderBy(c => c.Name)
                 .Select(c => new CommandSuggestion
                 {
@@ -1262,9 +1264,10 @@ namespace FastExplorer.Services
 
             if (string.IsNullOrEmpty(commandName))
             {
-                // 全コマンド一覧
+                // 全コマンド一覧（重複を排除）
                 var helpText = string.Join("\n", _commands.Values
-                    .Where(c => c.Name == _commands[c.Name].Name)
+                    .GroupBy(c => c.Name)
+                    .Select(g => g.First())
                     .OrderBy(c => c.Category)
                     .ThenBy(c => c.Name)
                     .Select(c => $"{c.Usage,-25} - {c.Description}"));
