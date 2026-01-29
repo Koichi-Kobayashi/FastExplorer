@@ -117,6 +117,12 @@ namespace FastExplorer.ViewModels.Pages
         private bool _isRecycleBinView;
 
         /// <summary>
+        /// ダウンロードフォルダー表示中かどうか（更新日時ソート時にフォルダー優先を無効化）
+        /// </summary>
+        [ObservableProperty]
+        private bool _isDownloadsView;
+
+        /// <summary>
         /// 現在の一覧から指定アイテムを取り除きます（ごみ箱の即時反映用）。
         /// </summary>
         public void RemoveItemsFromView(IEnumerable<FileSystemItem> items)
@@ -743,6 +749,10 @@ namespace FastExplorer.ViewModels.Pages
             bool isShellPath = path.StartsWith(ShellPrefix, StringComparison.OrdinalIgnoreCase);
             bool isTagPath = path.StartsWith(TagPrefix, StringComparison.OrdinalIgnoreCase);
             bool isRecycleBinPath = string.Equals(path, "shell:RecycleBinFolder", StringComparison.OrdinalIgnoreCase);
+            var userProfilePath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var downloadsPath = Path.Combine(userProfilePath, "Downloads");
+            bool isDownloadsPath = string.Equals(path, downloadsPath, StringComparison.OrdinalIgnoreCase) ||
+                                   string.Equals(path, userProfilePath + "\\Downloads", StringComparison.OrdinalIgnoreCase);
             
             // パス検証を非同期で実行（ネットワークドライブなどの場合にUIをブロックしないようにする）
             // 高速化：IsValidPath内で既にDirectory.Existsを呼び出しているため、重複チェックを削除
@@ -809,6 +819,7 @@ namespace FastExplorer.ViewModels.Pages
             {
                 IsTagView = isTagPath;
                 IsRecycleBinView = isRecycleBinPath;
+                IsDownloadsView = isDownloadsPath;
             }
 
             // UIを即座に更新してプログレスリングを表示（起動時の高速化：PropertyChangedを削減）
@@ -927,6 +938,12 @@ namespace FastExplorer.ViewModels.Pages
                 _sortColumn = "DeletedDate";
                 _sortAscending = false;
             }
+            // ダウンロードは更新日時の降順を初期ソートとして適用
+            else if (isDownloadsPath)
+            {
+                _sortColumn = "LastModified";
+                _sortAscending = false;
+            }
 
             // アイテムをソート（ListView表示の高速化：ソート処理を非同期化しつつ、UI表示をブロックしない）
             // 大量のアイテムがある場合は並列ソートを使用
@@ -972,6 +989,7 @@ namespace FastExplorer.ViewModels.Pages
                     // 一覧の切替タイミングで列表示も切り替える（タグ⇔通常）
                     IsTagView = isTagPath;
                     IsRecycleBinView = isRecycleBinPath;
+                    IsDownloadsView = isDownloadsPath;
                     ReplaceItemsInPlace(itemList, cancellationToken);
 
                     IsLoading = false;
@@ -1382,6 +1400,7 @@ namespace FastExplorer.ViewModels.Pages
             _isNavigating = true;
             IsTagView = false;
             IsRecycleBinView = false;
+            IsDownloadsView = false;
 
             // 履歴に追加する場合、現在のパスを戻る履歴に追加し、進む履歴をクリア
             // ホームボタンを押したときもブラウザーバックで戻れるように、現在のパスが空でない場合のみ履歴に追加
@@ -2475,8 +2494,9 @@ namespace FastExplorer.ViewModels.Pages
             var itemsArray = itemList.ToArray();
             Array.Sort(itemsArray, (x, y) =>
             {
-                // ごみ箱の削除日時ソートではフォルダー優先を無効化
-                if (!IsRecycleBinView || _sortColumn != DeletedDateColumn)
+                // ごみ箱の削除日時ソート、またはダウンロードの更新日時ソートではフォルダー優先を無効化
+                if (!(IsRecycleBinView && _sortColumn == DeletedDateColumn) &&
+                    !(IsDownloadsView && _sortColumn == LastModifiedColumn))
                 {
                     var xIsDir = x.IsDirectory;
                     var yIsDir = y.IsDirectory;
@@ -2526,8 +2546,9 @@ namespace FastExplorer.ViewModels.Pages
             // ソート実行（比較関数を最適化）
             itemList.Sort((x, y) =>
             {
-                // ごみ箱の削除日時ソートではフォルダー優先を無効化
-                if (!IsRecycleBinView || _sortColumn != DeletedDateColumn)
+                // ごみ箱の削除日時ソート、またはダウンロードの更新日時ソートではフォルダー優先を無効化
+                if (!(IsRecycleBinView && _sortColumn == DeletedDateColumn) &&
+                    !(IsDownloadsView && _sortColumn == LastModifiedColumn))
                 {
                     var xIsDir = x.IsDirectory;
                     var yIsDir = y.IsDirectory;
