@@ -74,6 +74,14 @@ namespace FastExplorer.Views.Pages
 
         #endregion
 
+        #region 定数
+
+        // 初期フォーカス設定のリトライ設定
+        private const int InitialFocusMaxRetries = 15;
+        private const int InitialFocusRetryDelayMs = 150;
+
+        #endregion
+
         #region フィールド
 
         // パフォーマンス最適化用のキャッシュ
@@ -525,22 +533,23 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void FocusFirstItemOnInitialLoad(int retryCount = 0)
         {
+            var isSplit = ViewModel.IsSplitPaneEnabled;
+            
             // ホームページの場合はスキップ
-            var targetTab = ViewModel.IsSplitPaneEnabled ? ViewModel.SelectedLeftPaneTab : ViewModel.SelectedTab;
-            if (targetTab?.ViewModel?.IsHomePage == true)
+            if ((isSplit ? ViewModel.SelectedLeftPaneTab : ViewModel.SelectedTab)?.ViewModel?.IsHomePage == true)
                 return;
 
             // DataGridを取得
-            var dataGrid = ViewModel.IsSplitPaneEnabled
+            var dataGrid = isSplit
                 ? FindDataGridInPane(0)
                 : (FindName("SinglePaneTabControl") is TabControl tc ? FindChild<DataGrid>(tc, null) : null);
 
             // 準備ができていない場合はリトライ
             if (dataGrid == null || !dataGrid.IsVisible || !dataGrid.IsLoaded || dataGrid.Items.Count == 0)
             {
-                if (retryCount < 15)
+                if (retryCount < InitialFocusMaxRetries)
                 {
-                    var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+                    var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(InitialFocusRetryDelayMs) };
                     timer.Tick += (s, e) => { timer.Stop(); FocusFirstItemOnInitialLoad(retryCount + 1); };
                     timer.Start();
                 }
@@ -551,13 +560,13 @@ namespace FastExplorer.Views.Pages
             var firstItem = dataGrid.Items[0];
             dataGrid.SelectedItem = firstItem;
             dataGrid.ScrollIntoView(firstItem);
-            Dispatcher.BeginInvoke(DispatcherPriority.Background, new System.Action(() =>
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
             {
                 if (!dataGrid.IsVisible || !dataGrid.IsLoaded) return;
                 dataGrid.Focus();
                 (dataGrid.ItemContainerGenerator.ContainerFromItem(firstItem) as DataGridRow)
                     ?.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
-            }));
+            });
         }
 
         /// <summary>
