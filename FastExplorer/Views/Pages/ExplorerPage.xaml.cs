@@ -521,6 +521,89 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
+        /// 初期表示時に左ペイン（またはシングルペイン）の最初のアイテムにフォーカスを当てます
+        /// </summary>
+        private void FocusFirstItemOnInitialLoad()
+        {
+            // リトライ回数を指定してフォーカスを試行
+            FocusFirstItemWithRetry(0);
+        }
+
+        /// <summary>
+        /// 初期表示時に最初のアイテムにフォーカスを当てる（リトライあり）
+        /// </summary>
+        /// <param name="retryCount">現在のリトライ回数</param>
+        private void FocusFirstItemWithRetry(int retryCount)
+        {
+            const int maxRetries = 10;
+            const int retryDelayMs = 100;
+
+            // ホームページの場合はスキップ（ファイルリストがない）
+            DataGrid? dataGrid = null;
+            ExplorerTab? targetTab = null;
+
+            if (ViewModel.IsSplitPaneEnabled)
+            {
+                // 分割ペインモード: 左ペインのDataGridを取得
+                dataGrid = _cachedLeftDataGrid ?? FindDataGridInPane(0);
+                targetTab = ViewModel.SelectedLeftPaneTab;
+            }
+            else
+            {
+                // シングルペインモード
+                dataGrid = _cachedSinglePaneDataGrid ?? FindDataGridInSinglePane();
+                targetTab = ViewModel.SelectedTab;
+            }
+
+            // ホームページの場合はスキップ
+            if (targetTab?.ViewModel?.IsHomePage == true)
+                return;
+
+            // DataGridが見つからない、または表示されていない、またはアイテムがない場合はリトライ
+            if (dataGrid == null || !dataGrid.IsVisible || !dataGrid.IsLoaded || dataGrid.Items.Count == 0)
+            {
+                if (retryCount < maxRetries)
+                {
+                    // 少し待ってからリトライ
+                    var timer = new DispatcherTimer
+                    {
+                        Interval = TimeSpan.FromMilliseconds(retryDelayMs)
+                    };
+                    timer.Tick += (s, e) =>
+                    {
+                        timer.Stop();
+                        FocusFirstItemWithRetry(retryCount + 1);
+                    };
+                    timer.Start();
+                }
+                return;
+            }
+
+            // 最初のアイテムを選択
+            var firstItem = dataGrid.Items[0];
+            dataGrid.SelectedItem = firstItem;
+            dataGrid.ScrollIntoView(firstItem);
+
+            // フォーカスを当てる（少し遅延させて確実にレンダリングが完了してから）
+            Dispatcher.BeginInvoke(
+                DispatcherPriority.Background,
+                new System.Action(() =>
+                {
+                    if (dataGrid.IsVisible && dataGrid.IsLoaded)
+                    {
+                        dataGrid.Focus();
+
+                        // 最初の行にフォーカスを移動
+                        var row = dataGrid.ItemContainerGenerator.ContainerFromItem(firstItem) as DataGridRow;
+                        if (row != null)
+                        {
+                            row.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+                        }
+                    }
+                }));
+        }
+
+        /// <summary>
         /// タブのViewModelのPropertyChangedイベントを処理します
         /// </summary>
         private void HandleTabViewModelPropertyChanged(ExplorerTab newTab, System.ComponentModel.PropertyChangedEventArgs e2)
@@ -652,6 +735,9 @@ namespace FastExplorer.Views.Pages
                 {
                     // 初期化完了後、フラグを解除（これ以降はフォーカス移動が有効になる）
                     _isInitializing = false;
+
+                    // 初期表示時に左ペインの最初のアイテムにフォーカスを当てる
+                    FocusFirstItemOnInitialLoad();
                 }));
 
             // F2で編集中から抜けたときの処理を登録
