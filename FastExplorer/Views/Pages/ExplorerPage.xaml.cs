@@ -523,69 +523,41 @@ namespace FastExplorer.Views.Pages
         /// <summary>
         /// 初期表示時に左ペイン（またはシングルペイン）の最初のアイテムにフォーカスを当てます（リトライあり）
         /// </summary>
-        /// <param name="retryCount">現在のリトライ回数（初回は0）</param>
         private void FocusFirstItemOnInitialLoad(int retryCount = 0)
         {
-            const int maxRetries = 15;
-            const int retryDelayMs = 150;
-
-            DataGrid? dataGrid = null;
-            ExplorerTab? targetTab = null;
-
-            if (ViewModel.IsSplitPaneEnabled)
-            {
-                // 分割ペインモード: 左ペインのDataGridを取得
-                dataGrid = FindDataGridInPane(0);
-                targetTab = ViewModel.SelectedLeftPaneTab;
-            }
-            else
-            {
-                // シングルペインモード: SinglePaneTabControl内のDataGridを検索
-                var tabControl = FindName("SinglePaneTabControl") as TabControl;
-                if (tabControl != null)
-                {
-                    dataGrid = FindChild<DataGrid>(tabControl, null);
-                }
-                targetTab = ViewModel.SelectedTab;
-            }
-
-            // ホームページの場合はスキップ（ファイルリストがない）
+            // ホームページの場合はスキップ
+            var targetTab = ViewModel.IsSplitPaneEnabled ? ViewModel.SelectedLeftPaneTab : ViewModel.SelectedTab;
             if (targetTab?.ViewModel?.IsHomePage == true)
                 return;
 
-            // DataGridが見つからない、または表示されていない、またはアイテムがない場合はリトライ
+            // DataGridを取得
+            var dataGrid = ViewModel.IsSplitPaneEnabled
+                ? FindDataGridInPane(0)
+                : (FindName("SinglePaneTabControl") is TabControl tc ? FindChild<DataGrid>(tc, null) : null);
+
+            // 準備ができていない場合はリトライ
             if (dataGrid == null || !dataGrid.IsVisible || !dataGrid.IsLoaded || dataGrid.Items.Count == 0)
             {
-                if (retryCount < maxRetries)
+                if (retryCount < 15)
                 {
-                    var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(retryDelayMs) };
-                    timer.Tick += (s, e) =>
-                    {
-                        timer.Stop();
-                        FocusFirstItemOnInitialLoad(retryCount + 1);
-                    };
+                    var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+                    timer.Tick += (s, e) => { timer.Stop(); FocusFirstItemOnInitialLoad(retryCount + 1); };
                     timer.Start();
                 }
                 return;
             }
 
-            // 最初のアイテムを選択
+            // 最初のアイテムを選択してフォーカス
             var firstItem = dataGrid.Items[0];
             dataGrid.SelectedItem = firstItem;
             dataGrid.ScrollIntoView(firstItem);
-
-            // フォーカスを当てる
-            Dispatcher.BeginInvoke(
-                DispatcherPriority.Background,
-                new System.Action(() =>
-                {
-                    if (dataGrid.IsVisible && dataGrid.IsLoaded)
-                    {
-                        dataGrid.Focus();
-                        var row = dataGrid.ItemContainerGenerator.ContainerFromItem(firstItem) as DataGridRow;
-                        row?.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
-                    }
-                }));
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, new System.Action(() =>
+            {
+                if (!dataGrid.IsVisible || !dataGrid.IsLoaded) return;
+                dataGrid.Focus();
+                (dataGrid.ItemContainerGenerator.ContainerFromItem(firstItem) as DataGridRow)
+                    ?.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+            }));
         }
 
         /// <summary>
