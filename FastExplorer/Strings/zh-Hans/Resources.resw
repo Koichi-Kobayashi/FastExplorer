@@ -439,6 +439,12 @@
   <data name="Disable" xml:space="preserve">
     <value>禁用</value>
   </data>
+  <data name="CommandBar" xml:space="preserve">
+    <value>命令栏</value>
+  </data>
+  <data name="ShowCommandBar" xml:space="preserve">
+    <value>显示命令栏</value>
+  </data>
   <data name="Widgets" xml:space="preserve">
     <value>小部件</value>
   </data>

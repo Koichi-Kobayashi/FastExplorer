@@ -439,6 +439,12 @@
   <data name="Disable" xml:space="preserve">
     <value>अक्षम करें</value>
   </data>
+  <data name="CommandBar" xml:space="preserve">
+    <value>कमांड बार</value>
+  </data>
+  <data name="ShowCommandBar" xml:space="preserve">
+    <value>कमांड बार दिखाएं</value>
+  </data>
   <data name="Widgets" xml:space="preserve">
     <value>विजेट</value>
   </data>

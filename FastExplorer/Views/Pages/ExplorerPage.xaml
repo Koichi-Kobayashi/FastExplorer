@@ -2078,6 +2078,7 @@
             CurrentPath="{Binding ViewModel.SelectedLeftPaneTab.ViewModel.CurrentPath, Mode=OneWay, FallbackValue=''}"
             IsSplitPaneEnabled="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay}"
             TargetPane="0"
+            Visibility="{Binding ViewModel.IsCommandBarVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
             CommandExecuted="CommandBarControl_CommandExecuted"
             TargetPaneChanged="CommandBarControl_TargetPaneChanged" />
 

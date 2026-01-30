@@ -121,6 +121,12 @@ namespace FastExplorer.ViewModels.Pages
         private int _activePane = -1;
 
         /// <summary>
+        /// コマンドバーを表示するかどうか
+        /// </summary>
+        [ObservableProperty]
+        private bool _isCommandBarVisible = false;
+
+        /// <summary>
         /// DataGridの行選択を1列目のみに制限するかどうか。
         /// </summary>
         [ObservableProperty]
@@ -395,6 +401,7 @@ namespace FastExplorer.ViewModels.Pages
                 if (settings != null)
                 {
                     IsRowSelectionFirstColumnOnly = settings.IsRowSelectionFirstColumnOnly;
+                    IsCommandBarVisible = settings.IsCommandBarVisible;
                 }
 
                 // 単一タブモードの場合は、分割ペインを無効にする

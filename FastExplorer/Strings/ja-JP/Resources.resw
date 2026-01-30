@@ -439,6 +439,12 @@
   <data name="Disable" xml:space="preserve">
     <value>無効にする</value>
   </data>
+  <data name="CommandBar" xml:space="preserve">
+    <value>コマンドバー</value>
+  </data>
+  <data name="ShowCommandBar" xml:space="preserve">
+    <value>コマンドバーを表示する</value>
+  </data>
   <data name="Widgets" xml:space="preserve">
     <value>ウィジェット</value>
   </data>

@@ -204,6 +204,12 @@ namespace FastExplorer.ViewModels.Pages
         private bool _isRecentFilesWidgetEnabled = true;
 
         /// <summary>
+        /// コマンドバーを表示するかどうか。
+        /// </summary>
+        [ObservableProperty]
+        private bool _isCommandBarVisible = false;
+
+        /// <summary>
         /// DataGridの行選択を1列目のみに制限するかどうか。
         /// </summary>
         [ObservableProperty]
@@ -290,6 +296,9 @@ namespace FastExplorer.ViewModels.Pages
 
                     // 最近使用したファイルウィジェット
                     IsRecentFilesWidgetEnabled = settings.IsRecentFilesWidgetEnabled;
+
+                    // コマンドバー表示
+                    IsCommandBarVisible = settings.IsCommandBarVisible;
 
                     // DataGrid 行選択（1列目のみ）
                     IsRowSelectionFirstColumnOnly = settings.IsRowSelectionFirstColumnOnly;
@@ -413,6 +422,9 @@ namespace FastExplorer.ViewModels.Pages
 
                 // 最近使用したファイルウィジェット
                 settings.IsRecentFilesWidgetEnabled = IsRecentFilesWidgetEnabled;
+
+                // コマンドバー表示
+                settings.IsCommandBarVisible = IsCommandBarVisible;
 
                 // DataGrid 行選択（1列目のみ）
                 settings.IsRowSelectionFirstColumnOnly = IsRowSelectionFirstColumnOnly;
@@ -700,6 +712,32 @@ namespace FastExplorer.ViewModels.Pages
                 foreach (var tab in explorerPageViewModel.RightPaneTabs)
                 {
                     ApplyToTab(tab, value);
+                }
+            }
+            catch
+            {
+                // ignore
+            }
+        }
+
+        partial void OnIsCommandBarVisibleChanged(bool value)
+        {
+            if (_isLoadingSettings)
+            {
+                return;
+            }
+
+            var settings = _windowSettingsService.GetSettings();
+            settings.IsCommandBarVisible = value;
+            _windowSettingsService.SaveSettings(settings);
+
+            // ExplorerPageに即反映
+            try
+            {
+                var explorerPageViewModel = App.Services.GetService(ExplorerPageViewModelType) as ExplorerPageViewModel;
+                if (explorerPageViewModel != null)
+                {
+                    explorerPageViewModel.IsCommandBarVisible = value;
                 }
             }
             catch
@@ -1472,6 +1510,7 @@ namespace FastExplorer.ViewModels.Pages
                 IsNetworkPlacesWidgetEnabled = settings.IsNetworkPlacesWidgetEnabled;
                 IsQuickAccessWidgetEnabled = settings.IsQuickAccessWidgetEnabled;
                 IsRecentFilesWidgetEnabled = settings.IsRecentFilesWidgetEnabled;
+                IsCommandBarVisible = settings.IsCommandBarVisible;
                 IsRowSelectionFirstColumnOnly = settings.IsRowSelectionFirstColumnOnly;
             }
             finally

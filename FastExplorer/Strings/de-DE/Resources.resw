@@ -439,6 +439,12 @@
   <data name="Disable" xml:space="preserve">
     <value>Deaktivieren</value>
   </data>
+  <data name="CommandBar" xml:space="preserve">
+    <value>Befehlsleiste</value>
+  </data>
+  <data name="ShowCommandBar" xml:space="preserve">
+    <value>Befehlsleiste anzeigen</value>
+  </data>
   <data name="Widgets" xml:space="preserve">
     <value>Widgets</value>
   </data>

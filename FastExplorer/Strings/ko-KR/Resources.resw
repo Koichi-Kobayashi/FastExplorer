@@ -439,6 +439,12 @@
   <data name="Disable" xml:space="preserve">
     <value>비활성화</value>
   </data>
+  <data name="CommandBar" xml:space="preserve">
+    <value>명령 모음</value>
+  </data>
+  <data name="ShowCommandBar" xml:space="preserve">
+    <value>명령 모음 표시</value>
+  </data>
   <data name="Widgets" xml:space="preserve">
     <value>위젯</value>
   </data>

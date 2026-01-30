@@ -334,6 +334,11 @@ namespace FastExplorer.Services
         public bool IsRecentFilesWidgetEnabled { get; set; } = true;
 
         /// <summary>
+        /// コマンドバーを表示するかどうか。
+        /// </summary>
+        public bool IsCommandBarVisible { get; set; } = false;
+
+        /// <summary>
         /// DataGridの行選択を1列目のみに制限するかどうか。
         /// </summary>
         public bool IsRowSelectionFirstColumnOnly { get; set; } = false;
