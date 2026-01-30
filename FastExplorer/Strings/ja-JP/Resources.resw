@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace"/>
@@ -444,6 +444,9 @@
   </data>
   <data name="ShowCommandBar" xml:space="preserve">
     <value>コマンドバーを表示する</value>
+  </data>
+  <data name="CommandBarPlaceholder" xml:space="preserve">
+    <value>コマンドを入力... (F1でヘルプ)</value>
   </data>
   <data name="CmdDesc_Cd" xml:space="preserve">
     <value>指定したパスに移動</value>

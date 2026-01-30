@@ -445,6 +445,9 @@
   <data name="ShowCommandBar" xml:space="preserve">
     <value>Show command bar</value>
   </data>
+  <data name="CommandBarPlaceholder" xml:space="preserve">
+    <value>Enter command... (F1 for help)</value>
+  </data>
   <data name="CmdDesc_Cd" xml:space="preserve">
     <value>Navigate to specified path</value>
   </data>

@@ -445,6 +445,9 @@
   <data name="ShowCommandBar" xml:space="preserve">
     <value>Befehlsleiste anzeigen</value>
   </data>
+  <data name="CommandBarPlaceholder" xml:space="preserve">
+    <value>Befehl eingeben... (F1 für Hilfe)</value>
+  </data>
   <data name="CmdDesc_Cd" xml:space="preserve">
     <value>Zum angegebenen Pfad navigieren</value>
   </data>

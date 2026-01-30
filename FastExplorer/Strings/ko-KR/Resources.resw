@@ -445,6 +445,9 @@
   <data name="ShowCommandBar" xml:space="preserve">
     <value>명령 모음 표시</value>
   </data>
+  <data name="CommandBarPlaceholder" xml:space="preserve">
+    <value>명령 입력... (F1 도움말)</value>
+  </data>
   <data name="CmdDesc_Cd" xml:space="preserve">
     <value>지정된 경로로 이동</value>
   </data>

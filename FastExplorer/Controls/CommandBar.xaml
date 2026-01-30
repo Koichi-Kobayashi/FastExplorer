@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:ic="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
     xmlns:local="clr-namespace:FastExplorer.Controls"
+    xmlns:localization="clr-namespace:FastExplorer.Helpers"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="clr-namespace:FastExplorer.Models"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -171,7 +172,7 @@
                     FontSize="13"
                     Foreground="{DynamicResource TextFillColorTertiaryBrush}"
                     IsHitTestVisible="False"
-                    Text="コマンドを入力... (F1でヘルプ)" />
+                    Text="{localization:LocalizationHelperExtension CommandBarPlaceholder}" />
 
                 <!-- クリアボタン -->
                 <Button
