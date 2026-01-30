@@ -1,8 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Windows;
 using Windows.Services.Store;
 using Microsoft.Extensions.Logging;
+using FastExplorer.Helpers;
 
 namespace FastExplorer
 {
@@ -124,6 +126,56 @@ namespace FastExplorer
             {
                 return false;
             }
+        }
+
+        /// <summary>
+        /// Microsoft Storeのアプリページを開きます
+        /// </summary>
+        /// <returns>成功した場合はtrue、失敗した場合はfalse</returns>
+        public static bool OpenStorePage()
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = "ms-windows-store://pdp/?productid=9N5BQSLB4NXF",
+                    UseShellExecute = true
+                });
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 更新がある場合に確認ダイアログを表示し、ユーザーが「はい」を選んだらストアを開きます
+        /// </summary>
+        /// <param name="owner">ダイアログのオーナーウィンドウ（nullの場合はオーナーなし）</param>
+        /// <returns>ストアを開いた場合はtrue</returns>
+        public static async Task<bool> ShowUpdateAvailableDialogAsync(Window? owner = null)
+        {
+            var messageBox = new Wpf.Ui.Controls.MessageBox
+            {
+                Title = LocalizationHelper.GetString("Information"),
+                Content = LocalizationHelper.GetString("NewVersionAvailableOpenStoreMessage"),
+                PrimaryButtonText = LocalizationHelper.GetString("Yes"),
+                CloseButtonText = LocalizationHelper.GetString("No")
+            };
+
+            if (owner != null)
+            {
+                messageBox.Owner = owner;
+            }
+
+            var result = await messageBox.ShowDialogAsync();
+            if (result == Wpf.Ui.Controls.MessageBoxResult.Primary)
+            {
+                return OpenStorePage();
+            }
+
+            return false;
         }
     }
 }

@@ -212,31 +212,17 @@ namespace FastExplorer
             // DB初期化
             await DbInitializer.EnsureDatabaseAsync();
 
-            var outcome = await StoreAutoUpdater.CheckAndUpdateAsync();
-
-            if (outcome == StoreAutoUpdater.UpdateOutcome.Completed)
+            // UIがメッセージループに入って落ち着いてから実行
+            _ = Dispatcher.InvokeAsync(async () =>
             {
-                // 更新が入った場合：
-                // 多くのケースで「再起動」が望ましい（更新されたバイナリを確実に読み直す）
-                
-                // WPFUIのMessageBoxを使用して多言語化対応のメッセージを表示
-                var messageBox = new Wpf.Ui.Controls.MessageBox
+                var checkResult = await StoreAutoUpdater.CheckForUpdatesAsync();
+                if (checkResult.Status == StoreAutoUpdater.UpdateCheckStatus.UpdateAvailable)
                 {
-                    Title = LocalizationHelper.GetString("Information"),
-                    Content = LocalizationHelper.GetString("UpdateInstalledMessage"),
-                    PrimaryButtonText = LocalizationHelper.GetString("OK"),
-                    Owner = Current.MainWindow
-                };
-                await messageBox.ShowDialogAsync();
+                    await StoreAutoUpdater.ShowUpdateAvailableDialogAsync(Current.MainWindow);
+                }
+                // エラーの場合は何も表示せず続行
+            }, DispatcherPriority.ApplicationIdle);
 
-                // 自動再起動を実行
-                RestartApplication();
-            }
-            else if (outcome == StoreAutoUpdater.UpdateOutcome.Error)
-            {
-                // 必要ならログだけ出して続行
-                // MessageBox.Show("更新の確認に失敗しました。");
-            }
         }
 
         private void InitializeExceptionLogging()

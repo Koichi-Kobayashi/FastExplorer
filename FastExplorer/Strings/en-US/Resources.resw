@@ -814,4 +814,7 @@
   <data name="UpdateCheckUnpackagedMessage" xml:space="preserve">
     <value>Update checks are available only for the Store version.</value>
   </data>
+  <data name="NewVersionAvailableOpenStoreMessage" xml:space="preserve">
+    <value>A new version is available. Would you like to open Microsoft Store?</value>
+  </data>
 </root>

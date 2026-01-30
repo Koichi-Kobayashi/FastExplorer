@@ -2100,40 +2100,11 @@ namespace FastExplorer.ViewModels.Pages
                         await ShowInformationMessageAsync("NoUpdateAvailableMessage", ownerWindow);
                         return;
                     case StoreAutoUpdater.UpdateCheckStatus.UpdateAvailable:
-                        break;
+                        await StoreAutoUpdater.ShowUpdateAvailableDialogAsync(ownerWindow);
+                        return;
                     default:
                         await ShowInformationMessageAsync("UpdateCheckFailedMessage", ownerWindow);
                         return;
-                }
-
-                var confirmMessageBox = new Wpf.Ui.Controls.MessageBox
-                {
-                    Title = LocalizationHelper.GetString("Information"),
-                    Content = LocalizationHelper.GetString("UpdateAvailablePrompt"),
-                    PrimaryButtonText = LocalizationHelper.GetString("Yes"),
-                    CloseButtonText = LocalizationHelper.GetString("No")
-                };
-
-                if (ownerWindow != null)
-                {
-                    confirmMessageBox.Owner = ownerWindow;
-                }
-
-                var confirmResult = await confirmMessageBox.ShowDialogAsync();
-                if (confirmResult != Wpf.Ui.Controls.MessageBoxResult.Primary)
-                {
-                    return;
-                }
-
-                var updateOutcome = await StoreAutoUpdater.InstallUpdatesAsync(checkResult.Updates);
-                if (updateOutcome == StoreAutoUpdater.UpdateOutcome.Completed ||
-                    updateOutcome == StoreAutoUpdater.UpdateOutcome.Started)
-                {
-                    RestartApplication();
-                }
-                else if (updateOutcome == StoreAutoUpdater.UpdateOutcome.Error)
-                {
-                    await ShowInformationMessageAsync("UpdateCheckFailedMessage", ownerWindow);
                 }
             }
             finally

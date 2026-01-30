@@ -814,4 +814,7 @@
   <data name="UpdateCheckUnpackagedMessage" xml:space="preserve">
     <value>ストア版以外では更新の確認ができません。</value>
   </data>
+  <data name="NewVersionAvailableOpenStoreMessage" xml:space="preserve">
+    <value>最新版があります。Microsoft Storeを開きますか？</value>
+  </data>
 </root>
