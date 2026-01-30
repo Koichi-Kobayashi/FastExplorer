@@ -44,6 +44,190 @@
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
         <converter:InverseBooleanConverter x:Key="InverseBooleanConverter" />
 
+        <!--  表示モード切替用コンテキストメニュー（共通化）  -->
+        <ContextMenu
+            x:Key="ViewModeContextMenuResource"
+            x:Shared="False"
+            Opened="ViewModeContextMenu_Opened">
+            <MenuItem
+                Padding="0,0,0,0"
+                VerticalContentAlignment="Center"
+                Command="{Binding ViewModel.ChangeViewModeCommand}"
+                CommandParameter="{x:Static models:ViewMode.Details}">
+                <MenuItem.Header>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <RadioButton
+                            Grid.Column="0"
+                            Margin="0,0,4,0"
+                            Padding="0"
+                            VerticalAlignment="Center"
+                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Details}}"
+                            IsHitTestVisible="False" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="{localization:LocalizationHelperExtension ViewModeDetails}" />
+                    </Grid>
+                </MenuItem.Header>
+            </MenuItem>
+            <MenuItem
+                Padding="0,0,0,0"
+                VerticalContentAlignment="Center"
+                Command="{Binding ViewModel.ChangeViewModeCommand}"
+                CommandParameter="{x:Static models:ViewMode.List}">
+                <MenuItem.Header>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <RadioButton
+                            Grid.Column="0"
+                            Margin="0,0,4,0"
+                            Padding="0"
+                            VerticalAlignment="Center"
+                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.List}}"
+                            IsHitTestVisible="False" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="{localization:LocalizationHelperExtension ViewModeList}" />
+                    </Grid>
+                </MenuItem.Header>
+            </MenuItem>
+            <MenuItem
+                Padding="0,0,0,0"
+                VerticalContentAlignment="Center"
+                Command="{Binding ViewModel.ChangeViewModeCommand}"
+                CommandParameter="{x:Static models:ViewMode.Tiles}">
+                <MenuItem.Header>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <RadioButton
+                            Grid.Column="0"
+                            Margin="0,0,4,0"
+                            Padding="0"
+                            VerticalAlignment="Center"
+                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Tiles}}"
+                            IsHitTestVisible="False" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="{localization:LocalizationHelperExtension ViewModeTiles}" />
+                    </Grid>
+                </MenuItem.Header>
+            </MenuItem>
+            <Separator />
+            <MenuItem
+                Padding="0,0,0,0"
+                VerticalContentAlignment="Center"
+                Command="{Binding ViewModel.ChangeViewModeCommand}"
+                CommandParameter="{x:Static models:ViewMode.LargeIcons}">
+                <MenuItem.Header>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <RadioButton
+                            Grid.Column="0"
+                            Margin="0,0,4,0"
+                            Padding="0"
+                            VerticalAlignment="Center"
+                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.LargeIcons}}"
+                            IsHitTestVisible="False" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="{localization:LocalizationHelperExtension ViewModeLargeIcons}" />
+                    </Grid>
+                </MenuItem.Header>
+            </MenuItem>
+            <MenuItem
+                Padding="0,0,0,0"
+                VerticalContentAlignment="Center"
+                Command="{Binding ViewModel.ChangeViewModeCommand}"
+                CommandParameter="{x:Static models:ViewMode.MediumIcons}">
+                <MenuItem.Header>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <RadioButton
+                            Grid.Column="0"
+                            Margin="0,0,4,0"
+                            Padding="0"
+                            VerticalAlignment="Center"
+                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.MediumIcons}}"
+                            IsHitTestVisible="False" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="{localization:LocalizationHelperExtension ViewModeMediumIcons}" />
+                    </Grid>
+                </MenuItem.Header>
+            </MenuItem>
+            <MenuItem
+                Padding="0,0,0,0"
+                VerticalContentAlignment="Center"
+                Command="{Binding ViewModel.ChangeViewModeCommand}"
+                CommandParameter="{x:Static models:ViewMode.SmallIcons}">
+                <MenuItem.Header>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <RadioButton
+                            Grid.Column="0"
+                            Margin="0,0,4,0"
+                            Padding="0"
+                            VerticalAlignment="Center"
+                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.SmallIcons}}"
+                            IsHitTestVisible="False" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="{localization:LocalizationHelperExtension ViewModeSmallIcons}" />
+                    </Grid>
+                </MenuItem.Header>
+            </MenuItem>
+            <Separator />
+            <MenuItem
+                Padding="0,0,0,0"
+                VerticalContentAlignment="Center"
+                Command="{Binding ViewModel.ChangeViewModeCommand}"
+                CommandParameter="{x:Static models:ViewMode.Content}">
+                <MenuItem.Header>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <RadioButton
+                            Grid.Column="0"
+                            Margin="0,0,4,0"
+                            Padding="0"
+                            VerticalAlignment="Center"
+                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Content}}"
+                            IsHitTestVisible="False" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="{localization:LocalizationHelperExtension ViewModeContent}" />
+                    </Grid>
+                </MenuItem.Header>
+            </MenuItem>
+        </ContextMenu>
+
         <!--  ListView用の共通スタイル（重複を削減）  -->
         <Style x:Key="FileListViewGridViewColumnHeaderStyle" TargetType="GridViewColumnHeader">
             <Setter Property="Padding" Value="8,6" />
@@ -527,6 +711,71 @@
             </Style.Triggers>
         </Style>
 
+        <!--  検索ボックス用のTextBoxスタイル（共通化）  -->
+        <Style x:Key="SearchTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border
+                            Padding="4,0"
+                            Background="{TemplateBinding Background}"
+                            BorderThickness="0">
+                            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--  ListView.GroupStyle用のHeaderTemplate（共通化）  -->
+        <DataTemplate x:Key="GroupHeaderTemplate">
+            <Border
+                Margin="0,12,0,8"
+                Padding="12,8,12,8"
+                Background="{DynamicResource ControlFillColorSecondaryBrush}"
+                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="4">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        Grid.Column="0"
+                        VerticalAlignment="Center"
+                        FontSize="13"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                        Text="{Binding Name}" />
+                    <TextBlock
+                        Grid.Column="2"
+                        Margin="8,0,0,0"
+                        VerticalAlignment="Center"
+                        FontSize="11"
+                        FontWeight="Normal"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{Binding ItemCount, StringFormat='({0})'}" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <!--  ListView.GroupStyle用のContainerStyle（共通化）  -->
+        <Style x:Key="GroupContainerStyle" TargetType="{x:Type GroupItem}">
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type GroupItem}">
+                        <StackPanel Orientation="Vertical">
+                            <ContentPresenter />
+                            <ItemsPresenter Margin="12,4,0,0" />
+                        </StackPanel>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!--  最近使用したファイルのDataTemplate  -->
         <DataTemplate x:Key="RecentFileTemplate" DataType="{x:Type models:FileSystemItem}">
             <Border
@@ -825,185 +1074,7 @@
                                 <ui:SymbolIcon Symbol="Grid24" />
                             </ui:Button.Icon>
                             <ui:Button.ContextMenu>
-                                <ContextMenu x:Name="ViewModeContextMenu" Opened="ViewModeContextMenu_Opened">
-                                    <MenuItem
-                                        Padding="0,0,0,0"
-                                        VerticalContentAlignment="Center"
-                                        Command="{Binding ViewModel.ChangeViewModeCommand}"
-                                        CommandParameter="{x:Static models:ViewMode.Details}">
-                                        <MenuItem.Header>
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="30" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <RadioButton
-                                                    Grid.Column="0"
-                                                    Margin="0,0,4,0"
-                                                    Padding="0"
-                                                    VerticalAlignment="Center"
-                                                    IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Details}}"
-                                                    IsHitTestVisible="False" />
-                                                <TextBlock
-                                                    Grid.Column="1"
-                                                    VerticalAlignment="Center"
-                                                    Text="{localization:LocalizationHelperExtension ViewModeDetails}" />
-                                            </Grid>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <MenuItem
-                                        Padding="0,0,0,0"
-                                        VerticalContentAlignment="Center"
-                                        Command="{Binding ViewModel.ChangeViewModeCommand}"
-                                        CommandParameter="{x:Static models:ViewMode.List}">
-                                        <MenuItem.Header>
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="30" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <RadioButton
-                                                    Grid.Column="0"
-                                                    Margin="0,0,4,0"
-                                                    Padding="0"
-                                                    VerticalAlignment="Center"
-                                                    IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.List}}"
-                                                    IsHitTestVisible="False" />
-                                                <TextBlock
-                                                    Grid.Column="1"
-                                                    VerticalAlignment="Center"
-                                                    Text="{localization:LocalizationHelperExtension ViewModeList}" />
-                                            </Grid>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <MenuItem
-                                        Padding="0,0,0,0"
-                                        VerticalContentAlignment="Center"
-                                        Command="{Binding ViewModel.ChangeViewModeCommand}"
-                                        CommandParameter="{x:Static models:ViewMode.Tiles}">
-                                        <MenuItem.Header>
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="30" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <RadioButton
-                                                    Grid.Column="0"
-                                                    Margin="0,0,4,0"
-                                                    Padding="0"
-                                                    VerticalAlignment="Center"
-                                                    IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Tiles}}"
-                                                    IsHitTestVisible="False" />
-                                                <TextBlock
-                                                    Grid.Column="1"
-                                                    VerticalAlignment="Center"
-                                                    Text="{localization:LocalizationHelperExtension ViewModeTiles}" />
-                                            </Grid>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <Separator />
-                                    <MenuItem
-                                        Padding="0,0,0,0"
-                                        VerticalContentAlignment="Center"
-                                        Command="{Binding ViewModel.ChangeViewModeCommand}"
-                                        CommandParameter="{x:Static models:ViewMode.LargeIcons}">
-                                        <MenuItem.Header>
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="30" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <RadioButton
-                                                    Grid.Column="0"
-                                                    Margin="0,0,4,0"
-                                                    Padding="0"
-                                                    VerticalAlignment="Center"
-                                                    IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.LargeIcons}}"
-                                                    IsHitTestVisible="False" />
-                                                <TextBlock
-                                                    Grid.Column="1"
-                                                    VerticalAlignment="Center"
-                                                    Text="{localization:LocalizationHelperExtension ViewModeLargeIcons}" />
-                                            </Grid>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <MenuItem
-                                        Padding="0,0,0,0"
-                                        VerticalContentAlignment="Center"
-                                        Command="{Binding ViewModel.ChangeViewModeCommand}"
-                                        CommandParameter="{x:Static models:ViewMode.MediumIcons}">
-                                        <MenuItem.Header>
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="30" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <RadioButton
-                                                    Grid.Column="0"
-                                                    Margin="0,0,4,0"
-                                                    Padding="0"
-                                                    VerticalAlignment="Center"
-                                                    IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.MediumIcons}}"
-                                                    IsHitTestVisible="False" />
-                                                <TextBlock
-                                                    Grid.Column="1"
-                                                    VerticalAlignment="Center"
-                                                    Text="{localization:LocalizationHelperExtension ViewModeMediumIcons}" />
-                                            </Grid>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <MenuItem
-                                        Padding="0,0,0,0"
-                                        VerticalContentAlignment="Center"
-                                        Command="{Binding ViewModel.ChangeViewModeCommand}"
-                                        CommandParameter="{x:Static models:ViewMode.SmallIcons}">
-                                        <MenuItem.Header>
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="30" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <RadioButton
-                                                    Grid.Column="0"
-                                                    Margin="0,0,4,0"
-                                                    Padding="0"
-                                                    VerticalAlignment="Center"
-                                                    IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.SmallIcons}}"
-                                                    IsHitTestVisible="False" />
-                                                <TextBlock
-                                                    Grid.Column="1"
-                                                    VerticalAlignment="Center"
-                                                    Text="{localization:LocalizationHelperExtension ViewModeSmallIcons}" />
-                                            </Grid>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                    <Separator />
-                                    <MenuItem
-                                        Padding="0,0,0,0"
-                                        VerticalContentAlignment="Center"
-                                        Command="{Binding ViewModel.ChangeViewModeCommand}"
-                                        CommandParameter="{x:Static models:ViewMode.Content}">
-                                        <MenuItem.Header>
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="30" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <RadioButton
-                                                    Grid.Column="0"
-                                                    Margin="0,0,4,0"
-                                                    Padding="0"
-                                                    VerticalAlignment="Center"
-                                                    IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Content}}"
-                                                    IsHitTestVisible="False" />
-                                                <TextBlock
-                                                    Grid.Column="1"
-                                                    VerticalAlignment="Center"
-                                                    Text="{localization:LocalizationHelperExtension ViewModeContent}" />
-                                            </Grid>
-                                        </MenuItem.Header>
-                                    </MenuItem>
-                                </ContextMenu>
+                                <StaticResource ResourceKey="ViewModeContextMenuResource" />
                             </ui:Button.ContextMenu>
                         </ui:Button>
 
@@ -1031,25 +1102,9 @@
                                     BorderThickness="0"
                                     Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                     KeyDown="SearchTextBox_KeyDown"
+                                    Style="{StaticResource SearchTextBoxStyle}"
                                     Text="{Binding ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                    TextChanged="SearchTextBox_TextChanged">
-                                    <TextBox.Style>
-                                        <Style TargetType="TextBox">
-                                            <Setter Property="Template">
-                                                <Setter.Value>
-                                                    <ControlTemplate TargetType="TextBox">
-                                                        <Border
-                                                            Padding="4,0"
-                                                            Background="{TemplateBinding Background}"
-                                                            BorderThickness="0">
-                                                            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" />
-                                                        </Border>
-                                                    </ControlTemplate>
-                                                </Setter.Value>
-                                            </Setter>
-                                        </Style>
-                                    </TextBox.Style>
-                                </TextBox>
+                                    TextChanged="SearchTextBox_TextChanged" />
                                 <ui:Button
                                     x:Name="ClearSearchButton"
                                     Grid.Column="1"
@@ -1242,57 +1297,7 @@
                         </Style>
                     </ListView.Resources>
                     <ListView.GroupStyle>
-                        <GroupStyle>
-                            <GroupStyle.HeaderTemplate>
-                                <DataTemplate>
-                                    <Border
-                                        Margin="0,12,0,8"
-                                        Padding="12,8,12,8"
-                                        Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="4">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock
-                                                Grid.Column="0"
-                                                VerticalAlignment="Center"
-                                                FontSize="13"
-                                                FontWeight="SemiBold"
-                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                                Text="{Binding Name}" />
-                                            <TextBlock
-                                                Grid.Column="2"
-                                                Margin="8,0,0,0"
-                                                VerticalAlignment="Center"
-                                                FontSize="11"
-                                                FontWeight="Normal"
-                                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                Text="{Binding ItemCount, StringFormat='({0})'}" />
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </GroupStyle.HeaderTemplate>
-                            <GroupStyle.ContainerStyle>
-                                <Style TargetType="{x:Type GroupItem}">
-                                    <Setter Property="Margin" Value="0,0,0,4" />
-                                    <Setter Property="Template">
-                                        <Setter.Value>
-                                            <ControlTemplate TargetType="{x:Type GroupItem}">
-                                                <StackPanel Orientation="Vertical">
-                                                    <ContentPresenter />
-                                                    <ItemsPresenter Margin="12,4,0,0" />
-                                                </StackPanel>
-                                            </ControlTemplate>
-                                        </Setter.Value>
-                                    </Setter>
-                                </Style>
-                            </GroupStyle.ContainerStyle>
-                        </GroupStyle>
+                        <GroupStyle ContainerStyle="{StaticResource GroupContainerStyle}" HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
                     </ListView.GroupStyle>
                     <ListView.Style>
                         <Style TargetType="ListView">
@@ -2060,6 +2065,55 @@
                 Header="{localization:LocalizationHelperExtension CloseOtherTabs}" />
         </ContextMenu>
 
+        <!--  TabItem用の共通スタイル（分割ペイン用）  -->
+        <Style
+            x:Key="SplitPaneTabItemStyle"
+            BasedOn="{StaticResource {x:Type TabItem}}"
+            TargetType="TabItem">
+            <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="True" />
+            <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
+            <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TabItem_PreviewMouseLeftButtonDown" />
+            <EventSetter Event="PreviewMouseLeftButtonUp" Handler="TabItem_PreviewMouseLeftButtonUp" />
+            <EventSetter Event="PreviewMouseMove" Handler="TabItem_PreviewMouseMove" />
+            <EventSetter Event="MouseRightButtonUp" Handler="TabArea_MouseRightButtonUp" />
+        </Style>
+
+        <!--  TabItem用の共通スタイル（通常モード用）  -->
+        <Style
+            x:Key="SinglePaneTabItemStyle"
+            BasedOn="{StaticResource {x:Type TabItem}}"
+            TargetType="TabItem">
+            <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="True" />
+            <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
+            <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TabItem_PreviewMouseLeftButtonDown" />
+            <EventSetter Event="PreviewMouseMove" Handler="TabItem_PreviewMouseMove" />
+            <EventSetter Event="MouseRightButtonUp" Handler="TabArea_MouseRightButtonUp" />
+        </Style>
+
+        <!--  TabControl用のItemTemplate（共通化）  -->
+        <DataTemplate x:Key="TabItemHeaderTemplate" DataType="{x:Type models:ExplorerTab}">
+            <TextBlock
+                VerticalAlignment="Center"
+                Text="{Binding Title, Mode=OneWay}"
+                TextTrimming="CharacterEllipsis">
+                <TextBlock.ToolTip>
+                    <TextBlock
+                        MaxWidth="500"
+                        Text="{Binding ViewModel.CurrentPath, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                </TextBlock.ToolTip>
+            </TextBlock>
+        </DataTemplate>
+
+        <!--  TabControl用のContentTemplate（共通化）  -->
+        <DataTemplate x:Key="TabItemContentTemplate" DataType="{x:Type models:ExplorerTab}">
+            <ContentControl
+                AllowDrop="True"
+                Content="{Binding}"
+                ContentTemplate="{StaticResource ExplorerTabContentTemplate}"
+                IsTabStop="False" />
+        </DataTemplate>
+
     </UserControl.Resources>
 
     <Grid x:Name="RootGrid" Margin="0">
@@ -2111,45 +2165,13 @@
                 uiControls:TabControlExtensions.CanAddTabs="True"
                 uiControls:TabControlExtensions.CanReorderTabs="True"
                 AllowDrop="True"
+                ContentTemplate="{StaticResource TabItemContentTemplate}"
                 DragOver="TabControl_DragOver"
                 Drop="TabControl_Drop"
+                ItemContainerStyle="{StaticResource SplitPaneTabItemStyle}"
+                ItemTemplate="{StaticResource TabItemHeaderTemplate}"
                 ItemsSource="{Binding ViewModel.LeftPaneTabs, Mode=OneWay}"
-                SelectedItem="{Binding ViewModel.SelectedLeftPaneTab, Mode=TwoWay}">
-                <TabControl.ItemContainerStyle>
-                    <Style BasedOn="{StaticResource {x:Type TabItem}}" TargetType="TabItem">
-                        <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="True" />
-                        <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
-                        <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TabItem_PreviewMouseLeftButtonDown" />
-                        <EventSetter Event="PreviewMouseLeftButtonUp" Handler="TabItem_PreviewMouseLeftButtonUp" />
-                        <EventSetter Event="PreviewMouseMove" Handler="TabItem_PreviewMouseMove" />
-                        <EventSetter Event="MouseRightButtonUp" Handler="TabArea_MouseRightButtonUp" />
-                    </Style>
-                </TabControl.ItemContainerStyle>
-                <TabControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type models:ExplorerTab}">
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Text="{Binding Title, Mode=OneWay}"
-                            TextTrimming="CharacterEllipsis">
-                            <TextBlock.ToolTip>
-                                <TextBlock
-                                    MaxWidth="500"
-                                    Text="{Binding ViewModel.CurrentPath, Mode=OneWay}"
-                                    TextWrapping="Wrap" />
-                            </TextBlock.ToolTip>
-                        </TextBlock>
-                    </DataTemplate>
-                </TabControl.ItemTemplate>
-                <TabControl.ContentTemplate>
-                    <DataTemplate DataType="{x:Type models:ExplorerTab}">
-                        <ContentControl
-                            AllowDrop="True"
-                            Content="{Binding}"
-                            ContentTemplate="{StaticResource ExplorerTabContentTemplate}"
-                            IsTabStop="False" />
-                    </DataTemplate>
-                </TabControl.ContentTemplate>
-            </TabControl>
+                SelectedItem="{Binding ViewModel.SelectedLeftPaneTab, Mode=TwoWay}" />
 
             <!--  分割バー  -->
             <GridSplitter
@@ -2174,45 +2196,13 @@
                 uiControls:TabControlExtensions.CanAddTabs="True"
                 uiControls:TabControlExtensions.CanReorderTabs="True"
                 AllowDrop="True"
+                ContentTemplate="{StaticResource TabItemContentTemplate}"
                 DragOver="TabControl_DragOver"
                 Drop="TabControl_Drop"
+                ItemContainerStyle="{StaticResource SplitPaneTabItemStyle}"
+                ItemTemplate="{StaticResource TabItemHeaderTemplate}"
                 ItemsSource="{Binding ViewModel.RightPaneTabs, Mode=OneWay}"
-                SelectedItem="{Binding ViewModel.SelectedRightPaneTab, Mode=TwoWay}">
-                <TabControl.ItemContainerStyle>
-                    <Style BasedOn="{StaticResource {x:Type TabItem}}" TargetType="TabItem">
-                        <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="True" />
-                        <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
-                        <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TabItem_PreviewMouseLeftButtonDown" />
-                        <EventSetter Event="PreviewMouseLeftButtonUp" Handler="TabItem_PreviewMouseLeftButtonUp" />
-                        <EventSetter Event="PreviewMouseMove" Handler="TabItem_PreviewMouseMove" />
-                        <EventSetter Event="MouseRightButtonUp" Handler="TabArea_MouseRightButtonUp" />
-                    </Style>
-                </TabControl.ItemContainerStyle>
-                <TabControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type models:ExplorerTab}">
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            Text="{Binding Title, Mode=OneWay}"
-                            TextTrimming="CharacterEllipsis">
-                            <TextBlock.ToolTip>
-                                <TextBlock
-                                    MaxWidth="500"
-                                    Text="{Binding ViewModel.CurrentPath, Mode=OneWay}"
-                                    TextWrapping="Wrap" />
-                            </TextBlock.ToolTip>
-                        </TextBlock>
-                    </DataTemplate>
-                </TabControl.ItemTemplate>
-                <TabControl.ContentTemplate>
-                    <DataTemplate DataType="{x:Type models:ExplorerTab}">
-                        <ContentControl
-                            AllowDrop="True"
-                            Content="{Binding}"
-                            ContentTemplate="{StaticResource ExplorerTabContentTemplate}"
-                            IsTabStop="False" />
-                    </DataTemplate>
-                </TabControl.ContentTemplate>
-            </TabControl>
+                SelectedItem="{Binding ViewModel.SelectedRightPaneTab, Mode=TwoWay}" />
         </Grid>
 
         <!--  通常モード（分割ペイン無効時）  -->
@@ -2230,33 +2220,11 @@
             AllowDrop="True"
             DragOver="TabControl_DragOver"
             Drop="TabControl_Drop"
+            ItemContainerStyle="{StaticResource SinglePaneTabItemStyle}"
+            ItemTemplate="{StaticResource TabItemHeaderTemplate}"
             ItemsSource="{Binding ViewModel.Tabs, Mode=OneWay}"
             SelectedItem="{Binding ViewModel.SelectedTab, Mode=TwoWay}"
             Visibility="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-            <TabControl.ItemContainerStyle>
-                <Style BasedOn="{StaticResource {x:Type TabItem}}" TargetType="TabItem">
-                    <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="True" />
-                    <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
-                    <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TabItem_PreviewMouseLeftButtonDown" />
-                    <EventSetter Event="PreviewMouseMove" Handler="TabItem_PreviewMouseMove" />
-                    <EventSetter Event="MouseRightButtonUp" Handler="TabArea_MouseRightButtonUp" />
-                </Style>
-            </TabControl.ItemContainerStyle>
-            <TabControl.ItemTemplate>
-                <DataTemplate DataType="{x:Type models:ExplorerTab}">
-                    <TextBlock
-                        VerticalAlignment="Center"
-                        Text="{Binding Title, Mode=OneWay}"
-                        TextTrimming="CharacterEllipsis">
-                        <TextBlock.ToolTip>
-                            <TextBlock
-                                MaxWidth="500"
-                                Text="{Binding ViewModel.CurrentPath, Mode=OneWay}"
-                                TextWrapping="Wrap" />
-                        </TextBlock.ToolTip>
-                    </TextBlock>
-                </DataTemplate>
-            </TabControl.ItemTemplate>
             <TabControl.ContentTemplate>
                 <DataTemplate DataType="{x:Type models:ExplorerTab}">
                     <Grid Margin="0" AllowDrop="True">
@@ -2530,185 +2498,7 @@
                                         <ui:SymbolIcon Symbol="Grid24" />
                                     </ui:Button.Icon>
                                     <ui:Button.ContextMenu>
-                                        <ContextMenu x:Name="ViewModeContextMenuNormal" Opened="ViewModeContextMenu_Opened">
-                                            <MenuItem
-                                                Padding="0,0,0,0"
-                                                VerticalContentAlignment="Center"
-                                                Command="{Binding ViewModel.ChangeViewModeCommand}"
-                                                CommandParameter="{x:Static models:ViewMode.Details}">
-                                                <MenuItem.Header>
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="30" />
-                                                            <ColumnDefinition Width="*" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <RadioButton
-                                                            Grid.Column="0"
-                                                            Margin="0,0,4,0"
-                                                            Padding="0"
-                                                            VerticalAlignment="Center"
-                                                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Details}}"
-                                                            IsHitTestVisible="False" />
-                                                        <TextBlock
-                                                            Grid.Column="1"
-                                                            VerticalAlignment="Center"
-                                                            Text="{localization:LocalizationHelperExtension Key=ViewModeDetails}" />
-                                                    </Grid>
-                                                </MenuItem.Header>
-                                            </MenuItem>
-                                            <MenuItem
-                                                Padding="0,0,0,0"
-                                                VerticalContentAlignment="Center"
-                                                Command="{Binding ViewModel.ChangeViewModeCommand}"
-                                                CommandParameter="{x:Static models:ViewMode.List}">
-                                                <MenuItem.Header>
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="30" />
-                                                            <ColumnDefinition Width="*" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <RadioButton
-                                                            Grid.Column="0"
-                                                            Margin="0,0,4,0"
-                                                            Padding="0"
-                                                            VerticalAlignment="Center"
-                                                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.List}}"
-                                                            IsHitTestVisible="False" />
-                                                        <TextBlock
-                                                            Grid.Column="1"
-                                                            VerticalAlignment="Center"
-                                                            Text="{localization:LocalizationHelperExtension Key=ViewModeList}" />
-                                                    </Grid>
-                                                </MenuItem.Header>
-                                            </MenuItem>
-                                            <MenuItem
-                                                Padding="0,0,0,0"
-                                                VerticalContentAlignment="Center"
-                                                Command="{Binding ViewModel.ChangeViewModeCommand}"
-                                                CommandParameter="{x:Static models:ViewMode.Tiles}">
-                                                <MenuItem.Header>
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="30" />
-                                                            <ColumnDefinition Width="*" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <RadioButton
-                                                            Grid.Column="0"
-                                                            Margin="0,0,4,0"
-                                                            Padding="0"
-                                                            VerticalAlignment="Center"
-                                                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Tiles}}"
-                                                            IsHitTestVisible="False" />
-                                                        <TextBlock
-                                                            Grid.Column="1"
-                                                            VerticalAlignment="Center"
-                                                            Text="{localization:LocalizationHelperExtension Key=ViewModeTiles}" />
-                                                    </Grid>
-                                                </MenuItem.Header>
-                                            </MenuItem>
-                                            <Separator />
-                                            <MenuItem
-                                                Padding="0,0,0,0"
-                                                VerticalContentAlignment="Center"
-                                                Command="{Binding ViewModel.ChangeViewModeCommand}"
-                                                CommandParameter="{x:Static models:ViewMode.LargeIcons}">
-                                                <MenuItem.Header>
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="30" />
-                                                            <ColumnDefinition Width="*" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <RadioButton
-                                                            Grid.Column="0"
-                                                            Margin="0,0,4,0"
-                                                            Padding="0"
-                                                            VerticalAlignment="Center"
-                                                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.LargeIcons}}"
-                                                            IsHitTestVisible="False" />
-                                                        <TextBlock
-                                                            Grid.Column="1"
-                                                            VerticalAlignment="Center"
-                                                            Text="{localization:LocalizationHelperExtension Key=ViewModeLargeIcons}" />
-                                                    </Grid>
-                                                </MenuItem.Header>
-                                            </MenuItem>
-                                            <MenuItem
-                                                Padding="0,0,0,0"
-                                                VerticalContentAlignment="Center"
-                                                Command="{Binding ViewModel.ChangeViewModeCommand}"
-                                                CommandParameter="{x:Static models:ViewMode.MediumIcons}">
-                                                <MenuItem.Header>
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="30" />
-                                                            <ColumnDefinition Width="*" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <RadioButton
-                                                            Grid.Column="0"
-                                                            Margin="0,0,4,0"
-                                                            Padding="0"
-                                                            VerticalAlignment="Center"
-                                                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.MediumIcons}}"
-                                                            IsHitTestVisible="False" />
-                                                        <TextBlock
-                                                            Grid.Column="1"
-                                                            VerticalAlignment="Center"
-                                                            Text="{localization:LocalizationHelperExtension Key=ViewModeMediumIcons}" />
-                                                    </Grid>
-                                                </MenuItem.Header>
-                                            </MenuItem>
-                                            <MenuItem
-                                                Padding="0,0,0,0"
-                                                VerticalContentAlignment="Center"
-                                                Command="{Binding ViewModel.ChangeViewModeCommand}"
-                                                CommandParameter="{x:Static models:ViewMode.SmallIcons}">
-                                                <MenuItem.Header>
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="30" />
-                                                            <ColumnDefinition Width="*" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <RadioButton
-                                                            Grid.Column="0"
-                                                            Margin="0,0,4,0"
-                                                            Padding="0"
-                                                            VerticalAlignment="Center"
-                                                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.SmallIcons}}"
-                                                            IsHitTestVisible="False" />
-                                                        <TextBlock
-                                                            Grid.Column="1"
-                                                            VerticalAlignment="Center"
-                                                            Text="{localization:LocalizationHelperExtension Key=ViewModeSmallIcons}" />
-                                                    </Grid>
-                                                </MenuItem.Header>
-                                            </MenuItem>
-                                            <Separator />
-                                            <MenuItem
-                                                Padding="0,0,0,0"
-                                                VerticalContentAlignment="Center"
-                                                Command="{Binding ViewModel.ChangeViewModeCommand}"
-                                                CommandParameter="{x:Static models:ViewMode.Content}">
-                                                <MenuItem.Header>
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="30" />
-                                                            <ColumnDefinition Width="*" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <RadioButton
-                                                            Grid.Column="0"
-                                                            Margin="0,0,4,0"
-                                                            Padding="0"
-                                                            VerticalAlignment="Center"
-                                                            IsChecked="{Binding ViewModel.ViewMode, Converter={StaticResource ViewModeToBooleanConverter}, ConverterParameter={x:Static models:ViewMode.Content}}"
-                                                            IsHitTestVisible="False" />
-                                                        <TextBlock
-                                                            Grid.Column="1"
-                                                            VerticalAlignment="Center"
-                                                            Text="{localization:LocalizationHelperExtension Key=ViewModeContent}" />
-                                                    </Grid>
-                                                </MenuItem.Header>
-                                            </MenuItem>
-                                        </ContextMenu>
+                                        <StaticResource ResourceKey="ViewModeContextMenuResource" />
                                     </ui:Button.ContextMenu>
                                 </ui:Button>
 
@@ -2736,25 +2526,9 @@
                                             BorderThickness="0"
                                             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                             KeyDown="SearchTextBox_KeyDown"
+                                            Style="{StaticResource SearchTextBoxStyle}"
                                             Text="{Binding ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                            TextChanged="SearchTextBox_TextChanged">
-                                            <TextBox.Style>
-                                                <Style TargetType="TextBox">
-                                                    <Setter Property="Template">
-                                                        <Setter.Value>
-                                                            <ControlTemplate TargetType="TextBox">
-                                                                <Border
-                                                                    Padding="4,0"
-                                                                    Background="{TemplateBinding Background}"
-                                                                    BorderThickness="0">
-                                                                    <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" />
-                                                                </Border>
-                                                            </ControlTemplate>
-                                                        </Setter.Value>
-                                                    </Setter>
-                                                </Style>
-                                            </TextBox.Style>
-                                        </TextBox>
+                                            TextChanged="SearchTextBox_TextChanged" />
                                         <ui:Button
                                             x:Name="ClearSearchButtonNormal"
                                             Grid.Column="1"
@@ -2952,57 +2726,7 @@
                                 </Style>
                             </ListView.Resources>
                             <ListView.GroupStyle>
-                                <GroupStyle>
-                                    <GroupStyle.HeaderTemplate>
-                                        <DataTemplate>
-                                            <Border
-                                                Margin="0,12,0,8"
-                                                Padding="12,8,12,8"
-                                                Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                                                BorderThickness="1"
-                                                CornerRadius="4">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock
-                                                        Grid.Column="0"
-                                                        VerticalAlignment="Center"
-                                                        FontSize="13"
-                                                        FontWeight="SemiBold"
-                                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                                        Text="{Binding Name}" />
-                                                    <TextBlock
-                                                        Grid.Column="2"
-                                                        Margin="8,0,0,0"
-                                                        VerticalAlignment="Center"
-                                                        FontSize="11"
-                                                        FontWeight="Normal"
-                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                        Text="{Binding ItemCount, StringFormat='({0})'}" />
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </GroupStyle.HeaderTemplate>
-                                    <GroupStyle.ContainerStyle>
-                                        <Style TargetType="{x:Type GroupItem}">
-                                            <Setter Property="Margin" Value="0,0,0,4" />
-                                            <Setter Property="Template">
-                                                <Setter.Value>
-                                                    <ControlTemplate TargetType="{x:Type GroupItem}">
-                                                        <StackPanel Orientation="Vertical">
-                                                            <ContentPresenter />
-                                                            <ItemsPresenter Margin="12,4,0,0" />
-                                                        </StackPanel>
-                                                    </ControlTemplate>
-                                                </Setter.Value>
-                                            </Setter>
-                                        </Style>
-                                    </GroupStyle.ContainerStyle>
-                                </GroupStyle>
+                                <GroupStyle ContainerStyle="{StaticResource GroupContainerStyle}" HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
                             </ListView.GroupStyle>
                             <ListView.Style>
                                 <Style TargetType="ListView">
