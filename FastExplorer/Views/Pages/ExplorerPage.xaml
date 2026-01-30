@@ -565,7 +565,7 @@
         </DataTemplate>
 
         <DataTemplate x:Key="ExplorerTabContentTemplate" DataType="{x:Type models:ExplorerTab}">
-            <Grid AllowDrop="True">
+            <Grid AllowDrop="True" PreviewMouseDown="SplitPaneContent_PreviewMouseDown">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />

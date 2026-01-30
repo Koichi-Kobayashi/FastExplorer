@@ -10917,6 +10917,48 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
+        /// 分割ペインのコンテンツがクリックされたときに呼び出されます
+        /// </summary>
+        private void SplitPaneContent_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (!ViewModel.IsSplitPaneEnabled)
+                return;
+
+            var element = sender as FrameworkElement;
+            if (element == null)
+                return;
+
+            var pane = GetPaneForElement(element);
+            if (pane == 0 || pane == 2)
+            {
+                var previousActivePane = ViewModel.ActivePane;
+                ViewModel.ActivePane = pane;
+
+                // コマンドバーのTargetPaneも同期
+                SyncCommandBarTargetPane();
+
+                // ActivePaneが変更されなかった場合（既に同じ値の場合）、手動で背景色を更新
+                if (previousActivePane == pane)
+                {
+                    UpdateListViewBackgroundColorsDelayed();
+                }
+            }
+        }
+
+        /// <summary>
+        /// コマンドバーのTargetPaneをViewModelのActivePaneと同期します
+        /// </summary>
+        private void SyncCommandBarTargetPane()
+        {
+            var activePane = ViewModel.ActivePane;
+            if (activePane >= 0 && CommandBarControl.TargetPane != activePane)
+            {
+                CommandBarControl.TargetPane = activePane;
+                UpdateCommandBarCurrentPath();
+            }
+        }
+
+        /// <summary>
         /// コマンドバーのCurrentPathを更新します
         /// </summary>
         private void UpdateCommandBarCurrentPath()
