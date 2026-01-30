@@ -268,6 +268,9 @@
   <data name="Error" xml:space="preserve">
     <value>Error</value>
   </data>
+  <data name="Completed" xml:space="preserve">
+    <value>Completado</value>
+  </data>
   <data name="Example" xml:space="preserve">
     <value>Ejemplo: </value>
   </data>
@@ -519,6 +522,9 @@
   </data>
   <data name="CmdDesc_Help" xml:space="preserve">
     <value>Mostrar ayuda</value>
+  </data>
+  <data name="CmdDesc_Settings" xml:space="preserve">
+    <value>Abrir configuración</value>
   </data>
   <data name="Widgets" xml:space="preserve">
     <value>Widgets</value>

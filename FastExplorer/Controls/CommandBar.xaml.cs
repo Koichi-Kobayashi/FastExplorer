@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using Wpf.Ui;
@@ -508,17 +509,20 @@ namespace FastExplorer.Controls
                     TargetPaneChanged?.Invoke(this, context.TargetPane);
                 }
 
-                // helpコマンド以外は成功メッセージを表示
+                // help/settingsコマンド以外は成功メッセージを表示
                 if (!string.Equals(context.CommandName, "help", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(context.CommandName, "?", StringComparison.OrdinalIgnoreCase))
+                    !string.Equals(context.CommandName, "?", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(context.CommandName, "settings", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(context.CommandName, "config", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(context.CommandName, "preferences", StringComparison.OrdinalIgnoreCase))
                 {
-                    ShowSnackbarMessage(result.Message ?? "完了", isError: false);
+                    ShowSnackbarMessage(result.Message ?? LocalizationHelper.GetString("Completed"), isError: false);
                 }
             }
             else
             {
                 // エラーメッセージを表示
-                ShowSnackbarMessage(result.ErrorMessage ?? "エラー", isError: true);
+                ShowSnackbarMessage(result.ErrorMessage ?? LocalizationHelper.GetString("Error"), isError: true);
             }
         }
 
@@ -535,7 +539,7 @@ namespace FastExplorer.Controls
                     var appearance = isError
                         ? ControlAppearance.Danger
                         : ControlAppearance.Success;
-                    var title = isError ? "エラー" : "完了";
+                    var title = isError ? LocalizationHelper.GetString("Error") : LocalizationHelper.GetString("Completed");
                     var icon = isError
                         ? new SymbolIcon(SymbolRegular.ErrorCircle24)
                         : new SymbolIcon(SymbolRegular.CheckmarkCircle24);

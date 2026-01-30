@@ -64,6 +64,11 @@ namespace FastExplorer.Services
         /// </summary>
         public event Action<int>? ToggleHiddenRequested;
 
+        /// <summary>
+        /// 設定画面を開く要求時に呼び出されるイベント
+        /// </summary>
+        public event Action? SettingsRequested;
+
         #endregion
 
         #region コンストラクタ
@@ -379,6 +384,19 @@ namespace FastExplorer.Services
                 RequiresArgument = false,
                 MinArguments = 0,
                 MaxArguments = 1
+            });
+
+            // システム系
+            RegisterCommand(new CommandDefinition
+            {
+                Name = "settings",
+                Aliases = new List<string> { "config", "preferences" },
+                Description = LocalizationHelper.GetString("CmdDesc_Settings"),
+                Usage = "settings",
+                Category = CommandCategory.SelectionTab,
+                RequiresArgument = false,
+                MinArguments = 0,
+                MaxArguments = 0
             });
         }
 
@@ -979,6 +997,9 @@ namespace FastExplorer.Services
                     case "help":
                         return ExecuteHelp(context);
 
+                    case "settings":
+                        return ExecuteSettings(context);
+
                     default:
                         return CommandResult.Fail($"コマンド '{command.Name}' は未実装です");
                 }
@@ -1391,6 +1412,12 @@ namespace FastExplorer.Services
                 }
                 return CommandResult.Fail($"不明なコマンド: {commandName}");
             }
+        }
+
+        private CommandResult ExecuteSettings(CommandExecutionContext context)
+        {
+            SettingsRequested?.Invoke();
+            return CommandResult.Ok(LocalizationHelper.GetString("CmdDesc_Settings"));
         }
 
         #endregion

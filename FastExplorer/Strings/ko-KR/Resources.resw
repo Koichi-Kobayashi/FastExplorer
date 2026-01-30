@@ -268,6 +268,9 @@
   <data name="Error" xml:space="preserve">
     <value>오류</value>
   </data>
+  <data name="Completed" xml:space="preserve">
+    <value>완료</value>
+  </data>
   <data name="Example" xml:space="preserve">
     <value>예: </value>
   </data>
@@ -519,6 +522,9 @@
   </data>
   <data name="CmdDesc_Help" xml:space="preserve">
     <value>도움말 표시</value>
+  </data>
+  <data name="CmdDesc_Settings" xml:space="preserve">
+    <value>설정 열기</value>
   </data>
   <data name="Widgets" xml:space="preserve">
     <value>위젯</value>

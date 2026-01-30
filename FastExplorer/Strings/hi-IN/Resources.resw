@@ -268,6 +268,9 @@
   <data name="Error" xml:space="preserve">
     <value>त्रुटि</value>
   </data>
+  <data name="Completed" xml:space="preserve">
+    <value>पूर्ण</value>
+  </data>
   <data name="Example" xml:space="preserve">
     <value>उदाहरण: </value>
   </data>
@@ -519,6 +522,9 @@
   </data>
   <data name="CmdDesc_Help" xml:space="preserve">
     <value>सहायता दिखाएं</value>
+  </data>
+  <data name="CmdDesc_Settings" xml:space="preserve">
+    <value>सेटिंग्स खोलें</value>
   </data>
   <data name="Widgets" xml:space="preserve">
     <value>विजेट</value>

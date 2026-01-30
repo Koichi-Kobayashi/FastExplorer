@@ -175,6 +175,7 @@ namespace FastExplorer.Views.Pages
                 _commandBarService.FilterRequested += CommandBarService_FilterRequested;
                 _commandBarService.SelectionRequested += CommandBarService_SelectionRequested;
                 _commandBarService.ToggleHiddenRequested += CommandBarService_ToggleHiddenRequested;
+                _commandBarService.SettingsRequested += CommandBarService_SettingsRequested;
             }
 
             InitializeComponent();
@@ -11152,6 +11153,63 @@ namespace FastExplorer.Views.Pages
         {
             // TODO: 隠しファイル表示のトグル機能を実装
             System.Diagnostics.Debug.WriteLine("ToggleHidden requested for pane: " + targetPane);
+        }
+
+        /// <summary>
+        /// CommandBarServiceからの設定画面を開く要求を処理します
+        /// </summary>
+        private void CommandBarService_SettingsRequested()
+        {
+            try
+            {
+                // 既に開いている設定ウィンドウをチェック
+                foreach (Window window in Application.Current.Windows)
+                {
+                    if (window is Views.Windows.SettingsWindow existingSettingsWindow)
+                    {
+                        // 既に開いている場合はアクティブにする
+                        existingSettingsWindow.Activate();
+                        existingSettingsWindow.WindowState = WindowState.Normal;
+                        existingSettingsWindow.Focus();
+                        return;
+                    }
+                }
+
+                // SettingsViewModelを取得
+                var settingsViewModel = App.Services.GetService(typeof(ViewModels.Pages.SettingsViewModel)) as ViewModels.Pages.SettingsViewModel;
+                if (settingsViewModel == null)
+                {
+                    return;
+                }
+
+                // MainWindowを取得してメッセージフックを無効化
+                var mainWindow = Window.GetWindow(this) as Views.Windows.MainWindow;
+
+                // SettingsWindowを作成して表示
+                var settingsWindow = new Views.Windows.SettingsWindow(settingsViewModel)
+                {
+                    Owner = mainWindow
+                };
+
+                // メッセージフックを無効化してSettingsWindowの閉じるボタンが正常に動作するようにする
+                mainWindow?.DisableMessageHook();
+                try
+                {
+                    settingsWindow.ShowDialog();
+                }
+                finally
+                {
+                    // SettingsWindowが閉じた後、メッセージフックを再有効化
+                    Dispatcher.BeginInvoke(new System.Action(() =>
+                    {
+                        mainWindow?.EnableMessageHook();
+                    }), System.Windows.Threading.DispatcherPriority.Normal);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Settings window error: {ex.Message}");
+            }
         }
 
         /// <summary>

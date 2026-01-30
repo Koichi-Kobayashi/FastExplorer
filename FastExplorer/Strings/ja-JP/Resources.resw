@@ -268,6 +268,9 @@
   <data name="Error" xml:space="preserve">
     <value>エラー</value>
   </data>
+  <data name="Completed" xml:space="preserve">
+    <value>完了</value>
+  </data>
   <data name="Example" xml:space="preserve">
     <value>例: </value>
   </data>
@@ -519,6 +522,9 @@
   </data>
   <data name="CmdDesc_Help" xml:space="preserve">
     <value>ヘルプを表示</value>
+  </data>
+  <data name="CmdDesc_Settings" xml:space="preserve">
+    <value>設定画面を開く</value>
   </data>
   <data name="Widgets" xml:space="preserve">
     <value>ウィジェット</value>
