@@ -535,8 +535,8 @@ namespace FastExplorer.Views.Pages
         /// <param name="retryCount">現在のリトライ回数</param>
         private void FocusFirstItemWithRetry(int retryCount)
         {
-            const int maxRetries = 10;
-            const int retryDelayMs = 100;
+            const int maxRetries = 15;
+            const int retryDelayMs = 150;
 
             // ホームページの場合はスキップ（ファイルリストがない）
             DataGrid? dataGrid = null;
@@ -544,14 +544,35 @@ namespace FastExplorer.Views.Pages
 
             if (ViewModel.IsSplitPaneEnabled)
             {
-                // 分割ペインモード: 左ペインのDataGridを取得
+                // 分割ペインモード: 左ペインのDataGridを取得（リトライ時はキャッシュをクリアして再検索）
+                if (retryCount > 0)
+                    _cachedLeftDataGrid = null;
                 dataGrid = _cachedLeftDataGrid ?? FindDataGridInPane(0);
+                if (dataGrid != null)
+                    _cachedLeftDataGrid = dataGrid;
                 targetTab = ViewModel.SelectedLeftPaneTab;
             }
             else
             {
-                // シングルペインモード
-                dataGrid = _cachedSinglePaneDataGrid ?? FindDataGridInSinglePane();
+                // シングルペインモード（リトライ時はキャッシュをクリアして再検索）
+                if (retryCount > 0)
+                {
+                    _cachedSinglePaneDataGrid = null;
+                    _cachedSingleTabControl = null;
+                }
+                // SinglePaneTabControlを取得してその中のDataGridを検索
+                var tabControl = FindName("SinglePaneTabControl") as TabControl;
+                if (tabControl != null)
+                {
+                    dataGrid = FindChild<DataGrid>(tabControl, null);
+                }
+                if (dataGrid == null)
+                {
+                    // TabControlで見つからない場合は従来の検索を試みる
+                    dataGrid = _cachedSinglePaneDataGrid ?? FindDataGridInSinglePane();
+                }
+                if (dataGrid != null)
+                    _cachedSinglePaneDataGrid = dataGrid;
                 targetTab = ViewModel.SelectedTab;
             }
 
@@ -560,7 +581,12 @@ namespace FastExplorer.Views.Pages
                 return;
 
             // DataGridが見つからない、または表示されていない、またはアイテムがない場合はリトライ
-            if (dataGrid == null || !dataGrid.IsVisible || !dataGrid.IsLoaded || dataGrid.Items.Count == 0)
+            bool shouldRetry = dataGrid == null || 
+                               !dataGrid.IsVisible || 
+                               !dataGrid.IsLoaded || 
+                               dataGrid.Items.Count == 0;
+
+            if (shouldRetry)
             {
                 if (retryCount < maxRetries)
                 {
