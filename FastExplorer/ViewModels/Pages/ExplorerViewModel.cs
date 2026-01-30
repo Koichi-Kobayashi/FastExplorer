@@ -751,8 +751,9 @@ namespace FastExplorer.ViewModels.Pages
             bool isRecycleBinPath = string.Equals(path, "shell:RecycleBinFolder", StringComparison.OrdinalIgnoreCase);
             var userProfilePath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             var downloadsPath = Path.Combine(userProfilePath, "Downloads");
-            bool isDownloadsPath = string.Equals(path, downloadsPath, StringComparison.OrdinalIgnoreCase) ||
-                                   string.Equals(path, userProfilePath + "\\Downloads", StringComparison.OrdinalIgnoreCase);
+            // パスの末尾のバックスラッシュを削除して比較（ユーザーが手動でパスを入力した場合などに対応）
+            var normalizedPath = path.TrimEnd('\\', '/');
+            bool isDownloadsPath = string.Equals(normalizedPath, downloadsPath, StringComparison.OrdinalIgnoreCase);
             
             // パス検証を非同期で実行（ネットワークドライブなどの場合にUIをブロックしないようにする）
             // 高速化：IsValidPath内で既にDirectory.Existsを呼び出しているため、重複チェックを削除
