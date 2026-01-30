@@ -445,6 +445,78 @@
   <data name="ShowCommandBar" xml:space="preserve">
     <value>Mostrar barra de comandos</value>
   </data>
+  <data name="CmdDesc_Cd" xml:space="preserve">
+    <value>Navegar a la ruta especificada</value>
+  </data>
+  <data name="CmdDesc_Parent" xml:space="preserve">
+    <value>Ir al directorio padre</value>
+  </data>
+  <data name="CmdDesc_Home" xml:space="preserve">
+    <value>Ir al directorio de inicio</value>
+  </data>
+  <data name="CmdDesc_Mkdir" xml:space="preserve">
+    <value>Crear una nueva carpeta</value>
+  </data>
+  <data name="CmdDesc_Touch" xml:space="preserve">
+    <value>Crear un nuevo archivo</value>
+  </data>
+  <data name="CmdDesc_Del" xml:space="preserve">
+    <value>Eliminar archivo/carpeta (no va a la papelera)</value>
+  </data>
+  <data name="CmdDesc_Ren" xml:space="preserve">
+    <value>Renombrar archivo/carpeta</value>
+  </data>
+  <data name="CmdDesc_Copy" xml:space="preserve">
+    <value>Copiar archivo/carpeta</value>
+  </data>
+  <data name="CmdDesc_Move" xml:space="preserve">
+    <value>Mover archivo/carpeta</value>
+  </data>
+  <data name="CmdDesc_Find" xml:space="preserve">
+    <value>Buscar archivos</value>
+  </data>
+  <data name="CmdDesc_Filter" xml:space="preserve">
+    <value>Filtrar vista actual</value>
+  </data>
+  <data name="CmdDesc_Grep" xml:space="preserve">
+    <value>Buscar en contenido de archivos</value>
+  </data>
+  <data name="CmdDesc_Sort" xml:space="preserve">
+    <value>Cambiar orden (name/date/size/type)</value>
+  </data>
+  <data name="CmdDesc_View" xml:space="preserve">
+    <value>Cambiar modo de vista (list/details/tiles/icons)</value>
+  </data>
+  <data name="CmdDesc_Hidden" xml:space="preserve">
+    <value>Alternar visibilidad de archivos ocultos</value>
+  </data>
+  <data name="CmdDesc_Cmd" xml:space="preserve">
+    <value>Abrir símbolo del sistema</value>
+  </data>
+  <data name="CmdDesc_Powershell" xml:space="preserve">
+    <value>Abrir PowerShell</value>
+  </data>
+  <data name="CmdDesc_Terminal" xml:space="preserve">
+    <value>Abrir Windows Terminal</value>
+  </data>
+  <data name="CmdDesc_Code" xml:space="preserve">
+    <value>Abrir en VS Code</value>
+  </data>
+  <data name="CmdDesc_Explorer" xml:space="preserve">
+    <value>Abrir en Explorador de Windows</value>
+  </data>
+  <data name="CmdDesc_Select" xml:space="preserve">
+    <value>Seleccionar archivos por patrón</value>
+  </data>
+  <data name="CmdDesc_Newtab" xml:space="preserve">
+    <value>Abrir en nueva pestaña</value>
+  </data>
+  <data name="CmdDesc_Refresh" xml:space="preserve">
+    <value>Actualizar vista</value>
+  </data>
+  <data name="CmdDesc_Help" xml:space="preserve">
+    <value>Mostrar ayuda</value>
+  </data>
   <data name="Widgets" xml:space="preserve">
     <value>Widgets</value>
   </data>

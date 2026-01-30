@@ -445,6 +445,78 @@
   <data name="ShowCommandBar" xml:space="preserve">
     <value>कमांड बार दिखाएं</value>
   </data>
+  <data name="CmdDesc_Cd" xml:space="preserve">
+    <value>निर्दिष्ट पथ पर जाएं</value>
+  </data>
+  <data name="CmdDesc_Parent" xml:space="preserve">
+    <value>पैरेंट डायरेक्टरी पर जाएं</value>
+  </data>
+  <data name="CmdDesc_Home" xml:space="preserve">
+    <value>होम डायरेक्टरी पर जाएं</value>
+  </data>
+  <data name="CmdDesc_Mkdir" xml:space="preserve">
+    <value>नया फ़ोल्डर बनाएं</value>
+  </data>
+  <data name="CmdDesc_Touch" xml:space="preserve">
+    <value>नई फ़ाइल बनाएं</value>
+  </data>
+  <data name="CmdDesc_Del" xml:space="preserve">
+    <value>फ़ाइल/फ़ोल्डर हटाएं (रीसायकल बिन में नहीं जाएगा)</value>
+  </data>
+  <data name="CmdDesc_Ren" xml:space="preserve">
+    <value>फ़ाइल/फ़ोल्डर का नाम बदलें</value>
+  </data>
+  <data name="CmdDesc_Copy" xml:space="preserve">
+    <value>फ़ाइल/फ़ोल्डर कॉपी करें</value>
+  </data>
+  <data name="CmdDesc_Move" xml:space="preserve">
+    <value>फ़ाइल/फ़ोल्डर मूव करें</value>
+  </data>
+  <data name="CmdDesc_Find" xml:space="preserve">
+    <value>फ़ाइलें खोजें</value>
+  </data>
+  <data name="CmdDesc_Filter" xml:space="preserve">
+    <value>वर्तमान दृश्य फ़िल्टर करें</value>
+  </data>
+  <data name="CmdDesc_Grep" xml:space="preserve">
+    <value>फ़ाइल सामग्री में खोजें</value>
+  </data>
+  <data name="CmdDesc_Sort" xml:space="preserve">
+    <value>क्रम बदलें (name/date/size/type)</value>
+  </data>
+  <data name="CmdDesc_View" xml:space="preserve">
+    <value>दृश्य मोड बदलें (list/details/tiles/icons)</value>
+  </data>
+  <data name="CmdDesc_Hidden" xml:space="preserve">
+    <value>छिपी फ़ाइलें दिखाएं/छिपाएं</value>
+  </data>
+  <data name="CmdDesc_Cmd" xml:space="preserve">
+    <value>कमांड प्रॉम्प्ट खोलें</value>
+  </data>
+  <data name="CmdDesc_Powershell" xml:space="preserve">
+    <value>PowerShell खोलें</value>
+  </data>
+  <data name="CmdDesc_Terminal" xml:space="preserve">
+    <value>Windows Terminal खोलें</value>
+  </data>
+  <data name="CmdDesc_Code" xml:space="preserve">
+    <value>VS Code में खोलें</value>
+  </data>
+  <data name="CmdDesc_Explorer" xml:space="preserve">
+    <value>Windows Explorer में खोलें</value>
+  </data>
+  <data name="CmdDesc_Select" xml:space="preserve">
+    <value>पैटर्न द्वारा फ़ाइलें चुनें</value>
+  </data>
+  <data name="CmdDesc_Newtab" xml:space="preserve">
+    <value>नए टैब में खोलें</value>
+  </data>
+  <data name="CmdDesc_Refresh" xml:space="preserve">
+    <value>दृश्य रीफ़्रेश करें</value>
+  </data>
+  <data name="CmdDesc_Help" xml:space="preserve">
+    <value>सहायता दिखाएं</value>
+  </data>
   <data name="Widgets" xml:space="preserve">
     <value>विजेट</value>
   </data>

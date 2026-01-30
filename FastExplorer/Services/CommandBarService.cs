@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using FastExplorer.Helpers;
 using FastExplorer.Models;
 
 namespace FastExplorer.Services
@@ -91,7 +92,7 @@ namespace FastExplorer.Services
             {
                 Name = "cd",
                 Aliases = new List<string> { "chdir", "goto" },
-                Description = "指定したパスに移動",
+                Description = LocalizationHelper.GetString("CmdDesc_Cd"),
                 Usage = "cd <path>",
                 Category = CommandCategory.Navigation,
                 RequiresArgument = true,
@@ -103,7 +104,7 @@ namespace FastExplorer.Services
             {
                 Name = "..",
                 Aliases = new List<string> { "up", "parent" },
-                Description = "親ディレクトリに移動",
+                Description = LocalizationHelper.GetString("CmdDesc_Parent"),
                 Usage = "..",
                 Category = CommandCategory.Navigation,
                 RequiresArgument = false,
@@ -115,7 +116,7 @@ namespace FastExplorer.Services
             {
                 Name = "~",
                 Aliases = new List<string> { "home" },
-                Description = "ホームディレクトリに移動",
+                Description = LocalizationHelper.GetString("CmdDesc_Home"),
                 Usage = "~",
                 Category = CommandCategory.Navigation,
                 RequiresArgument = false,
@@ -128,7 +129,7 @@ namespace FastExplorer.Services
             {
                 Name = "mkdir",
                 Aliases = new List<string> { "md", "newfolder" },
-                Description = "新しいフォルダを作成",
+                Description = LocalizationHelper.GetString("CmdDesc_Mkdir"),
                 Usage = "mkdir <name>",
                 Category = CommandCategory.FileOperation,
                 RequiresArgument = true,
@@ -140,7 +141,7 @@ namespace FastExplorer.Services
             {
                 Name = "touch",
                 Aliases = new List<string> { "new", "newfile" },
-                Description = "新しいファイルを作成",
+                Description = LocalizationHelper.GetString("CmdDesc_Touch"),
                 Usage = "touch <name>",
                 Category = CommandCategory.FileOperation,
                 RequiresArgument = true,
@@ -152,7 +153,7 @@ namespace FastExplorer.Services
             {
                 Name = "del",
                 Aliases = new List<string> { "rm", "delete", "remove" },
-                Description = "ファイル/フォルダを削除",
+                Description = LocalizationHelper.GetString("CmdDesc_Del"),
                 Usage = "del <name>",
                 Category = CommandCategory.FileOperation,
                 RequiresArgument = true,
@@ -164,7 +165,7 @@ namespace FastExplorer.Services
             {
                 Name = "ren",
                 Aliases = new List<string> { "rename", "mv" },
-                Description = "ファイル/フォルダの名前を変更",
+                Description = LocalizationHelper.GetString("CmdDesc_Ren"),
                 Usage = "ren <old> <new>",
                 Category = CommandCategory.FileOperation,
                 RequiresArgument = true,
@@ -176,7 +177,7 @@ namespace FastExplorer.Services
             {
                 Name = "copy",
                 Aliases = new List<string> { "cp" },
-                Description = "ファイル/フォルダをコピー",
+                Description = LocalizationHelper.GetString("CmdDesc_Copy"),
                 Usage = "copy <src> <dest>",
                 Category = CommandCategory.FileOperation,
                 RequiresArgument = true,
@@ -188,7 +189,7 @@ namespace FastExplorer.Services
             {
                 Name = "move",
                 Aliases = new List<string> { },
-                Description = "ファイル/フォルダを移動",
+                Description = LocalizationHelper.GetString("CmdDesc_Move"),
                 Usage = "move <src> <dest>",
                 Category = CommandCategory.FileOperation,
                 RequiresArgument = true,
@@ -201,7 +202,7 @@ namespace FastExplorer.Services
             {
                 Name = "find",
                 Aliases = new List<string> { "search" },
-                Description = "ファイルを検索",
+                Description = LocalizationHelper.GetString("CmdDesc_Find"),
                 Usage = "find <pattern>",
                 Category = CommandCategory.SearchFilter,
                 RequiresArgument = true,
@@ -213,7 +214,7 @@ namespace FastExplorer.Services
             {
                 Name = "filter",
                 Aliases = new List<string> { "f" },
-                Description = "現在の表示をフィルタ",
+                Description = LocalizationHelper.GetString("CmdDesc_Filter"),
                 Usage = "filter <pattern>",
                 Category = CommandCategory.SearchFilter,
                 RequiresArgument = true,
@@ -225,7 +226,7 @@ namespace FastExplorer.Services
             {
                 Name = "grep",
                 Aliases = new List<string> { "findstr" },
-                Description = "ファイル内容を検索",
+                Description = LocalizationHelper.GetString("CmdDesc_Grep"),
                 Usage = "grep <text>",
                 Category = CommandCategory.SearchFilter,
                 RequiresArgument = true,
@@ -238,7 +239,7 @@ namespace FastExplorer.Services
             {
                 Name = "sort",
                 Aliases = new List<string> { },
-                Description = "ソート順を変更 (name/date/size/type)",
+                Description = LocalizationHelper.GetString("CmdDesc_Sort"),
                 Usage = "sort <name|date|size|type>",
                 Category = CommandCategory.View,
                 RequiresArgument = true,
@@ -250,7 +251,7 @@ namespace FastExplorer.Services
             {
                 Name = "view",
                 Aliases = new List<string> { },
-                Description = "表示モードを変更 (list/details/tiles/icons)",
+                Description = LocalizationHelper.GetString("CmdDesc_View"),
                 Usage = "view <list|details|tiles|icons>",
                 Category = CommandCategory.View,
                 RequiresArgument = true,
@@ -262,7 +263,7 @@ namespace FastExplorer.Services
             {
                 Name = "hidden",
                 Aliases = new List<string> { "showhidden" },
-                Description = "隠しファイルの表示を切り替え",
+                Description = LocalizationHelper.GetString("CmdDesc_Hidden"),
                 Usage = "hidden",
                 Category = CommandCategory.View,
                 RequiresArgument = false,
@@ -275,7 +276,7 @@ namespace FastExplorer.Services
             {
                 Name = "cmd",
                 Aliases = new List<string> { },
-                Description = "コマンドプロンプトを開く",
+                Description = LocalizationHelper.GetString("CmdDesc_Cmd"),
                 Usage = "cmd",
                 Category = CommandCategory.External,
                 RequiresArgument = false,
@@ -287,7 +288,7 @@ namespace FastExplorer.Services
             {
                 Name = "powershell",
                 Aliases = new List<string> { "ps" },
-                Description = "PowerShellを開く",
+                Description = LocalizationHelper.GetString("CmdDesc_Powershell"),
                 Usage = "powershell",
                 Category = CommandCategory.External,
                 RequiresArgument = false,
@@ -299,7 +300,7 @@ namespace FastExplorer.Services
             {
                 Name = "terminal",
                 Aliases = new List<string> { "wt" },
-                Description = "Windows Terminalを開く",
+                Description = LocalizationHelper.GetString("CmdDesc_Terminal"),
                 Usage = "terminal",
                 Category = CommandCategory.External,
                 RequiresArgument = false,
@@ -311,7 +312,7 @@ namespace FastExplorer.Services
             {
                 Name = "code",
                 Aliases = new List<string> { "vscode" },
-                Description = "VS Codeで開く",
+                Description = LocalizationHelper.GetString("CmdDesc_Code"),
                 Usage = "code [path]",
                 Category = CommandCategory.External,
                 RequiresArgument = false,
@@ -323,7 +324,7 @@ namespace FastExplorer.Services
             {
                 Name = "explorer",
                 Aliases = new List<string> { "open" },
-                Description = "Windowsエクスプローラーで開く",
+                Description = LocalizationHelper.GetString("CmdDesc_Explorer"),
                 Usage = "explorer [path]",
                 Category = CommandCategory.External,
                 RequiresArgument = false,
@@ -336,7 +337,7 @@ namespace FastExplorer.Services
             {
                 Name = "select",
                 Aliases = new List<string> { "sel" },
-                Description = "パターンでファイルを選択",
+                Description = LocalizationHelper.GetString("CmdDesc_Select"),
                 Usage = "select <pattern|*>",
                 Category = CommandCategory.SelectionTab,
                 RequiresArgument = true,
@@ -348,7 +349,7 @@ namespace FastExplorer.Services
             {
                 Name = "newtab",
                 Aliases = new List<string> { "nt" },
-                Description = "新しいタブで開く",
+                Description = LocalizationHelper.GetString("CmdDesc_Newtab"),
                 Usage = "newtab [path]",
                 Category = CommandCategory.SelectionTab,
                 RequiresArgument = false,
@@ -360,7 +361,7 @@ namespace FastExplorer.Services
             {
                 Name = "refresh",
                 Aliases = new List<string> { "r", "reload" },
-                Description = "表示を更新",
+                Description = LocalizationHelper.GetString("CmdDesc_Refresh"),
                 Usage = "refresh",
                 Category = CommandCategory.SelectionTab,
                 RequiresArgument = false,
@@ -372,7 +373,7 @@ namespace FastExplorer.Services
             {
                 Name = "help",
                 Aliases = new List<string> { "?" },
-                Description = "ヘルプを表示",
+                Description = LocalizationHelper.GetString("CmdDesc_Help"),
                 Usage = "help [command]",
                 Category = CommandCategory.SelectionTab,
                 RequiresArgument = false,

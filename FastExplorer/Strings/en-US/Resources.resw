@@ -445,6 +445,78 @@
   <data name="ShowCommandBar" xml:space="preserve">
     <value>Show command bar</value>
   </data>
+  <data name="CmdDesc_Cd" xml:space="preserve">
+    <value>Navigate to specified path</value>
+  </data>
+  <data name="CmdDesc_Parent" xml:space="preserve">
+    <value>Go to parent directory</value>
+  </data>
+  <data name="CmdDesc_Home" xml:space="preserve">
+    <value>Go to home directory</value>
+  </data>
+  <data name="CmdDesc_Mkdir" xml:space="preserve">
+    <value>Create a new folder</value>
+  </data>
+  <data name="CmdDesc_Touch" xml:space="preserve">
+    <value>Create a new file</value>
+  </data>
+  <data name="CmdDesc_Del" xml:space="preserve">
+    <value>Delete file/folder (not sent to recycle bin)</value>
+  </data>
+  <data name="CmdDesc_Ren" xml:space="preserve">
+    <value>Rename file/folder</value>
+  </data>
+  <data name="CmdDesc_Copy" xml:space="preserve">
+    <value>Copy file/folder</value>
+  </data>
+  <data name="CmdDesc_Move" xml:space="preserve">
+    <value>Move file/folder</value>
+  </data>
+  <data name="CmdDesc_Find" xml:space="preserve">
+    <value>Search for files</value>
+  </data>
+  <data name="CmdDesc_Filter" xml:space="preserve">
+    <value>Filter current view</value>
+  </data>
+  <data name="CmdDesc_Grep" xml:space="preserve">
+    <value>Search file contents</value>
+  </data>
+  <data name="CmdDesc_Sort" xml:space="preserve">
+    <value>Change sort order (name/date/size/type)</value>
+  </data>
+  <data name="CmdDesc_View" xml:space="preserve">
+    <value>Change view mode (list/details/tiles/icons)</value>
+  </data>
+  <data name="CmdDesc_Hidden" xml:space="preserve">
+    <value>Toggle hidden files visibility</value>
+  </data>
+  <data name="CmdDesc_Cmd" xml:space="preserve">
+    <value>Open Command Prompt</value>
+  </data>
+  <data name="CmdDesc_Powershell" xml:space="preserve">
+    <value>Open PowerShell</value>
+  </data>
+  <data name="CmdDesc_Terminal" xml:space="preserve">
+    <value>Open Windows Terminal</value>
+  </data>
+  <data name="CmdDesc_Code" xml:space="preserve">
+    <value>Open in VS Code</value>
+  </data>
+  <data name="CmdDesc_Explorer" xml:space="preserve">
+    <value>Open in Windows Explorer</value>
+  </data>
+  <data name="CmdDesc_Select" xml:space="preserve">
+    <value>Select files by pattern</value>
+  </data>
+  <data name="CmdDesc_Newtab" xml:space="preserve">
+    <value>Open in new tab</value>
+  </data>
+  <data name="CmdDesc_Refresh" xml:space="preserve">
+    <value>Refresh view</value>
+  </data>
+  <data name="CmdDesc_Help" xml:space="preserve">
+    <value>Show help</value>
+  </data>
   <data name="Widgets" xml:space="preserve">
     <value>Widgets</value>
   </data>

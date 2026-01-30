@@ -445,6 +445,78 @@
   <data name="ShowCommandBar" xml:space="preserve">
     <value>명령 모음 표시</value>
   </data>
+  <data name="CmdDesc_Cd" xml:space="preserve">
+    <value>지정된 경로로 이동</value>
+  </data>
+  <data name="CmdDesc_Parent" xml:space="preserve">
+    <value>상위 디렉터리로 이동</value>
+  </data>
+  <data name="CmdDesc_Home" xml:space="preserve">
+    <value>홈 디렉터리로 이동</value>
+  </data>
+  <data name="CmdDesc_Mkdir" xml:space="preserve">
+    <value>새 폴더 만들기</value>
+  </data>
+  <data name="CmdDesc_Touch" xml:space="preserve">
+    <value>새 파일 만들기</value>
+  </data>
+  <data name="CmdDesc_Del" xml:space="preserve">
+    <value>파일/폴더 삭제 (휴지통으로 이동하지 않음)</value>
+  </data>
+  <data name="CmdDesc_Ren" xml:space="preserve">
+    <value>파일/폴더 이름 바꾸기</value>
+  </data>
+  <data name="CmdDesc_Copy" xml:space="preserve">
+    <value>파일/폴더 복사</value>
+  </data>
+  <data name="CmdDesc_Move" xml:space="preserve">
+    <value>파일/폴더 이동</value>
+  </data>
+  <data name="CmdDesc_Find" xml:space="preserve">
+    <value>파일 검색</value>
+  </data>
+  <data name="CmdDesc_Filter" xml:space="preserve">
+    <value>현재 보기 필터링</value>
+  </data>
+  <data name="CmdDesc_Grep" xml:space="preserve">
+    <value>파일 내용 검색</value>
+  </data>
+  <data name="CmdDesc_Sort" xml:space="preserve">
+    <value>정렬 순서 변경 (name/date/size/type)</value>
+  </data>
+  <data name="CmdDesc_View" xml:space="preserve">
+    <value>보기 모드 변경 (list/details/tiles/icons)</value>
+  </data>
+  <data name="CmdDesc_Hidden" xml:space="preserve">
+    <value>숨김 파일 표시 전환</value>
+  </data>
+  <data name="CmdDesc_Cmd" xml:space="preserve">
+    <value>명령 프롬프트 열기</value>
+  </data>
+  <data name="CmdDesc_Powershell" xml:space="preserve">
+    <value>PowerShell 열기</value>
+  </data>
+  <data name="CmdDesc_Terminal" xml:space="preserve">
+    <value>Windows Terminal 열기</value>
+  </data>
+  <data name="CmdDesc_Code" xml:space="preserve">
+    <value>VS Code에서 열기</value>
+  </data>
+  <data name="CmdDesc_Explorer" xml:space="preserve">
+    <value>Windows 탐색기에서 열기</value>
+  </data>
+  <data name="CmdDesc_Select" xml:space="preserve">
+    <value>패턴으로 파일 선택</value>
+  </data>
+  <data name="CmdDesc_Newtab" xml:space="preserve">
+    <value>새 탭에서 열기</value>
+  </data>
+  <data name="CmdDesc_Refresh" xml:space="preserve">
+    <value>보기 새로 고침</value>
+  </data>
+  <data name="CmdDesc_Help" xml:space="preserve">
+    <value>도움말 표시</value>
+  </data>
   <data name="Widgets" xml:space="preserve">
     <value>위젯</value>
   </data>

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace"/>
@@ -444,6 +444,78 @@
   </data>
   <data name="ShowCommandBar" xml:space="preserve">
     <value>コマンドバーを表示する</value>
+  </data>
+  <data name="CmdDesc_Cd" xml:space="preserve">
+    <value>指定したパスに移動</value>
+  </data>
+  <data name="CmdDesc_Parent" xml:space="preserve">
+    <value>親ディレクトリに移動</value>
+  </data>
+  <data name="CmdDesc_Home" xml:space="preserve">
+    <value>ホームディレクトリに移動</value>
+  </data>
+  <data name="CmdDesc_Mkdir" xml:space="preserve">
+    <value>新しいフォルダを作成</value>
+  </data>
+  <data name="CmdDesc_Touch" xml:space="preserve">
+    <value>新しいファイルを作成</value>
+  </data>
+  <data name="CmdDesc_Del" xml:space="preserve">
+    <value>ファイル/フォルダを削除 (ごみ箱には入りません)</value>
+  </data>
+  <data name="CmdDesc_Ren" xml:space="preserve">
+    <value>ファイル/フォルダの名前を変更</value>
+  </data>
+  <data name="CmdDesc_Copy" xml:space="preserve">
+    <value>ファイル/フォルダをコピー</value>
+  </data>
+  <data name="CmdDesc_Move" xml:space="preserve">
+    <value>ファイル/フォルダを移動</value>
+  </data>
+  <data name="CmdDesc_Find" xml:space="preserve">
+    <value>ファイルを検索</value>
+  </data>
+  <data name="CmdDesc_Filter" xml:space="preserve">
+    <value>現在の表示をフィルタ</value>
+  </data>
+  <data name="CmdDesc_Grep" xml:space="preserve">
+    <value>ファイル内容を検索</value>
+  </data>
+  <data name="CmdDesc_Sort" xml:space="preserve">
+    <value>ソート順を変更 (name/date/size/type)</value>
+  </data>
+  <data name="CmdDesc_View" xml:space="preserve">
+    <value>表示モードを変更 (list/details/tiles/icons)</value>
+  </data>
+  <data name="CmdDesc_Hidden" xml:space="preserve">
+    <value>隠しファイルの表示を切り替え</value>
+  </data>
+  <data name="CmdDesc_Cmd" xml:space="preserve">
+    <value>コマンドプロンプトを開く</value>
+  </data>
+  <data name="CmdDesc_Powershell" xml:space="preserve">
+    <value>PowerShellを開く</value>
+  </data>
+  <data name="CmdDesc_Terminal" xml:space="preserve">
+    <value>Windows Terminalを開く</value>
+  </data>
+  <data name="CmdDesc_Code" xml:space="preserve">
+    <value>VS Codeで開く</value>
+  </data>
+  <data name="CmdDesc_Explorer" xml:space="preserve">
+    <value>Windowsエクスプローラーで開く</value>
+  </data>
+  <data name="CmdDesc_Select" xml:space="preserve">
+    <value>パターンでファイルを選択</value>
+  </data>
+  <data name="CmdDesc_Newtab" xml:space="preserve">
+    <value>新しいタブで開く</value>
+  </data>
+  <data name="CmdDesc_Refresh" xml:space="preserve">
+    <value>表示を更新</value>
+  </data>
+  <data name="CmdDesc_Help" xml:space="preserve">
+    <value>ヘルプを表示</value>
   </data>
   <data name="Widgets" xml:space="preserve">
     <value>ウィジェット</value>

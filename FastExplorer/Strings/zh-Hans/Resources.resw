@@ -445,6 +445,78 @@
   <data name="ShowCommandBar" xml:space="preserve">
     <value>显示命令栏</value>
   </data>
+  <data name="CmdDesc_Cd" xml:space="preserve">
+    <value>导航到指定路径</value>
+  </data>
+  <data name="CmdDesc_Parent" xml:space="preserve">
+    <value>转到父目录</value>
+  </data>
+  <data name="CmdDesc_Home" xml:space="preserve">
+    <value>转到主目录</value>
+  </data>
+  <data name="CmdDesc_Mkdir" xml:space="preserve">
+    <value>创建新文件夹</value>
+  </data>
+  <data name="CmdDesc_Touch" xml:space="preserve">
+    <value>创建新文件</value>
+  </data>
+  <data name="CmdDesc_Del" xml:space="preserve">
+    <value>删除文件/文件夹（不进入回收站）</value>
+  </data>
+  <data name="CmdDesc_Ren" xml:space="preserve">
+    <value>重命名文件/文件夹</value>
+  </data>
+  <data name="CmdDesc_Copy" xml:space="preserve">
+    <value>复制文件/文件夹</value>
+  </data>
+  <data name="CmdDesc_Move" xml:space="preserve">
+    <value>移动文件/文件夹</value>
+  </data>
+  <data name="CmdDesc_Find" xml:space="preserve">
+    <value>搜索文件</value>
+  </data>
+  <data name="CmdDesc_Filter" xml:space="preserve">
+    <value>筛选当前视图</value>
+  </data>
+  <data name="CmdDesc_Grep" xml:space="preserve">
+    <value>搜索文件内容</value>
+  </data>
+  <data name="CmdDesc_Sort" xml:space="preserve">
+    <value>更改排序方式 (name/date/size/type)</value>
+  </data>
+  <data name="CmdDesc_View" xml:space="preserve">
+    <value>更改视图模式 (list/details/tiles/icons)</value>
+  </data>
+  <data name="CmdDesc_Hidden" xml:space="preserve">
+    <value>切换隐藏文件显示</value>
+  </data>
+  <data name="CmdDesc_Cmd" xml:space="preserve">
+    <value>打开命令提示符</value>
+  </data>
+  <data name="CmdDesc_Powershell" xml:space="preserve">
+    <value>打开 PowerShell</value>
+  </data>
+  <data name="CmdDesc_Terminal" xml:space="preserve">
+    <value>打开 Windows 终端</value>
+  </data>
+  <data name="CmdDesc_Code" xml:space="preserve">
+    <value>在 VS Code 中打开</value>
+  </data>
+  <data name="CmdDesc_Explorer" xml:space="preserve">
+    <value>在 Windows 资源管理器中打开</value>
+  </data>
+  <data name="CmdDesc_Select" xml:space="preserve">
+    <value>按模式选择文件</value>
+  </data>
+  <data name="CmdDesc_Newtab" xml:space="preserve">
+    <value>在新标签页中打开</value>
+  </data>
+  <data name="CmdDesc_Refresh" xml:space="preserve">
+    <value>刷新视图</value>
+  </data>
+  <data name="CmdDesc_Help" xml:space="preserve">
+    <value>显示帮助</value>
+  </data>
   <data name="Widgets" xml:space="preserve">
     <value>小部件</value>
   </data>
