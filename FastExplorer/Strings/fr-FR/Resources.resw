@@ -793,17 +793,11 @@
   <data name="OK" xml:space="preserve">
     <value>OK</value>
   </data>
-  <data name="UpdateInstalledMessage" xml:space="preserve">
-    <value>Mise à jour installée. L'application va redémarrer.</value>
-  </data>
   <data name="CheckLatestVersion" xml:space="preserve">
     <value>Rechercher des mises à jour</value>
   </data>
   <data name="CheckingForUpdates" xml:space="preserve">
     <value>Recherche de mises à jour...</value>
-  </data>
-  <data name="UpdateAvailablePrompt" xml:space="preserve">
-    <value>Une nouvelle version est disponible. Quitter et mettre à jour maintenant ?</value>
   </data>
   <data name="NoUpdateAvailableMessage" xml:space="preserve">
     <value>Vous disposez de la dernière version.</value>

@@ -793,17 +793,11 @@
   <data name="OK" xml:space="preserve">
     <value>ठीक</value>
   </data>
-  <data name="UpdateInstalledMessage" xml:space="preserve">
-    <value>अपडेट स्थापित किया गया। ऐप पुनः प्रारंभ होगा।</value>
-  </data>
   <data name="CheckLatestVersion" xml:space="preserve">
     <value>अपडेट जांचें</value>
   </data>
   <data name="CheckingForUpdates" xml:space="preserve">
     <value>अपडेट जांच रहा है...</value>
-  </data>
-  <data name="UpdateAvailablePrompt" xml:space="preserve">
-    <value>नया संस्करण उपलब्ध है। बाहर निकलकर अपडेट करें?</value>
   </data>
   <data name="NoUpdateAvailableMessage" xml:space="preserve">
     <value>आपका ऐप नवीनतम है।</value>

@@ -793,17 +793,11 @@
   <data name="OK" xml:space="preserve">
     <value>确定</value>
   </data>
-  <data name="UpdateInstalledMessage" xml:space="preserve">
-    <value>更新已安装。应用将重新启动。</value>
-  </data>
   <data name="CheckLatestVersion" xml:space="preserve">
     <value>检查更新</value>
   </data>
   <data name="CheckingForUpdates" xml:space="preserve">
     <value>正在检查更新...</value>
-  </data>
-  <data name="UpdateAvailablePrompt" xml:space="preserve">
-    <value>发现新版本。是否退出并更新？</value>
   </data>
   <data name="NoUpdateAvailableMessage" xml:space="preserve">
     <value>当前已是最新版本。</value>

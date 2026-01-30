@@ -2086,9 +2086,9 @@ namespace FastExplorer.ViewModels.Pages
             try
             {
                 var ownerWindow = GetDialogOwnerWindow();
-                var checkResult = await StoreAutoUpdater.CheckForUpdatesAsync();
+                var status = await StoreAutoUpdater.CheckForUpdatesAsync();
 
-                switch (checkResult.Status)
+                switch (status)
                 {
                     case StoreAutoUpdater.UpdateCheckStatus.SkippedUnpackaged:
                         await ShowInformationMessageAsync("UpdateCheckUnpackagedMessage", ownerWindow);

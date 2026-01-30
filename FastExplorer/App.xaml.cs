@@ -215,8 +215,8 @@ namespace FastExplorer
             // UIがメッセージループに入って落ち着いてから実行
             _ = Dispatcher.InvokeAsync(async () =>
             {
-                var checkResult = await StoreAutoUpdater.CheckForUpdatesAsync();
-                if (checkResult.Status == StoreAutoUpdater.UpdateCheckStatus.UpdateAvailable)
+                var status = await StoreAutoUpdater.CheckForUpdatesAsync();
+                if (status == StoreAutoUpdater.UpdateCheckStatus.UpdateAvailable)
                 {
                     await StoreAutoUpdater.ShowUpdateAvailableDialogAsync(Current.MainWindow);
                 }
