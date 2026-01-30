@@ -521,84 +521,48 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 初期表示時に左ペイン（またはシングルペイン）の最初のアイテムにフォーカスを当てます
+        /// 初期表示時に左ペイン（またはシングルペイン）の最初のアイテムにフォーカスを当てます（リトライあり）
         /// </summary>
-        private void FocusFirstItemOnInitialLoad()
-        {
-            // リトライ回数を指定してフォーカスを試行
-            FocusFirstItemWithRetry(0);
-        }
-
-        /// <summary>
-        /// 初期表示時に最初のアイテムにフォーカスを当てる（リトライあり）
-        /// </summary>
-        /// <param name="retryCount">現在のリトライ回数</param>
-        private void FocusFirstItemWithRetry(int retryCount)
+        /// <param name="retryCount">現在のリトライ回数（初回は0）</param>
+        private void FocusFirstItemOnInitialLoad(int retryCount = 0)
         {
             const int maxRetries = 15;
             const int retryDelayMs = 150;
 
-            // ホームページの場合はスキップ（ファイルリストがない）
             DataGrid? dataGrid = null;
             ExplorerTab? targetTab = null;
 
             if (ViewModel.IsSplitPaneEnabled)
             {
-                // 分割ペインモード: 左ペインのDataGridを取得（リトライ時はキャッシュをクリアして再検索）
-                if (retryCount > 0)
-                    _cachedLeftDataGrid = null;
-                dataGrid = _cachedLeftDataGrid ?? FindDataGridInPane(0);
-                if (dataGrid != null)
-                    _cachedLeftDataGrid = dataGrid;
+                // 分割ペインモード: 左ペインのDataGridを取得
+                dataGrid = FindDataGridInPane(0);
                 targetTab = ViewModel.SelectedLeftPaneTab;
             }
             else
             {
-                // シングルペインモード（リトライ時はキャッシュをクリアして再検索）
-                if (retryCount > 0)
-                {
-                    _cachedSinglePaneDataGrid = null;
-                    _cachedSingleTabControl = null;
-                }
-                // SinglePaneTabControlを取得してその中のDataGridを検索
+                // シングルペインモード: SinglePaneTabControl内のDataGridを検索
                 var tabControl = FindName("SinglePaneTabControl") as TabControl;
                 if (tabControl != null)
                 {
                     dataGrid = FindChild<DataGrid>(tabControl, null);
                 }
-                if (dataGrid == null)
-                {
-                    // TabControlで見つからない場合は従来の検索を試みる
-                    dataGrid = _cachedSinglePaneDataGrid ?? FindDataGridInSinglePane();
-                }
-                if (dataGrid != null)
-                    _cachedSinglePaneDataGrid = dataGrid;
                 targetTab = ViewModel.SelectedTab;
             }
 
-            // ホームページの場合はスキップ
+            // ホームページの場合はスキップ（ファイルリストがない）
             if (targetTab?.ViewModel?.IsHomePage == true)
                 return;
 
             // DataGridが見つからない、または表示されていない、またはアイテムがない場合はリトライ
-            bool shouldRetry = dataGrid == null || 
-                               !dataGrid.IsVisible || 
-                               !dataGrid.IsLoaded || 
-                               dataGrid.Items.Count == 0;
-
-            if (shouldRetry)
+            if (dataGrid == null || !dataGrid.IsVisible || !dataGrid.IsLoaded || dataGrid.Items.Count == 0)
             {
                 if (retryCount < maxRetries)
                 {
-                    // 少し待ってからリトライ
-                    var timer = new DispatcherTimer
-                    {
-                        Interval = TimeSpan.FromMilliseconds(retryDelayMs)
-                    };
+                    var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(retryDelayMs) };
                     timer.Tick += (s, e) =>
                     {
                         timer.Stop();
-                        FocusFirstItemWithRetry(retryCount + 1);
+                        FocusFirstItemOnInitialLoad(retryCount + 1);
                     };
                     timer.Start();
                 }
@@ -610,7 +574,7 @@ namespace FastExplorer.Views.Pages
             dataGrid.SelectedItem = firstItem;
             dataGrid.ScrollIntoView(firstItem);
 
-            // フォーカスを当てる（少し遅延させて確実にレンダリングが完了してから）
+            // フォーカスを当てる
             Dispatcher.BeginInvoke(
                 DispatcherPriority.Background,
                 new System.Action(() =>
@@ -618,13 +582,8 @@ namespace FastExplorer.Views.Pages
                     if (dataGrid.IsVisible && dataGrid.IsLoaded)
                     {
                         dataGrid.Focus();
-
-                        // 最初の行にフォーカスを移動
                         var row = dataGrid.ItemContainerGenerator.ContainerFromItem(firstItem) as DataGridRow;
-                        if (row != null)
-                        {
-                            row.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
-                        }
+                        row?.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
                     }
                 }));
         }
