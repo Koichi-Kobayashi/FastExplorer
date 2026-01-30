@@ -2900,6 +2900,25 @@ namespace FastExplorer.Views.Pages
                 }
             }
 
+            // 「/」キーでコマンドバーにフォーカス
+            if (e.Key == Key.Oem2 || (e.Key == Key.OemQuestion && (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.None))
+            {
+                // テキストボックスにフォーカスがある場合は処理しない
+                var focusedElement = Keyboard.FocusedElement;
+                if (focusedElement is TextBox or System.Windows.Controls.RichTextBox)
+                {
+                    return;
+                }
+
+                // コマンドバーが表示されている場合のみフォーカスを移動
+                if (ViewModel.IsCommandBarVisible && CommandBarControl != null)
+                {
+                    CommandBarControl.FocusInput();
+                    e.Handled = true;
+                    return;
+                }
+            }
+
             if (e.Key == Key.Escape)
             {
                 // リネーム中の場合は処理しない（RenameTextBox_PreviewKeyDownで処理される）

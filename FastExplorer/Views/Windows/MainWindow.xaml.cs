@@ -29,6 +29,7 @@ public partial class MainWindow : INavigationWindow
 
     private readonly WindowSettingsService _windowSettingsService;
     private readonly INavigationService _navigationService;
+    private readonly ISnackbarService _snackbarService;
     private HwndSource? _hwndSource;
     private HwndSourceHook? _wndProcHook; // メッセージフックの参照を保持
     
@@ -72,11 +73,13 @@ public partial class MainWindow : INavigationWindow
     /// <param name="viewModel">メインウィンドウのViewModel</param>
     /// <param name="navigationViewPageProvider">ナビゲーションビューページプロバイダー</param>
     /// <param name="navigationService">ナビゲーションサービス</param>
+    /// <param name="snackbarService">スナックバーサービス</param>
     /// <param name="windowSettingsService">ウィンドウ設定サービス</param>
     public MainWindow(
         MainWindowViewModel viewModel,
         INavigationViewPageProvider navigationViewPageProvider,
         INavigationService navigationService,
+        ISnackbarService snackbarService,
         WindowSettingsService windowSettingsService
     )
     {
@@ -87,6 +90,10 @@ public partial class MainWindow : INavigationWindow
         DataContext = this;
         _windowSettingsService = windowSettingsService;
         _navigationService = navigationService;
+        _snackbarService = snackbarService;
+
+        // SnackbarServiceにPresenterを設定
+        _snackbarService.SetSnackbarPresenter(SnackbarPresenter);
 
         ShowInTaskbar = true; // タスクバーに表示
 

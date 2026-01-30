@@ -2076,6 +2076,8 @@
             Grid.Row="0"
             Grid.ColumnSpan="2"
             CurrentPath="{Binding ViewModel.SelectedLeftPaneTab.ViewModel.CurrentPath, Mode=OneWay, FallbackValue=''}"
+            LeftPanePath="{Binding ViewModel.SelectedLeftPaneTab.ViewModel.CurrentPath, Mode=OneWay, FallbackValue=''}"
+            RightPanePath="{Binding ViewModel.SelectedRightPaneTab.ViewModel.CurrentPath, Mode=OneWay, FallbackValue=''}"
             IsSplitPaneEnabled="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay}"
             TargetPane="0"
             Visibility="{Binding ViewModel.IsCommandBarVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"

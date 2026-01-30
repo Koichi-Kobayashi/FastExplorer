@@ -423,6 +423,14 @@ namespace FastExplorer.Services
 
             var trimmedInput = input.Trim();
 
+            // /L または /R オプションを検出してターゲットペインを設定
+            trimmedInput = ExtractPaneOption(trimmedInput, context, isSplitPaneEnabled);
+
+            if (string.IsNullOrWhiteSpace(trimmedInput))
+            {
+                return context;
+            }
+
             // パスとして直接認識できる場合
             if (IsPathInput(trimmedInput))
             {
@@ -440,6 +448,106 @@ namespace FastExplorer.Services
             }
 
             return context;
+        }
+
+        /// <summary>
+        /// 入力文字列から /L または /R オプションを抽出し、ターゲットペインを設定します
+        /// </summary>
+        /// <param name="input">入力文字列</param>
+        /// <param name="context">コマンド実行コンテキスト</param>
+        /// <param name="isSplitPaneEnabled">分割ペインが有効かどうか</param>
+        /// <returns>オプションを除去した入力文字列</returns>
+        private string ExtractPaneOption(string input, CommandExecutionContext context, bool isSplitPaneEnabled)
+        {
+            if (!isSplitPaneEnabled)
+            {
+                return input;
+            }
+
+            // 入力の先頭に /L または /R がある場合
+            if (input.StartsWith("/L ", StringComparison.OrdinalIgnoreCase) ||
+                input.StartsWith("/L\t", StringComparison.OrdinalIgnoreCase))
+            {
+                context.TargetPane = 0;
+                return input.Substring(3).TrimStart();
+            }
+            if (input.StartsWith("/R ", StringComparison.OrdinalIgnoreCase) ||
+                input.StartsWith("/R\t", StringComparison.OrdinalIgnoreCase))
+            {
+                context.TargetPane = 2;
+                return input.Substring(3).TrimStart();
+            }
+            // /L または /R のみの場合
+            if (input.Equals("/L", StringComparison.OrdinalIgnoreCase))
+            {
+                context.TargetPane = 0;
+                return string.Empty;
+            }
+            if (input.Equals("/R", StringComparison.OrdinalIgnoreCase))
+            {
+                context.TargetPane = 2;
+                return string.Empty;
+            }
+
+            // コマンドの後に /L または /R がある場合を検索
+            var lowerInput = input.ToLowerInvariant();
+            int lIndex = FindPaneOptionIndex(lowerInput, "/l");
+            int rIndex = FindPaneOptionIndex(lowerInput, "/r");
+
+            if (lIndex >= 0)
+            {
+                context.TargetPane = 0;
+                return RemovePaneOption(input, lIndex, 2);
+            }
+            if (rIndex >= 0)
+            {
+                context.TargetPane = 2;
+                return RemovePaneOption(input, rIndex, 2);
+            }
+
+            return input;
+        }
+
+        /// <summary>
+        /// 入力文字列内でペインオプションの位置を検索します
+        /// </summary>
+        private int FindPaneOptionIndex(string lowerInput, string option)
+        {
+            int index = 0;
+            while ((index = lowerInput.IndexOf(option, index, StringComparison.Ordinal)) >= 0)
+            {
+                // 前に空白またはタブがあるか確認
+                bool hasPrecedingSpace = index == 0 || char.IsWhiteSpace(lowerInput[index - 1]);
+                // 後に空白、タブ、または文字列終端があるか確認
+                int afterIndex = index + option.Length;
+                bool hasFollowingSpace = afterIndex >= lowerInput.Length || char.IsWhiteSpace(lowerInput[afterIndex]);
+
+                if (hasPrecedingSpace && hasFollowingSpace)
+                {
+                    return index;
+                }
+                index++;
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// 入力文字列からペインオプションを除去します
+        /// </summary>
+        private string RemovePaneOption(string input, int index, int length)
+        {
+            var before = input.Substring(0, index).TrimEnd();
+            var after = (index + length < input.Length) ? input.Substring(index + length).TrimStart() : string.Empty;
+
+            if (string.IsNullOrEmpty(before))
+            {
+                return after;
+            }
+            if (string.IsNullOrEmpty(after))
+            {
+                return before;
+            }
+            return before + " " + after;
         }
 
         /// <summary>

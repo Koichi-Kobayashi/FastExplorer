@@ -7,6 +7,8 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using FastExplorer.Models;
 using FastExplorer.Services;
+using Wpf.Ui;
+using Wpf.Ui.Controls;
 
 namespace FastExplorer.Controls
 {
@@ -48,6 +50,26 @@ namespace FastExplorer.Controls
                 new PropertyMetadata(0, OnTargetPaneChanged));
 
         /// <summary>
+        /// 左ペインのパス
+        /// </summary>
+        public static readonly DependencyProperty LeftPanePathProperty =
+            DependencyProperty.Register(
+                nameof(LeftPanePath),
+                typeof(string),
+                typeof(CommandBar),
+                new PropertyMetadata(string.Empty));
+
+        /// <summary>
+        /// 右ペインのパス
+        /// </summary>
+        public static readonly DependencyProperty RightPanePathProperty =
+            DependencyProperty.Register(
+                nameof(RightPanePath),
+                typeof(string),
+                typeof(CommandBar),
+                new PropertyMetadata(string.Empty));
+
+        /// <summary>
         /// 分割ペインが有効かどうかを取得または設定します
         /// </summary>
         public bool IsSplitPaneEnabled
@@ -72,6 +94,24 @@ namespace FastExplorer.Controls
         {
             get => (int)GetValue(TargetPaneProperty);
             set => SetValue(TargetPaneProperty, value);
+        }
+
+        /// <summary>
+        /// 左ペインのパスを取得または設定します
+        /// </summary>
+        public string LeftPanePath
+        {
+            get => (string)GetValue(LeftPanePathProperty);
+            set => SetValue(LeftPanePathProperty, value);
+        }
+
+        /// <summary>
+        /// 右ペインのパスを取得または設定します
+        /// </summary>
+        public string RightPanePath
+        {
+            get => (string)GetValue(RightPanePathProperty);
+            set => SetValue(RightPanePathProperty, value);
         }
 
         #endregion
@@ -323,7 +363,10 @@ namespace FastExplorer.Controls
                     return;
 
                 var input = CommandInput.Text;
-                var suggestions = _commandBarService.GetSuggestions(input, CurrentPath);
+
+                // /L または /R オプションに基づいて正しいパスを取得
+                var pathToUse = GetPathForSuggestions(input);
+                var suggestions = _commandBarService.GetSuggestions(input, pathToUse);
 
                 if (token.IsCancellationRequested)
                     return;
@@ -352,6 +395,56 @@ namespace FastExplorer.Controls
             {
                 // エラーは無視
             }
+        }
+
+        /// <summary>
+        /// 入力テキストから /L または /R オプションを検出し、対応するペインのパスを返します
+        /// </summary>
+        private string GetPathForSuggestions(string input)
+        {
+            if (!IsSplitPaneEnabled || string.IsNullOrEmpty(input))
+            {
+                return CurrentPath;
+            }
+
+            var lowerInput = input.ToLowerInvariant();
+
+            // /L が含まれているか確認
+            if (ContainsPaneOption(lowerInput, "/l"))
+            {
+                return LeftPanePath;
+            }
+
+            // /R が含まれているか確認
+            if (ContainsPaneOption(lowerInput, "/r"))
+            {
+                return RightPanePath;
+            }
+
+            return CurrentPath;
+        }
+
+        /// <summary>
+        /// 入力テキストにペインオプションが含まれているかどうかを判定します
+        /// </summary>
+        private bool ContainsPaneOption(string lowerInput, string option)
+        {
+            int index = 0;
+            while ((index = lowerInput.IndexOf(option, index, StringComparison.Ordinal)) >= 0)
+            {
+                // 前に空白、タブ、または文字列先頭があるか確認
+                bool hasPrecedingSpace = index == 0 || char.IsWhiteSpace(lowerInput[index - 1]);
+                // 後に空白、タブ、または文字列終端があるか確認
+                int afterIndex = index + option.Length;
+                bool hasFollowingSpace = afterIndex >= lowerInput.Length || char.IsWhiteSpace(lowerInput[afterIndex]);
+
+                if (hasPrecedingSpace && hasFollowingSpace)
+                {
+                    return true;
+                }
+                index++;
+            }
+            return false;
         }
 
         private void SuggestionsList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
@@ -387,8 +480,15 @@ namespace FastExplorer.Controls
 
             SuggestionsPopup.IsOpen = false;
 
-            // コマンドをパース
+            // コマンドをパース（初期TargetPaneとCurrentPathを使用）
             var context = _commandBarService.ParseInput(input, TargetPane, CurrentPath, IsSplitPaneEnabled);
+
+            // /L または /R オプションでTargetPaneが変更された場合、正しいパスを設定
+            bool paneChanged = IsSplitPaneEnabled && context.TargetPane != TargetPane;
+            if (paneChanged)
+            {
+                context.CurrentPath = context.TargetPane == 0 ? LeftPanePath : RightPanePath;
+            }
 
             // コマンドを実行
             var result = await _commandBarService.ExecuteCommandAsync(context);
@@ -400,6 +500,52 @@ namespace FastExplorer.Controls
             if (result.Success)
             {
                 CommandInput.Clear();
+
+                // /L または /R オプションでペインが変更された場合、L/Rボタンも切り替え
+                if (paneChanged)
+                {
+                    TargetPane = context.TargetPane;
+                    TargetPaneChanged?.Invoke(this, context.TargetPane);
+                }
+
+                // helpコマンド以外は成功メッセージを表示
+                if (!string.Equals(context.CommandName, "help", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(context.CommandName, "?", StringComparison.OrdinalIgnoreCase))
+                {
+                    ShowSnackbarMessage(result.Message ?? "完了", isError: false);
+                }
+            }
+            else
+            {
+                // エラーメッセージを表示
+                ShowSnackbarMessage(result.ErrorMessage ?? "エラー", isError: true);
+            }
+        }
+
+        /// <summary>
+        /// Snackbarでメッセージを表示します
+        /// </summary>
+        private void ShowSnackbarMessage(string message, bool isError)
+        {
+            try
+            {
+                var snackbarService = App.Services.GetService(typeof(ISnackbarService)) as ISnackbarService;
+                if (snackbarService != null)
+                {
+                    var appearance = isError
+                        ? ControlAppearance.Danger
+                        : ControlAppearance.Success;
+                    var title = isError ? "エラー" : "完了";
+                    var icon = isError
+                        ? new SymbolIcon(SymbolRegular.ErrorCircle24)
+                        : new SymbolIcon(SymbolRegular.CheckmarkCircle24);
+
+                    snackbarService.Show(title, message, appearance, icon, TimeSpan.FromSeconds(3));
+                }
+            }
+            catch
+            {
+                // Snackbarが使用できない場合は無視
             }
         }
 
