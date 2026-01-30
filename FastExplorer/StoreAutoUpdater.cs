@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Windows;
 using Windows.Services.Store;
 using Microsoft.Extensions.Logging;
@@ -31,6 +32,24 @@ namespace FastExplorer
                 }
 
                 return UpdateCheckStatus.UpdateAvailable;
+            }
+            catch (ThreadAbortException ex)
+            {
+                // 終了/中断に伴うもの：エラーとして扱わない
+                try
+                {
+                    var loggerFactory = App.Services.GetService(typeof(ILoggerFactory)) as ILoggerFactory;
+                    if (loggerFactory != null)
+                    {
+                        var logger = loggerFactory.CreateLogger("FastExplorer.StoreAutoUpdater");
+                        logger.LogWarning(ex, "CheckForUpdatesAsync was aborted.");
+                    }
+                }
+                catch
+                {
+                    // ログ処理中の例外でアプリを落とさない
+                }
+                return UpdateCheckStatus.NoUpdate;
             }
             catch (Exception ex)
             {
