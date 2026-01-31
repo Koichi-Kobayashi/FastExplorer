@@ -2937,32 +2937,6 @@ namespace FastExplorer.Views.Pages
         {
             UpdateDebugGridLinesState();
 
-            // リネーム中のエンターキー・エスケープキー処理
-            // TextBoxのPreviewKeyDownイベントハンドラーが呼ばれない場合があるため、
-            // ページレベルで処理を行う
-            if (_isRenaming && !_isCommittingRename && _renameTextBox != null)
-            {
-                // フォーカスがリネームTextBoxにある場合のみ処理
-                var focusedElement = Keyboard.FocusedElement as TextBox;
-                if (focusedElement != null && 
-                    (ReferenceEquals(focusedElement, _renameTextBox) || focusedElement.Name == "FileNameTextBox"))
-                {
-                    if (e.Key == Key.Enter)
-                    {
-                        CommitRename();
-                        e.Handled = true;
-                        return;
-                    }
-                    else if (e.Key == Key.Escape)
-                    {
-                        _isRenaming = false;
-                        CancelRename();
-                        e.Handled = true;
-                        return;
-                    }
-                }
-            }
-
             if (e.Key == Key.F2)
             {
                 // フォーカスされている DataGrid を取得
@@ -9361,7 +9335,6 @@ namespace FastExplorer.Views.Pages
             // イベントハンドラーを追加
             // PreviewKeyDownで処理することで、ExplorerPage_PreviewKeyDownより先に処理される
             textBox.PreviewKeyDown += RenameTextBox_PreviewKeyDown;
-            textBox.KeyDown += RenameTextBox_KeyDown;
             textBox.LostFocus += RenameTextBox_LostFocus;
 
             // TextBoxが完全にレンダリングされた後にフォーカスを設定
@@ -9882,28 +9855,10 @@ namespace FastExplorer.Views.Pages
                 // リネームを開始したペインを記録
                 var originalActivePane = ViewModel.ActivePane;
 
-                // DataGrid（Details）の場合、編集モードでTextBoxの値がViewModelのプロパティに反映される前に
-                // CommitEditを呼び出して、編集を確定する必要がある
-                // これにより、TextBoxの値がViewModelのプロパティに反映され、その後でファイル名変更処理が実行される
-                string newName;
-                if (_renamingDataGridRow != null)
-                {
-                    var editingGrid = VirtualTreeUtil.FindAncestor<DataGrid>(_renamingDataGridRow);
-                    CommitEditIfOpen(editingGrid);
-                    
-                    // CommitEdit後、ViewModelのプロパティが更新されている可能性があるため、
-                    // TextBoxの値から再度取得する（またはViewModelのプロパティから取得する）
-                    // ただし、DataGridの編集モードでは、TextBoxの値がViewModelのプロパティにバインドされているため、
-                    // TextBoxの値を使用する
-                    // 少し待ってから値を取得（CommitEditの反映を待つ）
-                    await System.Threading.Tasks.Task.Delay(10);
-                    newName = _renameTextBox?.Text?.Trim() ?? string.Empty;
-                }
-                else
-                {
-                    // ListViewの場合は、TextBoxの値から直接取得
-                    newName = _renameTextBox?.Text?.Trim() ?? string.Empty;
-                }
+                // TextBoxの値から新しい名前を取得
+                // DataGridの編集モードでは DataGrid_CellEditEnding で処理されるため、
+                // ここではListViewの場合のみ処理される
+                var newName = _renameTextBox?.Text?.Trim() ?? string.Empty;
 
                 // 名前が変更されていない場合はキャンセル
                 if (string.IsNullOrWhiteSpace(newName) || newName == oldName)
@@ -9948,15 +9903,10 @@ namespace FastExplorer.Views.Pages
                         bool renameSuccess = false;
                         try
                         {
-
-                            // 実際のファイルシステムのリネームを実行
-                            // DataGridの編集モードでは、CommitEditで既にViewModelのプロパティが更新されているため、
-                            // 実際のファイルシステムのリネーム処理のみを実行する
-                            // FileSystemServiceを直接使用してリネーム処理を実行
+                            // FileSystemServiceを使用してリネーム処理を実行
                             var fileSystemService = App.Services.GetService(typeof(FileSystemService)) as FileSystemService;
                             if (fileSystemService != null)
                             {
-                                // 直接FileSystemServiceを使用してリネーム処理を実行
                                 renameSuccess = fileSystemService.RenameItem(oldPath, newName);
                                 
                                 if (renameSuccess)
@@ -9965,83 +9915,32 @@ namespace FastExplorer.Views.Pages
                                     var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
                                     if (undoRedoService != null)
                                     {
-                                        // newPathは既に外側のスコープで宣言されているため、そのまま使用
                                         var renameOperation = new RenameOperation(oldPath, newPath, isDirectory);
                                         undoRedoService.AddOperation(renameOperation);
                                     }
-                                    
-                                    // FileSystemService.RenameItemが成功した場合は、その後のファイルシステムの状態確認をスキップ
-                                    // FileSystemService.RenameItem内で既にリネームが成功したことを確認しているため
                                 }
                             }
-                            else
-                            {
-                                // FileSystemServiceが取得できない場合は、RenameItemCommandを使用
-                                await renamingTab.ViewModel.RenameItemCommand.ExecuteAsync((oldPath, newName));
-                            }
-
-                            // FileSystemService.RenameItemが成功しなかった場合のみ、ファイルシステムの状態を確認
-                            bool oldPathStillExists = false;
-                            bool newPathExists = false;
-                            
-                            if (!renameSuccess)
-                            {
-                                // リネームが実際に成功したかどうかを確認（少し待ってから確認）
-                                // FileSystemWatcherの処理とファイルシステムの反映を待つ
-                                await System.Threading.Tasks.Task.Delay(100); // 待機時間を調整
-
-                                // oldPathがまだ存在する場合は、リネームが失敗したと判断
-                                oldPathStillExists = isDirectory
-                                    ? System.IO.Directory.Exists(oldPath)
-                                    : System.IO.File.Exists(oldPath);
-
-                                // newPathが存在する場合は、リネームが成功したと判断
-                                newPathExists = isDirectory
-                                    ? System.IO.Directory.Exists(newPath)
-                                    : System.IO.File.Exists(newPath);
-
-                                // oldPathが存在しなくなり、newPathが存在する場合のみ成功
-                                // oldPathがまだ存在する場合は失敗（ItemAlreadyExistsやその他のエラー）
-                                renameSuccess = !oldPathStillExists && newPathExists;
-                            }
 
                             if (!renameSuccess)
                             {
-                                // リネームが失敗した場合、もう一度待ってから再確認
-                                await System.Threading.Tasks.Task.Delay(300);
-
-                                oldPathStillExists = isDirectory
-                                    ? System.IO.Directory.Exists(oldPath)
-                                    : System.IO.File.Exists(oldPath);
-
-                                newPathExists = isDirectory
-                                    ? System.IO.Directory.Exists(newPath)
-                                    : System.IO.File.Exists(newPath);
-
-                                renameSuccess = !oldPathStillExists && newPathExists;
-
-                                if (!renameSuccess)
+                                // エラーメッセージを表示
+                                await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailed"));
+                                
+                                // エラーが発生した場合は、TextBoxの値を元の名前に戻す
+                                if (_renameTextBox != null && _originalItemName != null)
                                 {
-                                    // エラーメッセージを表示
-                                    await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailed"));
-                                    
-                                    // エラーが発生した場合は、TextBoxの値を元の名前に戻す
-                                    if (_renameTextBox != null && _originalItemName != null)
-                                    {
-                                        _renameTextBox.Text = _originalItemName;
-                                    }
-
-                                    // アイテムの表示も元に戻す（単にそのファイルだけ更新）
-                                    if (_renamingItem != null && _originalItemName != null)
-                                    {
-                                        _renamingItem.Name = _originalItemName;
-                                        // CollectionViewSourceのViewをリフレッシュして、ソート順序を更新
-                                        renamingTab.ViewModel.RefreshItemView();
-                                    }
-
-                                    CancelRename();
-                                    return;
+                                    _renameTextBox.Text = _originalItemName;
                                 }
+
+                                // アイテムの表示も元に戻す
+                                if (_renamingItem != null && _originalItemName != null)
+                                {
+                                    _renamingItem.Name = _originalItemName;
+                                    renamingTab.ViewModel.RefreshItemView();
+                                }
+
+                                CancelRename();
+                                return;
                             }
                         }
                         finally
@@ -10348,8 +10247,6 @@ namespace FastExplorer.Views.Pages
 
             if (_renameTextBox != null)
             {
-                // DataGridの場合はPreviewKeyDown、ListViewの場合はKeyDownが設定されている
-                _renameTextBox.KeyDown -= RenameTextBox_KeyDown;
                 _renameTextBox.PreviewKeyDown -= RenameTextBox_PreviewKeyDown;
                 _renameTextBox.LostFocus -= RenameTextBox_LostFocus;
                 
@@ -10452,25 +10349,6 @@ namespace FastExplorer.Views.Pages
                 // LostFocusイベントが非同期で処理されてCommitRename()が呼ばれるのを防ぐため、
                 // 先に_isRenamingをfalseに設定する（CancelRename()内でも設定しているが、ここで先に設定することで確実に防ぐ）
                 _isRenaming = false;
-                CancelRename();
-                e.Handled = true;
-            }
-        }
-
-        private void RenameTextBox_KeyDown(object sender, KeyEventArgs e)
-        {
-            // PreviewKeyDownで既に処理されている場合は、KeyDownでは処理しない
-            // DataGridの編集モードでは、PreviewKeyDownで処理する方が確実
-            if (e.Handled)
-                return;
-
-            if (e.Key == Key.Enter)
-            {
-                CommitRename();
-                e.Handled = true;
-            }
-            else if (e.Key == Key.Escape)
-            {
                 CancelRename();
                 e.Handled = true;
             }
@@ -11136,16 +11014,9 @@ namespace FastExplorer.Views.Pages
                 else if (focusedGrid != null && focusedGrid != clickedGrid)
                 {
                     // DataGrid の外をクリックした or 別の DataGrid をクリックした
-                    CommitRenameIfNeeded(focusedGrid);
+                    CommitEditIfOpen(focusedGrid);
                 }
             }
-        }
-
-        private static void CommitRenameIfNeeded(DataGrid grid)
-        {
-            // 編集中でなくても害はない
-            grid.CommitEdit(DataGridEditingUnit.Cell, true);
-            grid.CommitEdit(DataGridEditingUnit.Row, true);
         }
 
         private bool TryCommitRenameFromClick(DependencyObject? source, DataGridRow? clickedRow = null)
