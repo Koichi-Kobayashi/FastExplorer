@@ -4881,6 +4881,10 @@ namespace FastExplorer.Views.Pages
         private FileSystemItem? _draggedItem = null;
         private List<FileSystemItem>? _draggedItems = null;
 
+        // ドラッグ中のテキスト表示用ポップアップ
+        private System.Windows.Controls.Primitives.Popup? _dragDropTextPopup;
+        private TextBlock? _dragDropTextBlock;
+
         // マウスドラッグでの複数選択用の変数
         private bool _isBoxSelecting = false;
         private Point _boxSelectStartPoint;
@@ -5408,6 +5412,10 @@ namespace FastExplorer.Views.Pages
                                 sender as DependencyObject ?? this,
                                 shellDataObject,
                                 DragDropEffects.Move | DragDropEffects.Copy);
+                            
+                            // ドラッグ完了後にテキストポップアップを非表示
+                            HideDragDropTextPopup();
+                            
                             var refreshTab = sourceTab ?? ViewModel.SelectedTab ?? GetActiveTab();
                             var recycleBinServiceForMissing = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
                             if (recycleBinServiceForMissing != null)
@@ -5451,6 +5459,9 @@ namespace FastExplorer.Views.Pages
                         sender as DependencyObject ?? this,
                         dataObject,
                         DragDropEffects.Move | DragDropEffects.Copy);
+                    
+                    // ドラッグ完了後にテキストポップアップを非表示
+                    HideDragDropTextPopup();
 #if DEBUG
                     // 高頻度ログのため出力しない
 #endif
@@ -5653,15 +5664,41 @@ namespace FastExplorer.Views.Pages
             if (!string.IsNullOrEmpty(destinationPath))
             {
                 // ドライブが異なる場合はコピー、同じ場合は移動
-                e.Effects = ViewModels.Pages.ExplorerPageViewModel.IsDifferentDrive(sourcePath, destinationPath) 
-                    ? DragDropEffects.Copy 
-                    : DragDropEffects.Move;
+                bool isCopy = ViewModels.Pages.ExplorerPageViewModel.IsDifferentDrive(sourcePath, destinationPath);
+                e.Effects = isCopy ? DragDropEffects.Copy : DragDropEffects.Move;
                 e.Handled = true;
+                
+                // 2列目以降（フォルダーにドロップしない場合）のみテキストを表示
+                if (dataGrid != null && !isOnPrimaryArea)
+                {
+                    // スクリーン座標を取得
+                    var screenPos = dataGrid.PointToScreen(point);
+                    
+                    // フォルダー名を取得
+                    var folderName = System.IO.Path.GetFileName(destinationPath);
+                    if (string.IsNullOrEmpty(folderName))
+                    {
+                        // ルートドライブの場合（例: "C:\"）
+                        folderName = destinationPath;
+                    }
+                    
+                    // 「{フォルダー名} へ移動」または「{フォルダー名} へコピー」の形式で表示
+                    var actionText = isCopy 
+                        ? Helpers.LocalizationHelper.GetString("Copy") ?? "コピー"
+                        : Helpers.LocalizationHelper.GetString("Move") ?? "移動";
+                    var text = $"{folderName} へ{actionText}";
+                    ShowDragDropTextPopup(text, screenPos);
+                }
+                else
+                {
+                    HideDragDropTextPopup();
+                }
             }
             else
             {
                 e.Effects = DragDropEffects.None;
                 e.Handled = true;
+                HideDragDropTextPopup();
             }
         }
 
@@ -5683,6 +5720,7 @@ namespace FastExplorer.Views.Pages
         private void ListView_DragLeave(object sender, DragEventArgs e)
         {
             ClearListViewHoverItem();
+            HideDragDropTextPopup();
         }
 
         /// <summary>
@@ -5739,6 +5777,7 @@ namespace FastExplorer.Views.Pages
         {
             // ホバー効果をクリア
             ClearListViewHoverItem();
+            HideDragDropTextPopup();
 
             // 外部からのドラッグ＆ドロップ（DataFormats.FileDrop）または内部のドラッグ＆ドロップ（FileSystemItem）をチェック
             bool hasFileDrop = e.Data.GetDataPresent(DataFormats.FileDrop);
@@ -5999,6 +6038,67 @@ namespace FastExplorer.Views.Pages
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// ドラッグ中のテキスト表示用ポップアップを表示・更新します
+        /// </summary>
+        /// <param name="text">表示するテキスト（「移動」「コピー」など）</param>
+        /// <param name="screenPosition">スクリーン座標でのマウス位置</param>
+        private void ShowDragDropTextPopup(string text, Point screenPosition)
+        {
+            if (_dragDropTextPopup == null)
+            {
+                _dragDropTextBlock = new TextBlock
+                {
+                    Padding = new Thickness(8, 4, 8, 4),
+                    Background = new SolidColorBrush(Color.FromArgb(230, 45, 45, 45)),
+                    Foreground = Brushes.White,
+                    FontSize = 12,
+                    FontWeight = FontWeights.Medium,
+                };
+                
+                var border = new Border
+                {
+                    Child = _dragDropTextBlock,
+                    CornerRadius = new CornerRadius(4),
+                    BorderBrush = new SolidColorBrush(Color.FromArgb(100, 255, 255, 255)),
+                    BorderThickness = new Thickness(1),
+                    Effect = new System.Windows.Media.Effects.DropShadowEffect
+                    {
+                        BlurRadius = 8,
+                        ShadowDepth = 2,
+                        Opacity = 0.5
+                    }
+                };
+
+                _dragDropTextPopup = new System.Windows.Controls.Primitives.Popup
+                {
+                    Child = border,
+                    AllowsTransparency = true,
+                    Placement = System.Windows.Controls.Primitives.PlacementMode.Absolute,
+                    IsHitTestVisible = false,
+                    PopupAnimation = System.Windows.Controls.Primitives.PopupAnimation.None,
+                };
+            }
+
+            _dragDropTextBlock!.Text = text;
+            
+            // マウスカーソルの右下に表示（カーソルに被らないように少しオフセット）
+            _dragDropTextPopup.HorizontalOffset = screenPosition.X + 20;
+            _dragDropTextPopup.VerticalOffset = screenPosition.Y + 20;
+            _dragDropTextPopup.IsOpen = true;
+        }
+
+        /// <summary>
+        /// ドラッグ中のテキスト表示用ポップアップを非表示にします
+        /// </summary>
+        private void HideDragDropTextPopup()
+        {
+            if (_dragDropTextPopup != null)
+            {
+                _dragDropTextPopup.IsOpen = false;
+            }
         }
 
         /// <summary>
