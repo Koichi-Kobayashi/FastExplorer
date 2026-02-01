@@ -38,10 +38,12 @@
                     x:Name="RowSelectionFirstColumnTextBlock"
                     VerticalAlignment="Center"
                     Text="{localization:LocalizationHelperExtension FileFolderSelectionFirstColumn}" />
+                <!--  1列目選択モードは常にオン（固定）  -->
                 <ui:ToggleSwitch
                     Grid.Column="1"
                     HorizontalAlignment="Right"
-                    IsChecked="{Binding ViewModel.IsRowSelectionFirstColumnOnly, Mode=TwoWay}" />
+                    IsChecked="{Binding ViewModel.IsRowSelectionFirstColumnOnly, Mode=TwoWay}"
+                    IsEnabled="False" />
             </Grid>
         </StackPanel>
     </ScrollViewer>

@@ -400,7 +400,8 @@ namespace FastExplorer.ViewModels.Pages
 
                 if (settings != null)
                 {
-                    IsRowSelectionFirstColumnOnly = settings.IsRowSelectionFirstColumnOnly;
+                    // 1列目選択モードは常にオン（固定）
+                    IsRowSelectionFirstColumnOnly = true;
                     IsCommandBarVisible = settings.IsCommandBarVisible;
                 }
 

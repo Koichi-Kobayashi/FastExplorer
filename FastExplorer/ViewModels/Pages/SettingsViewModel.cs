@@ -300,8 +300,8 @@ namespace FastExplorer.ViewModels.Pages
                     // コマンドバー表示
                     IsCommandBarVisible = settings.IsCommandBarVisible;
 
-                    // DataGrid 行選択（1列目のみ）
-                    IsRowSelectionFirstColumnOnly = settings.IsRowSelectionFirstColumnOnly;
+                    // DataGrid 行選択（1列目のみ）- 常にオン（固定）
+                    IsRowSelectionFirstColumnOnly = true;
                     
                     // プロパティを設定（値が変更された場合のみ変更通知を発火）
                     var newPath = settings.BackgroundImagePath;
@@ -1511,7 +1511,8 @@ namespace FastExplorer.ViewModels.Pages
                 IsQuickAccessWidgetEnabled = settings.IsQuickAccessWidgetEnabled;
                 IsRecentFilesWidgetEnabled = settings.IsRecentFilesWidgetEnabled;
                 IsCommandBarVisible = settings.IsCommandBarVisible;
-                IsRowSelectionFirstColumnOnly = settings.IsRowSelectionFirstColumnOnly;
+                // 1列目選択モードは常にオン（固定）
+                IsRowSelectionFirstColumnOnly = true;
             }
             finally
             {
