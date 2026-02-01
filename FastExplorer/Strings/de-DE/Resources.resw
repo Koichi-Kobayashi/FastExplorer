@@ -898,4 +898,10 @@
   <data name="NewVersionAvailableOpenStoreMessage" xml:space="preserve">
     <value>Eine neue Version ist verfügbar. Möchten Sie den Microsoft Store öffnen?</value>
   </data>
+  <data name="MoveToFolder" xml:space="preserve">
+    <value>Verschieben nach {0}</value>
+  </data>
+  <data name="CopyToFolder" xml:space="preserve">
+    <value>Kopieren nach {0}</value>
+  </data>
 </root>

@@ -898,4 +898,10 @@
   <data name="NewVersionAvailableOpenStoreMessage" xml:space="preserve">
     <value>最新版があります。Microsoft Storeを開きますか？</value>
   </data>
+  <data name="MoveToFolder" xml:space="preserve">
+    <value>{0} へ移動</value>
+  </data>
+  <data name="CopyToFolder" xml:space="preserve">
+    <value>{0} へコピー</value>
+  </data>
 </root>

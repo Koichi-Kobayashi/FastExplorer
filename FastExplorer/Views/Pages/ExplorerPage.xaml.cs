@@ -5668,8 +5668,8 @@ namespace FastExplorer.Views.Pages
                 e.Effects = isCopy ? DragDropEffects.Copy : DragDropEffects.Move;
                 e.Handled = true;
                 
-                // 2列目以降（フォルダーにドロップしない場合）のみテキストを表示
-                if (dataGrid != null && !isOnPrimaryArea)
+                // DataGrid上の場合、ドロップ先を示すテキストをホバー表示
+                if (dataGrid != null)
                 {
                     // スクリーン座標を取得
                     var screenPos = dataGrid.PointToScreen(point);
@@ -5682,11 +5682,11 @@ namespace FastExplorer.Views.Pages
                         folderName = destinationPath;
                     }
                     
-                    // 「{フォルダー名} へ移動」または「{フォルダー名} へコピー」の形式で表示
-                    var actionText = isCopy 
-                        ? Helpers.LocalizationHelper.GetString("Copy") ?? "コピー"
-                        : Helpers.LocalizationHelper.GetString("Move") ?? "移動";
-                    var text = $"{folderName} へ{actionText}";
+                    // 多言語化: 「{フォルダー名} へ移動」または「{フォルダー名} へコピー」の形式で表示
+                    // MoveToFolder / CopyToFolder キーを使用（例: "{0} へ移動" / "Move to {0}"）
+                    var text = isCopy 
+                        ? string.Format(Helpers.LocalizationHelper.GetString("CopyToFolder") ?? "{0} へコピー", folderName)
+                        : string.Format(Helpers.LocalizationHelper.GetString("MoveToFolder") ?? "{0} へ移動", folderName);
                     ShowDragDropTextPopup(text, screenPos);
                 }
                 else

@@ -898,4 +898,10 @@
   <data name="NewVersionAvailableOpenStoreMessage" xml:space="preserve">
     <value>नया संस्करण उपलब्ध है। क्या आप Microsoft Store खोलना चाहेंगे?</value>
   </data>
+  <data name="MoveToFolder" xml:space="preserve">
+    <value>{0} में ले जाएं</value>
+  </data>
+  <data name="CopyToFolder" xml:space="preserve">
+    <value>{0} में कॉपी करें</value>
+  </data>
 </root>
