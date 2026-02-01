@@ -5633,19 +5633,14 @@ namespace FastExplorer.Views.Pages
             bool isOnPrimaryArea = dataGrid == null || 
                                    Chappy.Wpf.Controls.Behaviors.BoxSelectBehavior.IsRowSelectionPrimaryArea(dataGrid, hitSource);
             
-            // フォルダー行の場合
-            if (item is FileSystemItem fileItem && fileItem.IsDirectory)
+            // フォルダー行の1列目：フォルダーにドロップ
+            if (item is FileSystemItem fileItem && fileItem.IsDirectory && isOnPrimaryArea)
             {
-                if (isOnPrimaryArea)
-                {
-                    // 1列目：フォルダーにドロップ
-                    destinationPath = fileItem.FullPath;
-                }
-                // 2列目以降：ドロップ無効（destinationPath は null のまま）
+                destinationPath = fileItem.FullPath;
             }
             else
             {
-                // ファイル行または空の領域（現在のディレクトリ）にドロップする場合
+                // フォルダー行の2列目以降、ファイル行、空の領域：現在のディレクトリにドロップ
                 // DragOverイベントでは重い処理（Directory.Exists）を避けるため、
                 // ViewModelのCurrentPathをそのまま使用（存在確認はDrop時に実行）
                 var currentPath = dropTargetTab.ViewModel?.CurrentPath;
@@ -5833,19 +5828,14 @@ namespace FastExplorer.Views.Pages
             bool isOnPrimaryArea = dataGrid == null || 
                                    Chappy.Wpf.Controls.Behaviors.BoxSelectBehavior.IsRowSelectionPrimaryArea(dataGrid, hitSource);
             
-            // フォルダー行の場合
-            if (dropTarget is FileSystemItem targetItem && targetItem.IsDirectory)
+            // フォルダー行の1列目：フォルダーにドロップ
+            if (dropTarget is FileSystemItem targetItem && targetItem.IsDirectory && isOnPrimaryArea)
             {
-                if (isOnPrimaryArea)
-                {
-                    // 1列目：フォルダーにドロップ
-                    destinationPath = targetItem.FullPath;
-                }
-                // 2列目以降：ドロップ無効（destinationPath は null のまま → 何も起こらない）
+                destinationPath = targetItem.FullPath;
             }
             else
             {
-                // ファイル行または空の領域（現在のディレクトリ）にドロップする場合
+                // フォルダー行の2列目以降、ファイル行、空の領域：現在のディレクトリにドロップ
                 var currentPath = dropTargetTab.ViewModel?.CurrentPath;
                 if (!string.IsNullOrEmpty(currentPath))
                 {
