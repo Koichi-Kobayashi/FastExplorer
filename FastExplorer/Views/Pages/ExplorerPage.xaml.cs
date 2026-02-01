@@ -5585,9 +5585,10 @@ namespace FastExplorer.Views.Pages
 
             var point = e.GetPosition(controlForPoint as IInputElement ?? throw new InvalidOperationException());
             object? item = null;
+            DependencyObject? hitSource = null;
             if (dataGrid != null)
             {
-                item = GetItemAtPoint(dataGrid, point);
+                item = GetItemAtPointWithHitSource(dataGrid, point, out hitSource);
             }
             else if (listView != null)
             {
@@ -5628,13 +5629,23 @@ namespace FastExplorer.Views.Pages
             }
 
             // ドロップ先のパスを取得
+            // 1列目選択モードのとき、DataGrid上でフォルダーへのドロップは1列目のみ許可
+            bool isOnPrimaryArea = dataGrid == null || 
+                                   Chappy.Wpf.Controls.Behaviors.BoxSelectBehavior.IsRowSelectionPrimaryArea(dataGrid, hitSource);
+            
+            // フォルダー行の場合
             if (item is FileSystemItem fileItem && fileItem.IsDirectory)
             {
-                destinationPath = fileItem.FullPath;
+                if (isOnPrimaryArea)
+                {
+                    // 1列目：フォルダーにドロップ
+                    destinationPath = fileItem.FullPath;
+                }
+                // 2列目以降：ドロップ無効（destinationPath は null のまま）
             }
             else
             {
-                // 空の領域（現在のディレクトリ）にドロップする場合
+                // ファイル行または空の領域（現在のディレクトリ）にドロップする場合
                 // DragOverイベントでは重い処理（Directory.Exists）を避けるため、
                 // ViewModelのCurrentPathをそのまま使用（存在確認はDrop時に実行）
                 var currentPath = dropTargetTab.ViewModel?.CurrentPath;
@@ -5806,8 +5817,9 @@ namespace FastExplorer.Views.Pages
             }
 
             var point = e.GetPosition(controlForPoint as IInputElement ?? throw new InvalidOperationException());
+            DependencyObject? hitSource = null;
             object? dropTarget = dataGrid != null
-                ? GetItemAtPoint(dataGrid, point)
+                ? GetItemAtPointWithHitSource(dataGrid, point, out hitSource)
                 : listView != null 
                     ? GetItemAtPoint(listView, point) 
                     : systemListView != null 
@@ -5817,13 +5829,23 @@ namespace FastExplorer.Views.Pages
             string? destinationPath = null;
             
             // ドロップ先がフォルダーの場合
+            // 1列目選択モードのとき、DataGrid上でフォルダーへのドロップは1列目のみ許可
+            bool isOnPrimaryArea = dataGrid == null || 
+                                   Chappy.Wpf.Controls.Behaviors.BoxSelectBehavior.IsRowSelectionPrimaryArea(dataGrid, hitSource);
+            
+            // フォルダー行の場合
             if (dropTarget is FileSystemItem targetItem && targetItem.IsDirectory)
             {
-                destinationPath = targetItem.FullPath;
+                if (isOnPrimaryArea)
+                {
+                    // 1列目：フォルダーにドロップ
+                    destinationPath = targetItem.FullPath;
+                }
+                // 2列目以降：ドロップ無効（destinationPath は null のまま → 何も起こらない）
             }
             else
             {
-                // 空の領域（現在のディレクトリ）にドロップする場合
+                // ファイル行または空の領域（現在のディレクトリ）にドロップする場合
                 var currentPath = dropTargetTab.ViewModel?.CurrentPath;
                 if (!string.IsNullOrEmpty(currentPath))
                 {
@@ -5948,6 +5970,34 @@ namespace FastExplorer.Views.Pages
             if (hitTestResult == null)
                 return null;
 
+            var dependencyObject = hitTestResult.VisualHit;
+            while (dependencyObject != null && dependencyObject != dataGrid)
+            {
+                if (dependencyObject is DataGridRow dataGridRow)
+                {
+                    return dataGridRow.DataContext;
+                }
+                dependencyObject = VisualTreeHelper.GetParent(dependencyObject);
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// 指定されたポイントにあるDataGridRowのDataContextとヒットソースを取得します
+        /// </summary>
+        /// <param name="dataGrid">DataGrid</param>
+        /// <param name="point">ポイント</param>
+        /// <param name="hitSource">ヒットしたDependencyObject（1列目判定用）</param>
+        /// <returns>DataContext、見つからない場合はnull</returns>
+        private object? GetItemAtPointWithHitSource(DataGrid dataGrid, Point point, out DependencyObject? hitSource)
+        {
+            hitSource = null;
+            var hitTestResult = VisualTreeHelper.HitTest(dataGrid, point);
+            if (hitTestResult == null)
+                return null;
+
+            hitSource = hitTestResult.VisualHit;
             var dependencyObject = hitTestResult.VisualHit;
             while (dependencyObject != null && dependencyObject != dataGrid)
             {
