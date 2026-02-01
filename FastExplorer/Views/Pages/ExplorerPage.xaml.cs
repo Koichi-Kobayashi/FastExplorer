@@ -5851,14 +5851,22 @@ namespace FastExplorer.Views.Pages
             }
 
             var point = e.GetPosition(controlForPoint as IInputElement ?? throw new InvalidOperationException());
+            
+            // HitTest を使って hitSource を取得
             DependencyObject? hitSource = null;
-            object? dropTarget = dataGrid != null
-                ? GetItemAtPointWithHitSource(dataGrid, point, out hitSource)
-                : listView != null 
-                    ? GetItemAtPoint(listView, point) 
-                    : systemListView != null 
-                        ? GetItemAtPoint(systemListView, point) 
-                        : null;
+            object? dropTarget = null;
+            if (dataGrid != null)
+            {
+                dropTarget = GetItemAtPointWithHitSource(dataGrid, point, out hitSource);
+            }
+            else if (listView != null)
+            {
+                dropTarget = GetItemAtPoint(listView, point);
+            }
+            else if (systemListView != null)
+            {
+                dropTarget = GetItemAtPoint(systemListView, point);
+            }
 
             string? destinationPath = null;
             
