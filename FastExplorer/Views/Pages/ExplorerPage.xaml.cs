@@ -84,6 +84,31 @@ namespace FastExplorer.Views.Pages
         
         #endregion
 
+        #region Attached Property: IsDragActive（DataGridでドラッグ操作が進行中かどうかを示す）
+        
+        /// <summary>
+        /// IsDragActive Attached Property - DataGridでドラッグ操作が進行中かどうかを示す（DataGridレベルで設定、子要素に継承）
+        /// </summary>
+        public static readonly DependencyProperty IsDragActiveProperty =
+            DependencyProperty.RegisterAttached(
+                "IsDragActive",
+                typeof(bool),
+                typeof(ExplorerPage),
+                new FrameworkPropertyMetadata(false, 
+                    FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.Inherits));
+
+        public static bool GetIsDragActive(DependencyObject obj)
+        {
+            return (bool)obj.GetValue(IsDragActiveProperty);
+        }
+
+        public static void SetIsDragActive(DependencyObject obj, bool value)
+        {
+            obj.SetValue(IsDragActiveProperty, value);
+        }
+        
+        #endregion
+
         public static readonly DependencyProperty IsDebugGridLinesVisibleProperty =
             DependencyProperty.Register(
                 nameof(IsDebugGridLinesVisible),
@@ -4945,6 +4970,7 @@ namespace FastExplorer.Views.Pages
         private System.Windows.Media.Brush? _originalDataGridCellBackground = null;
         
         // DataGrid用のドラッグ&ドロップ時の行背景制御（IsMouseOverトリガーを上書き）
+        private DataGrid? _hoverDataGrid = null;
         private DataGridRow? _hoverDataGridRow = null;
         private System.Windows.Media.Brush? _originalDataGridRowBackground = null;
         
@@ -5448,10 +5474,22 @@ namespace FastExplorer.Views.Pages
                         var shellDataObject = recycleBinService?.CreateShellDataObjectForRecycleBinItems(_draggedItems);
                         if (shellDataObject != null)
                         {
+                            // ドラッグ開始前にドラッグ元のDataGridにIsDragActiveを設定（IsMouseOverホバー効果を無効化）
+                            if (dataGrid != null)
+                            {
+                                SetIsDragActive(dataGrid, true);
+                            }
+                            
                             var shellEffects = DragDrop.DoDragDrop(
                                 sender as DependencyObject ?? this,
                                 shellDataObject,
                                 DragDropEffects.Move | DragDropEffects.Copy);
+                            
+                            // ドラッグ完了後にドラッグ元のDataGridのIsDragActiveをクリア
+                            if (dataGrid != null)
+                            {
+                                SetIsDragActive(dataGrid, false);
+                            }
                             
                             // ドラッグ完了後にテキストポップアップを非表示
                             HideDragDropTextPopup();
@@ -5492,6 +5530,12 @@ namespace FastExplorer.Views.Pages
 #endif
                     }
                     
+                    // ドラッグ開始前にドラッグ元のDataGridにIsDragActiveを設定（IsMouseOverホバー効果を無効化）
+                    if (dataGrid != null)
+                    {
+                        SetIsDragActive(dataGrid, true);
+                    }
+                    
 #if DEBUG
                     // 高頻度ログのため出力しない
 #endif
@@ -5499,6 +5543,12 @@ namespace FastExplorer.Views.Pages
                         sender as DependencyObject ?? this,
                         dataObject,
                         DragDropEffects.Move | DragDropEffects.Copy);
+                    
+                    // ドラッグ完了後にドラッグ元のDataGridのIsDragActiveをクリア
+                    if (dataGrid != null)
+                    {
+                        SetIsDragActive(dataGrid, false);
+                    }
                     
                     // ドラッグ完了後にテキストポップアップを非表示
                     HideDragDropTextPopup();
@@ -5823,6 +5873,18 @@ namespace FastExplorer.Views.Pages
         /// <param name="item">ホバー中のアイテム</param>
         private void UpdateDataGridHoverCell(DataGrid dataGrid, DependencyObject? hitSource, object? item)
         {
+            // DataGridが変わった場合、前のDataGridのIsDragActiveをクリア
+            if (_hoverDataGrid != dataGrid)
+            {
+                if (_hoverDataGrid != null)
+                {
+                    SetIsDragActive(_hoverDataGrid, false);
+                }
+                _hoverDataGrid = dataGrid;
+                // 新しいDataGridにIsDragActiveを設定（すべての行のIsMouseOverホバー効果を無効化）
+                SetIsDragActive(dataGrid, true);
+            }
+            
             // HitSourceから行を取得
             DataGridRow? targetRow = hitSource != null ? VirtualTreeUtil.FindAncestor<DataGridRow>(hitSource) : null;
             DataGridCell? targetCell = null;
@@ -5855,7 +5917,6 @@ namespace FastExplorer.Views.Pages
                 if (_hoverDataGridRow != null)
                 {
                     SetIsDragHover(_hoverDataGridRow, false);
-                    _hoverDataGridRow.IsHitTestVisible = true; // IsMouseOverを有効化
                     _hoverDataGridRow.ClearValue(DataGridRow.BackgroundProperty);
                     _hoverDataGridRow = null;
                     _originalDataGridRowBackground = null;
@@ -5868,8 +5929,6 @@ namespace FastExplorer.Views.Pages
                     _originalDataGridRowBackground = targetRow.Background;
                     // IsDragHoverをTrueに設定
                     SetIsDragHover(targetRow, true);
-                    // IsHitTestVisibleをFalseにしてIsMouseOverを無効化
-                    targetRow.IsHitTestVisible = false;
                     // 背景を透明に設定（SetValueでローカル値として設定し、スタイルトリガーより優先）
                     targetRow.SetValue(DataGridRow.BackgroundProperty, System.Windows.Media.Brushes.Transparent);
                     // すべてのセルの背景も透明に設定（IsMouseOverのスタイルを上書き）
@@ -5957,6 +6016,13 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ClearDataGridHoverCell()
         {
+            // DataGridのIsDragActiveをクリア
+            if (_hoverDataGrid != null)
+            {
+                SetIsDragActive(_hoverDataGrid, false);
+                _hoverDataGrid = null;
+            }
+            
             // すべてのセルの背景をクリア
             ClearAllCellBackgrounds(_hoverDataGridRow);
             
@@ -5964,7 +6030,6 @@ namespace FastExplorer.Views.Pages
             if (_hoverDataGridRow != null)
             {
                 SetIsDragHover(_hoverDataGridRow, false);
-                _hoverDataGridRow.IsHitTestVisible = true; // IsMouseOverを有効化
                 _hoverDataGridRow.ClearValue(DataGridRow.BackgroundProperty);
                 _hoverDataGridRow = null;
                 _originalDataGridRowBackground = null;

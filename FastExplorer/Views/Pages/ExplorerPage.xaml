@@ -1,13 +1,13 @@
-<UserControl
+﻿<UserControl
     x:Class="FastExplorer.Views.Pages.ExplorerPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:behaviors="clr-namespace:Chappy.Wpf.Controls.Behaviors;assembly=Chappy.Wpf.Controls"
-    xmlns:dgconverter="clr-namespace:Chappy.Wpf.Controls.DataGrid.Converter;assembly=Chappy.Wpf.Controls"
     xmlns:controls="clr-namespace:FastExplorer.Controls"
     xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:designer="clr-namespace:System.ComponentModel;assembly=WindowsBase"
+    xmlns:dgconverter="clr-namespace:Chappy.Wpf.Controls.DataGrid.Converter;assembly=Chappy.Wpf.Controls"
     xmlns:helpers="clr-namespace:FastExplorer.Helpers"
     xmlns:ic="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
     xmlns:local="clr-namespace:FastExplorer.Views.Pages"
@@ -1564,8 +1564,12 @@
                                             <Trigger Property="IsSelected" Value="True">
                                                 <Setter TargetName="SelectionBorder" Property="Visibility" Value="Visible" />
                                             </Trigger>
-                                            <!--  ドラッグ中(IsDragHover=True)は背景を透明に強制（スタイルトリガーより優先）  -->
-                                            <Trigger Property="local:ExplorerPage.IsDragHover" Value="True">
+                                            <!--  ドラッグ操作中(IsDragActive=True)は背景を透明に強制（スタイルトリガーより優先）  -->
+                                            <Trigger Property="local:ExplorerPage.IsDragActive" Value="True">
+                                                <Setter Property="Background" Value="Transparent" />
+                                            </Trigger>
+                                            <!--  ドラッグ元(IsDraggingSource=True)は背景を透明に強制  -->
+                                            <Trigger Property="behaviors:DataGridDragDropBehavior.IsDraggingSource" Value="True">
                                                 <Setter Property="Background" Value="Transparent" />
                                             </Trigger>
                                         </ControlTemplate.Triggers>
@@ -1579,11 +1583,11 @@
                             <EventSetter Event="PreviewMouseRightButtonDown" Handler="DataGridRow_PreviewMouseRightButtonDown" />
                             <EventSetter Event="MouseRightButtonUp" Handler="DataGridRow_MouseRightButtonUp" />
                             <Style.Triggers>
-                                <!--  IsMouseOverホバー効果：ドラッグ中(IsDragHover=True, IsDraggingSource=True)以外のみ適用  -->
+                                <!--  IsMouseOverホバー効果：ドラッグ操作中(IsDragActive=True または IsDraggingSource=True)以外のみ適用  -->
                                 <MultiDataTrigger>
                                     <MultiDataTrigger.Conditions>
                                         <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
-                                        <Condition Binding="{Binding (local:ExplorerPage.IsDragHover), RelativeSource={RelativeSource Self}}" Value="False" />
+                                        <Condition Binding="{Binding (local:ExplorerPage.IsDragActive), RelativeSource={RelativeSource Self}}" Value="False" />
                                         <Condition Binding="{Binding (behaviors:DataGridDragDropBehavior.IsDraggingSource), RelativeSource={RelativeSource Self}}" Value="False" />
                                     </MultiDataTrigger.Conditions>
                                     <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
@@ -1596,8 +1600,8 @@
                                     </MultiDataTrigger.Conditions>
                                     <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                                 </MultiDataTrigger>
-                                <!--  ドラッグ中(IsDragHover=True)は行全体のハイライトを無効化  -->
-                                <DataTrigger Binding="{Binding (local:ExplorerPage.IsDragHover), RelativeSource={RelativeSource Self}}" Value="True">
+                                <!--  ドラッグ操作中(IsDragActive=True)は行全体のハイライトを無効化  -->
+                                <DataTrigger Binding="{Binding (local:ExplorerPage.IsDragActive), RelativeSource={RelativeSource Self}}" Value="True">
                                     <Setter Property="Background" Value="Transparent" />
                                 </DataTrigger>
                                 <!--  ドラッグ元(IsDraggingSource=True)は行全体のハイライトを無効化  -->
@@ -2170,14 +2174,14 @@
             x:Name="CommandBarControl"
             Grid.Row="0"
             Grid.ColumnSpan="2"
+            CommandExecuted="CommandBarControl_CommandExecuted"
             CurrentPath="{Binding ViewModel.SelectedLeftPaneTab.ViewModel.CurrentPath, Mode=OneWay, FallbackValue=''}"
+            IsSplitPaneEnabled="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay}"
             LeftPanePath="{Binding ViewModel.SelectedLeftPaneTab.ViewModel.CurrentPath, Mode=OneWay, FallbackValue=''}"
             RightPanePath="{Binding ViewModel.SelectedRightPaneTab.ViewModel.CurrentPath, Mode=OneWay, FallbackValue=''}"
-            IsSplitPaneEnabled="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay}"
             TargetPane="0"
-            Visibility="{Binding ViewModel.IsCommandBarVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
-            CommandExecuted="CommandBarControl_CommandExecuted"
-            TargetPaneChanged="CommandBarControl_TargetPaneChanged" />
+            TargetPaneChanged="CommandBarControl_TargetPaneChanged"
+            Visibility="{Binding ViewModel.IsCommandBarVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
         <!--  分割ペインモード  -->
         <Grid
@@ -3003,8 +3007,12 @@
                                                     <Trigger Property="IsSelected" Value="True">
                                                         <Setter TargetName="SelectionBorder" Property="Visibility" Value="Visible" />
                                                     </Trigger>
-                                                    <!--  ドラッグ中(IsDragHover=True)は背景を透明に強制（スタイルトリガーより優先）  -->
-                                                    <Trigger Property="local:ExplorerPage.IsDragHover" Value="True">
+                                                    <!--  ドラッグ操作中(IsDragActive=True)は背景を透明に強制（スタイルトリガーより優先）  -->
+                                                    <Trigger Property="local:ExplorerPage.IsDragActive" Value="True">
+                                                        <Setter Property="Background" Value="Transparent" />
+                                                    </Trigger>
+                                                    <!--  ドラッグ元(IsDraggingSource=True)は背景を透明に強制  -->
+                                                    <Trigger Property="behaviors:DataGridDragDropBehavior.IsDraggingSource" Value="True">
                                                         <Setter Property="Background" Value="Transparent" />
                                                     </Trigger>
                                                 </ControlTemplate.Triggers>
@@ -3016,11 +3024,11 @@
                                     <EventSetter Event="PreviewMouseRightButtonDown" Handler="DataGridRow_PreviewMouseRightButtonDown" />
                                     <EventSetter Event="MouseRightButtonUp" Handler="DataGridRow_MouseRightButtonUp" />
                                     <Style.Triggers>
-                                        <!--  IsMouseOverホバー効果：ドラッグ中(IsDragHover=True, IsDraggingSource=True)以外のみ適用  -->
+                                        <!--  IsMouseOverホバー効果：ドラッグ操作中(IsDragActive=True または IsDraggingSource=True)以外のみ適用  -->
                                         <MultiDataTrigger>
                                             <MultiDataTrigger.Conditions>
                                                 <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
-                                                <Condition Binding="{Binding (local:ExplorerPage.IsDragHover), RelativeSource={RelativeSource Self}}" Value="False" />
+                                                <Condition Binding="{Binding (local:ExplorerPage.IsDragActive), RelativeSource={RelativeSource Self}}" Value="False" />
                                                 <Condition Binding="{Binding (behaviors:DataGridDragDropBehavior.IsDraggingSource), RelativeSource={RelativeSource Self}}" Value="False" />
                                             </MultiDataTrigger.Conditions>
                                             <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
@@ -3033,8 +3041,8 @@
                                             </MultiDataTrigger.Conditions>
                                             <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                                         </MultiDataTrigger>
-                                        <!--  ドラッグ中(IsDragHover=True)は行全体のハイライトを無効化  -->
-                                        <DataTrigger Binding="{Binding (local:ExplorerPage.IsDragHover), RelativeSource={RelativeSource Self}}" Value="True">
+                                        <!--  ドラッグ操作中(IsDragActive=True)は行全体のハイライトを無効化  -->
+                                        <DataTrigger Binding="{Binding (local:ExplorerPage.IsDragActive), RelativeSource={RelativeSource Self}}" Value="True">
                                             <Setter Property="Background" Value="Transparent" />
                                         </DataTrigger>
                                         <!--  ドラッグ元(IsDraggingSource=True)は行全体のハイライトを無効化  -->
