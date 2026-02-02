@@ -1564,6 +1564,10 @@
                                             <Trigger Property="IsSelected" Value="True">
                                                 <Setter TargetName="SelectionBorder" Property="Visibility" Value="Visible" />
                                             </Trigger>
+                                            <!--  ドラッグ中(IsDragHover=True)は背景を透明に強制（スタイルトリガーより優先）  -->
+                                            <Trigger Property="local:ExplorerPage.IsDragHover" Value="True">
+                                                <Setter Property="Background" Value="Transparent" />
+                                            </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
                                 </Setter.Value>
@@ -1575,14 +1579,19 @@
                             <EventSetter Event="PreviewMouseRightButtonDown" Handler="DataGridRow_PreviewMouseRightButtonDown" />
                             <EventSetter Event="MouseRightButtonUp" Handler="DataGridRow_MouseRightButtonUp" />
                             <Style.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
+                                <!--  IsMouseOverホバー効果：ドラッグ中(IsDragHover=True)以外のみ適用  -->
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                                        <Condition Binding="{Binding (local:ExplorerPage.IsDragHover), RelativeSource={RelativeSource Self}}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
                                     <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
-                                </Trigger>
+                                </MultiDataTrigger>
                                 <!--  1列目選択モードでないときのみ、選択時に行全体の背景色を適用  -->
                                 <MultiDataTrigger>
                                     <MultiDataTrigger.Conditions>
                                         <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
-                                        <Condition Binding="{Binding ViewModel.IsRowSelectionFirstColumnOnly, RelativeSource={RelativeSource AncestorType=local:ExplorerPage}}" Value="False" />
+                                        <Condition Binding="{Binding ViewModel.IsRowSelectionFirstColumnOnly, RelativeSource={RelativeSource AncestorType=local:ExplorerPage}, FallbackValue=True}" Value="False" />
                                     </MultiDataTrigger.Conditions>
                                     <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                                 </MultiDataTrigger>
@@ -1608,7 +1617,7 @@
                                 <MultiDataTrigger>
                                     <MultiDataTrigger.Conditions>
                                         <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True" />
-                                        <Condition Binding="{Binding ViewModel.IsRowSelectionFirstColumnOnly, RelativeSource={RelativeSource AncestorType=local:ExplorerPage}}" Value="True" />
+                                        <Condition Binding="{Binding ViewModel.IsRowSelectionFirstColumnOnly, RelativeSource={RelativeSource AncestorType=local:ExplorerPage}, FallbackValue=True}" Value="True" />
                                         <Condition Binding="{Binding Column.DisplayIndex, RelativeSource={RelativeSource Self}}" Value="0" />
                                     </MultiDataTrigger.Conditions>
                                     <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
@@ -2985,6 +2994,10 @@
                                                     <Trigger Property="IsSelected" Value="True">
                                                         <Setter TargetName="SelectionBorder" Property="Visibility" Value="Visible" />
                                                     </Trigger>
+                                                    <!--  ドラッグ中(IsDragHover=True)は背景を透明に強制（スタイルトリガーより優先）  -->
+                                                    <Trigger Property="local:ExplorerPage.IsDragHover" Value="True">
+                                                        <Setter Property="Background" Value="Transparent" />
+                                                    </Trigger>
                                                 </ControlTemplate.Triggers>
                                             </ControlTemplate>
                                         </Setter.Value>
@@ -2994,14 +3007,19 @@
                                     <EventSetter Event="PreviewMouseRightButtonDown" Handler="DataGridRow_PreviewMouseRightButtonDown" />
                                     <EventSetter Event="MouseRightButtonUp" Handler="DataGridRow_MouseRightButtonUp" />
                                     <Style.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
+                                        <!--  IsMouseOverホバー効果：ドラッグ中(IsDragHover=True)以外のみ適用  -->
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                                                <Condition Binding="{Binding (local:ExplorerPage.IsDragHover), RelativeSource={RelativeSource Self}}" Value="False" />
+                                            </MultiDataTrigger.Conditions>
                                             <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
-                                        </Trigger>
+                                        </MultiDataTrigger>
                                         <!--  1列目選択モードでないときのみ、選択時に行全体の背景色を適用  -->
                                         <MultiDataTrigger>
                                             <MultiDataTrigger.Conditions>
                                                 <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
-                                                <Condition Binding="{Binding ViewModel.IsRowSelectionFirstColumnOnly, RelativeSource={RelativeSource AncestorType=local:ExplorerPage}}" Value="False" />
+                                                <Condition Binding="{Binding ViewModel.IsRowSelectionFirstColumnOnly, RelativeSource={RelativeSource AncestorType=local:ExplorerPage}, FallbackValue=True}" Value="False" />
                                             </MultiDataTrigger.Conditions>
                                             <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                                         </MultiDataTrigger>
@@ -3027,7 +3045,7 @@
                                         <MultiDataTrigger>
                                             <MultiDataTrigger.Conditions>
                                                 <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True" />
-                                                <Condition Binding="{Binding ViewModel.IsRowSelectionFirstColumnOnly, RelativeSource={RelativeSource AncestorType=local:ExplorerPage}}" Value="True" />
+                                                <Condition Binding="{Binding ViewModel.IsRowSelectionFirstColumnOnly, RelativeSource={RelativeSource AncestorType=local:ExplorerPage}, FallbackValue=True}" Value="True" />
                                                 <Condition Binding="{Binding Column.DisplayIndex, RelativeSource={RelativeSource Self}}" Value="0" />
                                             </MultiDataTrigger.Conditions>
                                             <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />

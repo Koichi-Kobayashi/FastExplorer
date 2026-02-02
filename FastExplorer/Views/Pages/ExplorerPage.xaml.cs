@@ -59,6 +59,31 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         public ExplorerPageViewModel ViewModel { get; }
 
+        #region Attached Property: IsDragHover（ドラッグ中のホバー状態を示す）
+        
+        /// <summary>
+        /// IsDragHover Attached Property - ドラッグ中に行がホバーされているかどうかを示す
+        /// </summary>
+        public static readonly DependencyProperty IsDragHoverProperty =
+            DependencyProperty.RegisterAttached(
+                "IsDragHover",
+                typeof(bool),
+                typeof(ExplorerPage),
+                new FrameworkPropertyMetadata(false, 
+                    FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.Inherits));
+
+        public static bool GetIsDragHover(DependencyObject obj)
+        {
+            return (bool)obj.GetValue(IsDragHoverProperty);
+        }
+
+        public static void SetIsDragHover(DependencyObject obj, bool value)
+        {
+            obj.SetValue(IsDragHoverProperty, value);
+        }
+        
+        #endregion
+
         public static readonly DependencyProperty IsDebugGridLinesVisibleProperty =
             DependencyProperty.Register(
                 nameof(IsDebugGridLinesVisible),
@@ -4910,6 +4935,17 @@ namespace FastExplorer.Views.Pages
         // ドラッグ&ドロップのホバー効果用の変数
         private ListViewItem? _hoverListViewItem = null;
         private System.Windows.Media.Brush? _originalListViewItemBackground = null;
+        
+        // DataGrid用のドラッグ&ドロップホバー効果（1列目のセルのみハイライト）
+        private DataGridCell? _hoverDataGridCell = null;
+        private System.Windows.Media.Brush? _originalDataGridCellBackground = null;
+        
+        // DataGrid用のドラッグ&ドロップ時の行背景制御（IsMouseOverトリガーを上書き）
+        private DataGridRow? _hoverDataGridRow = null;
+        private System.Windows.Media.Brush? _originalDataGridRowBackground = null;
+        
+        // DragOverで計算したドロップ先パス（Dropイベントで使用）
+        private string? _lastDragOverDestinationPath = null;
         #endregion
 
         #region リネーム機能
@@ -5600,6 +5636,8 @@ namespace FastExplorer.Views.Pages
             if (dataGrid != null)
             {
                 item = GetItemAtPointWithHitSource(dataGrid, point, out hitSource);
+                // DataGridのホバー効果を更新（1列目のセルのみハイライト）
+                UpdateDataGridHoverCell(dataGrid, hitSource, item);
             }
             else if (listView != null)
             {
@@ -5660,6 +5698,9 @@ namespace FastExplorer.Views.Pages
                     destinationPath = currentPath;
                 }
             }
+            
+            // DragOverで計算した情報を保存（Dropイベントで使用）
+            _lastDragOverDestinationPath = destinationPath;
 
             if (!string.IsNullOrEmpty(destinationPath))
             {
@@ -5720,7 +5761,9 @@ namespace FastExplorer.Views.Pages
         private void ListView_DragLeave(object sender, DragEventArgs e)
         {
             ClearListViewHoverItem();
+            ClearDataGridHoverCell();
             HideDragDropTextPopup();
+            _lastDragOverDestinationPath = null;
         }
 
         /// <summary>
@@ -5769,14 +5812,129 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
+        /// DataGridのドラッグ&ドロップ時のホバー効果を更新します（1列目のセルのみハイライト、行全体のエフェクトを抑制）
+        /// </summary>
+        /// <param name="dataGrid">対象のDataGrid</param>
+        /// <param name="hitSource">HitTestで取得した要素</param>
+        /// <param name="item">ホバー中のアイテム</param>
+        private void UpdateDataGridHoverCell(DataGrid dataGrid, DependencyObject? hitSource, object? item)
+        {
+            // HitSourceから行を取得
+            DataGridRow? targetRow = hitSource != null ? VirtualTreeUtil.FindAncestor<DataGridRow>(hitSource) : null;
+            DataGridCell? targetCell = null;
+            
+            // 1列目にホバーしているかどうかを判定
+            bool isOnPrimaryArea = Chappy.Wpf.Controls.Behaviors.BoxSelectBehavior.IsRowSelectionPrimaryArea(dataGrid, hitSource);
+
+            // フォルダーの場合で、かつ1列目にホバーしている場合のみセルをハイライト
+            if (item is FileSystemItem fileItem && fileItem.IsDirectory && targetRow != null && isOnPrimaryArea)
+            {
+                // 1列目のセルを取得
+                var firstColumn = Chappy.Wpf.Controls.Behaviors.BoxSelectBehavior.GetFirstVisibleColumn(dataGrid);
+                if (firstColumn != null)
+                {
+                    var cellContent = firstColumn.GetCellContent(targetRow);
+                    if (cellContent != null)
+                    {
+                        targetCell = VirtualTreeUtil.FindAncestor<DataGridCell>(cellContent);
+                    }
+                }
+            }
+
+            // 行が変わった場合、前の行の状態をクリア
+            if (_hoverDataGridRow != targetRow)
+            {
+                // 前の行の状態を元に戻す
+                if (_hoverDataGridRow != null)
+                {
+                    SetIsDragHover(_hoverDataGridRow, false);
+                    _hoverDataGridRow.ClearValue(DataGridRow.BackgroundProperty);
+                    _hoverDataGridRow = null;
+                    _originalDataGridRowBackground = null;
+                }
+
+                // 新しい行にIsDragHoverを設定し、背景を透明に設定
+                if (targetRow != null)
+                {
+                    _hoverDataGridRow = targetRow;
+                    _originalDataGridRowBackground = targetRow.Background;
+                    // IsDragHoverをTrueに設定
+                    SetIsDragHover(targetRow, true);
+                    // 背景を透明に設定（SetValueでローカル値として設定し、スタイルトリガーより優先）
+                    targetRow.SetValue(DataGridRow.BackgroundProperty, System.Windows.Media.Brushes.Transparent);
+                }
+            }
+
+            // セルが変わった場合、前のセルのホバー効果をクリア
+            if (_hoverDataGridCell != targetCell)
+            {
+                // 前のセルのホバー効果をクリア
+                if (_hoverDataGridCell != null)
+                {
+                    _hoverDataGridCell.ClearValue(DataGridCell.BackgroundProperty);
+                    _hoverDataGridCell = null;
+                    _originalDataGridCellBackground = null;
+                }
+
+                // 新しいセルにホバー効果を適用（1列目のフォルダーのみ）
+                if (targetCell != null)
+                {
+                    _hoverDataGridCell = targetCell;
+                    _originalDataGridCellBackground = targetCell.Background;
+
+                    // カラーテーマのAccentFillColorDefaultBrushを使用
+                    var hoverBrush = Application.Current.TryFindResource("AccentFillColorDefaultBrush") as System.Windows.Media.Brush;
+                    if (hoverBrush == null)
+                    {
+                        // フォールバック: テーマカラーが見つからない場合
+                        hoverBrush = new System.Windows.Media.SolidColorBrush(
+                            System.Windows.Media.Color.FromArgb(0x80, 0x00, 0x7A, 0xCC));
+                        ((System.Windows.Media.SolidColorBrush)hoverBrush).Freeze();
+                    }
+                    // SetValueでローカル値を設定
+                    targetCell.SetValue(DataGridCell.BackgroundProperty, hoverBrush);
+                }
+            }
+        }
+
+        /// <summary>
+        /// DataGridのドラッグ&ドロップ時のホバー効果をクリアします
+        /// </summary>
+        private void ClearDataGridHoverCell()
+        {
+            // 行のIsDragHoverと背景をクリア
+            if (_hoverDataGridRow != null)
+            {
+                SetIsDragHover(_hoverDataGridRow, false);
+                _hoverDataGridRow.ClearValue(DataGridRow.BackgroundProperty);
+                _hoverDataGridRow = null;
+                _originalDataGridRowBackground = null;
+            }
+            
+            // セルの背景をクリア
+            if (_hoverDataGridCell != null)
+            {
+                _hoverDataGridCell.ClearValue(DataGridCell.BackgroundProperty);
+                _hoverDataGridCell = null;
+                _originalDataGridCellBackground = null;
+            }
+        }
+
+        /// <summary>
         /// ListViewでドロップされたときに呼び出されます（ファイル移動またはコピー）
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">ドラッグイベント引数</param>
         private async void ListView_Drop(object sender, DragEventArgs e)
         {
+            // DragOverで計算したdestinationPathを先に保存（クリア前に取得）
+            // DragOverで1列目/2列目以降の判定を行い、正しいdestinationPathを計算済み
+            string? destinationPathFromDragOver = _lastDragOverDestinationPath;
+            _lastDragOverDestinationPath = null;
+            
             // ホバー効果をクリア
             ClearListViewHoverItem();
+            ClearDataGridHoverCell();
             HideDragDropTextPopup();
 
             // 外部からのドラッグ＆ドロップ（DataFormats.FileDrop）または内部のドラッグ＆ドロップ（FileSystemItem）をチェック
@@ -5868,25 +6026,29 @@ namespace FastExplorer.Views.Pages
                 dropTarget = GetItemAtPoint(systemListView, point);
             }
 
-            string? destinationPath = null;
+            // DragOverで計算したdestinationPathをそのまま使用（DragOverとDropで一貫性を保つ）
+            string? destinationPath = destinationPathFromDragOver;
             
-            // ドロップ先がフォルダーの場合
-            // 1列目選択モードのとき、DataGrid上でフォルダーへのドロップは1列目のみ許可
-            bool isOnPrimaryArea = dataGrid == null || 
-                                   Chappy.Wpf.Controls.Behaviors.BoxSelectBehavior.IsRowSelectionPrimaryArea(dataGrid, hitSource);
-            
-            // フォルダー行の1列目：フォルダーにドロップ
-            if (dropTarget is FileSystemItem targetItem && targetItem.IsDirectory && isOnPrimaryArea)
+            // DragOverのdestinationPathがない場合（DragLeaveでクリアされた場合など）は再計算
+            if (string.IsNullOrEmpty(destinationPath))
             {
-                destinationPath = targetItem.FullPath;
-            }
-            else
-            {
-                // フォルダー行の2列目以降、ファイル行、空の領域：現在のディレクトリにドロップ
-                var currentPath = dropTargetTab.ViewModel?.CurrentPath;
-                if (!string.IsNullOrEmpty(currentPath))
+                // 1列目選択モードのとき、DataGrid上でフォルダーへのドロップは1列目のみ許可
+                bool isOnPrimaryArea = dataGrid == null || 
+                                       Chappy.Wpf.Controls.Behaviors.BoxSelectBehavior.IsRowSelectionPrimaryArea(dataGrid, hitSource);
+                
+                // フォルダー行の1列目：フォルダーにドロップ
+                if (dropTarget is FileSystemItem fileItem && fileItem.IsDirectory && isOnPrimaryArea)
                 {
-                    destinationPath = currentPath;
+                    destinationPath = fileItem.FullPath;
+                }
+                else
+                {
+                    // フォルダー行の2列目以降、ファイル行、空の領域：現在のディレクトリにドロップ
+                    var currentPath = dropTargetTab.ViewModel?.CurrentPath;
+                    if (!string.IsNullOrEmpty(currentPath))
+                    {
+                        destinationPath = currentPath;
+                    }
                 }
             }
 
