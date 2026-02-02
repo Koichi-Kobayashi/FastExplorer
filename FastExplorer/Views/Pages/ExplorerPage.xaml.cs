@@ -1,4 +1,4 @@
-using Chappy.Wpf.Controls.Behaviors;
+﻿using Chappy.Wpf.Controls.Behaviors;
 using Chappy.Wpf.Controls.Util;
 using FastExplorer.Controls;
 using FastExplorer.DevTools;
