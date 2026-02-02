@@ -28,19 +28,7 @@
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
     </Window.Resources>
 
-    <Grid x:Name="RootGrid">
-        <Grid.Style>
-            <Style TargetType="Grid">
-                <!--  デフォルトはライトテーマのテーマカラー背景  -->
-                <Setter Property="Background" Value="{Binding ViewModel.SelectedAccentLightBrush}" />
-                <Style.Triggers>
-                    <!--  ダークテーマの時はシステムのダーク背景を優先  -->
-                    <DataTrigger Binding="{Binding ViewModel.CurrentTheme}" Value="Dark">
-                        <Setter Property="Background" Value="{DynamicResource ApplicationBackgroundBrush}" />
-                    </DataTrigger>
-                </Style.Triggers>
-            </Style>
-        </Grid.Style>
+    <Grid x:Name="RootGrid" Background="{DynamicResource ApplicationBackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -68,6 +56,7 @@
             <ui:NavigationView
                 x:Name="SettingsNavigationView"
                 Grid.Column="0"
+                Background="{DynamicResource TabAndNavigationBackgroundBrush}"
                 IsBackButtonVisible="Collapsed"
                 IsPaneToggleVisible="False"
                 PaneDisplayMode="Left">

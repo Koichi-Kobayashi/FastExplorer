@@ -124,7 +124,8 @@ namespace FastExplorer.Services
         #region ファイル操作
 
         /// <summary>
-        /// ウィンドウ設定を保存します
+        /// ウィンドウ設定を保存します。
+        /// 繰り返し起動・終了で途中終了しても既存ファイルを壊さないよう、一時ファイルに書き出してからリネームする原子書き込みを行います。
         /// </summary>
         private void SaveSettings()
         {
@@ -136,7 +137,9 @@ namespace FastExplorer.Services
                     NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
                 };
                 var json = JsonSerializer.Serialize(_settings, options);
-                File.WriteAllText(_settingsFilePath, json);
+                var tempPath = _settingsFilePath + ".tmp";
+                File.WriteAllText(tempPath, json);
+                File.Move(tempPath, _settingsFilePath, overwrite: true);
             }
             catch (Exception)
             {
@@ -152,6 +155,10 @@ namespace FastExplorer.Services
         {
             try
             {
+                // 前回の保存が途中終了した場合に残った一時ファイルを削除
+                var tempPath = _settingsFilePath + ".tmp";
+                try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { /* 削除できなくても続行 */ }
+
                 if (!File.Exists(_settingsFilePath))
                 {
                     _settings = new WindowSettings();
