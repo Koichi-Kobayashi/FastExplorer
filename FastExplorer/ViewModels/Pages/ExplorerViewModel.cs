@@ -3912,7 +3912,7 @@ namespace FastExplorer.ViewModels.Pages
                                             Content = new System.Windows.Controls.TextBlock
                                             {
                                                 Text = string.Format(
-                                                    LocalizationHelper.GetString("FileOverwriteConfirmMessage", "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？"),
+                                                    LocalizationHelper.GetString("FileOverwriteConfirmMessage", "同じ名前のファイルが既に存在します。\n\nコピー元:\n{0}\n\nコピー先:\n{1}\n\n上書きしますか？"),
                                                     sourcePath, destinationPath),
                                                 TextWrapping = System.Windows.TextWrapping.Wrap,
                                                 Margin = new System.Windows.Thickness(10)
@@ -3936,7 +3936,7 @@ namespace FastExplorer.ViewModels.Pages
                                     Title = LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
                                     Content = string.Format(
                                         LocalizationHelper.GetString("FileOverwriteConfirmMessageFallback", 
-                                            "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？\n\n（すべて上書きする場合は「はい」を選択してください）"),
+                                            "同じ名前のファイルが既に存在します。\n\nコピー元:\n{0}\n\nコピー先:\n{1}\n\n上書きしますか？\n\n（すべて上書きする場合は「はい」を選択してください）"),
                                         sourcePath, destinationPath),
                                     PrimaryButtonText = LocalizationHelper.GetString("Yes", "はい"),
                                     CloseButtonText = LocalizationHelper.GetString("No", "いいえ"),

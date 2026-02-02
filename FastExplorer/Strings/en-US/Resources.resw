@@ -287,10 +287,10 @@
     <value>File</value>
   </data>
   <data name="FileOverwriteConfirmMessage" xml:space="preserve">
-    <value>A file with the same name already exists.&amp;#xA;&amp;#xA;Source: {0}&amp;#xA;Destination: {1}&amp;#xA;&amp;#xA;Do you want to overwrite it?</value>
+    <value>A file with the same name already exists.&amp;#xA;&amp;#xA;Source:&amp;#xA;{0}&amp;#xA;&amp;#xA;Destination:&amp;#xA;{1}&amp;#xA;&amp;#xA;Do you want to overwrite it?</value>
   </data>
   <data name="FileOverwriteConfirmMessageFallback" xml:space="preserve">
-    <value>A file with the same name already exists.&amp;#xA;&amp;#xA;Source: {0}&amp;#xA;Destination: {1}&amp;#xA;&amp;#xA;Do you want to overwrite it?</value>
+    <value>A file with the same name already exists.&amp;#xA;&amp;#xA;Source:&amp;#xA;{0}&amp;#xA;&amp;#xA;Destination:&amp;#xA;{1}&amp;#xA;&amp;#xA;Do you want to overwrite it?</value>
   </data>
   <data name="FileOverwriteConfirmTitle" xml:space="preserve">
     <value>File Overwrite Confirmation</value>

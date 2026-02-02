@@ -287,10 +287,10 @@
     <value>फ़ाइल</value>
   </data>
   <data name="FileOverwriteConfirmMessage" xml:space="preserve">
-    <value>समान नाम वाली फ़ाइल पहले से मौजूद है।&amp;#xA;&amp;#xA;स्रोत: {0}&amp;#xA;गंतव्य: {1}&amp;#xA;&amp;#xA;क्या आप इसे अधिलेखित करना चाहते हैं?</value>
+    <value>समान नाम वाली फ़ाइल पहले से मौजूद है।&amp;#xA;&amp;#xA;स्रोत:&amp;#xA;{0}&amp;#xA;&amp;#xA;गंतव्य:&amp;#xA;{1}&amp;#xA;&amp;#xA;क्या आप इसे अधिलेखित करना चाहते हैं?</value>
   </data>
   <data name="FileOverwriteConfirmMessageFallback" xml:space="preserve">
-    <value>समान नाम वाली फ़ाइल पहले से मौजूद है।&amp;#xA;&amp;#xA;स्रोत: {0}&amp;#xA;गंतव्य: {1}&amp;#xA;&amp;#xA;क्या आप इसे अधिलेखित करना चाहते हैं?</value>
+    <value>समान नाम वाली फ़ाइल पहले से मौजूद है।&amp;#xA;&amp;#xA;स्रोत:&amp;#xA;{0}&amp;#xA;&amp;#xA;गंतव्य:&amp;#xA;{1}&amp;#xA;&amp;#xA;क्या आप इसे अधिलेखित करना चाहते हैं?</value>
   </data>
   <data name="FileOverwriteConfirmTitle" xml:space="preserve">
     <value>फ़ाइल अधिलेखन पुष्टि</value>

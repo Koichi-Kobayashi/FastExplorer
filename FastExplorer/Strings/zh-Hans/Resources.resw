@@ -287,10 +287,10 @@
     <value>文件</value>
   </data>
   <data name="FileOverwriteConfirmMessage" xml:space="preserve">
-    <value>已存在同名文件。&amp;#xA;&amp;#xA;源文件: {0}&amp;#xA;目标文件: {1}&amp;#xA;&amp;#xA;是否覆盖？</value>
+    <value>已存在同名文件。&amp;#xA;&amp;#xA;源文件:&amp;#xA;{0}&amp;#xA;&amp;#xA;目标文件:&amp;#xA;{1}&amp;#xA;&amp;#xA;是否覆盖？</value>
   </data>
   <data name="FileOverwriteConfirmMessageFallback" xml:space="preserve">
-    <value>已存在同名文件。&amp;#xA;&amp;#xA;源文件: {0}&amp;#xA;目标文件: {1}&amp;#xA;&amp;#xA;是否覆盖？</value>
+    <value>已存在同名文件。&amp;#xA;&amp;#xA;源文件:&amp;#xA;{0}&amp;#xA;&amp;#xA;目标文件:&amp;#xA;{1}&amp;#xA;&amp;#xA;是否覆盖？</value>
   </data>
   <data name="FileOverwriteConfirmTitle" xml:space="preserve">
     <value>文件覆盖确认</value>
