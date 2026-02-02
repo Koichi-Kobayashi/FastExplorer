@@ -5941,27 +5941,12 @@ namespace FastExplorer.Views.Pages
         }
         
         /// <summary>
-        /// 行のすべてのセルの背景を透明に設定します（ハイライト対象のセルは除く）
+        /// 行のすべてのセルの背景を処理します
         /// </summary>
-        private void SetAllCellBackgroundsTransparent(DataGridRow row, DataGridCell? highlightCell)
-        {
-            var cellsPresenter = VirtualTreeUtil.FindDescendant<DataGridCellsPresenter>(row);
-            if (cellsPresenter == null) return;
-            
-            for (int i = 0; i < cellsPresenter.Items.Count; i++)
-            {
-                var cell = cellsPresenter.ItemContainerGenerator.ContainerFromIndex(i) as DataGridCell;
-                if (cell != null && cell != highlightCell)
-                {
-                    cell.SetValue(DataGridCell.BackgroundProperty, System.Windows.Media.Brushes.Transparent);
-                }
-            }
-        }
-        
-        /// <summary>
-        /// 行のすべてのセルの背景設定をクリアします
-        /// </summary>
-        private void ClearAllCellBackgrounds(DataGridRow? row)
+        /// <param name="row">対象の行（nullの場合は何もしない）</param>
+        /// <param name="excludeCell">処理から除外するセル（nullの場合はすべて処理）</param>
+        /// <param name="clear">true: ClearValue、false: 透明に設定</param>
+        private static void ProcessAllCellBackgrounds(DataGridRow? row, DataGridCell? excludeCell, bool clear)
         {
             if (row == null) return;
             
@@ -5970,13 +5955,27 @@ namespace FastExplorer.Views.Pages
             
             for (int i = 0; i < cellsPresenter.Items.Count; i++)
             {
-                var cell = cellsPresenter.ItemContainerGenerator.ContainerFromIndex(i) as DataGridCell;
-                if (cell != null)
+                if (cellsPresenter.ItemContainerGenerator.ContainerFromIndex(i) is DataGridCell cell && cell != excludeCell)
                 {
-                    cell.ClearValue(DataGridCell.BackgroundProperty);
+                    if (clear)
+                        cell.ClearValue(DataGridCell.BackgroundProperty);
+                    else
+                        cell.SetValue(DataGridCell.BackgroundProperty, System.Windows.Media.Brushes.Transparent);
                 }
             }
         }
+        
+        /// <summary>
+        /// 行のすべてのセルの背景を透明に設定します（ハイライト対象のセルは除く）
+        /// </summary>
+        private static void SetAllCellBackgroundsTransparent(DataGridRow row, DataGridCell? highlightCell)
+            => ProcessAllCellBackgrounds(row, highlightCell, clear: false);
+        
+        /// <summary>
+        /// 行のすべてのセルの背景設定をクリアします
+        /// </summary>
+        private static void ClearAllCellBackgrounds(DataGridRow? row)
+            => ProcessAllCellBackgrounds(row, excludeCell: null, clear: true);
 
         /// <summary>
         /// DataGridのドラッグ&ドロップ時のホバー効果をクリアします
