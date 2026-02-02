@@ -1,4 +1,4 @@
-﻿<UserControl
+<UserControl
     x:Class="FastExplorer.Views.Pages.ExplorerPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -1600,14 +1600,6 @@
                                     </MultiDataTrigger.Conditions>
                                     <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                                 </MultiDataTrigger>
-                                <!--  ドラッグ操作中(IsDragActive=True)は行全体のハイライトを無効化  -->
-                                <DataTrigger Binding="{Binding (local:ExplorerPage.IsDragActive), RelativeSource={RelativeSource Self}}" Value="True">
-                                    <Setter Property="Background" Value="Transparent" />
-                                </DataTrigger>
-                                <!--  ドラッグ元(IsDraggingSource=True)は行全体のハイライトを無効化  -->
-                                <DataTrigger Binding="{Binding (behaviors:DataGridDragDropBehavior.IsDraggingSource), RelativeSource={RelativeSource Self}}" Value="True">
-                                    <Setter Property="Background" Value="Transparent" />
-                                </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </DataGrid.RowStyle>
@@ -3041,14 +3033,6 @@
                                             </MultiDataTrigger.Conditions>
                                             <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                                         </MultiDataTrigger>
-                                        <!--  ドラッグ操作中(IsDragActive=True)は行全体のハイライトを無効化  -->
-                                        <DataTrigger Binding="{Binding (local:ExplorerPage.IsDragActive), RelativeSource={RelativeSource Self}}" Value="True">
-                                            <Setter Property="Background" Value="Transparent" />
-                                        </DataTrigger>
-                                        <!--  ドラッグ元(IsDraggingSource=True)は行全体のハイライトを無効化  -->
-                                        <DataTrigger Binding="{Binding (behaviors:DataGridDragDropBehavior.IsDraggingSource), RelativeSource={RelativeSource Self}}" Value="True">
-                                            <Setter Property="Background" Value="Transparent" />
-                                        </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </DataGrid.RowStyle>

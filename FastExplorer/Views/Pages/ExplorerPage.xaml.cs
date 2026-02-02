@@ -1,4 +1,4 @@
-﻿using Chappy.Wpf.Controls.Behaviors;
+using Chappy.Wpf.Controls.Behaviors;
 using Chappy.Wpf.Controls.Util;
 using FastExplorer.Controls;
 using FastExplorer.DevTools;
@@ -4942,12 +4942,10 @@ namespace FastExplorer.Views.Pages
         
         // DataGrid用のドラッグ&ドロップホバー効果（1列目のセルのみハイライト）
         private DataGridCell? _hoverDataGridCell = null;
-        private System.Windows.Media.Brush? _originalDataGridCellBackground = null;
         
         // DataGrid用のドラッグ&ドロップ時の行背景制御（IsMouseOverトリガーを上書き）
         private DataGrid? _hoverDataGrid = null;
         private DataGridRow? _hoverDataGridRow = null;
-        private System.Windows.Media.Brush? _originalDataGridRowBackground = null;
         
         // DragOverで計算したドロップ先パス（Dropイベントで使用）
         private string? _lastDragOverDestinationPath = null;
@@ -5888,19 +5886,16 @@ namespace FastExplorer.Views.Pages
                 // 前の行のすべてのセルの背景をクリア
                 ClearAllCellBackgrounds(_hoverDataGridRow);
                 
-                // 前の行の状態を元に戻す
+                // 前の行の背景をクリア
                 if (_hoverDataGridRow != null)
                 {
                     _hoverDataGridRow.ClearValue(DataGridRow.BackgroundProperty);
-                    _hoverDataGridRow = null;
-                    _originalDataGridRowBackground = null;
                 }
+                _hoverDataGridRow = targetRow;
 
                 // 新しい行の背景を透明に設定
                 if (targetRow != null)
                 {
-                    _hoverDataGridRow = targetRow;
-                    _originalDataGridRowBackground = targetRow.Background;
                     // 背景を透明に設定（SetValueでローカル値として設定し、スタイルトリガーより優先）
                     targetRow.SetValue(DataGridRow.BackgroundProperty, System.Windows.Media.Brushes.Transparent);
                     // すべてのセルの背景も透明に設定（IsMouseOverのスタイルを上書き）
@@ -5913,36 +5908,36 @@ namespace FastExplorer.Views.Pages
                 SetAllCellBackgroundsTransparent(targetRow, targetCell);
             }
 
-            // セルが変わった場合、前のセルのホバー効果をクリア
+            // セルが変わった場合、ホバー効果を更新
             if (_hoverDataGridCell != targetCell)
             {
-                // 前のセルのホバー効果をクリア（透明に設定）
+                // 前のセルのホバー効果をクリア
                 if (_hoverDataGridCell != null)
                 {
                     _hoverDataGridCell.SetValue(DataGridCell.BackgroundProperty, System.Windows.Media.Brushes.Transparent);
-                    _hoverDataGridCell = null;
-                    _originalDataGridCellBackground = null;
                 }
+                _hoverDataGridCell = targetCell;
 
                 // 新しいセルにホバー効果を適用（1列目のフォルダーのみ）
                 if (targetCell != null)
                 {
-                    _hoverDataGridCell = targetCell;
-                    _originalDataGridCellBackground = targetCell.Background;
-
                     // カラーテーマのAccentFillColorDefaultBrushを使用
-                    var hoverBrush = Application.Current.TryFindResource("AccentFillColorDefaultBrush") as System.Windows.Media.Brush;
-                    if (hoverBrush == null)
-                    {
-                        // フォールバック: テーマカラーが見つからない場合
-                        hoverBrush = new System.Windows.Media.SolidColorBrush(
-                            System.Windows.Media.Color.FromArgb(0x80, 0x00, 0x7A, 0xCC));
-                        ((System.Windows.Media.SolidColorBrush)hoverBrush).Freeze();
-                    }
-                    // SetValueでローカル値を設定
+                    var hoverBrush = Application.Current.TryFindResource("AccentFillColorDefaultBrush") as System.Windows.Media.Brush
+                        ?? CreateFallbackHoverBrush();
                     targetCell.SetValue(DataGridCell.BackgroundProperty, hoverBrush);
                 }
             }
+        }
+        
+        /// <summary>
+        /// テーマカラーが見つからない場合のフォールバックブラシを作成します
+        /// </summary>
+        private static System.Windows.Media.SolidColorBrush CreateFallbackHoverBrush()
+        {
+            var brush = new System.Windows.Media.SolidColorBrush(
+                System.Windows.Media.Color.FromArgb(0x80, 0x00, 0x7A, 0xCC));
+            brush.Freeze();
+            return brush;
         }
         
         /// <summary>
@@ -6002,16 +5997,9 @@ namespace FastExplorer.Views.Pages
             if (_hoverDataGridRow != null)
             {
                 _hoverDataGridRow.ClearValue(DataGridRow.BackgroundProperty);
-                _hoverDataGridRow = null;
-                _originalDataGridRowBackground = null;
             }
-            
-            // ハイライト中のセルの参照をクリア
-            if (_hoverDataGridCell != null)
-            {
-                _hoverDataGridCell = null;
-                _originalDataGridCellBackground = null;
-            }
+            _hoverDataGridRow = null;
+            _hoverDataGridCell = null;
         }
 
         /// <summary>
