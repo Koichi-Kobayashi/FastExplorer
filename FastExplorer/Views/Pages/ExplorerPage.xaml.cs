@@ -59,31 +59,6 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         public ExplorerPageViewModel ViewModel { get; }
 
-        #region Attached Property: IsDragHover（ドラッグ中のホバー状態を示す）
-        
-        /// <summary>
-        /// IsDragHover Attached Property - ドラッグ中に行がホバーされているかどうかを示す
-        /// </summary>
-        public static readonly DependencyProperty IsDragHoverProperty =
-            DependencyProperty.RegisterAttached(
-                "IsDragHover",
-                typeof(bool),
-                typeof(ExplorerPage),
-                new FrameworkPropertyMetadata(false, 
-                    FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.Inherits));
-
-        public static bool GetIsDragHover(DependencyObject obj)
-        {
-            return (bool)obj.GetValue(IsDragHoverProperty);
-        }
-
-        public static void SetIsDragHover(DependencyObject obj, bool value)
-        {
-            obj.SetValue(IsDragHoverProperty, value);
-        }
-        
-        #endregion
-
         #region Attached Property: IsDragActive（DataGridでドラッグ操作が進行中かどうかを示す）
         
         /// <summary>
@@ -5916,19 +5891,16 @@ namespace FastExplorer.Views.Pages
                 // 前の行の状態を元に戻す
                 if (_hoverDataGridRow != null)
                 {
-                    SetIsDragHover(_hoverDataGridRow, false);
                     _hoverDataGridRow.ClearValue(DataGridRow.BackgroundProperty);
                     _hoverDataGridRow = null;
                     _originalDataGridRowBackground = null;
                 }
 
-                // 新しい行にIsDragHoverを設定し、背景を透明に設定
+                // 新しい行の背景を透明に設定
                 if (targetRow != null)
                 {
                     _hoverDataGridRow = targetRow;
                     _originalDataGridRowBackground = targetRow.Background;
-                    // IsDragHoverをTrueに設定
-                    SetIsDragHover(targetRow, true);
                     // 背景を透明に設定（SetValueでローカル値として設定し、スタイルトリガーより優先）
                     targetRow.SetValue(DataGridRow.BackgroundProperty, System.Windows.Media.Brushes.Transparent);
                     // すべてのセルの背景も透明に設定（IsMouseOverのスタイルを上書き）
@@ -6026,10 +5998,9 @@ namespace FastExplorer.Views.Pages
             // すべてのセルの背景をクリア
             ClearAllCellBackgrounds(_hoverDataGridRow);
             
-            // 行のIsDragHoverと背景をクリア
+            // 行の背景をクリア
             if (_hoverDataGridRow != null)
             {
-                SetIsDragHover(_hoverDataGridRow, false);
                 _hoverDataGridRow.ClearValue(DataGridRow.BackgroundProperty);
                 _hoverDataGridRow = null;
                 _originalDataGridRowBackground = null;
