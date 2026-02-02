@@ -1,4 +1,4 @@
-using FastExplorer.Controls;
+﻿using FastExplorer.Controls;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
