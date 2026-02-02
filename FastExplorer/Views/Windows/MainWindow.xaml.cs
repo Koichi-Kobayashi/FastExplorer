@@ -108,6 +108,22 @@ public partial class MainWindow : INavigationWindow
             {
                 SetPageService(navigationViewPageProvider);
                 navigationService.SetNavigationControl(nav);
+
+                // 保存されたナビゲーションペインの開閉状態を復元
+                var navSettings = _windowSettingsService.GetSettings();
+                _isPaneOpenedOrClosedFromCode = true;
+                try
+                {
+                    nav.IsPaneOpen = navSettings.IsNavigationPaneOpen;
+                    if (navSettings.IsNavigationPaneOpen)
+                    {
+                        ViewModel.ExpandAllGroups();
+                    }
+                }
+                finally
+                {
+                    _isPaneOpenedOrClosedFromCode = false;
+                }
             }
             
             // ViewModelにNavigationServiceを設定
@@ -450,6 +466,12 @@ public partial class MainWindow : INavigationWindow
                 ApplicationTheme.Dark => "Dark",
                 _ => "System"
             };
+
+            // ナビゲーションペインの開閉状態を保存
+            if (RootNavigation != null)
+            {
+                settings.IsNavigationPaneOpen = RootNavigation.IsPaneOpen;
+            }
             
             // タブ情報を保存（キャッシュされたViewModelを使用して高速化）
             try
@@ -1060,6 +1082,15 @@ public partial class MainWindow : INavigationWindow
 
         // すべてのグループを展開
         ViewModel.ExpandAllGroups();
+
+        // 開閉状態を保存
+        try
+        {
+            var settings = _windowSettingsService.GetSettings();
+            settings.IsNavigationPaneOpen = true;
+            _windowSettingsService.SaveSettings(settings);
+        }
+        catch { /* 保存に失敗しても無視 */ }
     }
 
     /// <summary>
@@ -1075,6 +1106,14 @@ public partial class MainWindow : INavigationWindow
             return;
         }
 
+        // 開閉状態を保存
+        try
+        {
+            var settings = _windowSettingsService.GetSettings();
+            settings.IsNavigationPaneOpen = false;
+            _windowSettingsService.SaveSettings(settings);
+        }
+        catch { /* 保存に失敗しても無視 */ }
     }
 
     #endregion
@@ -1508,17 +1547,8 @@ public partial class MainWindow : INavigationWindow
             }
         }
 
-        // ウィンドウ幅に応じてナビゲーションペインを自動的に開閉
-        var shouldOpenPane = e.NewSize.Width > 1200;
-        _isPaneOpenedOrClosedFromCode = true;
-        RootNavigation.SetCurrentValue(NavigationView.IsPaneOpenProperty, shouldOpenPane);
-        _isPaneOpenedOrClosedFromCode = false;
-        
-        // ペインを開いた場合、すべてのグループを展開
-        if (shouldOpenPane)
-        {
-            ViewModel.ExpandAllGroups();
-        }
+        // ナビゲーションペインの開閉状態は保存/復元で管理するため、
+        // ウィンドウ幅による自動開閉は行わない（ユーザーの開閉状態を保持）
     }
 
     /// <summary>

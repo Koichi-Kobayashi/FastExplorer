@@ -1,4 +1,4 @@
-﻿using FastExplorer.Controls;
+using FastExplorer.Controls;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
@@ -2262,32 +2262,32 @@ namespace FastExplorer.ViewModels.Pages
                 // リソースを更新（計算済みの色を渡して重複計算を回避）
                 App.ApplyThemeColorFromSettings(settings2, (mainColor, secondaryColor));
 
-                // MainWindowの背景色を直接更新（SettingsWindowには適用しない）
-                // 優先度をBackgroundに変更して、UIの応答性を維持
+                // MainWindow と SettingsWindow の背景色を直接更新
                 Application.Current.Dispatcher.BeginInvoke(new System.Action(() =>
                 {
-                    // MainWindowのみを対象にする
                     foreach (Window window in Application.Current.Windows)
                     {
-                        // SettingsWindowは除外
                         if (window is Views.Windows.MainWindow mainWindow)
                         {
-                            // ウィンドウの背景色を直接設定
                             mainWindow.Background = mainBrush;
-
-                            // ウィンドウ内のNavigationViewの背景色も更新
                             var navigationView = FindVisualChild<Wpf.Ui.Controls.NavigationView>(mainWindow);
                             if (navigationView != null)
-                            {
                                 navigationView.Background = secondaryBrush;
-                            }
-
-                            // ウィンドウのリソースを無効化
                             mainWindow.InvalidateProperty(System.Windows.FrameworkElement.StyleProperty);
                             mainWindow.InvalidateProperty(System.Windows.Controls.Control.BackgroundProperty);
-
-                            // タブとListViewの選択中の色を更新するため、スタイルを無効化してDynamicResourceの再評価を強制
                             Views.Windows.MainWindow.InvalidateTabAndListViewStyles(mainWindow);
+                        }
+                        else if (window is Views.Windows.SettingsWindow settingsWindow)
+                        {
+                            // 設定ウィンドウにも選択したテーマカラーを即時反映
+                            settingsWindow.Background = mainBrush;
+                            var navView = FindVisualChild<Wpf.Ui.Controls.NavigationView>(settingsWindow);
+                            if (navView != null)
+                                navView.Background = secondaryBrush;
+                            settingsWindow.InvalidateProperty(System.Windows.FrameworkElement.StyleProperty);
+                            settingsWindow.InvalidateProperty(System.Windows.Controls.Control.BackgroundProperty);
+                            // DynamicResource の再評価のためリソースを無効化
+                            App.InvalidateResourcesRecursive(settingsWindow);
                         }
                     }
                 }), System.Windows.Threading.DispatcherPriority.Background);

@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
 using Cysharp.Text;
 using FastExplorer.Helpers;
@@ -67,6 +68,10 @@ namespace FastExplorer.ViewModels.Pages
 
         private bool _isSettingsViewModelSubscribed = false;
         private PropertyChangedEventHandler? _settingsViewModelPropertyChangedHandler;
+
+        // 表示モード用：アクティブタブの ViewModel を監視するためのハンドラー
+        private ExplorerViewModel? _activeViewModelForViewMode;
+        private PropertyChangedEventHandler? _viewModePropertyChangedHandler;
 
         #endregion
 
@@ -132,6 +137,67 @@ namespace FastExplorer.ViewModels.Pages
         [ObservableProperty]
         private bool _isRowSelectionFirstColumnOnly = false;
 
+        /// <summary>
+        /// 表示モード（アクティブタブの ViewModel の ViewMode を転送）。
+        /// ビュー表示モードメニュー用。
+        /// </summary>
+        public Models.ViewMode ViewMode
+        {
+            get => GetActiveViewModel()?.ViewMode ?? Models.ViewMode.Details;
+        }
+
+        /// <summary>
+        /// 表示モード切り替えコマンド（アクティブタブの ViewModel に転送）。
+        /// </summary>
+        public ICommand ChangeViewModeCommand => _changeViewModeCommand ??= new RelayCommand<object?>(OnChangeViewMode);
+        private RelayCommand<object?>? _changeViewModeCommand;
+
+        private void OnChangeViewMode(object? parameter)
+        {
+            GetActiveViewModel()?.ChangeViewModeCommand.Execute(parameter);
+        }
+
+        /// <summary>
+        /// アクティブなタブの ViewModel を取得します。
+        /// </summary>
+        private ExplorerViewModel? GetActiveViewModel()
+        {
+            if (IsSplitPaneEnabled)
+            {
+                return ActivePane == ActivePaneRight ? SelectedRightPaneTab?.ViewModel : SelectedLeftPaneTab?.ViewModel;
+            }
+            return SelectedTab?.ViewModel;
+        }
+
+        /// <summary>
+        /// ViewMode 転送用の購読を更新し、ViewMode の変更を通知します。
+        /// </summary>
+        private void UpdateViewModeSubscriptionAndNotify()
+        {
+            var active = GetActiveViewModel();
+            if (active == _activeViewModelForViewMode)
+                return;
+
+            if (_activeViewModelForViewMode != null && _viewModePropertyChangedHandler != null)
+            {
+                _activeViewModelForViewMode.PropertyChanged -= _viewModePropertyChangedHandler;
+                _activeViewModelForViewMode = null;
+            }
+
+            _activeViewModelForViewMode = active;
+            if (active != null)
+            {
+                _viewModePropertyChangedHandler ??= (_, e) =>
+                {
+                    if (e.PropertyName == nameof(ExplorerViewModel.ViewMode))
+                        OnPropertyChanged(nameof(ViewMode));
+                };
+                active.PropertyChanged += _viewModePropertyChangedHandler;
+            }
+
+            OnPropertyChanged(nameof(ViewMode));
+        }
+
         #endregion
 
         #region プロパティ変更ハンドラー
@@ -146,6 +212,7 @@ namespace FastExplorer.ViewModels.Pages
             {
                 UpdateStatusBar();
             }
+            UpdateViewModeSubscriptionAndNotify();
         }
 
         /// <summary>
@@ -1379,6 +1446,7 @@ namespace FastExplorer.ViewModels.Pages
         partial void OnSelectedTabChanged(ExplorerTab? value)
         {
             HandleTabSelectionChanged(value);
+            UpdateViewModeSubscriptionAndNotify();
         }
 
         /// <summary>
@@ -1387,6 +1455,7 @@ namespace FastExplorer.ViewModels.Pages
         partial void OnSelectedLeftPaneTabChanged(ExplorerTab? value)
         {
             HandleTabSelectionChanged(value, ActivePaneLeft);
+            UpdateViewModeSubscriptionAndNotify();
         }
 
         /// <summary>
@@ -1395,6 +1464,7 @@ namespace FastExplorer.ViewModels.Pages
         partial void OnSelectedRightPaneTabChanged(ExplorerTab? value)
         {
             HandleTabSelectionChanged(value, ActivePaneRight);
+            UpdateViewModeSubscriptionAndNotify();
         }
 
         #endregion

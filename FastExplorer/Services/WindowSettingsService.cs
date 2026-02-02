@@ -145,31 +145,73 @@ namespace FastExplorer.Services
         }
 
         /// <summary>
-        /// ウィンドウ設定を読み込みます
+        /// ウィンドウ設定を読み込みます。
+        /// ファイルが存在しない・破損している場合はデフォルト設定を使用し、破損時はバックアップを残します。
         /// </summary>
         private void LoadSettings()
         {
             try
             {
-                // 起動時の高速化：File.Exists()の呼び出しを削減（直接ReadAllTextを試みる）
-                var json = File.ReadAllText(_settingsFilePath);
-                var contextMenuTypeIndex = json.IndexOf("\"ContextMenuType\"");
-                if (contextMenuTypeIndex >= 0)
+                if (!File.Exists(_settingsFilePath))
                 {
-                    var contextMenuTypePart = json.Substring(contextMenuTypeIndex, Math.Min(50, json.Length - contextMenuTypeIndex));
-                    _ = contextMenuTypePart; // ログ出力は不要（デバッグ用に抽出していた）
+                    _settings = new WindowSettings();
+                    return;
                 }
+
+                var json = File.ReadAllText(_settingsFilePath);
                 var options = new JsonSerializerOptions
                 {
-                    NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
+                    NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
+                    ReadCommentHandling = JsonCommentHandling.Skip,
+                    AllowTrailingCommas = true
                 };
+
                 _settings = JsonSerializer.Deserialize<WindowSettings>(json, options) ?? new WindowSettings();
+                ValidateAndRepairSettings();
+            }
+            catch (JsonException)
+            {
+                // JSON のパースに失敗した場合は破損の可能性が高いためバックアップしてデフォルトで再開
+                BackupCorruptedSettingsFile();
+                _settings = new WindowSettings();
             }
             catch (Exception)
             {
-                // ファイルが存在しない、または読み込みに失敗した場合はデフォルト設定を使用
-                // ログ出力は不要
+                // その他の読み込み失敗（ファイルアクセス等）の場合はデフォルト設定を使用
                 _settings = new WindowSettings();
+            }
+        }
+
+        /// <summary>
+        /// 読み込んだ設定の null 参照などを修復します。
+        /// </summary>
+        private void ValidateAndRepairSettings()
+        {
+            if (_settings.TabPaths == null)
+                _settings.TabPaths = new List<string>();
+            if (_settings.LeftPaneTabPaths == null)
+                _settings.LeftPaneTabPaths = new List<string>();
+            if (_settings.RightPaneTabPaths == null)
+                _settings.RightPaneTabPaths = new List<string>();
+            if (_settings.QuickAccessRecentFolderPaths == null)
+                _settings.QuickAccessRecentFolderPaths = new List<string>();
+            if (_settings.QuickAccessFolderUsages == null)
+                _settings.QuickAccessFolderUsages = new List<QuickAccessFolderUsage>();
+        }
+
+        /// <summary>
+        /// 破損した設定ファイルをバックアップして、次回からデフォルトで起動できるようにします。
+        /// </summary>
+        private void BackupCorruptedSettingsFile()
+        {
+            try
+            {
+                var backupPath = _settingsFilePath + ".bak." + DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                File.Move(_settingsFilePath, backupPath);
+            }
+            catch
+            {
+                try { File.Delete(_settingsFilePath); } catch { /* 削除できなくても続行 */ }
             }
         }
 
@@ -352,6 +394,12 @@ namespace FastExplorer.Services
         /// DataGridの行選択を1列目のみに制限するかどうか。
         /// </summary>
         public bool IsRowSelectionFirstColumnOnly { get; set; } = false;
+
+        /// <summary>
+        /// ナビゲーションメニュー（左ペイン）の開閉状態を取得または設定します。
+        /// true: 開いている、false: 閉じている。
+        /// </summary>
+        public bool IsNavigationPaneOpen { get; set; } = true;
 
         #endregion
     }
