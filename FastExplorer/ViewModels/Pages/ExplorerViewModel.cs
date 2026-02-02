@@ -938,12 +938,21 @@ namespace FastExplorer.ViewModels.Pages
             {
                 _sortColumn = "DeletedDate";
                 _sortAscending = false;
+                _isRecycleBinView = true;
+                _isDownloadsView = false;
             }
-            // ダウンロードは更新日時の降順を初期ソートとして適用
+            // ダウンロードは更新日時の降順を初期ソートとして適用（フォルダー優先を無効化してファイル・フォルダー混在で表示）
             else if (isDownloadsPath)
             {
                 _sortColumn = "LastModified";
                 _sortAscending = false;
+                _isRecycleBinView = false;
+                _isDownloadsView = true;
+            }
+            else
+            {
+                _isRecycleBinView = false;
+                _isDownloadsView = false;
             }
 
             // アイテムをソート（ListView表示の高速化：ソート処理を非同期化しつつ、UI表示をブロックしない）
