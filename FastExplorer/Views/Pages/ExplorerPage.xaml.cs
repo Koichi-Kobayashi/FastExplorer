@@ -706,6 +706,10 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ExplorerPage_Loaded(object sender, RoutedEventArgs e)
         {
+            // DataGridのドロップ完了後のコールバックを設定（ホバー効果のクリア）
+            // TabControl内のDataGridを検索して設定
+            SetDropCompleteCallbackForAllDataGrids();
+            
             // 初期状態の背景色を更新（UI構築完了後に実行）
             UpdateListViewBackgroundColorsDelayed();
 
@@ -5844,10 +5848,14 @@ namespace FastExplorer.Views.Pages
             // 行が変わった場合、前の行の状態をクリア
             if (_hoverDataGridRow != targetRow)
             {
+                // 前の行のすべてのセルの背景をクリア
+                ClearAllCellBackgrounds(_hoverDataGridRow);
+                
                 // 前の行の状態を元に戻す
                 if (_hoverDataGridRow != null)
                 {
                     SetIsDragHover(_hoverDataGridRow, false);
+                    _hoverDataGridRow.IsHitTestVisible = true; // IsMouseOverを有効化
                     _hoverDataGridRow.ClearValue(DataGridRow.BackgroundProperty);
                     _hoverDataGridRow = null;
                     _originalDataGridRowBackground = null;
@@ -5860,18 +5868,27 @@ namespace FastExplorer.Views.Pages
                     _originalDataGridRowBackground = targetRow.Background;
                     // IsDragHoverをTrueに設定
                     SetIsDragHover(targetRow, true);
+                    // IsHitTestVisibleをFalseにしてIsMouseOverを無効化
+                    targetRow.IsHitTestVisible = false;
                     // 背景を透明に設定（SetValueでローカル値として設定し、スタイルトリガーより優先）
                     targetRow.SetValue(DataGridRow.BackgroundProperty, System.Windows.Media.Brushes.Transparent);
+                    // すべてのセルの背景も透明に設定（IsMouseOverのスタイルを上書き）
+                    SetAllCellBackgroundsTransparent(targetRow, targetCell);
                 }
+            }
+            else if (targetRow != null)
+            {
+                // 同じ行内でセルが変わった場合、セルの背景を更新
+                SetAllCellBackgroundsTransparent(targetRow, targetCell);
             }
 
             // セルが変わった場合、前のセルのホバー効果をクリア
             if (_hoverDataGridCell != targetCell)
             {
-                // 前のセルのホバー効果をクリア
+                // 前のセルのホバー効果をクリア（透明に設定）
                 if (_hoverDataGridCell != null)
                 {
-                    _hoverDataGridCell.ClearValue(DataGridCell.BackgroundProperty);
+                    _hoverDataGridCell.SetValue(DataGridCell.BackgroundProperty, System.Windows.Media.Brushes.Transparent);
                     _hoverDataGridCell = null;
                     _originalDataGridCellBackground = null;
                 }
@@ -5896,25 +5913,66 @@ namespace FastExplorer.Views.Pages
                 }
             }
         }
+        
+        /// <summary>
+        /// 行のすべてのセルの背景を透明に設定します（ハイライト対象のセルは除く）
+        /// </summary>
+        private void SetAllCellBackgroundsTransparent(DataGridRow row, DataGridCell? highlightCell)
+        {
+            var cellsPresenter = VirtualTreeUtil.FindDescendant<DataGridCellsPresenter>(row);
+            if (cellsPresenter == null) return;
+            
+            for (int i = 0; i < cellsPresenter.Items.Count; i++)
+            {
+                var cell = cellsPresenter.ItemContainerGenerator.ContainerFromIndex(i) as DataGridCell;
+                if (cell != null && cell != highlightCell)
+                {
+                    cell.SetValue(DataGridCell.BackgroundProperty, System.Windows.Media.Brushes.Transparent);
+                }
+            }
+        }
+        
+        /// <summary>
+        /// 行のすべてのセルの背景設定をクリアします
+        /// </summary>
+        private void ClearAllCellBackgrounds(DataGridRow? row)
+        {
+            if (row == null) return;
+            
+            var cellsPresenter = VirtualTreeUtil.FindDescendant<DataGridCellsPresenter>(row);
+            if (cellsPresenter == null) return;
+            
+            for (int i = 0; i < cellsPresenter.Items.Count; i++)
+            {
+                var cell = cellsPresenter.ItemContainerGenerator.ContainerFromIndex(i) as DataGridCell;
+                if (cell != null)
+                {
+                    cell.ClearValue(DataGridCell.BackgroundProperty);
+                }
+            }
+        }
 
         /// <summary>
         /// DataGridのドラッグ&ドロップ時のホバー効果をクリアします
         /// </summary>
         private void ClearDataGridHoverCell()
         {
+            // すべてのセルの背景をクリア
+            ClearAllCellBackgrounds(_hoverDataGridRow);
+            
             // 行のIsDragHoverと背景をクリア
             if (_hoverDataGridRow != null)
             {
                 SetIsDragHover(_hoverDataGridRow, false);
+                _hoverDataGridRow.IsHitTestVisible = true; // IsMouseOverを有効化
                 _hoverDataGridRow.ClearValue(DataGridRow.BackgroundProperty);
                 _hoverDataGridRow = null;
                 _originalDataGridRowBackground = null;
             }
             
-            // セルの背景をクリア
+            // ハイライト中のセルの参照をクリア
             if (_hoverDataGridCell != null)
             {
-                _hoverDataGridCell.ClearValue(DataGridCell.BackgroundProperty);
                 _hoverDataGridCell = null;
                 _originalDataGridCellBackground = null;
             }
@@ -6268,6 +6326,45 @@ namespace FastExplorer.Views.Pages
             if (_dragDropTextPopup != null)
             {
                 _dragDropTextPopup.IsOpen = false;
+            }
+        }
+
+        /// <summary>
+        /// DataGridのドロップ完了後に呼び出されるコールバック
+        /// ホバー効果とポップアップをクリアします
+        /// </summary>
+        private void OnDataGridDropComplete()
+        {
+            ClearDataGridHoverCell();
+            HideDragDropTextPopup();
+            _lastDragOverDestinationPath = null;
+        }
+        
+        /// <summary>
+        /// すべてのDataGridにドロップ完了コールバックを設定します
+        /// </summary>
+        private void SetDropCompleteCallbackForAllDataGrids()
+        {
+            // ビジュアルツリーを検索してすべてのDataGridにコールバックを設定
+            SetDropCompleteCallbackRecursive(this);
+        }
+        
+        private void SetDropCompleteCallbackRecursive(DependencyObject parent)
+        {
+            int childCount = System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent);
+            for (int i = 0; i < childCount; i++)
+            {
+                var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+                if (child is DataGrid dataGrid)
+                {
+                    // DataGridDragDropBehaviorが有効なDataGridにのみコールバックを設定
+                    if (Chappy.Wpf.Controls.Behaviors.DataGridDragDropBehavior.GetIsEnabled(dataGrid))
+                    {
+                        Chappy.Wpf.Controls.Behaviors.DataGridDragDropBehavior.SetOnDropComplete(dataGrid, OnDataGridDropComplete);
+                    }
+                }
+                // 再帰的に子要素を検索
+                SetDropCompleteCallbackRecursive(child);
             }
         }
 

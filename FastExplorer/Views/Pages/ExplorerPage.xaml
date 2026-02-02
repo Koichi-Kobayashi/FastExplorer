@@ -1579,11 +1579,12 @@
                             <EventSetter Event="PreviewMouseRightButtonDown" Handler="DataGridRow_PreviewMouseRightButtonDown" />
                             <EventSetter Event="MouseRightButtonUp" Handler="DataGridRow_MouseRightButtonUp" />
                             <Style.Triggers>
-                                <!--  IsMouseOverホバー効果：ドラッグ中(IsDragHover=True)以外のみ適用  -->
+                                <!--  IsMouseOverホバー効果：ドラッグ中(IsDragHover=True, IsDraggingSource=True)以外のみ適用  -->
                                 <MultiDataTrigger>
                                     <MultiDataTrigger.Conditions>
                                         <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
                                         <Condition Binding="{Binding (local:ExplorerPage.IsDragHover), RelativeSource={RelativeSource Self}}" Value="False" />
+                                        <Condition Binding="{Binding (behaviors:DataGridDragDropBehavior.IsDraggingSource), RelativeSource={RelativeSource Self}}" Value="False" />
                                     </MultiDataTrigger.Conditions>
                                     <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
                                 </MultiDataTrigger>
@@ -1595,6 +1596,14 @@
                                     </MultiDataTrigger.Conditions>
                                     <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                                 </MultiDataTrigger>
+                                <!--  ドラッグ中(IsDragHover=True)は行全体のハイライトを無効化  -->
+                                <DataTrigger Binding="{Binding (local:ExplorerPage.IsDragHover), RelativeSource={RelativeSource Self}}" Value="True">
+                                    <Setter Property="Background" Value="Transparent" />
+                                </DataTrigger>
+                                <!--  ドラッグ元(IsDraggingSource=True)は行全体のハイライトを無効化  -->
+                                <DataTrigger Binding="{Binding (behaviors:DataGridDragDropBehavior.IsDraggingSource), RelativeSource={RelativeSource Self}}" Value="True">
+                                    <Setter Property="Background" Value="Transparent" />
+                                </DataTrigger>
                             </Style.Triggers>
                         </Style>
                     </DataGrid.RowStyle>
@@ -3007,11 +3016,12 @@
                                     <EventSetter Event="PreviewMouseRightButtonDown" Handler="DataGridRow_PreviewMouseRightButtonDown" />
                                     <EventSetter Event="MouseRightButtonUp" Handler="DataGridRow_MouseRightButtonUp" />
                                     <Style.Triggers>
-                                        <!--  IsMouseOverホバー効果：ドラッグ中(IsDragHover=True)以外のみ適用  -->
+                                        <!--  IsMouseOverホバー効果：ドラッグ中(IsDragHover=True, IsDraggingSource=True)以外のみ適用  -->
                                         <MultiDataTrigger>
                                             <MultiDataTrigger.Conditions>
                                                 <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
                                                 <Condition Binding="{Binding (local:ExplorerPage.IsDragHover), RelativeSource={RelativeSource Self}}" Value="False" />
+                                                <Condition Binding="{Binding (behaviors:DataGridDragDropBehavior.IsDraggingSource), RelativeSource={RelativeSource Self}}" Value="False" />
                                             </MultiDataTrigger.Conditions>
                                             <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
                                         </MultiDataTrigger>
@@ -3023,6 +3033,14 @@
                                             </MultiDataTrigger.Conditions>
                                             <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                                         </MultiDataTrigger>
+                                        <!--  ドラッグ中(IsDragHover=True)は行全体のハイライトを無効化  -->
+                                        <DataTrigger Binding="{Binding (local:ExplorerPage.IsDragHover), RelativeSource={RelativeSource Self}}" Value="True">
+                                            <Setter Property="Background" Value="Transparent" />
+                                        </DataTrigger>
+                                        <!--  ドラッグ元(IsDraggingSource=True)は行全体のハイライトを無効化  -->
+                                        <DataTrigger Binding="{Binding (behaviors:DataGridDragDropBehavior.IsDraggingSource), RelativeSource={RelativeSource Self}}" Value="True">
+                                            <Setter Property="Background" Value="Transparent" />
+                                        </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </DataGrid.RowStyle>
