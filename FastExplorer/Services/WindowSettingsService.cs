@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Windows;
 
 namespace FastExplorer.Services
@@ -129,7 +130,12 @@ namespace FastExplorer.Services
         {
             try
             {
-                var json = JsonSerializer.Serialize(_settings, new JsonSerializerOptions { WriteIndented = true });
+                var options = new JsonSerializerOptions
+                {
+                    WriteIndented = true,
+                    NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
+                };
+                var json = JsonSerializer.Serialize(_settings, options);
                 File.WriteAllText(_settingsFilePath, json);
             }
             catch (Exception)
@@ -153,7 +159,11 @@ namespace FastExplorer.Services
                     var contextMenuTypePart = json.Substring(contextMenuTypeIndex, Math.Min(50, json.Length - contextMenuTypeIndex));
                     _ = contextMenuTypePart; // ログ出力は不要（デバッグ用に抽出していた）
                 }
-                _settings = JsonSerializer.Deserialize<WindowSettings>(json) ?? new WindowSettings();
+                var options = new JsonSerializerOptions
+                {
+                    NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
+                };
+                _settings = JsonSerializer.Deserialize<WindowSettings>(json, options) ?? new WindowSettings();
             }
             catch (Exception)
             {

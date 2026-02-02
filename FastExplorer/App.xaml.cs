@@ -960,6 +960,20 @@ namespace FastExplorer
                                 mainDictionary["ControlFillColorSecondaryBrush"] = lightControlSecondaryBrush;
                                 mainDictionary["AccentFillColorDefaultBrush"] = lightMainBrush;
                                 mainDictionary["AccentFillColorSecondaryBrush"] = lightAccentSecondaryBrush;
+
+                                // ステータスバーをライトモードの色に更新
+                                mainDictionary["StatusBarBackgroundBrush"] = lightSecondaryBrush;
+                                mainDictionary["StatusBarTextBrush"] = new SolidColorBrush(Colors.Black);
+                            }
+                            else
+                            {
+                                // テーマカラーが設定されている場合もステータスバーをライトモード用に更新
+                                var currentSettings = windowSettingsService!.GetSettings();
+                                var secondaryColor = FastColorConverter.ParseHexColor(currentSettings.ThemeSecondaryColorCode ?? "#FCFCFC");
+                                var mainColor = FastColorConverter.ParseHexColor(currentSettings.ThemeColorCode ?? "#F5F5F5");
+                                mainDictionary["StatusBarBackgroundBrush"] = new SolidColorBrush(secondaryColor);
+                                var luminance = (0.299 * mainColor.R + 0.587 * mainColor.G + 0.114 * mainColor.B) * 0.00392156862745098;
+                                mainDictionary["StatusBarTextBrush"] = new SolidColorBrush(luminance > 0.5 ? Colors.Black : Colors.White);
                             }
 
                             // 罫線色をライト側の既定値に戻す
