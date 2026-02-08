@@ -1,4 +1,4 @@
-﻿using Chappy.Wpf.Controls.Behaviors;
+using Chappy.Wpf.Controls.Behaviors;
 using Chappy.Wpf.Controls.Util;
 using FastExplorer.Controls;
 using FastExplorer.DevTools;
@@ -5438,7 +5438,7 @@ namespace FastExplorer.Views.Pages
                     
                     var listView = VirtualTreeUtil.FindAncestor<ListView>(sender as DependencyObject);
                     var dataGrid = VirtualTreeUtil.FindAncestor<DataGrid>(sender as DependencyObject);
-                    var sourceTab = listView != null ? GetTabForListView(listView) : GetTabForDataGrid(dataGrid);
+                    var sourceTab = listView != null ? GetTabForListView(listView) : (dataGrid != null ? GetTabForDataGrid(dataGrid) : null);
                     var isRecycleBinView = sourceTab?.ViewModel?.IsRecycleBinView == true;
 
                     if (isRecycleBinView)
