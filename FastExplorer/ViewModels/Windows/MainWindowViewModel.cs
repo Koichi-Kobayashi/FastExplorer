@@ -253,14 +253,18 @@ public partial class MainWindowViewModel : ObservableObject
             var dbPath = DbInitializer.GetDbPath();
             if (!System.IO.File.Exists(dbPath))
             {
-                // DB未作成の場合は空表示
-                _tagsGroup.MenuItems.Add(new NavigationViewItem()
+                // 起動直後はDB初期化がバックグラウンドのため未作成のことがある。ここで待ってから再判定
+                await DbInitializer.EnsureDatabaseAsync(cancellationToken).ConfigureAwait(false);
+                if (!System.IO.File.Exists(dbPath))
                 {
-                    Content = LocalizationHelper.GetString("NoTags", "タグなし"),
-                    IsEnabled = false,
-                    Tag = "TAGS_EMPTY"
-                });
-                return;
+                    _tagsGroup.MenuItems.Add(new NavigationViewItem()
+                    {
+                        Content = LocalizationHelper.GetString("NoTags", "タグなし"),
+                        IsEnabled = false,
+                        Tag = "TAGS_EMPTY"
+                    });
+                    return;
+                }
             }
 
             await using var conn = new SqliteConnection($"Data Source={dbPath}");
