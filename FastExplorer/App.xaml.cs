@@ -143,8 +143,11 @@ namespace FastExplorer
             // DLLの先読み（初回使用時の遅延を防ぐ）
             PreloadRequiredDlls();
             
-            // 設定から言語を読み込んで初期化（設定ファイルから直接読み込む）
-            LoadLanguageOnStartup();
+            // 設定を1回だけ読み込み、言語・テーマの両方に渡す（起動時の二重読み込みを解消）
+            var startupSettings = LoadStartupSettings();
+
+            // 設定から言語を読み込んで初期化
+            LoadLanguageOnStartup(startupSettings);
 
             // コマンドライン引数を処理
             if (e.Args != null && e.Args.Length > 0)
@@ -206,7 +209,7 @@ namespace FastExplorer
 
             // テーマを先に適用（起動時の高速化のため、同期的に実行）
             // リソースディクショナリーは必要になったときに読み込む（遅延初期化）
-            LoadAndApplyThemeOnStartup();
+            LoadAndApplyThemeOnStartup(startupSettings);
             // リソース更新は既にLoadAndApplyThemeOnStartup内で実行されているため、ここでは実行しない
 
             // ウィンドウを表示
@@ -310,32 +313,41 @@ namespace FastExplorer
         }
 
         /// <summary>
-        /// 起動時に設定から言語を読み込んで初期化します
+        /// 起動時に設定ファイルを1回だけ読み込みます（言語・テーマで共有）
         /// </summary>
-        private void LoadLanguageOnStartup()
+        /// <returns>読み込んだ設定。失敗時はnull</returns>
+        private static Services.WindowSettings? LoadStartupSettings()
         {
             try
             {
-                // 設定ファイルから直接読み込む（WindowSettingsServiceを待たない）
                 var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
                 var settingsFilePath = Path.Combine(localAppData, "FastExplorer", "window_settings.json");
+                var json = File.ReadAllText(settingsFilePath);
+                return System.Text.Json.JsonSerializer.Deserialize<Services.WindowSettings>(json);
+            }
+            catch
+            {
+                return null;
+            }
+        }
 
+        /// <summary>
+        /// 起動時に設定から言語を読み込んで初期化します
+        /// </summary>
+        /// <param name="startupSettings">起動時に読み込んだ設定（nullの場合はシステム言語から初期化）</param>
+        private void LoadLanguageOnStartup(Services.WindowSettings? startupSettings)
+        {
+            try
+            {
                 string languageCode = "ja"; // デフォルトは日本語
 
-                // 起動時の高速化：File.Exists()の呼び出しを削減（直接ReadAllTextを試みる）
-                try
+                if (!string.IsNullOrEmpty(startupSettings?.LanguageCode))
                 {
-                    var json = File.ReadAllText(settingsFilePath);
-                    var settings = System.Text.Json.JsonSerializer.Deserialize<Services.WindowSettings>(json);
-                    
-                    if (!string.IsNullOrEmpty(settings?.LanguageCode))
-                    {
-                        languageCode = settings.LanguageCode;
-                    }
+                    languageCode = startupSettings.LanguageCode;
                 }
-                catch
+                else
                 {
-                    // ファイルが存在しない、またはJSONの読み込みに失敗した場合はシステム言語から初期化
+                    // 設定に言語がない場合はシステム言語から初期化
                     var culture = System.Globalization.CultureInfo.CurrentUICulture;
                     var systemLanguageCode = culture.TwoLetterISOLanguageName.ToLowerInvariant();
                     if (systemLanguageCode == "ja" || systemLanguageCode == "en" || systemLanguageCode == "es" || systemLanguageCode == "de" || systemLanguageCode == "fr" || systemLanguageCode == "ko" || systemLanguageCode == "hi")
@@ -392,38 +404,21 @@ namespace FastExplorer
         /// <summary>
         /// 起動時に保存されたテーマを読み込んで適用します
         /// </summary>
-        private void LoadAndApplyThemeOnStartup()
+        /// <param name="startupSettings">起動時に読み込んだ設定（nullの場合はデフォルトテーマ）</param>
+        private void LoadAndApplyThemeOnStartup(Services.WindowSettings? startupSettings)
         {
             try
             {
-                // 設定ファイルから直接読み込む（WindowSettingsServiceを待たない）
-                // パスをキャッシュして高速化
-                var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                var settingsFilePath = Path.Combine(localAppData, "FastExplorer", "window_settings.json");
-
                 ApplicationTheme themeToApply = ApplicationTheme.Unknown;
-                Services.WindowSettings? settings = null;
-                
-                // 起動時の高速化：File.Exists()の呼び出しを削減（直接ReadAllTextを試みる）
-                try
+                var settings = startupSettings;
+
+                var themeStr = settings?.Theme;
+                if (themeStr != null && themeStr.Length > 0)
                 {
-                    var json = File.ReadAllText(settingsFilePath);
-                    settings = System.Text.Json.JsonSerializer.Deserialize<Services.WindowSettings>(json);
-                    
-                    var themeStr = settings?.Theme;
-                    if (themeStr != null && themeStr.Length > 0)
-                    {
-                        // switch式を最適化（文字列比較を高速化）
-                        if (themeStr == "Dark")
-                            themeToApply = ApplicationTheme.Dark;
-                        else if (themeStr == "Light")
-                            themeToApply = ApplicationTheme.Light;
-                        // それ以外はUnknown（システムテーマ）
-                    }
-                }
-                catch
-                {
-                    // ファイルが存在しない、またはJSONの読み込みに失敗した場合はデフォルトのテーマを使用
+                    if (themeStr == "Dark")
+                        themeToApply = ApplicationTheme.Dark;
+                    else if (themeStr == "Light")
+                        themeToApply = ApplicationTheme.Light;
                 }
 
                 // ThemesDictionaryのThemeプロパティを先に更新（ApplicationThemeManager.Apply()の前に）
