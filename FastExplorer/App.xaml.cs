@@ -146,14 +146,11 @@ namespace FastExplorer
 
             // DLLの先読み（初回使用時の遅延を防ぐ）
             PreloadRequiredDlls();
-            
-            // 設定を1回だけ読み込み、言語・テーマの両方に渡す（起動時の二重読み込みを解消）
-            var startupSettings = LoadStartupSettings();
 
-            // 設定から言語を読み込んで初期化
-            LoadLanguageOnStartup(startupSettings);
+            // 設定ファイル読み込みをバックグラウンドで開始（コマンドライン解析と並列化）
+            var startupSettingsTask = Task.Run(() => LoadStartupSettings());
 
-            // コマンドライン引数を処理
+            // コマンドライン引数を処理（設定読み込みと並行して実行）
             if (e.Args != null && e.Args.Length > 0)
             {
                 var firstArg = e.Args[0];
@@ -210,6 +207,12 @@ namespace FastExplorer
                     }
                 }
             }
+
+            // 設定の読み込み完了を待ち、言語・テーマを適用
+            var startupSettings = await startupSettingsTask.ConfigureAwait(true);
+
+            // 設定から言語を読み込んで初期化
+            LoadLanguageOnStartup(startupSettings);
 
             // テーマを先に適用（起動時の高速化のため、同期的に実行）
             // リソースディクショナリーは必要になったときに読み込む（遅延初期化）
@@ -794,50 +797,35 @@ namespace FastExplorer
         /// </summary>
         public static void UpdateThemeResourcesInternal()
         {
-            if (Current is App app)
+            if (Current is App app && Current.Resources is ResourceDictionary mainDictionary)
             {
-                // _darkThemeResourcesが初期化されていない場合は初期化
-                if (app._darkThemeResources == null)
+                var mergedDictionaries = mainDictionary.MergedDictionaries;
+                var isDark = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
+
+                // 既存のダークテーマリソースを検索（Source で検索。ライトモード時は _darkThemeResources を未作成のままにしておく）
+                ResourceDictionary? existingDarkTheme = null;
+                var darkThemeResources = app._darkThemeResources;
+                for (int i = 0; i < mergedDictionaries.Count; i++)
                 {
-                    app._darkThemeResources = new ResourceDictionary
+                    var dict = mergedDictionaries[i];
+                    if (dict == darkThemeResources)
                     {
-                        Source = new Uri("pack://application:,,,/Resources/DarkThemeResources.xaml", UriKind.Absolute)
-                    };
+                        existingDarkTheme = dict;
+                        break;
+                    }
+                    var source = dict.Source?.OriginalString;
+                    if (source != null && source.Contains("DarkThemeResources.xaml"))
+                    {
+                        existingDarkTheme = dict;
+                        break;
+                    }
                 }
 
-                if (Current.Resources is ResourceDictionary mainDictionary)
-                {
-                    var mergedDictionaries = mainDictionary.MergedDictionaries;
+                // リソースディクショナリーを更新（必要な場合のみ）
+                bool resourceChanged = false;
 
-                    // 既存のダークテーマリソースを検索（参照比較とSource比較の両方を使用）
-                    // LINQを避けて高速化（直接ループで検索）
-                    ResourceDictionary? existingDarkTheme = null;
-                    var darkThemeResources = app._darkThemeResources;
-                    for (int i = 0; i < mergedDictionaries.Count; i++)
-                    {
-                        var dict = mergedDictionaries[i];
-                        if (dict == darkThemeResources)
-                        {
-                            // 参照が一致する場合
-                            existingDarkTheme = dict;
-                            break;
-                        }
-                        var source = dict.Source?.OriginalString;
-                        if (source != null && source.Contains("DarkThemeResources.xaml"))
-                        {
-                            // Sourceが一致する場合
-                            existingDarkTheme = dict;
-                            break;
-                        }
-                    }
-
-                    var isDark = ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark;
-
-                    // リソースディクショナリーを更新（必要な場合のみ）
-                    bool resourceChanged = false;
-                    
-                    // テキスト色のリソースを削除（どちらのモードでも、後で適切に設定される）
-                    if (mainDictionary.Contains("TextFillColorPrimaryBrush"))
+                // テキスト色のリソースを削除（どちらのモードでも、後で適切に設定される）
+                if (mainDictionary.Contains("TextFillColorPrimaryBrush"))
                     {
                         mainDictionary.Remove("TextFillColorPrimaryBrush");
                         resourceChanged = true;
@@ -848,10 +836,17 @@ namespace FastExplorer
                         resourceChanged = true;
                     }
                     
-                    // ダークテーマリソースの追加/削除
+                    // ダークテーマリソースの追加/削除（ライトモード時は DarkThemeResources.xaml を読み込まない＝起動高速化）
                     if (isDark)
                     {
-                        // ダークモードの場合：既存のダークテーマリソースを削除してから追加することで、確実に優先されるようにする
+                        if (app._darkThemeResources == null)
+                        {
+                            app._darkThemeResources = new ResourceDictionary
+                            {
+                                Source = new Uri("pack://application:,,,/Resources/DarkThemeResources.xaml", UriKind.Absolute)
+                            };
+                        }
+                        // 既存のダークテーマリソースを削除してから追加することで、確実に優先されるようにする
                         if (existingDarkTheme != null && existingDarkTheme != app._darkThemeResources)
                         {
                             // 既存のリソースを削除（参照が異なる場合のみ）
@@ -1076,7 +1071,6 @@ namespace FastExplorer
                         }
                     }
                 }
-            }
 
             // すべてのThemedSvgIconインスタンスにブラシを再適用（遅延実行でちらつきを防ぐ）
             // 起動時の高速化のため、常にBackground優先度で実行（起動を最速化）
