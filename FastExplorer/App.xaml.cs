@@ -33,6 +33,10 @@ namespace FastExplorer
     {
         private ResourceDictionary? _darkThemeResources = null;
 
+        // テーマ適用時のリフレクション結果をキャッシュ（起動・テーマ切替の高速化）
+        private static Type? _cachedThemesDictionaryType;
+        private static PropertyInfo? _cachedThemeProperty;
+
         // The.NET Generic Host provides dependency injection, configuration, logging, and other services.
         // https://docs.microsoft.com/dotnet/core/extensions/generic-host
         // https://docs.microsoft.com/dotnet/core/extensions/dependency-injection
@@ -215,6 +219,9 @@ namespace FastExplorer
             // ウィンドウを表示
             await _host.StartAsync();
 
+            // 言語リソース（.resw）をバックグラウンドで読み込み（起動直後のブロックを避ける）
+            _ = Dispatcher.InvokeAsync(() => LocalizationHelper.EnsureLanguageLoaded(), DispatcherPriority.Background);
+
             // DB初期化
             await DbInitializer.EnsureDatabaseAsync();
 
@@ -364,8 +371,8 @@ namespace FastExplorer
                     }
                 }
 
-                // メインアプリケーションのLocalizationHelperに言語コードを設定
-                LocalizationHelper.CurrentLanguageCode = languageCode;
+                // 起動時は言語コードのみ設定し、.resw の読み込みはウィンドウ表示後に遅延（EnsureLanguageLoaded）
+                LocalizationHelper.SetLanguageCodeForStartup(languageCode);
             }
             catch
             {
@@ -425,37 +432,29 @@ namespace FastExplorer
                 if (Current.Resources is ResourceDictionary mainDictionary)
                 {
                     var mergedDictionaries = mainDictionary.MergedDictionaries;
-                    // LINQを避けて高速化（直接ループで検索）
                     ResourceDictionary? themesDict = null;
                     for (int i = 0; i < mergedDictionaries.Count; i++)
                     {
                         var dict = mergedDictionaries[i];
-                        if (dict != null && dict.GetType().Name == "ThemesDictionary")
+                        if (dict == null) continue;
+                        var dictType = dict.GetType();
+                        if (_cachedThemesDictionaryType != null ? dictType == _cachedThemesDictionaryType : dictType.Name == "ThemesDictionary")
                         {
+                            if (_cachedThemesDictionaryType == null) _cachedThemesDictionaryType = dictType;
                             themesDict = dict;
                             break;
                         }
                     }
-                    
+
                     if (themesDict != null)
                     {
-                        var themeProperty = themesDict.GetType().GetProperty("Theme");
+                        var themeProperty = _cachedThemeProperty ??= themesDict.GetType().GetProperty("Theme");
                         if (themeProperty != null)
                         {
                             var themeType = themeProperty.PropertyType;
-                            string themeName;
-                            
-                            // ApplicationTheme.Unknownの場合は、システムテーマを取得
-                            if (themeToApply == ApplicationTheme.Unknown)
-                            {
-                                var systemTheme = ApplicationThemeManager.GetSystemTheme();
-                                themeName = systemTheme == SystemTheme.Dark ? "Dark" : "Light";
-                            }
-                            else
-                            {
-                                themeName = themeToApply == ApplicationTheme.Dark ? "Dark" : "Light";
-                            }
-                            
+                            string themeName = themeToApply == ApplicationTheme.Unknown
+                                ? (ApplicationThemeManager.GetSystemTheme() == SystemTheme.Dark ? "Dark" : "Light")
+                                : (themeToApply == ApplicationTheme.Dark ? "Dark" : "Light");
                             var themeValue = Enum.Parse(themeType, themeName);
                             themeProperty.SetValue(themesDict, themeValue);
                         }

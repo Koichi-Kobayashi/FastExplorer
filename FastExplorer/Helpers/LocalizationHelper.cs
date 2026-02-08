@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -14,6 +14,7 @@ namespace FastExplorer.Helpers
     {
         private static Dictionary<string, string>? _currentLanguage;
         private static string _currentLanguageCode = "ja-JP";
+        private static readonly object _loadLock = new object();
 
         /// <summary>
         /// 言語が変更されたときに発火するイベント
@@ -39,30 +40,63 @@ namespace FastExplorer.Helpers
         }
 
         /// <summary>
+        /// 起動時用：言語コードのみ設定し、.resw の読み込みは行いません。
+        /// ウィンドウ表示後に EnsureLanguageLoaded() を呼ぶか、初回 GetString 時に自動で読み込みます。
+        /// </summary>
+        /// <param name="languageCode">言語コード（例: "ja-JP", "zh-Hans"）</param>
+        public static void SetLanguageCodeForStartup(string languageCode)
+        {
+            _currentLanguageCode = languageCode;
+            // _currentLanguage は null のまま。EnsureLanguageLoaded() または初回 GetString で読み込む
+        }
+
+        /// <summary>
+        /// 言語リソース（.resw）が未読み込みの場合に読み込みます。ウィンドウ表示後にバックグラウンドで呼ぶと起動が軽くなります。
+        /// </summary>
+        public static void EnsureLanguageLoaded()
+        {
+            if (_currentLanguage == null)
+            {
+                LoadLanguage(_currentLanguageCode);
+            }
+        }
+
+        /// <summary>
         /// 言語ファイルを読み込みます
         /// </summary>
         /// <param name="languageCode">言語コード（例: "ja-JP", "en-US"）</param>
         public static void LoadLanguage(string languageCode)
         {
+            lock (_loadLock)
+            {
+                // 既に同じ言語で読み込み済みならスキップ（マルチスレッド時の二重読み込み防止）
+                if (_currentLanguage != null && _currentLanguageCode == languageCode)
+                {
+                    return;
+                }
+
+                _currentLanguageCode = languageCode;
+            }
+
             try
             {
-                _currentLanguageCode = languageCode;
                 var assemblyLocation = System.Reflection.Assembly.GetExecutingAssembly().Location;
                 var assemblyDirectory = Path.GetDirectoryName(assemblyLocation);
                 if (string.IsNullOrEmpty(assemblyDirectory))
                 {
-                    // フォールバック: 実行可能ファイルのディレクトリを使用
                     assemblyDirectory = AppDomain.CurrentDomain.BaseDirectory;
                 }
 
+                Dictionary<string, string>? loaded = null;
+
                 // まず指定された言語の.reswファイルを試す
                 var reswFilePath = Path.Combine(assemblyDirectory, "Strings", languageCode, "Resources.resw");
-                
                 if (File.Exists(reswFilePath))
                 {
-                    _currentLanguage = LoadFromReswFile(reswFilePath);
-                    if (_currentLanguage != null && _currentLanguage.Count > 0)
+                    loaded = LoadFromReswFile(reswFilePath);
+                    if (loaded != null && loaded.Count > 0)
                     {
+                        lock (_loadLock) { _currentLanguage = loaded; }
                         return;
                     }
                 }
@@ -71,24 +105,24 @@ namespace FastExplorer.Helpers
                 if (languageCode != "en-US")
                 {
                     var englishReswFilePath = Path.Combine(assemblyDirectory, "Strings", "en-US", "Resources.resw");
-                    
                     if (File.Exists(englishReswFilePath))
                     {
-                        _currentLanguage = LoadFromReswFile(englishReswFilePath);
-                        if (_currentLanguage != null && _currentLanguage.Count > 0)
+                        loaded = LoadFromReswFile(englishReswFilePath);
+                        if (loaded != null && loaded.Count > 0)
                         {
+                            lock (_loadLock) { _currentLanguage = loaded; }
                             return;
                         }
                     }
                 }
 
-                // 英語も見つからない場合はnull
-                _currentLanguage = null;
+                lock (_loadLock)
+                {
+                    _currentLanguage = null;
+                }
             }
             catch (Exception)
             {
-                // ログ出力は不要
-                // エラーが発生した場合は、英語を試す
                 if (languageCode != "en-US")
                 {
                     try
@@ -102,17 +136,18 @@ namespace FastExplorer.Helpers
                         var englishReswFilePath = Path.Combine(assemblyDirectory, "Strings", "en-US", "Resources.resw");
                         if (File.Exists(englishReswFilePath))
                         {
-                            _currentLanguage = LoadFromReswFile(englishReswFilePath);
+                            var loaded = LoadFromReswFile(englishReswFilePath);
+                            lock (_loadLock) { _currentLanguage = loaded; }
                         }
                     }
                     catch
                     {
-                        _currentLanguage = null;
+                        lock (_loadLock) { _currentLanguage = null; }
                     }
                 }
                 else
                 {
-                    _currentLanguage = null;
+                    lock (_loadLock) { _currentLanguage = null; }
                 }
             }
         }
