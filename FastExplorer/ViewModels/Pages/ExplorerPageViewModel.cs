@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -149,8 +149,10 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// 表示モード切り替えコマンド（アクティブタブの ViewModel に転送）。
         /// </summary>
+#pragma warning disable CS8634 // この型を、ジェネリック型またはメソッド内で型パラメーターとして使用することはできません。型引数の Null 許容性が 'class' 制約と一致しません。
         public ICommand ChangeViewModeCommand => _changeViewModeCommand ??= new RelayCommand<object?>(OnChangeViewMode);
         private RelayCommand<object?>? _changeViewModeCommand;
+#pragma warning restore CS8634 // この型を、ジェネリック型またはメソッド内で型パラメーターとして使用することはできません。型引数の Null 許容性が 'class' 制約と一致しません。
 
         private void OnChangeViewMode(object? parameter)
         {

@@ -505,15 +505,15 @@ namespace FastExplorer
                 var dateFormat = settings?.DateFormat ?? FastExplorer.Services.DateFormatType.App;
                 Helpers.DateFormatHelper.CurrentDateFormat = dateFormat;
 
-                // リソースを即座に更新（ウィンドウ表示前に確実に適用するため）
-                UpdateThemeResourcesInternal();
+                // リソースを即座に更新（起動時は既読の startuSettings を渡して GetService/ファイル読みを避ける）
+                UpdateThemeResourcesInternal(startupSettings);
             }
             catch
             {
                 // エラーハンドリング：デフォルトのテーマ（システムテーマ）を使用
                 ApplicationThemeManager.Apply(ApplicationTheme.Unknown);
-                // エラー時もリソースを更新
-                UpdateThemeResourcesInternal();
+                // エラー時もリソースを更新（設定は渡さない）
+                UpdateThemeResourcesInternal(null);
                 
                 // エラー時もDateFormatHelperをデフォルト値で初期化
                 Helpers.DateFormatHelper.CurrentDateFormat = FastExplorer.Services.DateFormatType.App;
@@ -571,7 +571,7 @@ namespace FastExplorer
                         Views.Windows.MainWindow.InvalidateTabAndListViewStyles(window);
                     }
                 }
-            }), System.Windows.Threading.DispatcherPriority.Loaded);
+            }), System.Windows.Threading.DispatcherPriority.Background);
         }
 
         /// <summary>
@@ -795,7 +795,8 @@ namespace FastExplorer
         /// <summary>
         /// テーマに応じてリソースディクショナリーを更新します（静的メソッド）
         /// </summary>
-        public static void UpdateThemeResourcesInternal()
+        /// <param name="startupSettings">起動時に既読の設定（指定時は GetService/GetSettings をスキップしてライトモードを高速化）</param>
+        public static void UpdateThemeResourcesInternal(Services.WindowSettings? startupSettings = null)
         {
             if (Current is App app && Current.Resources is ResourceDictionary mainDictionary)
             {
@@ -932,10 +933,9 @@ namespace FastExplorer
                             mainDictionary["TextFillColorSecondaryBrush"] = textSecondaryBrush;
                             resourceChanged = true;
 
-                            // ライトモードへ戻した直後に罫線が残るのを防ぐため、
-                            // 既定のライト色を再適用する（テーマカラーが未設定の場合のみ）
-                            var windowSettingsService = Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
-                            var themeColorCode = windowSettingsService?.GetSettings().ThemeColorCode;
+                            // 既定のライト色／テーマカラー（起動時は startupSettings で GetService をスキップ）
+                            var settings = startupSettings ?? (Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService)?.GetSettings();
+                            var themeColorCode = settings?.ThemeColorCode;
                             if (string.IsNullOrEmpty(themeColorCode))
                             {
                                 var lightMainBrush = new SolidColorBrush(Color.FromRgb(0xF5, 0xF5, 0xF5)); // #F5F5F5
@@ -950,22 +950,18 @@ namespace FastExplorer
                                 mainDictionary["AccentFillColorDefaultBrush"] = lightMainBrush;
                                 mainDictionary["AccentFillColorSecondaryBrush"] = lightAccentSecondaryBrush;
 
-                                // ステータスバーをライトモードの色に更新
                                 mainDictionary["StatusBarBackgroundBrush"] = lightSecondaryBrush;
                                 mainDictionary["StatusBarTextBrush"] = new SolidColorBrush(Colors.Black);
                             }
                             else
                             {
-                                // テーマカラーが設定されている場合もステータスバーをライトモード用に更新
-                                var currentSettings = windowSettingsService!.GetSettings();
-                                var secondaryColor = FastColorConverter.ParseHexColor(currentSettings.ThemeSecondaryColorCode ?? "#FCFCFC");
-                                var mainColor = FastColorConverter.ParseHexColor(currentSettings.ThemeColorCode ?? "#F5F5F5");
+                                var secondaryColor = FastColorConverter.ParseHexColor(settings!.ThemeSecondaryColorCode ?? "#FCFCFC");
+                                var mainColor = FastColorConverter.ParseHexColor(settings.ThemeColorCode ?? "#F5F5F5");
                                 mainDictionary["StatusBarBackgroundBrush"] = new SolidColorBrush(secondaryColor);
                                 var luminance = (0.299 * mainColor.R + 0.587 * mainColor.G + 0.114 * mainColor.B) * 0.00392156862745098;
                                 mainDictionary["StatusBarTextBrush"] = new SolidColorBrush(luminance > 0.5 ? Colors.Black : Colors.White);
                             }
 
-                            // 罫線色をライト側の既定値に戻す
                             mainDictionary["ControlStrokeColorDefaultBrush"] = new SolidColorBrush(Color.FromRgb(0xE0, 0xE0, 0xE0)); // #E0E0E0
                             resourceChanged = true;
                         }
@@ -990,33 +986,24 @@ namespace FastExplorer
                         }
                         else
                         {
-                            // ライトモードの場合は、現在のテーマカラーを取得（保存されたThirdColorCodeを使用）
+                            // ライトモード：UnfocusedPane（startupSettings があれば使って GetService をスキップ）
                             try
                             {
-                                var windowSettingsService = Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
-                                if (windowSettingsService != null)
+                                var currentSettings = startupSettings ?? (Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService)?.GetSettings();
+                                if (currentSettings != null && !string.IsNullOrEmpty(currentSettings.ThemeThirdColorCode))
                                 {
-                                    var currentSettings = windowSettingsService.GetSettings();
-                                    if (!string.IsNullOrEmpty(currentSettings.ThemeThirdColorCode))
+                                    var unfocusedPaneColor = FastColorConverter.ParseHexColor(currentSettings.ThemeThirdColorCode);
+                                    mainDictionary["UnfocusedPaneBackgroundBrush"] = new SolidColorBrush(unfocusedPaneColor);
+                                    resourceChanged = true;
+                                }
+                                else
+                                {
+                                    var currentMainBrush = mainDictionary["ApplicationBackgroundBrush"] as SolidColorBrush;
+                                    if (currentMainBrush != null)
                                     {
-                                        // ThirdColorCodeが設定されている場合はそれを使用
-                                        var unfocusedPaneColor = FastColorConverter.ParseHexColor(currentSettings.ThemeThirdColorCode);
-                                        var unfocusedPaneBrush = new SolidColorBrush(unfocusedPaneColor);
-                                        mainDictionary["UnfocusedPaneBackgroundBrush"] = unfocusedPaneBrush;
+                                        var unfocusedPaneColor = Models.ThemeColor.CalculateLightColor(currentMainBrush.Color);
+                                        mainDictionary["UnfocusedPaneBackgroundBrush"] = new SolidColorBrush(unfocusedPaneColor);
                                         resourceChanged = true;
-                                    }
-                                    else
-                                    {
-                                        // フォールバック：ThemeColorの計算メソッドを使用して現在のテーマカラーから計算
-                                        var currentMainBrush = mainDictionary["ApplicationBackgroundBrush"] as SolidColorBrush;
-                                        if (currentMainBrush != null)
-                                        {
-                                            var mainColor = currentMainBrush.Color;
-                                            var unfocusedPaneColor = Models.ThemeColor.CalculateLightColor(mainColor);
-                                            var unfocusedPaneBrush = new SolidColorBrush(unfocusedPaneColor);
-                                            mainDictionary["UnfocusedPaneBackgroundBrush"] = unfocusedPaneBrush;
-                                            resourceChanged = true;
-                                        }
                                     }
                                 }
                             }
