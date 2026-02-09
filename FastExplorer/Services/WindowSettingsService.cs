@@ -93,7 +93,12 @@ namespace FastExplorer.Services
                 "FastExplorer");
             Directory.CreateDirectory(appDataPath);
             _settingsFilePath = Path.Combine(appDataPath, "window_settings.json");
-            LoadSettings();
+            // 起動時に App が既に読み込んだ設定があれば使い、二重読み込みを避ける
+            var preloaded = FastExplorer.App.TakeStartupSettingsForService();
+            if (preloaded != null)
+                _settings = preloaded;
+            else
+                LoadSettings();
         }
 
         #endregion

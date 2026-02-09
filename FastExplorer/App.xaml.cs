@@ -518,6 +518,27 @@ namespace FastExplorer
                 // エラー時もDateFormatHelperをデフォルト値で初期化
                 Helpers.DateFormatHelper.CurrentDateFormat = FastExplorer.Services.DateFormatType.App;
             }
+
+            // WindowSettingsService のコンストラクタで設定ファイルを再読みしないよう、起動時読み込み分を渡す
+            if (startupSettings != null)
+            {
+                _startupSettingsForService = startupSettings;
+            }
+        }
+
+        /// <summary>
+        /// WindowSettingsService が初回構築時に使う起動時読み込み済み設定。取得後はクリアされる。
+        /// </summary>
+        private static Services.WindowSettings? _startupSettingsForService;
+
+        /// <summary>
+        /// 起動時に読み込んだ設定を WindowSettingsService に渡し、二重読み込みを防ぐ。1回だけ有効。
+        /// </summary>
+        public static Services.WindowSettings? TakeStartupSettingsForService()
+        {
+            var s = _startupSettingsForService;
+            _startupSettingsForService = null;
+            return s;
         }
 
         /// <summary>
