@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -29,6 +29,8 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
     <NoWarn>1701;1702;$(NoWarn);NU1510</NoWarn>
     <WarningsAsErrors>$(WarningsAsErrors)</WarningsAsErrors>
+    <!-- 公開時は ReadyToRun で事前コンパイルし、起動時の JIT 負荷を軽減 -->
+    <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
 
   <ItemGroup>
