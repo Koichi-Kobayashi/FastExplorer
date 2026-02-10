@@ -3097,9 +3097,23 @@ namespace FastExplorer.Views.Pages
                 var dg = VirtualTreeUtil.FindAncestor<DataGrid>(focusedElement as DependencyObject);
                 if (dg != null)
                 {
-                    // Behavior 側に CancelRenameIfNeeded を public にして呼ぶのもOK
+                    // 編集中ならキャンセル
                     dg.CancelEdit(DataGridEditingUnit.Cell);
                     dg.CancelEdit(DataGridEditingUnit.Row);
+                    // 選択状態を解除（単一・複数選択どちらも）
+                    if (dg.SelectedItems.Count > 0)
+                    {
+                        dg.SelectedIndex = -1;
+                    }
+                    e.Handled = true;
+                    return;
+                }
+
+                // フォーカス中の ListView を探す（詳細以外の表示モード）
+                var listView = VirtualTreeUtil.FindAncestor<ListView>(focusedElement as DependencyObject);
+                if (listView != null && listView.SelectedIndex >= 0)
+                {
+                    listView.SelectedIndex = -1;
                     e.Handled = true;
                 }
             }
