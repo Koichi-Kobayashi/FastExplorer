@@ -2567,12 +2567,66 @@ namespace FastExplorer.Views.Pages
         #region ListViewイベントハンドラー
 
         /// <summary>
+        /// DataGrid で 2 列目以降をダブルクリックしたときに親フォルダーへ移動する（トンネリングで先に処理）
+        /// </summary>
+        private void ListView_PreviewMouseDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            var dataGrid = sender as DataGrid;
+            if (dataGrid == null)
+                return;
+
+            // クリックされたセルを取得（OriginalSource から親方向に DataGridCell を探す）
+            DataGridCell? cell = null;
+            if (e.OriginalSource is DependencyObject source)
+            {
+                var current = source;
+                while (current != null && current != dataGrid)
+                {
+                    if (current is DataGridCell c)
+                    {
+                        cell = c;
+                        break;
+                    }
+                    current = VisualTreeHelper.GetParent(current);
+                }
+            }
+            if (cell?.Column == null)
+                return;
+            // 表示順で 2 列目以降（DisplayIndex >= 1）なら親へ移動
+            if (cell.Column.DisplayIndex < 1)
+                return;
+
+            var control = dataGrid as FrameworkElement;
+            if (control == null)
+                return;
+            ExplorerTab? targetTab;
+            if (ViewModel.IsSplitPaneEnabled)
+            {
+                var pane = GetPaneForElement(control);
+                targetTab = pane == 0 ? ViewModel.SelectedLeftPaneTab : pane == 2 ? ViewModel.SelectedRightPaneTab : GetActiveTab();
+            }
+            else
+            {
+                targetTab = ViewModel.SelectedTab;
+            }
+            if (targetTab == null)
+                return;
+
+            targetTab.ViewModel.NavigateToParentCommand.Execute(null);
+            e.Handled = true;
+        }
+
+        /// <summary>
         /// リストビューでマウスがダブルクリックされたときに呼び出されます
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">マウスボタンイベント引数</param>
         private void ListView_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
+            // Preview で既に処理済み（2 列目以降で親へ移動した）場合は何もしない
+            if (e.Handled)
+                return;
+
             // リネームをキャンセル
             if (_isRenaming)
             {
