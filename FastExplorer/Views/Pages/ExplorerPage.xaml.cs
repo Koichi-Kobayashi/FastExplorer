@@ -10532,7 +10532,8 @@ namespace FastExplorer.Views.Pages
         /// リネームエラーメッセージを表示します
         /// </summary>
         /// <param name="message">表示するメッセージ</param>
-        private async Task ShowRenameErrorMessageAsync(string message)
+        /// <returns>メッセージボックスの結果</returns>
+        private async Task<Wpf.Ui.Controls.MessageBoxResult> ShowRenameErrorMessageAsync(string message)
         {
             var messageBox = new Wpf.Ui.Controls.MessageBox
             {
@@ -10541,7 +10542,7 @@ namespace FastExplorer.Views.Pages
                 CloseButtonText = "OK",
                 Owner = Window.GetWindow(this)
             };
-            await messageBox.ShowDialogAsync();
+            return await messageBox.ShowDialogAsync();
         }
 
         /// <summary>
@@ -10661,7 +10662,9 @@ namespace FastExplorer.Views.Pages
                         }
                         else
                         {
-                            await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailed"));
+                            _ = await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailed"));
+                            _renamingItem.Name = oldName;
+                            renamingTab.ViewModel.RefreshItemView();
                         }
                     }
                 }

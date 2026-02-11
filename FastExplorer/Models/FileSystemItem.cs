@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.IO;
 using Cysharp.Text;
 using FastExplorer.Helpers;
@@ -10,12 +11,26 @@ namespace FastExplorer.Models
     /// <summary>
     /// ファイルシステムのアイテム（ファイルまたはディレクトリ）を表すクラス
     /// </summary>
-    public class FileSystemItem
+    public class FileSystemItem : INotifyPropertyChanged
     {
+        private string _name = string.Empty;
+
         /// <summary>
         /// アイテムの名前を取得または設定します
         /// </summary>
-        public string Name { get; set; } = string.Empty;
+        public string Name
+        {
+            get => _name;
+            set
+            {
+                if (_name != value)
+                {
+                    _name = value;
+                    OnPropertyChanged(nameof(Name));
+                    OnPropertyChanged(nameof(DisplayName));
+                }
+            }
+        }
 
         /// <summary>
         /// アイテムの完全なパスを取得または設定します
@@ -185,6 +200,17 @@ namespace FastExplorer.Models
                 return ZString.Format("{0:F1} {1}", len, unit);
             else
                 return ZString.Format("{0:F2} {1}", len, unit);
+        }
+
+        /// <inheritdoc />
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        /// <summary>
+        /// PropertyChangedイベントを発生させます
+        /// </summary>
+        protected void OnPropertyChanged(string propertyName)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
     }
 }
