@@ -10447,6 +10447,7 @@ namespace FastExplorer.Views.Pages
                             renamingTab.ViewModel.EndRename();
                         }
 
+                        FileSystemItem? itemForFocus = null;
                         if (renameSuccess)
                         {
                             // リネームされたアイテムだけを更新（全体のリフレッシュを避けてチラつきを防ぐ）
@@ -10457,6 +10458,7 @@ namespace FastExplorer.Views.Pages
                             if (updatedItem != null)
                             {
                                 _renamingItem = updatedItem;
+                                itemForFocus = updatedItem;  // Dispatcherクロージャ用に退避（EndRenameでクリアされるため）
                             }
 
                             // フォルダーの名前を変更した場合、他のタブのパスを先に更新（パス更新を優先）
@@ -10493,8 +10495,25 @@ namespace FastExplorer.Views.Pages
                             if (shouldMaintainPane)
                             {
                                 ViewModel.ActivePane = paneToRestore;
-                                var listView = FindListViewInPane(paneToRestore);
-                                listView?.Focus();
+                                // Details表示の場合はDataGridのDataGridCellにフォーカス、それ以外はListViewにフォーカス
+                                var viewMode = tabToRefresh?.ViewModel?.ViewMode ?? Models.ViewMode.Details;
+                                if (viewMode == Models.ViewMode.Details)
+                                {
+                                    var dataGrid = FindDataGridInPane(paneToRestore);
+                                    if (dataGrid != null && itemForFocus != null)
+                                    {
+                                        RestoreRenameItemFocus(dataGrid, itemForFocus);
+                                    }
+                                    else if (dataGrid != null)
+                                    {
+                                        dataGrid.Focus();
+                                    }
+                                }
+                                else
+                                {
+                                    var listView = FindListViewInPane(paneToRestore);
+                                    listView?.Focus();
+                                }
                             }
                         }), DispatcherPriority.Loaded);
                     }
@@ -10727,23 +10746,29 @@ namespace FastExplorer.Views.Pages
             // DataGridの編集モードを終了
             if (_renamingDataGridRow != null)
             {
-                var pane = ViewModel.ActivePane;     // これも退避（後で変わる可能性あり）
+                var paneToUse = _activePaneBeforeRename >= 0 ? _activePaneBeforeRename : ViewModel.ActivePane;
+                var isSinglePane = _activePaneBeforeRename < 0;  // 退避（EndRename末尾でクリアされるため）
                 var item = _renamingItem;            // ★ここで退避（null になる前に掴む）
 
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    var dataGrid = FindDataGridInPane(pane);
+                    // 単一ペインの場合はFindDataGridInSinglePaneを使用
+                    DataGrid? dataGrid = isSinglePane
+                        ? FindDataGridInSinglePane()
+                        : FindDataGridInPane(paneToUse);
+
                     if (dataGrid != null)
                     {
+                        // 編集モードを明示的に終了（EnterでHandledしたためDataGridは自発的にコミットしない）
+                        CommitEditIfOpen(dataGrid);
                         dataGrid.Focus();
                         // リネーム対象にフォーカスを当てる
                         if (item != null)
                         {
                             RestoreRenameItemFocus(dataGrid, item);
                         }
-
                     }
-                }), DispatcherPriority.Input);
+                }), DispatcherPriority.Send);  // Sendで最優先実行
             }
 
             if (_renameTextBox != null)
@@ -10812,7 +10837,7 @@ namespace FastExplorer.Views.Pages
                 if (nameColumn != null)
                 {
                     // CurrentCellを設定して、キーボードナビゲーションを有効にする（編集モードに入らない）
-                    var cellInfo = new DataGridCellInfo(_renamingItem, nameColumn);
+                    var cellInfo = new DataGridCellInfo(renamingItem, nameColumn);
                     dataGrid.CurrentCell = cellInfo;
                 }
 
