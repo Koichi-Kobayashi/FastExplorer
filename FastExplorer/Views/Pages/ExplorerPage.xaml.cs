@@ -1,4 +1,4 @@
-using Chappy.Wpf.Controls.Behaviors;
+﻿using Chappy.Wpf.Controls.Behaviors;
 using Chappy.Wpf.Controls.Util;
 using FastExplorer.Controls;
 using FastExplorer.DevTools;
@@ -10684,6 +10684,15 @@ namespace FastExplorer.Views.Pages
                             _ = await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailed"));
                             _renamingItem.Name = oldName;
                             renamingTab.ViewModel.RefreshItemView();
+                            // リネーム失敗時もDataGridCellにフォーカスを戻す
+                            if (sender is DataGrid dg && _renamingItem != null)
+                            {
+                                var item = _renamingItem;
+                                await Dispatcher.BeginInvoke(new Action(() =>
+                                {
+                                    RestoreRenameItemFocus(dg, item);
+                                }), DispatcherPriority.Send);
+                            }
                         }
                     }
                 }
