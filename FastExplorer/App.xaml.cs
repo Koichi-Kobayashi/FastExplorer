@@ -147,10 +147,10 @@ namespace FastExplorer
             // DLLの先読み（初回使用時の遅延を防ぐ）
             PreloadRequiredDlls();
 
-            // 設定ファイル読み込みをバックグラウンドで開始（コマンドライン解析と並列化）
-            var startupSettingsTask = Task.Run(() => LoadStartupSettings());
+            // 設定ファイルを同期的に読み込み（ウィンドウ表示前に確実に完了させる）
+            var startupSettings = LoadStartupSettings();
 
-            // コマンドライン引数を処理（設定読み込みと並行して実行）
+            // コマンドライン引数を処理
             if (e.Args != null && e.Args.Length > 0)
             {
                 var firstArg = e.Args[0];
@@ -208,8 +208,7 @@ namespace FastExplorer
                 }
             }
 
-            // 設定の読み込み完了を待ち、言語・テーマを適用
-            var startupSettings = await startupSettingsTask.ConfigureAwait(true);
+            // 言語・テーマを適用
 
             // 設定から言語を読み込んで初期化
             LoadLanguageOnStartup(startupSettings);
