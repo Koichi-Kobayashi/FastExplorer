@@ -553,6 +553,37 @@ namespace FastExplorer.ViewModels.Pages
             await NavigateToDirectoryAsync(trimmedPath, addToHistory: true);
         }
 
+        /// <summary>
+        /// 指定されたパスにナビゲートを試み、成功したかどうかを返します。
+        /// アドレスバーからのナビゲーション時に、成功/失敗に応じたUI制御のために使用します。
+        /// </summary>
+        /// <param name="path">ナビゲートするパス</param>
+        /// <returns>ナビゲーションに成功した場合はtrue、パスが無効等で失敗した場合はfalse</returns>
+        public async Task<bool> TryNavigateToPathAsync(string? path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                NavigateToHome();
+                return true;
+            }
+
+            var trimmedPath = path.Trim();
+            trimmedPath = Environment.ExpandEnvironmentVariables(trimmedPath);
+
+            bool isShellPath = trimmedPath.StartsWith(ShellPrefix, StringComparison.OrdinalIgnoreCase);
+            bool isTagPath = trimmedPath.StartsWith(TagPrefix, StringComparison.OrdinalIgnoreCase);
+
+            if (!isShellPath && !isTagPath)
+            {
+                var isValid = await Task.Run(() => _fileSystemService.IsValidPath(trimmedPath));
+                if (!isValid)
+                    return false;
+            }
+
+            await NavigateToDirectoryAsync(trimmedPath, addToHistory: true);
+            return true;
+        }
+
         #endregion
 
         #region 履歴ナビゲーション

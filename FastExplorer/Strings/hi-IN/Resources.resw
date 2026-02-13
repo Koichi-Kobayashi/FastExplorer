@@ -268,6 +268,9 @@
   <data name="Error" xml:space="preserve">
     <value>त्रुटि</value>
   </data>
+  <data name="PathNotFoundError" xml:space="preserve">
+    <value>निर्दिष्ट पथ नहीं मिला।&#xA;{0}</value>
+  </data>
   <data name="Completed" xml:space="preserve">
     <value>पूर्ण</value>
   </data>

@@ -595,6 +595,71 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
+        /// アドレスバーで Enter を押してナビゲーションに成功した後、DataGrid/ListView の先頭セルにフォーカスを移動します。
+        /// </summary>
+        /// <param name="targetTab">フォーカス対象のタブ</param>
+        private void FocusFileListFirstItem(ExplorerTab targetTab)
+        {
+            if (targetTab?.ViewModel == null)
+                return;
+
+            DataGrid? dataGrid = null;
+            ListView? listView = null;
+
+            if (ViewModel.IsSplitPaneEnabled)
+            {
+                var pane = targetTab == ViewModel.SelectedLeftPaneTab ? 0 : 2;
+                dataGrid = pane == 0 ? (_cachedLeftDataGrid ?? FindDataGridInPane(0)) : (_cachedRightDataGrid ?? FindDataGridInPane(2));
+                listView = pane == 0 ? (_cachedLeftListView ?? FindListViewInPane(0)) : (_cachedRightListView ?? FindListViewInPane(2));
+            }
+            else
+            {
+                dataGrid = _cachedSinglePaneDataGrid ?? FindDataGridInSinglePane();
+                listView = _cachedSinglePaneListView ?? FindListViewInSinglePane();
+            }
+
+            var viewMode = targetTab.ViewModel.ViewMode;
+            var isDetailsView = viewMode == Models.ViewMode.Details;
+
+            if (isDetailsView && dataGrid != null && dataGrid.Items.Count > 0)
+            {
+                var firstItem = dataGrid.Items[0];
+                dataGrid.SelectedItem = firstItem;
+                dataGrid.ScrollIntoView(firstItem);
+                dataGrid.CurrentCell = new DataGridCellInfo(firstItem, dataGrid.Columns[0]);
+                // DataGridCell にフォーカスを当てる（DataGrid だけではセルにフォーカスが当たらない）
+                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+                {
+                    if (!dataGrid.IsVisible || !dataGrid.IsLoaded) return;
+                    dataGrid.Focus();
+                    var row = dataGrid.ItemContainerGenerator.ContainerFromItem(firstItem) as DataGridRow;
+                    if (row != null)
+                    {
+                        row.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+                    }
+                });
+            }
+            else if (!isDetailsView && listView != null && listView.Items.Count > 0)
+            {
+                listView.SelectedIndex = 0;
+                listView.ScrollIntoView(listView.Items[0]);
+                Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+                {
+                    if (listView.IsVisible && listView.IsLoaded)
+                        listView.Focus();
+                });
+            }
+            else if (dataGrid != null)
+            {
+                dataGrid.Focus();
+            }
+            else if (listView != null)
+            {
+                listView.Focus();
+            }
+        }
+
+        /// <summary>
         /// タブのViewModelのPropertyChangedイベントを処理します
         /// </summary>
         private void HandleTabViewModelPropertyChanged(ExplorerTab newTab, System.ComponentModel.PropertyChangedEventArgs e2)
@@ -2484,7 +2549,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">キーイベント引数</param>
-        private void PathTextBox_KeyDown(object sender, KeyEventArgs e)
+        private async void PathTextBox_KeyDown(object sender, KeyEventArgs e)
         {
             var textBox = sender as TextBox;
             if (textBox == null)
@@ -2492,9 +2557,9 @@ namespace FastExplorer.Views.Pages
 
             if (e.Key == Key.Enter)
             {
-                // Enterキーでパスを変更
-                ExplorerTab? targetTab = null;
+                e.Handled = true;
 
+                ExplorerTab? targetTab = null;
                 if (ViewModel.IsSplitPaneEnabled)
                 {
                     targetTab = ViewModel.ActivePane == 0 ? ViewModel.SelectedLeftPaneTab : ViewModel.SelectedRightPaneTab;
@@ -2506,11 +2571,33 @@ namespace FastExplorer.Views.Pages
 
                 if (targetTab != null)
                 {
-                    targetTab.ViewModel.NavigateToPathCommand.Execute(textBox.Text);
-                }
+                    var pathToNavigate = textBox.Text;
+                    var success = await targetTab.ViewModel.TryNavigateToPathAsync(pathToNavigate);
 
-                // テキストボックスを非表示にして、パンくずリストを表示
-                HidePathTextBox(textBox);
+                    if (success)
+                    {
+                        // 移動できた場合：パステキストボックスを非表示にして、DataGrid/ListView の先頭セルにフォーカス
+                        HidePathTextBox(textBox);
+                        // UI の更新が完了してからフォーカスを移動（レイアウトパス後に実行）
+                        await Dispatcher.InvokeAsync(() => FocusFileListFirstItem(targetTab), DispatcherPriority.Loaded);
+                    }
+                    else
+                    {
+                        // 移動できなかった場合：エラーメッセージを表示し、アドレスバーにフォーカスを残す
+                        var errorMessage = string.Format(
+                            LocalizationHelper.GetString("PathNotFoundError") ?? "The specified path was not found.\n{0}",
+                            pathToNavigate);
+                        var messageBox = new MessageBox
+                        {
+                            Title = LocalizationHelper.GetString("Error") ?? "Error",
+                            Content = errorMessage,
+                            PrimaryButtonText = "OK"
+                        };
+                        await messageBox.ShowDialogAsync();
+                        textBox.Focus();
+                        textBox.SelectAll();
+                    }
+                }
             }
             else if (e.Key == Key.Escape)
             {
