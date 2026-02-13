@@ -2651,6 +2651,14 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
+        /// 指定の要素がPathTextBoxまたはPathTextBoxNormalかどうかを判定します
+        /// </summary>
+        private static bool IsPathTextBox(DependencyObject? element)
+        {
+            return element is TextBox tb && (tb.Name == "PathTextBox" || tb.Name == "PathTextBoxNormal");
+        }
+
+        /// <summary>
         /// ページ内でPathTextBox外をクリックしたときに呼び出されます。
         /// フォーカスアウト時に確実にパンくずリストに戻すためのフォールバックです。
         /// </summary>
@@ -2660,7 +2668,7 @@ namespace FastExplorer.Views.Pages
             var source = e.OriginalSource as DependencyObject;
             while (source != null)
             {
-                if (source is TextBox tb && (tb.Name == "PathTextBox" || tb.Name == "PathTextBoxNormal"))
+                if (IsPathTextBox(source))
                     return; // PathTextBox上をクリックした場合は何もしない
                 source = VisualTreeHelper.GetParent(source);
             }
@@ -2692,9 +2700,9 @@ namespace FastExplorer.Views.Pages
             for (int i = 0; i < childrenCount; i++)
             {
                 var child = VisualTreeHelper.GetChild(parent, i);
-                if (child is TextBox tb && (tb.Name == "PathTextBox" || tb.Name == "PathTextBoxNormal"))
+                if (IsPathTextBox(child))
                 {
-                    yield return tb;
+                    yield return (TextBox)child;
                 }
                 foreach (var nested in FindPathTextBoxes(child))
                 {
