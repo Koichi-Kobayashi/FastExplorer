@@ -1103,6 +1103,34 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
+        /// 空領域のフォルダー右クリックメニューを表示します。
+        /// </summary>
+        /// <param name="targetTab">対象タブ</param>
+        /// <param name="e">マウスイベント引数</param>
+        /// <param name="listView">ListView（DataGrid表示の場合はnull）</param>
+        /// <param name="dataGrid">DataGrid（ListView表示の場合はnull）</param>
+        private void TryShowEmptyAreaFolderContextMenu(ExplorerTab targetTab, MouseButtonEventArgs e, ListView? listView, DataGrid? dataGrid)
+        {
+            if (targetTab.ViewModel != null)
+                targetTab.ViewModel.SelectedItem = null;
+
+            var path = targetTab.ViewModel?.CurrentPath;
+            if (string.IsNullOrEmpty(path))
+                path = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (string.IsNullOrEmpty(path))
+                return;
+
+            var window = Window.GetWindow(this);
+            if (window == null || (listView == null && dataGrid == null))
+                return;
+
+            _clickedOnEmptyColumnArea = false;
+            var point = e.GetPosition(window);
+            var screenPoint = window.PointToScreen(point);
+            ShowFolderContextMenu(path, window, screenPoint, targetTab, listView, dataGrid);
+        }
+
+        /// <summary>
         /// フォルダーの空領域の右クリックメニューを表示します
         /// </summary>
         private void ShowFolderContextMenu(string folderPath, Window window, Point screenPoint, ExplorerTab targetTab, ListView? listView, DataGrid? dataGrid)
@@ -7453,39 +7481,7 @@ namespace FastExplorer.Views.Pages
                     return;
                 }
 
-                // 空領域を右クリックしたときは、選択状態をクリア
-                if (rightEmptyAreaTab.ViewModel != null)
-                {
-                    rightEmptyAreaTab.ViewModel.SelectedItem = null;
-                }
-
-                // 現在のパスを取得
-                var rightEmptyAreaPath = rightEmptyAreaTab.ViewModel?.CurrentPath;
-
-                // パスが空の場合はホームディレクトリを使用
-                if (string.IsNullOrEmpty(rightEmptyAreaPath))
-                {
-                    rightEmptyAreaPath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-                }
-
-                // ディレクトリの存在確認をスキップして速度を改善（パスが有効な場合は表示）
-                if (!string.IsNullOrEmpty(rightEmptyAreaPath))
-                {
-                    var window = Window.GetWindow(this);
-                    if (window != null && rightEmptyAreaControl != null)
-                    {
-                        // 空領域フラグをリセット（メニューを表示するため）
-                        _clickedOnEmptyColumnArea = false;
-                        
-                        // 画面上の座標をスクリーン座標に変換（高速化のため、window基準のみを使用）
-                        var point = e.GetPosition(window);
-                        var screenPoint = window.PointToScreen(point);
-                        
-                        // メニューを表示
-                        ShowFolderContextMenu(rightEmptyAreaPath, window, screenPoint, rightEmptyAreaTab, null, dataGrid);
-                    }
-                }
-                
+                TryShowEmptyAreaFolderContextMenu(rightEmptyAreaTab, e, null, dataGrid);
                 return;
             }
 
@@ -7526,38 +7522,7 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            // 空領域を右クリックしたときは、選択状態をクリア
-            if (targetTab.ViewModel != null)
-            {
-                targetTab.ViewModel.SelectedItem = null;
-            }
-
-            // 現在のパスを取得
-            var path = targetTab.ViewModel?.CurrentPath;
-
-            // パスが空の場合はホームディレクトリを使用
-            if (string.IsNullOrEmpty(path))
-            {
-                path = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            }
-
-            // ディレクトリの存在確認をスキップして速度を改善（パスが有効な場合は表示）
-            if (!string.IsNullOrEmpty(path))
-            {
-                var window = Window.GetWindow(this);
-                if (window != null && (listView != null || dataGrid != null))
-                {
-                    // 空領域フラグをリセット（メニューを表示するため）
-                    _clickedOnEmptyColumnArea = false;
-                    
-                    // 画面上の座標をスクリーン座標に変換（高速化のため、window基準のみを使用）
-                    var point = e.GetPosition(window);
-                    var screenPoint = window.PointToScreen(point);
-                    
-                    // メニューを表示（ListViewまたはDataGridを渡す）
-                    ShowFolderContextMenu(path, window, screenPoint, targetTab, listView, dataGrid);
-                }
-            }
+            TryShowEmptyAreaFolderContextMenu(targetTab, e, listView, dataGrid);
         }
 
         /// <summary>
