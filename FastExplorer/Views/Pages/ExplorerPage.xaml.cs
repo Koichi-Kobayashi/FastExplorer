@@ -3793,7 +3793,7 @@ namespace FastExplorer.Views.Pages
                     }
 
                     // ViewModelのSelectedItemsも更新
-                    UpdateViewModelSelectedItems(targetListView, targetTab);
+                    UpdateViewModelSelectedItems(targetTab, targetListView.SelectedItems);
 
                     e.Handled = true;
                 }
@@ -3971,39 +3971,19 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// ListViewの選択をViewModelのSelectedItemsに同期します
+        /// コントロールの選択をViewModelのSelectedItemsに同期します
         /// </summary>
-        /// <param name="listView">対象のListView</param>
         /// <param name="targetTab">対象のタブ</param>
-        private void UpdateViewModelSelectedItems(ListView listView, ExplorerTab targetTab)
+        /// <param name="selectedItems">選択されたアイテムのコレクション（ListView.SelectedItems または DataGrid.SelectedItems）</param>
+        private void UpdateViewModelSelectedItems(ExplorerTab targetTab, System.Collections.IEnumerable selectedItems)
         {
-            if (targetTab?.ViewModel != null)
-            {
-                // SelectedItemsコレクションを更新
-                targetTab.ViewModel.SelectedItems.Clear();
-                foreach (FileSystemItem item in listView.SelectedItems)
-                {
-                    if (item != null)
-                    {
-                        targetTab.ViewModel.SelectedItems.Add(item);
-                    }
-                }
-            }
-        }
+            if (targetTab?.ViewModel == null || selectedItems == null) return;
 
-        private void UpdateViewModelSelectedItems(DataGrid dataGrid, ExplorerTab targetTab)
-        {
-            if (targetTab?.ViewModel != null)
+            targetTab.ViewModel.SelectedItems.Clear();
+            foreach (var item in selectedItems)
             {
-                // SelectedItemsコレクションを更新
-                targetTab.ViewModel.SelectedItems.Clear();
-                foreach (FileSystemItem item in dataGrid.SelectedItems)
-                {
-                    if (item != null)
-                    {
-                        targetTab.ViewModel.SelectedItems.Add(item);
-                    }
-                }
+                if (item is FileSystemItem fsItem)
+                    targetTab.ViewModel.SelectedItems.Add(fsItem);
             }
         }
 
@@ -4018,16 +3998,10 @@ namespace FastExplorer.Views.Pages
                 return;
 
             var targetTab = listView != null ? GetTabForListView(listView) : (dataGrid != null ? GetTabForDataGrid(dataGrid) : null);
-            if (targetTab is not null)
+            var selectedItems = listView != null ? listView.SelectedItems : dataGrid?.SelectedItems;
+            if (targetTab is not null && selectedItems != null)
             {
-                if (listView != null)
-                {
-                    UpdateViewModelSelectedItems(listView, targetTab);
-                }
-                else if (dataGrid != null)
-                {
-                    UpdateViewModelSelectedItems(dataGrid, targetTab);
-                }
+                UpdateViewModelSelectedItems(targetTab, selectedItems);
             }
         }
 
