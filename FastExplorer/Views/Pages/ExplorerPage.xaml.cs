@@ -1105,16 +1105,6 @@ namespace FastExplorer.Views.Pages
         /// <summary>
         /// フォルダーの空領域の右クリックメニューを表示します
         /// </summary>
-        private void ShowFolderContextMenu(string folderPath, Window window, Point screenPoint, ExplorerTab targetTab, ListView? listView)
-        {
-            ShowFolderContextMenu(folderPath, window, screenPoint, targetTab, listView, null);
-        }
-
-        private void ShowFolderContextMenu(string folderPath, Window window, Point screenPoint, ExplorerTab targetTab, DataGrid? dataGrid)
-        {
-            ShowFolderContextMenu(folderPath, window, screenPoint, targetTab, null, dataGrid);
-        }
-
         private void ShowFolderContextMenu(string folderPath, Window window, Point screenPoint, ExplorerTab targetTab, ListView? listView, DataGrid? dataGrid)
         {
             // リフレッシュ用のコールバック（高速化のため、最小限の処理のみ）
@@ -7386,7 +7376,7 @@ namespace FastExplorer.Views.Pages
                     {
                         if (targetTab.ViewModel != null)
                             targetTab.ViewModel.SelectedItem = null;
-                        ShowFolderContextMenu(folderPath, window, screenPoint, targetTab, dataGrid);
+                        ShowFolderContextMenu(folderPath, window, screenPoint, targetTab, null, dataGrid);
                         return true;
                     }
                 }
@@ -7521,7 +7511,7 @@ namespace FastExplorer.Views.Pages
                         var screenPoint = window.PointToScreen(point);
                         
                         // メニューを表示
-                        ShowFolderContextMenu(rightEmptyAreaPath, window, screenPoint, rightEmptyAreaTab, dataGrid);
+                        ShowFolderContextMenu(rightEmptyAreaPath, window, screenPoint, rightEmptyAreaTab, null, dataGrid);
                     }
                 }
                 
