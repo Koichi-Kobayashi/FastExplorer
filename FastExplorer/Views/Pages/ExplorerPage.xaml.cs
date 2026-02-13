@@ -7179,7 +7179,7 @@ namespace FastExplorer.Views.Pages
 
                     // ウィンドウハンドルを取得
                     var window = Window.GetWindow(this);
-                    if (window != null)
+                    if (window != null && dataGrid != null && targetTab != null)
                     {
                         // 画面上の座標をスクリーン座標に変換（高速化のため、window基準のみを使用）
                         var point = e.GetPosition(window);
@@ -7187,11 +7187,42 @@ namespace FastExplorer.Views.Pages
 
                         try
                         {
-                            ShowFileContextMenu(filePath, window, screenPoint, dataGridRow, targetTab);
+                            // 2列目以降の場合は、余白と同じフォルダーコンテキストメニューを表示
+                            var columnDisplayIndex = GetClickedDataGridColumnDisplayIndex(e, dataGrid);
+                            if (columnDisplayIndex >= 1)
+                            {
+                                var folderPath = targetTab.ViewModel?.CurrentPath;
+                                if (string.IsNullOrEmpty(folderPath))
+                                    folderPath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                                if (!string.IsNullOrEmpty(folderPath))
+                                {
+                                    if (targetTab.ViewModel != null)
+                                        targetTab.ViewModel.SelectedItem = null;
+                                    ShowFolderContextMenu(folderPath, window, screenPoint, targetTab, dataGrid);
+                                }
+                            }
+                            else
+                            {
+                                ShowFileContextMenu(filePath, window, screenPoint, dataGridRow, targetTab);
+                            }
                         }
                         catch (Exception)
                         {
                             // ログ出力は不要
+                            _isShowingContextMenu = false;
+                            throw;
+                        }
+                    }
+                    else if (window != null)
+                    {
+                        var point = e.GetPosition(window);
+                        var screenPoint = window.PointToScreen(point);
+                        try
+                        {
+                            ShowFileContextMenu(filePath, window, screenPoint, dataGridRow, targetTab);
+                        }
+                        catch (Exception)
+                        {
                             _isShowingContextMenu = false;
                             throw;
                         }
@@ -7293,18 +7324,49 @@ namespace FastExplorer.Views.Pages
                     e.Handled = true;
 
                     var window = Window.GetWindow(this);
-                    if (window != null)
+                    if (window != null && dataGrid != null && targetTab != null)
                     {
                         var point = e.GetPosition(window);
                         var screenPoint = window.PointToScreen(point);
 
                         try
                         {
-                            ShowFileContextMenu(filePath, window, screenPoint, dataGridRow);
+                            // 2列目以降の場合は、余白と同じフォルダーコンテキストメニューを表示
+                            var columnDisplayIndex = GetClickedDataGridColumnDisplayIndex(e, dataGrid);
+                            if (columnDisplayIndex >= 1)
+                            {
+                                var folderPath = targetTab.ViewModel?.CurrentPath;
+                                if (string.IsNullOrEmpty(folderPath))
+                                    folderPath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                                if (!string.IsNullOrEmpty(folderPath))
+                                {
+                                    if (targetTab.ViewModel != null)
+                                        targetTab.ViewModel.SelectedItem = null;
+                                    ShowFolderContextMenu(folderPath, window, screenPoint, targetTab, dataGrid);
+                                }
+                            }
+                            else
+                            {
+                                ShowFileContextMenu(filePath, window, screenPoint, dataGridRow, targetTab);
+                            }
                         }
                         catch (Exception)
                         {
                             // ログ出力は不要
+                            _isShowingContextMenu = false;
+                            throw;
+                        }
+                    }
+                    else if (window != null)
+                    {
+                        var point = e.GetPosition(window);
+                        var screenPoint = window.PointToScreen(point);
+                        try
+                        {
+                            ShowFileContextMenu(filePath, window, screenPoint, dataGridRow, targetTab);
+                        }
+                        catch (Exception)
+                        {
                             _isShowingContextMenu = false;
                             throw;
                         }
@@ -7475,6 +7537,25 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">マウスボタンイベント引数</param>
+        /// <summary>
+        /// DataGridで右クリックされたセルの表示列インデックスを取得します。
+        /// 2列目以降の場合はDisplayIndex>=1を返します。
+        /// </summary>
+        /// <param name="e">マウスイベント引数</param>
+        /// <param name="dataGrid">DataGrid</param>
+        /// <returns>セルのDisplayIndex。取得できない場合は0（1列目扱い）</returns>
+        private static int GetClickedDataGridColumnDisplayIndex(MouseButtonEventArgs e, DataGrid dataGrid)
+        {
+            if (e.OriginalSource is not DependencyObject source)
+                return 0;
+
+            var cell = VirtualTreeUtil.FindAncestor<DataGridCell>(source);
+            if (cell?.Column == null)
+                return 0;
+
+            return cell.Column.DisplayIndex;
+        }
+
         /// <summary>
         /// DataGridの右端の余白をクリックしたかどうかを判定します
         /// </summary>
