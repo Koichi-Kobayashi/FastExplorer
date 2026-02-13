@@ -6957,67 +6957,10 @@ namespace FastExplorer.Views.Pages
             // 空領域でない場合はフラグをリセット
             _clickedOnEmptyColumnArea = false;
 
-            // listViewItemがnullの場合は、元の処理に戻る
             if (listViewItem == null)
-            {
                 return;
-            }
 
-            // DataContextからファイルパスを取得
-            if (listViewItem != null && listViewItem.DataContext is FileSystemItem fileItem)
-            {
-                var filePath = fileItem.FullPath;
-
-                // ファイルパスが有効な場合はメニューを表示（存在確認はスキップして速度を改善）
-                if (!string.IsNullOrEmpty(filePath))
-                {
-                    // ListViewから正確なタブを取得（反対側のListViewが再表示されないように）
-                    var listView = ItemsControl.ItemsControlFromItemContainer(listViewItem) as ListView;
-                    ExplorerTab? targetTab = null;
-                    if (listView?.DataContext is ExplorerTab tab)
-                    {
-                        targetTab = tab;
-                    }
-                    else
-                    {
-                        // DataContextから取得できない場合は、GetActiveTab()またはSelectedTabを使用
-                        targetTab = ViewModel.IsSplitPaneEnabled ? GetActiveTab() : ViewModel.SelectedTab;
-                    }
-
-                    // フラグを設定して重複実行を防ぐ（メニューを表示する前に設定）
-                    // これにより、PreviewMouseRightButtonUpやMouseRightButtonUpでOSのメニューが表示されるのを防ぐ
-                    // 重要：e.Handled = trueを設定する前にフラグを設定する必要がある
-                    _isShowingContextMenu = true;
-                    _previewMouseRightButtonDownHandled = true; // PreviewMouseRightButtonDownで処理済みであることを記録
-
-                    // イベントを処理済みとしてマーク（重要：これによりListView_MouseRightButtonUpが呼ばれないようにする）
-                    e.Handled = true;
-
-                    // ウィンドウハンドルを取得
-                    var window = Window.GetWindow(this);
-                    if (window != null)
-                    {
-                        // 画面上の座標をスクリーン座標に変換（高速化のため、window基準のみを使用）
-                        var point = e.GetPosition(window);
-                        var screenPoint = window.PointToScreen(point);
-
-                        // メニューを表示（正確なタブを渡す）
-                        ShowFileContextMenu(filePath, window, screenPoint, listViewItem, targetTab);
-                    }
-                    else
-                    {
-                        _isShowingContextMenu = false; // エラー時はフラグをリセット
-                        _previewMouseRightButtonDownHandled = false;
-                        _clickedOnEmptyColumnArea = false;
-                    }
-                }
-                else
-                {
-                }
-            }
-            else
-            {
-            }
+            TryHandleListViewItemRightClick(sender, e);
         }
 
         /// <summary>
@@ -7060,6 +7003,43 @@ namespace FastExplorer.Views.Pages
             {
                 _dataGridRowCache.Remove(row);
             }
+        }
+
+        /// <summary>
+        /// ListViewItemの右クリックを処理し、ファイルのコンテキストメニューを表示します。
+        /// </summary>
+        /// <returns>処理を行った場合はtrue（イベントを処理済みとする）、処理しなかった場合はfalse</returns>
+        private bool TryHandleListViewItemRightClick(object sender, MouseButtonEventArgs e)
+        {
+            var listViewItem = FindListViewItemFromSender(sender);
+            if (listViewItem == null) return false;
+
+            if (listViewItem.DataContext is not FileSystemItem fileItem) return false;
+            var filePath = fileItem.FullPath;
+            if (string.IsNullOrEmpty(filePath)) return false;
+
+            var listView = ItemsControl.ItemsControlFromItemContainer(listViewItem) as ListView;
+            var targetTab = listView?.DataContext is ExplorerTab tab
+                ? tab
+                : (ViewModel.IsSplitPaneEnabled ? GetActiveTab() : ViewModel.SelectedTab);
+
+            _isShowingContextMenu = true;
+            _previewMouseRightButtonDownHandled = true;
+            e.Handled = true;
+
+            var window = Window.GetWindow(this);
+            if (window == null)
+            {
+                _isShowingContextMenu = false;
+                _previewMouseRightButtonDownHandled = false;
+                _clickedOnEmptyColumnArea = false;
+                return false;
+            }
+
+            var point = e.GetPosition(window);
+            var screenPoint = window.PointToScreen(point);
+            ShowFileContextMenu(filePath, window, screenPoint, listViewItem, targetTab);
+            return true;
         }
 
         /// <summary>
@@ -7272,49 +7252,13 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            var listViewItem = FindListViewItemFromSender(sender);
-
-            // DataContextからファイルパスを取得
-            if (listViewItem != null && listViewItem.DataContext is FileSystemItem fileItem)
+            if (_isShowingContextMenu)
             {
-                var filePath = fileItem.FullPath;
-
-                // ファイルパスが有効な場合はメニューを表示（存在確認はスキップして速度を改善）
-                if (!string.IsNullOrEmpty(filePath))
-                {
-                    // 既にメニューを表示中の場合は処理しない（重複実行を防ぐ）
-                    if (_isShowingContextMenu)
-                    {
-                        e.Handled = true;
-                        return;
-                    }
-                    
-                    // フラグを設定して重複実行を防ぐ
-                    _isShowingContextMenu = true;
-
-                    // イベントを処理済みとしてマーク（重要：これによりListView_MouseRightButtonUpが呼ばれないようにする）
-                    e.Handled = true;
-
-                    // ウィンドウハンドルを取得
-                    var window = Window.GetWindow(this);
-                    if (window != null)
-                    {
-                        // 画面上の座標をスクリーン座標に変換（高速化のため、window基準のみを使用）
-                        var point = e.GetPosition(window);
-                        var screenPoint = window.PointToScreen(point);
-
-                        // メニューを表示
-                        ShowFileContextMenu(filePath, window, screenPoint, listViewItem);
-                    }
-                    else
-                    {
-                        // エラー時はフラグをリセット
-                        _isShowingContextMenu = false;
-                        _previewMouseRightButtonDownHandled = false;
-                        _clickedOnEmptyColumnArea = false;
-                    }
-                }
+                e.Handled = true;
+                return;
             }
+
+            TryHandleListViewItemRightClick(sender, e);
         }
 
         /// <summary>
