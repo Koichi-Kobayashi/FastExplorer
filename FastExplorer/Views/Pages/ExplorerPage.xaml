@@ -2181,7 +2181,7 @@
 
     </UserControl.Resources>
 
-    <Grid x:Name="RootGrid" Margin="0">
+    <Grid x:Name="RootGrid" Margin="0" PreviewMouseDown="ExplorerPage_PreviewMouseDown">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="279*" />
             <ColumnDefinition Width="521*" />

@@ -7,6 +7,7 @@ using FastExplorer.Helpers.Converter;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
@@ -2646,6 +2647,59 @@ namespace FastExplorer.Views.Pages
             {
                 textBox.Visibility = System.Windows.Visibility.Collapsed;
                 scrollViewer.Visibility = System.Windows.Visibility.Visible;
+            }
+        }
+
+        /// <summary>
+        /// ページ内でPathTextBox外をクリックしたときに呼び出されます。
+        /// フォーカスアウト時に確実にパンくずリストに戻すためのフォールバックです。
+        /// </summary>
+        private void ExplorerPage_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            // クリックがPathTextBoxまたはその子要素の上かどうかを確認
+            var source = e.OriginalSource as DependencyObject;
+            while (source != null)
+            {
+                if (source is TextBox tb && (tb.Name == "PathTextBox" || tb.Name == "PathTextBoxNormal"))
+                    return; // PathTextBox上をクリックした場合は何もしない
+                source = VisualTreeHelper.GetParent(source);
+            }
+
+            // PathTextBox外をクリックした場合、表示中のすべてのPathTextBoxを隠す
+            HideAllVisiblePathTextBoxes();
+        }
+
+        /// <summary>
+        /// 表示中のすべてのPathTextBoxを隠してパンくずリストに戻します
+        /// </summary>
+        private void HideAllVisiblePathTextBoxes()
+        {
+            foreach (var textBox in FindPathTextBoxes(this))
+            {
+                if (textBox.Visibility == System.Windows.Visibility.Visible)
+                {
+                    HidePathTextBox(textBox);
+                }
+            }
+        }
+
+        /// <summary>
+        /// ビジュアルツリーからPathTextBox/PathTextBoxNormalをすべて検索します
+        /// </summary>
+        private static IEnumerable<TextBox> FindPathTextBoxes(DependencyObject parent)
+        {
+            var childrenCount = VisualTreeHelper.GetChildrenCount(parent);
+            for (int i = 0; i < childrenCount; i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                if (child is TextBox tb && (tb.Name == "PathTextBox" || tb.Name == "PathTextBoxNormal"))
+                {
+                    yield return tb;
+                }
+                foreach (var nested in FindPathTextBoxes(child))
+                {
+                    yield return nested;
+                }
             }
         }
 
