@@ -57,13 +57,15 @@ namespace FastExplorer.Services
             {
                 // DirectoryInfoの作成を避けて、直接EnumerateFileSystemInfosを使用（高速化）
                 // EnumerationOptionsを最適化：不要な属性取得をスキップ
+                // AttributesToSkip: デフォルト(Hidden|System)だと隠しフォルダが表示されないため、Systemのみスキップして隠しフォルダをデフォルト表示
                 var options = new EnumerationOptions
                 {
                     IgnoreInaccessible = true,
                     ReturnSpecialDirectories = false,
                     RecurseSubdirectories = false,
                     MatchType = MatchType.Simple,
-                    MatchCasing = MatchCasing.CaseInsensitive
+                    MatchCasing = MatchCasing.CaseInsensitive,
+                    AttributesToSkip = FileAttributes.System
                 };
                 
                 // DirectoryInfoの作成を避けて、直接EnumerateFileSystemInfosを使用（高速化）

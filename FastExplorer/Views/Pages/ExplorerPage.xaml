@@ -42,6 +42,7 @@
         <converter:FolderPathIconConverter x:Key="FolderPathIconConverter" />
         <converter:DriveColumnsConverter x:Key="DriveColumnsConverter" />
         <converter:IconSizeToItemWidthConverter x:Key="IconSizeToItemWidthConverter" />
+        <converter:BoolToHiddenIconOpacityConverter x:Key="BoolToHiddenIconOpacityConverter" />
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
         <converter:InverseBooleanConverter x:Key="InverseBooleanConverter" />
 
@@ -471,6 +472,7 @@
                     Height="20"
                     Margin="0,0,12,0"
                     VerticalAlignment="Center"
+                    Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
                     RenderOptions.BitmapScalingMode="HighQuality"
                     Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                 <Grid>
@@ -544,6 +546,7 @@
                     Height="16"
                     Margin="0,0,8,0"
                     VerticalAlignment="Center"
+                    Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
                     RenderOptions.BitmapScalingMode="HighQuality"
                     Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                 <TextBlock
@@ -575,6 +578,7 @@
                         Height="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
                         Margin="0,0,12,0"
                         VerticalAlignment="Center"
+                        Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
                         RenderOptions.BitmapScalingMode="HighQuality"
                         Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -616,6 +620,7 @@
                         Width="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
                         Height="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
                         HorizontalAlignment="Center"
+                        Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
                         RenderOptions.BitmapScalingMode="HighQuality"
                         SnapsToDevicePixels="True"
                         UseLayoutRounding="True">
@@ -660,6 +665,7 @@
                         Height="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=128}"
                         Margin="0,0,16,0"
                         VerticalAlignment="Center"
+                        Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
                         RenderOptions.BitmapScalingMode="HighQuality"
                         SnapsToDevicePixels="True"
                         UseLayoutRounding="True">
@@ -804,6 +810,7 @@
                         Height="20"
                         Margin="0,0,12,0"
                         VerticalAlignment="Center"
+                        Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
                         RenderOptions.BitmapScalingMode="HighQuality"
                         Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -1669,6 +1676,7 @@
                                             Height="20"
                                             Margin="4,0,12,0"
                                             VerticalAlignment="Center"
+                                            Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
                                             RenderOptions.BitmapScalingMode="HighQuality"
                                             Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                                         <Border Style="{StaticResource DebugGridLineBorder}">
@@ -1695,6 +1703,7 @@
                                             Height="20"
                                             Margin="4,0,12,0"
                                             VerticalAlignment="Center"
+                                            Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
                                             RenderOptions.BitmapScalingMode="HighQuality"
                                             Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                                         <TextBox
@@ -3123,6 +3132,7 @@
                                                     Height="20"
                                                     Margin="4,0,12,0"
                                                     VerticalAlignment="Center"
+                                                    Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
                                                     RenderOptions.BitmapScalingMode="HighQuality"
                                                     Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                                                 <TextBlock
@@ -3147,6 +3157,7 @@
                                                     Height="20"
                                                     Margin="4,0,12,0"
                                                     VerticalAlignment="Center"
+                                                    Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
                                                     RenderOptions.BitmapScalingMode="HighQuality"
                                                     Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                                                 <TextBox

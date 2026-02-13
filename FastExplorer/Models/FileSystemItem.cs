@@ -63,6 +63,11 @@ namespace FastExplorer.Models
         public FileAttributes Attributes { get; set; }
 
         /// <summary>
+        /// 隠しファイル/フォルダかどうか
+        /// </summary>
+        public bool IsHidden => (Attributes & FileAttributes.Hidden) != 0;
+
+        /// <summary>
         /// タグ表示文字列を取得または設定します（例: "Home, Work"）
         /// </summary>
         public string TagsText { get; set; } = string.Empty;
