@@ -7446,37 +7446,8 @@ namespace FastExplorer.Views.Pages
             if (dataGrid != null && IsRightEmptyArea(dataGrid, e))
             {
                 e.Handled = true;
-                
-                // 現在のタブを取得
-                ExplorerTab? rightEmptyAreaTab = null;
-                var rightEmptyAreaControl = dataGrid as DependencyObject;
 
-                if (ViewModel.IsSplitPaneEnabled)
-                {
-                    // 分割ペインモードの場合、クリックされたコントロールがどのペインに属しているかを判定
-                    if (rightEmptyAreaControl != null)
-                    {
-                        var pane = GetPaneForElement(rightEmptyAreaControl as FrameworkElement);
-                        if (pane == 0)
-                        {
-                            rightEmptyAreaTab = ViewModel.SelectedLeftPaneTab;
-                        }
-                        else if (pane == 2)
-                        {
-                            rightEmptyAreaTab = ViewModel.SelectedRightPaneTab;
-                        }
-                        else
-                        {
-                            rightEmptyAreaTab = GetActiveTab();
-                        }
-                    }
-                }
-                else
-                {
-                    // 通常モード
-                    rightEmptyAreaTab = ViewModel.SelectedTab;
-                }
-
+                var rightEmptyAreaTab = GetTabForDataGrid(dataGrid);
                 if (rightEmptyAreaTab == null)
                 {
                     return;
@@ -7549,36 +7520,7 @@ namespace FastExplorer.Views.Pages
             // イベントを処理済みとしてマーク
             e.Handled = true;
 
-            // 現在のタブを取得
-            ExplorerTab? targetTab = null;
-            var control = listView as DependencyObject ?? dataGrid as DependencyObject;
-
-            if (ViewModel.IsSplitPaneEnabled)
-            {
-                // 分割ペインモードの場合、クリックされたコントロールがどのペインに属しているかを判定
-                if (control != null)
-                {
-                    var pane = GetPaneForElement(control as FrameworkElement);
-                    if (pane == 0)
-                    {
-                        targetTab = ViewModel.SelectedLeftPaneTab;
-                    }
-                    else if (pane == 2)
-                    {
-                        targetTab = ViewModel.SelectedRightPaneTab;
-                    }
-                    else
-                    {
-                        targetTab = GetActiveTab();
-                    }
-                }
-            }
-            else
-            {
-                // 通常モード
-                targetTab = ViewModel.SelectedTab;
-            }
-
+            var targetTab = listView != null ? GetTabForListView(listView) : (dataGrid != null ? GetTabForDataGrid(dataGrid) : null);
             if (targetTab == null)
             {
                 return;
@@ -7603,7 +7545,7 @@ namespace FastExplorer.Views.Pages
             if (!string.IsNullOrEmpty(path))
             {
                 var window = Window.GetWindow(this);
-                if (window != null && control != null)
+                if (window != null && (listView != null || dataGrid != null))
                 {
                     // 空領域フラグをリセット（メニューを表示するため）
                     _clickedOnEmptyColumnArea = false;
