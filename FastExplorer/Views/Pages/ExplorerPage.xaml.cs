@@ -7623,14 +7623,7 @@ namespace FastExplorer.Views.Pages
                     var screenPoint = window.PointToScreen(point);
                     
                     // メニューを表示（ListViewまたはDataGridを渡す）
-                    if (listView != null)
-                    {
-                        ShowFolderContextMenu(path, window, screenPoint, targetTab, listView);
-                    }
-                    else if (dataGrid != null)
-                    {
-                        ShowFolderContextMenu(path, window, screenPoint, targetTab, dataGrid);
-                    }
+                    ShowFolderContextMenu(path, window, screenPoint, targetTab, listView, dataGrid);
                 }
             }
         }
