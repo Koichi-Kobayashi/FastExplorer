@@ -7098,31 +7098,14 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// DataGridRowでマウス右ボタンが押されたときに呼び出されます（右クリックメニュー表示）
-        /// Windowsのシェルコンテキストメニューを表示します（ファイルとフォルダーで自動的に異なるメニューが表示されます）
+        /// senderからDataGridRowを取得します（子要素でイベントが発生した場合は親を遡って探す）
         /// </summary>
-        /// <param name="sender">イベントの送信元</param>
-        /// <param name="e">マウスボタンイベント引数</param>
-        private void DataGridRow_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+        private static DataGridRow? FindDataGridRowFromSender(object sender)
         {
-
-            // 既にメニューを表示中の場合は、既存のメニューを閉じて新しいメニューを表示する
-            if (_isShowingContextMenu)
-            {
-                // ログ出力は不要
-                _isShowingContextMenu = false;
-            }
-            
-            // フラグをリセット（新しいクリックの開始）
-            _previewMouseRightButtonDownHandled = false;
-            _clickedOnEmptyColumnArea = false;
-
-            // senderがDataGridRowでない場合（子要素でイベントが発生した場合）、親のDataGridRowを探す
             DataGridRow? dataGridRow = sender as DataGridRow;
             if (dataGridRow == null && sender is DependencyObject depObj)
             {
                 dataGridRow = VisualTreeHelper.GetParent(depObj) as DataGridRow;
-                // さらに上位を探す
                 if (dataGridRow == null)
                 {
                     DependencyObject? current = depObj;
@@ -7133,70 +7116,59 @@ namespace FastExplorer.Views.Pages
                     }
                 }
             }
+            return dataGridRow;
+        }
 
-            // dataGridRowがnullの場合は、元の処理に戻る
-            if (dataGridRow == null)
-            {
-                // ログ出力は不要
-                return;
-            }
+        /// <summary>
+        /// DataGrid行の右クリックを処理し、適切なコンテキストメニューを表示します。
+        /// </summary>
+        /// <returns>処理を行った場合はtrue（イベントを処理済みとする）、処理しなかった場合はfalse</returns>
+        private bool TryHandleDataGridRowRightClick(object sender, MouseButtonEventArgs e)
+        {
+            var dataGridRow = FindDataGridRowFromSender(sender);
+            if (dataGridRow == null) return false;
 
-            // DataGridを取得して、右端の余白をクリックした場合は処理をスキップ
             var dataGrid = ItemsControl.ItemsControlFromItemContainer(dataGridRow) as DataGrid;
-            if (dataGrid != null && IsRightEmptyArea(dataGrid, e))
+            if (dataGrid != null && IsRightEmptyArea(dataGrid, e)) return false;
+
+            if (dataGridRow.DataContext is not FileSystemItem fileItem) return false;
+            var filePath = fileItem.FullPath;
+            if (string.IsNullOrEmpty(filePath)) return false;
+
+            var targetTab = dataGrid?.DataContext is ExplorerTab tab
+                ? tab
+                : (ViewModel.IsSplitPaneEnabled ? GetActiveTab() : ViewModel.SelectedTab);
+
+            _isShowingContextMenu = true;
+            e.Handled = true;
+
+            try
             {
-                // ログ出力は不要
-                // イベントを処理済みにしない（ListView_MouseRightButtonUpで処理するため）
-                return;
+                if (!TryShowDataGridRowContextMenu(filePath, e, dataGridRow, dataGrid, targetTab))
+                    _isShowingContextMenu = false;
             }
-
-            // DataContextからファイルパスを取得
-            if (dataGridRow.DataContext is FileSystemItem fileItem)
+            catch (Exception)
             {
-                var filePath = fileItem.FullPath;
-
-                // ファイルパスが有効な場合はメニューを表示（存在確認はスキップして速度を改善）
-                if (!string.IsNullOrEmpty(filePath))
-                {
-                    // DataGridから正確なタブを取得（既に取得済みのdataGridを使用）
-                    ExplorerTab? targetTab = null;
-                    if (dataGrid?.DataContext is ExplorerTab tab)
-                    {
-                        targetTab = tab;
-                    }
-                    else
-                    {
-                        // DataContextから取得できない場合は、GetActiveTab()またはSelectedTabを使用
-                        targetTab = ViewModel.IsSplitPaneEnabled ? GetActiveTab() : ViewModel.SelectedTab;
-                    }
-
-                    // フラグを設定して重複実行を防ぐ（メニューを表示する前に設定）
-                    _isShowingContextMenu = true;
-                    _previewMouseRightButtonDownHandled = true;
-
-                    // イベントを処理済みとしてマーク（重要：これによりListView_MouseRightButtonUpが呼ばれないようにする）
-                    e.Handled = true;
-
-                    try
-                    {
-                        if (!TryShowDataGridRowContextMenu(filePath, e, dataGridRow, dataGrid, targetTab))
-                            _isShowingContextMenu = false;
-                    }
-                    catch (Exception)
-                    {
-                        _isShowingContextMenu = false;
-                        throw;
-                    }
-                }
-                else
-                {
-                    // ログ出力は不要
-                }
+                _isShowingContextMenu = false;
+                throw;
             }
-            else
-            {
-                // ログ出力は不要
-            }
+            return true;
+        }
+
+        /// <summary>
+        /// DataGridRowでマウス右ボタンが押されたときに呼び出されます（右クリックメニュー表示）
+        /// Windowsのシェルコンテキストメニューを表示します（ファイルとフォルダーで自動的に異なるメニューが表示されます）
+        /// </summary>
+        /// <param name="sender">イベントの送信元</param>
+        /// <param name="e">マウスボタンイベント引数</param>
+        private void DataGridRow_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            if (_isShowingContextMenu) _isShowingContextMenu = false;
+            _previewMouseRightButtonDownHandled = false;
+            _clickedOnEmptyColumnArea = false;
+
+            if (TryHandleDataGridRowRightClick(sender, e))
+                _previewMouseRightButtonDownHandled = true;
         }
 
         /// <summary>
@@ -7206,91 +7178,14 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスボタンイベント引数</param>
         private void DataGridRow_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
-            // ログ出力は不要
-
-            // 既にメニューを表示中の場合は処理をスキップ
-            if (_isShowingContextMenu)
-            {
-                // ログ出力は不要
-                return;
-            }
-
-            // PreviewMouseRightButtonDownで既に処理済みの場合は処理をスキップ
+            if (_isShowingContextMenu) return;
             if (_previewMouseRightButtonDownHandled)
             {
-                // ログ出力は不要
                 e.Handled = true;
                 return;
             }
 
-            // DataGridRowからファイルパスを取得
-            DataGridRow? dataGridRow = sender as DataGridRow;
-            if (dataGridRow == null && sender is DependencyObject depObj)
-            {
-                dataGridRow = VisualTreeHelper.GetParent(depObj) as DataGridRow;
-                if (dataGridRow == null)
-                {
-                    DependencyObject? current = depObj;
-                    while (current != null && dataGridRow == null)
-                    {
-                        current = VisualTreeHelper.GetParent(current);
-                        dataGridRow = current as DataGridRow;
-                    }
-                }
-            }
-
-            // DataGridを取得して、右端の余白をクリックした場合は処理をスキップ
-            if (dataGridRow != null)
-            {
-                var dataGrid = ItemsControl.ItemsControlFromItemContainer(dataGridRow) as DataGrid;
-                if (dataGrid != null && IsRightEmptyArea(dataGrid, e))
-                {
-                    // ログ出力は不要
-                    // イベントを処理済みにしない（ListView_MouseRightButtonUpで処理するため）
-                    return;
-                }
-            }
-
-            if (dataGridRow != null && dataGridRow.DataContext is FileSystemItem fileItem)
-            {
-                var filePath = fileItem.FullPath;
-
-                if (!string.IsNullOrEmpty(filePath))
-                {
-                    // DataGridから正確なタブを取得
-                    var dataGrid = ItemsControl.ItemsControlFromItemContainer(dataGridRow) as DataGrid;
-                    ExplorerTab? targetTab = null;
-                    if (dataGrid?.DataContext is ExplorerTab tab)
-                    {
-                        targetTab = tab;
-                    }
-                    else
-                    {
-                        targetTab = ViewModel.IsSplitPaneEnabled ? GetActiveTab() : ViewModel.SelectedTab;
-                    }
-
-                    if (_isShowingContextMenu)
-                    {
-                        e.Handled = true;
-                        return;
-                    }
-                    _isShowingContextMenu = true;
-
-                    // イベントを処理済みとしてマーク（重要：これによりListView_MouseRightButtonUpが呼ばれないようにする）
-                    e.Handled = true;
-
-                    try
-                    {
-                        if (!TryShowDataGridRowContextMenu(filePath, e, dataGridRow, dataGrid, targetTab))
-                            _isShowingContextMenu = false;
-                    }
-                    catch (Exception)
-                    {
-                        _isShowingContextMenu = false;
-                        throw;
-                    }
-                }
-            }
+            TryHandleDataGridRowRightClick(sender, e);
         }
 
         /// <summary>
