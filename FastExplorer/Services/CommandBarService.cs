@@ -597,6 +597,12 @@ namespace FastExplorer.Services
                 return true;
             }
 
+            // 環境変数形式 (%AppData%, %ProgramFiles%, %USERPROFILE% など)
+            if (input.StartsWith("%", StringComparison.Ordinal))
+            {
+                return true;
+            }
+
             return false;
         }
 

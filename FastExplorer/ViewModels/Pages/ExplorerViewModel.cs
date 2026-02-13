@@ -1,4 +1,4 @@
-﻿using Cysharp.Text;
+using Cysharp.Text;
 using FastExplorer.Data;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
@@ -543,6 +543,9 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             var trimmedPath = path.Trim();
+
+            // 環境変数（%AppData% など）を展開
+            trimmedPath = Environment.ExpandEnvironmentVariables(trimmedPath);
 
             // shell:で始まる特殊なパス（ごみ箱、ネットワークなど）の処理
             // アプリケーション内で処理するため、NavigateToDirectoryに渡す
