@@ -1,4 +1,4 @@
-﻿using Chappy.Wpf.Controls.Behaviors;
+using Chappy.Wpf.Controls.Behaviors;
 using Chappy.Wpf.Controls.Util;
 using FastExplorer.Controls;
 using FastExplorer.DevTools;
@@ -2612,7 +2612,7 @@ namespace FastExplorer.Views.Pages
             if (targetTab == null)
                 return;
 
-            targetTab.ViewModel.NavigateToParentCommand.Execute(null);
+            targetTab.ViewModel.NavigateToParentDirectoryCommand.Execute(null);
             e.Handled = true;
         }
 
@@ -2719,7 +2719,7 @@ namespace FastExplorer.Views.Pages
             // 行上であってもアイテムを開かずに親フォルダーへ移動する（Explorer 互換）
             if (dataGrid != null && IsRightEmptyArea(dataGrid, e))
             {
-                targetTab.ViewModel.NavigateToParentCommand.Execute(null);
+                targetTab.ViewModel.NavigateToParentDirectoryCommand.Execute(null);
                 e.Handled = true;
                 return;
             }
@@ -2733,10 +2733,10 @@ namespace FastExplorer.Views.Pages
                 // 選択されているアイテムを取得
                 clickedDataItem = targetTab.ViewModel.SelectedItem;
                 
-                // 選択されているアイテムもない場合は空領域なので親フォルダーに移動
+                // 選択されているアイテムもない場合は空領域なので親フォルダーに移動（↑ボタンと同様の挙動）
                 if (clickedDataItem == null)
                 {
-                    targetTab.ViewModel.NavigateToParentCommand.Execute(null);
+                    targetTab.ViewModel.NavigateToParentDirectoryCommand.Execute(null);
                     e.Handled = true;
                     return;
                 }
