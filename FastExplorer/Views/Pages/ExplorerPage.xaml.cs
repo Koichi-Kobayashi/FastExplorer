@@ -1545,6 +1545,33 @@ namespace FastExplorer.Views.Pages
                 }
             }
 
+            if (e.Key == Key.Back && Keyboard.Modifiers == ModifierKeys.None)
+            {
+                // Enterでフォルダー遷移した直後など、フォーカスがWindowにある場合の救済
+                if (Keyboard.FocusedElement is Window)
+                {
+                    ExplorerTab? targetTab;
+                    if (ViewModel.IsSplitPaneEnabled)
+                    {
+                        targetTab = ViewModel.ActivePane == 2
+                            ? ViewModel.SelectedRightPaneTab
+                            : ViewModel.SelectedLeftPaneTab;
+                    }
+                    else
+                    {
+                        targetTab = ViewModel.SelectedTab;
+                    }
+
+                    targetTab ??= GetActiveTab() ?? ViewModel.SelectedTab;
+                    if (targetTab?.ViewModel != null)
+                    {
+                        targetTab.ViewModel.NavigateToParentCommand.Execute(null);
+                        e.Handled = true;
+                        return;
+                    }
+                }
+            }
+
             if (e.Key != Key.Down && e.Key != Key.Up)
                 return;
 
@@ -3309,6 +3336,45 @@ namespace FastExplorer.Views.Pages
                 {
                     listView.SelectedIndex = -1;
                     e.Handled = true;
+                }
+            }
+
+            if (e.Key == Key.Back)
+            {
+                // リネーム中はTextBox側のBackspaceを優先
+                if (_isRenaming)
+                {
+                    return;
+                }
+
+                // 修飾キー付きは対象外（Ctrl+Backspace等を奪わない）
+                if (Keyboard.Modifiers != ModifierKeys.None)
+                {
+                    return;
+                }
+
+                // テキスト入力コントロールにフォーカスがある場合は処理しない
+                var source = e.OriginalSource;
+                if (source is TextBox or System.Windows.Controls.RichTextBox)
+                {
+                    return;
+                }
+
+                var focusedElement = Keyboard.FocusedElement;
+                if (focusedElement is TextBox or System.Windows.Controls.RichTextBox)
+                {
+                    return;
+                }
+
+                ExplorerTab? targetTab = focusedElement is DependencyObject depObj
+                    ? GetTargetTabByElement(depObj)
+                    : (GetActiveTab() ?? ViewModel.SelectedTab);
+
+                if (targetTab?.ViewModel != null)
+                {
+                    targetTab.ViewModel.NavigateToParentCommand.Execute(null);
+                    e.Handled = true;
+                    return;
                 }
             }
 
