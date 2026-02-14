@@ -46,6 +46,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     // ウィンドウ再アクティブ化時のホーム再読込を間引く（Activatedは連続で発火することがある）
     private long _lastHomeRefreshTick;
+    private readonly System.Threading.SemaphoreSlim _favoritesReloadSemaphore = new(1, 1);
 
     #endregion
 
@@ -83,7 +84,7 @@ public partial class MainWindowViewModel : ObservableObject
         InitializeMenuStructure();
         
         // お気に入りを読み込み（標準フォルダーの後にカスタムお気に入りを追加）
-        LoadFavorites();
+        _ = LoadFavoritesAsync();
         
         // ドライブやクラウドドライブの読み込みはBackground優先度で遅延実行
         var app = _cachedApplication ?? (_cachedApplication = System.Windows.Application.Current);
@@ -706,67 +707,98 @@ public partial class MainWindowViewModel : ObservableObject
     /// </summary>
     public void LoadFavorites()
     {
+        _ = LoadFavoritesAsync();
+    }
+
+    private async Task LoadFavoritesAsync()
+    {
         if (_pinnedGroup == null)
             return;
 
-        // FavoriteServiceから取得したお気に入りを取得
-        var favorites = _favoriteService.GetFavorites();
-        
-        // 標準フォルダーのパスリスト（重複を防ぐため）
-        var standardPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        await _favoritesReloadSemaphore.WaitAsync().ConfigureAwait(false);
+        try
         {
-            Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"),
-            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-            Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
-            Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),
-            Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),
-            "shell:RecycleBinFolder"
-        };
+            // FavoriteServiceから取得したお気に入りをスナップショット化
+            var favoritesSnapshot = _favoriteService.GetFavorites().ToList();
 
-        // 既存のカスタムお気に入りアイテムを削除（標準フォルダー以外）
-        var itemsToRemove = new List<NavigationViewItem>();
-        foreach (NavigationViewItem item in _pinnedGroup.MenuItems)
-        {
-            if (item.Tag is string path && !standardPaths.Contains(path))
+            // 標準フォルダーのパスリスト（重複を防ぐため）
+            var standardPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
             {
-                itemsToRemove.Add(item);
-            }
-        }
-        foreach (var item in itemsToRemove)
-        {
-            _pinnedGroup.MenuItems.Remove(item);
-        }
+                Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),
+                "shell:RecycleBinFolder"
+            };
 
-        // カスタムお気に入りを追加（標準フォルダー以外で、存在するパスのみ）
-        foreach (var favorite in favorites)
-        {
-            // 標準フォルダーは既に表示されているのでスキップ
-            if (standardPaths.Contains(favorite.Path))
-                continue;
-
-            // パスが存在する場合、またはshell:で始まる場合のみ追加
-            if (favorite.Path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) || Directory.Exists(favorite.Path))
+            var validCustomFavorites = await Task.Run(() =>
             {
-                // 既に追加されているかチェック
-                bool alreadyExists = false;
-                foreach (NavigationViewItem existingItem in _pinnedGroup.MenuItems)
+                var result = new List<FavoriteItem>();
+                foreach (var favorite in favoritesSnapshot)
                 {
-                    if (existingItem.Tag is string existingPath && 
-                        existingPath.Equals(favorite.Path, StringComparison.OrdinalIgnoreCase))
+                    if (standardPaths.Contains(favorite.Path))
                     {
-                        alreadyExists = true;
-                        break;
+                        continue;
+                    }
+
+                    if (favorite.Path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) || Directory.Exists(favorite.Path))
+                    {
+                        result.Add(favorite);
                     }
                 }
 
-                if (!alreadyExists)
+                return result;
+            }).ConfigureAwait(false);
+
+            var app = _cachedApplication ?? (_cachedApplication = System.Windows.Application.Current);
+            app?.Dispatcher.Invoke(() =>
+            {
+                if (_pinnedGroup == null)
                 {
-                    var item = CreateFavoriteNavigationItem(favorite);
-                    // ごみ箱の後に追加（標準フォルダーの後）
-                    _pinnedGroup.MenuItems.Add(item);
+                    return;
                 }
-            }
+
+                // 既存のカスタムお気に入りアイテムを削除（標準フォルダー以外）
+                var itemsToRemove = new List<NavigationViewItem>();
+                foreach (NavigationViewItem item in _pinnedGroup.MenuItems)
+                {
+                    if (item.Tag is string path && !standardPaths.Contains(path))
+                    {
+                        itemsToRemove.Add(item);
+                    }
+                }
+                foreach (var item in itemsToRemove)
+                {
+                    _pinnedGroup.MenuItems.Remove(item);
+                }
+
+                // カスタムお気に入りを追加（重複チェックあり）
+                foreach (var favorite in validCustomFavorites)
+                {
+                    var alreadyExists = false;
+                    foreach (NavigationViewItem existingItem in _pinnedGroup.MenuItems)
+                    {
+                        if (existingItem.Tag is string existingPath &&
+                            existingPath.Equals(favorite.Path, StringComparison.OrdinalIgnoreCase))
+                        {
+                            alreadyExists = true;
+                            break;
+                        }
+                    }
+
+                    if (!alreadyExists)
+                    {
+                        var item = CreateFavoriteNavigationItem(favorite);
+                        _pinnedGroup.MenuItems.Add(item);
+                    }
+                }
+            });
+        }
+        finally
+        {
+            _favoritesReloadSemaphore.Release();
         }
     }
 
