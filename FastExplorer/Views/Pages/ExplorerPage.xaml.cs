@@ -853,6 +853,8 @@ namespace FastExplorer.Views.Pages
             _hostWindow.Activated -= HostWindow_Activated;
             _hostWindow.RemoveHandler(UIElement.PreviewMouseDownEvent,
                 new MouseButtonEventHandler(HostWindow_PreviewMouseDown));
+            _hostWindow.RemoveHandler(UIElement.PreviewKeyDownEvent,
+                new KeyEventHandler(HostWindow_PreviewKeyDown));
 
             _hostWindow = null;
         }
@@ -1493,6 +1495,8 @@ namespace FastExplorer.Views.Pages
             // 重要：Handled済みの入力も拾えるように AddHandler を使う
             _hostWindow.AddHandler(UIElement.PreviewMouseDownEvent,
                 new MouseButtonEventHandler(HostWindow_PreviewMouseDown), true);
+            _hostWindow.AddHandler(UIElement.PreviewKeyDownEvent,
+                new KeyEventHandler(HostWindow_PreviewKeyDown), true);
         }
 
         /// <summary>
@@ -1516,6 +1520,41 @@ namespace FastExplorer.Views.Pages
             // ここがポイント：同じ DataGrid の余白クリックでも確定させたいので
             // “外をクリックしたか” 判定はしない。とにかく TextBox以外クリックで確定。
             CommitEditIfOpen(focusedGrid);
+        }
+
+        private void HostWindow_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter && Keyboard.FocusedElement is TextBox tb &&
+                string.Equals(tb.Name, "FileNameTextBox", StringComparison.Ordinal))
+            {
+                var grid = VirtualTreeUtil.FindAncestor<DataGrid>(tb) ?? GetFocusedDataGrid();
+                if (grid != null)
+                {
+                    CommitEditIfOpen(grid);
+                    if (grid.CurrentCell.Item is FileSystemItem currentItem)
+                    {
+                        RestoreRenameItemFocus(grid, currentItem);
+                    }
+                    else
+                    {
+                        grid.Focus();
+                        Keyboard.Focus(grid);
+                    }
+                    e.Handled = true;
+                    return;
+                }
+            }
+
+            if (e.Key != Key.Down && e.Key != Key.Up)
+                return;
+
+            if (Keyboard.FocusedElement is not Window)
+                return;
+
+            if (TryRecoverDataGridNavigationFromWindow(e.Key))
+            {
+                e.Handled = true;
+            }
         }
 
         /// <summary>
@@ -10656,6 +10695,28 @@ namespace FastExplorer.Views.Pages
         {
             if (e.Key == Key.Enter)
             {
+                // DataGridのリネームTextBoxなら、常にDataGridコミット経路を優先する
+                if (sender is TextBox tb && string.Equals(tb.Name, "FileNameTextBox", StringComparison.Ordinal))
+                {
+                    var grid = VirtualTreeUtil.FindAncestor<DataGrid>(tb) ?? GetFocusedDataGrid();
+                    if (grid != null)
+                    {
+                        CommitEditIfOpen(grid);
+                        if (grid.CurrentCell.Item is FileSystemItem currentItem)
+                        {
+                            RestoreRenameItemFocus(grid, currentItem);
+                        }
+                        else
+                        {
+                            grid.Focus();
+                            Keyboard.Focus(grid);
+                        }
+                    }
+
+                    e.Handled = true;
+                    return;
+                }
+
                 CommitRename();
                 e.Handled = true;
             }
@@ -10839,6 +10900,12 @@ namespace FastExplorer.Views.Pages
             // 少し遅延させて、別の操作（例：エラーダイアログ）によるフォーカス喪失を処理
             Dispatcher.BeginInvoke(new Action(() =>
             {
+                // DataGrid編集中は DataGridEditGuardBehavior 側の LostFocus 制御に任せる
+                if (_renamingDataGridRow != null)
+                {
+                    return;
+                }
+
                 // CancelRename()が呼ばれた場合は、_isRenamingがfalseになっているため、ここでチェック
                 // また、_isCommittingRenameがtrueの場合は、既にCommitRename()が実行中なので、重複実行を防ぐ
                 if (_isRenaming && !_isCommittingRename && _renameTextBox != null && !_renameTextBox.IsFocused)
@@ -11362,6 +11429,54 @@ namespace FastExplorer.Views.Pages
         {
             var fe = Keyboard.FocusedElement as DependencyObject;
             return VirtualTreeUtil.FindAncestor<DataGrid>(fe);
+        }
+
+        private bool TryRecoverDataGridNavigationFromWindow(Key key)
+        {
+            DataGrid? dataGrid = ViewModel.IsSplitPaneEnabled
+                ? FindDataGridInPane(ViewModel.ActivePane == 2 ? 2 : 0)
+                : FindDataGridInSinglePane();
+
+            if (dataGrid == null || dataGrid.Items.Count == 0)
+                return false;
+
+            var baseIndex = -1;
+            if (dataGrid.CurrentCell.Item != null)
+                baseIndex = dataGrid.Items.IndexOf(dataGrid.CurrentCell.Item);
+            if (baseIndex < 0 && dataGrid.SelectedItem != null)
+                baseIndex = dataGrid.Items.IndexOf(dataGrid.SelectedItem);
+            if (baseIndex < 0)
+                baseIndex = 0;
+
+            var targetIndex = key == Key.Down
+                ? Math.Min(dataGrid.Items.Count - 1, baseIndex + 1)
+                : Math.Max(0, baseIndex - 1);
+
+            var targetItem = dataGrid.Items[targetIndex];
+            dataGrid.SelectedItem = targetItem;
+            dataGrid.ScrollIntoView(targetItem);
+
+            DataGridColumn? firstColumn = null;
+            foreach (DataGridColumn col in dataGrid.Columns)
+            {
+                if (firstColumn == null || col.DisplayIndex < firstColumn.DisplayIndex)
+                {
+                    firstColumn = col;
+                }
+            }
+
+            if (firstColumn != null)
+            {
+                dataGrid.CurrentCell = new DataGridCellInfo(targetItem, firstColumn);
+            }
+
+            dataGrid.Focus();
+            if (dataGrid.ItemContainerGenerator.ContainerFromItem(targetItem) is DataGridRow row)
+            {
+                row.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+            }
+
+            return true;
         }
 
         private static void CommitEditIfOpen(DataGrid? grid)
