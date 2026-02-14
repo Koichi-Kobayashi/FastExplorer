@@ -7528,6 +7528,30 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
+        /// DataGridの列ヘッダーソートをViewModel側のソートに委譲します。
+        /// </summary>
+        private void FileDataGrid_Sorting(object sender, DataGridSortingEventArgs e)
+        {
+            if (sender is not DataGrid dataGrid)
+                return;
+
+            var targetTab = GetTabForDataGrid(dataGrid);
+            if (targetTab?.ViewModel == null)
+                return;
+
+            var columnName = GetColumnNameFromSortMemberPath(e.Column?.SortMemberPath);
+            if (string.IsNullOrEmpty(columnName))
+            {
+                // 未対応列はDataGrid標準ソートを抑止して、独自順序の一貫性を保つ
+                e.Handled = true;
+                return;
+            }
+
+            targetTab.ViewModel.SortByColumn(columnName);
+            e.Handled = true;
+        }
+
+        /// <summary>
         /// グループ化を設定します
         /// </summary>
         /// <param name="groupBy">グループ化の種類（"None", "Name", "Type", "DateModified"）</param>
@@ -7858,6 +7882,25 @@ namespace FastExplorer.Views.Pages
                 _ when headerText == sizeHeader => "Size",
                 _ when headerText == typeHeader => "Extension",
                 _ when headerText == lastModifiedHeader => "LastModified",
+                _ => string.Empty
+            };
+        }
+
+        /// <summary>
+        /// DataGridのSortMemberPathをViewModelのソート列名に変換します。
+        /// </summary>
+        private static string GetColumnNameFromSortMemberPath(string? sortMemberPath)
+        {
+            if (string.IsNullOrWhiteSpace(sortMemberPath))
+                return string.Empty;
+
+            return sortMemberPath switch
+            {
+                "Name" => "Name",
+                "Size" => "Size",
+                "Extension" => "Extension",
+                "LastModified" => "LastModified",
+                "DeletedDate" => "DeletedDate",
                 _ => string.Empty
             };
         }

@@ -1,4 +1,4 @@
-﻿<UserControl
+<UserControl
   x:Class="FastExplorer.Views.Pages.ExplorerPage"
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -1482,6 +1482,7 @@
           SelectionChanged="ListView_SelectionChanged"
           SelectionMode="Extended"
           SelectionUnit="FullRow"
+          Sorting="FileDataGrid_Sorting"
           UseLayoutRounding="True"
           VirtualizingStackPanel.CacheLength="2,2"
           VirtualizingStackPanel.CacheLengthUnit="Item">
@@ -2959,6 +2960,7 @@
               SelectionChanged="ListView_SelectionChanged"
               SelectionMode="Extended"
               SelectionUnit="FullRow"
+              Sorting="FileDataGrid_Sorting"
               UseLayoutRounding="True"
               VirtualizingStackPanel.CacheLength="2,2"
               VirtualizingStackPanel.CacheLengthUnit="Item">

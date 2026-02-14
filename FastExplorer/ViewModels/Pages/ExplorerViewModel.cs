@@ -2538,9 +2538,8 @@ namespace FastExplorer.ViewModels.Pages
             var itemsArray = itemList.ToArray();
             Array.Sort(itemsArray, (x, y) =>
             {
-                // ごみ箱の削除日時ソート、またはダウンロードの更新日時ソートではフォルダー優先を無効化
-                if (!(IsRecycleBinView && _sortColumn == DeletedDateColumn) &&
-                    !(IsDownloadsView && _sortColumn == LastModifiedColumn))
+                // ダウンロード/ごみ箱ビューではフォルダー優先を無効化（ファイル・フォルダー混在で扱う）
+                if (!IsRecycleBinView && !IsDownloadsView)
                 {
                     var xIsDir = x.IsDirectory;
                     var yIsDir = y.IsDirectory;
@@ -2590,9 +2589,8 @@ namespace FastExplorer.ViewModels.Pages
             // ソート実行（比較関数を最適化）
             itemList.Sort((x, y) =>
             {
-                // ごみ箱の削除日時ソート、またはダウンロードの更新日時ソートではフォルダー優先を無効化
-                if (!(IsRecycleBinView && _sortColumn == DeletedDateColumn) &&
-                    !(IsDownloadsView && _sortColumn == LastModifiedColumn))
+                // ダウンロード/ごみ箱ビューではフォルダー優先を無効化（ファイル・フォルダー混在で扱う）
+                if (!IsRecycleBinView && !IsDownloadsView)
                 {
                     var xIsDir = x.IsDirectory;
                     var yIsDir = y.IsDirectory;
