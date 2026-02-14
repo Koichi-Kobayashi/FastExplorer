@@ -3526,24 +3526,9 @@ namespace FastExplorer.Views.Pages
                             if (selectedItem.IsDirectory)
                             {
                                 targetTab.ViewModel.NavigateToItemCommand.Execute(selectedItem);
-
-                                // 少し遅延してからスクロール位置を0に戻す（ItemsSourceが更新されるのを待つ）
-                                Dispatcher.BeginInvoke(new System.Action(() =>
+                                Dispatcher.BeginInvoke(new Action(() =>
                                 {
-                                    // DataGridを取得
-                                    var dataGridCell = Keyboard.FocusedElement as DataGridCell;
-                                    if (dataGridCell != null)
-                                    {
-                                        var dataGrid = VirtualTreeUtil.FindAncestor<DataGrid>(dataGridCell);
-                                        if (dataGrid != null)
-                                        {
-                                            var scrollViewer = GetScrollViewer(dataGrid);
-                                            if (scrollViewer != null)
-                                            {
-                                                scrollViewer.ScrollToTop();
-                                            }
-                                        }
-                                    }
+                                    FocusFileListFirstItem(targetTab);
                                 }), DispatcherPriority.Loaded);
                             }
                             else
@@ -4324,26 +4309,9 @@ namespace FastExplorer.Views.Pages
                         if (selectedItem.IsDirectory)
                         {
                             targetTab.ViewModel.NavigateToItemCommand.Execute(selectedItem);
-
-                            // 少し遅延してからスクロール位置を0に戻す（ItemsSourceが更新されるのを待つ）
-                            Dispatcher.BeginInvoke(new System.Action(() =>
+                            Dispatcher.BeginInvoke(new Action(() =>
                             {
-                                if (listView != null)
-                                {
-                                    var scrollViewer = GetScrollViewer(listView);
-                                    if (scrollViewer != null)
-                                    {
-                                        scrollViewer.ScrollToTop();
-                                    }
-                                }
-                                else if (dataGrid != null)
-                                {
-                                    var scrollViewer = GetScrollViewer(dataGrid);
-                                    if (scrollViewer != null)
-                                    {
-                                        scrollViewer.ScrollToTop();
-                                    }
-                                }
+                                FocusFileListFirstItem(targetTab);
                             }), DispatcherPriority.Loaded);
                         }
                         else
