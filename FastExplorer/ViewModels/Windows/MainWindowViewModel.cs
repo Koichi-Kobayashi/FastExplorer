@@ -90,8 +90,8 @@ public partial class MainWindowViewModel : ObservableObject
         app?.Dispatcher.BeginInvoke(new System.Action(() =>
         {
             _ = LoadTagsAsync();
-            LoadDrives();
-            LoadCloudDrives();
+            _ = LoadDrivesAsync();
+            _ = LoadCloudDrivesAsync();
         }), System.Windows.Threading.DispatcherPriority.Background);
 
         // タグキー（tag_keys）変更通知で、ナビのタグ一覧も更新
@@ -393,7 +393,7 @@ public partial class MainWindowViewModel : ObservableObject
     /// <summary>
     /// ドライブを読み込みます
     /// </summary>
-    private void LoadDrives()
+    private async Task LoadDrivesAsync()
     {
         if (_fileSystemService == null || _drivesGroup == null)
             return;
@@ -407,72 +407,68 @@ public partial class MainWindowViewModel : ObservableObject
 
         try
         {
-            var drives = _fileSystemService.GetDrives();
-            var osDrive = new List<DriveInfoModel>();
-            var otherDrives = new List<DriveInfoModel>();
-
-            foreach (var drive in drives)
+            var driveItems = await Task.Run(() =>
             {
-                try
-                {
-                    var driveInfo = new DriveInfo(drive);
-                    if (driveInfo.IsReady)
-                    {
-                        var driveLetter = drive.TrimEnd('\\');
-                        var driveModel = new DriveInfoModel
-                        {
-                            Name = string.IsNullOrEmpty(driveInfo.VolumeLabel)
-                                ? LocalizationHelper.GetString("LocalDisk", new object[] { driveLetter })
-                                : $"{driveInfo.VolumeLabel} ({driveLetter})",
-                            Path = driveInfo.RootDirectory.FullName,
-                            VolumeLabel = driveInfo.VolumeLabel,
-                            TotalSize = driveInfo.TotalSize,
-                            FreeSpace = driveInfo.AvailableFreeSpace
-                        };
+                var result = new List<(string Name, string Path, bool IsOsDrive)>();
+                var drives = _fileSystemService.GetDrives();
 
-                        // OSドライブ（通常はC:）とその他のドライブを分ける
-                        if (drive.Equals("C:\\", StringComparison.OrdinalIgnoreCase))
+                foreach (var drive in drives)
+                {
+                    try
+                    {
+                        var driveInfo = new DriveInfo(drive);
+                        if (!driveInfo.IsReady)
                         {
-                            osDrive.Add(driveModel);
+                            continue;
                         }
-                        else
-                        {
-                            otherDrives.Add(driveModel);
-                        }
+
+                        var driveLetter = drive.TrimEnd('\\');
+                        var name = string.IsNullOrEmpty(driveInfo.VolumeLabel)
+                            ? LocalizationHelper.GetString("LocalDisk", new object[] { driveLetter })
+                            : $"{driveInfo.VolumeLabel} ({driveLetter})";
+                        result.Add((name, driveInfo.RootDirectory.FullName, drive.Equals("C:\\", StringComparison.OrdinalIgnoreCase)));
+                    }
+                    catch
+                    {
+                        // ドライブにアクセスできない場合はスキップ
                     }
                 }
-                catch
+
+                return result;
+            }).ConfigureAwait(false);
+
+            var app = _cachedApplication ?? (_cachedApplication = System.Windows.Application.Current);
+            app?.Dispatcher.Invoke(() =>
+            {
+                if (_drivesGroup == null)
                 {
-                    // ドライブにアクセスできない場合はスキップ
-                    continue;
+                    return;
                 }
-            }
 
-            // OSドライブを追加
-            foreach (var drive in osDrive)
-            {
-                var item = new NavigationViewItem()
+                foreach (var drive in driveItems.Where(x => x.IsOsDrive))
                 {
-                    Content = "OS (C:)",
-                    Icon = new SymbolIcon { Symbol = SymbolRegular.HardDrive24 },
-                    Tag = drive.Path
-                };
-                item.Click += (s, e) => NavigateToPathInActivePane(drive.Path);
-                _drivesGroup.MenuItems.Add(item);
-            }
+                    var item = new NavigationViewItem()
+                    {
+                        Content = "OS (C:)",
+                        Icon = new SymbolIcon { Symbol = SymbolRegular.HardDrive24 },
+                        Tag = drive.Path
+                    };
+                    item.Click += (s, e) => NavigateToPathInActivePane(drive.Path);
+                    _drivesGroup.MenuItems.Add(item);
+                }
 
-            // その他のドライブを追加
-            foreach (var drive in otherDrives)
-            {
-                var item = new NavigationViewItem()
+                foreach (var drive in driveItems.Where(x => !x.IsOsDrive))
                 {
-                    Content = drive.Name,
-                    Icon = new SymbolIcon { Symbol = SymbolRegular.HardDrive24 },
-                    Tag = drive.Path
-                };
-                item.Click += (s, e) => NavigateToPathInActivePane(drive.Path);
-                _drivesGroup.MenuItems.Add(item);
-            }
+                    var item = new NavigationViewItem()
+                    {
+                        Content = drive.Name,
+                        Icon = new SymbolIcon { Symbol = SymbolRegular.HardDrive24 },
+                        Tag = drive.Path
+                    };
+                    item.Click += (s, e) => NavigateToPathInActivePane(drive.Path);
+                    _drivesGroup.MenuItems.Add(item);
+                }
+            });
         }
         catch
         {
@@ -483,7 +479,7 @@ public partial class MainWindowViewModel : ObservableObject
     /// <summary>
     /// クラウドドライブを読み込みます
     /// </summary>
-    private void LoadCloudDrives()
+    private async Task LoadCloudDrivesAsync()
     {
         if (_cloudDrivesGroup == null)
             return;
@@ -497,47 +493,51 @@ public partial class MainWindowViewModel : ObservableObject
 
         try
         {
-            // OneDriveを検出
-            var oneDrivePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "OneDrive");
-            if (Directory.Exists(oneDrivePath))
+            var cloudDriveItems = await Task.Run(() =>
             {
-                var oneDriveItem = new NavigationViewItem()
+                var result = new List<(string Name, string Path)>();
+                var oneDrivePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "OneDrive");
+                if (Directory.Exists(oneDrivePath))
                 {
-                    Content = "OneDrive",
-                    Icon = new SymbolIcon { Symbol = SymbolRegular.Cloud24 },
-                    Tag = oneDrivePath
-                };
-                oneDriveItem.Click += (s, e) => NavigateToPathInActivePane(oneDrivePath);
-                _cloudDrivesGroup.MenuItems.Add(oneDriveItem);
-            }
+                    result.Add(("OneDrive", oneDrivePath));
+                }
 
-            // iCloud Photosを検出
-            var iCloudPhotosPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Pictures", "iCloud Photos");
-            if (Directory.Exists(iCloudPhotosPath))
-            {
-                var iCloudItem = new NavigationViewItem()
+                var iCloudPhotosPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Pictures", "iCloud Photos");
+                if (Directory.Exists(iCloudPhotosPath))
                 {
-                    Content = "iCloud Photos",
-                    Icon = new SymbolIcon { Symbol = SymbolRegular.Cloud24 },
-                    Tag = iCloudPhotosPath
-                };
-                iCloudItem.Click += (s, e) => NavigateToPathInActivePane(iCloudPhotosPath);
-                _cloudDrivesGroup.MenuItems.Add(iCloudItem);
-            }
+                    result.Add(("iCloud Photos", iCloudPhotosPath));
+                }
 
-            // Google Driveを検出（G:ドライブとしてマウントされている場合）
-            var googleDrivePath = "G:\\";
-            if (Directory.Exists(googleDrivePath))
-            {
-                var googleDriveItem = new NavigationViewItem()
+                var googleDrivePath = "G:\\";
+                if (Directory.Exists(googleDrivePath))
                 {
-                    Content = "Google Drive",
-                    Icon = new SymbolIcon { Symbol = SymbolRegular.Cloud24 },
-                    Tag = googleDrivePath
-                };
-                googleDriveItem.Click += (s, e) => NavigateToPathInActivePane(googleDrivePath);
-                _cloudDrivesGroup.MenuItems.Add(googleDriveItem);
-            }
+                    result.Add(("Google Drive", googleDrivePath));
+                }
+
+                return result;
+            }).ConfigureAwait(false);
+
+            var app = _cachedApplication ?? (_cachedApplication = System.Windows.Application.Current);
+            app?.Dispatcher.Invoke(() =>
+            {
+                if (_cloudDrivesGroup == null)
+                {
+                    return;
+                }
+
+                foreach (var cloudDrive in cloudDriveItems)
+                {
+                    var cloudDrivePath = cloudDrive.Path;
+                    var item = new NavigationViewItem()
+                    {
+                        Content = cloudDrive.Name,
+                        Icon = new SymbolIcon { Symbol = SymbolRegular.Cloud24 },
+                        Tag = cloudDrivePath
+                    };
+                    item.Click += (s, e) => NavigateToPathInActivePane(cloudDrivePath);
+                    _cloudDrivesGroup.MenuItems.Add(item);
+                }
+            });
         }
         catch
         {
