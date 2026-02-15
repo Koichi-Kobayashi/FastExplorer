@@ -14,6 +14,8 @@ namespace FastExplorer.Models
     public class FileSystemItem : INotifyPropertyChanged
     {
         private string _name = string.Empty;
+        private long _size;
+        private bool _isSizeResolved;
 
         /// <summary>
         /// アイテムの名前を取得または設定します
@@ -45,7 +47,31 @@ namespace FastExplorer.Models
         /// <summary>
         /// ファイルサイズ（バイト単位）を取得または設定します
         /// </summary>
-        public long Size { get; set; }
+        public long Size
+        {
+            get
+            {
+                if (!_isSizeResolved && !IsDirectory && !string.IsNullOrEmpty(FullPath))
+                {
+                    try
+                    {
+                        _size = new FileInfo(FullPath).Length;
+                    }
+                    catch
+                    {
+                        _size = 0;
+                    }
+                    _isSizeResolved = true;
+                }
+
+                return _size;
+            }
+            set
+            {
+                _size = value;
+                _isSizeResolved = true;
+            }
+        }
 
         /// <summary>
         /// 最終更新日時を取得または設定します

@@ -75,13 +75,6 @@ namespace FastExplorer.Services
                     {
                         var attributes = info.Attributes;
                         var isDirectory = (attributes & FileAttributes.Directory) == FileAttributes.Directory;
-                        long size = 0;
-                        
-                        // 型チェックを最適化（パターンマッチングを使用して高速化）
-                        if (!isDirectory && info is FileInfo fileInfo)
-                        {
-                            size = fileInfo.Length;
-                        }
                         
                         // プロパティアクセスをキャッシュ（高速化）
                         var name = info.Name;
@@ -90,16 +83,23 @@ namespace FastExplorer.Services
                         var extension = isDirectory ? string.Empty : info.Extension;
                         var lastModified = info.LastWriteTime;
                         
-                        items.Add(new FileSystemItem
+                        var item = new FileSystemItem
                         {
                             Name = name,
                             FullPath = fullPath,
                             Extension = extension,
-                            Size = size,
                             LastModified = lastModified,
                             IsDirectory = isDirectory,
                             Attributes = attributes
-                        });
+                        };
+
+                        // ファイルサイズは遅延取得（列挙時の同期I/Oを避ける）
+                        if (isDirectory)
+                        {
+                            item.Size = 0;
+                        }
+
+                        items.Add(item);
                     }
                     catch (UnauthorizedAccessException)
                     {
