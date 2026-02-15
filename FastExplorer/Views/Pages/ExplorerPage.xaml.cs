@@ -2743,6 +2743,24 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
+        /// Visual/ContentElementの違いを吸収して親要素を取得します
+        /// </summary>
+        private static DependencyObject? GetParentDependencyObject(DependencyObject child)
+        {
+            if (child is Visual || child is System.Windows.Media.Media3D.Visual3D)
+            {
+                return VisualTreeHelper.GetParent(child);
+            }
+
+            if (child is FrameworkContentElement frameworkContentElement)
+            {
+                return frameworkContentElement.Parent ?? frameworkContentElement.TemplatedParent;
+            }
+
+            return LogicalTreeHelper.GetParent(child);
+        }
+
+        /// <summary>
         /// ページ内でPathTextBox外をクリックしたときに呼び出されます。
         /// フォーカスアウト時に確実にパンくずリストに戻すためのフォールバックです。
         /// </summary>
@@ -2754,7 +2772,7 @@ namespace FastExplorer.Views.Pages
             {
                 if (IsPathTextBox(source))
                     return; // PathTextBox上をクリックした場合は何もしない
-                source = VisualTreeHelper.GetParent(source);
+                source = GetParentDependencyObject(source);
             }
 
             // PathTextBox外をクリックした場合、表示中のすべてのPathTextBoxを隠す
