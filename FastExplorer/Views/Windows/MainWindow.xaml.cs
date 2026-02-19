@@ -656,17 +656,26 @@ public partial class MainWindow : INavigationWindow
     #region ウィンドウ設定管理
 
     /// <summary>
-    /// 保存されたウィンドウ設定を復元します
+    /// 保存されたウィンドウ設定を復元します。
+    /// 設定ファイルの読み込みに失敗した場合は、ウィンドウサイズ・位置の復元は行わず、
+    /// XAMLのデフォルト値のままにする（ユーザーの前回のウィンドウサイズが初期化されるのを防ぐ）。
     /// </summary>
     private void RestoreWindowSettings()
     {
-        var settings = _windowSettingsService.GetSettings();
-        
         // 最小サイズを設定（保存された値が小さすぎる場合に備えて）
         const double minWidth = 800;
         const double minHeight = 600;
         MinWidth = minWidth;
         MinHeight = minHeight;
+
+        // 設定ファイルの読み込みに失敗した場合は、ウィンドウサイズ・位置を復元しない
+        if (!_windowSettingsService.HasPersistedWindowSettings)
+        {
+            WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            return;
+        }
+
+        var settings = _windowSettingsService.GetSettings();
 
         // ウィンドウサイズを復元
         var width = settings.Width;

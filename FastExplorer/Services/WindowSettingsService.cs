@@ -78,6 +78,7 @@ namespace FastExplorer.Services
 
         private readonly string _settingsFilePath;
         private WindowSettings _settings = new();
+        private bool _hasPersistedWindowSettings;
 
         #endregion
 
@@ -96,9 +97,14 @@ namespace FastExplorer.Services
             // 起動時に App が既に読み込んだ設定があれば使い、二重読み込みを避ける
             var preloaded = FastExplorer.App.TakeStartupSettingsForService();
             if (preloaded != null)
+            {
                 _settings = preloaded;
+                _hasPersistedWindowSettings = true;
+            }
             else
+            {
                 LoadSettings();
+            }
         }
 
         #endregion
@@ -113,6 +119,12 @@ namespace FastExplorer.Services
         {
             return _settings;
         }
+
+        /// <summary>
+        /// 設定がファイルから正常に読み込まれたかどうかを取得します。
+        /// 読み込みに失敗した場合は false。この場合、ウィンドウサイズ・位置の復元は行わない。
+        /// </summary>
+        public bool HasPersistedWindowSettings => _hasPersistedWindowSettings;
 
         /// <summary>
         /// ウィンドウ設定を保存します
@@ -167,6 +179,7 @@ namespace FastExplorer.Services
                 if (!File.Exists(_settingsFilePath))
                 {
                     _settings = new WindowSettings();
+                    _hasPersistedWindowSettings = false;
                     return;
                 }
 
@@ -180,17 +193,20 @@ namespace FastExplorer.Services
 
                 _settings = JsonSerializer.Deserialize<WindowSettings>(json, options) ?? new WindowSettings();
                 ValidateAndRepairSettings();
+                _hasPersistedWindowSettings = true;
             }
             catch (JsonException)
             {
                 // JSON のパースに失敗した場合は破損の可能性が高いためバックアップしてデフォルトで再開
                 BackupCorruptedSettingsFile();
                 _settings = new WindowSettings();
+                _hasPersistedWindowSettings = false;
             }
             catch (Exception)
             {
                 // その他の読み込み失敗（ファイルアクセス等）の場合はデフォルト設定を使用
                 _settings = new WindowSettings();
+                _hasPersistedWindowSettings = false;
             }
         }
 
