@@ -213,7 +213,7 @@ namespace FastExplorer.ViewModels.Pages
         /// DataGridの行選択を1列目のみに制限するかどうか。
         /// </summary>
         [ObservableProperty]
-        private bool _isRowSelectionFirstColumnOnly = false;
+        private bool _isRowSelectionFirstColumnOnly = true;
 
         /// <summary>
         /// バージョンチェック中かどうか

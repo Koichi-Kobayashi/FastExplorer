@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -135,7 +135,7 @@ namespace FastExplorer.ViewModels.Pages
         /// DataGridの行選択を1列目のみに制限するかどうか。
         /// </summary>
         [ObservableProperty]
-        private bool _isRowSelectionFirstColumnOnly = false;
+        private bool _isRowSelectionFirstColumnOnly = true;
 
         /// <summary>
         /// 表示モード（アクティブタブの ViewModel の ViewMode を転送）。
