@@ -6985,6 +6985,29 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
+        /// ListViewまたはDataGridでマウス右ボタンが押されたときに呼び出されます（トンネリングで最初に呼ばれる）。
+        /// 余白（アイテムのない領域）をクリックした場合にフラグを設定し、ListView_MouseRightButtonUpでメニューが表示されるようにします。
+        /// </summary>
+        private void ListViewOrDataGrid_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            // ListViewItemまたはDataGridRow上でクリックされた場合は何もしない（子要素のハンドラーで処理される）
+            if (e.OriginalSource is DependencyObject source)
+            {
+                var current = source;
+                while (current != null)
+                {
+                    if (current is ListViewItem || current is DataGridRow)
+                        return;
+                    current = VisualTreeHelper.GetParent(current);
+                }
+            }
+
+            // 余白（アイテムのない領域）をクリックした場合、ListView_MouseRightButtonUpでメニュー表示できるようにフラグを設定
+            _clickedOnEmptyColumnArea = true;
+            _previewMouseRightButtonDownHandled = true;
+        }
+
+        /// <summary>
         /// ListViewItemでマウス右ボタンが押されたときに呼び出されます（右クリックメニュー表示）
         /// Windowsのシェルコンテキストメニューを表示します（ファイルとフォルダーで自動的に異なるメニューが表示されます）
         /// </summary>
