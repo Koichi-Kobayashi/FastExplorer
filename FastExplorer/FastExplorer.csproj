@@ -80,7 +80,7 @@
 
   <ItemGroup>
     <Reference Include="Chappy.Wpf.Controls">
-      <HintPath>..\..\Chappy\Chappy.Wpf.Controls\bin\Debug\net10.0-windows\Chappy.Wpf.Controls.dll</HintPath>
+      <HintPath>..\..\Chappy\Chappy.Wpf.Controls\bin\Release\net10.0-windows\Chappy.Wpf.Controls.dll</HintPath>
     </Reference>
     <Reference Include="Wpf.Ui">
       <HintPath>..\..\wpfui\src\Wpf.Ui\bin\Debug\net10.0-windows\Wpf.Ui.dll</HintPath>

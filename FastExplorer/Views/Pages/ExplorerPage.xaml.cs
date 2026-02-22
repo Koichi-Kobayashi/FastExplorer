@@ -214,6 +214,15 @@ namespace FastExplorer.Views.Pages
 
             InitializeComponent();
 
+            // 2列目クリック時にDataGridより先に_draggedItemsをクリア（トンネリングでExplorerPageが先に届く）
+            AddHandler(UIElement.PreviewMouseLeftButtonDownEvent,
+                (MouseButtonEventHandler)ExplorerPage_PreviewMouseLeftButtonDown_ClearDragStateOnSecondColumn,
+                handledEventsToo: true);
+            // MouseUpで_suppressDragFromNonPrimaryColumnを確実にリセット
+            AddHandler(UIElement.PreviewMouseLeftButtonUpEvent,
+                (MouseButtonEventHandler)ExplorerPage_PreviewMouseLeftButtonUp_ResetDragSuppress,
+                handledEventsToo: true);
+
             // CommandBarにサービスを設定
             if (_commandBarService != null)
             {
@@ -3339,10 +3348,12 @@ namespace FastExplorer.Views.Pages
                     // 編集中ならキャンセル
                     dg.CancelEdit(DataGridEditingUnit.Cell);
                     dg.CancelEdit(DataGridEditingUnit.Row);
-                    // 選択状態を解除（単一・複数選択どちらも）
+                    // 選択状態を解除（単一・複数選択どちらも）。矩形選択の準備として_draggedItemsもクリア
                     if (dg.SelectedItems.Count > 0)
                     {
-                        dg.SelectedIndex = -1;
+                        _draggedItem = null;
+                        _draggedItems = new List<FileSystemItem>();
+                        dg.SelectedItems.Clear();
                     }
                     e.Handled = true;
                     return;
@@ -3352,6 +3363,8 @@ namespace FastExplorer.Views.Pages
                 var listView = VirtualTreeUtil.FindAncestor<ListView>(focusedElement as DependencyObject);
                 if (listView != null && listView.SelectedIndex >= 0)
                 {
+                    _draggedItem = null;
+                    _draggedItems = new List<FileSystemItem>();
                     listView.SelectedIndex = -1;
                     e.Handled = true;
                 }
@@ -5171,6 +5184,8 @@ namespace FastExplorer.Views.Pages
         private bool _isDragging = false;
         private FileSystemItem? _draggedItem = null;
         private List<FileSystemItem>? _draggedItems = null;
+        /// <summary>2列目以降でMouseDownした場合true。ドラッグ開始を抑止する。</summary>
+        private bool _suppressDragFromNonPrimaryColumn = false;
 
         // ドラッグ中のテキスト表示用ポップアップ
         private System.Windows.Controls.Primitives.Popup? _dragDropTextPopup;
@@ -5232,6 +5247,7 @@ namespace FastExplorer.Views.Pages
         // 遅延リネーム
         private DispatcherTimer? _renameDelayTimer;
         private static readonly TimeSpan RenameDelay = TimeSpan.FromMilliseconds(500);
+
 
         /// <summary>
         /// ListViewItemでマウスが押されたときに呼び出されます（ドラッグ開始の検出）
@@ -5331,6 +5347,21 @@ namespace FastExplorer.Views.Pages
 
             if (parentDataGrid != null)
             {
+                // 1列目選択モードのとき、2列目以降（主要領域外）をクリックした場合は選択を解除してドラッグしない
+                // （DataGridDragDropBehaviorと同じ判定で、ファイル選択を覚えている状態での誤ドラッグを防ぐ）
+                if (ViewModel.IsRowSelectionFirstColumnOnly &&
+                    !BoxSelectBehavior.IsRowSelectionPrimaryArea(parentDataGrid, e.OriginalSource as DependencyObject))
+                {
+                    _suppressDragFromNonPrimaryColumn = true;
+                    _draggedItem = null;
+                    _draggedItems = new List<FileSystemItem>();
+                    parentDataGrid.SelectedItems.Clear();
+                    e.Handled = true;
+                    return;
+                }
+
+                _suppressDragFromNonPrimaryColumn = false; // 1列目なのでドラッグ許可
+
                 foreach (var si in parentDataGrid.SelectedItems)
                     if (si is FileSystemItem f) _draggedItems.Add(f);
             }
@@ -5592,6 +5623,9 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ListView_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
+            if (e.ChangedButton == MouseButton.Left)
+                _suppressDragFromNonPrimaryColumn = false;
+
             if (_suppressDelayedRenameOnMouseUp)
             {
                 _suppressDelayedRenameOnMouseUp = false;
@@ -5685,6 +5719,16 @@ namespace FastExplorer.Views.Pages
             {
                 if (!_isDragging)
                 {
+                    // 2列目以降でMouseDownした場合はドラッグを開始しない
+                    if (_suppressDragFromNonPrimaryColumn)
+                    {
+                        _suppressDragFromNonPrimaryColumn = false;
+                        return;
+                    }
+                    // ドラッグするアイテムがない場合はドラッグを開始しない
+                    if (_draggedItems == null || _draggedItems.Count == 0)
+                        return;
+
                     _isDragging = true;
                     var dataObject = new DataObject();
                     
@@ -6625,6 +6669,37 @@ namespace FastExplorer.Views.Pages
             _lastDragOverDestinationPath = null;
         }
         
+        /// <summary>
+        /// 2列目クリック時にフラグを立て、ドラッグを抑止する。
+        /// ExplorerPageはDataGridの親のためトンネリングで先に届く。
+        /// handledEventsToo:true で登録しているため、他でHandledされていても必ず実行される。
+        /// </summary>
+        private void ExplorerPage_PreviewMouseLeftButtonDown_ClearDragStateOnSecondColumn(object sender, MouseButtonEventArgs e)
+        {
+            if (!ViewModel.IsRowSelectionFirstColumnOnly)
+                return;
+
+            var source = e.OriginalSource as DependencyObject;
+            var dataGrid = VirtualTreeUtil.FindAncestor<DataGrid>(source);
+            if (dataGrid == null)
+                return;
+            if (BoxSelectBehavior.IsRowSelectionPrimaryArea(dataGrid, source))
+                return;
+
+            _suppressDragFromNonPrimaryColumn = true;
+            _draggedItem = null;
+            _draggedItems = new List<FileSystemItem>();
+        }
+
+        /// <summary>
+        /// MouseUpで_suppressDragFromNonPrimaryColumnをリセット。次回のクリックに備える。
+        /// </summary>
+        private void ExplorerPage_PreviewMouseLeftButtonUp_ResetDragSuppress(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ChangedButton == MouseButton.Left)
+                _suppressDragFromNonPrimaryColumn = false;
+        }
+
         /// <summary>
         /// すべてのDataGridにドロップ完了コールバックを設定します
         /// </summary>
