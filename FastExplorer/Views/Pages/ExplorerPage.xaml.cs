@@ -63,7 +63,9 @@ namespace FastExplorer.Views.Pages
         #region Attached Property: IsDragActive（DataGridでドラッグ操作が進行中かどうかを示す）
         
         /// <summary>
-        /// IsDragActive Attached Property - DataGridでドラッグ操作が進行中かどうかを示す（DataGridレベルで設定、子要素に継承）
+        /// IsDragActive Attached Property - DataGridでドラッグ操作が進行中かどうかを示す（DataGridレベルで設定、子要素に継承）。
+        /// 意図：ドラッグ中はマウスが行の上に残るため IsMouseOver が true のままになり、ホバー背景が残って見た目が乱れる。
+        /// 本プロパティを true にしておくことで、XAML の Trigger から「ドラッグ中はホバー効果を適用しない」「選択行背景を透明にする」などの制御が可能になる。
         /// </summary>
         public static readonly DependencyProperty IsDragActiveProperty =
             DependencyProperty.RegisterAttached(
@@ -73,11 +75,25 @@ namespace FastExplorer.Views.Pages
                 new FrameworkPropertyMetadata(false, 
                     FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.Inherits));
 
+        /// <summary>
+        /// 指定したオブジェクトに設定された IsDragActive の値を取得します。
+        /// 必要性：WPF の Attached Property では Get アクセサが必須。XAML のスタイルや MultiBinding 等で
+        /// 「IsDragActive が false のときだけホバー効果を出す」といった条件判定に使用される。
+        /// </summary>
+        /// <param name="obj">値を取得する対象の DependencyObject</param>
+        /// <returns>ドラッグ操作が進行中の場合は true、それ以外の場合は false</returns>
         public static bool GetIsDragActive(DependencyObject obj)
         {
             return (bool)obj.GetValue(IsDragActiveProperty);
         }
 
+        /// <summary>
+        /// 指定したオブジェクトに IsDragActive の値を設定します。
+        /// 意図：ドラッグ開始時にドラッグ元の DataGrid で true、ドラッグ終了または別 DataGrid へ移ったときに false を設定し、
+        /// スタイル側で「ドラッグ中はホバー・選択ハイライトを抑止する」挙動を実現する。コード側ではこちらの Set のみ呼び出している。
+        /// </summary>
+        /// <param name="obj">値を設定する対象の DependencyObject</param>
+        /// <param name="value">ドラッグ操作が進行中の場合は true、それ以外の場合は false</param>
         public static void SetIsDragActive(DependencyObject obj, bool value)
         {
             obj.SetValue(IsDragActiveProperty, value);
@@ -85,6 +101,11 @@ namespace FastExplorer.Views.Pages
         
         #endregion
 
+        /// <summary>
+        /// デバッグ用グリッド線の表示可否を取得または設定する依存関係プロパティを識別します。
+        /// 意図：開発時やレイアウト調整時に、DataGrid のセル境界や行の範囲を視覚的に確認するためのフラグ。
+        /// 本番では通常 false。XAML の DataTrigger 等でバインドし、true のときだけグリッド線用要素を表示する。
+        /// </summary>
         public static readonly DependencyProperty IsDebugGridLinesVisibleProperty =
             DependencyProperty.Register(
                 nameof(IsDebugGridLinesVisible),
@@ -92,6 +113,11 @@ namespace FastExplorer.Views.Pages
                 typeof(ExplorerPage),
                 new PropertyMetadata(false));
 
+        /// <summary>
+        /// デバッグ用グリッド線を表示するかどうかを取得または設定します。
+        /// 意図：上記 IsDebugGridLinesVisibleProperty の CLR ラッパー。設定画面やデバッグ用ショートカット等から
+        /// オン/オフを切り替え、レイアウト確認や不具合再現時に利用する。
+        /// </summary>
         public bool IsDebugGridLinesVisible
         {
             get => (bool)GetValue(IsDebugGridLinesVisibleProperty);
