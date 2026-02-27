@@ -21,7 +21,9 @@ using Wpf.Ui.Controls;
 namespace FastExplorer.Views.Windows;
 
 /// <summary>
-/// メインウィンドウを表すクラス
+/// メインウィンドウを表すクラス。
+/// 意図：アプリのルートウィンドウとして、ナビゲーション・ExplorerPage・設定画面・スナックバー等を束ねる。INavigationWindow を実装し外部から Navigate を呼べるようにする。
+/// 必要性：起動時のテーマ・ウィンドウ位置の復元、背景画像、フッターメニュー、WindowChrome のメッセージフック等をここで一元管理する。
 /// </summary>
 public partial class MainWindow : INavigationWindow
 {
@@ -59,7 +61,9 @@ public partial class MainWindow : INavigationWindow
     #region プロパティ
 
     /// <summary>
-    /// メインウィンドウのViewModelを取得します
+    /// メインウィンドウのViewModelを取得します。
+    /// 意図：XAML の Binding やナビゲーション・フッターメニュー等から、MainWindowViewModel の状態（グループ展開等）にアクセスする窓口。
+    /// 必要性：DataContext に設定してバインド可能にし、MVVM に沿った View-ViewModel 分離を実現する。
     /// </summary>
     public MainWindowViewModel ViewModel { get; }
 
@@ -68,7 +72,9 @@ public partial class MainWindow : INavigationWindow
     #region コンストラクタ
 
     /// <summary>
-    /// <see cref="MainWindow"/>クラスの新しいインスタンスを初期化します
+    /// <see cref="MainWindow"/>クラスの新しいインスタンスを初期化します。
+    /// 意図：DI で注入された ViewModel・NavigationService・WindowSettingsService 等を受け取り、SnackbarPresenter の設定や Loaded での初期化登録を行う。
+    /// 必要性：具体的なウィンドウの復元やナビゲーションの初期化は Loaded に遅延し、起動直後の処理を軽くする。
     /// </summary>
     /// <param name="viewModel">メインウィンドウのViewModel</param>
     /// <param name="navigationViewPageProvider">ナビゲーションビューページプロバイダー</param>
@@ -325,13 +331,17 @@ public partial class MainWindow : INavigationWindow
     #region INavigationWindow実装
 
     /// <summary>
-    /// ナビゲーションコントロールを取得します
+    /// ナビゲーションコントロールを取得します。
+    /// 意図：INavigationWindow の実装。外部（App.xaml.cs 等）が RootNavigation を取得して Navigate を呼べるようにする。
+    /// 必要性：WPF UI の NavigationView と連携するため、INavigationView インターフェースで公開する。
     /// </summary>
     /// <returns>ナビゲーションビュー</returns>
     public INavigationView GetNavigation() => RootNavigation;
 
     /// <summary>
-    /// 指定されたページタイプにナビゲートします
+    /// 指定されたページタイプにナビゲートします。
+    /// 意図：起動時に Explorer や Settings ページへ遷移するため。RootNavigation が未初期化の場合は Loaded で遅延実行する。
+    /// 必要性：INavigationWindow の実装。起動直後は Loaded 前のため Navigate が失敗する場合があり、そのときは Loaded ハンドラで再試行する。
     /// </summary>
     /// <param name="pageType">ナビゲートするページのタイプ</param>
     /// <returns>ナビゲートに成功した場合はtrue、それ以外の場合はfalse</returns>
@@ -377,7 +387,9 @@ public partial class MainWindow : INavigationWindow
     }
 
     /// <summary>
-    /// ページサービスを設定します
+    /// ページサービスを設定します。
+    /// 意図：NavigationView がページタイプから View を生成するために INavigationViewPageProvider を渡す。RootNavigation 未初期化時は Loaded で遅延設定する。
+    /// 必要性：WPF UI の PageService と連携するため、Loaded 前に呼ばれた場合は Loaded ハンドラで再設定する。
     /// </summary>
     /// <param name="navigationViewPageProvider">ナビゲーションビューページプロバイダー</param>
     public void SetPageService(INavigationViewPageProvider navigationViewPageProvider)
@@ -405,7 +417,9 @@ public partial class MainWindow : INavigationWindow
     }
 
     /// <summary>
-    /// ウィンドウを表示します
+    /// ウィンドウを表示します。
+    /// 意図：起動後に MainWindow を表示する。RestoreWindowSettings で保存済みの位置・サイズを復元してから Show する。
+    /// 必要性：App.xaml.cs から呼ばれ、テーマ適用後にちらつきなく表示するため、事前に RestoreWindowSettings を実行する。
     /// </summary>
     public void ShowWindow()
     {
@@ -426,7 +440,9 @@ public partial class MainWindow : INavigationWindow
     }
 
     /// <summary>
-    /// ウィンドウを閉じます
+    /// ウィンドウを閉じます。
+    /// 意図：INavigationWindow の CloseWindow 実装。外部からウィンドウを閉じる窓口を提供する（例：タスクトレイからの終了）。
+    /// 必要性：直接 Close() を呼ぶとインターフェース経由での統一的な呼び出しができないため、このメソッドで公開する。
     /// </summary>
     public void CloseWindow() => Close();
 
@@ -1384,7 +1400,9 @@ public partial class MainWindow : INavigationWindow
     }
 
     /// <summary>
-    /// メッセージフックを一時的に無効化します（WindowChromeの処理を妨げないようにするため）
+    /// メッセージフックを一時的に無効化します（WindowChromeの処理を妨げないようにするため）。
+    /// 意図：ドラッグ・リサイズ等で WindowChrome が Win32 メッセージを処理する直前に、自前のフックを外して通過させる。
+    /// 必要性：フックを有効のままにすると WindowChrome の処理と競合し、ドラッグやリサイズが正しく動かない場合がある。
     /// </summary>
     public void DisableMessageHook()
     {
@@ -1395,7 +1413,9 @@ public partial class MainWindow : INavigationWindow
     }
 
     /// <summary>
-    /// メッセージフックを再有効化します
+    /// メッセージフックを再有効化します。
+    /// 意図：DisableMessageHook で無効化した後、処理完了時に再びフックを有効にして、F5 やコンテキストメニュー等の自前処理を再開する。
+    /// 必要性：一時無効化の対として呼び出さないと、その後 F5 等のショートカットが効かなくなる。
     /// </summary>
     public void EnableMessageHook()
     {
