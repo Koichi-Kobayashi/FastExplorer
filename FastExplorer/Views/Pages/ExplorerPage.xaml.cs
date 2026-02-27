@@ -38,12 +38,16 @@ using TextBlock = Wpf.Ui.Controls.TextBlock;
 namespace FastExplorer.Views.Pages
 {
     /// <summary>
-    /// エクスプローラーページを表すクラス
+    /// エクスプローラーページを表すクラス。
+    /// 意図：メインのフォルダ一覧・タブ・コマンドバー・ドラッグドロップ等の UI を束ねる View。ViewModel の状態に応じて表示を更新し、
+    /// ユーザー操作を ViewModel に伝える。必要性：ナビゲーション先としてこの 1 ページに責務を集約し、MainWindow と ViewModel の橋渡し役とする。
     /// </summary>
     public partial class ExplorerPage : UserControl, INavigableView<ExplorerPageViewModel>
     {
         /// <summary>
-        /// 静的コンストラクタ：アニメーションのフレームレートを上げて滑らかにする
+        /// 静的コンストラクタ：アニメーションのフレームレートを上げて滑らかにする。
+        /// 意図：WPF のデフォルトはタイムライン 30fps のため、アニメーションがカクつく場合がある。60fps に上書きすることで
+        /// タブ切り替えやフェード等の体感を滑らかにする。必要性：このページで行うアニメーションはここで一度だけメタデータを上書きすればよい。
         /// </summary>
         static ExplorerPage()
         {
@@ -56,7 +60,9 @@ namespace FastExplorer.Views.Pages
         #region プロパティ
 
         /// <summary>
-        /// エクスプローラーページのViewModelを取得します
+        /// エクスプローラーページのViewModelを取得します。
+        /// 意図：XAML の Binding やコードビハインドからタブ・選択状態・コマンド等にアクセスするための窓口。必要性：MVVM では View が
+        /// ViewModel を 1 つ保持し、DataContext にも設定してバインド可能にすることが一般的。
         /// </summary>
         public ExplorerPageViewModel ViewModel { get; }
 
@@ -210,7 +216,9 @@ namespace FastExplorer.Views.Pages
         #region コンストラクタ
 
         /// <summary>
-        /// <see cref="ExplorerPage"/>クラスの新しいインスタンスを初期化します
+        /// <see cref="ExplorerPage"/>クラスの新しいインスタンスを初期化します。
+        /// 意図：ViewModel の受け取り、CommandBar や UndoRedo 等のサービス紐付け、PreviewMouse でのドラッグ抑止・タブ/タグのイベント購読、
+        /// Loaded/Unloaded の登録までを一括で行う。必要性：初期化が分散すると抜けや順序不備が起きるため、コンストラクタで一箇所にまとめている。
         /// </summary>
         /// <param name="viewModel">エクスプローラーページのViewModel</param>
         public ExplorerPage(ExplorerPageViewModel viewModel)
@@ -329,7 +337,9 @@ namespace FastExplorer.Views.Pages
         #region 初期化・イベント購読
 
         /// <summary>
-        /// 現在の選択タブのViewModelのPropertyChangedイベントを購読します
+        /// 現在の選択タブのViewModelのPropertyChangedイベントを購読します。
+        /// 意図：タブ切り替え時に、新しいタブの ViewMode・IsHomePage・CurrentPath 等の変更を検知して、コンテキストメニューの更新や
+        /// 背景色・フォーカス制御を行う。必要性：選択タブが変わるたびに購読先を切り替えないと、古いタブのイベントが残り二重実行や表示不整合の原因になる。
         /// </summary>
         private void SubscribeToSelectedTabViewModel()
         {
@@ -402,7 +412,9 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 現在の選択タブのViewModelのNewItemCreatedイベントを購読します
+        /// 現在の選択タブのViewModelのNewItemCreatedイベントを購読します。
+        /// 意図：「新しいフォルダ」等でアイテム作成後に、そのタブで作成されたアイテムを選択してリネームモードに入るため。
+        /// 必要性：タブ切り替えのたびに購読先を新しい選択タブに付け替えないと、別タブで作成されたときに誤ったタブにフォーカスする。
         /// </summary>
         private void SubscribeToNewItemCreatedEvent()
         {
@@ -453,8 +465,9 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 現在の選択タブのViewModelのItemsDeletedイベントを購読します
-        /// FileSystemWatcherが自動的にファイル変更を検知して更新するため、イベント購読は不要になりました
+        /// 現在の選択タブのViewModelのItemsDeletedイベントを購読します。
+        /// FileSystemWatcherが自動的にファイル変更を検知して更新するため、イベント購読は不要になりました。
+        /// 意図：以前は削除通知で一覧を更新していたが、FileSystemWatcher に一本化した。メソッドは空のまま残し、購読呼び出しのインターフェースを維持している。
         /// </summary>
         private void SubscribeToItemsDeletedEvent()
         {
@@ -462,8 +475,9 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 現在の選択タブのViewModelのItemsMovedイベントを購読します
-        /// FileSystemWatcherが自動的にファイル変更を検知して更新するため、イベント購読は不要になりました
+        /// 現在の選択タブのViewModelのItemsMovedイベントを購読します。
+        /// FileSystemWatcherが自動的にファイル変更を検知して更新するため、イベント購読は不要になりました。
+        /// 意図：ItemsDeleted と同様、移動も FileSystemWatcher で検知するため実装は空。購読の入口だけ残して呼び出し元のコードを変えずに済ませている。
         /// </summary>
         private void SubscribeToItemsMovedEvent()
         {
@@ -471,7 +485,9 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 新規アイテムが作成されたときのイベントハンドラー
+        /// 新規アイテムが作成されたときのイベントハンドラー。
+        /// 意図：「新しいフォルダ」作成後、作成されたアイテムを選択してすぐリネームできるようにする。必要性：アクティブなペインの
+        /// ListView/DataGrid を特定し、Dispatcher で少し遅延してから StartRenameForNewItem を呼ぶことで、一覧更新完了後にリネームを開始する。
         /// </summary>
         private void OnNewItemCreated(object? sender, string itemPath)
         {
@@ -518,7 +534,9 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 分割ペインモードでアクティブなペインのListViewにフォーカスを設定します
+        /// 分割ペインモードでアクティブなペインのListViewにフォーカスを設定します。
+        /// 意図：タブ切り替えやペイン切り替え後に、キーボード操作がそのペインの一覧に効くようにする。必要性：フォーカスが外れたままだと
+        /// 矢印キー等が効かず、ユーザーが毎回クリックする必要が出る。初期化中は右ペインにフォーカスが飛ぶのを防ぐためスキップする。
         /// </summary>
         private void FocusListViewForActivePane()
         {
@@ -564,7 +582,9 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 単一ペインモードでListViewにフォーカスを設定します
+        /// 単一ペインモードでListViewにフォーカスを設定します。
+        /// 意図：FocusListViewForActivePane と同様に、タブ切り替え後に一覧にフォーカスを当ててキーボード操作を有効にする。
+        /// 必要性：単一ペイン時は選択タブが 1 つなので、そのタブの ListView を取得してフォーカスする。
         /// </summary>
         private void FocusListViewForSinglePane()
         {
@@ -590,7 +610,9 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 初期表示時に左ペイン（またはシングルペイン）の最初のアイテムにフォーカスを当てます（リトライあり）
+        /// 初期表示時に左ペイン（またはシングルペイン）の最初のアイテムにフォーカスを当てます（リトライあり）。
+        /// 意図：起動直後やフォルダ移動直後に一覧の先頭が選択されキーボード操作が効くようにする。必要性：DataGrid/ListView の生成や
+        /// アイテムの準備が非同期のため、準備できていなければ DispatcherTimer でリトライする。
         /// </summary>
         private void FocusFirstItemOnInitialLoad(int retryCount = 0)
         {
@@ -632,6 +654,8 @@ namespace FastExplorer.Views.Pages
 
         /// <summary>
         /// アドレスバーで Enter を押してナビゲーションに成功した後、DataGrid/ListView の先頭セルにフォーカスを移動します。
+        /// 意図：アドレスバーからフォルダ移動したあと、一覧の先頭にフォーカスを移してすぐキーボードで操作できるようにする。
+        /// 必要性：Details ビューでは先頭セルを CurrentCell にし、ListView では先頭アイテムを選択してからフォーカスする。
         /// </summary>
         /// <param name="targetTab">フォーカス対象のタブ</param>
         private void FocusFileListFirstItem(ExplorerTab targetTab)
@@ -696,7 +720,9 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// タブのViewModelのPropertyChangedイベントを処理します
+        /// タブのViewModelのPropertyChangedイベントを処理します。
+        /// 意図：ViewMode 変更時にコンテキストメニューのチェック状態を更新、IsHomePage/CurrentPath 変更時に背景色やアクティブペインを更新する。
+        /// 必要性：タブごとの ViewModel の状態は View の見た目に直結するため、変更をここで受け取り UI に反映する。
         /// </summary>
         private void HandleTabViewModelPropertyChanged(ExplorerTab newTab, System.ComponentModel.PropertyChangedEventArgs e2)
         {
@@ -803,7 +829,9 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// ページが読み込まれたときに呼び出されます
+        /// ページが読み込まれたときに呼び出されます。
+        /// 意図：ビジュアルツリーが構築された後に、DataGrid のドロップ完了コールバック設定・背景色更新・ホームデータ再読込・初期フォーカス・リネーム確定用の購読を行う。
+        /// 必要性：XAML がロードされるまでは子要素を検索できないため、Loaded で初回 UI 設定をまとめて実行する。初期化完了は Dispatcher で遅延し、フォーカス移動をそれ以降に有効にする。
         /// </summary>
         private void ExplorerPage_Loaded(object sender, RoutedEventArgs e)
         {
@@ -874,7 +902,9 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// ページが非アクティブになったときに呼び出されます
+        /// ページがアンロードされたときに呼び出されます。
+        /// 意図：ナビゲーションでページが切り替わるときに、TagAssignmentsChangeNotifier やウィンドウの Deactivated/Activated・PreviewMouseDown/PreviewKeyDown の購読を解除する。
+        /// 必要性：購読を残すと参照が残りメモリリークや二重実行の原因になるため、Unloaded で確実に解除する。
         /// </summary>
         private void ExplorerPage_Unloaded(object sender, RoutedEventArgs e)
         {
@@ -1141,6 +1171,8 @@ namespace FastExplorer.Views.Pages
 
         /// <summary>
         /// 空領域のフォルダー右クリックメニューを表示します。
+        /// 意図：一覧のアイテム以外（空白部分）を右クリックしたときに、フォルダー用のコンテキストメニュー（貼り付け・新規作成等）を出す。
+        /// 必要性：クリック位置が空領域かどうかは呼び出し元で判定済みで、ここでは対象タブの CurrentPath を渡してメニュー表示に必要な情報を揃える。
         /// </summary>
         /// <param name="targetTab">対象タブ</param>
         /// <param name="e">マウスイベント引数</param>
@@ -1168,7 +1200,9 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// フォルダーの空領域の右クリックメニューを表示します
+        /// フォルダーの空領域の右クリックメニューを表示します。
+        /// 意図：TryShowEmptyAreaFolderContextMenu から渡されたパス・ウィンドウ・座標を使って、Win11/従来型のコンテキストメニューを実際に表示する。
+        /// 必要性：メニュー表示後のフラグリセット（onClosed）や、表示種別の取得（GetContextMenuType）をここでまとめて行う。
         /// </summary>
         private void ShowFolderContextMenu(string folderPath, Window window, Point screenPoint, ExplorerTab targetTab, ListView? listView, DataGrid? dataGrid)
         {
@@ -1535,7 +1569,9 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// “クリックで編集を閉じる” 本体（TextBox以外をクリックしたらCommit）
+        /// “クリックで編集を閉じる” 本体（TextBox以外をクリックしたらCommit）。
+        /// 意図：リネーム等の編集中に一覧の別の場所や余白をクリックしたら編集を確定して閉じる。TextBox 内クリックは除外し、フォーカス中の DataGrid の編集を Commit する。
+        /// 必要性：Handled 済みの入力も拾うため AddHandler(..., true) で購読している。同じ DataGrid 内の余白クリックでも確定させるため、「外クリック」判定は行わない。
         /// </summary>
         private void HostWindow_PreviewMouseDown(object sender, MouseButtonEventArgs e)
         {
@@ -2031,7 +2067,9 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 指定されたペインのホームページScrollViewerの背景色を更新します
+        /// 指定されたペインのホームページScrollViewerの背景色を更新します。
+        /// 意図：アクティブタブの背景色（_cachedFocusedBackground）を、ホームタブ表示時の ScrollViewer にも反映し、見た目を統一する。
+        /// 必要性：ホームページは DataTemplate 内にあるためビジュアルツリーで ScrollViewer を検索し、見つかれば背景を設定する。
         /// </summary>
         /// <param name="paneIndex">ペインのインデックス（0=左ペイン、2=右ペイン）</param>
         /// <param name="background">設定する背景色</param>
@@ -2082,7 +2120,9 @@ namespace FastExplorer.Views.Pages
         #region ホームページ関連
 
         /// <summary>
-        /// TabControl内のホームページScrollViewerを検索します
+        /// TabControl内のホームページScrollViewerを検索します。
+        /// 意図：ホームタブのコンテンツは DataTemplate で生成されるため、実行時にビジュアルツリーを走査して ScrollViewer を探す。
+        /// 必要性：背景色の更新等で ScrollViewer を指定する必要があるが、名前で FindName できないため再帰検索で取得する。
         /// </summary>
         /// <param name="tabControl">検索対象のTabControl</param>
         /// <returns>ホームページScrollViewer、見つからない場合はnull</returns>
@@ -2180,7 +2220,9 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 単一ペインモードのListViewを検索します（キャッシュ付き）
+        /// 単一ペインモードのListViewを検索します（キャッシュ付き）。
+        /// 意図：フォーカス設定・リネーム開始・コンテキストメニュー等で「現在のタブの ListView」を取得するため。ビジュアルツリーを名前や型で走査する。
+        /// 必要性：DataTemplate や TabControl 内にあるため FindName で取れない。初回は走査し、見つかったら _cachedSinglePaneListView にキャッシュして再検索を避ける。
         /// </summary>
         /// <returns>ListView、見つからない場合はnull</returns>
         private ListView? FindListViewInSinglePane()
@@ -2237,7 +2279,9 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 指定されたペイン内のListViewを検索します（キャッシュ付き）
+        /// 指定されたペイン内のListViewを検索します（キャッシュ付き）。
+        /// 意図：分割ペイン時、左(0)または右(2)ペインの ListView を取得する。用途は FindListViewInSinglePane と同様で、フォーカス・リネーム・メニュー表示など。
+        /// 必要性：ペインごとに _cachedLeftListView / _cachedRightListView を持ち、初回のみビジュアルツリーを走査してキャッシュする。
         /// </summary>
         /// <param name="pane">ペイン番号（0=左、2=右）</param>
         /// <returns>ListView、見つからない場合はnull</returns>
@@ -2338,7 +2382,9 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 単一ペインモードでDataGridを検索します（キャッシュ付き）
+        /// 単一ペインモードでDataGridを検索します（キャッシュ付き）。
+        /// 意図：Details 表示時の一覧は DataGrid で、リネーム・選択・列幅調整・ドラッグ等で参照する。ListView と同様にテンプレート内のため実行時に検索する。
+        /// 必要性：見つかったら _cachedSinglePaneDataGrid にキャッシュし、同じフレーム内の複数参照でツリー走査を繰り返さないようにする。
         /// </summary>
         /// <returns>DataGrid、見つからない場合はnull</returns>
         private DataGrid? FindDataGridInSinglePane()
@@ -2395,7 +2441,9 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 指定されたペイン内のDataGridを検索します（キャッシュ付き）
+        /// 指定されたペイン内のDataGridを検索します（キャッシュ付き）。
+        /// 意図：分割ペイン時の Details 表示で、左(0)または右(2)ペインの DataGrid を取得する。FindDataGridInSinglePane の分割版。
+        /// 必要性：_cachedLeftDataGrid / _cachedRightDataGrid でキャッシュし、ペイン切り替えやタブ切り替え後に再検索する必要がある場合はキャッシュをクリアする。
         /// </summary>
         /// <param name="pane">ペイン番号（0=左、2=右）</param>
         /// <returns>DataGrid、見つからない場合はnull</returns>
@@ -7760,7 +7808,9 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// グループ化を設定します
+        /// グループ化を設定します。
+        /// 意図：コンテキストメニューやコマンドから「名前・種類・更新日等でグループ化」を選んだときに、現在表示中のタブの ViewModel に
+        /// グループ化種別を渡す。必要性：View は「どのタブがアクティブか」だけ知っており、実際のグループ化は ViewModel が担当するため、この窓口で転送する。
         /// </summary>
         /// <param name="groupBy">グループ化の種類（"None", "Name", "Type", "DateModified"）</param>
         public void SetGroupBy(string groupBy)
@@ -8330,7 +8380,9 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 表示モードコンテキストメニューのチェック状態を更新します
+        /// 表示モードコンテキストメニューのチェック状態を更新します。
+        /// 意図：ViewMode 変更後にメニューを開いたとき、現在の表示モード（Details/一覧等）に対応するメニュー項目にだけチェックが付くようにする。
+        /// 必要性：コンテキストメニューは静的に定義されているため、開くたびに現在の ViewMode を取得して各 MenuItem の IsChecked を更新する必要がある。
         /// </summary>
         private void UpdateViewModeContextMenuCheckState(ContextMenu? contextMenu = null)
         {
@@ -10087,7 +10139,9 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 新規作成したアイテムの名前変更モードを開始します
+        /// 新規作成したアイテムの名前変更モードを開始します。
+        /// 意図：「新しいフォルダ」等で作成した直後に、そのアイテムを選択してインラインリネーム（F2）状態に入る。Details の場合は DataGrid、それ以外は ListView 経由で開始する。
+        /// 必要性：作成直後は一覧にまだ反映されていない場合があるため、呼び出し元で Dispatcher 遅延や FileSystemWatcher 待ちをしたうえで呼ぶ。DataGrid/ListView が null の場合はペインから検索する。
         /// </summary>
         /// <param name="itemPath">作成したアイテムのパス</param>
         /// <param name="listView">対象のListView（Detailsの場合はnullでもよい）</param>
