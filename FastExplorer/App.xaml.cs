@@ -27,7 +27,9 @@ using FastExplorer.Logging;
 namespace FastExplorer
 {
     /// <summary>
-    /// App.xamlの相互作用ロジック
+    /// App.xamlの相互作用ロジック。
+    /// 意図：アプリのエントリポイント。DI（IHost）・テーマ・ウィンドウ設定の読み込み・起動/終了の処理を担当する。
+    /// 必要性：ConfigureServices で各サービスを登録し、OnStartup でウィンドウ設定を読み込んでから MainWindow を表示する。テーマは起動時に適用してちらつきを防ぐ。
     /// </summary>
     public partial class App
     {
