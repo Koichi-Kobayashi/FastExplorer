@@ -15,7 +15,9 @@ using Wpf.Ui.Controls;
 namespace FastExplorer.ViewModels.Windows;
 
 /// <summary>
-/// メインウィンドウのViewModel
+/// メインウィンドウのViewModel。
+/// 意図：MainWindow の背後でナビゲーションメニュー（お気に入り・ドライブ・タグ等）・ステータスバー・アプリタイトルを管理する。
+/// 必要性：FavoriteService からお気に入りを読み込み、メニュー構造を構築する。ExplorerPageViewModel のステータス更新をステータスバーに反映する。
 /// </summary>
 public partial class MainWindowViewModel : ObservableObject
 {
@@ -71,7 +73,9 @@ public partial class MainWindowViewModel : ObservableObject
     private string _statusBarText = LocalizationHelper.GetString("Ready", "準備完了");
 
     /// <summary>
-    /// <see cref="MainWindowViewModel"/>クラスの新しいインスタンスを初期化します
+    /// <see cref="MainWindowViewModel"/>クラスの新しいインスタンスを初期化します。
+    /// 意図：FavoriteService・FileSystemService を受け取り、InitializeMenuStructure でメニュー骨格を作り、LoadFavoritesAsync 等で非同期に項目を追加する。
+    /// 必要性：ドライブ・タグ等は Background 優先度で遅延読み込みし、起動直後の UI 応答性を保つ。TagChangeNotifier を購読してタグ一覧を更新する。
     /// </summary>
     /// <param name="favoriteService">お気に入りサービス</param>
     /// <param name="fileSystemService">ファイルシステムサービス</param>
