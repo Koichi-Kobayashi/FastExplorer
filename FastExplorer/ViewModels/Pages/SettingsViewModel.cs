@@ -21,7 +21,9 @@ using Microsoft.Extensions.Logging;
 namespace FastExplorer.ViewModels.Pages
 {
     /// <summary>
-    /// 設定ページのViewModel
+    /// 設定ページのViewModel。
+    /// 意図：設定画面でテーマ・分割ペイン・背景画像・言語等のアプリ設定を編集し、WindowSettingsService に保存する窓口。
+    /// 必要性：ExplorerPageViewModel や MainWindow と連携し、設定変更を即時に反映させるため、ViewModel として一元管理する。
     /// </summary>
     public partial class SettingsViewModel : ObservableObject, INavigationAware
     {
@@ -52,7 +54,9 @@ namespace FastExplorer.ViewModels.Pages
         #region コンストラクタ
 
         /// <summary>
-        /// <see cref="SettingsViewModel"/>クラスの新しいインスタンスを初期化します
+        /// <see cref="SettingsViewModel"/>クラスの新しいインスタンスを初期化します。
+        /// 意図：WindowSettingsService を受け取り、設定の読み書きに利用する。
+        /// 必要性：設定の永続化は WindowSettingsService が担当するため、ここで受け取りプロパティの取得/保存に使う。
         /// </summary>
         /// <param name="windowSettingsService">ウィンドウ設定サービス</param>
         public SettingsViewModel(WindowSettingsService windowSettingsService)
