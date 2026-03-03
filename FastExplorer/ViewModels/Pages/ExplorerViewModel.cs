@@ -25,7 +25,9 @@ using ViewMode = FastExplorer.Models.ViewMode;
 namespace FastExplorer.ViewModels.Pages
 {
     /// <summary>
-    /// エクスプローラーページのViewModel
+    /// エクスプローラーページのViewModel。
+    /// 意図：1 タブ分のフォルダ一覧・ナビゲーション・プレビュー・ホーム・ごみ箱等の状態を管理する。ExplorerPageViewModel の各タブがこれを持つ。
+    /// 必要性：ExplorerPage と FileSystemService の間に立ち、ナビゲーション履歴・FileSystemWatcher・ソート・フィルター等を担当する。
     /// </summary>
     public partial class ExplorerViewModel : ObservableObject, INavigationAware
     {
@@ -124,6 +126,8 @@ namespace FastExplorer.ViewModels.Pages
 
         /// <summary>
         /// 現在の一覧から指定アイテムを取り除きます（ごみ箱の即時反映用）。
+        /// 意図：ごみ箱でアイテムを完全削除した直後に、まだ FileSystemWatcher の通知が届く前に一覧から取り除く。
+        /// 必要性：FileSystemWatcher は即座に反応しないことがあり、ユーザーが削除を実行したらすぐに一覧から消すと体験が良くなる。
         /// </summary>
         public void RemoveItemsFromView(IEnumerable<FileSystemItem> items)
         {
@@ -278,7 +282,9 @@ namespace FastExplorer.ViewModels.Pages
         private bool _canGoForward = false;
 
         /// <summary>
-        /// CanGoBackとCanGoForwardプロパティを更新します（最適化のため共通メソッド化）
+        /// CanGoBackとCanGoForwardプロパティを更新します（最適化のため共通メソッド化）。
+        /// 意図：ナビゲーション後に戻る/進むボタンの有効/無効を切り替える。履歴スタックの Count で判定する。
+        /// 必要性：複数箇所で同じ更新ロジックが必要なため共通化し、プロパティ変更の重複を避ける。
         /// </summary>
         private void UpdateNavigationButtonsState()
         {
@@ -287,7 +293,9 @@ namespace FastExplorer.ViewModels.Pages
         }
         
         /// <summary>
-        /// 現在のパスを履歴に追加します（最適化のため共通メソッド化）
+        /// 現在のパスを履歴に追加します（最適化のため共通メソッド化）。
+        /// 意図：ナビゲーション前の CurrentPath を戻る用または進む用のスタックに積む。ホーム時は空文字を積む。
+        /// 必要性：戻る/進むで同じパスを再利用できるようにするため、遷移前に必ず積む。空パスはホームを表す。
         /// </summary>
         private void PushCurrentPathToHistory(Stack<string> historyStack)
         {
