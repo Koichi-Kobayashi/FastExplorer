@@ -16,7 +16,9 @@ using Wpf.Ui.Abstractions.Controls;
 namespace FastExplorer.ViewModels.Pages
 {
     /// <summary>
-    /// エクスプローラーページのタブ管理を行うViewModel
+    /// エクスプローラーページのタブ管理を行うViewModel。
+    /// 意図：ExplorerPage の背後でタブ・分割ペイン・アクティブペイン・表示モード等を管理する。各タブは ExplorerViewModel を持ち、フォルダ一覧を担当する。
+    /// 必要性：複数タブ・分割ペインを View から切り離し、状態を一箇所で管理してナビゲーション・設定の永続化と連携する。
     /// </summary>
     public partial class ExplorerPageViewModel : ObservableObject, INavigationAware
     {
@@ -161,6 +163,8 @@ namespace FastExplorer.ViewModels.Pages
 
         /// <summary>
         /// アクティブなタブの ViewModel を取得します。
+        /// 意図：ViewMode・ChangeViewModeCommand 等で「現在フォーカスされているペインの ExplorerViewModel」を参照するため。
+        /// 必要性：分割ペイン時は ActivePane に応じて左/右タブを返し、単一ペイン時は SelectedTab の ViewModel を返す。
         /// </summary>
         private ExplorerViewModel? GetActiveViewModel()
         {
@@ -173,6 +177,8 @@ namespace FastExplorer.ViewModels.Pages
 
         /// <summary>
         /// ViewMode 転送用の購読を更新し、ViewMode の変更を通知します。
+        /// 意図：アクティブタブが変わったときに、そのタブの ViewMode を ViewMode プロパティに転送し、メニューのチェック状態を合わせる。
+        /// 必要性：以前のタブの PropertyChanged 購読を解除し、新しいタブの購読に切り替えないと、古いタブの ViewMode が残ったりメモリリークする。
         /// </summary>
         private void UpdateViewModeSubscriptionAndNotify()
         {
@@ -231,7 +237,9 @@ namespace FastExplorer.ViewModels.Pages
         #region コンストラクタ
 
         /// <summary>
-        /// <see cref="ExplorerPageViewModel"/>クラスの新しいインスタンスを初期化します
+        /// <see cref="ExplorerPageViewModel"/>クラスの新しいインスタンスを初期化します。
+        /// 意図：FileSystemService・FavoriteService・WindowSettingsService を受け取り、日付形式変更イベントを購読する。
+        /// 必要性：各タブの ExplorerViewModel がこれらのサービスを参照するため、ここで受け取り子タブに渡す。
         /// </summary>
         /// <param name="fileSystemService">ファイルシステムサービス</param>
         /// <param name="favoriteService">お気に入りサービス</param>
@@ -247,7 +255,9 @@ namespace FastExplorer.ViewModels.Pages
         }
 
         /// <summary>
-        /// 日付形式が変更されたときに呼び出されます
+        /// 日付形式が変更されたときに呼び出されます。
+        /// 意図：DateFormatHelper.DateFormatChanged で「日付表示形式の変更」が通知されたら、全タブの Items の FormattedDate を更新する。
+        /// 必要性：FormattedDate は計算プロパティのため、Items を再設定して ListView の更新をトリガーする。UI スレッドで Background 優先度で実行する。
         /// </summary>
         private void OnDateFormatChanged()
         {
@@ -267,7 +277,9 @@ namespace FastExplorer.ViewModels.Pages
         }
 
         /// <summary>
-        /// 指定されたタブコレクションのItemsを再設定してListViewを更新します
+        /// 指定されたタブコレクションのItemsを再設定してListViewを更新します。
+        /// 意図：日付形式変更等で FormattedDate を再計算させたいとき、Items をクリア→再追加して INotifyCollectionChanged を発火させる。
+        /// 必要性：FormattedDate はバインド先なので、Items の再設定で ListView の表示が更新される。追加/削除でトリガーする。
         /// </summary>
         /// <param name="tabs">更新するタブのコレクション</param>
         private static void RefreshTabsItems(ObservableCollection<ExplorerTab> tabs)
@@ -292,7 +304,9 @@ namespace FastExplorer.ViewModels.Pages
         #region 分割ペイン管理
 
         /// <summary>
-        /// 分割ペインを切り替えます
+        /// 分割ペインを切り替えます。
+        /// 意図：メニューやコマンドから「分割ペイン」のオン/オフを切り替える。オン時は左右ペインにタブを振り分け、オフ時は単一タブに統合する。
+        /// 必要性：WindowSettingsService に設定を保存し、次回起動時に復元する。分割→単一への切り替え時は左ペインのタブを残す。
         /// </summary>
         [RelayCommand]
         private void ToggleSplitPane()
