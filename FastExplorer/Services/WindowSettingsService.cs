@@ -70,7 +70,9 @@ namespace FastExplorer.Services
     }
 
     /// <summary>
-    /// ウィンドウ設定の管理を行うサービス
+    /// ウィンドウ設定の管理を行うサービス。
+    /// 意図：ウィンドウサイズ・位置・テーマ・タブのパス・分割ペイン・背景画像・クイックアクセス等を JSON ファイルに永続化する。
+    /// 必要性：起動時に前回の状態を復元し、終了時に現在の状態を保存する窓口として、アプリ全体で 1 インスタンスを共有する。
     /// </summary>
     public class WindowSettingsService
     {
@@ -85,7 +87,9 @@ namespace FastExplorer.Services
         #region コンストラクタ
 
         /// <summary>
-        /// <see cref="WindowSettingsService"/>クラスの新しいインスタンスを初期化します
+        /// <see cref="WindowSettingsService"/>クラスの新しいインスタンスを初期化します。
+        /// 意図：LocalApplicationData\FastExplorer 配下に window_settings.json を作成し、App の起動時読み込みがあればそれを使い二重読み込みを避ける。
+        /// 必要性：起動前に App が読み込んだ設定を TakeStartupSettingsForService で受け取り、最初の GetSettings が即座に反映されるようにする。
         /// </summary>
         public WindowSettingsService()
         {
@@ -112,7 +116,9 @@ namespace FastExplorer.Services
         #region 設定取得・保存
 
         /// <summary>
-        /// ウィンドウ設定を取得します
+        /// ウィンドウ設定を取得します。
+        /// 意図：MainWindow・SettingsViewModel・ExplorerPageViewModel 等が現在の設定を参照する窓口。
+        /// 必要性：設定はメモリ上の _settings を返し、永続化は SaveSettings で行う。編集時は呼び出し側でオブジェクトを編集してから SaveSettings を呼ぶ。
         /// </summary>
         /// <returns>ウィンドウ設定</returns>
         public WindowSettings GetSettings()
@@ -127,7 +133,9 @@ namespace FastExplorer.Services
         public bool HasPersistedWindowSettings => _hasPersistedWindowSettings;
 
         /// <summary>
-        /// ウィンドウ設定を保存します
+        /// ウィンドウ設定を保存します。
+        /// 意図：SettingsViewModel や MainWindow から、編集済みの設定を渡して永続化する。
+        /// 必要性：_settings を更新してから SaveSettings() を呼び、一時ファイル経由の原子書き込みでファイル破損を防ぐ。
         /// </summary>
         /// <param name="settings">保存するウィンドウ設定</param>
         public void SaveSettings(WindowSettings settings)
