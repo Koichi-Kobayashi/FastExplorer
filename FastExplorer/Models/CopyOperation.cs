@@ -35,11 +35,11 @@ public sealed class CopyOperation : IUndoableOperation
                 current.Files.Any(f => !_snapshot.Files.TryGetValue(f.Key, out var saved) || saved != f.Value))
                 return false;
 
-            if (!_isDirectory) File.Delete(_destinationPath);
+            if (!_isDirectory) DeleteCopiedFile(_destinationPath);
             else
             {
                 foreach (var relative in current.Files.Keys)
-                    File.Delete(Path.Combine(_destinationPath, relative));
+                    DeleteCopiedFile(Path.Combine(_destinationPath, relative));
                 // 再帰削除は行わず、記録した空フォルダーだけを削除する。
                 foreach (var relative in current.Directories.OrderByDescending(d => d.Length))
                     Directory.Delete(Path.Combine(_destinationPath, relative), recursive: false);
@@ -47,6 +47,21 @@ public sealed class CopyOperation : IUndoableOperation
             return true;
         }
         catch { return false; }
+    }
+
+    private static void DeleteCopiedFile(string path)
+    {
+        var attributes = File.GetAttributes(path);
+        bool wasReadOnly = (attributes & FileAttributes.ReadOnly) != 0;
+        if (wasReadOnly) File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly);
+        try { File.Delete(path); }
+        catch
+        {
+            // ロック等で削除できなかったコピー先は、読み取り専用の状態も保持する。
+            if (wasReadOnly && File.Exists(path))
+                File.SetAttributes(path, File.GetAttributes(path) | FileAttributes.ReadOnly);
+            throw;
+        }
     }
 
     public bool Redo()

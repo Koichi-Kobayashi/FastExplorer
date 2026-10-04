@@ -13,7 +13,6 @@ using Wpf.Ui;
 using Wpf.Ui.Controls;
 using Wpf.Ui.Appearance;
 using MessageBox = Wpf.Ui.Controls.MessageBox;
-using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
 using Microsoft.VisualBasic.FileIO;
 using FileSystem = Microsoft.VisualBasic.FileIO.FileSystem;
 
@@ -1310,15 +1309,12 @@ namespace FastExplorer.Services
                     LocalizationHelper.GetString("FileOverwriteConfirmMessageFallback", 
                         "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？"),
                     sourcePath, destinationPath),
-                PrimaryButtonText = LocalizationHelper.GetString("Yes", "はい"),
-                SecondaryButtonText = LocalizationHelper.GetString("No", "いいえ"),
-                CloseButtonText = LocalizationHelper.GetString("YesToAll", "すべて『はい』"),
                 Owner = mainWindow
             };
+            OverwriteConfirmation.Configure(messageBox);
             var msgResult = await messageBox.ShowDialogAsync();
 
-            return msgResult == MessageBoxResult.Primary ? "Yes" :
-                   msgResult == MessageBoxResult.Secondary ? "No" : "YesToAll";
+            return OverwriteConfirmation.GetDecision(msgResult);
         }
 
         #endregion

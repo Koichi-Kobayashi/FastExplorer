@@ -38,6 +38,8 @@ internal static class Program
             CheckPasteCreationAndAttributes(root);
             CheckPasteRecoveryAndHistory(root);
             CheckSelectionAndDisplayCommands(root);
+            CheckReadonlyCopyUndo(root);
+            CheckOverwriteConfirmation();
             Console.WriteLine($"PASS: {assertions} assertions covering file safety, commands, tab paths, languages, tags and Undo/Redo.");
         }
         finally { Directory.Delete(root, recursive: true); }
@@ -406,6 +408,90 @@ internal static class Program
         Assert(!fileCopy.Undo() && File.ReadAllText(fileTarget) == "user change", "File Undo erased edited data.");
         File.WriteAllText(fileTarget, File.ReadAllText(ordered[0]));
         Assert(fileCopy.Undo() && fileCopy.Redo(), "Unchanged file Undo/Redo failed.");
+    }
+
+    private static void CheckReadonlyCopyUndo(string root)
+    {
+        var folder = Path.Combine(root, "readonly-copy-history"); Directory.CreateDirectory(folder);
+        var source = Path.Combine(folder, "source.txt"); File.WriteAllText(source, "original");
+        var target = Path.Combine(folder, "target.txt");
+        File.SetAttributes(source, File.GetAttributes(source) | FileAttributes.ReadOnly);
+        try
+        {
+            File.Copy(source, target);
+            var copy = new CopyOperation(source, target, false);
+            Assert(copy.Undo() && !File.Exists(target), "Readonly copied file could not be undone.");
+            Assert(File.ReadAllText(source) == "original" && File.GetAttributes(source).HasFlag(FileAttributes.ReadOnly), "Undo changed source content or attributes.");
+            Assert(copy.Redo() && File.GetAttributes(target).HasFlag(FileAttributes.ReadOnly), "Readonly file Redo lost content or attributes.");
+            using (var locked = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.Read))
+                Assert(!copy.Undo() && File.Exists(target) && File.GetAttributes(target).HasFlag(FileAttributes.ReadOnly), "Failed Undo removed readonly protection from locked target.");
+            Assert(copy.Undo() && !File.Exists(target), "Readonly file Undo could not retry after unlocking.");
+            Assert(copy.Redo(), "Readonly file Redo failed after retry.");
+            File.SetAttributes(target, File.GetAttributes(target) & ~FileAttributes.ReadOnly);
+            File.WriteAllText(target, "user change");
+            File.SetAttributes(target, File.GetAttributes(target) | FileAttributes.ReadOnly);
+            Assert(!copy.Undo() && File.ReadAllText(target) == "user change" && File.GetAttributes(target).HasFlag(FileAttributes.ReadOnly), "Undo changed edited readonly data or attributes.");
+
+            var sourceFolder = Path.Combine(folder, "source-folder"); Directory.CreateDirectory(Path.Combine(sourceFolder, "nested"));
+            File.WriteAllText(Path.Combine(sourceFolder, "first.txt"), "first");
+            var readonlySource = Path.Combine(sourceFolder, "nested", "last.txt"); File.WriteAllText(readonlySource, "last");
+            File.SetAttributes(readonlySource, File.GetAttributes(readonlySource) | FileAttributes.ReadOnly);
+            var targetFolder = Path.Combine(folder, "target-folder"); Directory.CreateDirectory(Path.Combine(targetFolder, "nested"));
+            File.Copy(Path.Combine(sourceFolder, "first.txt"), Path.Combine(targetFolder, "first.txt"));
+            File.Copy(readonlySource, Path.Combine(targetFolder, "nested", "last.txt"));
+            var folderCopy = new CopyOperation(sourceFolder, targetFolder, true);
+            Assert(folderCopy.Undo() && !Directory.Exists(targetFolder), "Readonly folder Undo stopped after deleting only writable files.");
+            Assert(File.ReadAllText(readonlySource) == "last" && File.GetAttributes(readonlySource).HasFlag(FileAttributes.ReadOnly), "Folder Undo changed readonly source.");
+            Assert(folderCopy.Redo() && File.GetAttributes(Path.Combine(targetFolder, "nested", "last.txt")).HasFlag(FileAttributes.ReadOnly), "Folder Redo lost readonly attributes.");
+            Assert(folderCopy.Undo() && !Directory.Exists(targetFolder), "Readonly folder Undo failed after Redo.");
+        }
+        finally
+        {
+            foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+                File.SetAttributes(file, File.GetAttributes(file) & ~FileAttributes.ReadOnly);
+        }
+    }
+
+    private static void CheckOverwriteConfirmation()
+    {
+        var ui = Assembly.Load("Wpf.Ui");
+        var helper = typeof(FileSystemService).Assembly.GetType("FastExplorer.Helpers.OverwriteConfirmation")!;
+        foreach (var name in new[] { "MessageBox", "ContentDialog" })
+        {
+            var dialogType = ui.GetType("Wpf.Ui.Controls." + name)!;
+            var buttonType = ui.GetType("Wpf.Ui.Controls." + name + "Button")!;
+            var resultType = ui.GetType("Wpf.Ui.Controls." + name + "Result")!;
+            var configure = helper.GetMethod("Configure", BindingFlags.Static | BindingFlags.NonPublic, null, [dialogType], null)!;
+            var decision = helper.GetMethod("GetDecision", BindingFlags.Static | BindingFlags.NonPublic, null, [resultType], null)!;
+            foreach (var (button, expected) in new[] { ("Primary", "Yes"), ("Secondary", "YesToAll"), ("Close", "No"), ("Dismiss", "No") })
+            {
+                var dialog = Activator.CreateInstance(dialogType)!;
+                configure.Invoke(null, [dialog]);
+                if (button == "Primary")
+                {
+                    Assert((string)dialogType.GetProperty("SecondaryButtonText")!.GetValue(dialog)! == FastExplorer.Helpers.LocalizationHelper.GetString("YesToAll", "すべて『はい』") &&
+                        (string)dialogType.GetProperty("CloseButtonText")!.GetValue(dialog)! == FastExplorer.Helpers.LocalizationHelper.GetString("No", "いいえ"), "Overwrite buttons did not distinguish approval from dismissal: " + name);
+                    var defaultProperty = name == "MessageBox" ? "DefaultFocusedButton" : "DefaultButton";
+                    Assert(dialogType.GetProperty(defaultProperty)!.GetValue(dialog)!.ToString() == "Close", "Overwrite dialog defaulted to approval: " + name);
+                }
+                var completionType = typeof(TaskCompletionSource<>).MakeGenericType(resultType);
+                var completion = Activator.CreateInstance(completionType)!;
+                dialogType.GetProperty("Tcs", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(dialog, completion);
+                if (button == "Dismiss")
+                {
+                    if (name == "MessageBox")
+                        dialogType.GetMethod("OnClosing", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(dialog, [new System.ComponentModel.CancelEventArgs()]);
+                    else
+                        dialogType.GetMethod("Hide")!.Invoke(dialog, [Enum.Parse(resultType, "None")]);
+                }
+                else
+                    dialogType.GetMethod("OnButtonClick", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(dialog, [Enum.Parse(buttonType, button)]);
+                var task = completionType.GetProperty("Task")!.GetValue(completion)!;
+                Assert(((Task)task).IsCompleted, "Dialog action did not complete: " + name + " " + button);
+                var result = task.GetType().GetProperty("Result")!.GetValue(task);
+                Assert((string)decision.Invoke(null, [result])! == expected, "Overwrite decision was unsafe: " + name + " " + button);
+            }
+        }
     }
 
     private static void CheckWatchedRename(string root)

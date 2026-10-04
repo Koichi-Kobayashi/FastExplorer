@@ -4013,10 +4013,6 @@ namespace FastExplorer.ViewModels.Pages
                                         var dialog = new Wpf.Ui.Controls.ContentDialog
                                         {
                                             Title = LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
-                                            PrimaryButtonText = LocalizationHelper.GetString("Yes", "はい"),
-                                            SecondaryButtonText = LocalizationHelper.GetString("No", "いいえ"),
-                                            CloseButtonText = LocalizationHelper.GetString("YesToAll", "すべて『はい』"),
-                                            DefaultButton = Wpf.Ui.Controls.ContentDialogButton.Secondary,
                                             Content = new System.Windows.Controls.TextBlock
                                             {
                                                 Text = string.Format(
@@ -4027,10 +4023,10 @@ namespace FastExplorer.ViewModels.Pages
                                             }
                                         };
 
+                                        OverwriteConfirmation.Configure(dialog);
                                         var dialogResult = await dialogService.ShowAsync(dialog, System.Threading.CancellationToken.None);
 
-                                        return dialogResult == Wpf.Ui.Controls.ContentDialogResult.Primary ? "Yes" :
-                                               dialogResult == Wpf.Ui.Controls.ContentDialogResult.Secondary ? "No" : "YesToAll";
+                                        return OverwriteConfirmation.GetDecision(dialogResult);
                                     }
                                     catch
                                     {
