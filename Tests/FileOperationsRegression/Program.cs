@@ -36,6 +36,7 @@ internal static class Program
             CheckUiSynchronization(root);
             CheckTabClosingAndCopyNames(root);
             CheckPasteCreationAndAttributes(root);
+            CheckPasteRecoveryAndHistory(root);
             CheckSelectionAndDisplayCommands(root);
             Console.WriteLine($"PASS: {assertions} assertions covering file safety, commands, tab paths, languages, tags and Undo/Redo.");
         }
@@ -697,6 +698,98 @@ internal static class Program
             }
         }
         finally { vm.CurrentPath = string.Empty; SynchronizationContext.SetSynchronizationContext(previousContext); }
+    }
+
+    private static void CheckPasteRecoveryAndHistory(string root)
+    {
+        void Pump(Task task)
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(15);
+            while (!task.IsCompleted)
+            {
+                if (DateTime.UtcNow > deadline) throw new TimeoutException("Paste history regression timed out.");
+                var frame = new System.Windows.Threading.DispatcherFrame();
+                System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, new Action(() => frame.Continue = false));
+                System.Windows.Threading.Dispatcher.PushFrame(frame);
+                Thread.Sleep(1);
+            }
+            task.GetAwaiter().GetResult();
+        }
+        Task Paste(ExplorerViewModel vm, string[] paths, bool cut = false)
+        {
+            var data = new System.Windows.DataObject(); data.SetData(System.Windows.DataFormats.FileDrop, paths);
+            if (cut) data.SetData("FastExplorer.CutOperation", true);
+            return (Task)typeof(ExplorerViewModel).GetMethod("PasteItemsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, [data])!;
+        }
+        var folder = Path.Combine(root, "paste-recovery-history"); Directory.CreateDirectory(folder);
+        var source = Path.Combine(folder, "source"); Directory.CreateDirectory(Path.Combine(source, "nested"));
+        var first = Path.Combine(source, "first.txt"); File.WriteAllText(first, "first");
+        var locked = Path.Combine(source, "nested", "locked.txt"); File.WriteAllText(locked, "locked");
+        var target = Path.Combine(folder, "target"); Directory.CreateDirectory(target);
+        var duplicate = source + FastExplorer.Helpers.LocalizationHelper.GetString("CopySuffix");
+        var service = new TransferService((_, _) => { });
+        var vm = new ExplorerViewModel(service) { CurrentPath = folder, IsHomePage = false };
+        var history = (UndoRedoService)FastExplorer.App.Services.GetService(typeof(UndoRedoService))!;
+        var previousContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
+        history.Clear();
+        try
+        {
+            var earlierSource = Path.Combine(folder, "earlier.txt"); File.WriteAllText(earlierSource, "earlier");
+            var earlierCopy = Path.Combine(folder, "earlier-copy.txt"); File.Copy(earlierSource, earlierCopy);
+            history.AddOperation(new CopyOperation(earlierSource, earlierCopy, false));
+            File.SetAttributes(first, File.GetAttributes(first) | FileAttributes.ReadOnly);
+            using (var stream = new FileStream(locked, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                Pump(Paste(vm, [source]));
+            Assert(!Directory.Exists(duplicate) && !Directory.EnumerateFileSystemEntries(folder, ".fastexplorer-*").Any(), "Failed same-folder paste left incomplete output or staging files.");
+            Assert(File.ReadAllText(first) == "first" && File.ReadAllText(locked) == "locked", "Failed paste changed source files.");
+            Assert(history.Undo() && !File.Exists(earlierCopy), "Failed paste added a spurious Undo entry.");
+            Assert(history.Redo() && File.Exists(earlierCopy), "Failed paste invalidated earlier Redo history.");
+            File.SetAttributes(first, File.GetAttributes(first) & ~FileAttributes.ReadOnly);
+            Pump(Paste(vm, [source]));
+            Assert(Directory.Exists(duplicate) && File.ReadAllText(Path.Combine(duplicate, "nested", "locked.txt")) == "locked" && !Directory.Exists(duplicate + " (2)"), "Retry left an extra or incomplete duplicate.");
+            Assert(history.Undo() && !Directory.Exists(duplicate) && Directory.Exists(source) && File.Exists(earlierCopy), "Paste Undo targeted previous history instead of the new duplicate.");
+            Assert(history.Redo() && File.ReadAllText(Path.Combine(duplicate, "first.txt")) == "first", "Same-folder paste Redo failed.");
+
+            history.Clear(); vm.CurrentPath = target;
+            using (var stream = new FileStream(locked, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                Pump(Paste(vm, [source]));
+            Assert(!Directory.Exists(Path.Combine(target, "source")) && !Directory.EnumerateFileSystemEntries(target).Any() && !history.CanUndo, "Failed new-folder paste published partial output or history.");
+            Pump(Paste(vm, [first, source]));
+            Assert(history.CanUndo && File.Exists(Path.Combine(target, "first.txt")) && Directory.Exists(Path.Combine(target, "source")), "Successful batch paste was not registered.");
+            Assert(history.Undo() && !Directory.EnumerateFileSystemEntries(target).Any() && File.Exists(first) && Directory.Exists(source) && !history.CanUndo, "Batch paste was not undone as one operation.");
+            Assert(history.Redo() && File.ReadAllText(Path.Combine(target, "first.txt")) == "first" && File.ReadAllText(Path.Combine(target, "source", "nested", "locked.txt")) == "locked", "Batch paste Redo failed.");
+            Assert(history.Undo(), "Batch paste cleanup Undo failed.");
+
+            history.Clear();
+            using (var stream = new FileStream(locked, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                Pump(Paste(vm, [first, locked]));
+            Assert(File.Exists(Path.Combine(target, "first.txt")) && !File.Exists(Path.Combine(target, "locked.txt")), "Partial batch paste left a failed file.");
+            Assert(history.Undo() && !Directory.EnumerateFileSystemEntries(target).Any(), "Successful item in partial batch was not undoable.");
+
+            history.Clear();
+            var moveFile = Path.Combine(folder, "move.txt"); File.WriteAllText(moveFile, "move");
+            var moveFolder = Path.Combine(folder, "move-folder"); Directory.CreateDirectory(moveFolder);
+            File.WriteAllText(Path.Combine(moveFolder, "inside.txt"), "inside");
+            Pump(Paste(vm, [moveFile, moveFolder], cut: true));
+            Assert(!File.Exists(moveFile) && !Directory.Exists(moveFolder) && history.CanUndo, "Cut paste did not move or register history.");
+            Assert(history.Undo() && File.ReadAllText(moveFile) == "move" && File.ReadAllText(Path.Combine(moveFolder, "inside.txt")) == "inside" && !Directory.EnumerateFileSystemEntries(target).Any(), "Cut paste Undo failed to restore source paths.");
+            Assert(history.Redo() && !File.Exists(moveFile) && !Directory.Exists(moveFolder) && File.Exists(Path.Combine(target, "move.txt")) && Directory.Exists(Path.Combine(target, "move-folder")), "Cut paste Redo failed.");
+            Assert(history.Undo(), "Cut paste cleanup Undo failed.");
+
+            history.Clear();
+            var merged = Path.Combine(target, "source"); Directory.CreateDirectory(merged);
+            File.WriteAllText(Path.Combine(merged, "keep.txt"), "keep");
+            Pump(Paste(vm, [source]));
+            Assert(!history.CanUndo && File.ReadAllText(Path.Combine(merged, "keep.txt")) == "keep" && File.Exists(Path.Combine(merged, "first.txt")), "Merge registered unsafe deletion history or lost existing data.");
+            Pump(Paste(vm, [source], cut: true));
+            Assert(!history.CanUndo && File.ReadAllText(Path.Combine(merged, "keep.txt")) == "keep", "Cut merge registered unsafe history.");
+        }
+        finally
+        {
+            if (File.Exists(first)) File.SetAttributes(first, File.GetAttributes(first) & ~FileAttributes.ReadOnly);
+            history.Clear(); vm.CurrentPath = string.Empty; SynchronizationContext.SetSynchronizationContext(previousContext);
+        }
     }
 
     private static void CheckSelectionAndDisplayCommands(string root)

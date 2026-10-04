@@ -6,6 +6,48 @@ namespace FastExplorer.Services;
 
 internal static class FileTransfer
 {
+    // 新しいフォルダーは全体のコピーが完了してから公開する。既存フォルダーには統合しない。
+    internal static void CopyNewDirectory(string source, string destination)
+    {
+        var sourceFullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(source));
+        var destinationFullPath = Path.GetFullPath(destination);
+        var sourcePrefix = Path.EndsInDirectorySeparator(sourceFullPath) ? sourceFullPath : sourceFullPath + Path.DirectorySeparatorChar;
+        if (sourceFullPath.Equals(Path.TrimEndingDirectorySeparator(destinationFullPath), StringComparison.OrdinalIgnoreCase) ||
+            destinationFullPath.StartsWith(sourcePrefix, StringComparison.OrdinalIgnoreCase))
+            throw new IOException("コピー先がコピー元と同じか、その配下にあります。");
+
+        var staging = Path.Combine(Path.GetDirectoryName(destinationFullPath)!, ".fastexplorer-" + Guid.NewGuid() + ".tmp");
+        try
+        {
+            CopyDirectoryTree(sourceFullPath, staging);
+            Directory.Move(staging, destinationFullPath);
+        }
+        finally
+        {
+            if (Directory.Exists(staging))
+            {
+                foreach (var file in Directory.EnumerateFiles(staging, "*", SearchOption.AllDirectories))
+                    File.SetAttributes(file, File.GetAttributes(file) & ~FileAttributes.ReadOnly);
+                Directory.Delete(staging, recursive: true);
+            }
+        }
+    }
+
+    private static void CopyDirectoryTree(string source, string destination)
+    {
+        if ((File.GetAttributes(source) & FileAttributes.ReparsePoint) != 0)
+            throw new IOException("リンクを含むフォルダーはコピーできません。");
+        Directory.CreateDirectory(destination);
+        foreach (var file in Directory.EnumerateFiles(source))
+        {
+            if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("リンクを含むフォルダーはコピーできません。");
+            File.Copy(file, Path.Combine(destination, Path.GetFileName(file)), overwrite: false);
+        }
+        foreach (var directory in Directory.EnumerateDirectories(source))
+            CopyDirectoryTree(directory, Path.Combine(destination, Path.GetFileName(directory)));
+    }
+
     // 完成したコピーだけを公開し、読み取り失敗時は既存のコピー先を保持する。
     internal static void CopyFile(string source, string destination, bool overwrite)
     {

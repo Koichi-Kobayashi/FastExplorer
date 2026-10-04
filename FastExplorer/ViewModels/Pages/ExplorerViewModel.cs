@@ -3683,6 +3683,8 @@ namespace FastExplorer.ViewModels.Pages
         {
             // 操作開始時の貼り付け先を保持し、途中のタブ移動に影響されないようにする。
             var pasteTargetPath = CurrentPath;
+            UndoRedoService? undoRedoService = null;
+            var undoOperations = new List<IUndoableOperation>();
             try
             {
                 // 現在のパスが空の場合はホームページなので、貼り付けできない
@@ -3745,23 +3747,7 @@ namespace FastExplorer.ViewModels.Pages
                 
                 // カット操作かどうかを判定
                 // 仕様: Ctrl+X/Vで切り取り貼り付けする場合、ドライブが異なる場合はコピー、同じ場合は移動
-                bool isCutOperation = false;
-                
-                if (dataObject.GetDataPresent(FastExplorerCutFormat) && fileList.Count > 0)
-                {
-                    var firstSourcePath = fileList[0];
-                    if (!string.IsNullOrEmpty(firstSourcePath) && !string.IsNullOrEmpty(pasteTargetPath))
-                    {
-                        var sourceRoot = System.IO.Path.GetPathRoot(firstSourcePath);
-                        var currentRoot = System.IO.Path.GetPathRoot(pasteTargetPath);
-                        
-                        // 同じドライブの場合は切り取り（移動）、異なるドライブの場合はコピー
-                        if (!string.IsNullOrEmpty(sourceRoot) && !string.IsNullOrEmpty(currentRoot))
-                        {
-                            isCutOperation = sourceRoot.Equals(currentRoot, StringComparison.OrdinalIgnoreCase);
-                        }
-                    }
-                }
+                bool hasCutFormat = dataObject.GetDataPresent(FastExplorerCutFormat);
                 
 
                 // 各ファイル/フォルダを処理
@@ -3769,7 +3755,7 @@ namespace FastExplorer.ViewModels.Pages
                 if (dispatcher == null)
                     return;
 
-                bool anyOperationSucceeded = false;
+                undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
                 bool applyToAll = false; // 「すべて『はい』」フラグ
                 foreach (string sourcePath in fileList!)
                 {
@@ -3792,6 +3778,8 @@ namespace FastExplorer.ViewModels.Pages
 
                     // 親ディレクトリが同じ場合の処理
                     var sourceParent = Path.GetDirectoryName(sourcePath);
+                    // 項目ごとに判定し、実際のコピー・移動と履歴の種類を一致させる。
+                    bool isCutOperation = hasCutFormat && !ExplorerPageViewModel.IsDifferentDrive(sourcePath, pasteTargetPath);
                     
                     // カット操作の場合、同じフォルダ内への移動はスキップ（移動先が同じなので意味がない）
                     if (isCutOperation && string.Equals(sourceParent, pasteTargetPath, StringComparison.OrdinalIgnoreCase))
@@ -3842,13 +3830,17 @@ namespace FastExplorer.ViewModels.Pages
                         }
                         
                         // カット操作：移動
+                        var targetPath = Path.Combine(pasteTargetPath, Path.GetFileName(sourcePath));
+                        bool destinationExisted = File.Exists(targetPath) || Directory.Exists(targetPath);
+                        bool isDirectory = Directory.Exists(sourcePath);
                         var success = await Task.Run(() => _fileSystemService.MoveItemAsync(sourcePath, pasteTargetPath));
                         if (!success)
                         {
                             // エラーメッセージを表示（必要に応じて）
                             continue;
                         }
-                        anyOperationSucceeded = true;
+                        if (undoRedoService != null && !destinationExisted)
+                            undoOperations.Add(new MoveOperation(sourcePath, targetPath, isDirectory, _fileSystemService));
                         
                         // FileSystemWatcherが自動的に更新するため、ItemsMovedイベントの発行は不要
                     }
@@ -4122,6 +4114,8 @@ namespace FastExplorer.ViewModels.Pages
                         }
                         
                         // FileSystemServiceを使用してコピー（ファイルレベルの確認ダイアログを表示するため）
+                        bool destinationExisted = File.Exists(finalDestinationPath) || Directory.Exists(finalDestinationPath);
+                        bool isDirectory = Directory.Exists(sourcePath);
                         bool success;
                         if (File.Exists(sourcePath))
                         {
@@ -4130,7 +4124,7 @@ namespace FastExplorer.ViewModels.Pages
                             {
                                 try
                                 {
-                                    File.Copy(sourcePath, finalDestinationPath, overwrite: true);
+                                    FileTransfer.CopyFile(sourcePath, finalDestinationPath, overwrite: destinationExisted);
                                     return true;
                                 }
                                 catch (Exception)
@@ -4142,42 +4136,22 @@ namespace FastExplorer.ViewModels.Pages
                         }
                         else if (Directory.Exists(sourcePath))
                         {
-                            // フォルダーの場合はFileSystemService.CopyItemAsyncを使用
-                            // これにより、フォルダー内のファイルに対して確認ダイアログが表示される
-                            
-                            // 同じフォルダ内へのコピーの場合、新しい名前でコピーする必要がある
-                            if (isSameFolder)
+                            if (!destinationExisted)
                             {
-                                // 同じフォルダ内へのコピーの場合、CopyItemAsyncは元の名前でコピーしようとするため失敗する
-                                // （sourcePathとdestinationPathが同じになるため、540行目のチェックでfalseが返される）
-                                // そのため、直接finalDestinationPathにコピーする必要がある
-                                // CopyDirectoryRecursiveInternalを使用して手動でコピーする
-                                try
+                                // 同一フォルダーの複製も、別フォルダーへの新規コピーも完成後に公開する。
+                                success = await Task.Run(() =>
                                 {
-                                    // 非同期でコピーを実行
-                                    success = await Task.Run(() =>
+                                    try
                                     {
-                                        try
-                                        {
-                                            // 再帰的にコピー
-                                            CopyDirectoryRecursiveInternal(sourcePath, finalDestinationPath, sourcePath);
-                                            return true;
-                                        }
-                                        catch
-                                        {
-                                            return false;
-                                        }
-                                    });
-                                }
-                                catch (Exception)
-                                {
-                                    // ログ出力は不要
-                                    success = false;
-                                }
+                                        FileTransfer.CopyNewDirectory(sourcePath, finalDestinationPath);
+                                        return true;
+                                    }
+                                    catch { return false; }
+                                });
                             }
                             else
                             {
-                                // 異なるフォルダへのコピーの場合、通常通りCopyItemAsyncを使用
+                                // 既存フォルダーには、従来どおり確認付きで統合する。
                                 success = await _fileSystemService.CopyItemAsync(sourcePath, Path.GetDirectoryName(finalDestinationPath) ?? pasteTargetPath, overwrite: applyToAll);
                             }
                         }
@@ -4193,7 +4167,8 @@ namespace FastExplorer.ViewModels.Pages
                             continue;
                         }
                         // ログ出力は不要
-                        anyOperationSucceeded = true;
+                        if (undoRedoService != null && !destinationExisted)
+                            undoOperations.Add(new CopyOperation(sourcePath, finalDestinationPath, isDirectory));
                     }
                 }
 
@@ -4201,76 +4176,16 @@ namespace FastExplorer.ViewModels.Pages
                 // 仕様: FileSystemWatcherでタブ内のファイルやフォルダーの増減を監視し、変化があった場合、タブを更新する
                 // プログレスリングは表示しない
                 // FileSystemWatcherが自動的にリフレッシュするため、ここでは明示的なリフレッシュは行わない
-                if (anyOperationSucceeded)
+            }
+            finally
+            {
+                // 後続項目が失敗しても、完了した新規コピー・移動はまとめて取り消せる。
+                if (undoRedoService != null && undoOperations.Count > 0)
                 {
-                    // ログ出力は不要
+                    undoRedoService.AddOperation(undoOperations.Count == 1
+                        ? undoOperations[0]
+                        : new BatchOperation(undoOperations, "貼り付け"));
                 }
-                
-                // ログ出力は不要
-            }
-            catch (Exception)
-            {
-                // ログ出力は不要
-                // エラーハンドリング
-                throw;
-            }
-        }
-
-        /// <summary>
-        /// ディレクトリを再帰的にコピーします（内部メソッド）
-        /// </summary>
-        /// <param name="sourceDir">コピー元のディレクトリパス</param>
-        /// <param name="destinationDir">コピー先のディレクトリパス</param>
-        /// <param name="originalSourceDir">元のコピー元ディレクトリパス（無限ループ防止用）</param>
-        private void CopyDirectoryRecursiveInternal(string sourceDir, string destinationDir, string? originalSourceDir = null)
-        {
-            // 元のコピー元ディレクトリを保持（無限ループ防止用）
-            var originalSource = originalSourceDir ?? sourceDir;
-            
-            // 無限ループ防止: コピー先が元のコピー元ディレクトリのサブディレクトリの場合はスキップ
-            var originalSourceDirFullPath = Path.GetFullPath(originalSource).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            var destinationDirFullPath = Path.GetFullPath(destinationDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            
-            // コピー先が元のコピー元ディレクトリのサブディレクトリの場合はスキップ（無限ループ防止）
-            if (destinationDirFullPath.StartsWith(originalSourceDirFullPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || 
-                destinationDirFullPath.StartsWith(originalSourceDirFullPath + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            {
-                // コピー先が元のコピー元ディレクトリのサブディレクトリの場合はスキップ（無限ループ防止）
-                return;
-            }
-            
-            // コピー先ディレクトリを作成
-            Directory.CreateDirectory(destinationDir);
-
-            // ファイルをコピー
-            foreach (var file in Directory.GetFiles(sourceDir))
-            {
-                var fileName = Path.GetFileName(file);
-                var destFile = Path.Combine(destinationDir, fileName);
-                if (!File.Exists(destFile))
-                {
-                    File.Copy(file, destFile, overwrite: false);
-                }
-            }
-
-            // サブディレクトリを再帰的にコピー
-            foreach (var dir in Directory.GetDirectories(sourceDir))
-            {
-                var dirName = Path.GetFileName(dir);
-                var destDir = Path.Combine(destinationDir, dirName);
-                
-                // 無限ループ防止: コピー先が元のコピー元ディレクトリのサブディレクトリの場合はスキップ
-                var dirFullPath = Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                var destDirFullPath = Path.GetFullPath(destDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                
-                if (destDirFullPath.StartsWith(originalSourceDirFullPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || 
-                    destDirFullPath.StartsWith(originalSourceDirFullPath + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                {
-                    // コピー先が元のコピー元ディレクトリのサブディレクトリの場合はスキップ（無限ループ防止）
-                    continue;
-                }
-                
-                CopyDirectoryRecursiveInternal(dir, destDir, originalSource);
             }
         }
 
