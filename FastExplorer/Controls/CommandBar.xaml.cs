@@ -136,6 +136,7 @@ namespace FastExplorer.Controls
         private CommandBarService? _commandBarService;
         private CancellationTokenSource? _suggestionCancellationToken;
         private readonly TimeSpan _suggestionDelay = TimeSpan.FromMilliseconds(150);
+        private long _inputRevision;
 
         #endregion
 
@@ -220,6 +221,7 @@ namespace FastExplorer.Controls
 
         private void CommandInput_TextChanged(object sender, TextChangedEventArgs e)
         {
+            _inputRevision++;
             var hasText = !string.IsNullOrEmpty(CommandInput.Text);
             PlaceholderText.Visibility = hasText ? Visibility.Collapsed : Visibility.Visible;
             ClearButton.Visibility = hasText ? Visibility.Visible : Visibility.Collapsed;
@@ -440,6 +442,8 @@ namespace FastExplorer.Controls
             if (string.IsNullOrWhiteSpace(input))
                 return;
 
+            var inputRevision = _inputRevision;
+
             SuggestionsPopup.IsOpen = false;
 
             // コマンドをパース（初期TargetPaneとCurrentPathを使用）
@@ -461,7 +465,9 @@ namespace FastExplorer.Controls
             // 成功した場合は入力をクリア
             if (result.Success)
             {
-                CommandInput.Clear();
+                // 実行中や完了イベントで編集された次の入力は消さない。
+                if (_inputRevision == inputRevision)
+                    CommandInput.Clear();
 
                 // /L または /R オプションでペインが変更された場合、L/Rボタンも切り替え
                 if (paneChanged)
