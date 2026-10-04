@@ -9,7 +9,7 @@ using FastExplorer.ShellContextMenu;
 using FastExplorer.ViewModels.Pages;
 using Microsoft.Data.Sqlite;
 
-internal static class Program
+internal static partial class Program
 {
     private static int assertions;
     [STAThread]
@@ -19,6 +19,7 @@ internal static class Program
         Directory.CreateDirectory(root);
         try
         {
+            CheckAtomicCreation(root);
             CheckZip(root);
             CheckZipRoundTripAndFailure(root);
             CheckZipExtractionFailure(root);

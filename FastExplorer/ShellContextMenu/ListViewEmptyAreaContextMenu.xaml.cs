@@ -784,7 +784,7 @@ namespace FastExplorer.ShellContextMenu
                     }
 
                     // テキストファイルを作成（空のファイル）
-                    File.Create(newFilePath).Dispose();
+                    FastExplorer.Services.FileTransfer.CreateNewFile(newFilePath);
 
                     // リストを更新
                     _refreshCommand?.Execute(null);
@@ -1308,4 +1308,3 @@ namespace FastExplorer.ShellContextMenu
 
     }
 }
-

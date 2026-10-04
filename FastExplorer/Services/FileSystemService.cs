@@ -1085,7 +1085,7 @@ namespace FastExplorer.Services
                 }
 
                 // ファイルを作成（空のファイル）
-                File.Create(filePath).Dispose();
+                FileTransfer.CreateNewFile(filePath);
 
                 return filePath;
             }

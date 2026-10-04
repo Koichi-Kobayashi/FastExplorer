@@ -1114,7 +1114,7 @@ namespace FastExplorer.Services
                 return CommandResult.Fail($"ファイルが既に存在します: {name}");
             }
 
-            await Task.Run(() => File.Create(path).Dispose());
+            await Task.Run(() => FileTransfer.CreateNewFile(path));
             RefreshRequested?.Invoke(context.TargetPane);
             return CommandResult.Ok($"ファイルを作成しました: {name}");
         }

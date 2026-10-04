@@ -6,6 +6,11 @@ namespace FastExplorer.Services;
 
 internal static class FileTransfer
 {
+    internal static void CreateNewFile(string path)
+    {
+        using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+    }
+
     // 新しいフォルダーは全体のコピーが完了してから公開する。既存フォルダーには統合しない。
     internal static void CopyNewDirectory(string source, string destination)
     {
