@@ -1097,6 +1097,7 @@ namespace FastExplorer.ViewModels.Pages
                     IsRecycleBinView = isRecycleBinPath;
                     IsDownloadsView = isDownloadsPath;
                     ReplaceItemsInPlace(itemList, cancellationToken);
+                    if (IsPreviewPaneVisible) UpdatePreview(forceReload: true);
 
                     IsLoading = false;
                 }, System.Windows.Threading.DispatcherPriority.Background);
@@ -1628,7 +1629,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         public async Task RefreshTagsAsync(CancellationToken cancellationToken = default)
         {
-            if (Items == null || Items.Count == 0)
+            if (_isClosed || cancellationToken.IsCancellationRequested || Items == null || Items.Count == 0)
             {
                 return;
             }
@@ -1646,17 +1647,13 @@ namespace FastExplorer.ViewModels.Pages
             // タグ情報を取得（バックグラウンドスレッドで実行）
             await LoadTagsForItemsAsync(itemList, cancellationToken).ConfigureAwait(false);
 
-            // UIスレッドでItemsコレクションを再設定してUIを更新
-            // FileSystemItemがINotifyPropertyChangedを実装していないため、コレクションを再設定することでUIを更新
+            // タグの表示だけを通知し、DataGridの選択とスクロール位置を保持する。
             await dispatcher.InvokeAsync(() =>
             {
-                // itemListで更新したタグ情報は、同じオブジェクト参照なのでItemsにも反映されている
-                // しかし、UIを更新するためにコレクションを再設定する
-                var itemsCopy = Items.ToList();
-                Items.Clear();
-                foreach (var item in itemsCopy)
+                if (_isClosed || cancellationToken.IsCancellationRequested) return;
+                foreach (var item in itemList)
                 {
-                    Items.Add(item);
+                    if (Items.Contains(item)) item.RefreshTagsDisplay();
                 }
             }, System.Windows.Threading.DispatcherPriority.Background);
         }
@@ -1664,9 +1661,9 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// アイテムリストのタグ情報を取得して設定します
         /// </summary>
-        private async Task LoadTagsForItemsAsync(List<FileSystemItem> itemList, CancellationToken cancellationToken)
+        protected virtual async Task LoadTagsForItemsAsync(List<FileSystemItem> itemList, CancellationToken cancellationToken)
         {
-            if (itemList == null || itemList.Count == 0)
+            if (cancellationToken.IsCancellationRequested || itemList == null || itemList.Count == 0)
                 return;
 
             try
@@ -1696,6 +1693,7 @@ namespace FastExplorer.ViewModels.Pages
                     cancellationToken).ConfigureAwait(false);
 
                 // 各アイテムにタグ情報を設定
+                cancellationToken.ThrowIfCancellationRequested();
                 foreach (var item in itemList)
                 {
                     if (tagDict.TryGetValue(item.FullPath, out var tagsText))
@@ -1726,6 +1724,10 @@ namespace FastExplorer.ViewModels.Pages
                         item.Tags = Array.Empty<TagBadge>();
                     }
                 }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                // 中断した更新で、現在表示しているタグを消さない。
             }
             catch (Exception)
             {
@@ -4842,7 +4844,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// プレビューを更新します
         /// </summary>
-        private void UpdatePreview()
+        private void UpdatePreview(bool forceReload = false)
         {
             if (_isClosed) return;
             // プレビューペインが非表示の場合は何もしない
@@ -4863,7 +4865,7 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             // 同じファイルが選択されている場合は再読み込みしない
-            if (string.Equals(_lastPreviewedFilePath, item.FullPath, StringComparison.OrdinalIgnoreCase))
+            if (!forceReload && string.Equals(_lastPreviewedFilePath, item.FullPath, StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }
@@ -4939,6 +4941,7 @@ namespace FastExplorer.ViewModels.Pages
                     var bmp = new BitmapImage();
                     bmp.BeginInit();
                     bmp.CacheOption = BitmapCacheOption.OnLoad;
+                    bmp.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
                     bmp.UriSource = new Uri(filePath);
                     bmp.DecodePixelWidth = 800; // プレビューサイズを制限してメモリ使用量を削減
                     bmp.EndInit();

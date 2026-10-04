@@ -40,6 +40,7 @@ internal static class Program
             CheckSelectionAndDisplayCommands(root);
             CheckReadonlyCopyUndo(root);
             CheckOverwriteConfirmation();
+            CheckPreviewRefreshAndTagSelection(root);
             Console.WriteLine($"PASS: {assertions} assertions covering file safety, commands, tab paths, languages, tags and Undo/Redo.");
         }
         finally { Directory.Delete(root, recursive: true); }
@@ -947,6 +948,108 @@ internal static class Program
             Assert(vm.Items.Count == 2 && vm.Items[0] != vm.Items[1] && vm.Items[0].DeletedDate != vm.Items[1].DeletedDate, "Duplicate original paths collapsed separate entries.");
         }
         finally { page.Tabs.Clear(); vm.CurrentPath = string.Empty; FastExplorer.Helpers.DateFormatHelper.CurrentDateFormat = previousFormat; }
+    }
+
+    private sealed class PreviewTagViewModel() : ExplorerViewModel(new FileSystemService((_, _) => { }))
+    {
+        public string TagName = "initial";
+        public int TagLoads;
+        public Task? TagLoadGate;
+        protected override async Task LoadTagsForItemsAsync(List<FileSystemItem> items, CancellationToken cancellationToken)
+        {
+            TagLoads++;
+            if (TagLoadGate != null) await TagLoadGate;
+            if (cancellationToken.IsCancellationRequested) return;
+            foreach (var item in items)
+            {
+                item.TagsText = TagName;
+                item.Tags = new[] { new TagBadge { Key = TagName, DisplayName = TagName } };
+            }
+        }
+    }
+
+    private static void CheckPreviewRefreshAndTagSelection(string root)
+    {
+        void PumpUntil(Func<bool> ready)
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(15);
+            while (!ready())
+            {
+                if (DateTime.UtcNow > deadline) throw new TimeoutException("Preview/tag refresh regression timed out.");
+                var frame = new System.Windows.Threading.DispatcherFrame();
+                System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, new Action(() => frame.Continue = false));
+                System.Windows.Threading.Dispatcher.PushFrame(frame);
+                Thread.Sleep(1);
+            }
+        }
+        void Pump(Task task) { PumpUntil(() => task.IsCompleted); task.GetAwaiter().GetResult(); }
+        void WriteImage(string path, byte green)
+        {
+            var bitmap = System.Windows.Media.Imaging.BitmapSource.Create(1, 1, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, new byte[] { 0, green, (byte)(255 - green), 255 }, 4);
+            var encoder = new System.Windows.Media.Imaging.BmpBitmapEncoder();
+            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+            using var stream = File.Create(path); encoder.Save(stream);
+        }
+        byte Green(System.Windows.Media.Imaging.BitmapSource image)
+        {
+            var converted = new System.Windows.Media.Imaging.FormatConvertedBitmap(image, System.Windows.Media.PixelFormats.Bgra32, null, 0);
+            var pixel = new byte[4]; converted.CopyPixels(new System.Windows.Int32Rect(0, 0, 1, 1), pixel, 4, 0); return pixel[1];
+        }
+        var previousContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
+        var folder = Path.Combine(root, "preview-tag-refresh"); Directory.CreateDirectory(folder);
+        var first = Path.Combine(folder, "first.txt"); File.WriteAllText(first, "old contents");
+        var second = Path.Combine(folder, "second.txt"); File.WriteAllText(second, "second");
+        var imagePath = Path.Combine(folder, "image.bmp"); WriteImage(imagePath, 0);
+        var vm = new PreviewTagViewModel { CurrentPath = folder, IsHomePage = false };
+        var grid = new System.Windows.Controls.DataGrid { DataContext = vm, ItemsSource = vm.FilteredItemsView, CanUserAddRows = false, SelectionMode = System.Windows.Controls.DataGridSelectionMode.Extended };
+        grid.SetBinding(System.Windows.Controls.Primitives.Selector.SelectedItemProperty, new System.Windows.Data.Binding("SelectedItem") { Mode = System.Windows.Data.BindingMode.TwoWay });
+        grid.SelectionChanged += (_, _) => { vm.SelectedItems.Clear(); foreach (FileSystemItem item in grid.SelectedItems) vm.SelectedItems.Add(item); };
+        try
+        {
+            Pump(vm.Refresh(showProgressRing: false));
+            var a = vm.Items.Single(item => item.FullPath == first); var b = vm.Items.Single(item => item.FullPath == second);
+            vm.IsPreviewPaneVisible = true; grid.SelectedItem = a;
+            PumpUntil(() => vm.PreviewText == "old contents");
+            File.WriteAllText(first, "new replacement contents");
+            Pump(vm.Refresh(showProgressRing: false)); PumpUntil(() => vm.PreviewText == "new replacement contents");
+            Assert(grid.SelectedItem == a && vm.PreviewItem == a && a.Size == new FileInfo(first).Length, "Text refresh lost selection, preview identity or metadata.");
+
+            var image = vm.Items.Single(item => item.FullPath == imagePath); grid.SelectedItem = image;
+            PumpUntil(() => vm.PreviewImage != null); var oldImage = vm.PreviewImage!;
+            Assert(Green(oldImage) == 0, "Initial image preview was incorrect.");
+            var timestamp = File.GetLastWriteTimeUtc(imagePath); var length = new FileInfo(imagePath).Length;
+            WriteImage(imagePath, 255); File.SetLastWriteTimeUtc(imagePath, timestamp);
+            Pump(vm.Refresh(showProgressRing: false));
+            PumpUntil(() => vm.PreviewImage != null && !ReferenceEquals(vm.PreviewImage, oldImage));
+            Assert(new FileInfo(imagePath).Length == length && Green(vm.PreviewImage!) == 255 && grid.SelectedItem == image, "Same-path image refresh reused cached pixels or lost selection.");
+
+            grid.SelectedItems.Clear(); grid.SelectedItems.Add(a); grid.SelectedItems.Add(b);
+            PumpUntil(() => vm.PreviewText == "new replacement contents");
+            int resets = 0, notifications = 0;
+            vm.Items.CollectionChanged += (_, _) => resets++;
+            a.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(FileSystemItem.TagsText) || e.PropertyName == nameof(FileSystemItem.Tags)) notifications++; };
+            var tagText = new System.Windows.Controls.TextBlock();
+            tagText.SetBinding(System.Windows.Controls.TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(FileSystemItem.TagsText)) { Source = a });
+            vm.TagName = "updated"; Pump(vm.RefreshTagsAsync());
+            Assert(grid.SelectedItems.Count == 2 && grid.SelectedItems.Contains(a) && grid.SelectedItems.Contains(b) && resets == 0, "Tag refresh rebuilt the list or lost multiple selection.");
+            Assert(notifications == 2 && tagText.Text == "updated" && a.Tags.Single().Key == "updated", "Tag text/badges were not notified to WPF bindings.");
+            Assert(vm.PreviewItem == a && vm.PreviewText == "new replacement contents", "Tag refresh disturbed preview.");
+            int loads = vm.TagLoads; notifications = 0;
+            vm.TagName = "cancelled"; Pump(vm.RefreshTagsAsync(new CancellationToken(true)));
+            Assert(vm.TagLoads == loads && notifications == 0 && tagText.Text == "updated" && grid.SelectedItems.Count == 2, "Pre-cancelled tag refresh changed data or selection.");
+            var gate = new TaskCompletionSource(); vm.TagLoadGate = gate.Task;
+            using var cancellation = new CancellationTokenSource();
+            var pending = vm.RefreshTagsAsync(cancellation.Token); cancellation.Cancel(); gate.SetResult(); Pump(pending);
+            Assert(notifications == 0 && a.TagsText == "updated" && grid.SelectedItems.Count == 2, "Cancelled in-flight tag refresh changed data or selection.");
+            grid.SelectedItems.Clear();
+            Assert(vm.PreviewItem == null && vm.PreviewText == string.Empty && vm.PreviewImage == null, "Deselecting after refresh retained preview.");
+        }
+        finally
+        {
+            typeof(ExplorerViewModel).GetMethod("CleanupTabResources", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, null);
+            SynchronizationContext.SetSynchronizationContext(previousContext);
+        }
     }
 
     private static void CheckUiSynchronization(string root)

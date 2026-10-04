@@ -77,6 +77,12 @@ namespace FastExplorer.Models
             OnPropertyChanged(nameof(FormattedDeletedDate));
         }
 
+        internal void RefreshTagsDisplay()
+        {
+            OnPropertyChanged(nameof(TagsText));
+            OnPropertyChanged(nameof(Tags));
+        }
+
         /// <summary>
         /// ファイルの拡張子を取得または設定します（ディレクトリの場合は空文字列）
         /// </summary>
