@@ -21,6 +21,7 @@ internal static partial class Program
         {
             CheckAtomicCreation(root);
             CheckConcurrentOverwriteDecisions(root).GetAwaiter().GetResult();
+            CheckUnapprovedPublishCollision(root).GetAwaiter().GetResult();
             CheckZip(root);
             CheckZipRoundTripAndFailure(root);
             CheckZipExtractionFailure(root);

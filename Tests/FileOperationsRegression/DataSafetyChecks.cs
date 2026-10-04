@@ -4,6 +4,30 @@ using FastExplorer.Services;
 
 internal static partial class Program
 {
+    private static async Task CheckUnapprovedPublishCollision(string root)
+    {
+        var parent = Path.Combine(root, "publish-collision");
+        var source = Path.Combine(parent, "source", "large.bin");
+        var target = Path.Combine(parent, "target");
+        Directory.CreateDirectory(Path.GetDirectoryName(source)!); Directory.CreateDirectory(target);
+        File.WriteAllBytes(source, new byte[64 * 1024 * 1024]);
+        var destination = Path.Combine(target, "large.bin");
+        using var watcher = new FileSystemWatcher(target, ".fastexplorer-*.tmp");
+        Exception? watcherError = null;
+        using var created = new ManualResetEventSlim();
+        watcher.Created += (_, _) =>
+        {
+            try { using var file = new FileStream(destination, FileMode.CreateNew); using var writer = new StreamWriter(file); writer.Write("concurrent data"); }
+            catch (Exception ex) { watcherError = ex; }
+            finally { created.Set(); }
+        };
+        watcher.EnableRaisingEvents = true;
+        var service = new TransferService((_, _) => { });
+        var success = await Task.Run(() => service.CopyItemAsync(source, target));
+        Assert(created.Wait(TimeSpan.FromSeconds(5)) && watcherError == null, "Failed to arrange a publish collision.");
+        Assert(!success && File.ReadAllText(destination) == "concurrent data" && new FileInfo(source).Length == 64 * 1024 * 1024, "Copy overwrote a file created without approval during staging.");
+    }
+
     private sealed class ConcurrentDecisionService() : FileSystemService((_, _) => { })
     {
         public readonly TaskCompletionSource<string> FirstA = new();

@@ -302,6 +302,7 @@ namespace FastExplorer.Services
                 // ファイルまたはディレクトリを移動
                 if (File.Exists(sourcePath))
                 {
+                    bool allowOverwrite = false;
                     // ファイルの場合、移動先に同じ名前のファイルが存在する場合は上書き確認
                     if (File.Exists(destinationPath))
                     {
@@ -311,7 +312,7 @@ namespace FastExplorer.Services
                             var result = await ConfirmOverwriteAsync(sourcePath, destinationPath);
 
                             // ユーザーが「いいえ」を選択した場合は処理を中断
-                            if (result == "No")
+                            if (result != "Yes" && result != "YesToAll")
                             {
                                 return false;
                             }
@@ -322,7 +323,7 @@ namespace FastExplorer.Services
                                 overwriteState.ApplyToAll = true;
                             }
                         }
-
+                        allowOverwrite = true;
                     }
                     
                     // 移動前に元のファイルが存在することを確認
@@ -342,7 +343,7 @@ namespace FastExplorer.Services
                         // 異なるドライブ間の場合はコピーのみ（元のファイルは削除しない）
                         try
                         {
-                            FileTransfer.CopyFile(sourcePath, destinationPath, overwrite: true);
+                            FileTransfer.CopyFile(sourcePath, destinationPath, overwrite: allowOverwrite);
                         }
                         catch
                         {
@@ -355,7 +356,7 @@ namespace FastExplorer.Services
                         // 同じドライブ間の場合は通常の移動
                         try
                         {
-                            MoveFile(sourcePath, destinationPath, overwrite: true);
+                            MoveFile(sourcePath, destinationPath, overwrite: allowOverwrite);
                         }
                         catch
                         {
@@ -508,6 +509,7 @@ namespace FastExplorer.Services
                 // ファイルまたはディレクトリをコピー
                 if (File.Exists(sourcePath))
                 {
+                    bool allowOverwrite = overwrite;
                     // ファイルの場合、既に存在する場合は上書き確認
                     if (File.Exists(destinationPath))
                     {
@@ -517,7 +519,7 @@ namespace FastExplorer.Services
                             var result = await ConfirmOverwriteAsync(sourcePath, destinationPath);
 
                             // ユーザーが「いいえ」を選択した場合は処理を中断
-                            if (result == "No")
+                            if (result != "Yes" && result != "YesToAll")
                             {
                                 return false;
                             }
@@ -528,10 +530,10 @@ namespace FastExplorer.Services
                                 overwriteState.ApplyToAll = true;
                             }
                         }
-                        
+                        allowOverwrite = true;
                     }
                     
-                    FileTransfer.CopyFile(sourcePath, destinationPath, overwrite: true);
+                    FileTransfer.CopyFile(sourcePath, destinationPath, overwrite: allowOverwrite);
                 }
                 else if (Directory.Exists(sourcePath))
                 {
