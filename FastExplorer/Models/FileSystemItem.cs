@@ -49,6 +49,34 @@ namespace FastExplorer.Models
             }
         }
 
+        internal void RefreshFrom(FileSystemItem source)
+        {
+            _name = source._name;
+            _fullPath = source._fullPath;
+            _size = source._size;
+            _isSizeResolved = source._isSizeResolved;
+            Extension = source.Extension;
+            LastModified = source.LastModified;
+            IsDirectory = source.IsDirectory;
+            Attributes = source.Attributes;
+            TagsText = source.TagsText;
+            Tags = source.Tags;
+            OriginalPath = source.OriginalPath;
+            DeletedDate = source.DeletedDate;
+            DeletedDateText = source.DeletedDateText;
+            RecycleBinShellItem = source.RecycleBinShellItem;
+            _cachedFormattedSize = null;
+            _cachedFormattedDate = null;
+            OnPropertyChanged(string.Empty);
+        }
+
+        internal void RefreshDateDisplay()
+        {
+            _cachedFormattedDate = null;
+            OnPropertyChanged(nameof(FormattedDate));
+            OnPropertyChanged(nameof(FormattedDeletedDate));
+        }
+
         /// <summary>
         /// ファイルの拡張子を取得または設定します（ディレクトリの場合は空文字列）
         /// </summary>

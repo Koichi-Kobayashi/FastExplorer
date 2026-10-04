@@ -269,7 +269,7 @@ namespace FastExplorer.ViewModels.Pages
             dispatcher.BeginInvoke(new System.Action(() =>
             {
                 // すべてのタブのItemsコレクションを更新
-                // FormattedDateプロパティは計算プロパティなので、Itemsコレクションを再設定することで更新をトリガー
+                // 選択状態を保持したまま、日付表示の変更をバインディングへ通知する。
                 RefreshTabsItems(Tabs);
                 RefreshTabsItems(LeftPaneTabs);
                 RefreshTabsItems(RightPaneTabs);
@@ -277,9 +277,7 @@ namespace FastExplorer.ViewModels.Pages
         }
 
         /// <summary>
-        /// 指定されたタブコレクションのItemsを再設定してListViewを更新します。
-        /// 意図：日付形式変更等で FormattedDate を再計算させたいとき、Items をクリア→再追加して INotifyCollectionChanged を発火させる。
-        /// 必要性：FormattedDate はバインド先なので、Items の再設定で ListView の表示が更新される。追加/削除でトリガーする。
+        /// 指定されたタブの項目を保持し、日付表示の更新を通知します。
         /// </summary>
         /// <param name="tabs">更新するタブのコレクション</param>
         private static void RefreshTabsItems(ObservableCollection<ExplorerTab> tabs)
@@ -288,13 +286,7 @@ namespace FastExplorer.ViewModels.Pages
             {
                 if (tab.ViewModel?.Items is { Count: > 0 } items)
                 {
-                    // Itemsコレクションを一時的にクリアして再追加することで、ListViewを更新
-                    var itemsList = items.ToList();
-                    items.Clear();
-                    foreach (var item in itemsList)
-                    {
-                        items.Add(item);
-                    }
+                    foreach (var item in items) item.RefreshDateDisplay();
                 }
             }
         }

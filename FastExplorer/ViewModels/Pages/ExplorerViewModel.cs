@@ -101,6 +101,14 @@ namespace FastExplorer.ViewModels.Pages
         [ObservableProperty]
         private ObservableCollection<FileSystemItem> _items = new();
 
+        [ObservableProperty]
+        private bool _showHiddenFiles = true;
+
+        partial void OnShowHiddenFilesChanged(bool value) => ApplyFilter();
+
+        [RelayCommand]
+        private void ToggleHiddenFiles() => ShowHiddenFiles = !ShowHiddenFiles;
+
         /// <summary>
         /// 現在表示しているパス
         /// </summary>
@@ -2552,15 +2560,7 @@ namespace FastExplorer.ViewModels.Pages
             var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
             dispatcher?.Invoke(() =>
             {
-                // Clear + 個別にAdd（ObservableCollectionにはAddRangeがないため）
-                var items = Items;
-                items.Clear();
-                
-                // プロパティアクセスをキャッシュして高速化
-                foreach (var item in sortedItems)
-                {
-                    items.Add(item);
-                }
+                ReplaceItemsInPlace(sortedItems, CancellationToken.None);
             });
         }
 
@@ -4788,6 +4788,8 @@ namespace FastExplorer.ViewModels.Pages
             if (item is not FileSystemItem fileItem)
                 return false;
 
+            if (!ShowHiddenFiles && fileItem.IsHidden) return false;
+
             // ファイル/フォルダーフィルター
             if (ShowFilesOnly && fileItem.IsDirectory)
                 return false;
@@ -4800,6 +4802,9 @@ namespace FastExplorer.ViewModels.Pages
                 return true;
 
             var searchText = SearchText.Trim();
+
+            if (searchText.IndexOf('*') >= 0 || searchText.IndexOf('?') >= 0)
+                return System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(searchText, fileItem.Name, ignoreCase: true);
             
             // 名前で検索（大文字小文字を区別しない）
             if (fileItem.Name.Contains(searchText, StringComparison.OrdinalIgnoreCase))
@@ -4836,26 +4841,25 @@ namespace FastExplorer.ViewModels.Pages
             try
             {
                 var items = Items;
-                var newCount = newItems.Count;
-                var oldCount = items.Count;
-                var min = newCount < oldCount ? newCount : oldCount;
-
-                for (int i = 0; i < min; i++)
+                var existing = items.GroupBy(item => item.FullPath, StringComparer.OrdinalIgnoreCase)
+                    .Where(group => group.Count() == 1)
+                    .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
+                foreach (var duplicates in newItems.GroupBy(item => item.FullPath, StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1))
+                    existing.Remove(duplicates.Key);
+                for (int i = 0; i < newItems.Count; i++)
                 {
-                    items[i] = newItems[i];
+                    var next = newItems[i];
+                    if (existing.TryGetValue(next.FullPath, out var retained) && retained.IsDirectory == next.IsDirectory)
+                    {
+                        if (!ReferenceEquals(retained, next)) retained.RefreshFrom(next);
+                        next = retained;
+                    }
+                    if (i < items.Count && ReferenceEquals(items[i], next)) continue;
+                    var oldIndex = items.IndexOf(next);
+                    if (oldIndex >= 0) items.Move(oldIndex, i);
+                    else items.Insert(i, next);
                 }
-
-                // 余った古い要素を末尾から削除
-                for (int i = oldCount - 1; i >= newCount; i--)
-                {
-                    items.RemoveAt(i);
-                }
-
-                // 足りない分を追加
-                for (int i = oldCount; i < newCount; i++)
-                {
-                    items.Add(newItems[i]);
-                }
+                while (items.Count > newItems.Count) items.RemoveAt(items.Count - 1);
             }
             finally
             {

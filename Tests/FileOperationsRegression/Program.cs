@@ -36,6 +36,7 @@ internal static class Program
             CheckUiSynchronization(root);
             CheckTabClosingAndCopyNames(root);
             CheckPasteCreationAndAttributes(root);
+            CheckSelectionAndDisplayCommands(root);
             Console.WriteLine($"PASS: {assertions} assertions covering file safety, commands, tab paths, languages, tags and Undo/Redo.");
         }
         finally { Directory.Delete(root, recursive: true); }
@@ -696,6 +697,77 @@ internal static class Program
             }
         }
         finally { vm.CurrentPath = string.Empty; SynchronizationContext.SetSynchronizationContext(previousContext); }
+    }
+
+    private static void CheckSelectionAndDisplayCommands(string root)
+    {
+        var service = new FileSystemService((_, _) => { });
+        var folder = Path.Combine(root, "selection-and-display"); Directory.CreateDirectory(folder);
+        var aPath = Path.Combine(folder, "alpha.txt"); var bPath = Path.Combine(folder, "beta.bin");
+        File.WriteAllText(aPath, "alpha"); File.WriteAllText(bPath, "beta");
+        var vm = new ExplorerViewModel(service) { CurrentPath = folder, IsHomePage = false };
+        foreach (var item in service.GetItems(folder)) vm.Items.Add(item);
+        var a = vm.Items.Single(item => item.FullPath == aPath); var b = vm.Items.Single(item => item.FullPath == bPath);
+        var grid = new System.Windows.Controls.DataGrid { DataContext = vm, ItemsSource = vm.FilteredItemsView, CanUserAddRows = false, SelectionMode = System.Windows.Controls.DataGridSelectionMode.Extended };
+        grid.SetBinding(System.Windows.Controls.Primitives.Selector.SelectedItemProperty, new System.Windows.Data.Binding("SelectedItem") { Mode = System.Windows.Data.BindingMode.TwoWay });
+        grid.SelectionChanged += (_, _) =>
+        {
+            vm.SelectedItems.Clear(); foreach (FileSystemItem item in grid.SelectedItems) vm.SelectedItems.Add(item);
+        };
+        var page = new ExplorerPageViewModel(service);
+        var tab = new ExplorerTab { ViewModel = vm, CurrentPath = folder, IsItemsLoaded = true }; page.Tabs.Add(tab); page.SelectedTab = tab;
+        var previousFormat = FastExplorer.Helpers.DateFormatHelper.CurrentDateFormat;
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        try
+        {
+            grid.SelectedItems.Add(a); grid.SelectedItems.Add(b);
+            vm.SortByColumn("Descending");
+            Assert(vm.Items.First() == b && grid.SelectedItems.Contains(a) && grid.SelectedItems.Contains(b), "Sorting lost selected items or did not reorder.");
+            var updated = service.GetItems(folder).ToList();
+            updated.Single(item => item.FullPath == aPath).Attributes |= FileAttributes.Hidden;
+            typeof(ExplorerViewModel).GetMethod("ReplaceItemsInPlace", flags)!.Invoke(vm, [updated, CancellationToken.None]);
+            Assert(grid.SelectedItems.Count == 2 && grid.SelectedItems.Contains(a) && grid.SelectedItems.Contains(b), "Refresh replaced selected identities.");
+            Assert(a.IsHidden, "Refresh did not update retained item metadata.");
+            int dateNotifications = 0;
+            a.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(FileSystemItem.FormattedDate)) dateNotifications++; };
+            typeof(ExplorerPageViewModel).GetMethod("OnDateFormatChanged", flags)!.Invoke(page, null);
+            var frame = new System.Windows.Threading.DispatcherFrame();
+            System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, new Action(() => frame.Continue = false));
+            System.Windows.Threading.Dispatcher.PushFrame(frame);
+            Assert(dateNotifications > 0 && grid.SelectedItems.Count == 2, $"Date format update: notifications={dateNotifications}, selected={grid.SelectedItems.Count}, items={vm.Items.Count}.");
+
+            var commands = new CommandBarService(service);
+            commands.FilterRequested += (pattern, _) => vm.SearchText = pattern;
+            foreach (var pattern in new[] { "*.txt", "ALPHA.?XT", "alpha", "txt" })
+            {
+                var result = commands.ExecuteCommandAsync(commands.ParseInput("filter " + pattern, 0, folder, false)).GetAwaiter().GetResult();
+                Assert(result.Success && vm.FilteredItemsView!.Cast<FileSystemItem>().SequenceEqual(new[] { a }), "Filter failed: " + pattern);
+            }
+            vm.SearchText = string.Empty;
+            // 実際のページイベント経路に一時ViewModelだけを注入し、設定ファイルには触れない。
+            var view = (FastExplorer.Views.Pages.ExplorerPage)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(FastExplorer.Views.Pages.ExplorerPage));
+            typeof(FastExplorer.Views.Pages.ExplorerPage).GetField("<ViewModel>k__BackingField", flags)!.SetValue(view, page);
+            var hiddenHandler = typeof(FastExplorer.Views.Pages.ExplorerPage).GetMethod("CommandBarService_ToggleHiddenRequested", flags)!;
+            commands.ToggleHiddenRequested += pane => hiddenHandler.Invoke(view, [pane]);
+            var hidden = commands.ParseInput("hidden", 0, folder, false);
+            Assert(commands.ExecuteCommandAsync(hidden).GetAwaiter().GetResult().Success && !vm.ShowHiddenFiles && vm.FilteredItemsView!.Cast<FileSystemItem>().SequenceEqual(new[] { b }), "Hidden command failed to hide files.");
+            Assert(commands.ExecuteCommandAsync(hidden).GetAwaiter().GetResult().Success && vm.ShowHiddenFiles && vm.FilteredItemsView!.Cast<FileSystemItem>().Count() == 2, "Hidden command failed to restore files.");
+            var right = new ExplorerViewModel(service);
+            page.IsSplitPaneEnabled = true; page.SelectedLeftPaneTab = tab; page.SelectedRightPaneTab = new ExplorerTab { ViewModel = right, IsItemsLoaded = true };
+            commands.ExecuteCommandAsync(commands.ParseInput("/R hidden", 0, folder, true)).GetAwaiter().GetResult();
+            Assert(vm.ShowHiddenFiles && !right.ShowHiddenFiles, "Hidden command changed wrong pane.");
+            grid.SelectedItem = b;
+            typeof(ExplorerViewModel).GetMethod("ReplaceItemsInPlace", flags)!.Invoke(vm, [new List<FileSystemItem> { a }, CancellationToken.None]);
+            Assert(grid.SelectedItem == null && grid.SelectedItems.Count == 0, "Removing selected file transferred selection to another row.");
+            var duplicates = new List<FileSystemItem>
+            {
+                new() { Name = "version1", FullPath = aPath, DeletedDate = new DateTime(2026, 1, 1) },
+                new() { Name = "version2", FullPath = aPath, DeletedDate = new DateTime(2026, 1, 2) }
+            };
+            typeof(ExplorerViewModel).GetMethod("ReplaceItemsInPlace", flags)!.Invoke(vm, [duplicates, CancellationToken.None]);
+            Assert(vm.Items.Count == 2 && vm.Items[0] != vm.Items[1] && vm.Items[0].DeletedDate != vm.Items[1].DeletedDate, "Duplicate original paths collapsed separate entries.");
+        }
+        finally { page.Tabs.Clear(); vm.CurrentPath = string.Empty; FastExplorer.Helpers.DateFormatHelper.CurrentDateFormat = previousFormat; }
     }
 
     private static void CheckUiSynchronization(string root)

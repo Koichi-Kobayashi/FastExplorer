@@ -5762,6 +5762,9 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスイベント引数</param>
         private void ListViewItem_PreviewMouseMove(object sender, MouseEventArgs e)
         {
+            // 詳細表示のD&Dは共有Behaviorに任せ、二重に開始しない。
+            if (sender is DataGridRow row && VirtualTreeUtil.FindAncestor<DataGrid>(row) is DataGrid grid &&
+                DataGridDragDropBehavior.GetIsEnabled(grid)) return;
             // コンテキストメニューが表示中の場合はドラッグ&ドロップを無効化
             if (_isShowingContextMenu)
             {
@@ -6789,7 +6792,12 @@ namespace FastExplorer.Views.Pages
                     // DataGridDragDropBehaviorが有効なDataGridにのみコールバックを設定
                     if (Chappy.Wpf.Controls.Behaviors.DataGridDragDropBehavior.GetIsEnabled(dataGrid))
                     {
-                        Chappy.Wpf.Controls.Behaviors.DataGridDragDropBehavior.SetOnDropComplete(dataGrid, OnDataGridDropComplete);
+                        Chappy.Wpf.Controls.Behaviors.DataGridDragDropBehavior.SetOnDropComplete(dataGrid, () =>
+                        {
+                            OnDataGridDropComplete();
+                            var tab = GetTabForDataGrid(dataGrid);
+                            if (tab?.ViewModel.IsRecycleBinView == true) _ = RefreshRecycleBinAfterDragAsync(tab);
+                        });
                     }
                 }
                 // 再帰的に子要素を検索
@@ -11998,8 +12006,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void CommandBarService_ToggleHiddenRequested(int targetPane)
         {
-            // TODO: 隠しファイル表示のトグル機能を実装
-            System.Diagnostics.Debug.WriteLine("ToggleHidden requested for pane: " + targetPane);
+            GetTargetViewModel(targetPane)?.ToggleHiddenFilesCommand.Execute(null);
         }
 
         /// <summary>

@@ -1,6 +1,11 @@
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Diagnostics;
+using FastExplorer.Models;
+using FastExplorer.Services;
 using Chappy.Wpf.Controls.Behaviors;
 using FastExplorer.ViewModels.Pages;
 
@@ -34,7 +39,8 @@ internal static class Program
         CheckDrop("FileSystemItem", useDelegate: true);
         CheckDrop(DataFormats.FileDrop, useDelegate: false);
         CheckDrop("FileSystemItems", useDelegate: false);
-        Console.WriteLine("PASS: 10 path cases and 4 WPF drop routing cases.");
+        CheckDragSourceSelection();
+        Console.WriteLine("PASS: 10 path cases, 4 WPF drop routing cases and drag-source selection preservation.");
     }
 
     private static void CheckDrop(string format, bool useDelegate)
@@ -64,6 +70,64 @@ internal static class Program
         {
             DataGridDragDropBehavior.SetIsEnabled(grid, false);
         }
+    }
+
+    private static void CheckDragSourceSelection()
+    {
+        var top = new FileSystemItem { Name = "top.txt", FullPath = @"C:\test\top.txt" };
+        var lower = new FileSystemItem { Name = "lower.txt", FullPath = @"C:\test\lower.txt" };
+        var grid = new DataGrid { ItemsSource = new[] { top, lower }, AutoGenerateColumns = false, CanUserAddRows = false, SelectionMode = DataGridSelectionMode.Extended };
+        grid.Columns.Add(new DataGridTextColumn { Binding = new System.Windows.Data.Binding("Name"), Width = 300 });
+        DataGridDragDropBehavior.SetIsEnabled(grid, true);
+        using var source = new HwndSource(new HwndSourceParameters("Drag selection regression") { Width = 400, Height = 200, WindowStyle = unchecked((int)0x80000000) });
+        source.RootVisual = grid; grid.Measure(new Size(400, 200)); grid.Arrange(new Rect(0, 0, 400, 200)); grid.UpdateLayout();
+        var topRow = (DataGridRow)grid.ItemContainerGenerator.ContainerFromItem(top);
+        var lowerRow = (DataGridRow)grid.ItemContainerGenerator.ContainerFromItem(lower);
+        var flags = BindingFlags.Static | BindingFlags.NonPublic;
+        var getState = typeof(DataGridDragDropBehavior).GetMethod("GetState", flags)!;
+        var state = getState.Invoke(null, [grid])!;
+        var stateType = state.GetType();
+        void Set(string name, object value) => stateType.GetField(name)!.SetValue(state, value);
+        object? Get(string name) => stateType.GetField(name)!.GetValue(state);
+        void Down(DataGridRow row)
+        {
+            var args = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent, Source = row };
+            typeof(DataGridDragDropBehavior).GetMethod("HandleMouseDown", flags)!.Invoke(null, [grid, args, new Point(10, 10)]);
+        }
+        void Up(DataGridRow row) => grid.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.PreviewMouseLeftButtonUpEvent, Source = row });
+        try
+        {
+            grid.SelectedItem = top; Down(topRow); Up(topRow);
+            Assert(Get("SavedSelectedItems") == null, "A completed click retained the old drag selection.");
+            // 行を押した瞬間は既定の選択処理前なので、まだ上の行が選択されている。
+            Down(lowerRow);
+            Assert(((IEnumerable<object>)Get("SavedSelectedItems")!).SequenceEqual(new object[] { lower }), "Pressing another row reused the upper row as drag source.");
+            grid.SelectedItem = lower;
+            Set("StartedOnRightEmptyArea", false); Set("MouseDownPos", new Point(0, 0));
+            var move = typeof(DataGridDragDropBehavior).GetMethod("HandleMouseMove", flags)!;
+            Set("MouseDownTimestamp", Stopwatch.GetTimestamp());
+            var args = new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = UIElement.PreviewMouseMoveEvent };
+            move.Invoke(null, [grid, args, MouseButtonState.Pressed, new Point(30, 0)]);
+            Assert(args.Handled && grid.SelectedItem == lower, "Horizontal movement during drag delay allowed default row selection.");
+            // ドラッグ開始時に選択が変わっても、マウスダウン時のファイルをペイロードに使う。
+            grid.SelectedItem = top;
+            Set("MouseDownTimestamp", 0L);
+            var vm = new FastExplorer.ViewModels.Pages.ExplorerViewModel(new FileSystemService((_, _) => { }));
+            string[]? draggedPaths = null;
+            DataGridDragDropBehavior.SetBuildPayload(grid, items =>
+            {
+                var payload = vm.BuildDragPayload(items)!;
+                draggedPaths = (string[])payload.GetData(DataFormats.FileDrop)!;
+                return null; // OLEのモーダルドラッグは起動せず、実際のペイロードまで確認する。
+            });
+            move.Invoke(null, [grid, new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = UIElement.PreviewMouseMoveEvent }, MouseButtonState.Pressed, new Point(40, 0)]);
+            Assert(draggedPaths!.SequenceEqual(new[] { lower.FullPath }) && grid.SelectedItem == lower, "Drop payload or restored selection referred to the upper file.");
+            grid.SelectedItems.Clear(); grid.SelectedItems.Add(top); grid.SelectedItems.Add(lower);
+            Down(lowerRow);
+            Assert(((IEnumerable<object>)Get("SavedSelectedItems")!).Count() == 2, "Starting drag on a selected row lost multi-selection.");
+            Up(lowerRow);
+        }
+        finally { DataGridDragDropBehavior.SetIsEnabled(grid, false); source.RootVisual = null; }
     }
 
     private static void Assert(bool condition, string message)
