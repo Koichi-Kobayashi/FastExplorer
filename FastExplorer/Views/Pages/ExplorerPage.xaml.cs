@@ -1093,23 +1093,8 @@ namespace FastExplorer.Views.Pages
             if (recycleBinService == null)
                 return;
 
-            await Task.Run(() =>
-            {
-                foreach (var item in items)
-                {
-                    if (item == null)
-                        continue;
-
-                    var originalPath = string.IsNullOrWhiteSpace(item.FullPath) ? item.OriginalPath : item.FullPath;
-                    if (string.IsNullOrWhiteSpace(originalPath))
-                        continue;
-
-                    var deletedAt = item.DeletedDate == DateTime.MinValue ? (DateTime?)null : item.DeletedDate;
-                    recycleBinService.RestoreFromRecycleBin(originalPath, deletedAt);
-                }
-            });
-
-            viewModel.RemoveItemsFromView(items);
+            await ProcessRecycleBinItemsAsync(items, viewModel,
+                (path, deletedAt) => Task.Run(() => recycleBinService.RestoreFromRecycleBin(path, deletedAt)));
         }
 
         private async Task RestoreRecycleBinItemsToAsync(IReadOnlyList<FileSystemItem> items, ExplorerViewModel viewModel, string destinationPath)
@@ -1119,6 +1104,33 @@ namespace FastExplorer.Views.Pages
             if (recycleBinService == null || fileSystemService == null)
                 return;
 
+            await ProcessRecycleBinItemsAsync(items, viewModel,
+                (path, deletedAt) => Task.Run(() => recycleBinService.RestoreFromRecycleBin(path, deletedAt)),
+                async originalPath =>
+            {
+                var originalDirectory = Path.GetDirectoryName(originalPath);
+                if (!string.IsNullOrEmpty(originalDirectory) &&
+                    !string.Equals(originalDirectory, destinationPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    await fileSystemService.MoveItemAsync(originalPath, destinationPath);
+                }
+            });
+        }
+
+        private async Task DeleteRecycleBinItemsAsync(IReadOnlyList<FileSystemItem> items, ExplorerViewModel viewModel)
+        {
+            var recycleBinService = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
+            if (recycleBinService == null)
+                return;
+
+            await ProcessRecycleBinItemsAsync(items, viewModel,
+                (path, deletedAt) => Task.Run(() => recycleBinService.DeleteFromRecycleBin(path, deletedAt)));
+        }
+
+        internal static async Task ProcessRecycleBinItemsAsync(IReadOnlyList<FileSystemItem> items,
+            ExplorerViewModel viewModel, Func<string, DateTime?, Task<bool>> operation,
+            Func<string, Task>? afterSuccess = null)
+        {
             foreach (var item in items)
             {
                 if (item == null)
@@ -1129,44 +1141,14 @@ namespace FastExplorer.Views.Pages
                     continue;
 
                 var deletedAt = item.DeletedDate == DateTime.MinValue ? (DateTime?)null : item.DeletedDate;
-                var restored = await Task.Run(() => recycleBinService.RestoreFromRecycleBin(originalPath, deletedAt));
-                if (!restored)
+                if (!await operation(originalPath, deletedAt))
                     continue;
 
-                var originalDirectory = Path.GetDirectoryName(originalPath);
-                if (!string.IsNullOrEmpty(originalDirectory) &&
-                    !string.Equals(originalDirectory, destinationPath, StringComparison.OrdinalIgnoreCase))
-                {
-                    await fileSystemService.MoveItemAsync(originalPath, destinationPath);
-                }
+                // 復元後の移動が失敗しても、元の場所への復元は完了している。
+                viewModel.RemoveItemsFromView(new[] { item });
+                if (afterSuccess != null)
+                    await afterSuccess(originalPath);
             }
-
-            viewModel.RemoveItemsFromView(items);
-        }
-
-        private async Task DeleteRecycleBinItemsAsync(IReadOnlyList<FileSystemItem> items, ExplorerViewModel viewModel)
-        {
-            var recycleBinService = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
-            if (recycleBinService == null)
-                return;
-
-            await Task.Run(() =>
-            {
-                foreach (var item in items)
-                {
-                    if (item == null)
-                        continue;
-
-                    var originalPath = string.IsNullOrWhiteSpace(item.FullPath) ? item.OriginalPath : item.FullPath;
-                    if (string.IsNullOrWhiteSpace(originalPath))
-                        continue;
-
-                    var deletedAt = item.DeletedDate == DateTime.MinValue ? (DateTime?)null : item.DeletedDate;
-                    recycleBinService.DeleteFromRecycleBin(originalPath, deletedAt);
-                }
-            });
-
-            viewModel.RemoveItemsFromView(items);
         }
 
         /// <summary>

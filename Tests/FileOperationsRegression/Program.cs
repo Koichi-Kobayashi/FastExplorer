@@ -41,6 +41,7 @@ internal static class Program
             CheckWatchedRename(root);
             CheckMergeTabsAndCompletion(root);
             CheckUiSynchronization(root);
+            CheckRecycleOperationResults(root);
             CheckTabClosingAndCopyNames(root);
             CheckPasteCreationAndAttributes(root);
             CheckPasteRecoveryAndHistory(root);
@@ -1436,6 +1437,83 @@ internal static class Program
             Assert(vm.Items.Count == 2 && vm.Items[0] != vm.Items[1] && vm.Items[0].DeletedDate != vm.Items[1].DeletedDate, "Duplicate original paths collapsed separate entries.");
         }
         finally { page.Tabs.Clear(); vm.CurrentPath = string.Empty; FastExplorer.Helpers.DateFormatHelper.CurrentDateFormat = previousFormat; }
+    }
+
+    private static void CheckRecycleOperationResults(string root)
+    {
+        void Pump(Task task)
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(15);
+            while (!task.IsCompleted)
+            {
+                if (DateTime.UtcNow > deadline) throw new TimeoutException("Recycle operation timed out.");
+                var frame = new System.Windows.Threading.DispatcherFrame();
+                System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, new Action(() => frame.Continue = false));
+                System.Windows.Threading.Dispatcher.PushFrame(frame); Thread.Sleep(1);
+            }
+            task.GetAwaiter().GetResult();
+        }
+        var pageType = typeof(FastExplorer.Views.Pages.ExplorerPage);
+        var core = pageType.GetMethod("ProcessRecycleBinItemsAsync", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var previousContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
+        var vm = new PreviewTagViewModel();
+        try
+        {
+            var original = Path.Combine(root, "recycle-conflict.txt"); File.WriteAllText(original, "keep");
+            // 元パスが既に存在するため、COMや実際のごみ箱に触れる前に復元が失敗する。
+            var page = System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(pageType);
+            foreach (var name in new[] { "RestoreRecycleBinItemsAsync", "RestoreRecycleBinItemsToAsync" })
+            {
+                vm.Items.Clear();
+                var item = new FileSystemItem { Name = "conflict", FullPath = original };
+                vm.Items.Add(item);
+                object?[] args = name.EndsWith("ToAsync") ? [new[] { item }, vm, root] : [new[] { item }, vm];
+                Pump((Task)pageType.GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(page, args)!);
+                Assert(vm.Items.Contains(item), "Failed restore removed recycle item: " + name);
+                Assert(File.ReadAllText(original) == "keep", "Failed restore changed original file.");
+            }
+
+            foreach (var mode in new[] { "restore", "delete", "restore-to" })
+            {
+                vm.Items.Clear();
+                var firstDate = new DateTime(2026, 1, 1); var secondDate = firstDate.AddDays(1);
+                var success = new FileSystemItem { FullPath = original, DeletedDate = firstDate };
+                var failure = new FileSystemItem { FullPath = original, DeletedDate = secondDate };
+                var fallback = new FileSystemItem { FullPath = " ", OriginalPath = Path.Combine(root, "fallback.txt") };
+                var invalid = new FileSystemItem();
+                var items = new[] { success, failure, fallback, invalid };
+                foreach (var item in items) vm.Items.Add(item);
+                var calls = new List<(string Path, DateTime? Date)>();
+                var followUps = new List<string>();
+                var uiThread = Environment.CurrentManagedThreadId;
+                bool removedOnUiThread = true;
+                System.Collections.Specialized.NotifyCollectionChangedEventHandler changed = (_, _) =>
+                    removedOnUiThread &= Environment.CurrentManagedThreadId == uiThread;
+                vm.Items.CollectionChanged += changed;
+                bool retry = false;
+                Func<string, DateTime?, Task<bool>> operation = (path, date) => Task.Run(() =>
+                {
+                    calls.Add((path, date));
+                    return retry || date == firstDate || path == fallback.OriginalPath;
+                });
+                // 復元後の移動失敗を模擬する。ごみ箱からの復元自体は完了している。
+                Func<string, Task>? after = mode == "restore-to" ? path => { followUps.Add(path); return Task.FromResult(false); } : null;
+                try
+                {
+                    Pump((Task)core.Invoke(null, [items, vm, operation, after])!);
+                    Assert(vm.Items.SequenceEqual(new[] { failure, invalid }), "Mixed recycle results removed failed items or retained successful ones: " + mode);
+                    Assert(calls.SequenceEqual(new[] { (original, (DateTime?)firstDate), (original, (DateTime?)secondDate), (fallback.OriginalPath, (DateTime?)null) }), "Recycle operation lost deletion identity or original-path fallback.");
+                    Assert(removedOnUiThread, "Recycle items were removed outside the UI thread.");
+                    Assert(mode != "restore-to" || followUps.SequenceEqual(new[] { original, fallback.OriginalPath }), "Failed restore triggered a move or successful restore remained in recycle view after move failure.");
+                    retry = true; calls.Clear(); followUps.Clear();
+                    Pump((Task)core.Invoke(null, [new[] { failure, invalid }, vm, operation, after])!);
+                    Assert(vm.Items.SequenceEqual(new[] { invalid }) && calls.Count == 1, "Recycle retry removed invalid item or retained successful retry.");
+                }
+                finally { vm.Items.CollectionChanged -= changed; }
+            }
+        }
+        finally { SynchronizationContext.SetSynchronizationContext(previousContext); }
     }
 
     private sealed class PreviewTagViewModel() : ExplorerViewModel(new FileSystemService((_, _) => { }))
