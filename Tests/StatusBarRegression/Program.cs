@@ -5,6 +5,8 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -29,7 +31,7 @@ internal static class Program
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
         try
         {
-            CheckStates(); CheckIsolation(); CheckLazySizes(); CheckBulkRefresh(); CheckLanguages();
+            CheckStates(); CheckBoundSelectionRemoval(); CheckIsolation(); CheckLazySizes(); CheckBulkRefresh(); CheckLanguages();
             var source = XDocument.Load(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../FastExplorer/Views/Pages/ExplorerPage.xaml")));
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
             Assert(source.Descendants().Count(e => (string?)e.Attribute("ContentTemplate") == "{StaticResource PaneStatusTemplate}") == 2, "Both pane modes must use the common status template.");
@@ -113,6 +115,43 @@ internal static class Program
         Select(left, a);
         var presenter = new ContentPresenter { Content = left }; presenter.Content = hiddenTab; presenter.Content = right;
         Assert(((ExplorerViewModel)presenter.Content).StatusSelectedPath == b.FullPath, "Tab switching selected wrong status owner.");
+    }
+    private static void CheckBoundSelectionRemoval()
+    {
+        foreach (var mode in new[] { "DataGrid", "ListView" })
+        foreach (var change in new[] { "remove-primary", "replace-primary", "remove-secondary" })
+        {
+            var vm = Model(); var files = Enumerable.Range(0, 3).Select(i => File("selection-" + i, 1024)).ToArray();
+            foreach (var file in files) vm.Items.Add(file);
+            Selector list = mode == "DataGrid" ? new DataGrid { SelectionMode = DataGridSelectionMode.Extended }
+                : new ListView { SelectionMode = SelectionMode.Extended };
+            list.ItemsSource = vm.FilteredItemsView;
+            list.SetBinding(Selector.SelectedItemProperty, new Binding(nameof(vm.SelectedItem))
+            { Source = vm, Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged });
+            System.Collections.IList Selected() => list is DataGrid grid ? grid.SelectedItems : ((ListView)list).SelectedItems;
+            // ExplorerPageの実際のSelectionChangedと同じ、一括同期を使う。
+            list.SelectionChanged += (_, _) => vm.SelectedItems = new ObservableCollection<FileSystemItem>(Selected().Cast<FileSystemItem>());
+            list.Measure(new Size(600, 300)); list.Arrange(new Rect(0, 0, 600, 300)); list.UpdateLayout();
+            foreach (var file in files) Selected().Add(file);
+            Assert(Selected().Count == 3 && ReferenceEquals(vm.SelectedItem, files[0]), "Initial bound multiselection.");
+            int removedIndex = change == "remove-secondary" ? 1 : 0;
+            if (change == "replace-primary") vm.Items[0] = File("replacement", 2048);
+            else vm.Items.Remove(files[removedIndex]);
+            Pump();
+            var remaining = files.Where((_, i) => i != removedIndex).ToArray();
+            Assert(Selected().Cast<FileSystemItem>().ToHashSet().SetEquals(remaining), mode + ": " + change + " cleared surviving selection.");
+            Assert(vm.SelectedItems.ToHashSet().SetEquals(remaining) && vm.SelectedItem != null && remaining.Contains(vm.SelectedItem), "Bound VM selection retained a removed primary.");
+            Assert(vm.StatusSelectionText == "2個の項目を選択" && vm.StatusSizeText == "合計 2.00 KB", "Surviving selection status is incorrect.");
+            vm.Items.Remove(remaining[0]); Pump();
+            Assert(Selected().Count == 1 && vm.StatusSelectedPath == remaining[1].FullPath, "Two-to-one removal lost the remaining path.");
+            vm.Items.Clear(); Pump();
+            Assert(Selected().Count == 0 && vm.SelectedItems.Count == 0 && vm.SelectedItem == null && vm.StatusSelectedPath == "", "Navigation reset did not clear bound selection.");
+            list.ItemsSource = null; BindingOperations.ClearAllBindings(list);
+        }
+        var unbound = Model(); var a = File("unbound-a", 1024); var b = File("unbound-b", 1024);
+        unbound.Items.Add(a); unbound.Items.Add(b); Select(unbound, a, b);
+        unbound.Items.Remove(a); Pump();
+        Assert(ReferenceEquals(unbound.SelectedItem, b) && unbound.StatusSelectedPath == b.FullPath, "Unbound VM kept a removed primary.");
     }
     private static void CheckLazySizes()
     {

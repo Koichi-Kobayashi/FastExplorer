@@ -137,10 +137,30 @@ public partial class ExplorerViewModel
             {
                 if (Items.Contains(item)) continue;
                 SelectedItems.Remove(item);
-                if (ReferenceEquals(SelectedItem, item)) SelectedItem = null;
+                RepairRemovedPrimarySelection(item);
             }
         }
         StatusBarText = Items.Count + LocalizationHelper.GetString("ItemsSuffix", "個の項目");
+    }
+
+    private void RepairRemovedPrimarySelection(FileSystemItem removed)
+    {
+        if (!ReferenceEquals(SelectedItem, removed)) return;
+        if (SelectedItems.Count == 0)
+        {
+            SelectedItem = null;
+            return;
+        }
+        // SelectedItemへの書き込みは双方向Binding経由で一覧全体の選択を置き換える。
+        // 残る選択がある場合は、まず一覧自身による代表項目の更新を待つ。
+        void Repair()
+        {
+            if (!_isClosed && ReferenceEquals(SelectedItem, removed) && !Items.Contains(removed))
+                SelectedItem = SelectedItems.FirstOrDefault();
+        }
+        if (_cachedDispatcher != null)
+            _cachedDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.DataBind, new Action(Repair));
+        else Repair();
     }
 
     partial void OnItemsChanging(System.Collections.ObjectModel.ObservableCollection<FileSystemItem> value)

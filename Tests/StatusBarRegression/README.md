@@ -14,3 +14,7 @@ dotnet run --project Tests/StatusBarRegression/StatusBarRegression.csproj
 
 任意の出力ディレクトリを引数に渡すと表示をPNGに保存します。
 アプリ全体のマウス操作は別途確認が必要です。
+
+DataGrid/ListViewの実際のSelectedItem双方向BindingとSelectionChanged同期も使い、
+複数選択中の代表項目の削除・置換、他の選択項目の削除、2件から1件への減少、
+一覧クリア時に、残る選択とステータスが正しく保持・更新されることを検証します。
