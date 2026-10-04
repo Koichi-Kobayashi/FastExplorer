@@ -245,6 +245,11 @@ namespace FastExplorer.Services
 
             try
             {
+                sourcePath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(sourcePath));
+                destinationDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(destinationDirectory));
+                if (string.IsNullOrEmpty(Path.GetFileName(sourcePath)))
+                    return false;
+
                 // 移動先のディレクトリが存在しない場合は作成
                 if (!Directory.Exists(destinationDirectory))
                 {
@@ -325,6 +330,11 @@ namespace FastExplorer.Services
 
             try
             {
+                sourcePath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(sourcePath));
+                destinationDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(destinationDirectory));
+                if (string.IsNullOrEmpty(Path.GetFileName(sourcePath)))
+                    return false;
+
                 // 移動先のディレクトリが存在しない場合は作成
                 if (!Directory.Exists(destinationDirectory))
                 {
@@ -526,6 +536,11 @@ namespace FastExplorer.Services
 
             try
             {
+                sourcePath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(sourcePath));
+                destinationDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(destinationDirectory));
+                if (string.IsNullOrEmpty(Path.GetFileName(sourcePath)))
+                    return false;
+
                 // コピー先のディレクトリが存在しない場合は作成
                 if (!Directory.Exists(destinationDirectory))
                 {

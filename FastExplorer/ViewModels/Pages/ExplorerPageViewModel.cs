@@ -2762,10 +2762,11 @@ namespace FastExplorer.ViewModels.Pages
             var failedPaths = new List<string>();
             var undoOperations = new List<IUndoableOperation>();
 
-            foreach (var sourcePath in sourcePaths)
+            foreach (var rawSourcePath in sourcePaths)
             {
                 try
                 {
+                    var sourcePath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(rawSourcePath));
                     // 自分自身、または元の親フォルダーへのドロップは何もしない。
                     if (IsNoOpDrop(sourcePath, destinationPath))
                         continue;
@@ -2808,7 +2809,7 @@ namespace FastExplorer.ViewModels.Pages
                 catch (Exception)
                 {
                     // ログ出力は不要
-                    failedPaths.Add(sourcePath);
+                    failedPaths.Add(rawSourcePath);
                 }
             }
 

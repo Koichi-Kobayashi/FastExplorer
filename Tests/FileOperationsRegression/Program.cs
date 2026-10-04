@@ -33,6 +33,7 @@ internal static class Program
             CheckTransfers(root).GetAwaiter().GetResult();
             CheckCopiedDirectoryAttributes(root).GetAwaiter().GetResult();
             CheckServiceDirectoryCopyFailure(root).GetAwaiter().GetResult();
+            CheckTrailingDirectoryPaths(root).GetAwaiter().GetResult();
             CheckCommands(root).GetAwaiter().GetResult();
             CheckTabPaths();
             CheckLanguages();
@@ -59,6 +60,45 @@ internal static class Program
     {
         assertions++;
         if (!condition) throw new InvalidOperationException(message);
+    }
+
+    private static async Task CheckTrailingDirectoryPaths(string root)
+    {
+        var folder = Path.Combine(root, "trailing-directory-paths"); Directory.CreateDirectory(folder);
+        var service = new TransferService((_, _) => { });
+        int index = 0;
+        foreach (var suffix in new[] { "\\", "/", "\\\\", "\\.\\" })
+        foreach (var mode in new[] { "copy", "move", "sync-move" })
+        {
+            var parent = Path.Combine(folder, (++index).ToString());
+            var source = Path.Combine(parent, "source"); var target = Path.Combine(parent, "target");
+            Directory.CreateDirectory(source); Directory.CreateDirectory(target);
+            File.WriteAllText(Path.Combine(source, "child.txt"), "contents");
+            File.WriteAllText(Path.Combine(target, "keep.txt"), "keep");
+            var path = source + suffix;
+            bool success = mode == "copy" ? await service.CopyItemAsync(path, target)
+                : mode == "move" ? await service.MoveItemAsync(path, target) : service.MoveItem(path, target);
+            Assert(success && File.Exists(Path.Combine(target, "source", "child.txt")), "Trailing directory path lost folder name: " + mode + suffix);
+            Assert(!File.Exists(Path.Combine(target, "child.txt")) && File.ReadAllText(Path.Combine(target, "keep.txt")) == "keep", "Trailing directory path flattened folder contents.");
+            Assert(Directory.Exists(source) == (mode == "copy"), "Trailing directory path changed copy/move behavior.");
+        }
+        var drop = typeof(ExplorerPageViewModel).GetMethod("DropItemsCoreAsync", BindingFlags.Static | BindingFlags.NonPublic)!;
+        foreach (bool copy in new[] { true, false })
+        {
+            var parent = Path.Combine(folder, "drop-" + copy); var source = Path.Combine(parent, "source"); var target = Path.Combine(parent, "target");
+            Directory.CreateDirectory(source); Directory.CreateDirectory(target); File.WriteAllText(Path.Combine(source, "child.txt"), "contents");
+            var history = new UndoRedoService();
+            Assert(await (Task<bool>)drop.Invoke(null, [new List<string> { source + "\\" }, target, copy, service, history])!, "Trailing-path drop failed.");
+            Assert(File.Exists(Path.Combine(target, "source", "child.txt")) && history.CanUndo, "Trailing-path drop registered wrong destination history.");
+            Assert(history.Undo() && Directory.Exists(source) && !Directory.Exists(Path.Combine(target, "source")), "Trailing-path drop Undo failed.");
+            Assert(history.Redo() && File.Exists(Path.Combine(target, "source", "child.txt")), "Trailing-path drop Redo failed.");
+        }
+        var driveRoot = Path.GetPathRoot(folder)!;
+        var rejectedTarget = Path.Combine(folder, "rejected-root");
+        Assert(!service.MoveItem(driveRoot, rejectedTarget), "Synchronous move accepted a drive root.");
+        Assert(!await service.MoveItemAsync(driveRoot, rejectedTarget), "Move accepted a drive root.");
+        Assert(!await service.CopyItemAsync(driveRoot, rejectedTarget), "Copy accepted a drive root.");
+        Assert(!Directory.Exists(rejectedTarget), "Rejected drive root created a destination.");
     }
 
     private static async Task CheckCopiedDirectoryAttributes(string root)
@@ -1206,6 +1246,20 @@ internal static class Program
             vm.CurrentPath = target; Pump(Paste(vm, [source], cut: true));
             Assert(!Directory.Exists(source) && File.ReadAllText(Path.Combine(target, "merge-folder", "nested", "moved.txt")) == "move", "Cut paste did not merge existing folder.");
             Assert(File.ReadAllText(Path.Combine(target, "merge-folder", "keep.txt")) == "keep", "Cut paste removed existing destination content.");
+
+            var history = (UndoRedoService)FastExplorer.App.Services.GetService(typeof(UndoRedoService))!;
+            foreach (bool cut in new[] { false, true })
+            {
+                var trailingSource = Path.Combine(folder, "trailing-source-" + cut);
+                Directory.CreateDirectory(trailingSource); File.WriteAllText(Path.Combine(trailingSource, "child.txt"), "contents");
+                var copiedFolder = Path.Combine(target, Path.GetFileName(trailingSource));
+                history.Clear(); Pump(Paste(vm, [trailingSource + "\\"], cut));
+                Assert(File.Exists(Path.Combine(copiedFolder, "child.txt")) && !File.Exists(Path.Combine(target, "child.txt")), "Trailing-path paste flattened folder contents.");
+                Assert(Directory.Exists(trailingSource) == !cut && history.CanUndo, "Trailing-path paste changed copy/move behavior or history.");
+                Assert(history.Undo() && Directory.Exists(trailingSource) && !Directory.Exists(copiedFolder), "Trailing-path paste Undo failed.");
+                Assert(history.Redo() && File.Exists(Path.Combine(copiedFolder, "child.txt")), "Trailing-path paste Redo failed.");
+            }
+            history.Clear();
 
             var oldTarget = Path.Combine(folder, "original-target"); Directory.CreateDirectory(oldTarget);
             var newTarget = Path.Combine(folder, "navigated-target"); Directory.CreateDirectory(newTarget);
