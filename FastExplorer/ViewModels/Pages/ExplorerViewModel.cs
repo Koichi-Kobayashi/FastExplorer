@@ -1092,6 +1092,13 @@ namespace FastExplorer.ViewModels.Pages
                     if (cancellationToken.IsCancellationRequested)
                         return;
 
+                    // 読み込み開始後に編集が始まった場合も、名前変更欄へ元の名前を書き戻さない。
+                    if (forceRefresh && IsItemsViewEditing)
+                    {
+                        ScheduleRefresh();
+                        return;
+                    }
+
                     // 一覧の切替タイミングで列表示も切り替える（タグ⇔通常）
                     IsTagView = isTagPath;
                     IsRecycleBinView = isRecycleBinPath;
@@ -3378,9 +3385,8 @@ namespace FastExplorer.ViewModels.Pages
                     }
                 });
 
-                // 編集中もタグのパスは更新し、一覧の再読み込みだけを抑制する。
-                if (!_isRenaming)
-                    ScheduleRefresh();
+                // 編集中も通知は保持し、一覧更新はタイマー側で編集終了まで待つ。
+                ScheduleRefresh();
             }
         }
 
@@ -3418,6 +3424,10 @@ namespace FastExplorer.ViewModels.Pages
             }
         }
 
+        private bool IsItemsViewEditing => _isRenaming ||
+            (FilteredItemsView is IEditableCollectionView editable &&
+             (editable.IsEditingItem || editable.IsAddingNew));
+
         /// <summary>
         /// リフレッシュをスケジュールします（スロットリング付き）
         /// </summary>
@@ -3451,6 +3461,13 @@ namespace FastExplorer.ViewModels.Pages
                     };
                     _refreshTimer.Tick += async (s, e) =>
                     {
+                        if (_isClosed)
+                        {
+                            _refreshTimer?.Stop();
+                            return;
+                        }
+                        // 編集中はタイマーと保留状態を維持し、終了後にまとめて反映する。
+                        if (IsItemsViewEditing) return;
                         _refreshTimer.Stop();
                         _refreshPending = false;
                         

@@ -46,6 +46,7 @@ internal static class Program
             CheckOverwriteConfirmation();
             CheckPreviewRefreshAndTagSelection(root);
             CheckAutomaticContentRefresh(root);
+            CheckRefreshDuringRenameEditing(root);
             CheckDropTransfers(root).GetAwaiter().GetResult();
             Console.WriteLine($"PASS: {assertions} assertions covering file safety, commands, tab paths, languages, tags and Undo/Redo.");
         }
@@ -1289,6 +1290,7 @@ internal static class Program
         public string TagName = "initial";
         public int TagLoads;
         public Task? TagLoadGate;
+        protected override Task UpdateTagsAfterRenameAsync(string oldPath, string newPath) => Task.CompletedTask;
         protected override async Task LoadTagsForItemsAsync(List<FileSystemItem> items, CancellationToken cancellationToken)
         {
             TagLoads++;
@@ -1299,6 +1301,79 @@ internal static class Program
                 item.TagsText = TagName;
                 item.Tags = new[] { new TagBadge { Key = TagName, DisplayName = TagName } };
             }
+        }
+    }
+
+    private static void CheckRefreshDuringRenameEditing(string root)
+    {
+        void PumpUntil(Func<bool> ready)
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(15);
+            while (!ready())
+            {
+                if (DateTime.UtcNow > deadline) throw new TimeoutException("Rename editing refresh timed out.");
+                var frame = new System.Windows.Threading.DispatcherFrame();
+                System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, new Action(() => frame.Continue = false));
+                System.Windows.Threading.Dispatcher.PushFrame(frame); Thread.Sleep(1);
+            }
+        }
+        void Pump(Task task) { PumpUntil(() => task.IsCompleted); task.GetAwaiter().GetResult(); }
+        void WaitForTimer() { var end = DateTime.UtcNow.AddSeconds(1.2); PumpUntil(() => DateTime.UtcNow >= end); }
+        var previousContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
+        var folder = Path.Combine(root, "rename-editing-refresh"); Directory.CreateDirectory(folder);
+        var first = Path.Combine(folder, "first.txt"); var second = Path.Combine(folder, "second.txt");
+        File.WriteAllText(first, "first"); File.WriteAllText(second, "old");
+        var vm = new PreviewTagViewModel { CurrentPath = folder, IsHomePage = false };
+        var edit = (System.ComponentModel.IEditableCollectionView)vm.FilteredItemsView!;
+        var textBox = new System.Windows.Controls.TextBox();
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var watcher = typeof(ExplorerViewModel).GetField("_fileSystemWatcher", flags)!;
+        var cleanup = typeof(ExplorerViewModel).GetMethod("CleanupTabResources", flags)!;
+        try
+        {
+            Pump(vm.Refresh(showProgressRing: false));
+            PumpUntil(() => watcher.GetValue(vm) is FileSystemWatcher { EnableRaisingEvents: true });
+            var item = vm.Items.Single(x => x.FullPath == first); var other = vm.Items.Single(x => x.FullPath == second);
+            Assert(other.Size == 3, "Initial editing test size was incorrect.");
+            textBox.SetBinding(System.Windows.Controls.TextBox.TextProperty, new System.Windows.Data.Binding("Name")
+                { Source = item, Mode = System.Windows.Data.BindingMode.TwoWay, UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.Explicit });
+            edit.EditItem(item); textBox.SetCurrentValue(System.Windows.Controls.TextBox.TextProperty, "draft-name.txt");
+            var added = Path.Combine(folder, "added.txt");
+            File.WriteAllText(second, "new longer contents"); File.WriteAllText(added, "added");
+            WaitForTimer();
+            Assert(edit.IsEditingItem && textBox.Text == "draft-name.txt" && item.Name == "first.txt", "Automatic refresh erased rename input.");
+            Assert(other.Size == 3 && vm.Items.Count == 2, "Automatic refresh rebuilt list during editing.");
+            // Explicit バインドの入力はファイル名に反映せず、編集だけ終了する。
+            edit.CommitEdit();
+            PumpUntil(() => vm.Items.Count == 3 && other.Size == new FileInfo(second).Length);
+            Assert(vm.CurrentPath == folder && !vm.IsHomePage && vm.Items.Contains(item), "Deferred refresh changed directory or retained-item identity.");
+
+            // 読み込み開始後に編集を始めても、適用時に入力を保護する。
+            var gate = new TaskCompletionSource(); vm.TagLoadGate = gate.Task;
+            int loads = vm.TagLoads; var refresh = vm.Refresh(showProgressRing: false);
+            PumpUntil(() => vm.TagLoads > loads);
+            edit.EditItem(item); textBox.SetCurrentValue(System.Windows.Controls.TextBox.TextProperty, "second-draft.txt");
+            gate.SetResult(); Pump(refresh); vm.TagLoadGate = null;
+            Assert(textBox.Text == "second-draft.txt" && edit.IsEditingItem, "In-flight refresh erased rename input.");
+            edit.CommitEdit(); WaitForTimer();
+
+            // Rename 通知も捨てずに、処理終了後に反映する（タグDBは模擬処理）。
+            vm.BeginRename(); var renamed = Path.Combine(folder, "renamed.txt"); File.Move(second, renamed);
+            WaitForTimer();
+            Assert(vm.Items.Any(x => x.FullPath == second) && !vm.Items.Any(x => x.FullPath == renamed), "Rename notification refreshed during rename operation.");
+            vm.EndRename(); PumpUntil(() => vm.Items.Any(x => x.FullPath == renamed));
+            Assert(!vm.Items.Any(x => x.FullPath == second), "Deferred rename notification was lost.");
+
+            edit.EditItem(item); File.WriteAllText(first, "changed while closing"); WaitForTimer();
+            loads = vm.TagLoads; cleanup.Invoke(vm, null); edit.CommitEdit(); WaitForTimer();
+            Assert(vm.TagLoads == loads && watcher.GetValue(vm) == null, "Closing edited tab restarted deferred refresh.");
+        }
+        finally
+        {
+            if (edit.IsEditingItem) edit.CommitEdit();
+            vm.EndRename(); cleanup.Invoke(vm, null);
+            SynchronizationContext.SetSynchronizationContext(previousContext);
         }
     }
 
