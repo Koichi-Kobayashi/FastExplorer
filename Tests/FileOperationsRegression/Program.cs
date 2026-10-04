@@ -20,6 +20,7 @@ internal static class Program
         try
         {
             CheckZip(root);
+            CheckZipRoundTripAndFailure(root);
             CheckRecycleMatching();
             CheckStaQueue();
             CheckTags().GetAwaiter().GetResult();
@@ -86,6 +87,81 @@ internal static class Program
         Extract(validZip, destination + Path.DirectorySeparatorChar);
         Assert(File.ReadAllText(Path.Combine(destination, "folder", "valid.txt")) == "valid", "Valid ZIP failed to extract.");
     }
+    private static void CheckZipRoundTripAndFailure(string root)
+    {
+        void Compress(string[] paths, string output)
+        {
+            var wrapper = typeof(FileSystemService).Assembly.GetType("FastExplorer.ShellContextMenu.FilesContextMenuWrapper")!;
+            try { wrapper.GetMethod("CompressToZip", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [paths, output]); }
+            catch (TargetInvocationException ex) when (ex.InnerException != null)
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
+            }
+        }
+        var folder = Path.Combine(root, "zip-roundtrip"); Directory.CreateDirectory(folder);
+        var empty = Path.Combine(folder, "空フォルダー"); Directory.CreateDirectory(Path.Combine(empty, "nested-empty"));
+        var emptyZip = Path.Combine(folder, "empty.zip"); Compress([empty], emptyZip);
+        using (var archive = ZipFile.OpenRead(emptyZip))
+            Assert(archive.GetEntry("空フォルダー/") != null && archive.GetEntry("空フォルダー/nested-empty/") != null, "Compression omitted empty folder entries.");
+        var emptyOutput = Path.Combine(folder, "empty-output"); Extract(emptyZip, emptyOutput);
+        Assert(Directory.Exists(Path.Combine(emptyOutput, "空フォルダー", "nested-empty")), "Empty folder roundtrip lost directory structure.");
+
+        var externalZip = Path.Combine(folder, "external.zip");
+        using (var archive = ZipFile.Open(externalZip, ZipArchiveMode.Create))
+        {
+            archive.CreateEntry("empty/"); archive.CreateEntry("nested/empty/");
+            using var writer = new StreamWriter(archive.CreateEntry("file.txt").Open()); writer.Write("valid");
+        }
+        var externalOutput = Path.Combine(folder, "external-output"); Extract(externalZip, externalOutput);
+        Assert(Directory.Exists(Path.Combine(externalOutput, "empty")) && Directory.Exists(Path.Combine(externalOutput, "nested", "empty")) &&
+            File.ReadAllText(Path.Combine(externalOutput, "file.txt")) == "valid", "External archive did not restore directory entries and file content.");
+
+        var mixed = Path.Combine(folder, "mixed"); Directory.CreateDirectory(Path.Combine(mixed, "empty-child"));
+        File.WriteAllText(Path.Combine(mixed, "日本語.txt"), "mixed contents");
+        var first = Path.Combine(folder, "first.txt"); File.WriteAllText(first, "first");
+        var mixedZip = Path.Combine(folder, "mixed.zip"); Compress([first, mixed], mixedZip);
+        var mixedOutput = Path.Combine(folder, "mixed-output"); Extract(mixedZip, mixedOutput);
+        Assert(File.ReadAllText(Path.Combine(mixedOutput, "first.txt")) == "first" && File.ReadAllText(Path.Combine(mixedOutput, "mixed", "日本語.txt")) == "mixed contents" &&
+            Directory.Exists(Path.Combine(mixedOutput, "mixed", "empty-child")), "Mixed file/folder ZIP roundtrip lost content or empty folders.");
+
+        var lockedPath = Path.Combine(folder, "locked.txt"); File.WriteAllText(lockedPath, "locked");
+        var partialZip = Path.Combine(folder, "partial.zip");
+        using (var locked = new FileStream(lockedPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            bool failed = false;
+            try { Compress([first, lockedPath], partialZip); } catch (IOException) { failed = true; }
+            Assert(failed && !File.Exists(partialZip), "Failed compression published partial ZIP.");
+            Assert(!Directory.EnumerateFiles(folder, ".fastexplorer-zip-*").Any(), "Failed compression left staging file.");
+        }
+        Assert(File.ReadAllText(first) == "first" && File.ReadAllText(lockedPath) == "locked", "Compression failure changed source data.");
+        Compress([first, lockedPath], partialZip);
+        using (var archive = ZipFile.OpenRead(partialZip))
+            Assert(archive.Entries.Count == 2 && archive.GetEntry("locked.txt") != null, "Compression could not retry after unlocking source.");
+        Assert(!Directory.EnumerateFiles(folder, ".fastexplorer-zip-*").Any(), "Successful compression left staging file.");
+
+        var savedZip = File.ReadAllBytes(partialZip); bool collisionRejected = false;
+        try { Compress([first], partialZip); } catch (IOException) { collisionRejected = true; }
+        Assert(collisionRejected && savedZip.SequenceEqual(File.ReadAllBytes(partialZip)), "ZIP publish collision overwrote existing archive.");
+        var directoryCollision = Path.Combine(folder, "occupied.zip"); Directory.CreateDirectory(directoryCollision);
+        File.WriteAllText(Path.Combine(directoryCollision, "keep.txt"), "keep");
+        collisionRejected = false;
+        try { Compress([first], directoryCollision); } catch (IOException) { collisionRejected = true; }
+        Assert(collisionRejected && File.ReadAllText(Path.Combine(directoryCollision, "keep.txt")) == "keep" &&
+            !Directory.EnumerateFiles(folder, ".fastexplorer-zip-*").Any(), "ZIP publish collision damaged existing directory or left staging file.");
+        var missingZip = Path.Combine(folder, "missing.zip"); bool missingRejected = false;
+        try { Compress([first, Path.Combine(folder, "missing.txt")], missingZip); } catch (FileNotFoundException) { missingRejected = true; }
+        Assert(missingRejected && !File.Exists(missingZip) && !Directory.EnumerateFiles(folder, ".fastexplorer-zip-*").Any(), "Missing input produced incomplete ZIP.");
+
+        var unsafeZip = Path.Combine(folder, "unsafe-directory.zip");
+        using (var archive = ZipFile.Open(unsafeZip, ZipArchiveMode.Create))
+        {
+            archive.CreateEntry("safe/"); archive.CreateEntry("../outside/");
+        }
+        var unsafeOutput = Path.Combine(folder, "unsafe-output"); bool rejected = false;
+        try { Extract(unsafeZip, unsafeOutput); } catch (InvalidDataException) { rejected = true; }
+        Assert(rejected && !Directory.Exists(unsafeOutput) && !Directory.Exists(Path.Combine(folder, "outside")), "Unsafe directory entry created folders before validation.");
+    }
+
     private static void CheckRecycleMatching()
     {
         var method = typeof(RecycleBinService).GetMethod("GetRecycleBinMatchScore", BindingFlags.NonPublic | BindingFlags.Static)!;

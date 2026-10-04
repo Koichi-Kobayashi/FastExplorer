@@ -9,11 +9,9 @@ using FastExplorer.Services;
 using FluentIcons.Common;
 using Microsoft.Data.Sqlite;
 using Microsoft.Win32;
-using SharpCompress.Common;
-using SharpCompress.Writers;
-using SharpCompress.Writers.Zip;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows.Controls;
@@ -2626,7 +2624,7 @@ namespace FastExplorer.ShellContextMenu
                     return (Entry: entry, Destination: destination);
                 }).ToArray();
 
-                foreach (var (entry, destinationPath) in entries.Where(e => !e.Entry.IsDirectory))
+                foreach (var (entry, destinationPath) in entries)
                 {
                     // Existing junctions and symbolic links must not redirect writes outside the root.
                     for (string? current = destinationPath; current is not null; current = Path.GetDirectoryName(current))
@@ -2640,6 +2638,11 @@ namespace FastExplorer.ShellContextMenu
                         catch (DirectoryNotFoundException) { }
                         if (string.Equals(current, extractionRoot, StringComparison.OrdinalIgnoreCase))
                             break;
+                    }
+                    if (entry.IsDirectory)
+                    {
+                        Directory.CreateDirectory(destinationPath);
+                        continue;
                     }
                     var destinationDir = Path.GetDirectoryName(destinationPath);
                     if (!string.IsNullOrEmpty(destinationDir) && !Directory.Exists(destinationDir))
@@ -2661,32 +2664,39 @@ namespace FastExplorer.ShellContextMenu
         /// </summary>
         private static void CompressToZip(string[] paths, string zipPath)
         {
-            using (var fileStream = new FileStream(zipPath, FileMode.Create, FileAccess.Write))
-            using (var writer = new ZipWriter(fileStream, new ZipWriterOptions(CompressionType.Deflate)))
+            zipPath = Path.GetFullPath(zipPath);
+            var staging = Path.Combine(Path.GetDirectoryName(zipPath)!, ".fastexplorer-zip-" + Guid.NewGuid() + ".tmp");
+            try
             {
-                foreach (var path in paths)
+                using (var fileStream = new FileStream(staging, FileMode.CreateNew, FileAccess.Write))
+                using (var archive = new ZipArchive(fileStream, ZipArchiveMode.Create))
                 {
-                    if (File.Exists(path))
+                    foreach (var path in paths)
                     {
-                        // ファイルを追加
-                        using (var entryStream = File.OpenRead(path))
+                        if (File.Exists(path))
                         {
-                            writer.Write(Path.GetFileName(path), entryStream);
+                            using var source = File.OpenRead(path);
+                            using var entry = archive.CreateEntry(Path.GetFileName(path), CompressionLevel.Optimal).Open();
+                            source.CopyTo(entry);
                         }
-                    }
-                    else if (Directory.Exists(path))
-                    {
-                        // フォルダー内のすべてのファイルを追加
-                        var dirName = Path.GetFileName(path);
-                        if (string.IsNullOrEmpty(dirName))
-                            dirName = Path.GetDirectoryName(path);
-
-                        if (dirName is not null)
+                        else if (Directory.Exists(path))
                         {
-                            AddDirectoryToArchive(writer, path, dirName);
+                            var dirName = Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)));
+                            if (string.IsNullOrEmpty(dirName)) throw new IOException("圧縮するフォルダー名を取得できません。");
+                            AddDirectoryToArchive(archive, path, dirName);
+                        }
+                        else
+                        {
+                            throw new FileNotFoundException("圧縮元が見つかりません。", path);
                         }
                     }
                 }
+                // ZIPの終端情報まで書き終わってから公開し、既存項目は上書きしない。
+                File.Move(staging, zipPath, overwrite: false);
+            }
+            finally
+            {
+                if (File.Exists(staging)) File.Delete(staging);
             }
         }
 
@@ -3319,16 +3329,17 @@ namespace FastExplorer.ShellContextMenu
         /// <summary>
         /// ディレクトリ内のすべてのファイルをアーカイブに追加します（再帰的）
         /// </summary>
-        private static void AddDirectoryToArchive(ZipWriter writer, string directoryPath, string archivePathPrefix)
+        private static void AddDirectoryToArchive(ZipArchive archive, string directoryPath, string archivePathPrefix)
         {
+            // ファイルがなくても、フォルダー自体を記録する。
+            archive.CreateEntry(archivePathPrefix.Replace('\\', '/').TrimEnd('/') + "/");
             // ディレクトリ内のファイルを追加
             foreach (var file in Directory.GetFiles(directoryPath))
             {
                 var relativePath = Path.Combine(archivePathPrefix, Path.GetFileName(file)).Replace('\\', '/');
-                using (var entryStream = File.OpenRead(file))
-                {
-                    writer.Write(relativePath, entryStream);
-                }
+                using var source = File.OpenRead(file);
+                using var entry = archive.CreateEntry(relativePath, CompressionLevel.Optimal).Open();
+                source.CopyTo(entry);
             }
 
             // サブディレクトリを再帰的に処理
@@ -3336,7 +3347,7 @@ namespace FastExplorer.ShellContextMenu
             {
                 var subDirName = Path.GetFileName(subDir);
                 var subDirArchivePath = Path.Combine(archivePathPrefix, subDirName).Replace('\\', '/');
-                AddDirectoryToArchive(writer, subDir, subDirArchivePath);
+                AddDirectoryToArchive(archive, subDir, subDirArchivePath);
             }
         }
 
