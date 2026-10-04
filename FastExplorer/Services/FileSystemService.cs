@@ -802,20 +802,12 @@ namespace FastExplorer.Services
             }
 
             // すべてのファイルとフォルダーを移動した後、元のディレクトリを削除（空でない場合は削除できない）
-            try
+            if (Directory.GetFiles(sourceDir).Length == 0 && Directory.GetDirectories(sourceDir).Length == 0)
             {
-                if (Directory.GetFiles(sourceDir).Length == 0 && Directory.GetDirectories(sourceDir).Length == 0)
-                {
-                    Directory.Delete(sourceDir);
-                    change.Complete(sourceDir, destinationDir);
-                    _updateMovedTags(sourceDir, destinationDir);
-                }
-            }
-            catch (Exception)
-            {
-                // 削除に失敗した場合は無視（すでに移動済みのファイルがあるため）
-                // ただし、エラーの詳細をログに記録
-                // ログ出力は不要
+                // 読み取り専用属性を扱い、削除失敗時は属性を戻して呼び出し元へ失敗を伝える。
+                FileTransfer.DeleteEmptyDirectory(sourceDir);
+                change.Complete(sourceDir, destinationDir);
+                _updateMovedTags(sourceDir, destinationDir);
             }
         }
 

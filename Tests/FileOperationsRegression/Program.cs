@@ -31,6 +31,7 @@ internal static class Program
             CheckBatch(root);
             CheckCaseRename(root);
             CheckTransfers(root).GetAwaiter().GetResult();
+            CheckReadonlyDirectoryMerge(root).GetAwaiter().GetResult();
             CheckCopiedDirectoryAttributes(root).GetAwaiter().GetResult();
             CheckServiceDirectoryCopyFailure(root).GetAwaiter().GetResult();
             CheckTrailingDirectoryPaths(root).GetAwaiter().GetResult();
@@ -743,6 +744,67 @@ internal static class Program
         Assert((await TagAssignmentsRepository.GetTagsForPathAsync(conn, destChild)).Count == 1, "Merge lost child tags.");
         Assert((await TagAssignmentsRepository.GetTagsForPathAsync(conn, destTree)).Count == 1, "Merge lost directory tag.");
     }
+
+    private static async Task CheckReadonlyDirectoryMerge(string root)
+    {
+        var folder = Path.Combine(root, "readonly-directory-merge"); Directory.CreateDirectory(folder);
+        var movedTags = new List<(string Source, string Destination)>();
+        var service = new TransferService((source, destination) => movedTags.Add((source, destination)));
+        const FileAttributes attributes = FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.NotContentIndexed;
+        try
+        {
+            foreach (bool readOnly in new[] { false, true })
+            {
+                var source = Path.Combine(folder, "source-" + readOnly, "tree"); var child = Path.Combine(source, "nested");
+                var parent = Path.Combine(folder, "target-" + readOnly); var target = Path.Combine(parent, "tree");
+                Directory.CreateDirectory(child); Directory.CreateDirectory(target);
+                File.WriteAllText(Path.Combine(child, "moved.txt"), "move"); File.WriteAllText(Path.Combine(target, "keep.txt"), "keep");
+                if (readOnly) { File.SetAttributes(source, attributes); File.SetAttributes(child, attributes); }
+                var destinationAttributes = File.GetAttributes(target); movedTags.Clear();
+                Assert(await service.MoveItemAsync(source, parent), "Read-only directory merge failed.");
+                Assert(!Directory.Exists(source) && !Directory.Exists(child), "Completed merge left empty read-only source directories.");
+                Assert(File.ReadAllText(Path.Combine(target, "nested", "moved.txt")) == "move" && File.ReadAllText(Path.Combine(target, "keep.txt")) == "keep", "Directory merge lost moved or existing contents.");
+                Assert(File.GetAttributes(target) == destinationAttributes, "Directory merge changed existing destination attributes.");
+                Assert(movedTags.Contains((source, target)) && movedTags.Contains((child, Path.Combine(target, "nested"))), "Completed merge did not update directory tags.");
+            }
+
+            var skipped = Path.Combine(folder, "skipped", "tree"); var skippedParent = Path.Combine(folder, "skipped-target");
+            Directory.CreateDirectory(skipped); Directory.CreateDirectory(Path.Combine(skippedParent, "tree"));
+            File.WriteAllText(Path.Combine(skipped, "same.txt"), "source"); File.WriteAllText(Path.Combine(skippedParent, "tree", "same.txt"), "target");
+            File.SetAttributes(skipped, attributes); var skippedAttributes = File.GetAttributes(skipped);
+            service.Decision = "No"; movedTags.Clear();
+            Assert(await service.MoveItemAsync(skipped, skippedParent), "Skipped merge changed existing partial-success behavior.");
+            Assert(Directory.Exists(skipped) && File.GetAttributes(skipped) == skippedAttributes, "Skipped merge deleted source or changed its attributes.");
+            Assert(File.ReadAllText(Path.Combine(skipped, "same.txt")) == "source" && File.ReadAllText(Path.Combine(skippedParent, "tree", "same.txt")) == "target", "Skipped overwrite changed contents.");
+            Assert(!movedTags.Any(x => x.Source == skipped), "Skipped source directory was marked as moved.");
+
+            var lockedSource = Path.Combine(folder, "locked", "tree"); var lockedParent = Path.Combine(folder, "locked-target"); var lockedTarget = Path.Combine(lockedParent, "tree");
+            Directory.CreateDirectory(lockedSource); Directory.CreateDirectory(lockedTarget);
+            File.WriteAllText(Path.Combine(lockedSource, "moved.txt"), "move"); File.WriteAllText(Path.Combine(lockedTarget, "keep.txt"), "keep");
+            File.SetAttributes(lockedSource, attributes); var lockedAttributes = File.GetAttributes(lockedSource);
+            service.Decision = "Yes"; movedTags.Clear();
+            // 一時フォルダーの削除だけを拒否し、中のファイルは移動できるハンドルを保持する。
+            using (var handle = OpenDirectoryForMergeTest(lockedSource, 0x80000000, 3, IntPtr.Zero, 3, 0x02000000, IntPtr.Zero))
+            {
+                Assert(!handle.IsInvalid, "Could not open directory deletion lock.");
+                Assert(!await service.MoveItemAsync(lockedSource, lockedParent), "Source directory deletion failure was reported as success.");
+                Assert(Directory.Exists(lockedSource) && File.GetAttributes(lockedSource) == lockedAttributes, "Failed directory deletion lost source attributes.");
+                Assert(File.ReadAllText(Path.Combine(lockedTarget, "moved.txt")) == "move" && File.ReadAllText(Path.Combine(lockedTarget, "keep.txt")) == "keep", "Deletion failure lost completed file moves or existing contents.");
+                Assert(!movedTags.Any(x => x.Source == lockedSource), "Failed source directory deletion updated directory tags.");
+            }
+            Assert(await service.MoveItemAsync(lockedSource, lockedParent) && !Directory.Exists(lockedSource), "Merge retry did not remove the empty source after unlocking.");
+            Assert(movedTags.Contains((lockedSource, lockedTarget)), "Successful merge retry did not update directory tags.");
+        }
+        finally
+        {
+            foreach (var directory in Directory.EnumerateDirectories(folder, "*", SearchOption.AllDirectories))
+                File.SetAttributes(directory, File.GetAttributes(directory) & ~FileAttributes.ReadOnly);
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", EntryPoint = "CreateFileW", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    private static extern Microsoft.Win32.SafeHandles.SafeFileHandle OpenDirectoryForMergeTest(string path, uint access, uint share,
+        IntPtr security, uint disposition, uint flags, IntPtr template);
 
     private static async Task CheckCommands(string root)
     {
