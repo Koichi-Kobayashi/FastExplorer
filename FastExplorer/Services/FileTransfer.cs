@@ -11,6 +11,36 @@ internal static class FileTransfer
         using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
     }
 
+    // 統合を始める前に両方の木を確認する。リンク先のデータを移動・上書きしない。
+    internal static void ValidateDirectoryMerge(string source, string destination)
+    {
+        EnsureNoReparseAncestors(destination);
+        void Visit(string from, string to)
+        {
+            if ((File.GetAttributes(from) & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("リンクを含むフォルダーは統合できません。");
+            EnsureNoReparseAncestors(to);
+            if (Directory.Exists(from))
+                foreach (var child in Directory.EnumerateFileSystemEntries(from))
+                    Visit(child, Path.Combine(to, Path.GetFileName(child)));
+        }
+        Visit(source, destination);
+    }
+
+    internal static void EnsureNoReparseAncestors(string path)
+    {
+        for (string? current = Path.GetFullPath(path); current != null; current = Path.GetDirectoryName(current))
+        {
+            try
+            {
+                if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("リンクを経由した書き込みはできません。");
+            }
+            catch (FileNotFoundException) { }
+            catch (DirectoryNotFoundException) { }
+        }
+    }
+
     // 新しいフォルダーは全体のコピーが完了してから公開する。既存フォルダーには統合しない。
     internal static void CopyNewDirectory(string source, string destination)
     {

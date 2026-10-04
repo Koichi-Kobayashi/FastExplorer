@@ -376,6 +376,8 @@ namespace FastExplorer.Services
                 else if (Directory.Exists(sourcePath))
                 {
                     // フォルダーの場合
+                    if (Directory.Exists(destinationPath))
+                        FileTransfer.ValidateDirectoryMerge(sourcePath, destinationPath);
                     // ドライブ間の移動の場合はコピーに変更（元のディレクトリは削除しない）
                     var sourceRoot = Path.GetPathRoot(sourcePath);
                     var destinationRoot = Path.GetPathRoot(destinationPath);
@@ -538,6 +540,8 @@ namespace FastExplorer.Services
                 else if (Directory.Exists(sourcePath))
                 {
                     // フォルダーの場合、OS標準の動作に従って既存のフォルダーを削除せずに中身を統合（マージ）
+                    if (Directory.Exists(destinationPath))
+                        FileTransfer.ValidateDirectoryMerge(sourcePath, destinationPath);
                     // Windowsの標準動作では、フォルダーが存在する場合でも確認ダイアログを表示せずに自動的にマージする
                     // フォルダー内のファイルで同じ名前のものがある場合のみ、各ファイルについて確認ダイアログを表示する
                     // 元のコピー元ディレクトリを保持して無限ループを防止

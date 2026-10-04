@@ -1197,6 +1197,8 @@ namespace FastExplorer.Services
             {
                 if (Directory.Exists(srcPath))
                 {
+                    if (Directory.Exists(destPath))
+                        FileTransfer.ValidateDirectoryMerge(srcPath, destPath);
                     CopyDirectory(srcPath, destPath);
                 }
                 else if (File.Exists(srcPath))

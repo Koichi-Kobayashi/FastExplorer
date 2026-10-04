@@ -4,6 +4,47 @@ using FastExplorer.Services;
 
 internal static partial class Program
 {
+    private static void CreateJunction(string path, string target)
+    {
+        var script = "New-Item -ItemType Junction -Path '" + path.Replace("'", "''") + "' -Target '" + target.Replace("'", "''") + "' -ErrorAction Stop | Out-Null";
+        var info = new System.Diagnostics.ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true };
+        info.ArgumentList.Add("-NoProfile"); info.ArgumentList.Add("-NonInteractive"); info.ArgumentList.Add("-EncodedCommand");
+        info.ArgumentList.Add(Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script)));
+        using var process = System.Diagnostics.Process.Start(info)!;
+        process.WaitForExit();
+        Assert(process.ExitCode == 0 && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0, "Could not create the test junction.");
+    }
+
+    private static async Task CheckMergeLinks(string root)
+    {
+        foreach (bool sourceLink in new[] { true, false })
+        foreach (var mode in new[] { "copy", "move", "command" })
+        {
+            var parent = Path.Combine(root, "merge-links-" + sourceLink + "-" + mode);
+            var source = Path.Combine(parent, "source"); var target = Path.Combine(parent, "target");
+            var destination = Path.Combine(target, "source"); var outside = Path.Combine(parent, "outside");
+            Directory.CreateDirectory(source); Directory.CreateDirectory(destination); Directory.CreateDirectory(outside);
+            File.WriteAllText(Path.Combine(source, "first.txt"), "new"); File.WriteAllText(Path.Combine(destination, "first.txt"), "keep");
+            File.WriteAllText(Path.Combine(outside, "secret.txt"), "outside data");
+            var link = Path.Combine(sourceLink ? source : destination, "branch");
+            Directory.CreateDirectory(Path.Combine(sourceLink ? destination : source, "branch"));
+            File.WriteAllText(Path.Combine(sourceLink ? destination : source, "branch", "secret.txt"), "inside data");
+            CreateJunction(link, outside);
+            try
+            {
+                var service = new TransferService((_, _) => { });
+                var commands = new CommandBarService(service);
+                bool success = mode == "move" ? await service.MoveItemAsync(source, target)
+                    : mode == "copy" ? await service.CopyItemAsync(source, target, overwrite: true)
+                    : (await commands.ExecuteCommandAsync(commands.ParseInput("copy source target\\source", 0, parent, false))).Success;
+                Assert(!success, "Transfer followed a junction: " + mode);
+                Assert(File.ReadAllText(Path.Combine(outside, "secret.txt")) == "outside data", "Transfer lost or overwrote outside data.");
+                Assert(File.ReadAllText(Path.Combine(source, "first.txt")) == "new" && File.ReadAllText(Path.Combine(destination, "first.txt")) == "keep", "Link rejection occurred after partial changes.");
+            }
+            finally { Directory.Delete(link); }
+        }
+    }
+
     private static async Task CheckUnapprovedPublishCollision(string root)
     {
         var parent = Path.Combine(root, "publish-collision");
