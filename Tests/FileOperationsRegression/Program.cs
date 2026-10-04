@@ -30,6 +30,8 @@ internal static class Program
             CheckCommands(root).GetAwaiter().GetResult();
             CheckTabPaths();
             CheckLanguages();
+            CheckCopyHistory(root);
+            CheckWatchedRename(root);
             Console.WriteLine($"PASS: {assertions} assertions covering file safety, commands, tab paths, languages, tags and Undo/Redo.");
         }
         finally { Directory.Delete(root, recursive: true); }
@@ -200,7 +202,7 @@ internal static class Program
     }
     private static void CheckCaseRename(string root)
     {
-        var service = new FileSystemService();
+        var service = new FileSystemService((_, _) => { });
         foreach (bool directory in new[] { false, true })
         {
             var name = directory ? "folder" : "case.txt";
@@ -208,7 +210,7 @@ internal static class Program
             if (directory) Directory.CreateDirectory(source); else File.WriteAllText(source, "case");
             Assert(service.RenameItem(source, name.ToUpperInvariant()), "Case-only rename failed: " + name);
             Assert(Directory.EnumerateFileSystemEntries(root).Contains(destination, StringComparer.Ordinal), "Disk name retained old case.");
-            var undo = new RenameOperation(source, destination, directory);
+            var undo = new RenameOperation(source, destination, directory, service);
             Assert(undo.Undo(), "Case-only Undo failed.");
             Assert(Directory.EnumerateFileSystemEntries(root).Contains(source, StringComparer.Ordinal), "Undo did not restore disk case.");
             Assert(undo.Redo(), "Case-only Redo failed.");
@@ -357,5 +359,81 @@ internal static class Program
             FastExplorer.Helpers.LocalizationHelper.SetLanguageCodeForStartup(code);
             Assert(FastExplorer.Helpers.LocalizationHelper.GetString("Copy") != "Copy", "Short code loaded English: " + code);
         }
+    }
+
+    private static void CheckCopyHistory(string root)
+    {
+        var source = Path.Combine(root, "history-source");
+        var target = Path.Combine(root, "history-target");
+        Directory.CreateDirectory(source); Directory.CreateDirectory(target);
+        Directory.CreateDirectory(Path.Combine(target, "empty"));
+        File.WriteAllText(Path.Combine(source, "a.txt"), "original");
+        File.WriteAllText(Path.Combine(source, "b.txt"), "second");
+        File.WriteAllText(Path.Combine(target, "a.txt"), "original");
+        var copy = new CopyOperation(source, target, true);
+        var added = Path.Combine(target, "added.txt");
+        File.WriteAllText(added, "new user data");
+        Assert(!copy.Undo(), "Undo removed data added after copy.");
+        Assert(File.ReadAllText(added) == "new user data" && File.Exists(Path.Combine(target, "a.txt")), "Rejected Undo changed files.");
+        File.Delete(added);
+        Directory.CreateDirectory(Path.Combine(target, "new-empty"));
+        Assert(!copy.Undo() && Directory.Exists(Path.Combine(target, "new-empty")), "Undo removed a new empty folder.");
+        Directory.Delete(Path.Combine(target, "new-empty"));
+        File.WriteAllText(Path.Combine(target, "a.txt"), "modified");
+        Assert(!copy.Undo() && File.ReadAllText(Path.Combine(target, "a.txt")) == "modified", "Undo erased edited copied file.");
+        File.WriteAllText(Path.Combine(target, "a.txt"), "original");
+        Assert(copy.Undo() && !Directory.Exists(target), "Unchanged copy could not be undone.");
+        var ordered = Directory.GetFiles(source);
+        using (var locked = new FileStream(ordered.Last(), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert(!copy.Redo(), "Redo accepted locked source.");
+            Assert(!Directory.Exists(target), "Failed Redo published partial destination.");
+            Assert(!Directory.EnumerateFileSystemEntries(root, "history-target.redo-*").Any(), "Failed Redo left staging data.");
+        }
+        Assert(copy.Redo() && File.ReadAllText(Path.Combine(target, "b.txt")) == "second", "Redo could not retry after unlocking source.");
+        Assert(copy.Undo() && copy.Redo(), "Successful Redo did not refresh its Undo snapshot.");
+
+        var fileTarget = Path.Combine(root, "history-file.txt");
+        File.Copy(ordered[0], fileTarget);
+        var fileCopy = new CopyOperation(ordered[0], fileTarget, false);
+        File.WriteAllText(fileTarget, "user change");
+        Assert(!fileCopy.Undo() && File.ReadAllText(fileTarget) == "user change", "File Undo erased edited data.");
+        File.WriteAllText(fileTarget, File.ReadAllText(ordered[0]));
+        Assert(fileCopy.Undo() && fileCopy.Redo(), "Unchanged file Undo/Redo failed.");
+    }
+
+    private static void CheckWatchedRename(string root)
+    {
+        var oldPath = Path.Combine(root, "watched-parent");
+        var newPath = Path.Combine(root, "watched-renamed");
+        Directory.CreateDirectory(Path.Combine(oldPath, "child"));
+        File.WriteAllText(Path.Combine(oldPath, "child", "file.txt"), "content");
+        var service = new FileSystemService((_, _) => { });
+        var vm = new ExplorerViewModel(service) { CurrentPath = Path.Combine(oldPath, "child") };
+        var rootVm = new ExplorerViewModel(service) { CurrentPath = oldPath };
+        var item = new FileSystemItem { FullPath = Path.Combine(vm.CurrentPath, "file.txt"), Name = "file.txt" };
+        vm.Items.Add(item); vm.SelectedItem = item;
+        var watcherField = typeof(ExplorerViewModel).GetField("_fileSystemWatcher", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        try
+        {
+            Assert(watcherField.GetValue(vm) is FileSystemWatcher { EnableRaisingEvents: true }, "Test did not establish child watcher.");
+            Assert(service.RenameItem(oldPath, Path.GetFileName(newPath)), "Watched descendant blocked parent rename.");
+            Assert(vm.CurrentPath == Path.Combine(newPath, "child") && rootVm.CurrentPath == newPath, "Rename failed to update open tabs.");
+            Assert(item.FullPath == Path.Combine(newPath, "child", "file.txt"), "Rename left loaded file path stale.");
+            Assert(watcherField.GetValue(vm) is FileSystemWatcher watcher && watcher.Path == vm.CurrentPath && watcher.EnableRaisingEvents, "Rename did not restore watcher.");
+            var operation = new RenameOperation(oldPath, newPath, true, service);
+            Assert(operation.Undo() && vm.CurrentPath == Path.Combine(oldPath, "child") && rootVm.CurrentPath == oldPath, "Undo left renamed tab path stale.");
+            Assert(item.FullPath == Path.Combine(oldPath, "child", "file.txt") && Directory.Exists(vm.CurrentPath), "Undo left item path stale.");
+            Assert(operation.Redo() && Directory.Exists(vm.CurrentPath) && vm.CurrentPath == Path.Combine(newPath, "child"), "Redo did not update watched tab.");
+
+            // 実行時に別プロセス等のロックがある失敗経路でも監視を戻す。
+            using (var locked = new FileStream(item.FullPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                Assert(!service.RenameItem(newPath, "watched-blocked"), "Parent rename ignored open child file.");
+                Assert(vm.CurrentPath == Path.Combine(newPath, "child"), "Failed rename changed tab path.");
+                Assert(watcherField.GetValue(vm) is FileSystemWatcher { EnableRaisingEvents: true }, "Failed rename did not restore watcher.");
+            }
+        }
+        finally { vm.CurrentPath = string.Empty; rootVm.CurrentPath = string.Empty; }
     }
 }

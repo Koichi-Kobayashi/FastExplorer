@@ -41,7 +41,9 @@ namespace FastExplorer.Services
 
         public void MoveDirectory(string source, string destination)
         {
+            using var change = new DirectoryPathChange(source);
             Directory.Move(source, destination);
+            change.Complete(destination);
             _updateMovedTags(source, destination);
         }
 
@@ -944,14 +946,14 @@ namespace FastExplorer.Services
                 // ファイルまたはディレクトリをリネーム
                 if (File.Exists(oldPath))
                 {
-                    File.Move(oldPath, newPath);
+                    MoveFile(oldPath, newPath);
                     // リネームが成功したことを確認
                     if (!File.Exists(newPath))
                         return false;
                 }
                 else if (Directory.Exists(oldPath))
                 {
-                    Directory.Move(oldPath, newPath);
+                    MoveDirectory(oldPath, newPath);
                     // リネームが成功したことを確認
                     if (!Directory.Exists(newPath))
                         return false;

@@ -1,111 +1,131 @@
 using System.IO;
+using System.Security.Cryptography;
+using FastExplorer.Services;
 
-namespace FastExplorer.Models
+namespace FastExplorer.Models;
+
+/// <summary>コピー直後の内容を記録し、追加・変更されたデータを保護するコピー履歴。</summary>
+public sealed class CopyOperation : IUndoableOperation
 {
-    /// <summary>
-    /// ファイル/フォルダーのコピー操作を表すクラス
-    /// </summary>
-    public sealed class CopyOperation : IUndoableOperation
+    private readonly string _sourcePath;
+    private readonly string _destinationPath;
+    private readonly bool _isDirectory;
+    private Snapshot? _snapshot;
+
+    public string Description => $"コピー: {Path.GetFileName(_sourcePath)}";
+
+    public CopyOperation(string sourcePath, string destinationPath, bool isDirectory)
     {
-        private readonly string _sourcePath;
-        private readonly string _destinationPath;
-        private readonly bool _isDirectory;
+        _sourcePath = Path.GetFullPath(sourcePath);
+        _destinationPath = Path.GetFullPath(destinationPath);
+        _isDirectory = isDirectory;
+        try { _snapshot = Capture(_destinationPath, isDirectory); }
+        catch { /* 記録できない場合も、確認できないデータをUndoで削除しない。 */ }
+    }
 
-        /// <summary>
-        /// 操作の説明
-        /// </summary>
-        public string Description => $"コピー: {Path.GetFileName(_sourcePath)}";
-
-        /// <summary>
-        /// <see cref="CopyOperation"/>クラスの新しいインスタンスを初期化します
-        /// </summary>
-        /// <param name="sourcePath">コピー元のパス</param>
-        /// <param name="destinationPath">コピー先のパス</param>
-        /// <param name="isDirectory">ディレクトリかどうか</param>
-        public CopyOperation(string sourcePath, string destinationPath, bool isDirectory)
+    public bool Undo()
+    {
+        if (_snapshot == null) return false;
+        try
         {
-            _sourcePath = sourcePath;
-            _destinationPath = destinationPath;
-            _isDirectory = isDirectory;
-        }
+            if (!File.Exists(_destinationPath) && !Directory.Exists(_destinationPath)) return true;
+            var current = Capture(_destinationPath, _isDirectory);
+            // 途中までUndoした後の再試行では、既に消した項目は繰り返し処理しない。
+            if (current.Directories.Any(d => !_snapshot.Directories.Contains(d)) ||
+                current.Files.Any(f => !_snapshot.Files.TryGetValue(f.Key, out var saved) || saved != f.Value))
+                return false;
 
-        /// <summary>
-        /// 操作をUndoします（コピー先を削除）
-        /// </summary>
-        /// <returns>Undoに成功した場合はtrue、それ以外の場合はfalse</returns>
-        public bool Undo()
+            if (!_isDirectory) File.Delete(_destinationPath);
+            else
+            {
+                foreach (var relative in current.Files.Keys)
+                    File.Delete(Path.Combine(_destinationPath, relative));
+                // 再帰削除は行わず、記録した空フォルダーだけを削除する。
+                foreach (var relative in current.Directories.OrderByDescending(d => d.Length))
+                    Directory.Delete(Path.Combine(_destinationPath, relative), recursive: false);
+            }
+            return true;
+        }
+        catch { return false; }
+    }
+
+    public bool Redo()
+    {
+        var staging = _destinationPath + ".redo-" + Guid.NewGuid();
+        try
+        {
+            if (File.Exists(_destinationPath) || Directory.Exists(_destinationPath)) return false;
+            if (_isDirectory) CopyDirectory(_sourcePath, staging);
+            else File.Copy(_sourcePath, staging, overwrite: false);
+
+            var snapshot = Capture(staging, _isDirectory);
+            // コピー完了後に公開する。途中失敗してもコピー先を残さない。
+            if (_isDirectory) Directory.Move(staging, _destinationPath);
+            else File.Move(staging, _destinationPath);
+            _snapshot = snapshot;
+            return true;
+        }
+        catch { return false; }
+        finally
         {
             try
             {
-                if (!File.Exists(_destinationPath) && !Directory.Exists(_destinationPath))
-                    return false;
-
-                if (_isDirectory)
+                if (Directory.Exists(staging))
                 {
-                    Directory.Delete(_destinationPath, recursive: true);
+                    foreach (var file in Directory.EnumerateFiles(staging, "*", SearchOption.AllDirectories))
+                        File.SetAttributes(file, File.GetAttributes(file) & ~FileAttributes.ReadOnly);
+                    Directory.Delete(staging, recursive: true);
                 }
-                else
+                else if (File.Exists(staging))
                 {
-                    File.Delete(_destinationPath);
+                    File.SetAttributes(staging, File.GetAttributes(staging) & ~FileAttributes.ReadOnly);
+                    File.Delete(staging);
                 }
-
-                return true;
             }
-            catch
-            {
-                return false;
-            }
-        }
-
-        /// <summary>
-        /// 操作をRedoします（再度コピー）
-        /// </summary>
-        /// <returns>Redoに成功した場合はtrue、それ以外の場合はfalse</returns>
-        public bool Redo()
-        {
-            try
-            {
-                if (!File.Exists(_sourcePath) && !Directory.Exists(_sourcePath))
-                    return false;
-
-                if (File.Exists(_destinationPath) || Directory.Exists(_destinationPath))
-                    return false;
-
-                if (_isDirectory)
-                {
-                    CopyDirectoryRecursive(_sourcePath, _destinationPath);
-                }
-                else
-                {
-                    File.Copy(_sourcePath, _destinationPath, overwrite: false);
-                }
-
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        private static void CopyDirectoryRecursive(string sourceDir, string destinationDir)
-        {
-            Directory.CreateDirectory(destinationDir);
-
-            foreach (var file in Directory.GetFiles(sourceDir))
-            {
-                var fileName = Path.GetFileName(file);
-                var destFile = Path.Combine(destinationDir, fileName);
-                File.Copy(file, destFile, overwrite: false);
-            }
-
-            foreach (var dir in Directory.GetDirectories(sourceDir))
-            {
-                var dirName = Path.GetFileName(dir);
-                var destDir = Path.Combine(destinationDir, dirName);
-                CopyDirectoryRecursive(dir, destDir);
-            }
+            catch { /* 失敗したコピーの一時領域は、利用者のコピー先として公開しない。 */ }
         }
     }
-}
 
+    private sealed record Snapshot(HashSet<string> Directories, Dictionary<string, string> Files);
+
+    private static Snapshot Capture(string root, bool directory)
+    {
+        var snapshot = new Snapshot(new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase));
+        void Visit(string path)
+        {
+            var attributes = File.GetAttributes(path);
+            if ((attributes & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("リンクを含むコピーの取り消しはできません。");
+            var relative = Path.GetRelativePath(root, path);
+            if (relative == ".") relative = string.Empty;
+            if ((attributes & FileAttributes.Directory) != 0)
+            {
+                snapshot.Directories.Add(relative);
+                foreach (var child in Directory.EnumerateFileSystemEntries(path)) Visit(child);
+            }
+            else
+            {
+                using var stream = File.OpenRead(path);
+                snapshot.Files.Add(relative, Convert.ToHexString(SHA256.HashData(stream)));
+            }
+        }
+        if (Directory.Exists(root) != directory) throw new IOException("コピー先の種類が変更されています。");
+        Visit(root);
+        return snapshot;
+    }
+
+    private static void CopyDirectory(string source, string destination)
+    {
+        if ((File.GetAttributes(source) & FileAttributes.ReparsePoint) != 0)
+            throw new IOException("リンクを含むフォルダーはRedoできません。");
+        Directory.CreateDirectory(destination);
+        foreach (var file in Directory.EnumerateFiles(source))
+        {
+            if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("リンクを含むフォルダーはRedoできません。");
+            FileTransfer.CopyFile(file, Path.Combine(destination, Path.GetFileName(file)), false);
+        }
+        foreach (var directory in Directory.EnumerateDirectories(source))
+            CopyDirectory(directory, Path.Combine(destination, Path.GetFileName(directory)));
+    }
+}

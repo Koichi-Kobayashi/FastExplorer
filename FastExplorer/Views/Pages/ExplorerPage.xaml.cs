@@ -10500,7 +10500,7 @@ namespace FastExplorer.Views.Pages
                                     var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
                                     if (undoRedoService != null)
                                     {
-                                        var renameOperation = new RenameOperation(oldPath, newPath, isDirectory);
+                                        var renameOperation = new RenameOperation(oldPath, newPath, isDirectory, fileSystemService);
                                         undoRedoService.AddOperation(renameOperation);
                                     }
                                 }
@@ -10753,7 +10753,7 @@ namespace FastExplorer.Views.Pages
                             var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
                             if (undoRedoService != null)
                             {
-                                var renameOperation = new RenameOperation(oldPath, newPath, isDirectory);
+                                var renameOperation = new RenameOperation(oldPath, newPath, isDirectory, fileSystemService);
                                 undoRedoService.AddOperation(renameOperation);
                             }
                             

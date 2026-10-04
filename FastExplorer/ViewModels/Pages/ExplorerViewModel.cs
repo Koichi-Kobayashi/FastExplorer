@@ -467,6 +467,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="windowSettingsService">ウィンドウ設定サービス（クイックアクセス設定用）</param>
         public ExplorerViewModel(FileSystemService fileSystemService, FavoriteService? favoriteService = null, WindowSettingsService? windowSettingsService = null)
         {
+            DirectoryPathChange.Register(this);
             _fileSystemService = fileSystemService;
             _favoriteService = favoriteService;
             _windowSettingsService = windowSettingsService;
@@ -3228,12 +3229,37 @@ namespace FastExplorer.ViewModels.Pages
 
         #region FileSystemWatcher
 
+        internal void InvokeForPathChange(Action action)
+        {
+            var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher != null && !dispatcher.CheckAccess()) dispatcher.Invoke(action);
+            else action();
+        }
+
+        private bool _watcherSuspendedForPathChange;
+
+        internal bool SuspendForPathChange()
+        {
+            var watched = _fileSystemWatcher != null;
+            _watcherSuspendedForPathChange = true;
+            _navigationCancellationTokenSource?.Cancel();
+            CleanupFileSystemWatcher();
+            return watched;
+        }
+
+        internal void ResumeAfterPathChange(bool watched)
+        {
+            _watcherSuspendedForPathChange = false;
+            if (watched) UpdateFileSystemWatcher(CurrentPath);
+        }
+
         /// <summary>
         /// FileSystemWatcherを更新します
         /// </summary>
         /// <param name="path">監視するパス</param>
         private void UpdateFileSystemWatcher(string? path)
         {
+            if (_watcherSuspendedForPathChange) return;
             // 既存のFileSystemWatcherを停止して破棄
             if (_fileSystemWatcher != null)
             {
@@ -4545,7 +4571,7 @@ namespace FastExplorer.ViewModels.Pages
                 if (undoRedoService != null)
                 {
                     var isDirectory = Directory.Exists(newPath);
-                    var renameOperation = new RenameOperation(oldPath, newPath, isDirectory);
+                    var renameOperation = new RenameOperation(oldPath, newPath, isDirectory, _fileSystemService);
                     undoRedoService.AddOperation(renameOperation);
                 }
 

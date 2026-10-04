@@ -10,6 +10,7 @@ namespace FastExplorer.Models
         private readonly string _oldPath;
         private readonly string _newPath;
         private readonly bool _isDirectory;
+        private readonly FastExplorer.Services.FileSystemService _fileSystemService;
 
         /// <summary>
         /// 操作の説明
@@ -22,8 +23,9 @@ namespace FastExplorer.Models
         /// <param name="oldPath">変更前のパス</param>
         /// <param name="newPath">変更後のパス</param>
         /// <param name="isDirectory">ディレクトリかどうか</param>
-        public RenameOperation(string oldPath, string newPath, bool isDirectory)
+        public RenameOperation(string oldPath, string newPath, bool isDirectory, FastExplorer.Services.FileSystemService? fileSystemService = null)
         {
+            _fileSystemService = fileSystemService ?? new FastExplorer.Services.FileSystemService();
             _oldPath = oldPath;
             _newPath = newPath;
             _isDirectory = isDirectory;
@@ -49,11 +51,11 @@ namespace FastExplorer.Models
                 // リネームを実行
                 if (_isDirectory)
                 {
-                    Directory.Move(_newPath, _oldPath);
+                    _fileSystemService.MoveDirectory(_newPath, _oldPath);
                 }
                 else
                 {
-                    File.Move(_newPath, _oldPath);
+                    _fileSystemService.MoveFile(_newPath, _oldPath);
                 }
 
                 return true;
@@ -84,11 +86,11 @@ namespace FastExplorer.Models
                 // リネームを実行
                 if (_isDirectory)
                 {
-                    Directory.Move(_oldPath, _newPath);
+                    _fileSystemService.MoveDirectory(_oldPath, _newPath);
                 }
                 else
                 {
-                    File.Move(_oldPath, _newPath);
+                    _fileSystemService.MoveFile(_oldPath, _newPath);
                 }
 
                 return true;
