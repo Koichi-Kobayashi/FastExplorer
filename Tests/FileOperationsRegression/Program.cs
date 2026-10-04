@@ -33,6 +33,7 @@ internal static class Program
             CheckCopyHistory(root);
             CheckWatchedRename(root);
             CheckMergeTabsAndCompletion(root);
+            CheckUiSynchronization(root);
             Console.WriteLine($"PASS: {assertions} assertions covering file safety, commands, tab paths, languages, tags and Undo/Redo.");
         }
         finally { Directory.Delete(root, recursive: true); }
@@ -504,5 +505,80 @@ internal static class Program
             Assert(vm.CurrentPath == Path.Combine(root, "ren-command-new", "child") && Directory.Exists(vm.CurrentPath), "Ren command did not update descendant tab.");
         }
         finally { vm.CurrentPath = string.Empty; }
+    }
+
+    private static void CheckUiSynchronization(string root)
+    {
+        var service = new FileSystemService((_, _) => { });
+        var commands = new CommandBarService(service);
+        var folder = Path.Combine(root, "quoted-completion");
+        Directory.CreateDirectory(Path.Combine(folder, "alpha space"));
+        Directory.CreateDirectory(Path.Combine(folder, "alphax"));
+        foreach (var input in new[] { "cd \"alpha ", "cd 'alpha ", "/R cd \"alpha " })
+        {
+            var suggestions = commands.GetSuggestions(input, folder);
+            Assert(suggestions.Count == 1 && suggestions.Single().DisplayText == "alpha space", "Quoted trailing space was treated as an argument separator.");
+            var context = commands.ParseInput(suggestions.Single().CompletionText, 0, folder, true);
+            Assert(context.Arguments.Count == 1 && commands.ExecuteCommandAsync(context).GetAwaiter().GetResult().Success, "Quoted completion added an extra argument.");
+            Assert(context.TargetPane == (input.StartsWith("/R") ? 2 : 0), "Quoted completion lost pane selection.");
+        }
+        foreach (var (input, expected, pane) in new[] { ("/R sort si", "sort size", 2), ("view de /L", "view details", 0), ("/R vi", "view ", 2) })
+        {
+            var suggestion = commands.GetSuggestions(input, folder).Single(s => s.CompletionText.EndsWith(expected, StringComparison.Ordinal));
+            Assert(commands.ParseInput(suggestion.CompletionText, 0, folder, true).TargetPane == pane, "Command-specific completion lost pane selection: " + input);
+        }
+
+        // 実際のWPF選択イベントとTwoWayバインディングを使い、画面と同じ同期順序を確認。
+        var preview = new ExplorerViewModel(service) { IsPreviewPaneVisible = true };
+        var a = new FileSystemItem { Name = "a.bin", FullPath = Path.Combine(root, "a.bin") };
+        var b = new FileSystemItem { Name = "b.bin", FullPath = Path.Combine(root, "b.bin") };
+        var grid = new System.Windows.Controls.DataGrid { DataContext = preview, ItemsSource = new[] { a, b } };
+        grid.SetBinding(System.Windows.Controls.Primitives.Selector.SelectedItemProperty,
+            new System.Windows.Data.Binding("SelectedItem") { Mode = System.Windows.Data.BindingMode.TwoWay });
+        grid.SelectionChanged += (_, _) =>
+        {
+            preview.SelectedItems.Clear();
+            foreach (FileSystemItem item in grid.SelectedItems) preview.SelectedItems.Add(item);
+        };
+        grid.SelectedItem = a;
+        Assert(preview.PreviewItem == a, "Initial DataGrid selection did not update preview.");
+        grid.SelectedItem = b;
+        Assert(preview.SelectedItem == b && preview.SelectedItems.Single() == b && preview.PreviewItem == b, "Preview lagged behind real DataGrid selection.");
+        grid.SelectedItem = null;
+        Assert(preview.PreviewItem == null, "Deselection did not clear preview.");
+        var oldSelection = preview.SelectedItems;
+        preview.SelectedItems = new System.Collections.ObjectModel.ObservableCollection<FileSystemItem> { a };
+        preview.SelectedItems.Clear(); preview.SelectedItems.Add(b);
+        Assert(preview.PreviewItem == b, "Replacement selection collection was not observed.");
+        preview.PreviewItem = null;
+        oldSelection.Add(a);
+        Assert(preview.PreviewItem == null, "Old selection collection retained event subscription.");
+        preview.IsPreviewPaneVisible = false;
+
+        // コンストラクターを実行せず、一時設定だけを注入してユーザー設定を保護する。
+        var settings = (WindowSettingsService)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(WindowSettingsService));
+        FieldInfo Field(Type type, string name) => type.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!;
+        Field(typeof(WindowSettingsService), "_settingsFilePath").SetValue(settings, Path.Combine(root, "ui-test-settings.json"));
+        Field(typeof(WindowSettingsService), "_settings").SetValue(settings, new WindowSettings { IsSplitPaneEnabled = true });
+        var page = new ExplorerPageViewModel(service, null, settings) { IsSplitPaneEnabled = true };
+        var create = typeof(ExplorerPageViewModel).GetMethod("CreateTabInternal", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var left = (ExplorerTab)create.Invoke(page, [null, true])!;
+        var right = (ExplorerTab)create.Invoke(page, [null, true])!;
+        var watched = Path.Combine(root, "split-watched"); Directory.CreateDirectory(watched);
+        right.ViewModel.CurrentPath = watched; left.ViewModel.CurrentPath = folder;
+        page.LeftPaneTabs.Add(left); page.RightPaneTabs.Add(right);
+        page.SelectedLeftPaneTab = left; page.SelectedRightPaneTab = right;
+        Field(typeof(ExplorerPageViewModel), "_cachedSettingsViewModel").SetValue(page,
+            System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(SettingsViewModel)));
+        try
+        {
+            page.ToggleSplitPaneCommand.Execute(null);
+            var handlers = (IDictionary)Field(typeof(ExplorerPageViewModel), "_propertyChangedHandlers").GetValue(page)!;
+            var watcherField = Field(typeof(ExplorerViewModel), "_fileSystemWatcher");
+            Assert(page.RightPaneTabs.Count == 0 && !handlers.Contains(right), "Split disable retained removed right-tab handler.");
+            Assert(watcherField.GetValue(right.ViewModel) == null, "Split disable retained right-tab watcher.");
+            Assert(page.Tabs.Contains(left) && handlers.Contains(left) && watcherField.GetValue(left.ViewModel) is FileSystemWatcher { EnableRaisingEvents: true }, "Split disable disposed retained left tab.");
+        }
+        finally { left.ViewModel.CurrentPath = string.Empty; right.ViewModel.CurrentPath = string.Empty; }
     }
 }

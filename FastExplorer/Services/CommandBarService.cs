@@ -627,8 +627,11 @@ namespace FastExplorer.Services
         /// <summary>
         /// コマンドラインを解析してトークンリストを返します
         /// </summary>
-        private List<string> ParseCommandLine(string input)
+        private List<string> ParseCommandLine(string input) => ParseCommandLine(input, out _);
+
+        private List<string> ParseCommandLine(string input, out bool endsInSeparator)
         {
+            endsInSeparator = false;
             var tokens = new List<string>();
             var current = new System.Text.StringBuilder();
             bool inQuotes = false;
@@ -637,6 +640,7 @@ namespace FastExplorer.Services
             for (int i = 0; i < input.Length; i++)
             {
                 char c = input[i];
+                endsInSeparator = !inQuotes && char.IsWhiteSpace(c);
 
                 if ((c == '"' || (c == '\'' && current.Length == 0)) && !inQuotes)
                 {
@@ -691,11 +695,19 @@ namespace FastExplorer.Services
 
             // ペイン指定は実行時と同じ引用符の規則で除去して解析する。
             var context = new CommandExecutionContext();
-            var parsedInput = ExtractPaneOption(input.Trim(), context, true);
-            var parts = ParseCommandLine(parsedInput);
-            if (parts.Count == 0) return GetAllCommandSuggestions();
+            var parsedInput = ExtractPaneOption(input.TrimStart(), context, true);
+            var parts = ParseCommandLine(parsedInput, out var trailingSpace);
+            var lowerInput = input.ToLowerInvariant();
+            var panePrefix = FindPaneOptionIndex(lowerInput, "/l") >= 0 ? "/L " :
+                FindPaneOptionIndex(lowerInput, "/r") >= 0 ? "/R " : string.Empty;
+            List<CommandSuggestion> PreservePane(List<CommandSuggestion> candidates)
+            {
+                foreach (var candidate in candidates)
+                    candidate.CompletionText = panePrefix + candidate.CompletionText;
+                return candidates;
+            }
+            if (parts.Count == 0) return PreservePane(GetAllCommandSuggestions());
             var firstPart = parts[0].ToLowerInvariant();
-            var trailingSpace = input.Length > 0 && char.IsWhiteSpace(input[^1]);
             var isCommand = _commands.TryGetValue(firstPart, out var knownCommand);
 
             if (parts.Count == 1 && !trailingSpace)
@@ -712,9 +724,6 @@ namespace FastExplorer.Services
                 foreach (var suggestion in GetPathSuggestions(pathPart, currentPath))
                 {
                     var completion = string.Join(" ", prefix.Append(QuoteArgument(suggestion.CompletionText)));
-                    // 先頭・末尾どちらのペイン指定も、候補適用後に保持する。
-                    if (FindPaneOptionIndex(input.ToLowerInvariant(), "/l") >= 0) completion = "/L " + completion;
-                    else if (FindPaneOptionIndex(input.ToLowerInvariant(), "/r") >= 0) completion = "/R " + completion;
                     suggestion.CompletionText = completion;
                     suggestions.Add(suggestion);
                 }
@@ -726,7 +735,7 @@ namespace FastExplorer.Services
                 suggestions.AddRange(GetCommandSpecificSuggestions(command, parts, currentPath));
             }
 
-            return suggestions.Take(10).ToList();
+            return PreservePane(suggestions.Take(10).ToList());
         }
 
         /// <summary>

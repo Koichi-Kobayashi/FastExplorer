@@ -200,12 +200,23 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// SelectedItemsが変更されたときに呼び出されます
         /// </summary>
+        partial void OnSelectedItemsChanging(ObservableCollection<FileSystemItem> value)
+        {
+            _selectedItems.CollectionChanged -= OnSelectedItemsCollectionChanged;
+        }
+
         partial void OnSelectedItemsChanged(ObservableCollection<FileSystemItem> value)
         {
+            value.CollectionChanged += OnSelectedItemsCollectionChanged;
             if (IsPreviewPaneVisible)
             {
                 UpdatePreview();
             }
+        }
+
+        private void OnSelectedItemsCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        {
+            if (IsPreviewPaneVisible) UpdatePreview();
         }
 
         /// <summary>
@@ -468,6 +479,7 @@ namespace FastExplorer.ViewModels.Pages
         public ExplorerViewModel(FileSystemService fileSystemService, FavoriteService? favoriteService = null, WindowSettingsService? windowSettingsService = null)
         {
             DirectoryPathChange.Register(this);
+            _selectedItems.CollectionChanged += OnSelectedItemsCollectionChanged;
             _fileSystemService = fileSystemService;
             _favoriteService = favoriteService;
             _windowSettingsService = windowSettingsService;

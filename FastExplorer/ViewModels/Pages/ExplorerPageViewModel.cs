@@ -419,6 +419,8 @@ namespace FastExplorer.ViewModels.Pages
 
                 // 右ペインのタブも通常のタブに移動（最初のタブのみ保持する場合は、ここで処理）
                 // 現在は右ペインのタブは保持しない
+                foreach (var tab in RightPaneTabs.ToArray())
+                    CleanupTab(tab);
                 RightPaneTabs.Clear();
 
                 // 選択タブを設定
@@ -2448,10 +2450,10 @@ namespace FastExplorer.ViewModels.Pages
         private void CleanupTab(ExplorerTab tab)
         {
             // イベントハンドラーを解除（メモリリーク防止）
-            if (tab.ViewModel is ExplorerViewModel viewModel && _propertyChangedHandlers.TryGetValue(tab, out var handler))
+            if (tab.ViewModel is ExplorerViewModel viewModel)
             {
-                viewModel.PropertyChanged -= handler;
-                _propertyChangedHandlers.Remove(tab);
+                if (_propertyChangedHandlers.Remove(tab, out var handler))
+                    viewModel.PropertyChanged -= handler;
                 
                 // FileSystemWatcherをクリーンアップ（リソースリーク防止）
                 viewModel.CleanupFileSystemWatcher();
