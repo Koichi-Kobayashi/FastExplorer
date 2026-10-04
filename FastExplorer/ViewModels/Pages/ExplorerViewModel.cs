@@ -3406,6 +3406,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void OnFileSystemWatcherError(object sender, System.IO.ErrorEventArgs e)
         {
+            if (_isClosed || !ReferenceEquals(sender, _fileSystemWatcher)) return;
             // エラーが発生した場合、FileSystemWatcherを再初期化する
             // ネットワークドライブなどで接続が切れた場合などに発生する可能性がある
             var currentPath = CurrentPath;
@@ -3417,8 +3418,13 @@ namespace FastExplorer.ViewModels.Pages
                 {
                     dispatcher.BeginInvoke(new System.Action(() =>
                     {
+                        // キュー待ちの間にタブ終了・移動・監視の交換があった場合は旧通知を無視する。
+                        if (_isClosed || !ReferenceEquals(sender, _fileSystemWatcher) ||
+                            !string.Equals(CurrentPath, currentPath, StringComparison.OrdinalIgnoreCase)) return;
                         // FileSystemWatcherを再初期化
                         UpdateFileSystemWatcher(currentPath);
+                        // バッファ超過などで取りこぼした変更も、一覧の再読み込みで回収する。
+                        ScheduleRefresh();
                     }), System.Windows.Threading.DispatcherPriority.Background);
                 }
             }

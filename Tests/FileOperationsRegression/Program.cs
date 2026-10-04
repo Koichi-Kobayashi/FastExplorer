@@ -47,6 +47,7 @@ internal static class Program
             CheckPreviewRefreshAndTagSelection(root);
             CheckAutomaticContentRefresh(root);
             CheckRefreshDuringRenameEditing(root);
+            CheckWatcherErrorRecovery(root);
             CheckDropTransfers(root).GetAwaiter().GetResult();
             Console.WriteLine($"PASS: {assertions} assertions covering file safety, commands, tab paths, languages, tags and Undo/Redo.");
         }
@@ -1374,6 +1375,83 @@ internal static class Program
             if (edit.IsEditingItem) edit.CommitEdit();
             vm.EndRename(); cleanup.Invoke(vm, null);
             SynchronizationContext.SetSynchronizationContext(previousContext);
+        }
+    }
+
+    private static void CheckWatcherErrorRecovery(string root)
+    {
+        void PumpUntil(Func<bool> ready)
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(15);
+            while (!ready())
+            {
+                if (DateTime.UtcNow > deadline) throw new TimeoutException("Watcher recovery timed out.");
+                var frame = new System.Windows.Threading.DispatcherFrame();
+                System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, new Action(() => frame.Continue = false));
+                System.Windows.Threading.Dispatcher.PushFrame(frame); Thread.Sleep(1);
+            }
+        }
+        void Pump(Task task) { PumpUntil(() => task.IsCompleted); task.GetAwaiter().GetResult(); }
+        void WaitForTimer() { var end = DateTime.UtcNow.AddSeconds(1.2); PumpUntil(() => DateTime.UtcNow >= end); }
+        var previousContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
+        var folder = Path.Combine(root, "watcher-recovery"); Directory.CreateDirectory(folder);
+        var first = Path.Combine(folder, "first.txt"); var removed = Path.Combine(folder, "removed.txt");
+        File.WriteAllText(first, "old"); File.WriteAllText(removed, "remove");
+        var vm = new PreviewTagViewModel { CurrentPath = folder, IsHomePage = false };
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var watcherField = typeof(ExplorerViewModel).GetField("_fileSystemWatcher", flags)!;
+        var error = typeof(ExplorerViewModel).GetMethod("OnFileSystemWatcherError", flags)!;
+        var cleanup = typeof(ExplorerViewModel).GetMethod("CleanupTabResources", flags)!;
+        FileSystemWatcher Watcher() => (FileSystemWatcher)watcherField.GetValue(vm)!;
+        void Error(FileSystemWatcher watcher) => error.Invoke(vm, [watcher, new System.IO.ErrorEventArgs(new InternalBufferOverflowException())]);
+        var edit = (System.ComponentModel.IEditableCollectionView)vm.FilteredItemsView!;
+        try
+        {
+            Pump(vm.Refresh(showProgressRing: false));
+            PumpUntil(() => watcherField.GetValue(vm) is FileSystemWatcher { EnableRaisingEvents: true });
+            var retained = vm.Items.Single(x => x.FullPath == first);
+            Assert(retained.Size == 3, "Initial recovery test size was incorrect.");
+            var oldWatcher = Watcher(); oldWatcher.EnableRaisingEvents = false;
+            var added = Path.Combine(folder, "added.txt"); File.WriteAllText(added, "added");
+            File.WriteAllText(first, "updated longer contents"); File.Delete(removed);
+            // 実際のバッファ超過を起こさず、取りこぼした状態と同じエラー通知を再現する。
+            Error(oldWatcher);
+            PumpUntil(() => !ReferenceEquals(Watcher(), oldWatcher) && Watcher().EnableRaisingEvents);
+            WaitForTimer();
+            Assert(vm.Items.Any(x => x.FullPath == added) && !vm.Items.Any(x => x.FullPath == removed) && retained.Size == new FileInfo(first).Length, "Watcher recovery did not reload missed changes.");
+            Assert(vm.Items.Contains(retained) && vm.CurrentPath == folder, "Watcher recovery changed folder or retained-item identity.");
+
+            // 復旧要求をキューに積んだ後に移動しても、元のフォルダーの監視へ戻さない。
+            oldWatcher = Watcher(); Error(oldWatcher);
+            var secondFolder = Path.Combine(root, "watcher-recovery-second"); Directory.CreateDirectory(secondFolder);
+            var second = Path.Combine(secondFolder, "second.txt"); File.WriteAllText(second, "second");
+            vm.CurrentPath = secondFolder; var newWatcher = Watcher(); int loads = vm.TagLoads;
+            Error(oldWatcher); WaitForTimer();
+            Assert(ReferenceEquals(Watcher(), newWatcher) && Watcher().Path == secondFolder && vm.TagLoads == loads, "Stale watcher error restarted old-folder monitoring or refreshed new folder.");
+            Pump(vm.Refresh(showProgressRing: false));
+            PumpUntil(() => watcherField.GetValue(vm) is FileSystemWatcher { EnableRaisingEvents: true });
+
+            // エラー復旧による再読み込みも、名前編集中は保留する。
+            var item = vm.Items.Single(x => x.FullPath == second); edit.EditItem(item);
+            var textBox = new System.Windows.Controls.TextBox();
+            textBox.SetBinding(System.Windows.Controls.TextBox.TextProperty, new System.Windows.Data.Binding("Name")
+                { Source = item, Mode = System.Windows.Data.BindingMode.TwoWay, UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.Explicit });
+            textBox.SetCurrentValue(System.Windows.Controls.TextBox.TextProperty, "draft-name.txt");
+            oldWatcher = Watcher(); oldWatcher.EnableRaisingEvents = false;
+            var missed = Path.Combine(secondFolder, "missed.txt"); File.WriteAllText(missed, "missed"); Error(oldWatcher);
+            PumpUntil(() => !ReferenceEquals(Watcher(), oldWatcher) && Watcher().EnableRaisingEvents); WaitForTimer();
+            Assert(edit.IsEditingItem && textBox.Text == "draft-name.txt" && !vm.Items.Any(x => x.FullPath == missed), "Watcher recovery erased rename input or rebuilt list while editing.");
+            edit.CommitEdit(); PumpUntil(() => vm.Items.Any(x => x.FullPath == missed));
+            Assert(vm.CurrentPath == secondFolder && vm.Items.Contains(item), "Deferred error recovery did not retain active folder and item.");
+
+            oldWatcher = Watcher(); Error(oldWatcher); loads = vm.TagLoads; cleanup.Invoke(vm, null); WaitForTimer();
+            Assert(watcherField.GetValue(vm) == null && vm.TagLoads == loads, "Queued error recovery restarted closed tab.");
+        }
+        finally
+        {
+            if (edit.IsEditingItem) edit.CommitEdit();
+            cleanup.Invoke(vm, null); SynchronizationContext.SetSynchronizationContext(previousContext);
         }
     }
 
