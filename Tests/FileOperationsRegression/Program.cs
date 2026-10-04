@@ -21,6 +21,7 @@ internal static class Program
         {
             CheckZip(root);
             CheckZipRoundTripAndFailure(root);
+            CheckZipExtractionFailure(root);
             CheckRecycleMatching();
             CheckStaQueue();
             CheckTags().GetAwaiter().GetResult();
@@ -135,7 +136,68 @@ internal static class Program
     {
         var type = typeof(FileSystemService).Assembly.GetType("FastExplorer.ShellContextMenu.FilesContextMenuWrapper")!;
         try { type.GetMethod("ExtractZipFile", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [zip, destination]); }
-        catch (TargetInvocationException ex) when (ex.InnerException is InvalidDataException) { throw ex.InnerException; }
+        catch (TargetInvocationException ex) when (ex.InnerException != null)
+        {
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
+        }
+    }
+
+    private static void CheckZipExtractionFailure(string root)
+    {
+        var folder = Path.Combine(root, "zip-extraction-failure"); Directory.CreateDirectory(folder);
+        var validZip = Path.Combine(folder, "valid.zip");
+        var content = new string('x', 10000);
+        using (var archive = ZipFile.Open(validZip, ZipArchiveMode.Create))
+        {
+            using var writer = new StreamWriter(archive.CreateEntry("file.txt", CompressionLevel.Optimal).Open());
+            writer.Write(content);
+        }
+        var bytes = File.ReadAllBytes(validZip);
+        Assert(BitConverter.ToUInt16(bytes, 8) == 8, "Corruption test needs a Deflate entry.");
+        int dataOffset = 30 + BitConverter.ToUInt16(bytes, 26) + BitConverter.ToUInt16(bytes, 28);
+        bytes[dataOffset] = 7; // 予約済みの Deflate ブロック形式で展開中に失敗させる。
+        var brokenZip = Path.Combine(folder, "broken.zip"); File.WriteAllBytes(brokenZip, bytes);
+        bool Fails(string zip, string destination)
+        {
+            try { Extract(zip, destination); return false; }
+            catch (IOException) { return true; }
+            catch (UnauthorizedAccessException) { return true; }
+            catch (Exception ex) when (ex.GetType().Name == "ZlibException") { return true; }
+        }
+        bool NoStaging(string destination) => !Directory.EnumerateFiles(destination, ".fastexplorer-extract-*", SearchOption.AllDirectories).Any();
+        var output = Path.Combine(folder, "output"); Directory.CreateDirectory(output);
+        var target = Path.Combine(output, "file.txt"); File.WriteAllText(target, "original important contents");
+        var original = File.ReadAllBytes(target); var timestamp = File.GetLastWriteTimeUtc(target);
+        Assert(Fails(brokenZip, output), "Broken ZIP unexpectedly extracted successfully.");
+        Assert(original.SequenceEqual(File.ReadAllBytes(target)) && File.GetLastWriteTimeUtc(target) == timestamp, "Broken ZIP damaged existing file.");
+        Assert(NoStaging(output), "Broken ZIP left staging file.");
+
+        var newOutput = Path.Combine(folder, "new-output"); Directory.CreateDirectory(newOutput);
+        Assert(Fails(brokenZip, newOutput), "Broken ZIP to new destination unexpectedly succeeded.");
+        Assert(!File.Exists(Path.Combine(newOutput, "file.txt")) && NoStaging(newOutput), "Broken ZIP left an incomplete new file.");
+
+        using (var locked = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+        {
+            // 書き込みは許可するが置換・削除は許可しないロックで、公開失敗を確認する。
+            Assert(Fails(validZip, output), "ZIP replacement ignored delete lock.");
+            Assert(original.SequenceEqual(File.ReadAllBytes(target)) && NoStaging(output), "Failed ZIP replacement damaged existing file or left staging file.");
+        }
+        File.SetAttributes(target, File.GetAttributes(target) | FileAttributes.ReadOnly);
+        try
+        {
+            Assert(Fails(validZip, output), "ZIP replacement overwrote a read-only file.");
+            Assert(original.SequenceEqual(File.ReadAllBytes(target)) && (File.GetAttributes(target) & FileAttributes.ReadOnly) != 0 && NoStaging(output), "ZIP replacement changed read-only file or left staging file.");
+        }
+        finally { File.SetAttributes(target, FileAttributes.Normal); }
+        Extract(validZip, output);
+        Assert(File.ReadAllText(target) == content && NoStaging(output), "ZIP retry failed to replace file cleanly.");
+        Extract(validZip, newOutput);
+        Assert(File.ReadAllText(Path.Combine(newOutput, "file.txt")) == content && NoStaging(newOutput), "ZIP retry failed to create new file cleanly.");
+
+        var collisionOutput = Path.Combine(folder, "collision-output");
+        var collision = Path.Combine(collisionOutput, "file.txt"); Directory.CreateDirectory(collision);
+        var keep = Path.Combine(collision, "keep.txt"); File.WriteAllText(keep, "keep");
+        Assert(Fails(validZip, collisionOutput) && File.ReadAllText(keep) == "keep" && NoStaging(collisionOutput), "ZIP replacement damaged existing directory or left staging file.");
     }
     private static void CheckZip(string root)
     {

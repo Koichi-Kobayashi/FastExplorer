@@ -2650,10 +2650,22 @@ namespace FastExplorer.ShellContextMenu
                         Directory.CreateDirectory(destinationDir);
                     }
 
-                    using (var entryStream = entry.OpenEntryStream())
-                    using (var fileStream = new FileStream(destinationPath, FileMode.Create, FileAccess.Write))
+                    // 読み取り失敗で既存ファイルを空にしない。完成した内容だけを同じフォルダーで公開する。
+                    var staging = Path.Combine(destinationDir!, ".fastexplorer-extract-" + Guid.NewGuid() + ".tmp");
+                    try
                     {
-                        entryStream.CopyTo(fileStream);
+                        using (var entryStream = entry.OpenEntryStream())
+                        using (var fileStream = new FileStream(staging, FileMode.CreateNew, FileAccess.Write))
+                        {
+                            entryStream.CopyTo(fileStream);
+                            if (fileStream.Length != entry.Size)
+                                throw new InvalidDataException("ZIP entry did not expand to its declared size.");
+                        }
+                        File.Move(staging, destinationPath, overwrite: true);
+                    }
+                    finally
+                    {
+                        if (File.Exists(staging)) File.Delete(staging);
                     }
                 }
             }
