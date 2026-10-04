@@ -47,7 +47,7 @@ namespace FastExplorer.Services
         }
 
         private ContentPresenter? _contentPresenter;
-        private bool _applyToAll = false;
+        private sealed class OverwriteState { public bool ApplyToAll; }
         
         /// <summary>
         /// ContentDialogを表示するためのContentPresenterを設定します。
@@ -240,8 +240,7 @@ namespace FastExplorer.Services
         /// <returns>移動に成功した場合はtrue、それ以外の場合はfalse</returns>
         public async Task<bool> MoveItemAsync(string sourcePath, string destinationDirectory)
         {
-            // 操作開始時に_applyToAllをリセット
-            _applyToAll = false;
+            var overwriteState = new OverwriteState();
             
             if (string.IsNullOrEmpty(sourcePath) || string.IsNullOrEmpty(destinationDirectory))
                 return false;
@@ -306,7 +305,7 @@ namespace FastExplorer.Services
                     // ファイルの場合、移動先に同じ名前のファイルが存在する場合は上書き確認
                     if (File.Exists(destinationPath))
                     {
-                        if (!_applyToAll)
+                        if (!overwriteState.ApplyToAll)
                         {
                             // 上書き確認メッセージを表示（UIスレッドで実行）
                             var result = await ConfirmOverwriteAsync(sourcePath, destinationPath);
@@ -320,7 +319,7 @@ namespace FastExplorer.Services
                             // 「すべて『はい』」が選択された場合は、以降の上書きを許可
                             if (result == "YesToAll")
                             {
-                                _applyToAll = true;
+                                overwriteState.ApplyToAll = true;
                             }
                         }
 
@@ -389,7 +388,7 @@ namespace FastExplorer.Services
                         // Windowsの標準動作では、フォルダーが存在する場合でも確認ダイアログを表示せずに自動的にマージする
                         // フォルダー内のファイルで同じ名前のものがある場合のみ、各ファイルについて確認ダイアログを表示する
                         // 再帰的にフォルダーをコピー（マージ）する
-                        await CopyDirectoryRecursiveAsync(sourcePath, destinationPath, sourcePath, overwrite: false);
+                        await CopyDirectoryRecursiveAsync(sourcePath, destinationPath, sourcePath, overwriteState, overwrite: false);
                     }
                     else
                     {
@@ -401,7 +400,7 @@ namespace FastExplorer.Services
                             // フォルダー内のファイルで同じ名前のものがある場合のみ、各ファイルについて確認ダイアログを表示する
                             // 再帰的にフォルダーを移動（マージ）する
                             using var change = new DirectoryPathChange(sourcePath);
-                            await MoveDirectoryRecursiveAsync(sourcePath, destinationPath, sourcePath, change);
+                            await MoveDirectoryRecursiveAsync(sourcePath, destinationPath, sourcePath, change, overwriteState);
                         }
                         else
                         {
@@ -446,8 +445,7 @@ namespace FastExplorer.Services
         /// <returns>コピーに成功した場合はtrue、それ以外の場合はfalse</returns>
         public async Task<bool> CopyItemAsync(string sourcePath, string destinationDirectory, bool overwrite = false)
         {
-            // 操作開始時に_applyToAllをリセット
-            _applyToAll = false;
+            var overwriteState = new OverwriteState();
             
             if (string.IsNullOrEmpty(sourcePath) || string.IsNullOrEmpty(destinationDirectory))
                 return false;
@@ -527,7 +525,7 @@ namespace FastExplorer.Services
                             // 「すべて『はい』」が選択された場合は、以降の上書きを許可
                             if (result == "YesToAll")
                             {
-                                _applyToAll = true;
+                                overwriteState.ApplyToAll = true;
                             }
                         }
                         
@@ -541,7 +539,7 @@ namespace FastExplorer.Services
                     // Windowsの標準動作では、フォルダーが存在する場合でも確認ダイアログを表示せずに自動的にマージする
                     // フォルダー内のファイルで同じ名前のものがある場合のみ、各ファイルについて確認ダイアログを表示する
                     // 元のコピー元ディレクトリを保持して無限ループを防止
-                    await CopyDirectoryRecursiveAsync(sourcePath, destinationPath, sourcePath, overwrite || _applyToAll);
+                    await CopyDirectoryRecursiveAsync(sourcePath, destinationPath, sourcePath, overwriteState, overwrite || overwriteState.ApplyToAll);
                 }
                 else
                 {
@@ -563,7 +561,7 @@ namespace FastExplorer.Services
         /// <param name="destinationDir">コピー先のディレクトリパス</param>
         /// <param name="originalSourceDir">元のコピー元ディレクトリパス（無限ループ防止用）</param>
         /// <param name="overwrite">既存のファイル/フォルダーを上書きするかどうか</param>
-        private async Task CopyDirectoryRecursiveAsync(string sourceDir, string destinationDir, string originalSourceDir, bool overwrite = false)
+        private async Task CopyDirectoryRecursiveAsync(string sourceDir, string destinationDir, string originalSourceDir, OverwriteState overwriteState, bool overwrite = false)
         {
             bool destinationExisted = Directory.Exists(destinationDir);
             // 無限ループ防止: コピー先が元のコピー元ディレクトリのサブディレクトリの場合はスキップ
@@ -597,7 +595,7 @@ namespace FastExplorer.Services
                 
                 if (File.Exists(destFile))
                 {
-                    bool shouldOverwrite = overwrite || _applyToAll;
+                    bool shouldOverwrite = overwrite || overwriteState.ApplyToAll;
                     
                     if (!shouldOverwrite)
                     {
@@ -610,7 +608,7 @@ namespace FastExplorer.Services
                         else if (result == "YesToAll")
                         {
                             shouldOverwrite = true;
-                            _applyToAll = true;
+                            overwriteState.ApplyToAll = true;
                         }
                         else if (result == "No")
                         {
@@ -647,9 +645,9 @@ namespace FastExplorer.Services
                     continue;
                 }
                 
-                // 再帰呼び出しでも_applyToAllの状態を考慮してoverwriteパラメータを渡す
-                // _applyToAllがtrueの場合は、サブディレクトリ内のファイルに対しても確認をスキップ
-                await CopyDirectoryRecursiveAsync(dir, destDir, originalSourceDir, overwrite || _applyToAll);
+                // 再帰呼び出しでもoverwriteState.ApplyToAllの状態を考慮してoverwriteパラメータを渡す
+                // overwriteState.ApplyToAllがtrueの場合は、サブディレクトリ内のファイルに対しても確認をスキップ
+                await CopyDirectoryRecursiveAsync(dir, destDir, originalSourceDir, overwriteState, overwrite || overwriteState.ApplyToAll);
             }
         }
 
@@ -659,7 +657,7 @@ namespace FastExplorer.Services
         /// <param name="sourceDir">移動元のディレクトリパス</param>
         /// <param name="destinationDir">移動先のディレクトリパス</param>
         /// <param name="originalSourceDir">元の移動元ディレクトリパス（無限ループ防止用）</param>
-        private async Task MoveDirectoryRecursiveAsync(string sourceDir, string destinationDir, string originalSourceDir, DirectoryPathChange change)
+        private async Task MoveDirectoryRecursiveAsync(string sourceDir, string destinationDir, string originalSourceDir, DirectoryPathChange change, OverwriteState overwriteState)
         {
             // 無限ループ防止: 移動先が元の移動元ディレクトリのサブディレクトリの場合はスキップ
             var originalSourceDirFullPath = Path.GetFullPath(originalSourceDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
@@ -683,9 +681,9 @@ namespace FastExplorer.Services
                 
                 if (File.Exists(destFile))
                 {
-                    bool shouldOverwrite = _applyToAll;
+                    bool shouldOverwrite = overwriteState.ApplyToAll;
                     
-                    if (!_applyToAll)
+                    if (!overwriteState.ApplyToAll)
                     {
                         var result = await ConfirmOverwriteAsync(file, destFile);
                         
@@ -696,7 +694,7 @@ namespace FastExplorer.Services
                         else if (result == "YesToAll")
                         {
                             shouldOverwrite = true;
-                            _applyToAll = true;
+                            overwriteState.ApplyToAll = true;
                         }
                         else if (result == "No")
                         {
@@ -783,7 +781,7 @@ namespace FastExplorer.Services
                 
                 try
                 {
-                    await MoveDirectoryRecursiveAsync(dir, destDir, originalSourceDir, change);
+                    await MoveDirectoryRecursiveAsync(dir, destDir, originalSourceDir, change, overwriteState);
                 }
                 catch (Exception)
                 {

@@ -20,6 +20,7 @@ internal static partial class Program
         try
         {
             CheckAtomicCreation(root);
+            CheckConcurrentOverwriteDecisions(root).GetAwaiter().GetResult();
             CheckZip(root);
             CheckZipRoundTripAndFailure(root);
             CheckZipExtractionFailure(root);
