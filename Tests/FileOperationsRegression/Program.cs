@@ -26,7 +26,11 @@ internal static class Program
             CheckRenameDuringEditing();
             CheckBatch(root);
             CheckCaseRename(root);
-            Console.WriteLine($"PASS: {assertions} assertions covering ZIP safety, recycle identity, STA ownership, tags, batch retries and case-only rename.");
+            CheckTransfers(root).GetAwaiter().GetResult();
+            CheckCommands(root).GetAwaiter().GetResult();
+            CheckTabPaths();
+            CheckLanguages();
+            Console.WriteLine($"PASS: {assertions} assertions covering file safety, commands, tab paths, languages, tags and Undo/Redo.");
         }
         finally { Directory.Delete(root, recursive: true); }
     }
@@ -171,7 +175,7 @@ internal static class Program
         var source = Path.Combine(root, "source.txt"); var moved = Path.Combine(root, "moved.txt");
         File.WriteAllText(moved, "content");
         var retry = new RetryOperation(); var history = new UndoRedoService();
-        history.AddOperation(new BatchOperation([retry, new MoveOperation(source, moved, false)], "test"));
+        history.AddOperation(new BatchOperation([retry, new MoveOperation(source, moved, false, new FileSystemService((_, _) => { }))], "test"));
         Assert(!history.Undo() && File.Exists(source), "Partial Undo state was not preserved.");
         Assert(!history.Undo(), "Unresolved failure unexpectedly succeeded.");
         retry.FailUndo = false;
@@ -213,5 +217,145 @@ internal static class Program
         File.WriteAllText(collision, "keep"); File.WriteAllText(original, "original");
         Assert(!service.RenameItem(original, "collision.txt"), "Rename accepted an unrelated destination.");
         Assert(File.ReadAllText(collision) == "keep" && File.ReadAllText(original) == "original", "Failed rename changed data.");
+    }
+
+    private sealed class TransferService(Action<string, string> updateTags) : FileSystemService(updateTags)
+    {
+        public string Decision = "Yes";
+        protected override Task<string> ConfirmOverwriteAsync(string source, string destination) => Task.FromResult(Decision);
+    }
+
+    private static async Task CheckTransfers(string root)
+    {
+        using var conn = await NewDatabase();
+        var service = new TransferService((oldPath, newPath) =>
+            TagAssignmentsRepository.UpdatePathAsync(conn, oldPath, newPath).GetAwaiter().GetResult());
+        var sourceFolder = Path.Combine(root, "transfer-source");
+        var targetFolder = Path.Combine(root, "transfer-target");
+        Directory.CreateDirectory(sourceFolder); Directory.CreateDirectory(targetFolder);
+        var source = Path.Combine(sourceFolder, "file.txt");
+        var target = Path.Combine(targetFolder, "file.txt");
+        File.WriteAllText(source, "new"); File.WriteAllText(target, "old");
+        using (var locked = new FileStream(source, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert(!await service.CopyItemAsync(source, targetFolder, true), "Locked source copy succeeded.");
+            Assert(File.ReadAllText(target) == "old", "Failed copy erased destination.");
+            Assert(!await service.MoveItemAsync(source, targetFolder), "Locked source move succeeded.");
+            Assert(File.ReadAllText(target) == "old", "Failed move erased destination.");
+        }
+        using (var locked = new FileStream(target, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            File.SetAttributes(source, FileAttributes.ReadOnly);
+            Assert(!await service.CopyItemAsync(source, targetFolder, true), "Locked target copy succeeded.");
+            Assert(!Directory.EnumerateFiles(targetFolder, ".fastexplorer-*").Any(), "Read-only source left staging file after failure.");
+            File.SetAttributes(source, FileAttributes.Normal);
+            Assert(File.ReadAllText(source) == "new", "Failed copy changed source.");
+            Assert(!await service.MoveItemAsync(source, targetFolder), "Locked target move succeeded.");
+            Assert(File.ReadAllText(source) == "new", "Failed move lost source.");
+        }
+        Assert(File.ReadAllText(target) == "old", "Locked target changed.");
+        service.Decision = "No";
+        Assert(!await service.CopyItemAsync(source, targetFolder), "Declined overwrite copied file.");
+        service.Decision = "Yes";
+        Assert(await service.CopyItemAsync(source, targetFolder), "Confirmed overwrite failed.");
+        Assert(File.ReadAllText(target) == "new" && File.Exists(source), "Successful copy damaged source/destination.");
+        Assert(!Directory.EnumerateFiles(targetFolder, ".fastexplorer-*").Any(), "Copy left staging files.");
+
+        await TagAssignmentsRepository.AssignTagAsync(conn, source, "work");
+        await TagAssignmentsRepository.AssignTagAsync(conn, target, "work");
+        Assert(await service.MoveItemAsync(source, targetFolder), "Tagged overwrite move failed.");
+        Assert(!File.Exists(source) && File.ReadAllText(target) == "new", "Overwrite move failed to move data.");
+        Assert((await TagAssignmentsRepository.GetTagsForPathAsync(conn, target)).Count == 1, "Move lost tags or duplicate tag merge failed.");
+        Assert((await TagAssignmentsRepository.GetTagsForPathAsync(conn, source)).Count == 0, "Move left old tag path.");
+        var undo = new MoveOperation(source, target, false, service);
+        Assert(undo.Undo() && (await TagAssignmentsRepository.GetTagsForPathAsync(conn, source)).Count == 1, "Undo lost moved tags.");
+        Assert(undo.Redo() && (await TagAssignmentsRepository.GetTagsForPathAsync(conn, target)).Count == 1, "Redo lost moved tags.");
+
+        var tree = Path.Combine(sourceFolder, "tree");
+        var destTree = Path.Combine(targetFolder, "tree");
+        Directory.CreateDirectory(tree); Directory.CreateDirectory(destTree);
+        var child = Path.Combine(tree, "child.txt"); var destChild = Path.Combine(destTree, "child.txt");
+        File.WriteAllText(child, "child"); File.WriteAllText(destChild, "keep");
+        await TagAssignmentsRepository.AssignTagAsync(conn, child, "work");
+        await TagAssignmentsRepository.AssignTagAsync(conn, tree, "work");
+        using (var locked = new FileStream(child, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            Assert(!await service.MoveItemAsync(tree, targetFolder), "Merge accepted locked child.");
+            Assert(File.ReadAllText(destChild) == "keep", "Failed merge erased child destination.");
+        }
+        Assert(await service.CopyItemAsync(tree, targetFolder, true), "Directory overwrite failed.");
+        Assert(File.ReadAllText(destChild) == "child", "Directory overwrite ignored explicit overwrite.");
+        Assert(await service.MoveItemAsync(tree, targetFolder), "Directory merge move failed.");
+        Assert(!Directory.Exists(tree), "Completed merge left source directory.");
+        Assert((await TagAssignmentsRepository.GetTagsForPathAsync(conn, destChild)).Count == 1, "Merge lost child tags.");
+        Assert((await TagAssignmentsRepository.GetTagsForPathAsync(conn, destTree)).Count == 1, "Merge lost directory tag.");
+    }
+
+    private static async Task CheckCommands(string root)
+    {
+        var commands = new CommandBarService(new FileSystemService((_, _) => { }));
+        var context = commands.ParseInput("find \"abc /R def\"", 0, root, true);
+        Assert(context.TargetPane == 0 && context.Arguments.Single() == "abc /R def", "Pane option removed quoted text.");
+        context = commands.ParseInput("find 'abc /L def' /R", 0, root, true);
+        Assert(context.TargetPane == 2 && context.Arguments.Single() == "abc /L def", "Pane option broke single-quoted text.");
+        context = commands.ParseInput("cd\t\"" + root + "\"", 0, root, true);
+        Assert(context.CommandName == "cd" && context.Arguments.Single() == root, "Tab-separated command failed.");
+        string? navigated = null;
+        commands.NavigationRequested += (path, _) => navigated = path;
+        Assert((await commands.ExecuteCommandAsync(commands.ParseInput("%TEMP%", 0, root, false))).Success, "Environment path navigation failed.");
+        Assert(navigated == Environment.ExpandEnvironmentVariables("%TEMP%"), "Navigation did not expand environment variables.");
+        Assert((await commands.ExecuteCommandAsync(commands.ParseInput("\"" + root + "\"", 0, root, false))).Success, "Quoted path navigation failed.");
+        var tree = Path.Combine(root, "command-tree"); Directory.CreateDirectory(tree);
+        File.WriteAllText(Path.Combine(tree, "file.txt"), "content");
+        foreach (var destination in new[] { "command-tree", "command-tree\\child", "command-tree\\other\\..\\child" })
+            Assert(!(await commands.ExecuteCommandAsync(commands.ParseInput("copy command-tree " + destination, 0, root, false))).Success,
+                "Command accepted self/descendant copy: " + destination);
+        Assert(!Directory.Exists(Path.Combine(tree, "child")), "Rejected command created destination.");
+        Assert((await commands.ExecuteCommandAsync(commands.ParseInput("copy command-tree command-copy", 0, root, false))).Success, "Normal command copy failed.");
+        Assert(File.ReadAllText(Path.Combine(root, "command-copy", "file.txt")) == "content", "Command copy content differs.");
+        Assert(!(await commands.ExecuteCommandAsync(commands.ParseInput("copy \"" + Path.GetPathRoot(root) + "\" \"" + Path.Combine(root, "rejected-root-copy") + "\"", 0, root, false))).Success,
+            "Command accepted copy of drive root into its own descendant.");
+        Assert(!Directory.Exists(Path.Combine(root, "rejected-root-copy")), "Root copy created destination before rejection.");
+
+        using var conn = await NewDatabase();
+        var trackedCommands = new CommandBarService(new FileSystemService((oldPath, newPath) =>
+            TagAssignmentsRepository.UpdatePathAsync(conn, oldPath, newPath).GetAwaiter().GetResult()));
+        var moved = Path.Combine(root, "command-moved");
+        await TagAssignmentsRepository.AssignTagAsync(conn, Path.Combine(tree, "file.txt"), "work");
+        Assert((await trackedCommands.ExecuteCommandAsync(trackedCommands.ParseInput("move command-tree command-moved", 0, root, false))).Success, "Command directory move failed.");
+        Assert((await TagAssignmentsRepository.GetTagsForPathAsync(conn, Path.Combine(moved, "file.txt"))).Count == 1, "Command directory move lost child tag.");
+    }
+
+    private static void CheckTabPaths()
+    {
+        var oldPath = @"C:\__regression_nonexistent_" + Guid.NewGuid() + @"\old";
+        var newPath = oldPath + "-new";
+        var page = new ExplorerPageViewModel(new FileSystemService((_, _) => { }));
+        var vm = new ExplorerViewModel(new FileSystemService((_, _) => { })) { CurrentPath = oldPath + @"\sub" };
+        var item = new FileSystemItem { FullPath = vm.CurrentPath + @"\file.txt", Name = "file.txt" };
+        vm.Items.Add(item); vm.SelectedItem = item; vm.SelectedItems.Add(item);
+        var tab = new ExplorerTab { ViewModel = vm, CurrentPath = vm.CurrentPath };
+        page.Tabs.Add(tab);
+        bool notified = false; item.PropertyChanged += (_, e) => notified |= e.PropertyName == nameof(FileSystemItem.FullPath);
+        page.UpdateTabPathsAfterRename(oldPath + "\\", newPath + "\\", null);
+        Assert(vm.CurrentPath == newPath + @"\sub" && tab.CurrentPath == vm.CurrentPath, "Tab retained old directory path.");
+        Assert(item.FullPath == newPath + @"\sub\file.txt" && notified, "Loaded item retained old path or did not notify bindings.");
+        Assert(vm.SelectedItem!.FullPath == item.FullPath && vm.SelectedItems.Single().FullPath == item.FullPath, "Selection retained old path.");
+    }
+
+    private static void CheckLanguages()
+    {
+        FastExplorer.Helpers.LocalizationHelper.SetLanguageCodeForStartup("ja");
+        Assert(FastExplorer.Helpers.LocalizationHelper.CurrentLanguageCode == "ja-JP", "Short Japanese startup code was not normalized.");
+        Assert(FastExplorer.Helpers.LocalizationHelper.GetString("Copy") == "コピー", "Japanese startup loaded English.");
+        FastExplorer.Helpers.LocalizationHelper.CurrentLanguageCode = "en";
+        Assert(FastExplorer.Helpers.LocalizationHelper.GetString("Copy") == "Copy", "Changing language retained cached Japanese.");
+        FastExplorer.Helpers.LocalizationHelper.CurrentLanguageCode = "ja-JP";
+        Assert(FastExplorer.Helpers.LocalizationHelper.GetString("Copy") == "コピー", "Changing language retained cached English.");
+        foreach (var code in new[] { "es", "de", "fr", "ko", "hi", "zh" })
+        {
+            FastExplorer.Helpers.LocalizationHelper.SetLanguageCodeForStartup(code);
+            Assert(FastExplorer.Helpers.LocalizationHelper.GetString("Copy") != "Copy", "Short code loaded English: " + code);
+        }
     }
 }

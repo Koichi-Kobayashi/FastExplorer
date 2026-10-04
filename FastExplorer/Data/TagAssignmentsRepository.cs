@@ -216,7 +216,7 @@ namespace FastExplorer.Data
             await using var cmd = conn.CreateCommand();
             cmd.Transaction = tx;
             cmd.CommandText = """
-                UPDATE tag_assignments
+                UPDATE OR REPLACE tag_assignments
                 SET path = $newPrefix || SUBSTR(path, LENGTH($oldPrefix) + 1)
                 WHERE path = $oldPrefix COLLATE NOCASE
                    OR SUBSTR(path, 1, LENGTH($oldPrefix) + 1) = $oldPrefix || '\' COLLATE NOCASE;

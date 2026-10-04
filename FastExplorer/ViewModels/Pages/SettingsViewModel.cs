@@ -1646,7 +1646,7 @@ namespace FastExplorer.ViewModels.Pages
 
                 // 現在の言語を設定から読み込んで選択
                 var settings = _windowSettingsService.GetSettings();
-                var currentLanguageCode = settings.LanguageCode ?? "ja-JP";
+                var currentLanguageCode = LocalizationHelper.NormalizeLanguageCode(settings.LanguageCode ?? "ja-JP");
                 var selectedLang = AvailableLanguages.FirstOrDefault(l => l.Code == currentLanguageCode) ?? AvailableLanguages.First();
                 
                 // SelectedLanguageを設定する（_isLoadingSettingsがtrueの間はOnSelectedLanguageChangedが実行されない）

@@ -7,6 +7,7 @@ namespace FastExplorer.Models
     /// </summary>
     public sealed class MoveOperation : IUndoableOperation
     {
+        private readonly FastExplorer.Services.FileSystemService _fileSystemService;
         private readonly string _sourcePath;
         private readonly string _destinationPath;
         private readonly bool _isDirectory;
@@ -22,8 +23,9 @@ namespace FastExplorer.Models
         /// <param name="sourcePath">移動元のパス</param>
         /// <param name="destinationPath">移動先のパス</param>
         /// <param name="isDirectory">ディレクトリかどうか</param>
-        public MoveOperation(string sourcePath, string destinationPath, bool isDirectory)
+        public MoveOperation(string sourcePath, string destinationPath, bool isDirectory, FastExplorer.Services.FileSystemService? fileSystemService = null)
         {
+            _fileSystemService = fileSystemService ?? new FastExplorer.Services.FileSystemService();
             _sourcePath = sourcePath;
             _destinationPath = destinationPath;
             _isDirectory = isDirectory;
@@ -48,11 +50,11 @@ namespace FastExplorer.Models
                 // 移動を実行（元に戻す）
                 if (_isDirectory)
                 {
-                    Directory.Move(_destinationPath, _sourcePath);
+                    _fileSystemService.MoveDirectory(_destinationPath, _sourcePath);
                 }
                 else
                 {
-                    File.Move(_destinationPath, _sourcePath);
+                    _fileSystemService.MoveFile(_destinationPath, _sourcePath);
                 }
 
                 return true;
@@ -82,11 +84,11 @@ namespace FastExplorer.Models
                 // 移動を実行
                 if (_isDirectory)
                 {
-                    Directory.Move(_sourcePath, _destinationPath);
+                    _fileSystemService.MoveDirectory(_sourcePath, _destinationPath);
                 }
                 else
                 {
-                    File.Move(_sourcePath, _destinationPath);
+                    _fileSystemService.MoveFile(_sourcePath, _destinationPath);
                 }
 
                 return true;

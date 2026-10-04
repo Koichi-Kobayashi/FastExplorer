@@ -358,7 +358,7 @@ namespace FastExplorer.Services
         /// <summary>
         /// 選択された言語コードを取得または設定します（"ja", "en"など）
         /// </summary>
-        public string LanguageCode { get; set; } = "ja";
+        public string LanguageCode { get; set; } = "ja-JP";
 
         /// <summary>
         /// 右クリックメニューのタイプを取得または設定します

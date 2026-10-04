@@ -2697,6 +2697,9 @@ namespace FastExplorer.ViewModels.Pages
             if (string.IsNullOrEmpty(oldPath) || string.IsNullOrEmpty(newPath))
                 return;
 
+            oldPath = Path.TrimEndingDirectorySeparator(oldPath);
+            newPath = Path.TrimEndingDirectorySeparator(newPath);
+
             var separator = Path.DirectorySeparatorChar;
             var oldPathLength = oldPath.Length;
             var oldPathWithSeparator = oldPath + separator;
@@ -2731,9 +2734,8 @@ namespace FastExplorer.ViewModels.Pages
                     (currentPathLength > oldPathLength && 
                      currentPath.StartsWith(oldPathWithSeparator, StringComparison.OrdinalIgnoreCase)))
                 {
-                    // 新しいパスに更新（CurrentPathプロパティを直接設定してナビゲーションイベントを回避）
-                    // FileSystemWatcherが変更を検知して自動的に更新するため、パス更新のみ実行
-                    viewModel.CurrentPath = newPath + currentPath.Substring(oldPathLength);
+                    viewModel.UpdatePathsAfterRename(oldPath, newPath);
+                    tab.CurrentPath = viewModel.CurrentPath;
                 }
             }
         }

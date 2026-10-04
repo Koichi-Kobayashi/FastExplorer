@@ -14,6 +14,7 @@ namespace FastExplorer.Models
     public class FileSystemItem : INotifyPropertyChanged
     {
         private string _name = string.Empty;
+        private string _fullPath = string.Empty;
         private long _size;
         private bool _isSizeResolved;
 
@@ -37,7 +38,16 @@ namespace FastExplorer.Models
         /// <summary>
         /// アイテムの完全なパスを取得または設定します
         /// </summary>
-        public string FullPath { get; set; } = string.Empty;
+        public string FullPath
+        {
+            get => _fullPath;
+            set
+            {
+                if (_fullPath == value) return;
+                _fullPath = value;
+                OnPropertyChanged(nameof(FullPath));
+            }
+        }
 
         /// <summary>
         /// ファイルの拡張子を取得または設定します（ディレクトリの場合は空文字列）
@@ -245,4 +255,3 @@ namespace FastExplorer.Models
         }
     }
 }
-

@@ -151,6 +151,29 @@ namespace FastExplorer.ViewModels.Pages
             UpdateFileSystemWatcher(value);
         }
 
+        public void UpdatePathsAfterRename(string oldPath, string newPath)
+        {
+            oldPath = Path.TrimEndingDirectorySeparator(oldPath);
+            newPath = Path.TrimEndingDirectorySeparator(newPath);
+            string ReplacePath(string path) =>
+                path.Equals(oldPath, StringComparison.OrdinalIgnoreCase) ||
+                path.StartsWith(oldPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+                    ? newPath + path.Substring(oldPath.Length) : path;
+
+            foreach (var item in Items.Concat(SelectedItems).Concat(SelectedItem == null
+                         ? Enumerable.Empty<FileSystemItem>() : new[] { SelectedItem }).Distinct())
+                item.FullPath = ReplacePath(item.FullPath);
+            foreach (var history in new[] { _backHistory, _forwardHistory })
+            {
+                var paths = history.Reverse().Select(ReplacePath).ToArray();
+                history.Clear();
+                foreach (var path in paths) history.Push(path);
+            }
+            CurrentPath = ReplacePath(CurrentPath);
+            FilteredItemsView?.Refresh();
+            if (IsPreviewPaneVisible) UpdatePreview();
+        }
+
         /// <summary>
         /// 選択されているアイテム
         /// </summary>
@@ -1315,16 +1338,8 @@ namespace FastExplorer.ViewModels.Pages
 
                     if (!exists)
                     {
-                        // 実体が無い場合は、末尾セパレータや拡張子から推定
-                        if (!string.IsNullOrEmpty(rawPath) &&
-                            (rawPath.EndsWith(Path.DirectorySeparatorChar) || rawPath.EndsWith(Path.AltDirectorySeparatorChar)))
-                        {
-                            isDir = true;
-                        }
-                        else
-                        {
-                            isDir = !Path.HasExtension(normalizedPath);
-                        }
+                        // 削除・移動中の割当は保持するが、実体の無い項目は表示しない。
+                        continue;
                     }
 
                     // 表示名は末尾セパレータを除いたファイル名/フォルダー名
@@ -3280,28 +3295,8 @@ namespace FastExplorer.ViewModels.Pages
             // パスの比較は不要（FileSystemWatcherが監視しているディレクトリ内の変更のみが通知される）
             if (!string.IsNullOrEmpty(CurrentPath))
             {
-                // 削除された場合、タグ割当がDBに残ると tag: 一覧に「削除済み」が出続けるため、DB側も削除する
-                if (e.ChangeType == WatcherChangeTypes.Deleted)
-                {
-                    _ = Task.Run(async () =>
-                    {
-                        try
-                        {
-                            var dbPath = DbInitializer.GetDbPath();
-                            if (!File.Exists(dbPath))
-                                return;
-
-                            await using var conn = new SqliteConnection($"Data Source={dbPath}");
-                            await conn.OpenAsync().ConfigureAwait(false);
-                            await TagAssignmentsRepository.ClearTagsAsync(conn, e.FullPath).ConfigureAwait(false);
-                        }
-                        catch
-                        {
-                            // ignore
-                        }
-                    });
-                }
-
+                // Deleted は別フォルダーへの移動でも発生する。タグは移動処理で更新し、
+                // 存在しないパスはタグ一覧の読み込み時に除外する。
                 // スロットリング：一定時間内の複数のイベントを1つにまとめる
                 ScheduleRefresh();
             }

@@ -26,6 +26,25 @@ namespace FastExplorer.Services
     /// </summary>
     public class FileSystemService
     {
+        private readonly Action<string, string> _updateMovedTags;
+
+        public FileSystemService(Action<string, string>? updateMovedTags = null)
+        {
+            _updateMovedTags = updateMovedTags ?? FileTransfer.UpdateTags;
+        }
+
+        public void MoveFile(string source, string destination, bool overwrite = false)
+        {
+            File.Move(source, destination, overwrite);
+            _updateMovedTags(source, destination);
+        }
+
+        public void MoveDirectory(string source, string destination)
+        {
+            Directory.Move(source, destination);
+            _updateMovedTags(source, destination);
+        }
+
         private ContentPresenter? _contentPresenter;
         private bool _applyToAll = false;
         
@@ -260,7 +279,7 @@ namespace FastExplorer.Services
                     else
                     {
                         // 同じドライブ間の場合は通常の移動
-                        File.Move(sourcePath, destinationPath);
+                        MoveFile(sourcePath, destinationPath);
                     }
                 }
                 else if (Directory.Exists(sourcePath))
@@ -274,7 +293,7 @@ namespace FastExplorer.Services
                     else
                     {
                         // 同じドライブ間の移動：通常の移動
-                        Directory.Move(sourcePath, destinationPath);
+                        MoveDirectory(sourcePath, destinationPath);
                     }
                 }
                 else
@@ -305,7 +324,7 @@ namespace FastExplorer.Services
             {
                 var fileName = Path.GetFileName(file);
                 var destFile = Path.Combine(destinationDir, fileName);
-                File.Copy(file, destFile, overwrite: false);
+                FileTransfer.CopyFile(file, destFile, overwrite: false);
             }
 
             // サブディレクトリを再帰的にコピー
@@ -404,16 +423,6 @@ namespace FastExplorer.Services
                             }
                         }
 
-                        // 既存のファイルを削除してから移動
-                        try
-                        {
-                            File.Delete(destinationPath);
-                        }
-                        catch
-                        {
-                            // 削除に失敗した場合は処理を中断
-                            return false;
-                        }
                     }
                     
                     // 移動前に元のファイルが存在することを確認
@@ -433,7 +442,7 @@ namespace FastExplorer.Services
                         // 異なるドライブ間の場合はコピーのみ（元のファイルは削除しない）
                         try
                         {
-                            File.Copy(sourcePath, destinationPath, overwrite: true);
+                            FileTransfer.CopyFile(sourcePath, destinationPath, overwrite: true);
                         }
                         catch
                         {
@@ -446,7 +455,7 @@ namespace FastExplorer.Services
                         // 同じドライブ間の場合は通常の移動
                         try
                         {
-                            File.Move(sourcePath, destinationPath);
+                            MoveFile(sourcePath, destinationPath, overwrite: true);
                         }
                         catch
                         {
@@ -495,7 +504,7 @@ namespace FastExplorer.Services
                         else
                         {
                             // 移動先にフォルダーが存在しない場合、通常の移動
-                            Directory.Move(sourcePath, destinationPath);
+                            MoveDirectory(sourcePath, destinationPath);
                         }
                     }
                 }
@@ -615,14 +624,9 @@ namespace FastExplorer.Services
                             }
                         }
                         
-                        // 上書きする場合は既存のファイルを削除
-                        if (overwrite || _applyToAll)
-                        {
-                            File.Delete(destinationPath);
-                        }
                     }
                     
-                    File.Copy(sourcePath, destinationPath, overwrite: true);
+                    FileTransfer.CopyFile(sourcePath, destinationPath, overwrite: true);
                 }
                 else if (Directory.Exists(sourcePath))
                 {
@@ -678,9 +682,9 @@ namespace FastExplorer.Services
                 
                 if (File.Exists(destFile))
                 {
-                    bool shouldOverwrite = _applyToAll;
+                    bool shouldOverwrite = overwrite || _applyToAll;
                     
-                    if (!_applyToAll)
+                    if (!shouldOverwrite)
                     {
                         var result = await ConfirmOverwriteAsync(file, destFile);
                         
@@ -701,12 +705,12 @@ namespace FastExplorer.Services
                     
                     if (shouldOverwrite)
                     {
-                        File.Copy(file, destFile, overwrite: true);
+                        FileTransfer.CopyFile(file, destFile, overwrite: true);
                     }
                 }
                 else
                 {
-                    File.Copy(file, destFile, overwrite: false);
+                    FileTransfer.CopyFile(file, destFile, overwrite: false);
                 }
             }
 
@@ -795,9 +799,8 @@ namespace FastExplorer.Services
                         
                         try
                         {
-                            File.Delete(destFile);
                             // 移動を実行（失敗した場合は例外をスローして元のファイルを保護）
-                            File.Move(file, destFile);
+                            MoveFile(file, destFile, overwrite: true);
                         }
                         catch
                         {
@@ -824,7 +827,7 @@ namespace FastExplorer.Services
                     // 移動を実行（失敗した場合は例外をスローして元のファイルを保護）
                     try
                     {
-                        File.Move(file, destFile);
+                        MoveFile(file, destFile);
                     }
                     catch
                     {
@@ -889,6 +892,7 @@ namespace FastExplorer.Services
                 if (Directory.GetFiles(sourceDir).Length == 0 && Directory.GetDirectories(sourceDir).Length == 0)
                 {
                     Directory.Delete(sourceDir);
+                    _updateMovedTags(sourceDir, destinationDir);
                 }
             }
             catch (Exception)
@@ -1237,7 +1241,7 @@ namespace FastExplorer.Services
         /// <summary>
         /// 上書き確認をUIスレッドで安全に実行します（DataGridの編集終了処理と競合しないように待機も含む）
         /// </summary>
-        private async Task<string> ConfirmOverwriteAsync(string sourcePath, string destinationPath)
+        protected virtual async Task<string> ConfirmOverwriteAsync(string sourcePath, string destinationPath)
         {
             // UIスレッドが完全に解放されるまで待機（DataGridの編集終了処理を待つ）
             await Task.Delay(500);

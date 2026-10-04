@@ -454,10 +454,13 @@ namespace FastExplorer.Services
             }
 
             // パスとして直接認識できる場合
-            if (IsPathInput(trimmedInput))
+            var directPath = trimmedInput;
+            if (directPath.Length >= 2 && (directPath[0] == '"' || directPath[0] == '\'') && directPath[^1] == directPath[0])
+                directPath = directPath.Substring(1, directPath.Length - 2);
+            if (IsPathInput(directPath))
             {
                 context.CommandName = "cd";
-                context.Arguments = new List<string> { trimmedInput };
+                context.Arguments = new List<string> { directPath };
                 return context;
             }
 
@@ -535,9 +538,21 @@ namespace FastExplorer.Services
         /// </summary>
         private int FindPaneOptionIndex(string lowerInput, string option)
         {
-            int index = 0;
-            while ((index = lowerInput.IndexOf(option, index, StringComparison.Ordinal)) >= 0)
+            char quote = '\0';
+            for (int index = 0; index < lowerInput.Length; index++)
             {
+                char c = lowerInput[index];
+                if (quote != '\0')
+                {
+                    if (c == quote) quote = '\0';
+                    continue;
+                }
+                if (c == '"' || (c == '\'' && (index == 0 || char.IsWhiteSpace(lowerInput[index - 1]))))
+                {
+                    quote = c;
+                    continue;
+                }
+                if (!lowerInput.AsSpan(index).StartsWith(option, StringComparison.Ordinal)) continue;
                 // 前に空白またはタブがあるか確認
                 bool hasPrecedingSpace = index == 0 || char.IsWhiteSpace(lowerInput[index - 1]);
                 // 後に空白、タブ、または文字列終端があるか確認
@@ -548,7 +563,6 @@ namespace FastExplorer.Services
                 {
                     return index;
                 }
-                index++;
             }
             return -1;
         }
@@ -624,7 +638,7 @@ namespace FastExplorer.Services
             {
                 char c = input[i];
 
-                if ((c == '"' || c == '\'') && !inQuotes)
+                if ((c == '"' || (c == '\'' && current.Length == 0)) && !inQuotes)
                 {
                     inQuotes = true;
                     quoteChar = c;
@@ -633,7 +647,7 @@ namespace FastExplorer.Services
                 {
                     inQuotes = false;
                 }
-                else if (c == ' ' && !inQuotes)
+                else if (char.IsWhiteSpace(c) && !inQuotes)
                 {
                     if (current.Length > 0)
                     {
@@ -1026,7 +1040,7 @@ namespace FastExplorer.Services
 
         private CommandResult ExecuteNavigate(CommandExecutionContext context)
         {
-            var path = context.Arguments.FirstOrDefault() ?? string.Empty;
+            var path = Environment.ExpandEnvironmentVariables(context.Arguments.FirstOrDefault() ?? string.Empty);
             
             // 相対パスの解決
             if (!Path.IsPathRooted(path))
@@ -1188,7 +1202,7 @@ namespace FastExplorer.Services
                 }
                 else if (File.Exists(srcPath))
                 {
-                    File.Copy(srcPath, destPath, true);
+                    FileTransfer.CopyFile(srcPath, destPath, true);
                 }
                 else
                 {
@@ -1202,12 +1216,18 @@ namespace FastExplorer.Services
 
         private static void CopyDirectory(string sourceDir, string destDir)
         {
+            sourceDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(sourceDir));
+            destDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(destDir));
+            var sourcePrefix = Path.EndsInDirectorySeparator(sourceDir) ? sourceDir : sourceDir + Path.DirectorySeparatorChar;
+            if (destDir.Equals(sourceDir, StringComparison.OrdinalIgnoreCase) ||
+                destDir.StartsWith(sourcePrefix, StringComparison.OrdinalIgnoreCase))
+                throw new IOException("コピー先にはコピー元自身やその配下を指定できません。");
             Directory.CreateDirectory(destDir);
 
             foreach (var file in Directory.GetFiles(sourceDir))
             {
                 var destFile = Path.Combine(destDir, Path.GetFileName(file));
-                File.Copy(file, destFile, true);
+                FileTransfer.CopyFile(file, destFile, true);
             }
 
             foreach (var dir in Directory.GetDirectories(sourceDir))
@@ -1233,11 +1253,11 @@ namespace FastExplorer.Services
             {
                 if (Directory.Exists(srcPath))
                 {
-                    Directory.Move(srcPath, destPath);
+                    _fileSystemService.MoveDirectory(srcPath, destPath);
                 }
                 else if (File.Exists(srcPath))
                 {
-                    File.Move(srcPath, destPath);
+                    _fileSystemService.MoveFile(srcPath, destPath);
                 }
                 else
                 {
