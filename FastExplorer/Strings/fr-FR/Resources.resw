@@ -172,9 +172,6 @@
   <data name="Created" xml:space="preserve">
     <value>Créé</value>
   </data>
-  <data name="CursorVersion" xml:space="preserve">
-    <value>Version de Cursor</value>
-  </data>
   <data name="Cut" xml:space="preserve">
     <value>Couper</value>
   </data>

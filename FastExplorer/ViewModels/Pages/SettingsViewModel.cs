@@ -75,12 +75,6 @@ namespace FastExplorer.ViewModels.Pages
         private string _appVersion = String.Empty;
 
         /// <summary>
-        /// Cursorのバージョンを取得または設定します
-        /// </summary>
-        [ObservableProperty]
-        private string _cursorVersion = String.Empty;
-
-        /// <summary>
         /// WPF-UIのバージョンを取得または設定します
         /// </summary>
         [ObservableProperty]

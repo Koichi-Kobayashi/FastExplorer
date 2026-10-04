@@ -172,9 +172,6 @@
   <data name="Created" xml:space="preserve">
     <value>만든 날짜</value>
   </data>
-  <data name="CursorVersion" xml:space="preserve">
-    <value>Cursor 버전</value>
-  </data>
   <data name="Cut" xml:space="preserve">
     <value>잘라내기</value>
   </data>

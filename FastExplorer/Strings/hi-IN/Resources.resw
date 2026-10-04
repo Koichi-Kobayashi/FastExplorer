@@ -172,9 +172,6 @@
   <data name="Created" xml:space="preserve">
     <value>निर्मित</value>
   </data>
-  <data name="CursorVersion" xml:space="preserve">
-    <value>Cursor संस्करण</value>
-  </data>
   <data name="Cut" xml:space="preserve">
     <value>कट करें</value>
   </data>
