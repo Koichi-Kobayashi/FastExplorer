@@ -907,4 +907,7 @@
   <data name="CopyToFolder" xml:space="preserve">
     <value>复制到 {0}</value>
   </data>
+  <data name="StatusSelectedCount" xml:space="preserve"><value>已选择 {0} 个项目</value></data>
+  <data name="StatusTotalSize" xml:space="preserve"><value>总计 {0}</value></data>
+  <data name="CopyFullPath" xml:space="preserve"><value>复制完整路径</value></data>
 </root>

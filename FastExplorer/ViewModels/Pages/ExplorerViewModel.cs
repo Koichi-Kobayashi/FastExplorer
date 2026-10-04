@@ -194,6 +194,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         partial void OnSelectedItemChanged(FileSystemItem? value)
         {
+            RefreshStatusBar();
             if (IsPreviewPaneVisible)
             {
                 UpdatePreview();
@@ -217,6 +218,7 @@ namespace FastExplorer.ViewModels.Pages
         partial void OnSelectedItemsChanged(ObservableCollection<FileSystemItem> value)
         {
             value.CollectionChanged += OnSelectedItemsCollectionChanged;
+            RefreshStatusBar();
             if (IsPreviewPaneVisible)
             {
                 UpdatePreview();
@@ -225,6 +227,7 @@ namespace FastExplorer.ViewModels.Pages
 
         private void OnSelectedItemsCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
+            RefreshStatusBar();
             if (IsPreviewPaneVisible) UpdatePreview();
         }
 
@@ -489,6 +492,9 @@ namespace FastExplorer.ViewModels.Pages
         {
             DirectoryPathChange.Register(this);
             _selectedItems.CollectionChanged += OnSelectedItemsCollectionChanged;
+            Items.CollectionChanged += OnStatusItemsChanged;
+            LocalizationHelper.LanguageChanged += OnStatusLanguageChanged;
+            RefreshStatusBar();
             _fileSystemService = fileSystemService;
             _favoriteService = favoriteService;
             _windowSettingsService = windowSettingsService;
@@ -3512,6 +3518,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         internal void CleanupTabResources()
         {
+            CleanupStatusBar();
             _isClosed = true;
             _navigationCancellationTokenSource?.Cancel();
             _navigationCancellationTokenSource?.Dispose();

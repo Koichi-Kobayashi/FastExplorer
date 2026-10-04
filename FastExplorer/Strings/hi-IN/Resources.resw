@@ -907,4 +907,7 @@
   <data name="CopyToFolder" xml:space="preserve">
     <value>{0} में कॉपी करें</value>
   </data>
+  <data name="StatusSelectedCount" xml:space="preserve"><value>{0} आइटम चुने गए</value></data>
+  <data name="StatusTotalSize" xml:space="preserve"><value>कुल {0}</value></data>
+  <data name="CopyFullPath" xml:space="preserve"><value>पूरा पथ कॉपी करें</value></data>
 </root>

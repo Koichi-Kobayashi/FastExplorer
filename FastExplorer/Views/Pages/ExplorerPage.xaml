@@ -33,6 +33,51 @@
   UseLayoutRounding="True"
   mc:Ignorable="d">
   <UserControl.Resources>
+    <!-- 各タブのViewModelを直接参照し、通常・分割ペインで同じ一行表示を使う。 -->
+    <DataTemplate x:Key="PaneStatusTemplate">
+      <Grid Margin="12,6" ClipToBounds="True">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Grid.Resources>
+          <Style x:Key="PaneStatusTextStyle" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource StatusBarTextBrush}" />
+            <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
+            <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
+            <Style.Triggers>
+              <Trigger Property="Text" Value="">
+                <Setter Property="Visibility" Value="Collapsed" />
+              </Trigger>
+            </Style.Triggers>
+          </Style>
+        </Grid.Resources>
+        <TextBlock x:Name="StatusItemCount" Style="{StaticResource PaneStatusTextStyle}" Text="{Binding StatusBarText}" />
+        <TextBlock
+          x:Name="StatusSelection"
+          Grid.Column="1"
+          Margin="12,0"
+          Style="{StaticResource PaneStatusTextStyle}"
+          Text="{Binding StatusSelectionText}"
+          TextTrimming="CharacterEllipsis"
+          ContextMenuService.IsEnabled="{Binding CanCopyStatusPath}"
+          ToolTipService.IsEnabled="{Binding CanCopyStatusPath}"
+          ToolTip="{Binding StatusSelectedPath}">
+          <TextBlock.ContextMenu>
+            <ContextMenu
+              DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
+              IsEnabled="{Binding CanCopyStatusPath}">
+              <MenuItem
+                Command="{Binding CopyStatusPathCommand}"
+                Header="{localization:LocalizationHelperExtension CopyFullPath}" />
+            </ContextMenu>
+          </TextBlock.ContextMenu>
+        </TextBlock>
+        <TextBlock x:Name="StatusSize" Grid.Column="2" Style="{StaticResource PaneStatusTextStyle}" Text="{Binding StatusSizeText}" />
+      </Grid>
+    </DataTemplate>
     <!--  仮想化で行・セルが切り離されても選択設定を参照できるようにする  -->
     <helpers:BindingProxy x:Key="RowSelectionProxy" Data="{Binding ViewModel}" />
 
@@ -2041,23 +2086,7 @@
           Background="{DynamicResource StatusBarBackgroundBrush}"
           BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
           BorderThickness="0,1,0,0">
-          <Grid Margin="12,6">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <!--  中央: パスと項目数  -->
-            <TextBlock
-              Grid.Column="1"
-              HorizontalAlignment="Center"
-              VerticalAlignment="Center"
-              Foreground="{DynamicResource StatusBarTextBrush}"
-              Text="{Binding ViewModel.StatusBarText, Mode=OneWay, FallbackValue={localization:LocalizationHelperExtension Ready}}"
-              TextOptions.TextFormattingMode="Display"
-              TextOptions.TextRenderingMode="ClearType" />
-          </Grid>
+          <ContentPresenter Content="{Binding ViewModel}" ContentTemplate="{StaticResource PaneStatusTemplate}" />
         </Border>
       </Grid>
     </DataTemplate>
@@ -3457,23 +3486,7 @@
               Background="{DynamicResource StatusBarBackgroundBrush}"
               BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
               BorderThickness="0,1,0,0">
-              <Grid Margin="12,6">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto" />
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
-                <!--  中央: パスと項目数  -->
-                <TextBlock
-                  Grid.Column="1"
-                  HorizontalAlignment="Center"
-                  VerticalAlignment="Center"
-                  Foreground="{DynamicResource StatusBarTextBrush}"
-                  Text="{Binding ViewModel.StatusBarText, Mode=OneWay, FallbackValue={localization:LocalizationHelperExtension Ready}}"
-                  TextOptions.TextFormattingMode="Display"
-                  TextOptions.TextRenderingMode="ClearType" />
-              </Grid>
+              <ContentPresenter Content="{Binding ViewModel}" ContentTemplate="{StaticResource PaneStatusTemplate}" />
             </Border>
           </Grid>
         </DataTemplate>

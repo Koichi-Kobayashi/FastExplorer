@@ -4156,12 +4156,9 @@ namespace FastExplorer.Views.Pages
         {
             if (targetTab?.ViewModel == null || selectedItems == null) return;
 
-            targetTab.ViewModel.SelectedItems.Clear();
-            foreach (var item in selectedItems)
-            {
-                if (item is FileSystemItem fsItem)
-                    targetTab.ViewModel.SelectedItems.Add(fsItem);
-            }
+            // 全選択・範囲選択でもプレビューとステータスの再計算を一度にまとめる。
+            targetTab.ViewModel.SelectedItems = new System.Collections.ObjectModel.ObservableCollection<FileSystemItem>(
+                selectedItems.OfType<FileSystemItem>());
         }
 
         /// <summary>

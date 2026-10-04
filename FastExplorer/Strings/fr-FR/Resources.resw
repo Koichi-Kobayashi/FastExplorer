@@ -907,4 +907,7 @@
   <data name="CopyToFolder" xml:space="preserve">
     <value>Copier vers {0}</value>
   </data>
+  <data name="StatusSelectedCount" xml:space="preserve"><value>{0} éléments sélectionnés</value></data>
+  <data name="StatusTotalSize" xml:space="preserve"><value>Total {0}</value></data>
+  <data name="CopyFullPath" xml:space="preserve"><value>Copier le chemin complet</value></data>
 </root>

@@ -17,6 +17,7 @@ namespace FastExplorer.Models
         private string _fullPath = string.Empty;
         private long _size;
         private bool _isSizeResolved;
+        internal bool HasCachedSize => _isSizeResolved;
 
         /// <summary>
         /// アイテムの名前を取得または設定します
@@ -112,8 +113,14 @@ namespace FastExplorer.Models
             }
             set
             {
+                bool changed = !_isSizeResolved || _size != value;
                 _size = value;
                 _isSizeResolved = true;
+                if (changed)
+                {
+                    OnPropertyChanged(nameof(Size));
+                    OnPropertyChanged(nameof(FormattedSize));
+                }
             }
         }
 
@@ -240,7 +247,7 @@ namespace FastExplorer.Models
         /// </summary>
         /// <param name="bytes">変換するバイト数</param>
         /// <returns>フォーマット済みのサイズ文字列</returns>
-        private static string FormatFileSize(long bytes)
+        internal static string FormatFileSize(double bytes)
         {
             // 定数配列を静的フィールドに移動してメモリ割り当てを削減
             const string B = "B";
