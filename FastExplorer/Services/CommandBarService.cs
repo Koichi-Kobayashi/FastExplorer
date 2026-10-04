@@ -1221,7 +1221,11 @@ namespace FastExplorer.Services
             if (destDir.Equals(sourceDir, StringComparison.OrdinalIgnoreCase) ||
                 destDir.StartsWith(sourcePrefix, StringComparison.OrdinalIgnoreCase))
                 throw new IOException("コピー先にはコピー元自身やその配下を指定できません。");
-            Directory.CreateDirectory(destDir);
+            if (!Directory.Exists(destDir))
+            {
+                FileTransfer.CopyNewDirectory(sourceDir, destDir);
+                return;
+            }
 
             foreach (var file in Directory.GetFiles(sourceDir))
             {

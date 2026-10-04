@@ -328,6 +328,37 @@ internal static class Program
             "Command accepted copy of drive root into its own descendant.");
         Assert(!Directory.Exists(Path.Combine(root, "rejected-root-copy")), "Root copy created destination before rejection.");
 
+        var failureRoot = Path.Combine(root, "command-copy-recovery"); Directory.CreateDirectory(failureRoot);
+        var failureSource = Path.Combine(failureRoot, "source"); Directory.CreateDirectory(Path.Combine(failureSource, "nested"));
+        var first = Path.Combine(failureSource, "first.txt"); File.WriteAllText(first, "first");
+        var lockedPath = Path.Combine(failureSource, "nested", "locked.txt"); File.WriteAllText(lockedPath, "locked");
+        var failureTarget = Path.Combine(failureRoot, "output");
+        File.SetAttributes(first, File.GetAttributes(first) | FileAttributes.ReadOnly);
+        try
+        {
+            using (var locked = new FileStream(lockedPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                var result = await commands.ExecuteCommandAsync(commands.ParseInput("copy source output", 0, failureRoot, false));
+                Assert(!result.Success && !Directory.Exists(failureTarget), "Failed command copy published incomplete destination.");
+                Assert(!Directory.EnumerateFileSystemEntries(failureRoot, ".fastexplorer-*").Any(), "Failed command copy left readonly staging data.");
+            }
+            Assert(File.ReadAllText(first) == "first" && File.ReadAllText(lockedPath) == "locked" && File.GetAttributes(first).HasFlag(FileAttributes.ReadOnly), "Failed command copy changed source content or attributes.");
+        }
+        finally { File.SetAttributes(first, File.GetAttributes(first) & ~FileAttributes.ReadOnly); }
+        Assert((await commands.ExecuteCommandAsync(commands.ParseInput("copy source output", 0, failureRoot, false))).Success &&
+            File.ReadAllText(Path.Combine(failureTarget, "nested", "locked.txt")) == "locked", "Command copy could not retry after unlocking source.");
+        Assert(!Directory.EnumerateFileSystemEntries(failureRoot, ".fastexplorer-*").Any(), "Successful command copy left staging data.");
+        File.WriteAllText(Path.Combine(failureTarget, "keep.txt"), "existing");
+        File.WriteAllText(Path.Combine(failureTarget, "first.txt"), "previous");
+        Assert((await commands.ExecuteCommandAsync(commands.ParseInput("copy source output", 0, failureRoot, false))).Success &&
+            File.ReadAllText(Path.Combine(failureTarget, "first.txt")) == "first" && File.ReadAllText(Path.Combine(failureTarget, "keep.txt")) == "existing", "Command merge failed to overwrite copies or preserve unrelated existing data.");
+        var deepTarget = Path.Combine(failureRoot, "new-parent", "child");
+        Assert((await commands.ExecuteCommandAsync(commands.ParseInput("copy source new-parent/child", 0, failureRoot, false))).Success &&
+            File.ReadAllText(Path.Combine(deepTarget, "nested", "locked.txt")) == "locked", "New command copy failed when destination parent did not exist.");
+        var occupiedFile = Path.Combine(failureRoot, "occupied"); File.WriteAllText(occupiedFile, "preserve");
+        Assert(!(await commands.ExecuteCommandAsync(commands.ParseInput("copy source occupied", 0, failureRoot, false))).Success &&
+            File.ReadAllText(occupiedFile) == "preserve" && !Directory.EnumerateFileSystemEntries(failureRoot, ".fastexplorer-*").Any(), "Publishing command copy damaged a conflicting file or left staging data.");
+
         using var conn = await NewDatabase();
         var trackedCommands = new CommandBarService(new FileSystemService((oldPath, newPath) =>
             TagAssignmentsRepository.UpdatePathAsync(conn, oldPath, newPath).GetAwaiter().GetResult()));
