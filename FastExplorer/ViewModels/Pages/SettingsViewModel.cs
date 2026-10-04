@@ -1462,8 +1462,7 @@ namespace FastExplorer.ViewModels.Pages
         {
             CurrentTheme = ApplicationThemeManager.GetAppTheme();
             AppVersion = $"{LocalizationHelper.GetString("Version")} - {GetAssemblyVersion()}";
-            CursorVersion = "2.3.5";
-            WpfUiVersion = "4.2.0";
+            WpfUiVersion = "4.3.0";
 
             // テーマカラーリストを初期化
             InitializeThemeColors();
