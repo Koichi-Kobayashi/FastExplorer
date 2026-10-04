@@ -714,12 +714,15 @@ namespace FastExplorer.Services
                 suggestions.AddRange(GetCommandSuggestions(firstPart));
 
             var pathCommands = new[] { "cd", "copy", "move", "ren", "mkdir", "touch", "del" };
+            // 最大引数数に達している場合、末尾の空白は新しい引数を開始せず最後の引数を補完する。
+            var startsNewArgument = trailingSpace && (!isCommand || knownCommand!.MaxArguments < 0 || parts.Count - 1 < knownCommand.MaxArguments);
             if ((!isCommand && IsPathInput(parts[0])) ||
-                (isCommand && pathCommands.Contains(knownCommand!.Name) && (parts.Count > 1 || trailingSpace)))
+                (isCommand && pathCommands.Contains(knownCommand!.Name) && (parts.Count > 1 || trailingSpace) &&
+                 (knownCommand.MaxArguments < 0 || parts.Count - 1 <= knownCommand.MaxArguments)))
             {
-                var pathPart = trailingSpace ? string.Empty : parts.Last();
+                var pathPart = startsNewArgument ? string.Empty : parts.Last();
                 var prefix = isCommand
-                    ? parts.Take(trailingSpace ? parts.Count : parts.Count - 1).Select(QuoteArgument).ToList()
+                    ? parts.Take(startsNewArgument ? parts.Count : parts.Count - 1).Select(QuoteArgument).ToList()
                     : new List<string>();
                 foreach (var suggestion in GetPathSuggestions(pathPart, currentPath))
                 {

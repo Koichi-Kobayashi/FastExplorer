@@ -937,9 +937,6 @@ namespace FastExplorer.ViewModels.Pages
             if (tab == null)
                 return;
 
-            // タブのクリーンアップを実行
-            CleanupTab(tab);
-
             if (IsSplitPaneEnabled)
             {
                 // 左ペインのタブかチェック（IndexOfで存在確認とインデックス取得を同時に行う）
@@ -950,6 +947,7 @@ namespace FastExplorer.ViewModels.Pages
                     if (leftPaneTabs.Count <= 1)
                         return;
 
+                    CleanupTab(tab);
                     leftPaneTabs.RemoveAt(leftIndex);
                     UpdateSelectedTabAfterRemoval(leftPaneTabs, leftIndex, tab,
                         () => SelectedLeftPaneTab, t => SelectedLeftPaneTab = t);
@@ -964,6 +962,7 @@ namespace FastExplorer.ViewModels.Pages
                     if (rightPaneTabs.Count <= 1)
                         return;
 
+                    CleanupTab(tab);
                     rightPaneTabs.RemoveAt(rightIndex);
                     UpdateSelectedTabAfterRemoval(rightPaneTabs, rightIndex, tab,
                         () => SelectedRightPaneTab, t => SelectedRightPaneTab = t);
@@ -979,6 +978,7 @@ namespace FastExplorer.ViewModels.Pages
                 if (index < 0)
                     return;
 
+                CleanupTab(tab);
                 tabs.RemoveAt(index);
                 UpdateSelectedTabAfterRemoval(tabs, index, tab,
                     () => SelectedTab, t => SelectedTab = t);
@@ -2455,8 +2455,8 @@ namespace FastExplorer.ViewModels.Pages
                 if (_propertyChangedHandlers.Remove(tab, out var handler))
                     viewModel.PropertyChanged -= handler;
                 
-                // FileSystemWatcherをクリーンアップ（リソースリーク防止）
-                viewModel.CleanupFileSystemWatcher();
+                // 読み込み中の処理も停止し、閉じたタブの監視が再開されないようにする。
+                viewModel.CleanupTabResources();
             }
 
             // キャッシュされたデリゲートを削除（メモリリーク防止）

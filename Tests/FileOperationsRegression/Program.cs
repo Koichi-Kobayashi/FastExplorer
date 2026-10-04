@@ -34,6 +34,7 @@ internal static class Program
             CheckWatchedRename(root);
             CheckMergeTabsAndCompletion(root);
             CheckUiSynchronization(root);
+            CheckTabClosingAndCopyNames(root);
             Console.WriteLine($"PASS: {assertions} assertions covering file safety, commands, tab paths, languages, tags and Undo/Redo.");
         }
         finally { Directory.Delete(root, recursive: true); }
@@ -505,6 +506,113 @@ internal static class Program
             Assert(vm.CurrentPath == Path.Combine(root, "ren-command-new", "child") && Directory.Exists(vm.CurrentPath), "Ren command did not update descendant tab.");
         }
         finally { vm.CurrentPath = string.Empty; }
+    }
+
+    private static void CheckTabClosingAndCopyNames(string root)
+    {
+        var service = new FileSystemService((_, _) => { });
+        var commands = new CommandBarService(service);
+        var folder = Path.Combine(root, "closing-and-copy");
+        var alpha = Path.Combine(folder, "alpha space"); Directory.CreateDirectory(alpha);
+        foreach (var input in new[] { "cd alpha ", "cd \"alpha space\" ", "cd alpha\t", "/R cd alpha " })
+        {
+            var suggestion = commands.GetSuggestions(input, folder).Single(s => s.DisplayText == "alpha space");
+            var context = commands.ParseInput(suggestion.CompletionText, 0, folder, true);
+            Assert(context.Arguments.Count == 1 && commands.ExecuteCommandAsync(context).GetAwaiter().GetResult().Success, "Trailing separator produced too many cd arguments.");
+            Assert(context.TargetPane == (input.StartsWith("/R") ? 2 : 0), "Trailing separator lost pane option.");
+        }
+        var copySuggestion = commands.GetSuggestions("copy source.txt alpha ", folder).Single(s => s.DisplayText == "alpha space");
+        Assert(commands.ParseInput(copySuggestion.CompletionText, 0, folder, false).Arguments.SequenceEqual(new[] { "source.txt", alpha + "\\" }), "Completion appended a third copy argument.");
+
+        _ = System.Windows.Application.Current ?? new System.Windows.Application();
+        var previousContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
+        FieldInfo Field(Type type, string name) => type.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var watcherField = Field(typeof(ExplorerViewModel), "_fileSystemWatcher");
+        var create = typeof(ExplorerPageViewModel).GetMethod("CreateTabInternal", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var viewModels = new List<ExplorerViewModel>();
+        ExplorerTab Create(ExplorerPageViewModel page)
+        {
+            var tab = (ExplorerTab)create.Invoke(page, [null, true])!;
+            viewModels.Add(tab.ViewModel); tab.ViewModel.CurrentPath = folder;
+            return tab;
+        }
+        void Pump(Func<bool> done)
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(15);
+            while (!done())
+            {
+                if (DateTime.UtcNow > deadline) throw new TimeoutException("UI regression timed out.");
+                var frame = new System.Windows.Threading.DispatcherFrame();
+                System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, new Action(() => frame.Continue = false));
+                System.Windows.Threading.Dispatcher.PushFrame(frame);
+                Thread.Sleep(1);
+            }
+        }
+        try
+        {
+            foreach (var split in new[] { false, true })
+            {
+                var page = new ExplorerPageViewModel(service) { IsSplitPaneEnabled = split };
+                var tabs = split ? new[] { page.LeftPaneTabs, page.RightPaneTabs } : new[] { page.Tabs };
+                foreach (var pane in tabs)
+                {
+                    var only = Create(page); pane.Add(only);
+                    page.CloseTabCommand.Execute(only);
+                    var handlers = (IDictionary)Field(typeof(ExplorerPageViewModel), "_propertyChangedHandlers").GetValue(page)!;
+                    Assert(pane.Contains(only) && handlers.Contains(only) && watcherField.GetValue(only.ViewModel) is FileSystemWatcher { EnableRaisingEvents: true }, "Closing last tab disabled its watcher or handler.");
+                }
+            }
+            var closingPage = new ExplorerPageViewModel(service);
+            var retained = Create(closingPage); closingPage.Tabs.Add(retained); closingPage.SelectedTab = retained;
+            var pending = Create(closingPage); closingPage.Tabs.Add(pending);
+            pending.ViewModel.IsPreviewPaneVisible = true;
+            pending.ViewModel.SelectedItem = new FileSystemItem { Name = "preview.bin", FullPath = Path.Combine(folder, "preview.bin") };
+            var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            bool closed = false;
+            pending.ViewModel.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ExplorerViewModel.IsHomePage) && !pending.ViewModel.IsHomePage && !closed)
+                {
+                    typeof(ExplorerViewModel).GetMethod("ScheduleRefresh", flags)!.Invoke(pending.ViewModel, null);
+                    closed = true; closingPage.CloseTabCommand.Execute(pending);
+                }
+            };
+            var navigation = pending.ViewModel.NavigateToDirectoryAsync(alpha);
+            Pump(() => navigation.IsCompleted); navigation.GetAwaiter().GetResult();
+            var cancellation = Field(typeof(ExplorerViewModel), "_navigationCancellationTokenSource");
+            Assert(closed && !closingPage.Tabs.Contains(pending), "Loading tab was not removed.");
+            Assert(watcherField.GetValue(pending.ViewModel) == null && cancellation.GetValue(pending.ViewModel) == null, "Closed tab resumed watcher or retained navigation.");
+            Assert(pending.ViewModel.PreviewItem == null && Field(typeof(ExplorerViewModel), "_previewCancellationTokenSource").GetValue(pending.ViewModel) == null, "Closed tab retained preview resources.");
+            // 既にキューにある監視更新と更新タイマーも、閉じたタブで再開しないことを確認。
+            typeof(ExplorerViewModel).GetMethod("UpdateFileSystemWatcher", flags)!.Invoke(pending.ViewModel, [folder]);
+            typeof(ExplorerViewModel).GetMethod("ScheduleRefresh", flags)!.Invoke(pending.ViewModel, null);
+            Assert(watcherField.GetValue(pending.ViewModel) == null && Field(typeof(ExplorerViewModel), "_refreshTimer").GetValue(pending.ViewModel) == null, "Queued work revived closed-tab resources.");
+            Assert(watcherField.GetValue(retained.ViewModel) is FileSystemWatcher { EnableRaisingEvents: true }, "Closing another tab disabled retained watcher.");
+            var validating = Create(closingPage); closingPage.Tabs.Add(validating);
+            var validation = validating.ViewModel.NavigateToDirectoryAsync(alpha);
+            closingPage.CloseTabCommand.Execute(validating);
+            Pump(() => validation.IsCompleted); validation.GetAwaiter().GetResult();
+            Assert(watcherField.GetValue(validating.ViewModel) == null && cancellation.GetValue(validating.ViewModel) == null, "Closing during path validation started new navigation.");
+
+            var source = Path.Combine(folder, "source-folder"); Directory.CreateDirectory(source);
+            File.WriteAllText(Path.Combine(source, "content.txt"), "source");
+            var copyName = "source-folder" + FastExplorer.Helpers.LocalizationHelper.GetString("CopySuffix");
+            var first = Path.Combine(folder, copyName); File.WriteAllText(first, "first existing");
+            var second = Path.Combine(folder, copyName + " (2)"); File.WriteAllText(second, "second existing");
+            var copyVm = new ExplorerViewModel(service) { CurrentPath = folder, IsHomePage = false }; viewModels.Add(copyVm);
+            var data = new System.Windows.DataObject(); data.SetData(System.Windows.DataFormats.FileDrop, new[] { source });
+            // システムのクリップボードを変更せず、画面と同じ貼り付け本体にデータを渡す。
+            var paste = (Task)typeof(ExplorerViewModel).GetMethod("PasteItemsAsync", flags)!.Invoke(copyVm, [data])!;
+            Pump(() => paste.IsCompleted); paste.GetAwaiter().GetResult();
+            Assert(File.ReadAllText(Path.Combine(folder, copyName + " (3)", "content.txt")) == "source", "Folder copy failed on colliding file names.");
+            Assert(File.ReadAllText(first) == "first existing" && File.ReadAllText(second) == "second existing", "Folder copy changed colliding files.");
+        }
+        finally
+        {
+            foreach (var vm in viewModels) vm.CurrentPath = string.Empty;
+            SynchronizationContext.SetSynchronizationContext(previousContext);
+        }
     }
 
     private static void CheckUiSynchronization(string root)

@@ -1,4 +1,4 @@
-using Cysharp.Text;
+﻿using Cysharp.Text;
 using FastExplorer.Data;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
@@ -41,6 +41,7 @@ namespace FastExplorer.ViewModels.Pages
         private readonly Stack<string> _backHistory = new();
         private readonly Stack<string> _forwardHistory = new();
         private bool _isNavigating = false;
+        private volatile bool _isClosed;
         private readonly List<FileSystemItem> _recentFiles = new();
         private readonly Dictionary<string, QuickAccessFolderUsage> _quickAccessFolderUsages = new(StringComparer.OrdinalIgnoreCase);
         private CancellationTokenSource? _navigationCancellationTokenSource;
@@ -814,6 +815,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="showProgressRing">プログレスリングを表示するかどうか</param>
         public async Task NavigateToDirectoryAsync(string path, bool addToHistory = true, bool forceRefresh = false, bool showProgressRing = true)
         {
+            if (_isClosed) return;
             bool navigationFinalized = false;
             // 既に同じパスにいる場合は、何もしない（ListViewを再構築しない）
             // ただし、forceRefreshがtrueの場合は強制的にリフレッシュ
@@ -842,6 +844,7 @@ namespace FastExplorer.ViewModels.Pages
                     return;
             }
 
+            if (_isClosed) return;
             // 前のナビゲーションをキャンセル
             _navigationCancellationTokenSource?.Cancel();
             _navigationCancellationTokenSource?.Dispose();
@@ -936,25 +939,32 @@ namespace FastExplorer.ViewModels.Pages
 
             // 非同期でファイル一覧を読み込み（UIスレッドをブロックしない）
             IEnumerable<FileSystemItem> fileItems;
-            if (isTagPath)
+            try
             {
-                // tag: は Explorer 内部で解釈する仮想パスなので、ここは UI スレッド復帰が前提。
-                // ConfigureAwait(false) を付けると後続が UI スレッドに戻らず、一覧更新が失敗することがある。
-                fileItems = await GetTaggedItemsAsync(path, cancellationToken);
-            }
-            else
-            {
-                // 同期的な処理をTask.Runでラップし、その後UI更新を非同期で行う
-                // shell:はSTAスレッドで処理（MTAだとNameSpaceがnullになる環境がある）
-                if (isShellPath)
+                if (isTagPath)
                 {
-                    fileItems = await GetShellFolderItemsAsync(path, cancellationToken);
+                    // tag: は Explorer 内部で解釈する仮想パスなので、ここは UI スレッド復帰が前提。
+                    // ConfigureAwait(false) を付けると後続が UI スレッドに戻らず、一覧更新が失敗することがある。
+                    fileItems = await GetTaggedItemsAsync(path, cancellationToken);
                 }
                 else
                 {
-                    // GetItemsは同期的なメソッドなので、Task.Runでラップして非同期化
-                    fileItems = await Task.Run(() => _fileSystemService.GetItems(path), cancellationToken);
+                    // 同期的な処理をTask.Runでラップし、その後UI更新を非同期で行う
+                    // shell:はSTAスレッドで処理（MTAだとNameSpaceがnullになる環境がある）
+                    if (isShellPath)
+                    {
+                        fileItems = await GetShellFolderItemsAsync(path, cancellationToken);
+                    }
+                    else
+                    {
+                        // GetItemsは同期的なメソッドなので、Task.Runでラップして非同期化
+                        fileItems = await Task.Run(() => _fileSystemService.GetItems(path), cancellationToken);
+                    }
                 }
+            }
+            catch (OperationCanceledException) when (_isClosed && cancellationToken.IsCancellationRequested)
+            {
+                return;
             }
 
             // キャンセルされた場合は処理を中断
@@ -1468,6 +1478,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="addToHistory">履歴に追加するかどうか</param>
         public void NavigateToHome(bool addToHistory = true)
         {
+            if (_isClosed) return;
             // ホーム表示前に、クイックアクセス（よく使うフォルダー）を一度だけ復元しておく
             EnsureQuickAccessRestored();
             LoadHomeWidgetSettingsIfNeeded();
@@ -3272,7 +3283,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="path">監視するパス</param>
         private void UpdateFileSystemWatcher(string? path)
         {
-            if (_watcherSuspendedForPathChange) return;
+            if (_isClosed || _watcherSuspendedForPathChange) return;
             // 既存のFileSystemWatcherを停止して破棄
             if (_fileSystemWatcher != null)
             {
@@ -3410,6 +3421,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void ScheduleRefresh()
         {
+            if (_isClosed) return;
             // 既にリフレッシュが保留中の場合は何もしない
             if (_refreshPending)
                 return;
@@ -3427,6 +3439,7 @@ namespace FastExplorer.ViewModels.Pages
             // UIスレッドで実行
             dispatcher.BeginInvoke(new System.Action(() =>
             {
+                if (_isClosed) return;
                 // タイマーが存在しない場合は作成
                 if (_refreshTimer == null)
                 {
@@ -3470,7 +3483,23 @@ namespace FastExplorer.ViewModels.Pages
         }
 
         /// <summary>
-        /// FileSystemWatcherをクリーンナップします
+        /// 閉じたタブの読み込み・プレビュー・監視を終了します。
+        /// </summary>
+        internal void CleanupTabResources()
+        {
+            _isClosed = true;
+            _navigationCancellationTokenSource?.Cancel();
+            _navigationCancellationTokenSource?.Dispose();
+            _navigationCancellationTokenSource = null;
+            _loadingIndicatorNonce++;
+            IsLoading = false;
+            _isNavigating = false;
+            ClearPreview();
+            CleanupFileSystemWatcher();
+        }
+
+        /// <summary>
+        /// FileSystemWatcherをクリーンアップします。
         /// </summary>
         internal void CleanupFileSystemWatcher()
         {
@@ -3645,6 +3674,13 @@ namespace FastExplorer.ViewModels.Pages
         [RelayCommand]
         private async Task PasteItems()
         {
+            if (string.IsNullOrEmpty(CurrentPath) || IsHomePage) return;
+            var dataObject = System.Windows.Clipboard.GetDataObject();
+            if (dataObject != null) await PasteItemsAsync(dataObject);
+        }
+
+        internal async Task PasteItemsAsync(System.Windows.IDataObject dataObject)
+        {
             try
             {
                 // 現在のパスが空の場合はホームページなので、貼り付けできない
@@ -3653,13 +3689,6 @@ namespace FastExplorer.ViewModels.Pages
                     return;
                 }
 
-                // クリップボードからデータを取得
-                var dataObject = System.Windows.Clipboard.GetDataObject();
-                if (dataObject == null)
-                {
-                    return;
-                }
-                
                 // ファイルドロップリストを取得
                 System.Collections.Specialized.StringCollection? fileList = null;
                 
@@ -3926,7 +3955,7 @@ namespace FastExplorer.ViewModels.Pages
                                 // ベース名に「 - コピー」を付けたフォルダーが既に存在するかチェック
                                 string firstCopyName = $"{baseName}{copySuffix}";
                                 string firstCopyPath = Path.Combine(directory ?? CurrentPath, firstCopyName);
-                                bool firstCopyExists = Directory.Exists(firstCopyPath);
+                                bool firstCopyExists = Directory.Exists(firstCopyPath) || File.Exists(firstCopyPath);
                                 
                                 // 「 - コピー」が既に存在する場合は番号を付ける（(2)から始める）
                                 string newName;
@@ -3938,7 +3967,7 @@ namespace FastExplorer.ViewModels.Pages
                                         newName = $"{baseName}{copySuffix} ({counter})";
                                         finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
                                         counter++;
-                                    } while (Directory.Exists(finalDestinationPath));
+                                    } while (Directory.Exists(finalDestinationPath) || File.Exists(finalDestinationPath));
                                 }
                                 else
                                 {
@@ -3946,7 +3975,7 @@ namespace FastExplorer.ViewModels.Pages
                                     finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
                                     
                                     int counter = 2;
-                                    while (Directory.Exists(finalDestinationPath))
+                                    while (Directory.Exists(finalDestinationPath) || File.Exists(finalDestinationPath))
                                     {
                                         newName = $"{baseName}{copySuffix} ({counter})";
                                         finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
@@ -4898,6 +4927,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void UpdatePreview()
         {
+            if (_isClosed) return;
             // プレビューペインが非表示の場合は何もしない
             if (!IsPreviewPaneVisible)
             {
