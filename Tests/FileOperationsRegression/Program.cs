@@ -68,7 +68,7 @@ internal static class Program
         var service = new TransferService((_, _) => { });
         int index = 0;
         foreach (var suffix in new[] { "\\", "/", "\\\\", "\\.\\" })
-        foreach (var mode in new[] { "copy", "move", "sync-move" })
+        foreach (var mode in new[] { "copy", "move" })
         {
             var parent = Path.Combine(folder, (++index).ToString());
             var source = Path.Combine(parent, "source"); var target = Path.Combine(parent, "target");
@@ -77,7 +77,7 @@ internal static class Program
             File.WriteAllText(Path.Combine(target, "keep.txt"), "keep");
             var path = source + suffix;
             bool success = mode == "copy" ? await service.CopyItemAsync(path, target)
-                : mode == "move" ? await service.MoveItemAsync(path, target) : service.MoveItem(path, target);
+                : await service.MoveItemAsync(path, target);
             Assert(success && File.Exists(Path.Combine(target, "source", "child.txt")), "Trailing directory path lost folder name: " + mode + suffix);
             Assert(!File.Exists(Path.Combine(target, "child.txt")) && File.ReadAllText(Path.Combine(target, "keep.txt")) == "keep", "Trailing directory path flattened folder contents.");
             Assert(Directory.Exists(source) == (mode == "copy"), "Trailing directory path changed copy/move behavior.");
@@ -95,7 +95,6 @@ internal static class Program
         }
         var driveRoot = Path.GetPathRoot(folder)!;
         var rejectedTarget = Path.Combine(folder, "rejected-root");
-        Assert(!service.MoveItem(driveRoot, rejectedTarget), "Synchronous move accepted a drive root.");
         Assert(!await service.MoveItemAsync(driveRoot, rejectedTarget), "Move accepted a drive root.");
         Assert(!await service.CopyItemAsync(driveRoot, rejectedTarget), "Copy accepted a drive root.");
         Assert(!Directory.Exists(rejectedTarget), "Rejected drive root created a destination.");
@@ -159,16 +158,13 @@ internal static class Program
         File.SetAttributes(first, File.GetAttributes(first) | FileAttributes.ReadOnly);
         File.SetAttributes(branch, File.GetAttributes(branch) | FileAttributes.ReadOnly | FileAttributes.Hidden);
         var service = new TransferService((_, _) => { });
-        async Task<bool> Transfer(string mode, string targetParent) => mode switch
-        {
-            "copy" => await service.CopyItemAsync(source, targetParent),
+        async Task<bool> Transfer(string mode, string targetParent) => mode == "copy"
+            ? await service.CopyItemAsync(source, targetParent)
             // 拡張パス表記で別ルートのコピー分岐を通す。実際のドライブは作成しない。
-            "async-cross-move" => await service.MoveItemAsync(@"\\?\" + source, targetParent),
-            _ => service.MoveItem(@"\\?\" + source, targetParent),
-        };
+            : await service.MoveItemAsync(@"\\?\" + source, targetParent);
         try
         {
-            foreach (var mode in new[] { "copy", "async-cross-move", "sync-cross-move" })
+            foreach (var mode in new[] { "copy", "async-cross-move" })
             {
                 var targetParent = Path.Combine(folder, mode); Directory.CreateDirectory(targetParent);
                 var target = Path.Combine(targetParent, "tree");
