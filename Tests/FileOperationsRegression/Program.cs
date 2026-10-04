@@ -32,6 +32,7 @@ internal static class Program
             CheckCaseRename(root);
             CheckTransfers(root).GetAwaiter().GetResult();
             CheckCopiedDirectoryAttributes(root).GetAwaiter().GetResult();
+            CheckServiceDirectoryCopyFailure(root).GetAwaiter().GetResult();
             CheckCommands(root).GetAwaiter().GetResult();
             CheckTabPaths();
             CheckLanguages();
@@ -104,6 +105,57 @@ internal static class Program
         finally
         {
             // テスト用の属性だけを解除して一時ディレクトリを後片付けする。
+            foreach (var directory in Directory.EnumerateDirectories(folder, "*", SearchOption.AllDirectories))
+                File.SetAttributes(directory, File.GetAttributes(directory) & ~FileAttributes.ReadOnly);
+        }
+    }
+
+    private static async Task CheckServiceDirectoryCopyFailure(string root)
+    {
+        var folder = Path.Combine(root, "service-directory-copy-failure"); Directory.CreateDirectory(folder);
+        var source = Path.Combine(folder, "tree"); var branch = Path.Combine(source, "branch"); Directory.CreateDirectory(branch);
+        var first = Path.Combine(branch, "first.txt"); var lockedPath = Path.Combine(branch, "locked.txt");
+        File.WriteAllText(first, "first"); File.WriteAllText(lockedPath, "locked contents");
+        File.SetAttributes(first, File.GetAttributes(first) | FileAttributes.ReadOnly);
+        File.SetAttributes(branch, File.GetAttributes(branch) | FileAttributes.ReadOnly | FileAttributes.Hidden);
+        var service = new TransferService((_, _) => { });
+        async Task<bool> Transfer(string mode, string targetParent) => mode switch
+        {
+            "copy" => await service.CopyItemAsync(source, targetParent),
+            // 拡張パス表記で別ルートのコピー分岐を通す。実際のドライブは作成しない。
+            "async-cross-move" => await service.MoveItemAsync(@"\\?\" + source, targetParent),
+            _ => service.MoveItem(@"\\?\" + source, targetParent),
+        };
+        try
+        {
+            foreach (var mode in new[] { "copy", "async-cross-move", "sync-cross-move" })
+            {
+                var targetParent = Path.Combine(folder, mode); Directory.CreateDirectory(targetParent);
+                var target = Path.Combine(targetParent, "tree");
+                using (var locked = new FileStream(lockedPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                {
+                    Assert(!await Transfer(mode, targetParent), "Locked source transfer unexpectedly succeeded: " + mode);
+                    Assert(!Directory.Exists(target) && !Directory.EnumerateFileSystemEntries(targetParent).Any(), "Failed transfer left incomplete new directory: " + mode);
+                    Assert(File.ReadAllText(first) == "first" && (File.GetAttributes(first) & FileAttributes.ReadOnly) != 0, "Failed transfer changed source: " + mode);
+                }
+                Assert(await Transfer(mode, targetParent), "Directory transfer retry failed: " + mode);
+                Assert(File.ReadAllText(Path.Combine(target, "branch", "locked.txt")) == "locked contents" && File.Exists(lockedPath), "Cross-root copy lost source or retry contents: " + mode);
+                Assert((File.GetAttributes(Path.Combine(target, "branch")) & (FileAttributes.Hidden | FileAttributes.ReadOnly)) == (FileAttributes.Hidden | FileAttributes.ReadOnly), "Transfer retry lost directory attributes: " + mode);
+            }
+
+            var mergeParent = Path.Combine(folder, "merge"); var mergeTarget = Path.Combine(mergeParent, "tree"); Directory.CreateDirectory(mergeTarget);
+            var keep = Path.Combine(mergeTarget, "keep.txt"); File.WriteAllText(keep, "keep");
+            using (var locked = new FileStream(lockedPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                Assert(!await service.CopyItemAsync(source, mergeParent), "Locked merge unexpectedly succeeded.");
+                Assert(File.ReadAllText(keep) == "keep" && !Directory.Exists(Path.Combine(mergeTarget, "branch")) && !Directory.EnumerateDirectories(mergeTarget, ".fastexplorer-*").Any(), "Merge left incomplete new child or damaged existing file.");
+            }
+            Assert(await service.CopyItemAsync(source, mergeParent) && File.ReadAllText(keep) == "keep" && File.ReadAllText(Path.Combine(mergeTarget, "branch", "locked.txt")) == "locked contents", "Merge retry failed or damaged existing data.");
+        }
+        finally
+        {
+            foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+                File.SetAttributes(file, File.GetAttributes(file) & ~FileAttributes.ReadOnly);
             foreach (var directory in Directory.EnumerateDirectories(folder, "*", SearchOption.AllDirectories))
                 File.SetAttributes(directory, File.GetAttributes(directory) & ~FileAttributes.ReadOnly);
         }

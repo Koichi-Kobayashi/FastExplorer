@@ -275,7 +275,7 @@ namespace FastExplorer.Services
                     if (isDifferentDrive)
                     {
                         // 異なるドライブ間の場合はコピーのみ（元のファイルは削除しない）
-                        File.Copy(sourcePath, destinationPath, overwrite: false);
+                        FileTransfer.CopyFile(sourcePath, destinationPath, overwrite: false);
                     }
                     else
                     {
@@ -288,8 +288,7 @@ namespace FastExplorer.Services
                     if (isDifferentDrive)
                     {
                         // 異なるドライブ間の場合はコピーのみ（元のディレクトリは削除しない）
-                        // 再帰的にディレクトリをコピー
-                        CopyDirectoryRecursiveSync(sourcePath, destinationPath);
+                        FileTransfer.CopyNewDirectory(sourcePath, destinationPath);
                     }
                     else
                     {
@@ -308,35 +307,6 @@ namespace FastExplorer.Services
             {
                 return false;
             }
-        }
-
-        /// <summary>
-        /// ディレクトリを再帰的にコピーします（同期版）
-        /// </summary>
-        /// <param name="sourceDir">コピー元のディレクトリパス</param>
-        /// <param name="destinationDir">コピー先のディレクトリパス</param>
-        private void CopyDirectoryRecursiveSync(string sourceDir, string destinationDir)
-        {
-            bool destinationExisted = Directory.Exists(destinationDir);
-            // コピー先ディレクトリを作成
-            Directory.CreateDirectory(destinationDir);
-
-            // ファイルをコピー
-            foreach (var file in Directory.GetFiles(sourceDir))
-            {
-                var fileName = Path.GetFileName(file);
-                var destFile = Path.Combine(destinationDir, fileName);
-                FileTransfer.CopyFile(file, destFile, overwrite: false);
-            }
-
-            // サブディレクトリを再帰的にコピー
-            foreach (var dir in Directory.GetDirectories(sourceDir))
-            {
-                var dirName = Path.GetFileName(dir);
-                var destDir = Path.Combine(destinationDir, dirName);
-                CopyDirectoryRecursiveSync(dir, destDir);
-            }
-            if (!destinationExisted) FileTransfer.CopyDirectoryAttributes(sourceDir, destinationDir);
         }
 
         /// <summary>
@@ -675,6 +645,13 @@ namespace FastExplorer.Services
                 // コピー先が元のコピー元ディレクトリのサブディレクトリの場合はスキップ（無限ループ防止）
                 return;
             }
+
+            // 新規フォルダーはコピー完了後に配置する。既存先への統合でも新規の子は同様に保護する。
+            if (!destinationExisted)
+            {
+                FileTransfer.CopyNewDirectory(sourceDir, destinationDir);
+                return;
+            }
             
             // コピー先ディレクトリを作成
             Directory.CreateDirectory(destinationDir);
@@ -741,7 +718,6 @@ namespace FastExplorer.Services
                 // _applyToAllがtrueの場合は、サブディレクトリ内のファイルに対しても確認をスキップ
                 await CopyDirectoryRecursiveAsync(dir, destDir, originalSourceDir, overwrite || _applyToAll);
             }
-            if (!destinationExisted) FileTransfer.CopyDirectoryAttributes(sourceDir, destinationDir);
         }
 
         /// <summary>
