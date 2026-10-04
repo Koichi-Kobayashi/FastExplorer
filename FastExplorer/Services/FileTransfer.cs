@@ -12,7 +12,7 @@ internal static class FileTransfer
     }
 
     // 統合を始める前に両方の木を確認する。リンク先のデータを移動・上書きしない。
-    internal static void ValidateDirectoryMerge(string source, string destination)
+    internal static void ValidateDirectoryMerge(string source, string destination, bool isMove = false)
     {
         EnsureNoReparseAncestors(destination);
         void Visit(string from, string to)
@@ -21,8 +21,13 @@ internal static class FileTransfer
                 throw new IOException("リンクを含むフォルダーは統合できません。");
             EnsureNoReparseAncestors(to);
             if (Directory.Exists(from))
+            {
+                // 再帰的な統合はフォルダーのストリームを移せない。元を消す前に全体を拒否する。
+                if (isMove && FileContentHash.GetNamedStreams(from).Count != 0)
+                    throw new IOException("追加データを持つフォルダーは統合移動できません。");
                 foreach (var child in Directory.EnumerateFileSystemEntries(from))
                     Visit(child, Path.Combine(to, Path.GetFileName(child)));
+            }
         }
         Visit(source, destination);
     }
@@ -104,13 +109,29 @@ internal static class FileTransfer
     // コピー処理が所有する一時領域専用。読み取り専用の子フォルダーも残さない。
     internal static void DeleteTemporaryDirectory(string path)
     {
-        foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
+        path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        // 所有する木の外へリンクをたどらない。親がリンクの場合も削除を始めない。
+        EnsureNoReparseAncestors(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
         {
-            File.SetAttributes(file, File.GetAttributes(file) & ~FileAttributes.ReadOnly);
-            File.Delete(file);
+            Directory.Delete(path, recursive: false);
+            return;
         }
-        foreach (var directory in Directory.EnumerateDirectories(path, "*", SearchOption.AllDirectories).OrderByDescending(p => p.Length))
-            DeleteEmptyDirectory(directory);
+        foreach (var entry in Directory.EnumerateFileSystemEntries(path))
+        {
+            var attributes = File.GetAttributes(entry);
+            if ((attributes & FileAttributes.Directory) != 0)
+            {
+                if ((attributes & FileAttributes.ReparsePoint) != 0) Directory.Delete(entry, recursive: false);
+                else DeleteTemporaryDirectory(entry);
+            }
+            else
+            {
+                if ((attributes & FileAttributes.ReparsePoint) == 0)
+                    File.SetAttributes(entry, attributes & ~FileAttributes.ReadOnly);
+                File.Delete(entry);
+            }
+        }
         DeleteEmptyDirectory(path);
     }
 

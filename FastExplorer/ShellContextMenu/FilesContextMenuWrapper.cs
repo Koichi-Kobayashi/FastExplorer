@@ -1250,6 +1250,7 @@ namespace FastExplorer.ShellContextMenu
             // 削除メニュー項目（ファイルまたはフォルダーが選択されている場合）
             if (hasFilesOrFolders && explorerViewModel != null)
             {
+                var deleteTargets = CaptureContextDeleteTargets(filePaths, explorerViewModel.Items);
                 var deleteMenuItem = new MenuItem
                 {
                     Header = LocalizationHelper.GetString("Delete", "削除"),
@@ -1265,24 +1266,7 @@ namespace FastExplorer.ShellContextMenu
                     onMenuItemClicked?.Invoke();
                     wpfContextMenu.IsOpen = false;
 
-                    var targetPaths = new HashSet<string>(filePaths.Where(p => !string.IsNullOrWhiteSpace(p)), StringComparer.OrdinalIgnoreCase);
-                    var itemsToDelete = new List<FileSystemItem>();
-                    foreach (var item in explorerViewModel.Items)
-                    {
-                        if (targetPaths.Contains(item.FullPath))
-                        {
-                            itemsToDelete.Add(item);
-                        }
-                    }
-
-                    if (itemsToDelete.Count > 0)
-                    {
-                        await explorerViewModel.DeleteItemsCommand.ExecuteAsync(itemsToDelete);
-                    }
-                    else
-                    {
-                        await explorerViewModel.DeleteItemsCommand.ExecuteAsync(null);
-                    }
+                    await explorerViewModel.DeleteItemsCommand.ExecuteAsync(deleteTargets);
                 };
                 wpfContextMenu.Items.Add(deleteMenuItem);
             }
@@ -2598,6 +2582,12 @@ namespace FastExplorer.ShellContextMenu
             }
         }
 
+        private static DeleteTarget[] CaptureContextDeleteTargets(IEnumerable<string> paths, IEnumerable<FileSystemItem> items)
+        {
+            var targets = new HashSet<string>(paths.Where(p => !string.IsNullOrWhiteSpace(p)), StringComparer.OrdinalIgnoreCase);
+            return DeleteTarget.Capture(items.Where(item => targets.Contains(item.FullPath)));
+        }
+
         /// <summary>
         /// ZIPファイルを展開します
         /// </summary>
@@ -2624,6 +2614,27 @@ namespace FastExplorer.ShellContextMenu
                     return (Entry: entry, Destination: destination);
                 }).ToArray();
 
+                // Windowsで同じ名前になる複数の内容を、順番に上書きして失わない。
+                var destinations = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+                foreach (var (entry, destination) in entries)
+                {
+                    var path = Path.TrimEndingDirectorySeparator(destination);
+                    if (destinations.TryGetValue(path, out var directory) && !(directory && entry.IsDirectory))
+                        throw new InvalidDataException("ZIP entries have conflicting destination paths.");
+                    destinations[path] = entry.IsDirectory;
+                    if ((entry.IsDirectory && File.Exists(path)) || (!entry.IsDirectory && Directory.Exists(path)))
+                        throw new InvalidDataException("ZIP entry conflicts with an existing file or directory.");
+                }
+                foreach (var (_, destination) in entries)
+                {
+                    for (var parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(destination)); parent != null; parent = Path.GetDirectoryName(parent))
+                    {
+                        if ((destinations.TryGetValue(parent, out var directory) && !directory) || File.Exists(parent))
+                            throw new InvalidDataException("ZIP entry has a file as its parent directory.");
+                        if (parent.Equals(extractionRoot, StringComparison.OrdinalIgnoreCase)) break;
+                    }
+                }
+
                 foreach (var (entry, destinationPath) in entries)
                 {
                     // Existing junctions and symbolic links must not redirect writes outside the root.
@@ -2639,6 +2650,9 @@ namespace FastExplorer.ShellContextMenu
                         if (string.Equals(current, extractionRoot, StringComparison.OrdinalIgnoreCase))
                             break;
                     }
+                }
+                foreach (var (entry, destinationPath) in entries)
+                {
                     if (entry.IsDirectory)
                     {
                         Directory.CreateDirectory(destinationPath);

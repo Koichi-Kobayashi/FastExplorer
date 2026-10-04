@@ -12,6 +12,21 @@ internal static class FileContentHash
     // 本体だけでなくNTFSの名前付きストリームも確認し、追加したデータをUndoで消さない。
     internal static string Capture(string path, Stream mainStream)
     {
+        var names = GetNamedStreams(path);
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(SHA256.HashData(mainStream));
+        foreach (var name in names.Order(StringComparer.Ordinal))
+        {
+            hash.AppendData(Encoding.Unicode.GetBytes(name));
+            hash.AppendData(new byte[2]);
+            using var stream = new FileStream(path + name, FileMode.Open, FileAccess.Read, FileShare.Read);
+            hash.AppendData(SHA256.HashData(stream));
+        }
+        return Convert.ToHexString(hash.GetHashAndReset());
+    }
+
+    internal static IReadOnlyList<string> GetNamedStreams(string path)
+    {
         var names = new List<string>();
         using (var find = FindFirstStream(FileIdentity.NativePath(path), 0, out var data, 0))
         {
@@ -32,16 +47,7 @@ internal static class FileContentHash
                 if (error != 38) throw new Win32Exception(error);
             }
         }
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        hash.AppendData(SHA256.HashData(mainStream));
-        foreach (var name in names.Order(StringComparer.Ordinal))
-        {
-            hash.AppendData(Encoding.Unicode.GetBytes(name));
-            hash.AppendData(new byte[2]);
-            using var stream = new FileStream(path + name, FileMode.Open, FileAccess.Read, FileShare.Read);
-            hash.AppendData(SHA256.HashData(stream));
-        }
-        return Convert.ToHexString(hash.GetHashAndReset());
+        return names;
     }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]

@@ -4349,7 +4349,12 @@ namespace FastExplorer.ViewModels.Pages
 
             // パラメータからアイテムリストを取得、またはSelectedItemsを使用
             List<FileSystemItem> itemsToDelete;
-            if (parameter is List<FileSystemItem> items)
+            var fixedTargets = parameter as DeleteTarget[];
+            if (fixedTargets != null)
+            {
+                itemsToDelete = new List<FileSystemItem>();
+            }
+            else if (parameter is List<FileSystemItem> items)
             {
                 itemsToDelete = items;
             }
@@ -4386,11 +4391,10 @@ namespace FastExplorer.ViewModels.Pages
                 }
             }
 
-            if (itemsToDelete.Count == 0)
-                return;
-
             // 確認中に選択やWatcherの項目パスが変わっても、確認した対象だけを削除する。
-            var deleteTargets = DeleteTarget.Capture(itemsToDelete);
+            var deleteTargets = fixedTargets ?? DeleteTarget.Capture(itemsToDelete);
+            if (deleteTargets.Length == 0)
+                return;
 
             // 削除確認ダイアログを表示
             string message;

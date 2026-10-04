@@ -20,6 +20,9 @@ internal static partial class Program
         try
         {
             CheckAtomicCreation(root);
+            CheckTemporaryCleanupLinks(root);
+            CheckFolderStreamMoveSafety(root).GetAwaiter().GetResult();
+            CheckZipDestinationConflicts(root);
             CheckConcurrentOverwriteDecisions(root).GetAwaiter().GetResult();
             CheckUnapprovedPublishCollision(root).GetAwaiter().GetResult();
             CheckReplacementDuringOverwriteConfirmation(root).GetAwaiter().GetResult();
@@ -55,6 +58,7 @@ internal static partial class Program
             CheckUiSynchronization(root);
             CheckRecycleOperationResults(root);
             CheckTabClosingAndCopyNames(root);
+            CheckContextDeleteTargetSafety(root);
             CheckPasteCreationAndAttributes(root);
             CheckPasteRecoveryAndHistory(root);
             CheckSelectionAndDisplayCommands(root);
@@ -315,6 +319,7 @@ internal static partial class Program
         bool Fails(string zip, string destination)
         {
             try { Extract(zip, destination); return false; }
+            catch (InvalidDataException) { return true; }
             catch (IOException) { return true; }
             catch (UnauthorizedAccessException) { return true; }
             catch (Exception ex) when (ex.GetType().Name == "ZlibException") { return true; }

@@ -376,13 +376,14 @@ namespace FastExplorer.Services
                 else if (Directory.Exists(sourcePath))
                 {
                     // フォルダーの場合
-                    if (Directory.Exists(destinationPath))
-                        FileTransfer.ValidateDirectoryMerge(sourcePath, destinationPath);
                     // ドライブ間の移動の場合はコピーに変更（元のディレクトリは削除しない）
                     var sourceRoot = Path.GetPathRoot(sourcePath);
                     var destinationRoot = Path.GetPathRoot(destinationPath);
                     bool isDifferentDrive = !string.IsNullOrEmpty(sourceRoot) && !string.IsNullOrEmpty(destinationRoot) &&
                                            !sourceRoot.Equals(destinationRoot, StringComparison.OrdinalIgnoreCase);
+
+                    if (Directory.Exists(destinationPath))
+                        FileTransfer.ValidateDirectoryMerge(sourcePath, destinationPath, isMove: !isDifferentDrive);
                     
                     if (isDifferentDrive)
                     {
