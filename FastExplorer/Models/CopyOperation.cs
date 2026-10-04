@@ -42,7 +42,7 @@ public sealed class CopyOperation : IUndoableOperation
                     DeleteCopiedFile(Path.Combine(_destinationPath, relative));
                 // 再帰削除は行わず、記録した空フォルダーだけを削除する。
                 foreach (var relative in current.Directories.OrderByDescending(d => d.Length))
-                    Directory.Delete(Path.Combine(_destinationPath, relative), recursive: false);
+                    FileTransfer.DeleteEmptyDirectory(Path.Combine(_destinationPath, relative));
             }
             return true;
         }
@@ -86,11 +86,7 @@ public sealed class CopyOperation : IUndoableOperation
             try
             {
                 if (Directory.Exists(staging))
-                {
-                    foreach (var file in Directory.EnumerateFiles(staging, "*", SearchOption.AllDirectories))
-                        File.SetAttributes(file, File.GetAttributes(file) & ~FileAttributes.ReadOnly);
-                    Directory.Delete(staging, recursive: true);
-                }
+                    FileTransfer.DeleteTemporaryDirectory(staging);
                 else if (File.Exists(staging))
                 {
                     File.SetAttributes(staging, File.GetAttributes(staging) & ~FileAttributes.ReadOnly);
@@ -142,5 +138,6 @@ public sealed class CopyOperation : IUndoableOperation
         }
         foreach (var directory in Directory.EnumerateDirectories(source))
             CopyDirectory(directory, Path.Combine(destination, Path.GetFileName(directory)));
+        FileTransfer.CopyDirectoryAttributes(source, destination);
     }
 }

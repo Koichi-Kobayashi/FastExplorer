@@ -25,11 +25,7 @@ internal static class FileTransfer
         finally
         {
             if (Directory.Exists(staging))
-            {
-                foreach (var file in Directory.EnumerateFiles(staging, "*", SearchOption.AllDirectories))
-                    File.SetAttributes(file, File.GetAttributes(file) & ~FileAttributes.ReadOnly);
-                Directory.Delete(staging, recursive: true);
-            }
+                DeleteTemporaryDirectory(staging);
         }
     }
 
@@ -46,6 +42,41 @@ internal static class FileTransfer
         }
         foreach (var directory in Directory.EnumerateDirectories(source))
             CopyDirectoryTree(directory, Path.Combine(destination, Path.GetFileName(directory)));
+        CopyDirectoryAttributes(source, destination);
+    }
+
+    internal static void CopyDirectoryAttributes(string source, string destination)
+    {
+        const FileAttributes copyable = FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System |
+                                        FileAttributes.Archive | FileAttributes.NotContentIndexed;
+        File.SetAttributes(destination, File.GetAttributes(source) & copyable);
+    }
+
+    internal static void DeleteEmptyDirectory(string path)
+    {
+        var attributes = File.GetAttributes(path);
+        bool wasReadOnly = (attributes & FileAttributes.ReadOnly) != 0;
+        if (wasReadOnly) File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly);
+        try { Directory.Delete(path, recursive: false); }
+        catch
+        {
+            if (wasReadOnly && Directory.Exists(path))
+                File.SetAttributes(path, File.GetAttributes(path) | FileAttributes.ReadOnly);
+            throw;
+        }
+    }
+
+    // コピー処理が所有する一時領域専用。読み取り専用の子フォルダーも残さない。
+    internal static void DeleteTemporaryDirectory(string path)
+    {
+        foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
+        {
+            File.SetAttributes(file, File.GetAttributes(file) & ~FileAttributes.ReadOnly);
+            File.Delete(file);
+        }
+        foreach (var directory in Directory.EnumerateDirectories(path, "*", SearchOption.AllDirectories).OrderByDescending(p => p.Length))
+            DeleteEmptyDirectory(directory);
+        DeleteEmptyDirectory(path);
     }
 
     // 完成したコピーだけを公開し、読み取り失敗時は既存のコピー先を保持する。

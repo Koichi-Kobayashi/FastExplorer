@@ -31,6 +31,7 @@ internal static class Program
             CheckBatch(root);
             CheckCaseRename(root);
             CheckTransfers(root).GetAwaiter().GetResult();
+            CheckCopiedDirectoryAttributes(root).GetAwaiter().GetResult();
             CheckCommands(root).GetAwaiter().GetResult();
             CheckTabPaths();
             CheckLanguages();
@@ -57,6 +58,55 @@ internal static class Program
     {
         assertions++;
         if (!condition) throw new InvalidOperationException(message);
+    }
+
+    private static async Task CheckCopiedDirectoryAttributes(string root)
+    {
+        var folder = Path.Combine(root, "copied-directory-attributes"); Directory.CreateDirectory(folder);
+        var source = Path.Combine(folder, "source"); var child = Path.Combine(source, "child");
+        Directory.CreateDirectory(child); File.WriteAllText(Path.Combine(child, "file.txt"), "contents");
+        var attributes = FileAttributes.Hidden | FileAttributes.ReadOnly | FileAttributes.NotContentIndexed;
+        File.SetAttributes(source, File.GetAttributes(source) | attributes);
+        File.SetAttributes(child, File.GetAttributes(child) | attributes);
+        var targetParent = Path.Combine(folder, "target"); Directory.CreateDirectory(targetParent);
+        var target = Path.Combine(targetParent, "source");
+        var service = new TransferService((_, _) => { });
+        bool Preserved(string path) => (File.GetAttributes(path) & attributes) == attributes;
+        try
+        {
+            Assert(await service.CopyItemAsync(source, targetParent), "Attribute-preserving directory copy failed.");
+            Assert(Preserved(target) && Preserved(Path.Combine(target, "child")), "Directory copy lost hidden/read-only/indexing attributes.");
+            var operation = new CopyOperation(source, target, true);
+            Assert(operation.Undo() && !Directory.Exists(target) && Preserved(source) && Preserved(child), "Undo failed for read-only directories or changed source attributes.");
+            Assert(operation.Redo() && Preserved(target) && Preserved(Path.Combine(target, "child")), "Redo lost directory attributes.");
+            Assert(File.ReadAllText(Path.Combine(target, "child", "file.txt")) == "contents", "Attribute-preserving Redo damaged contents.");
+            Assert(operation.Undo(), "Repeated Undo failed for read-only directories.");
+
+            // 既存フォルダーの属性は保持し、新しく作る子フォルダーには元の属性を引き継ぐ。
+            Directory.CreateDirectory(target); var existingAttributes = File.GetAttributes(target);
+            File.WriteAllText(Path.Combine(target, "keep.txt"), "keep");
+            Assert(await service.CopyItemAsync(source, targetParent, overwrite: true), "Directory merge failed.");
+            Assert(File.GetAttributes(target) == existingAttributes && Preserved(Path.Combine(target, "child")) && File.ReadAllText(Path.Combine(target, "keep.txt")) == "keep", "Merge lost new-child attributes or changed existing destination.");
+
+            var transfer = typeof(FileSystemService).Assembly.GetType("FastExplorer.Services.FileTransfer")!;
+            var flags = BindingFlags.Static | BindingFlags.NonPublic;
+            bool rejected = false;
+            try { transfer.GetMethod("CopyNewDirectory", flags)!.Invoke(null, [source, target]); }
+            catch (TargetInvocationException ex) when (ex.InnerException is IOException) { rejected = true; }
+            Assert(rejected && !Directory.EnumerateDirectories(targetParent, ".fastexplorer-*").Any(), "Publish collision left read-only staging directories.");
+            Assert(File.ReadAllText(Path.Combine(target, "keep.txt")) == "keep" && Preserved(source) && Preserved(child), "Publish failure damaged destination or source attributes.");
+
+            rejected = false;
+            try { transfer.GetMethod("DeleteEmptyDirectory", flags)!.Invoke(null, [child]); }
+            catch (TargetInvocationException ex) when (ex.InnerException is IOException) { rejected = true; }
+            Assert(rejected && Preserved(child) && File.ReadAllText(Path.Combine(child, "file.txt")) == "contents", "Failed directory deletion did not restore read-only attributes.");
+        }
+        finally
+        {
+            // テスト用の属性だけを解除して一時ディレクトリを後片付けする。
+            foreach (var directory in Directory.EnumerateDirectories(folder, "*", SearchOption.AllDirectories))
+                File.SetAttributes(directory, File.GetAttributes(directory) & ~FileAttributes.ReadOnly);
+        }
     }
 
     private static async Task CheckDropTransfers(string root)
