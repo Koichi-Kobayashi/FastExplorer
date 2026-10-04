@@ -218,8 +218,8 @@ namespace FastExplorer.Data
             cmd.CommandText = """
                 UPDATE tag_assignments
                 SET path = $newPrefix || SUBSTR(path, LENGTH($oldPrefix) + 1)
-                WHERE path = $oldPrefix
-                   OR path LIKE $oldPrefix || '\%' ESCAPE '\';
+                WHERE path = $oldPrefix COLLATE NOCASE
+                   OR SUBSTR(path, 1, LENGTH($oldPrefix) + 1) = $oldPrefix || '\' COLLATE NOCASE;
                 """;
             cmd.Parameters.AddWithValue("$oldPrefix", oldPrefix);
             cmd.Parameters.AddWithValue("$newPrefix", newPrefix);

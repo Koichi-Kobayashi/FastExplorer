@@ -929,11 +929,12 @@ namespace FastExplorer.Services
                 var newPath = Path.Combine(parentDirectory, newName);
 
                 // 同じパスの場合は何もしない
-                if (string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(oldPath, newPath, StringComparison.Ordinal))
                     return false;
 
                 // 移動先に既に同じ名前のファイル/フォルダーが存在する場合はエラー
-                if (File.Exists(newPath) || Directory.Exists(newPath))
+                if (!string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase) &&
+                    (File.Exists(newPath) || Directory.Exists(newPath)))
                     return false;
 
                 // ファイルまたはディレクトリをリネーム

@@ -2605,15 +2605,42 @@ namespace FastExplorer.ShellContextMenu
         /// </summary>
         private static void ExtractZipFile(string zipPath, string extractToPath)
         {
+            var extractionRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(extractToPath));
+            var rootPrefix = Path.EndsInDirectorySeparator(extractionRoot)
+                ? extractionRoot : extractionRoot + Path.DirectorySeparatorChar;
             using (var archive = SharpCompress.Archives.Zip.ZipArchive.OpenArchive(zipPath))
             {
-                foreach (var entry in archive.Entries.Where(e => !e.IsDirectory))
+                // Validate every entry before writing any files.
+                var entries = archive.Entries.Where(e => e.Key is not null).Select(entry =>
                 {
-                    if (entry.Key is null)
+                    var key = entry.Key!.Replace('/', Path.DirectorySeparatorChar);
+                    if (Path.IsPathRooted(key) || key.Contains(':'))
+                        throw new InvalidDataException("ZIP entry contains an absolute path.");
+                    if (key.Split(Path.DirectorySeparatorChar).Any(segment =>
+                        segment != "." && segment != ".." && (segment.EndsWith('.') || segment.EndsWith(' '))))
+                        throw new InvalidDataException("ZIP entry contains an ambiguous Windows path.");
+                    var destination = Path.GetFullPath(Path.Combine(extractionRoot, key));
+                    if (!destination.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase) &&
+                        !(entry.IsDirectory && string.Equals(destination, extractionRoot, StringComparison.OrdinalIgnoreCase)))
+                        throw new InvalidDataException("ZIP entry is outside the extraction directory.");
+                    return (Entry: entry, Destination: destination);
+                }).ToArray();
+
+                foreach (var (entry, destinationPath) in entries.Where(e => !e.Entry.IsDirectory))
+                {
+                    // Existing junctions and symbolic links must not redirect writes outside the root.
+                    for (string? current = destinationPath; current is not null; current = Path.GetDirectoryName(current))
                     {
-                        continue;
+                        try
+                        {
+                            if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                                throw new InvalidDataException("ZIP extraction through a symbolic link is not allowed.");
+                        }
+                        catch (FileNotFoundException) { }
+                        catch (DirectoryNotFoundException) { }
+                        if (string.Equals(current, extractionRoot, StringComparison.OrdinalIgnoreCase))
+                            break;
                     }
-                    var destinationPath = Path.Combine(extractToPath, entry.Key);
                     var destinationDir = Path.GetDirectoryName(destinationPath);
                     if (!string.IsNullOrEmpty(destinationDir) && !Directory.Exists(destinationDir))
                     {

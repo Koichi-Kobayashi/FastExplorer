@@ -1,0 +1,217 @@
+using System.Collections;
+using System.IO;
+using System.IO.Compression;
+using System.Reflection;
+using FastExplorer.Data;
+using FastExplorer.Models;
+using FastExplorer.Services;
+using FastExplorer.ShellContextMenu;
+using FastExplorer.ViewModels.Pages;
+using Microsoft.Data.Sqlite;
+
+internal static class Program
+{
+    private static int assertions;
+    [STAThread]
+    private static void Main()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "FastExplorer-regression-" + Guid.NewGuid());
+        Directory.CreateDirectory(root);
+        try
+        {
+            CheckZip(root);
+            CheckRecycleMatching();
+            CheckStaQueue();
+            CheckTags().GetAwaiter().GetResult();
+            CheckRenameDuringEditing();
+            CheckBatch(root);
+            CheckCaseRename(root);
+            Console.WriteLine($"PASS: {assertions} assertions covering ZIP safety, recycle identity, STA ownership, tags, batch retries and case-only rename.");
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+    private static void Assert(bool condition, string message)
+    {
+        assertions++;
+        if (!condition) throw new InvalidOperationException(message);
+    }
+    private static void Extract(string zip, string destination)
+    {
+        var type = typeof(FileSystemService).Assembly.GetType("FastExplorer.ShellContextMenu.FilesContextMenuWrapper")!;
+        try { type.GetMethod("ExtractZipFile", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [zip, destination]); }
+        catch (TargetInvocationException ex) when (ex.InnerException is InvalidDataException) { throw ex.InnerException; }
+    }
+    private static void CheckZip(string root)
+    {
+        var destination = Path.Combine(root, "extract");
+        Directory.CreateDirectory(destination);
+        var victim = Path.Combine(root, "victim.txt");
+        File.WriteAllText(victim, "original");
+        foreach (var key in new[] { "../victim.txt", "..\\victim.txt", victim, "C:/victim.txt", "//server/share/victim.txt", "file.txt:stream", "../extract-other/victim.txt", ".. /victim.txt", "folder./victim.txt" })
+        {
+            var zip = Path.Combine(root, Guid.NewGuid() + ".zip");
+            using (var archive = ZipFile.Open(zip, ZipArchiveMode.Create))
+            {
+                using (var writer = new StreamWriter(archive.CreateEntry("first.txt").Open())) writer.Write("safe");
+                using (var writer = new StreamWriter(archive.CreateEntry(key).Open())) writer.Write("bad");
+            }
+            bool rejected = false;
+            try { Extract(zip, destination); } catch (InvalidDataException) { rejected = true; }
+            Assert(rejected, "Unsafe ZIP entry was accepted: " + key);
+            Assert(File.ReadAllText(victim) == "original", "ZIP overwrote a file outside its destination.");
+            Assert(!File.Exists(Path.Combine(destination, "first.txt")), "Unsafe archive partially extracted before validation.");
+        }
+        var validZip = Path.Combine(root, "valid.zip");
+        using (var archive = ZipFile.Open(validZip, ZipArchiveMode.Create))
+        {
+            archive.CreateEntry("./");
+            using var writer = new StreamWriter(archive.CreateEntry("folder/valid.txt").Open());
+            writer.Write("valid");
+        }
+        Extract(validZip, destination + Path.DirectorySeparatorChar);
+        Assert(File.ReadAllText(Path.Combine(destination, "folder", "valid.txt")) == "valid", "Valid ZIP failed to extract.");
+    }
+    private static void CheckRecycleMatching()
+    {
+        var method = typeof(RecycleBinService).GetMethod("GetRecycleBinMatchScore", BindingFlags.NonPublic | BindingFlags.Static)!;
+        var deleted = new DateTime(2026, 10, 4, 12, 0, 0);
+        int Score(string? location, string? name, DateTime? actual) => (int)method.Invoke(null,
+            [@"C:\target\file.txt", location, name, deleted, actual, TimeSpan.FromSeconds(1)])!;
+        Assert(Score(@"C:\target", "file.txt", deleted) >= 0, "Exact recycle identity rejected.");
+        Assert(Score(@"C:\target", "other.txt", deleted) < 0, "Same directory matched an unrelated name.");
+        Assert(Score(@"C:\other", "file.txt", deleted) < 0, "Same name matched a different directory.");
+        Assert(Score(null, "file.txt", deleted) < 0, "Missing original path matched.");
+        Assert(Score(@"C:\target", "file.txt", deleted.AddMinutes(-5)) < 0, "Different deleted version matched.");
+        Assert(Score(@"C:\target", "file.txt", null) < 0, "Missing deletion time matched a timed selection.");
+        Assert(Score(@"C:\target\file.txt", "$R123.txt", deleted) >= 0, "Full original path failed to match.");
+        var entryType = typeof(RecycleBinService).GetNestedType("RecycleBinEntry", BindingFlags.NonPublic)!;
+        var entries = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(entryType))!;
+        var target = new FileSystemItem { FullPath = @"C:\target\file.txt", OriginalPath = @"C:\target", DeletedDate = deleted };
+        object Entry(string name) => Activator.CreateInstance(entryType, [new object(), @"C:\target", name, deleted])!;
+        var match = typeof(RecycleBinService).GetMethod("MatchRecycleBinEntries", BindingFlags.NonPublic | BindingFlags.Static)!;
+        (int matched, int missing) Match()
+        {
+            object?[] args = [new List<FileSystemItem> { target }, entries, null];
+            return (((IList)match.Invoke(null, args)!).Count, ((IList)args[2]!).Count);
+        }
+        entries.Add(Entry("other.txt")); Assert(Match() == (0, 1), "Unrelated recycle entry selected for drag.");
+        entries.Add(Entry("file.txt")); Assert(Match() == (1, 0), "Matching recycle entry missing.");
+        entries.Add(Entry("file.txt")); Assert(Match() == (0, 1), "Ambiguous recycle identity must fail safely.");
+        entries.Clear(); Assert(Match() == (0, 1), "Empty list did not mark the target missing.");
+    }
+    private static void CheckStaQueue()
+    {
+        var queue = new ThreadWithMessageQueue();
+        var results = Task.WhenAll(Enumerable.Range(0, 12).Select(_ => queue.PostMethod<(int Id, ApartmentState Apartment)>(() =>
+            (Environment.CurrentManagedThreadId, Thread.CurrentThread.GetApartmentState())))).GetAwaiter().GetResult();
+        Assert(results.All(r => r.Apartment == ApartmentState.STA), "Shell work ran outside STA.");
+        Assert(results.Select(r => r.Id).Distinct().Count() == 1, "Shell work changed its owning thread.");
+        int actionId = 0;
+        queue.PostMethod(() => { actionId = Environment.CurrentManagedThreadId; }).GetAwaiter().GetResult();
+        Assert(actionId == results[0].Id, "Action overload did not use the owning STA.");
+        var nested = queue.PostMethod<int>(() => queue.PostMethod<int>(() => 42).GetAwaiter().GetResult()).GetAwaiter().GetResult();
+        Assert(nested == 42, "Nested owning-thread work deadlocked or failed.");
+        bool drained = false;
+        var pending = queue.PostMethod(() => { Thread.Sleep(30); drained = true; });
+        queue.Dispose(); pending.GetAwaiter().GetResult();
+        Assert(drained, "Shutdown discarded queued shell work.");
+        queue.Dispose();
+        Assert(queue.PostMethod<int>(() => throw new Exception("must not run")).GetAwaiter().GetResult() == 0, "Disposed queue accepted work.");
+    }
+    private static async Task<SqliteConnection> NewDatabase()
+    {
+        var conn = new SqliteConnection("Data Source=:memory:");
+        await conn.OpenAsync();
+        var bootstrap = typeof(DbInitializer).Assembly.GetType("FastExplorer.Data.DbBootstrapper")!;
+        await (Task)bootstrap.GetMethod("EnsureDatabaseAsync", BindingFlags.Public | BindingFlags.Static)!
+            .Invoke(null, [conn, "Regression", "1", CancellationToken.None])!;
+        return conn;
+    }
+    private static async Task CheckTags()
+    {
+        await using var conn = await NewDatabase();
+        foreach (var path in new[] { @"C:\old_%", @"C:\old_%\child.txt", @"C:\old_%\sub\deep.txt", @"C:\old_%other\stay.txt", @"C:\oldXY\stay.txt" })
+            await TagAssignmentsRepository.AssignTagAsync(conn, path, "work");
+        await TagAssignmentsRepository.UpdatePathAsync(conn, @"c:\OLD_%\", @"C:\new\");
+        foreach (var path in new[] { @"C:\new", @"C:\new\child.txt", @"C:\new\sub\deep.txt" })
+            Assert((await TagAssignmentsRepository.GetTagsForPathAsync(conn, path)).Count == 1, "Renamed tree lost tags: " + path);
+        foreach (var path in new[] { @"C:\old_%other\stay.txt", @"C:\oldXY\stay.txt" })
+            Assert((await TagAssignmentsRepository.GetTagsForPathAsync(conn, path)).Count == 1, "Rename changed unrelated paths: " + path);
+        Assert((await TagAssignmentsRepository.GetTagsForPathAsync(conn, @"C:\old_%\child.txt")).Count == 0, "Old path remained tagged.");
+        await TagAssignmentsRepository.UpdatePathAsync(conn, @"C:\new\child.txt", @"C:\new\CHILD.txt");
+        Assert((await TagAssignmentsRepository.GetTagsForPathAsync(conn, @"C:\new\CHILD.txt")).Count == 1, "Case-only rename lost tags.");
+    }
+    private static void CheckRenameDuringEditing()
+    {
+        using var conn = NewDatabase().GetAwaiter().GetResult();
+        TagAssignmentsRepository.AssignTagAsync(conn, @"C:\watched\old.txt", "work").GetAwaiter().GetResult();
+        var vm = new TestExplorerViewModel(conn) { CurrentPath = @"C:\watched" };
+        vm.BeginRename();
+        try
+        {
+            typeof(ExplorerViewModel).GetMethod("OnFileSystemRenamed", BindingFlags.NonPublic | BindingFlags.Instance)!
+                .Invoke(vm, [new object(), new RenamedEventArgs(WatcherChangeTypes.Renamed, @"C:\watched", "new.txt", "old.txt")]);
+            vm.Updated.Task.WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
+            Assert(TagAssignmentsRepository.GetTagsForPathAsync(conn, @"C:\watched\new.txt").GetAwaiter().GetResult().Count == 1,
+                "Rename while editing skipped tag update.");
+        }
+        finally { vm.EndRename(); }
+    }
+    private sealed class TestExplorerViewModel(SqliteConnection conn) : ExplorerViewModel(new FileSystemService())
+    {
+        public TaskCompletionSource Updated { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        protected override async Task UpdateTagsAfterRenameAsync(string oldPath, string newPath)
+        {
+            try { await TagAssignmentsRepository.UpdatePathAsync(conn, oldPath, newPath); Updated.SetResult(); }
+            catch (Exception ex) { Updated.SetException(ex); }
+        }
+    }
+    private static void CheckBatch(string root)
+    {
+        var source = Path.Combine(root, "source.txt"); var moved = Path.Combine(root, "moved.txt");
+        File.WriteAllText(moved, "content");
+        var retry = new RetryOperation(); var history = new UndoRedoService();
+        history.AddOperation(new BatchOperation([retry, new MoveOperation(source, moved, false)], "test"));
+        Assert(!history.Undo() && File.Exists(source), "Partial Undo state was not preserved.");
+        Assert(!history.Undo(), "Unresolved failure unexpectedly succeeded.");
+        retry.FailUndo = false;
+        Assert(history.Undo() && history.CanRedo, "Undo retry could not finish.");
+        retry.FailRedo = true;
+        Assert(!history.Redo() && File.Exists(moved), "Partial Redo state was not preserved.");
+        retry.FailRedo = false;
+        Assert(history.Redo() && history.CanUndo, "Redo retry repeated an already completed file move.");
+        Assert(history.Undo(), "Completed batch could not be undone again.");
+        var throwing = new RetryOperation { ThrowUndo = true };
+        history.AddOperation(new BatchOperation([throwing], "throwing"));
+        Assert(!history.Undo() && history.CanUndo, "Exception discarded batch history.");
+        throwing.ThrowUndo = false; throwing.FailUndo = false;
+        Assert(history.Undo(), "Batch could not recover from an exception.");
+    }
+    private sealed class RetryOperation : IUndoableOperation
+    {
+        public string Description => "retry";
+        public bool FailUndo = true, FailRedo, ThrowUndo;
+        public bool Undo() => ThrowUndo ? throw new IOException("transient") : !FailUndo;
+        public bool Redo() => !FailRedo;
+    }
+    private static void CheckCaseRename(string root)
+    {
+        var service = new FileSystemService();
+        foreach (bool directory in new[] { false, true })
+        {
+            var name = directory ? "folder" : "case.txt";
+            var source = Path.Combine(root, name); var destination = Path.Combine(root, name.ToUpperInvariant());
+            if (directory) Directory.CreateDirectory(source); else File.WriteAllText(source, "case");
+            Assert(service.RenameItem(source, name.ToUpperInvariant()), "Case-only rename failed: " + name);
+            Assert(Directory.EnumerateFileSystemEntries(root).Contains(destination, StringComparer.Ordinal), "Disk name retained old case.");
+            var undo = new RenameOperation(source, destination, directory);
+            Assert(undo.Undo(), "Case-only Undo failed.");
+            Assert(Directory.EnumerateFileSystemEntries(root).Contains(source, StringComparer.Ordinal), "Undo did not restore disk case.");
+            Assert(undo.Redo(), "Case-only Redo failed.");
+        }
+        var collision = Path.Combine(root, "collision.txt"); var original = Path.Combine(root, "original.txt");
+        File.WriteAllText(collision, "keep"); File.WriteAllText(original, "original");
+        Assert(!service.RenameItem(original, "collision.txt"), "Rename accepted an unrelated destination.");
+        Assert(File.ReadAllText(collision) == "keep" && File.ReadAllText(original) == "original", "Failed rename changed data.");
+    }
+}

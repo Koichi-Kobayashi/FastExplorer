@@ -10,6 +10,8 @@ namespace FastExplorer.Models
     {
         private readonly IReadOnlyList<IUndoableOperation> _operations;
         private readonly string _description;
+        // Preserve partial progress so retries do not repeat successful file operations.
+        private readonly bool[] _undone;
 
         /// <summary>
         /// 操作の説明
@@ -25,6 +27,7 @@ namespace FastExplorer.Models
         {
             _operations = operations?.ToList() ?? new List<IUndoableOperation>();
             _description = description;
+            _undone = new bool[_operations.Count];
         }
 
         /// <summary>
@@ -39,10 +42,16 @@ namespace FastExplorer.Models
             bool allSucceeded = true;
             for (int i = _operations.Count - 1; i >= 0; i--)
             {
-                if (!_operations[i].Undo())
+                if (_undone[i])
+                    continue;
+                try
                 {
-                    allSucceeded = false;
+                    if (_operations[i].Undo())
+                        _undone[i] = true;
+                    else
+                        allSucceeded = false;
                 }
+                catch { allSucceeded = false; }
             }
 
             return allSucceeded;
@@ -58,12 +67,18 @@ namespace FastExplorer.Models
                 return false;
 
             bool allSucceeded = true;
-            foreach (var operation in _operations)
+            for (int i = 0; i < _operations.Count; i++)
             {
-                if (!operation.Redo())
+                if (!_undone[i])
+                    continue;
+                try
                 {
-                    allSucceeded = false;
+                    if (_operations[i].Redo())
+                        _undone[i] = false;
+                    else
+                        allSucceeded = false;
                 }
+                catch { allSucceeded = false; }
             }
 
             return allSucceeded;

@@ -13,7 +13,7 @@ namespace FastExplorer.Models
         private readonly bool _isDirectory;
         private string? _restoredPath;
         private readonly RecycleBinService? _recycleBinService;
-        private readonly DateTime _deletedAt; // 削除時刻
+        private DateTime _deletedAt; // 削除時刻（Redo 時に更新）
 
         /// <summary>
         /// 操作の説明
@@ -45,7 +45,8 @@ namespace FastExplorer.Models
                 // ゴミ箱から復元を試みる
                 if (_recycleBinService != null)
                 {
-                    if (_recycleBinService.RestoreFromRecycleBin(_path, _deletedAt))
+                    // Undo records the completion time, rather than the shell's exact deletion timestamp.
+                    if (_recycleBinService.RestoreFromRecycleBin(_path, _deletedAt, matchDeletionTimeExactly: false))
                     {
                         _restoredPath = _path;
                         return true;
@@ -90,6 +91,7 @@ namespace FastExplorer.Models
                         RecycleOption.SendToRecycleBin);
                 }
 
+                _deletedAt = DateTime.Now;
                 return true;
             }
             catch

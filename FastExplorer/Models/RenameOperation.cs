@@ -42,7 +42,8 @@ namespace FastExplorer.Models
                     return false;
 
                 // 古いパスが既に存在する場合は失敗
-                if (File.Exists(_oldPath) || Directory.Exists(_oldPath))
+                if (!string.Equals(_oldPath, _newPath, StringComparison.OrdinalIgnoreCase) &&
+                    (File.Exists(_oldPath) || Directory.Exists(_oldPath)))
                     return false;
 
                 // リネームを実行
@@ -76,7 +77,8 @@ namespace FastExplorer.Models
                     return false;
 
                 // 新しいパスが既に存在する場合は失敗
-                if (File.Exists(_newPath) || Directory.Exists(_newPath))
+                if (!string.Equals(_oldPath, _newPath, StringComparison.OrdinalIgnoreCase) &&
+                    (File.Exists(_newPath) || Directory.Exists(_newPath)))
                     return false;
 
                 // リネームを実行

@@ -31,10 +31,10 @@ namespace FastExplorer.Services
         /// <param name="originalPath">元のパス</param>
         /// <param name="deletedAt">削除時刻（オプション、最新のアイテムを検索するために使用）</param>
         /// <returns>復元に成功した場合はtrue、それ以外の場合はfalse</returns>
-        public bool RestoreFromRecycleBin(string originalPath, DateTime? deletedAt = null)
+        public bool RestoreFromRecycleBin(string originalPath, DateTime? deletedAt = null, bool matchDeletionTimeExactly = true)
         {
             // COM方式を使用（より確実）
-            return RestoreFromRecycleBinUsingCOM(originalPath, deletedAt);
+            return RestoreFromRecycleBinUsingCOM(originalPath, deletedAt, matchDeletionTimeExactly);
         }
 
         /// <summary>
@@ -56,9 +56,9 @@ namespace FastExplorer.Services
         /// <param name="originalPath">元のパス</param>
         /// <param name="deletedAt">削除時刻（オプション、最新のアイテムを検索するために使用）</param>
         /// <returns>復元に成功した場合はtrue、それ以外の場合はfalse</returns>
-        public bool RestoreFromRecycleBinUsingCOM(string originalPath, DateTime? deletedAt = null)
+        public bool RestoreFromRecycleBinUsingCOM(string originalPath, DateTime? deletedAt = null, bool matchDeletionTimeExactly = true)
         {
-            if (string.IsNullOrEmpty(originalPath))
+            if (string.IsNullOrEmpty(originalPath) || File.Exists(originalPath) || Directory.Exists(originalPath))
                 return false;
 
             object? shell = null;
@@ -107,9 +107,6 @@ namespace FastExplorer.Services
                 if (count <= 0)
                     return false;
 
-                string fileName = Path.GetFileName(originalPath);
-                string? originalDirectory = Path.GetDirectoryName(originalPath);
-
                 bool IsRestored()
                 {
                     return File.Exists(originalPath) || Directory.Exists(originalPath);
@@ -148,7 +145,7 @@ namespace FastExplorer.Services
 
                                 try
                                 {
-                                    TryInvokeMember(verbObj, "DoIt", BindingFlags.InvokeMethod, null);
+                                    verbObj.GetType().InvokeMember("DoIt", BindingFlags.InvokeMethod, null, verbObj, null);
                                     // 実際に復元されたか確認（非同期になることがある）
                                     for (int k = 0; k < 10; k++)
                                     {
@@ -174,7 +171,7 @@ namespace FastExplorer.Services
                     {
                         try
                         {
-                            TryInvokeMember(dynamicItem, "InvokeVerb", BindingFlags.InvokeMethod, new object[] { v });
+                            dynamicItem.GetType().InvokeMember("InvokeVerb", BindingFlags.InvokeMethod, null, dynamicItem, new object[] { v });
                             for (int k = 0; k < 10; k++)
                             {
                                 Thread.Sleep(50);
@@ -215,73 +212,25 @@ namespace FastExplorer.Services
                         SafeToString(TryGetExtendedProperty(dynamicItem, "System.ItemNameDisplay")) ??
                         SafeToString(TryGetExtendedProperty(dynamicItem, "System.ItemNameDisplayWithoutExtension"));
 
-                    string? derivedFullPath = null;
-                    if (!string.IsNullOrWhiteSpace(originalLocation))
-                    {
-                        if (LooksLikeFullPath(originalLocation) &&
-                            string.Equals(originalLocation, originalPath, StringComparison.OrdinalIgnoreCase))
-                        {
-                            derivedFullPath = originalLocation;
-                        }
-                        else if (!string.IsNullOrEmpty(originalDirectory) &&
-                                 string.Equals(originalLocation, originalDirectory, StringComparison.OrdinalIgnoreCase))
-                        {
-                            derivedFullPath = Path.Combine(originalLocation, fileName);
-                        }
-                        else if (LooksLikeFullPath(originalLocation) &&
-                                 string.Equals(Path.GetFileName(originalLocation), fileName, StringComparison.OrdinalIgnoreCase))
-                        {
-                            // full path っぽいが originalDirectory と一致しない場合でもファイル名一致なら候補にする
-                            derivedFullPath = originalLocation;
-                        }
-                    }
-
-                    int score = 0;
-
-                    bool exactPathMatch =
-                        (!string.IsNullOrEmpty(originalLocation) && string.Equals(originalLocation, originalPath, StringComparison.OrdinalIgnoreCase)) ||
-                        (!string.IsNullOrEmpty(derivedFullPath) && string.Equals(derivedFullPath, originalPath, StringComparison.OrdinalIgnoreCase));
-
-                    if (exactPathMatch) score += 1000;
-
-                    if (!string.IsNullOrEmpty(itemName) &&
-                        string.Equals(itemName, fileName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        score += 120;
-                    }
-
-                    if (!string.IsNullOrEmpty(originalDirectory) &&
-                        !string.IsNullOrEmpty(originalLocation) &&
-                        string.Equals(originalLocation, originalDirectory, StringComparison.OrdinalIgnoreCase))
-                    {
-                        score += 60;
-                    }
-
-                    if (deletedAt.HasValue && dateDeleted.HasValue)
-                    {
-                        var minutes = Math.Abs((dateDeleted.Value - deletedAt.Value).TotalMinutes);
-                        // 近いほど加点（0分で+80、10分で+0）
-                        score += Math.Max(0, 80 - (int)(minutes * 8));
-                    }
-                    else if (deletedAt.HasValue && !dateDeleted.HasValue)
-                    {
-                        // 削除日時が取れない環境でも候補から落とし切らない
-                        score += 10;
-                    }
-
-                    // 何も一致しないものは除外
-                    if (score > 0)
+                    var score = GetRecycleBinMatchScore(
+                        originalPath, originalLocation, itemName, deletedAt, dateDeleted,
+                        matchDeletionTimeExactly ? TimeSpan.FromSeconds(1) : TimeSpan.FromMinutes(2));
+                    if (score >= 0)
                         candidates.Add((score, dateDeleted, dynamicItem));
                 }
 
-                if (candidates.Count == 0)
+                if (candidates.Count == 0 || (candidates.Count > 1 && !deletedAt.HasValue))
                     return false;
 
-                // 有力順に復元を試す（複数候補がある場合もあるため）
+                var bestScore = candidates.Max(candidate => candidate.Score);
+                if (candidates.Count(c => c.Score == bestScore) > 1)
+                    return false;
+
+                // 一意に特定できた項目だけを復元する。失敗時に別の世代へ切り替えない。
                 foreach (var c in candidates
                              .OrderByDescending(x => x.Score)
                              .ThenByDescending(x => x.DateDeleted ?? DateTime.MinValue)
-                             .Take(25))
+                             .Take(1))
                 {
                     if (TryRestoreItem(c.Item))
                         return true;
@@ -375,9 +324,6 @@ namespace FastExplorer.Services
                 if (count <= 0)
                     return false;
 
-                string fileName = Path.GetFileName(originalPath);
-                string? originalDirectory = Path.GetDirectoryName(originalPath);
-
                 bool TryDeleteItem(object dynamicItem)
                 {
                     try
@@ -408,7 +354,7 @@ namespace FastExplorer.Services
 
                                 try
                                 {
-                                    TryInvokeMember(verbObj, "DoIt", BindingFlags.InvokeMethod, null);
+                                    verbObj.GetType().InvokeMember("DoIt", BindingFlags.InvokeMethod, null, verbObj, null);
                                     Thread.Sleep(100);
                                     return true;
                                 }
@@ -429,7 +375,7 @@ namespace FastExplorer.Services
                     {
                         try
                         {
-                            TryInvokeMember(dynamicItem, "InvokeVerb", BindingFlags.InvokeMethod, new object[] { v });
+                            dynamicItem.GetType().InvokeMember("InvokeVerb", BindingFlags.InvokeMethod, null, dynamicItem, new object[] { v });
                             Thread.Sleep(100);
                             return true;
                         }
@@ -464,68 +410,24 @@ namespace FastExplorer.Services
                         SafeToString(TryGetExtendedProperty(dynamicItem, "System.ItemNameDisplay")) ??
                         SafeToString(TryGetExtendedProperty(dynamicItem, "System.ItemNameDisplayWithoutExtension"));
 
-                    string? derivedFullPath = null;
-                    if (!string.IsNullOrWhiteSpace(originalLocation))
-                    {
-                        if (LooksLikeFullPath(originalLocation) &&
-                            string.Equals(originalLocation, originalPath, StringComparison.OrdinalIgnoreCase))
-                        {
-                            derivedFullPath = originalLocation;
-                        }
-                        else if (!string.IsNullOrEmpty(originalDirectory) &&
-                                 string.Equals(originalLocation, originalDirectory, StringComparison.OrdinalIgnoreCase))
-                        {
-                            derivedFullPath = Path.Combine(originalLocation, fileName);
-                        }
-                        else if (LooksLikeFullPath(originalLocation) &&
-                                 string.Equals(Path.GetFileName(originalLocation), fileName, StringComparison.OrdinalIgnoreCase))
-                        {
-                            derivedFullPath = originalLocation;
-                        }
-                    }
-
-                    int score = 0;
-
-                    bool exactPathMatch =
-                        (!string.IsNullOrEmpty(originalLocation) && string.Equals(originalLocation, originalPath, StringComparison.OrdinalIgnoreCase)) ||
-                        (!string.IsNullOrEmpty(derivedFullPath) && string.Equals(derivedFullPath, originalPath, StringComparison.OrdinalIgnoreCase));
-
-                    if (exactPathMatch) score += 1000;
-
-                    if (!string.IsNullOrEmpty(itemName) &&
-                        string.Equals(itemName, fileName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        score += 120;
-                    }
-
-                    if (!string.IsNullOrEmpty(originalDirectory) &&
-                        !string.IsNullOrEmpty(originalLocation) &&
-                        string.Equals(originalLocation, originalDirectory, StringComparison.OrdinalIgnoreCase))
-                    {
-                        score += 60;
-                    }
-
-                    if (deletedAt.HasValue && dateDeleted.HasValue)
-                    {
-                        var minutes = Math.Abs((dateDeleted.Value - deletedAt.Value).TotalMinutes);
-                        score += Math.Max(0, 80 - (int)(minutes * 8));
-                    }
-                    else if (deletedAt.HasValue && !dateDeleted.HasValue)
-                    {
-                        score += 10;
-                    }
-
-                    if (score > 0)
+                    var score = GetRecycleBinMatchScore(
+                        originalPath, originalLocation, itemName, deletedAt, dateDeleted,
+                        TimeSpan.FromSeconds(1));
+                    if (score >= 0)
                         candidates.Add((score, dateDeleted, dynamicItem));
                 }
 
-                if (candidates.Count == 0)
+                if (candidates.Count == 0 || (candidates.Count > 1 && !deletedAt.HasValue))
+                    return false;
+
+                var bestScore = candidates.Max(candidate => candidate.Score);
+                if (candidates.Count(c => c.Score == bestScore) > 1)
                     return false;
 
                 foreach (var c in candidates
                              .OrderByDescending(x => x.Score)
                              .ThenByDescending(x => x.DateDeleted ?? DateTime.MinValue)
-                             .Take(25))
+                             .Take(1))
                 {
                     if (TryDeleteItem(c.Item))
                         return true;
@@ -633,55 +535,7 @@ namespace FastExplorer.Services
                     entries.Add(new RecycleBinEntry(itemObj, originalLocation, itemName, dateDeleted));
                 }
 
-                var selectedEntries = new List<RecycleBinEntry>(itemList.Count);
-                var remaining = new List<RecycleBinEntry>(entries);
-
-                foreach (var target in itemList)
-                {
-                    var targetPath = string.IsNullOrWhiteSpace(target.FullPath) ? target.OriginalPath : target.FullPath;
-                    var targetDirectory = string.IsNullOrWhiteSpace(targetPath) ? null : Path.GetDirectoryName(targetPath);
-                    var targetName = !string.IsNullOrWhiteSpace(targetPath) ? Path.GetFileName(targetPath) : target.Name;
-                    var targetDeletedAt = target.DeletedDate == DateTime.MinValue ? (DateTime?)null : target.DeletedDate;
-
-                    int bestScore = int.MinValue;
-                    int bestIndex = -1;
-                    for (int i = 0; i < remaining.Count; i++)
-                    {
-                        var entry = remaining[i];
-                        int score = 0;
-
-                        if (!string.IsNullOrEmpty(entry.ItemName) &&
-                            string.Equals(entry.ItemName, targetName, StringComparison.OrdinalIgnoreCase))
-                        {
-                            score += 120;
-                        }
-
-                        if (!string.IsNullOrEmpty(entry.OriginalLocation) &&
-                            !string.IsNullOrEmpty(targetDirectory) &&
-                            string.Equals(entry.OriginalLocation, targetDirectory, StringComparison.OrdinalIgnoreCase))
-                        {
-                            score += 80;
-                        }
-
-                        if (targetDeletedAt.HasValue && entry.DateDeleted.HasValue)
-                        {
-                            var minutes = Math.Abs((entry.DateDeleted.Value - targetDeletedAt.Value).TotalMinutes);
-                            score += Math.Max(0, 60 - (int)(minutes * 6));
-                        }
-
-                        if (score > bestScore)
-                        {
-                            bestScore = score;
-                            bestIndex = i;
-                        }
-                    }
-
-                    if (bestIndex >= 0)
-                    {
-                        selectedEntries.Add(remaining[bestIndex]);
-                        remaining.RemoveAt(bestIndex);
-                    }
-                }
+                var selectedEntries = MatchRecycleBinEntries(itemList, entries, out _);
 
                 if (selectedEntries.Count == 0)
                     return false;
@@ -960,7 +814,7 @@ namespace FastExplorer.Services
 
                 int count = TryGetPropertyInt(itemsObj, "Count");
                 if (count <= 0)
-                    return Array.Empty<Models.FileSystemItem>();
+                    return itemList;
 
                 var entries = BuildRecycleBinEntries(recycleBin, itemsObj, count);
 
@@ -991,8 +845,39 @@ namespace FastExplorer.Services
         }
 
         /// <summary>
-        /// 一覧の項目とごみ箱エントリをスコアで照合し、見つからない項目も返します。
+        /// 一覧の項目とごみ箱エントリの元パス・削除日時を照合し、見つからない項目も返します。
         /// </summary>
+        // Date proximity may rank entries only after their original path has matched.
+        private static int GetRecycleBinMatchScore(string originalPath, string? originalLocation,
+            string? itemName, DateTime? deletedAt, DateTime? dateDeleted, TimeSpan tolerance)
+        {
+            if (string.IsNullOrWhiteSpace(originalPath) || string.IsNullOrWhiteSpace(originalLocation))
+                return -1;
+            try
+            {
+                var target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(originalPath));
+                var location = Path.TrimEndingDirectorySeparator(Path.GetFullPath(originalLocation));
+                bool fullPathMatch = string.Equals(location, target, StringComparison.OrdinalIgnoreCase);
+                bool directoryAndNameMatch =
+                    string.Equals(location, Path.GetDirectoryName(target), StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(itemName, Path.GetFileName(target), StringComparison.OrdinalIgnoreCase);
+                if (!fullPathMatch && !directoryAndNameMatch)
+                    return -1;
+                if (deletedAt.HasValue)
+                {
+                    if (!dateDeleted.HasValue)
+                        return -1;
+                    var seconds = Math.Abs((dateDeleted.Value - deletedAt.Value).TotalSeconds);
+                    if (seconds > tolerance.TotalSeconds)
+                        return -1;
+                    return 1000 + (int)Math.Max(0, (tolerance.TotalSeconds - seconds) * 1000);
+                }
+                return 1000;
+            }
+            catch (ArgumentException) { return -1; }
+            catch (NotSupportedException) { return -1; }
+            catch (PathTooLongException) { return -1; }
+        }
         private static List<RecycleBinEntry> MatchRecycleBinEntries(
             List<Models.FileSystemItem> itemList,
             List<RecycleBinEntry> entries,
@@ -1015,45 +900,31 @@ namespace FastExplorer.Services
 
                 int bestScore = int.MinValue;
                 int bestIndex = -1;
+                bool ambiguous = false;
                 for (int i = 0; i < remaining.Count; i++)
                 {
                     var entry = remaining[i];
-                    int score = 0;
-
-                    if (!string.IsNullOrEmpty(entry.ItemName) &&
-                        string.Equals(entry.ItemName, targetName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        score += 120;
-                    }
-
-                    if (!string.IsNullOrEmpty(entry.OriginalLocation) &&
-                        !string.IsNullOrEmpty(targetDirectory) &&
-                        string.Equals(entry.OriginalLocation, targetDirectory, StringComparison.OrdinalIgnoreCase))
-                    {
-                        score += 80;
-                    }
-
-                    if (!string.IsNullOrEmpty(entry.DeletedDateText) &&
-                        !string.IsNullOrEmpty(targetDeletedText) &&
-                        string.Equals(entry.DeletedDateText, targetDeletedText, StringComparison.OrdinalIgnoreCase))
-                    {
-                        score += 60;
-                    }
-
-                    if (targetDeletedAt.HasValue && entry.DateDeleted.HasValue)
-                    {
-                        var minutes = Math.Abs((entry.DateDeleted.Value - targetDeletedAt.Value).TotalMinutes);
-                        score += Math.Max(0, 60 - (int)(minutes * 6));
-                    }
-
+                    var targetPath = !string.IsNullOrWhiteSpace(target.FullPath)
+                        ? target.FullPath
+                        : Path.Combine(targetDirectory ?? string.Empty, targetName);
+                    var score = GetRecycleBinMatchScore(targetPath, entry.OriginalLocation,
+                        entry.ItemName, targetDeletedAt, entry.DateDeleted, TimeSpan.FromSeconds(1));
+                    if (score < 0)
+                        continue;
+                    if (!targetDeletedAt.HasValue && !string.IsNullOrEmpty(targetDeletedText) &&
+                        !string.Equals(targetDeletedText, entry.DeletedDateText, StringComparison.OrdinalIgnoreCase))
+                        continue;
                     if (score > bestScore)
                     {
                         bestScore = score;
                         bestIndex = i;
+                        ambiguous = false;
                     }
+                    else if (score == bestScore)
+                        ambiguous = true;
                 }
 
-                if (bestIndex >= 0)
+                if (bestIndex >= 0 && !ambiguous)
                 {
                     selectedEntries.Add(remaining[bestIndex]);
                     remaining.RemoveAt(bestIndex);

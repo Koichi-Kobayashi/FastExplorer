@@ -3312,11 +3312,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void OnFileSystemRenamed(object sender, RenamedEventArgs e)
         {
-            // リネーム処理中の場合は、FileSystemWatcherの更新を無視
-            // （リネーム処理が完了した後に手動で更新するため）
-            if (_isRenaming)
-                return;
-
+            // リネーム編集中もDB更新は必要。一覧の更新だけを末尾で抑制する。
             // FileSystemWatcherは既にCurrentPathを監視しているので、
             // イベントが発生したということは、そのディレクトリ内で何かが変更されたということ
             // パスの比較は不要（FileSystemWatcherが監視しているディレクトリ内の変更のみが通知される）
@@ -3327,13 +3323,7 @@ namespace FastExplorer.ViewModels.Pages
                 {
                     try
                     {
-                        var dbPath = DbInitializer.GetDbPath();
-                        if (!File.Exists(dbPath))
-                            return;
-
-                        await using var conn = new SqliteConnection($"Data Source={dbPath}");
-                        await conn.OpenAsync().ConfigureAwait(false);
-                        await TagAssignmentsRepository.UpdatePathAsync(conn, e.OldFullPath, e.FullPath).ConfigureAwait(false);
+                        await UpdateTagsAfterRenameAsync(e.OldFullPath, e.FullPath).ConfigureAwait(false);
                     }
                     catch
                     {
@@ -3341,9 +3331,21 @@ namespace FastExplorer.ViewModels.Pages
                     }
                 });
 
-                // スロットリング：一定時間内の複数のイベントを1つにまとめる
-                ScheduleRefresh();
+                // 編集中もタグのパスは更新し、一覧の再読み込みだけを抑制する。
+                if (!_isRenaming)
+                    ScheduleRefresh();
             }
+        }
+
+        protected virtual async Task UpdateTagsAfterRenameAsync(string oldPath, string newPath)
+        {
+            var dbPath = DbInitializer.GetDbPath();
+            if (!File.Exists(dbPath))
+                return;
+
+            await using var conn = new SqliteConnection($"Data Source={dbPath}");
+            await conn.OpenAsync().ConfigureAwait(false);
+            await TagAssignmentsRepository.UpdatePathAsync(conn, oldPath, newPath).ConfigureAwait(false);
         }
 
         /// <summary>
