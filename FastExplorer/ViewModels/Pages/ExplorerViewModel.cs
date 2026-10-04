@@ -3681,10 +3681,12 @@ namespace FastExplorer.ViewModels.Pages
 
         internal async Task PasteItemsAsync(System.Windows.IDataObject dataObject)
         {
+            // 操作開始時の貼り付け先を保持し、途中のタブ移動に影響されないようにする。
+            var pasteTargetPath = CurrentPath;
             try
             {
                 // 現在のパスが空の場合はホームページなので、貼り付けできない
-                if (string.IsNullOrEmpty(CurrentPath) || IsHomePage)
+                if (string.IsNullOrEmpty(pasteTargetPath) || IsHomePage)
                 {
                     return;
                 }
@@ -3748,10 +3750,10 @@ namespace FastExplorer.ViewModels.Pages
                 if (dataObject.GetDataPresent(FastExplorerCutFormat) && fileList.Count > 0)
                 {
                     var firstSourcePath = fileList[0];
-                    if (!string.IsNullOrEmpty(firstSourcePath) && !string.IsNullOrEmpty(CurrentPath))
+                    if (!string.IsNullOrEmpty(firstSourcePath) && !string.IsNullOrEmpty(pasteTargetPath))
                     {
                         var sourceRoot = System.IO.Path.GetPathRoot(firstSourcePath);
-                        var currentRoot = System.IO.Path.GetPathRoot(CurrentPath);
+                        var currentRoot = System.IO.Path.GetPathRoot(pasteTargetPath);
                         
                         // 同じドライブの場合は切り取り（移動）、異なるドライブの場合はコピー
                         if (!string.IsNullOrEmpty(sourceRoot) && !string.IsNullOrEmpty(currentRoot))
@@ -3783,7 +3785,7 @@ namespace FastExplorer.ViewModels.Pages
                     }
 
                     // 同じパスの場合はスキップ
-                    if (string.Equals(sourcePath, CurrentPath, StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(sourcePath, pasteTargetPath, StringComparison.OrdinalIgnoreCase))
                     {
                         continue;
                     }
@@ -3792,7 +3794,7 @@ namespace FastExplorer.ViewModels.Pages
                     var sourceParent = Path.GetDirectoryName(sourcePath);
                     
                     // カット操作の場合、同じフォルダ内への移動はスキップ（移動先が同じなので意味がない）
-                    if (isCutOperation && string.Equals(sourceParent, CurrentPath, StringComparison.OrdinalIgnoreCase))
+                    if (isCutOperation && string.Equals(sourceParent, pasteTargetPath, StringComparison.OrdinalIgnoreCase))
                     {
                         continue;
                     }
@@ -3806,7 +3808,7 @@ namespace FastExplorer.ViewModels.Pages
                         if (Directory.Exists(sourcePath))
                         {
                             var sourcePathFull = Path.GetFullPath(sourcePath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                            var destinationPathFull = Path.GetFullPath(Path.Combine(CurrentPath, Path.GetFileName(sourcePath))).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                            var destinationPathFull = Path.GetFullPath(Path.Combine(pasteTargetPath, Path.GetFileName(sourcePath))).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
                             
                             // 移動先が移動元のサブディレクトリの場合はエラーダイアログを表示（無限ループ防止）
                             if (destinationPathFull.StartsWith(sourcePathFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || 
@@ -3840,7 +3842,7 @@ namespace FastExplorer.ViewModels.Pages
                         }
                         
                         // カット操作：移動
-                        var success = await Task.Run(() => _fileSystemService.MoveItem(sourcePath, CurrentPath));
+                        var success = await Task.Run(() => _fileSystemService.MoveItemAsync(sourcePath, pasteTargetPath));
                         if (!success)
                         {
                             // エラーメッセージを表示（必要に応じて）
@@ -3856,11 +3858,11 @@ namespace FastExplorer.ViewModels.Pages
                         // ログ出力は不要
                         
                         var fileName = Path.GetFileName(sourcePath);
-                        var destinationPath = Path.Combine(CurrentPath, fileName);
+                        var destinationPath = Path.Combine(pasteTargetPath, fileName);
                         var finalDestinationPath = destinationPath;
                         
                         // コピー元とコピー先が同じフォルダかどうか
-                        bool isSameFolder = string.Equals(sourceParent, CurrentPath, StringComparison.OrdinalIgnoreCase);
+                        bool isSameFolder = string.Equals(sourceParent, pasteTargetPath, StringComparison.OrdinalIgnoreCase);
                         
                         // コピー先に同名ファイルが存在するかどうか（フォルダーは除く）
                         bool destinationFileExists = File.Exists(destinationPath);
@@ -3903,7 +3905,7 @@ namespace FastExplorer.ViewModels.Pages
                                 
                                 // ベース名に「 - コピー」を付けたファイルが既に存在するかチェック
                                 string firstCopyName = $"{baseName}{copySuffix}{extension}";
-                                string firstCopyPath = Path.Combine(directory ?? CurrentPath, firstCopyName);
+                                string firstCopyPath = Path.Combine(directory ?? pasteTargetPath, firstCopyName);
                                 bool firstCopyExists = File.Exists(firstCopyPath) || Directory.Exists(firstCopyPath);
                                 
                                 // 「 - コピー」が既に存在する場合は番号を付ける（(2)から始める）
@@ -3914,20 +3916,20 @@ namespace FastExplorer.ViewModels.Pages
                                     do
                                     {
                                         newName = $"{baseName}{copySuffix} ({counter}){extension}";
-                                        finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
+                                        finalDestinationPath = Path.Combine(directory ?? pasteTargetPath, newName);
                                         counter++;
                                     } while (File.Exists(finalDestinationPath) || Directory.Exists(finalDestinationPath));
                                 }
                                 else
                                 {
                                     newName = $"{baseName}{copySuffix}{extension}";
-                                    finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
+                                    finalDestinationPath = Path.Combine(directory ?? pasteTargetPath, newName);
                                     
                                     int counter = 2;
                                     while (File.Exists(finalDestinationPath) || Directory.Exists(finalDestinationPath))
                                     {
                                         newName = $"{baseName}{copySuffix} ({counter}){extension}";
-                                        finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
+                                        finalDestinationPath = Path.Combine(directory ?? pasteTargetPath, newName);
                                         counter++;
                                     }
                                 }
@@ -3954,7 +3956,7 @@ namespace FastExplorer.ViewModels.Pages
                                 
                                 // ベース名に「 - コピー」を付けたフォルダーが既に存在するかチェック
                                 string firstCopyName = $"{baseName}{copySuffix}";
-                                string firstCopyPath = Path.Combine(directory ?? CurrentPath, firstCopyName);
+                                string firstCopyPath = Path.Combine(directory ?? pasteTargetPath, firstCopyName);
                                 bool firstCopyExists = Directory.Exists(firstCopyPath) || File.Exists(firstCopyPath);
                                 
                                 // 「 - コピー」が既に存在する場合は番号を付ける（(2)から始める）
@@ -3965,20 +3967,20 @@ namespace FastExplorer.ViewModels.Pages
                                     do
                                     {
                                         newName = $"{baseName}{copySuffix} ({counter})";
-                                        finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
+                                        finalDestinationPath = Path.Combine(directory ?? pasteTargetPath, newName);
                                         counter++;
                                     } while (Directory.Exists(finalDestinationPath) || File.Exists(finalDestinationPath));
                                 }
                                 else
                                 {
                                     newName = $"{baseName}{copySuffix}";
-                                    finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
+                                    finalDestinationPath = Path.Combine(directory ?? pasteTargetPath, newName);
                                     
                                     int counter = 2;
                                     while (Directory.Exists(finalDestinationPath) || File.Exists(finalDestinationPath))
                                     {
                                         newName = $"{baseName}{copySuffix} ({counter})";
-                                        finalDestinationPath = Path.Combine(directory ?? CurrentPath, newName);
+                                        finalDestinationPath = Path.Combine(directory ?? pasteTargetPath, newName);
                                         counter++;
                                     }
                                 }
@@ -4176,7 +4178,7 @@ namespace FastExplorer.ViewModels.Pages
                             else
                             {
                                 // 異なるフォルダへのコピーの場合、通常通りCopyItemAsyncを使用
-                                success = await _fileSystemService.CopyItemAsync(sourcePath, Path.GetDirectoryName(finalDestinationPath) ?? CurrentPath, overwrite: applyToAll);
+                                success = await _fileSystemService.CopyItemAsync(sourcePath, Path.GetDirectoryName(finalDestinationPath) ?? pasteTargetPath, overwrite: applyToAll);
                             }
                         }
                         else
@@ -5229,7 +5231,7 @@ namespace FastExplorer.ViewModels.Pages
                 string newFolderPath = Path.Combine(CurrentPath, newFolderName);
                 int counter = 1;
 
-                while (Directory.Exists(newFolderPath))
+                while (Directory.Exists(newFolderPath) || File.Exists(newFolderPath))
                 {
                     var format = LocalizationHelper.GetString("NewFolderWithNumber", "新しいフォルダー ({0})");
                     newFolderName = string.Format(format, counter);
@@ -5281,7 +5283,7 @@ namespace FastExplorer.ViewModels.Pages
                 string newFilePath = Path.Combine(CurrentPath, newFileName);
                 int counter = 1;
 
-                while (File.Exists(newFilePath))
+                while (File.Exists(newFilePath) || Directory.Exists(newFilePath))
                 {
                     var format = LocalizationHelper.GetString("NewTextDocumentWithNumber", "新しいテキスト ドキュメント ({0}).txt");
                     newFileName = string.Format(format, counter);
@@ -5297,7 +5299,7 @@ namespace FastExplorer.ViewModels.Pages
                 }
 
                 // テキストファイルを作成（空のファイル）
-                File.Create(newFilePath).Dispose();
+                using (new FileStream(newFilePath, FileMode.CreateNew, FileAccess.Write)) { }
 
                 // FileSystemWatcher が自動更新するため、ここで強制 Refresh しない（チラつき防止）
                 // 作成完了を通知して、UI側で選択/リネームを開始できるようにする

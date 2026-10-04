@@ -301,7 +301,10 @@ namespace FastExplorer.ViewModels.Windows
         {
             try
             {
-                FileAttributes attributes = FileAttributes.Normal;
+                // 画面で編集できる属性だけを更新し、その他の属性は保存時の状態を保持する。
+                const FileAttributes editableAttributes = FileAttributes.ReadOnly | FileAttributes.Hidden |
+                    FileAttributes.System | FileAttributes.Archive;
+                FileAttributes attributes = File.GetAttributes(_itemPath) & ~(editableAttributes | FileAttributes.Normal);
                 
                 if (IsReadOnly)
                     attributes |= FileAttributes.ReadOnly;
@@ -311,6 +314,9 @@ namespace FastExplorer.ViewModels.Windows
                     attributes |= FileAttributes.System;
                 if (IsArchive)
                     attributes |= FileAttributes.Archive;
+
+                if (attributes == 0)
+                    attributes = FileAttributes.Normal;
                 
                 if (_isDirectory)
                 {

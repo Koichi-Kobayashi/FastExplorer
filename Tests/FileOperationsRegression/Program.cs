@@ -35,6 +35,7 @@ internal static class Program
             CheckMergeTabsAndCompletion(root);
             CheckUiSynchronization(root);
             CheckTabClosingAndCopyNames(root);
+            CheckPasteCreationAndAttributes(root);
             Console.WriteLine($"PASS: {assertions} assertions covering file safety, commands, tab paths, languages, tags and Undo/Redo.");
         }
         finally { Directory.Delete(root, recursive: true); }
@@ -613,6 +614,88 @@ internal static class Program
             foreach (var vm in viewModels) vm.CurrentPath = string.Empty;
             SynchronizationContext.SetSynchronizationContext(previousContext);
         }
+    }
+
+    private static void CheckPasteCreationAndAttributes(string root)
+    {
+        void Pump(Task task)
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(15);
+            while (!task.IsCompleted)
+            {
+                if (DateTime.UtcNow > deadline) throw new TimeoutException("Paste regression timed out.");
+                var frame = new System.Windows.Threading.DispatcherFrame();
+                System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, new Action(() => frame.Continue = false));
+                System.Windows.Threading.Dispatcher.PushFrame(frame);
+                Thread.Sleep(1);
+            }
+            task.GetAwaiter().GetResult();
+        }
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        Task Paste(ExplorerViewModel vm, string[] paths, bool cut = false)
+        {
+            var data = new System.Windows.DataObject(); data.SetData(System.Windows.DataFormats.FileDrop, paths);
+            if (cut) data.SetData("FastExplorer.CutOperation", true);
+            return (Task)typeof(ExplorerViewModel).GetMethod("PasteItemsAsync", flags)!.Invoke(vm, [data])!;
+        }
+        var previousContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
+        var service = new FileSystemService((_, _) => { });
+        var folder = Path.Combine(root, "paste-creation-attributes"); Directory.CreateDirectory(folder);
+        var vm = new ExplorerViewModel(service) { CurrentPath = folder, IsHomePage = false };
+        try
+        {
+            var folderName = FastExplorer.Helpers.LocalizationHelper.GetString("NewFolder", "新しいフォルダー");
+            var conflictingFile = Path.Combine(folder, folderName); File.WriteAllText(conflictingFile, "preserve");
+            var newFolder = vm.CreateNewFolderAsync(); Pump(newFolder);
+            Assert(newFolder.Result != null && Directory.Exists(newFolder.Result), "New folder failed on same-name file.");
+            Assert(File.ReadAllText(conflictingFile) == "preserve", "New folder changed existing file.");
+            var textName = FastExplorer.Helpers.LocalizationHelper.GetString("NewTextDocument", "新しいテキスト ドキュメント.txt");
+            if (!textName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)) textName += ".txt";
+            var conflictingFolder = Path.Combine(folder, textName); Directory.CreateDirectory(conflictingFolder);
+            File.WriteAllText(Path.Combine(conflictingFolder, "keep.txt"), "preserve");
+            var newText = vm.CreateNewTextFileAsync(); Pump(newText);
+            Assert(newText.Result != null && File.Exists(newText.Result) && new FileInfo(newText.Result).Length == 0, "New text file failed on same-name directory.");
+            Assert(File.ReadAllText(Path.Combine(conflictingFolder, "keep.txt")) == "preserve", "New text file changed existing directory.");
+
+            var attributesPath = Path.Combine(folder, "attributes.txt"); File.WriteAllText(attributesPath, "preserve");
+            File.SetAttributes(attributesPath, FileAttributes.Archive);
+            var properties = new FastExplorer.ViewModels.Windows.PropertiesDialogViewModel(attributesPath) { IsHidden = true };
+            // ダイアログを開いた後に変更された未編集属性も保存時に保持する。
+            File.SetAttributes(attributesPath, FileAttributes.Archive | FileAttributes.NotContentIndexed);
+            Pump(properties.SaveAttributesCommand.ExecuteAsync(null));
+            var attributes = File.GetAttributes(attributesPath);
+            Assert(string.IsNullOrEmpty(properties.ErrorMessage) && attributes.HasFlag(FileAttributes.Hidden) && attributes.HasFlag(FileAttributes.NotContentIndexed), "Attribute save removed unedited attribute.");
+            properties.IsHidden = false; properties.IsArchive = false;
+            Pump(properties.SaveAttributesCommand.ExecuteAsync(null));
+            attributes = File.GetAttributes(attributesPath);
+            Assert(!attributes.HasFlag(FileAttributes.Hidden) && !attributes.HasFlag(FileAttributes.Archive) && attributes.HasFlag(FileAttributes.NotContentIndexed), "Clearing editable attributes changed unedited attribute.");
+
+            var source = Path.Combine(folder, "source", "merge-folder"); Directory.CreateDirectory(source);
+            var target = Path.Combine(folder, "target"); Directory.CreateDirectory(Path.Combine(target, "merge-folder"));
+            Directory.CreateDirectory(Path.Combine(source, "nested"));
+            File.WriteAllText(Path.Combine(source, "nested", "moved.txt"), "move");
+            File.WriteAllText(Path.Combine(target, "merge-folder", "keep.txt"), "keep");
+            vm.CurrentPath = target; Pump(Paste(vm, [source], cut: true));
+            Assert(!Directory.Exists(source) && File.ReadAllText(Path.Combine(target, "merge-folder", "nested", "moved.txt")) == "move", "Cut paste did not merge existing folder.");
+            Assert(File.ReadAllText(Path.Combine(target, "merge-folder", "keep.txt")) == "keep", "Cut paste removed existing destination content.");
+
+            var oldTarget = Path.Combine(folder, "original-target"); Directory.CreateDirectory(oldTarget);
+            var newTarget = Path.Combine(folder, "navigated-target"); Directory.CreateDirectory(newTarget);
+            var first = Path.Combine(folder, "first.txt"); var second = Path.Combine(folder, "second.txt");
+            File.WriteAllText(first, "first"); File.WriteAllText(second, "second");
+            foreach (var cut in new[] { false, true })
+            {
+                vm.CurrentPath = oldTarget;
+                var paste = Paste(vm, [first, second], cut);
+                vm.CurrentPath = newTarget; Pump(paste);
+                Assert(File.ReadAllText(Path.Combine(oldTarget, "first.txt")) == "first" && File.ReadAllText(Path.Combine(oldTarget, "second.txt")) == "second", "Navigation changed active paste destination.");
+                Assert(!Directory.EnumerateFileSystemEntries(newTarget).Any(), "Paste transferred files to navigated directory.");
+                Assert(File.Exists(first) == !cut && File.Exists(second) == !cut, "Paste used incorrect copy/move semantics.");
+                File.Delete(Path.Combine(oldTarget, "first.txt")); File.Delete(Path.Combine(oldTarget, "second.txt"));
+            }
+        }
+        finally { vm.CurrentPath = string.Empty; SynchronizationContext.SetSynchronizationContext(previousContext); }
     }
 
     private static void CheckUiSynchronization(string root)
