@@ -6582,7 +6582,8 @@ namespace FastExplorer.Views.Pages
 #endif
 
             // ViewModelのメソッドを使用してドロップ処理を実行
-            bool anySuccess = await ViewModel.DropItemsAsync(sourcePaths, destinationPath, isCopy);
+            // 各項目のドライブを個別に判定する。e.Effects は代表項目の表示にのみ使う。
+            bool anySuccess = await ViewModel.DropItemsAsync(sourcePaths, destinationPath, isCopy: false);
 
             // FileSystemWatcherが自動的にファイル変更を検知して更新するため、明示的なRefreshは不要
             // ドロップ先のタブと移動元のディレクトリを開いているタブは、FileSystemWatcherが監視しているため

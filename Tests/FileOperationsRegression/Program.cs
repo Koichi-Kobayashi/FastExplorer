@@ -42,6 +42,8 @@ internal static class Program
             CheckReadonlyCopyUndo(root);
             CheckOverwriteConfirmation();
             CheckPreviewRefreshAndTagSelection(root);
+            CheckAutomaticContentRefresh(root);
+            CheckDropTransfers(root).GetAwaiter().GetResult();
             Console.WriteLine($"PASS: {assertions} assertions covering file safety, commands, tab paths, languages, tags and Undo/Redo.");
         }
         finally { Directory.Delete(root, recursive: true); }
@@ -50,6 +52,84 @@ internal static class Program
     {
         assertions++;
         if (!condition) throw new InvalidOperationException(message);
+    }
+
+    private static async Task CheckDropTransfers(string root)
+    {
+        var flags = BindingFlags.Static | BindingFlags.NonPublic;
+        var classify = typeof(ExplorerPageViewModel).GetMethod("ShouldCopyDrop", flags)!;
+        bool Copy(string source, string destination, bool force = false)
+            => (bool)classify.Invoke(null, [source, destination, force])!;
+        Assert(!Copy(@"C:\source\a.txt", @"C:\target"), "Same-drive drop must move.");
+        Assert(Copy(@"D:\source\b.txt", @"C:\target"), "Other-drive drop must copy.");
+        Assert(Copy(@"C:\source\a.txt", @"C:\target", true), "Explicit copy must retain source.");
+        var drop = typeof(ExplorerPageViewModel).GetMethod("DropItemsCoreAsync", flags)!;
+        foreach (bool reverse in new[] { false, true })
+        {
+            var folder = Path.Combine(root, "drop-transfers-" + reverse);
+            var target = Path.Combine(folder, "target"); Directory.CreateDirectory(target);
+            var move = Path.Combine(folder, "move.txt"); var copy = Path.Combine(folder, "copy.txt");
+            File.WriteAllText(move, "move contents"); File.WriteAllText(copy, "copy contents");
+            // 拡張パスは実在する同じ一時ファイルを指すが、別ルートのコピー分岐を通る。
+            // ドライブを作成せず、混在する移動・コピーの実処理と履歴を検証する。
+            var copyPath = @"\\?\" + copy;
+            Assert(Copy(copyPath, target), "Extended path must exercise different-root branch.");
+            var paths = reverse ? new List<string> { copyPath, move } : new List<string> { move, copyPath };
+            var history = new UndoRedoService(); var service = new TransferService((_, _) => { });
+            Assert(await (Task<bool>)drop.Invoke(null, [paths, target, false, service, history])!, "Mixed drop failed.");
+            var movedTarget = Path.Combine(target, "move.txt"); var copiedTarget = Path.Combine(target, "copy.txt");
+            Assert(!File.Exists(move) && File.Exists(copy) && File.Exists(movedTarget) && File.Exists(copiedTarget), "First source changed subsequent transfer behavior.");
+            Assert(history.Undo() && File.Exists(move) && File.Exists(copy) && !File.Exists(movedTarget) && !File.Exists(copiedTarget), "Mixed drop Undo failed or deleted source.");
+            Assert(history.Redo() && !File.Exists(move) && File.Exists(copy) && File.ReadAllText(movedTarget) == "move contents" && File.ReadAllText(copiedTarget) == "copy contents", "Mixed drop Redo failed.");
+        }
+    }
+
+    private static void CheckAutomaticContentRefresh(string root)
+    {
+        void PumpUntil(Func<bool> ready)
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(15);
+            while (!ready())
+            {
+                if (DateTime.UtcNow > deadline) throw new TimeoutException("Automatic content refresh timed out.");
+                var frame = new System.Windows.Threading.DispatcherFrame();
+                System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle, new Action(() => frame.Continue = false));
+                System.Windows.Threading.Dispatcher.PushFrame(frame); Thread.Sleep(1);
+            }
+        }
+        var previousContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
+        var folder = Path.Combine(root, "automatic-content-refresh"); Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, "first.txt"); File.WriteAllText(path, "old contents");
+        var vm = new PreviewTagViewModel { CurrentPath = folder, IsHomePage = false };
+        var grid = new System.Windows.Controls.DataGrid { ItemsSource = vm.FilteredItemsView, DataContext = vm, CanUserAddRows = false };
+        grid.SetBinding(System.Windows.Controls.Primitives.Selector.SelectedItemProperty, new System.Windows.Data.Binding("SelectedItem") { Mode = System.Windows.Data.BindingMode.TwoWay });
+        grid.SelectionChanged += (_, _) => { vm.SelectedItems.Clear(); foreach (FileSystemItem selected in grid.SelectedItems) vm.SelectedItems.Add(selected); };
+        try
+        {
+            var refresh = vm.Refresh(showProgressRing: false); PumpUntil(() => refresh.IsCompleted); refresh.GetAwaiter().GetResult();
+            Assert(vm.Items.Any(x => x.FullPath == path), "Automatic test initial load failed.");
+            var item = vm.Items.Single(x => x.FullPath == path);
+            Assert(item.Size == 12, "Initial size was incorrect.");
+            vm.IsPreviewPaneVisible = true; grid.SelectedItem = item;
+            PumpUntil(() => vm.PreviewText == "old contents");
+            var watcherField = typeof(ExplorerViewModel).GetField("_fileSystemWatcher", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            PumpUntil(() => watcherField.GetValue(vm) is FileSystemWatcher { EnableRaisingEvents: true });
+            var modified = item.LastModified;
+            File.WriteAllText(path, "new replacement contents");
+            File.SetLastWriteTime(path, modified.AddMinutes(1));
+            PumpUntil(() => item.Size == new FileInfo(path).Length && item.LastModified != modified && vm.PreviewText == "new replacement contents");
+            Assert(grid.SelectedItem == item && vm.PreviewItem == item, "Automatic content refresh lost selection or preview identity.");
+            File.SetAttributes(path, File.GetAttributes(path) | FileAttributes.ReadOnly);
+            PumpUntil(() => (item.Attributes & FileAttributes.ReadOnly) != 0);
+            Assert(grid.SelectedItem == item, "Automatic attribute refresh lost selection.");
+        }
+        finally
+        {
+            typeof(ExplorerViewModel).GetMethod("CleanupTabResources", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, null);
+            File.SetAttributes(path, FileAttributes.Normal);
+            SynchronizationContext.SetSynchronizationContext(previousContext);
+        }
     }
     private static void Extract(string zip, string destination)
     {
@@ -721,7 +801,9 @@ internal static class Program
         var copySuggestion = commands.GetSuggestions("copy source.txt alpha ", folder).Single(s => s.DisplayText == "alpha space");
         Assert(commands.ParseInput(copySuggestion.CompletionText, 0, folder, false).Arguments.SequenceEqual(new[] { "source.txt", alpha + "\\" }), "Completion appended a third copy argument.");
 
-        _ = System.Windows.Application.Current ?? new System.Windows.Application();
+        var testApplication = System.Windows.Application.Current ?? new System.Windows.Application();
+        // 非表示ダイアログの終了で、後続の表示更新テストの Application を終了させない。
+        testApplication.ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown;
         var previousContext = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
         FieldInfo Field(Type type, string name) => type.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!;

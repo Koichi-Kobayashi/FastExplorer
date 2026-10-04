@@ -3311,8 +3311,9 @@ namespace FastExplorer.ViewModels.Pages
                 // 新しいFileSystemWatcherを作成
                 _fileSystemWatcher = new FileSystemWatcher(path)
                 {
-                    // ファイル名とディレクトリ名のみを監視（LastWriteはファイル内容の変更なので不要）
-                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName,
+                    // 内容・属性の変更も一覧のサイズ、更新日時、プレビューに反映する。
+                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName |
+                                   NotifyFilters.Size | NotifyFilters.LastWrite | NotifyFilters.Attributes,
                     IncludeSubdirectories = false,
                     EnableRaisingEvents = true,
                     // バッファサイズを増やしてイベントの損失を防ぐ（デフォルトは8KB、最大64KB）
@@ -3320,11 +3321,10 @@ namespace FastExplorer.ViewModels.Pages
                 };
 
                 // イベントハンドラーを登録
-                // Created, Deleted, Renamedのみを監視（Changedはファイル内容の変更なので、一覧更新には不要）
                 _fileSystemWatcher.Created += OnFileSystemChanged;
                 _fileSystemWatcher.Deleted += OnFileSystemChanged;
                 _fileSystemWatcher.Renamed += OnFileSystemRenamed;
-                // Changedイベントは監視しない（ファイル内容の変更は一覧更新に不要で、重複更新の原因になる）
+                _fileSystemWatcher.Changed += OnFileSystemChanged;
                 
                 // エラーイベントも処理（ネットワークドライブなどで発生する可能性がある）
                 _fileSystemWatcher.Error += OnFileSystemWatcherError;
@@ -3511,7 +3511,7 @@ namespace FastExplorer.ViewModels.Pages
                 _fileSystemWatcher.Created -= OnFileSystemChanged;
                 _fileSystemWatcher.Deleted -= OnFileSystemChanged;
                 _fileSystemWatcher.Renamed -= OnFileSystemRenamed;
-                // Changedイベントは監視していないので、解除不要
+                _fileSystemWatcher.Changed -= OnFileSystemChanged;
                 _fileSystemWatcher.Error -= OnFileSystemWatcherError;
                 
                 _fileSystemWatcher.EnableRaisingEvents = false;
@@ -5934,15 +5934,8 @@ namespace FastExplorer.ViewModels.Pages
                 return;
             }
 
-            // ドライブが異なる場合はコピー、同じ場合は移動
-            bool isDifferentDrive = ViewModels.Pages.ExplorerPageViewModel.IsDifferentDrive(sourcePath, destinationPath);
-            bool isCopy = isDifferentDrive;
-            var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
-            var undoOperations = new List<IUndoableOperation>();
-
             try
             {
-                int processedCount = 0;
                 var fileSystemService = App.Services.GetService(typeof(FileSystemService)) as FileSystemService;
                 if (fileSystemService == null)
                 {
@@ -5952,54 +5945,9 @@ namespace FastExplorer.ViewModels.Pages
                     return;
                 }
 
-                if (isCopy)
-                {
-                    // コピー処理（同名フォルダーは統合、同名ファイルは上書き/スキップ確認）
-                    foreach (var srcPath in sourcePaths)
-                    {
-                        var destPath = Path.Combine(destinationPath, Path.GetFileName(srcPath));
-                        bool destinationExisted = File.Exists(destPath) || Directory.Exists(destPath);
-                        bool isDirectory = Directory.Exists(srcPath);
-
-                        bool success = await fileSystemService.CopyItemAsync(srcPath, destinationPath, overwrite: false);
-                        if (success)
-                        {
-                            processedCount++;
-                            if (undoRedoService != null && !destinationExisted)
-                            {
-                                undoOperations.Add(new CopyOperation(srcPath, destPath, isDirectory));
-                            }
-                        }
-                    }
-                }
-                else
-                {
-                    // 移動処理（同名フォルダーは統合、同名ファイルは上書き/スキップ確認）
-                    foreach (var srcPath in sourcePaths)
-                    {
-                        var destPath = Path.Combine(destinationPath, Path.GetFileName(srcPath));
-                        bool destinationExisted = File.Exists(destPath) || Directory.Exists(destPath);
-                        bool isDirectory = Directory.Exists(srcPath);
-
-                        bool success = await fileSystemService.MoveItemAsync(srcPath, destinationPath);
-                        if (success)
-                        {
-                            processedCount++;
-                            if (undoRedoService != null && !destinationExisted)
-                            {
-                                undoOperations.Add(new MoveOperation(srcPath, destPath, isDirectory));
-                            }
-                        }
-                    }
-                }
-
-                if (undoRedoService != null && undoOperations.Count > 0)
-                {
-                    IUndoableOperation operation = undoOperations.Count == 1
-                        ? undoOperations[0]
-                        : new BatchOperation(undoOperations, "ドラッグ＆ドロップ");
-                    undoRedoService.AddOperation(operation);
-                }
+                var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
+                await ExplorerPageViewModel.DropItemsCoreAsync(sourcePaths, destinationPath,
+                    forceCopy: false, fileSystemService, undoRedoService);
 
                 // リスト更新は FileSystemWatcher 側のスロットリング更新に任せる。
                 // ここで明示的に Refresh() すると Watcher 更新と二重になり、ペインがちらつく原因になる。
