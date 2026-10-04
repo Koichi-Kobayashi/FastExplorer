@@ -403,49 +403,10 @@ namespace FastExplorer.Controls
         /// </summary>
         private string GetPathForSuggestions(string input)
         {
-            if (!IsSplitPaneEnabled || string.IsNullOrEmpty(input))
-            {
+            if (!IsSplitPaneEnabled || _commandBarService == null)
                 return CurrentPath;
-            }
-
-            var lowerInput = input.ToLowerInvariant();
-
-            // /L が含まれているか確認
-            if (ContainsPaneOption(lowerInput, "/l"))
-            {
-                return LeftPanePath;
-            }
-
-            // /R が含まれているか確認
-            if (ContainsPaneOption(lowerInput, "/r"))
-            {
-                return RightPanePath;
-            }
-
-            return CurrentPath;
-        }
-
-        /// <summary>
-        /// 入力テキストにペインオプションが含まれているかどうかを判定します
-        /// </summary>
-        private bool ContainsPaneOption(string lowerInput, string option)
-        {
-            int index = 0;
-            while ((index = lowerInput.IndexOf(option, index, StringComparison.Ordinal)) >= 0)
-            {
-                // 前に空白、タブ、または文字列先頭があるか確認
-                bool hasPrecedingSpace = index == 0 || char.IsWhiteSpace(lowerInput[index - 1]);
-                // 後に空白、タブ、または文字列終端があるか確認
-                int afterIndex = index + option.Length;
-                bool hasFollowingSpace = afterIndex >= lowerInput.Length || char.IsWhiteSpace(lowerInput[afterIndex]);
-
-                if (hasPrecedingSpace && hasFollowingSpace)
-                {
-                    return true;
-                }
-                index++;
-            }
-            return false;
+            var context = _commandBarService.ParseInput(input, TargetPane, CurrentPath, true);
+            return context.TargetPane == 0 ? LeftPanePath : RightPanePath;
         }
 
         private void SuggestionsList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)

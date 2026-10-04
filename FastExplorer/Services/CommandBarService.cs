@@ -689,32 +689,34 @@ namespace FastExplorer.Services
                 return GetAllCommandSuggestions();
             }
 
-            var trimmedInput = input.Trim();
-            var parts = ParseCommandLine(trimmedInput);
-
-            if (parts.Count == 0)
-            {
-                return GetAllCommandSuggestions();
-            }
-
+            // ペイン指定は実行時と同じ引用符の規則で除去して解析する。
+            var context = new CommandExecutionContext();
+            var parsedInput = ExtractPaneOption(input.Trim(), context, true);
+            var parts = ParseCommandLine(parsedInput);
+            if (parts.Count == 0) return GetAllCommandSuggestions();
             var firstPart = parts[0].ToLowerInvariant();
+            var trailingSpace = input.Length > 0 && char.IsWhiteSpace(input[^1]);
+            var isCommand = _commands.TryGetValue(firstPart, out var knownCommand);
 
-            // コマンド名の補完
-            if (parts.Count == 1 && !input.EndsWith(" "))
-            {
+            if (parts.Count == 1 && !trailingSpace)
                 suggestions.AddRange(GetCommandSuggestions(firstPart));
-            }
 
-            // パス補完
-            if (parts.Count >= 1)
+            var pathCommands = new[] { "cd", "copy", "move", "ren", "mkdir", "touch", "del" };
+            if ((!isCommand && IsPathInput(parts[0])) ||
+                (isCommand && pathCommands.Contains(knownCommand!.Name) && (parts.Count > 1 || trailingSpace)))
             {
-                var pathPart = parts.Count > 1 ? parts.Last() : firstPart;
-                
-                // コマンド名の後にスペースがある場合、または入力がパス形式の場合
-                if ((input.EndsWith(" ") || IsPathInput(pathPart)) && parts.Count > 0)
+                var pathPart = trailingSpace ? string.Empty : parts.Last();
+                var prefix = isCommand
+                    ? parts.Take(trailingSpace ? parts.Count : parts.Count - 1).Select(QuoteArgument).ToList()
+                    : new List<string>();
+                foreach (var suggestion in GetPathSuggestions(pathPart, currentPath))
                 {
-                    var pathSuggestions = GetPathSuggestions(pathPart, currentPath);
-                    suggestions.AddRange(pathSuggestions);
+                    var completion = string.Join(" ", prefix.Append(QuoteArgument(suggestion.CompletionText)));
+                    // 先頭・末尾どちらのペイン指定も、候補適用後に保持する。
+                    if (FindPaneOptionIndex(input.ToLowerInvariant(), "/l") >= 0) completion = "/L " + completion;
+                    else if (FindPaneOptionIndex(input.ToLowerInvariant(), "/r") >= 0) completion = "/R " + completion;
+                    suggestion.CompletionText = completion;
+                    suggestions.Add(suggestion);
                 }
             }
 
@@ -773,39 +775,24 @@ namespace FastExplorer.Services
         /// <summary>
         /// パス候補を取得します
         /// </summary>
+        private static string QuoteArgument(string argument) =>
+            argument.Any(char.IsWhiteSpace) || argument.Contains('\'')
+                ? "\"" + argument + "\"" : argument;
+
         private List<CommandSuggestion> GetPathSuggestions(string partial, string currentPath)
         {
             var suggestions = new List<CommandSuggestion>();
 
             try
             {
-                string basePath;
-                string searchPattern;
-
-                if (string.IsNullOrEmpty(partial))
-                {
-                    basePath = currentPath;
-                    searchPattern = "";
-                }
-                else if (IsPathInput(partial))
-                {
-                    var lastSeparator = partial.LastIndexOfAny(new[] { '\\', '/' });
-                    if (lastSeparator >= 0)
-                    {
-                        basePath = partial.Substring(0, lastSeparator + 1);
-                        searchPattern = partial.Substring(lastSeparator + 1);
-                    }
-                    else
-                    {
-                        basePath = partial;
-                        searchPattern = "";
-                    }
-                }
-                else
-                {
-                    basePath = currentPath;
-                    searchPattern = partial;
-                }
+                partial = Environment.ExpandEnvironmentVariables(partial);
+                var separator = partial.LastIndexOfAny(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar });
+                var folderPart = separator >= 0 ? partial.Substring(0, separator + 1) : string.Empty;
+                var searchPattern = separator >= 0 ? partial.Substring(separator + 1) : partial;
+                var basePath = string.IsNullOrEmpty(folderPart) ? currentPath : folderPart;
+                if (!Path.IsPathRooted(basePath))
+                    basePath = Path.Combine(currentPath, basePath);
+                basePath = Path.GetFullPath(basePath);
 
                 if (Directory.Exists(basePath))
                 {
@@ -1166,11 +1153,11 @@ namespace FastExplorer.Services
             {
                 if (Directory.Exists(oldPath))
                 {
-                    Directory.Move(oldPath, newPath);
+                    _fileSystemService.MoveDirectory(oldPath, newPath);
                 }
                 else if (File.Exists(oldPath))
                 {
-                    File.Move(oldPath, newPath);
+                    _fileSystemService.MoveFile(oldPath, newPath);
                 }
                 else
                 {

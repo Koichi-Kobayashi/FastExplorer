@@ -32,6 +32,7 @@ internal static class Program
             CheckLanguages();
             CheckCopyHistory(root);
             CheckWatchedRename(root);
+            CheckMergeTabsAndCompletion(root);
             Console.WriteLine($"PASS: {assertions} assertions covering file safety, commands, tab paths, languages, tags and Undo/Redo.");
         }
         finally { Directory.Delete(root, recursive: true); }
@@ -435,5 +436,73 @@ internal static class Program
             }
         }
         finally { vm.CurrentPath = string.Empty; rootVm.CurrentPath = string.Empty; }
+    }
+
+    private static void CheckMergeTabsAndCompletion(string root)
+    {
+        var service = new TransferService((_, _) => { });
+        var source = Path.Combine(root, "merge-tabs-source", "tree");
+        var destinationParent = Path.Combine(root, "merge-tabs-target");
+        var destination = Path.Combine(destinationParent, "tree");
+        Directory.CreateDirectory(Path.Combine(source, "child"));
+        Directory.CreateDirectory(destination);
+        File.WriteAllText(Path.Combine(source, "child", "file.txt"), "child");
+        var vm = new ExplorerViewModel(service) { CurrentPath = Path.Combine(source, "child") };
+        var rootVm = new ExplorerViewModel(service) { CurrentPath = source };
+        var item = new FileSystemItem { FullPath = Path.Combine(vm.CurrentPath, "file.txt"), Name = "file.txt" };
+        vm.Items.Add(item);
+        try
+        {
+            Assert(service.MoveItemAsync(source, destinationParent).GetAwaiter().GetResult(), "Watched directory merge failed.");
+            Assert(vm.CurrentPath == Path.Combine(destination, "child") && rootVm.CurrentPath == destination, "Merge left tab paths at deleted source.");
+            Assert(File.Exists(item.FullPath) && item.FullPath == Path.Combine(vm.CurrentPath, "file.txt"), "Merge left loaded item path stale.");
+            var watcherField = typeof(ExplorerViewModel).GetField("_fileSystemWatcher", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            Assert(watcherField.GetValue(vm) is FileSystemWatcher watcher && watcher.Path == vm.CurrentPath && watcher.EnableRaisingEvents, "Merge did not restore watcher at destination.");
+        }
+        finally { vm.CurrentPath = string.Empty; rootVm.CurrentPath = string.Empty; }
+
+        // 部分スキップ時は、移動できた子フォルダーだけを更新する。
+        Directory.CreateDirectory(Path.Combine(source, "moved"));
+        Directory.CreateDirectory(destination);
+        File.WriteAllText(Path.Combine(source, "stay.txt"), "source");
+        File.WriteAllText(Path.Combine(destination, "stay.txt"), "target");
+        rootVm.CurrentPath = source; vm.CurrentPath = Path.Combine(source, "moved");
+        service.Decision = "No";
+        try
+        {
+            Assert(service.MoveItemAsync(source, destinationParent).GetAwaiter().GetResult(), "Partial merge failed unexpectedly.");
+            Assert(rootVm.CurrentPath == source && File.Exists(Path.Combine(source, "stay.txt")), "Skipped source tab was incorrectly relocated.");
+            Assert(vm.CurrentPath == Path.Combine(destination, "moved") && Directory.Exists(vm.CurrentPath), "Moved subtree tab was not relocated after partial merge.");
+        }
+        finally { vm.CurrentPath = string.Empty; rootVm.CurrentPath = string.Empty; }
+
+        var browsed = Path.Combine(root, "completion folder");
+        var alpha = Path.Combine(browsed, "alpha space");
+        Directory.CreateDirectory(alpha);
+        var commands = new CommandBarService(service);
+        foreach (var input in new[] { "cd ./alp", @"cd .\alp", "cd alp", "cd\t./alp" })
+        {
+            var suggestion = commands.GetSuggestions(input, browsed).Single(s => s.DisplayText == "alpha space");
+            var parsed = commands.ParseInput(suggestion.CompletionText, 0, browsed, false);
+            Assert(parsed.CommandName == "cd" && parsed.Arguments.Single() == alpha + "\\", "Relative completion used wrong base or lost quoting: " + input);
+        }
+        foreach (var input in new[] { "copy \"original file.txt\" ./alp", "copy \"original file.txt\" ", "/R copy \"original file.txt\" ./alp", "copy \"original file.txt\" ./alp /R" })
+        {
+            var suggestion = commands.GetSuggestions(input, browsed).Single(s => s.DisplayText == "alpha space");
+            var parsed = commands.ParseInput(suggestion.CompletionText, 0, browsed, true);
+            Assert(parsed.CommandName == "copy" && parsed.Arguments.Count == 2 && parsed.Arguments[0] == "original file.txt" && parsed.Arguments[1] == alpha + "\\", "Completion lost command/source/destination: " + input);
+            Assert(parsed.TargetPane == (input.Contains("/R") ? 2 : 0), "Completion lost pane selection.");
+        }
+
+        var renameSource = Path.Combine(root, "ren-command-old");
+        Directory.CreateDirectory(Path.Combine(renameSource, "child"));
+        vm.CurrentPath = Path.Combine(renameSource, "child");
+        try
+        {
+            var result = commands.ExecuteCommandAsync(commands.ParseInput("ren ren-command-old ren-command-new", 0, root, false)).GetAwaiter().GetResult();
+            Assert(result.Success, "Ren command failed while descendant tab was watched.");
+            Assert(vm.CurrentPath == Path.Combine(root, "ren-command-new", "child") && Directory.Exists(vm.CurrentPath), "Ren command did not update descendant tab.");
+        }
+        finally { vm.CurrentPath = string.Empty; }
     }
 }

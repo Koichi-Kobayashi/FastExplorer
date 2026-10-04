@@ -9,7 +9,7 @@ internal sealed class DirectoryPathChange : IDisposable
     private static readonly List<WeakReference<ExplorerViewModel>> Views = new();
     private readonly List<(ExplorerViewModel View, bool Watched)> _affected = new();
     private readonly string _source;
-    private string? _destination;
+    private readonly List<(string Source, string Destination)> _completed = new();
 
     internal static void Register(ExplorerViewModel view)
     {
@@ -44,7 +44,10 @@ internal sealed class DirectoryPathChange : IDisposable
         }
     }
 
-    internal void Complete(string destination) => _destination = System.IO.Path.GetFullPath(destination);
+    internal void Complete(string destination) => Complete(_source, destination);
+
+    internal void Complete(string source, string destination) => _completed.Add((
+        System.IO.Path.GetFullPath(source), System.IO.Path.GetFullPath(destination)));
 
     public void Dispose()
     {
@@ -56,9 +59,10 @@ internal sealed class DirectoryPathChange : IDisposable
                 {
                     try
                     {
-                        if (_destination != null) view.UpdatePathsAfterRename(_source, _destination);
+                        foreach (var change in _completed.OrderByDescending(change => change.Source.Length))
+                            view.UpdatePathsAfterRename(change.Source, change.Destination);
                     }
-                    finally { view.ResumeAfterPathChange(watched); }
+                    finally { view.ResumeAfterPathChange(watched, _completed.Count > 0); }
                 });
             }
             catch (Exception ex)

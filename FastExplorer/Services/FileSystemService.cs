@@ -501,7 +501,8 @@ namespace FastExplorer.Services
                             // Windowsの標準動作では、フォルダーが存在する場合でも確認ダイアログを表示せずに自動的にマージする
                             // フォルダー内のファイルで同じ名前のものがある場合のみ、各ファイルについて確認ダイアログを表示する
                             // 再帰的にフォルダーを移動（マージ）する
-                            await MoveDirectoryRecursiveAsync(sourcePath, destinationPath, sourcePath);
+                            using var change = new DirectoryPathChange(sourcePath);
+                            await MoveDirectoryRecursiveAsync(sourcePath, destinationPath, sourcePath, change);
                         }
                         else
                         {
@@ -746,7 +747,7 @@ namespace FastExplorer.Services
         /// <param name="sourceDir">移動元のディレクトリパス</param>
         /// <param name="destinationDir">移動先のディレクトリパス</param>
         /// <param name="originalSourceDir">元の移動元ディレクトリパス（無限ループ防止用）</param>
-        private async Task MoveDirectoryRecursiveAsync(string sourceDir, string destinationDir, string originalSourceDir)
+        private async Task MoveDirectoryRecursiveAsync(string sourceDir, string destinationDir, string originalSourceDir, DirectoryPathChange change)
         {
             // 無限ループ防止: 移動先が元の移動元ディレクトリのサブディレクトリの場合はスキップ
             var originalSourceDirFullPath = Path.GetFullPath(originalSourceDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
@@ -870,7 +871,7 @@ namespace FastExplorer.Services
                 
                 try
                 {
-                    await MoveDirectoryRecursiveAsync(dir, destDir, originalSourceDir);
+                    await MoveDirectoryRecursiveAsync(dir, destDir, originalSourceDir, change);
                 }
                 catch (Exception)
                 {
@@ -894,6 +895,7 @@ namespace FastExplorer.Services
                 if (Directory.GetFiles(sourceDir).Length == 0 && Directory.GetDirectories(sourceDir).Length == 0)
                 {
                     Directory.Delete(sourceDir);
+                    change.Complete(sourceDir, destinationDir);
                     _updateMovedTags(sourceDir, destinationDir);
                 }
             }

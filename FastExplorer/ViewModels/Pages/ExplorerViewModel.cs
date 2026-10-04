@@ -3247,10 +3247,11 @@ namespace FastExplorer.ViewModels.Pages
             return watched;
         }
 
-        internal void ResumeAfterPathChange(bool watched)
+        internal void ResumeAfterPathChange(bool watched, bool refresh = false)
         {
             _watcherSuspendedForPathChange = false;
             if (watched) UpdateFileSystemWatcher(CurrentPath);
+            if (watched && refresh) ScheduleRefresh();
         }
 
         /// <summary>
