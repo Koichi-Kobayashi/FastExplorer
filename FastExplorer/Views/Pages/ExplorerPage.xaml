@@ -33,6 +33,9 @@
   UseLayoutRounding="True"
   mc:Ignorable="d">
   <UserControl.Resources>
+    <!--  仮想化で行・セルが切り離されても選択設定を参照できるようにする  -->
+    <helpers:BindingProxy x:Key="RowSelectionProxy" Data="{Binding ViewModel}" />
+
     <!--  コンバーター  -->
     <converter:SymbolRegularConverter x:Key="SymbolRegularConverter" />
     <converter:StringToVisibilityConverter x:Key="StringToVisibilityConverter" />
@@ -1607,7 +1610,7 @@
                 <MultiDataTrigger>
                   <MultiDataTrigger.Conditions>
                     <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
-                    <Condition Binding="{Binding ViewModel.IsRowSelectionFirstColumnOnly, RelativeSource={RelativeSource AncestorType=local:ExplorerPage}, FallbackValue=True}" Value="False" />
+                    <Condition Binding="{Binding Data.IsRowSelectionFirstColumnOnly, Source={StaticResource RowSelectionProxy}, FallbackValue=True}" Value="False" />
                   </MultiDataTrigger.Conditions>
                   <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                 </MultiDataTrigger>
@@ -1652,8 +1655,8 @@
                 <!--  1列目選択モードのとき、選択行の1列目セルにのみ背景色を適用  -->
                 <MultiDataTrigger>
                   <MultiDataTrigger.Conditions>
-                    <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True" />
-                    <Condition Binding="{Binding ViewModel.IsRowSelectionFirstColumnOnly, RelativeSource={RelativeSource AncestorType=local:ExplorerPage}, FallbackValue=True}" Value="True" />
+                    <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
+                    <Condition Binding="{Binding Data.IsRowSelectionFirstColumnOnly, Source={StaticResource RowSelectionProxy}, FallbackValue=True}" Value="True" />
                     <Condition Binding="{Binding Column.DisplayIndex, RelativeSource={RelativeSource Self}}" Value="0" />
                   </MultiDataTrigger.Conditions>
                   <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
@@ -3069,7 +3072,7 @@
                     <MultiDataTrigger>
                       <MultiDataTrigger.Conditions>
                         <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
-                        <Condition Binding="{Binding ViewModel.IsRowSelectionFirstColumnOnly, RelativeSource={RelativeSource AncestorType=local:ExplorerPage}, FallbackValue=True}" Value="False" />
+                        <Condition Binding="{Binding Data.IsRowSelectionFirstColumnOnly, Source={StaticResource RowSelectionProxy}, FallbackValue=True}" Value="False" />
                       </MultiDataTrigger.Conditions>
                       <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                     </MultiDataTrigger>
@@ -3114,8 +3117,8 @@
                     <!--  1列目選択モードのとき、選択行の1列目セルにのみ背景色を適用  -->
                     <MultiDataTrigger>
                       <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True" />
-                        <Condition Binding="{Binding ViewModel.IsRowSelectionFirstColumnOnly, RelativeSource={RelativeSource AncestorType=local:ExplorerPage}, FallbackValue=True}" Value="True" />
+                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
+                        <Condition Binding="{Binding Data.IsRowSelectionFirstColumnOnly, Source={StaticResource RowSelectionProxy}, FallbackValue=True}" Value="True" />
                         <Condition Binding="{Binding Column.DisplayIndex, RelativeSource={RelativeSource Self}}" Value="0" />
                       </MultiDataTrigger.Conditions>
                       <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />

@@ -1,5 +1,6 @@
 using System;
 using System.Threading;
+using System.Runtime.InteropServices;
 using System.Windows;
 using Windows.Services.Store;
 using Microsoft.Extensions.Logging;
@@ -72,16 +73,15 @@ namespace FastExplorer
 
         private static bool IsPackaged()
         {
-            try
-            {
-                _ = Windows.ApplicationModel.Package.Current; // unpackagedだと例外になりがち
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
+            // Package.Current は通常の exe 起動で WinRT の例外を発生させる。
+            // バッファーなしの問い合わせでは、パッケージがある場合に必要な長さが返る。
+            const int ErrorInsufficientBuffer = 122;
+            uint length = 0;
+            return GetCurrentPackageFullName(ref length, IntPtr.Zero) == ErrorInsufficientBuffer;
         }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        private static extern int GetCurrentPackageFullName(ref uint packageFullNameLength, IntPtr packageFullName);
 
         /// <summary>
         /// Microsoft Storeのアプリページを開きます
