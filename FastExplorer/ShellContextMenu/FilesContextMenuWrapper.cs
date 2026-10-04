@@ -2652,14 +2652,19 @@ namespace FastExplorer.ShellContextMenu
 
                     // 読み取り失敗で既存ファイルを空にしない。完成した内容だけを同じフォルダーで公開する。
                     var staging = Path.Combine(destinationDir!, ".fastexplorer-extract-" + Guid.NewGuid() + ".tmp");
+                    // ストリームを開くとライブラリの値がローカルヘッダーで更新されるため、
+                    // ZIPの中央ディレクトリに記録されたCRCを先に保存する。
+                    var expectedCrc = entry.Crc;
                     try
                     {
                         using (var entryStream = entry.OpenEntryStream())
                         using (var fileStream = new FileStream(staging, FileMode.CreateNew, FileAccess.Write))
                         {
-                            entryStream.CopyTo(fileStream);
+                            var crc = new SharpCompress.Compressors.Deflate.CRC32().GetCrc32AndCopy(entryStream, fileStream);
                             if (fileStream.Length != entry.Size)
                                 throw new InvalidDataException("ZIP entry did not expand to its declared size.");
+                            if (crc != expectedCrc)
+                                throw new InvalidDataException("ZIP entry CRC does not match its contents.");
                         }
                         File.Move(staging, destinationPath, overwrite: true);
                     }
@@ -2677,6 +2682,23 @@ namespace FastExplorer.ShellContextMenu
         private static void CompressToZip(string[] paths, string zipPath)
         {
             zipPath = Path.GetFullPath(zipPath);
+            // 元から存在する番号付きの名前を、衝突回避用の名前で奪わない。
+            var reservedNames = paths.Select(path => Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(path))))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            string GetArchiveName(string path, bool isDirectory)
+            {
+                var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)));
+                if (string.IsNullOrEmpty(name)) throw new IOException("圧縮する項目名を取得できません。");
+                if (usedNames.Add(name)) return name;
+                var extension = isDirectory ? string.Empty : Path.GetExtension(name);
+                var stem = name[..^extension.Length];
+                for (int counter = 1; ; counter++)
+                {
+                    var candidate = $"{stem} ({counter}){extension}";
+                    if (!reservedNames.Contains(candidate) && usedNames.Add(candidate)) return candidate;
+                }
+            }
             var staging = Path.Combine(Path.GetDirectoryName(zipPath)!, ".fastexplorer-zip-" + Guid.NewGuid() + ".tmp");
             try
             {
@@ -2688,13 +2710,12 @@ namespace FastExplorer.ShellContextMenu
                         if (File.Exists(path))
                         {
                             using var source = File.OpenRead(path);
-                            using var entry = archive.CreateEntry(Path.GetFileName(path), CompressionLevel.Optimal).Open();
+                            using var entry = archive.CreateEntry(GetArchiveName(path, isDirectory: false), CompressionLevel.Optimal).Open();
                             source.CopyTo(entry);
                         }
                         else if (Directory.Exists(path))
                         {
-                            var dirName = Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)));
-                            if (string.IsNullOrEmpty(dirName)) throw new IOException("圧縮するフォルダー名を取得できません。");
+                            var dirName = GetArchiveName(path, isDirectory: true);
                             AddDirectoryToArchive(archive, path, dirName);
                         }
                         else

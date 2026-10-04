@@ -22,6 +22,8 @@ internal static class Program
             CheckZip(root);
             CheckZipRoundTripAndFailure(root);
             CheckZipExtractionFailure(root);
+            CheckZipNameCollisions(root);
+            CheckZipCrcValidation(root);
             CheckRecycleMatching();
             CheckStaQueue();
             CheckTags().GetAwaiter().GetResult();
@@ -198,6 +200,87 @@ internal static class Program
         var collision = Path.Combine(collisionOutput, "file.txt"); Directory.CreateDirectory(collision);
         var keep = Path.Combine(collision, "keep.txt"); File.WriteAllText(keep, "keep");
         Assert(Fails(validZip, collisionOutput) && File.ReadAllText(keep) == "keep" && NoStaging(collisionOutput), "ZIP replacement damaged existing directory or left staging file.");
+    }
+
+    private static void CheckZipNameCollisions(string root)
+    {
+        var folder = Path.Combine(root, "zip-name-collisions"); Directory.CreateDirectory(folder);
+        string Source(string parent, string name, string content)
+        {
+            var directory = Path.Combine(folder, parent); Directory.CreateDirectory(directory);
+            var path = Path.Combine(directory, name); File.WriteAllText(path, content); return path;
+        }
+        var first = Source("one", "same.txt", "first contents");
+        var second = Source("two", "same.txt", "second contents");
+        var numbered = Source("three", "same (1).txt", "numbered contents");
+        var differentCase = Source("four", "SAME.txt", "uppercase contents");
+        var firstDirectory = Path.Combine(folder, "five", "same.txt"); Directory.CreateDirectory(Path.Combine(firstDirectory, "empty"));
+        File.WriteAllText(Path.Combine(firstDirectory, "child.txt"), "first directory contents");
+        var secondDirectory = Path.Combine(folder, "six", "same.txt"); Directory.CreateDirectory(secondDirectory);
+        File.WriteAllText(Path.Combine(secondDirectory, "child.txt"), "second directory contents");
+        var numberedDirectory = Path.Combine(folder, "seven", "same.txt (1)"); Directory.CreateDirectory(numberedDirectory);
+        File.WriteAllText(Path.Combine(numberedDirectory, "child.txt"), "numbered directory contents");
+        var zip = Path.Combine(folder, "result.zip");
+        var wrapper = typeof(FileSystemService).Assembly.GetType("FastExplorer.ShellContextMenu.FilesContextMenuWrapper")!;
+        wrapper.GetMethod("CompressToZip", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null,
+            [new[] { first, second, numbered, differentCase, firstDirectory, secondDirectory, numberedDirectory }, zip]);
+        using (var archive = ZipFile.OpenRead(zip))
+        {
+            var names = archive.Entries.Select(e => e.FullName.TrimEnd('/')).ToArray();
+            Assert(names.Distinct(StringComparer.OrdinalIgnoreCase).Count() == names.Length, "Compression created duplicate entry names.");
+            Assert(archive.GetEntry("same.txt") != null && archive.GetEntry("same (1).txt") != null && archive.GetEntry("same.txt (1)/") != null, "Collision numbering changed a reserved original name.");
+        }
+        var output = Path.Combine(folder, "output"); Extract(zip, output);
+        var expected = new[] { "first contents", "second contents", "numbered contents", "uppercase contents", "first directory contents", "second directory contents", "numbered directory contents" };
+        var files = Directory.GetFiles(output, "*", SearchOption.AllDirectories);
+        Assert(files.Length == expected.Length && files.Select(File.ReadAllText).Order().SequenceEqual(expected.Order()), "Same-name roundtrip lost file contents.");
+        Assert(Directory.GetDirectories(output, "empty", SearchOption.AllDirectories).Length == 1, "Renamed archive directory lost empty child.");
+        Assert(File.ReadAllText(first) == "first contents" && File.ReadAllText(second) == "second contents", "Collision handling changed source files.");
+    }
+
+    private static void CheckZipCrcValidation(string root)
+    {
+        var folder = Path.Combine(root, "zip-crc-validation"); Directory.CreateDirectory(folder);
+        foreach (var (label, level, content) in new[]
+        {
+            ("stored", CompressionLevel.NoCompression, "ZIP ORIGINAL CONTENTS"),
+            ("empty", CompressionLevel.Optimal, string.Empty),
+            ("high-bit-crc", CompressionLevel.Optimal, "123456789"),
+            ("multiple-buffers", CompressionLevel.Optimal, new string('x', 200000)),
+        })
+        {
+            var zip = Path.Combine(folder, label + ".zip");
+            using (var archive = ZipFile.Open(zip, ZipArchiveMode.Create))
+            {
+                using var entry = archive.CreateEntry("file.txt", level).Open();
+                entry.Write(System.Text.Encoding.UTF8.GetBytes(content));
+            }
+            var output = Path.Combine(folder, label); Directory.CreateDirectory(output);
+            var target = Path.Combine(output, "file.txt"); File.WriteAllText(target, "existing important contents");
+            var original = File.ReadAllBytes(target); var timestamp = File.GetLastWriteTimeUtc(target);
+            var bytes = File.ReadAllBytes(zip);
+            if (label == "stored")
+            {
+                int offset = 30 + BitConverter.ToUInt16(bytes, 26) + BitConverter.ToUInt16(bytes, 28);
+                bytes[offset] ^= 1; // サイズと形式を保ったまま内容だけを破損させる。
+            }
+            else
+            {
+                int central = Enumerable.Range(0, bytes.Length - 3).First(i => BitConverter.ToUInt32(bytes, i) == 0x02014b50);
+                bytes[central + 16] ^= 1; // 正常に読める内容に対する CRC 不一致も拒否する。
+            }
+            var corrupt = Path.Combine(folder, label + "-corrupt.zip"); File.WriteAllBytes(corrupt, bytes);
+            bool rejected = false;
+            try { Extract(corrupt, output); } catch (InvalidDataException) { rejected = true; }
+            Assert(rejected, "CRC mismatch was accepted: " + label);
+            Assert(original.SequenceEqual(File.ReadAllBytes(target)) && timestamp == File.GetLastWriteTimeUtc(target), "CRC mismatch damaged existing file: " + label);
+            Assert(!Directory.EnumerateFiles(output, ".fastexplorer-extract-*").Any(), "CRC mismatch left staging file: " + label);
+            var newOutput = Path.Combine(folder, label + "-new"); Directory.CreateDirectory(newOutput); rejected = false;
+            try { Extract(corrupt, newOutput); } catch (InvalidDataException) { rejected = true; }
+            Assert(rejected && !Directory.EnumerateFileSystemEntries(newOutput).Any(), "CRC mismatch left new output file: " + label);
+            Extract(zip, output); Extract(zip, newOutput);
+            Assert(File.ReadAllText(target) == content && File.ReadAllText(Path.Combine(newOutput, "file.txt")) == content, "Valid CRC archive failed to extract: " + label);
+        }
     }
     private static void CheckZip(string root)
     {
