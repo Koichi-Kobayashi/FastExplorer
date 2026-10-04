@@ -258,17 +258,28 @@ namespace FastExplorer.Helpers.Converter
     /// <summary>
     /// パンくずリストのアイテムを表すクラス
     /// </summary>
-    public class BreadcrumbItem
+    public class BreadcrumbItem : System.ComponentModel.INotifyPropertyChanged
     {
+        private string _name = string.Empty;
+        private string _path = string.Empty;
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
         /// <summary>
         /// 表示名を取得または設定します
         /// </summary>
-        public string Name { get; set; } = string.Empty;
+        public string Name
+        {
+            get => _name;
+            set { if (_name == value) return; _name = value; PropertyChanged?.Invoke(this, new(nameof(Name))); }
+        }
 
         /// <summary>
         /// パスを取得または設定します
         /// </summary>
-        public string Path { get; set; } = string.Empty;
+        public string Path
+        {
+            get => _path;
+            set { if (_path == value) return; _path = value; PropertyChanged?.Invoke(this, new(nameof(Path))); }
+        }
     }
 }
 

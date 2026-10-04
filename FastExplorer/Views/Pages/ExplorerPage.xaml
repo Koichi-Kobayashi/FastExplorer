@@ -857,17 +857,18 @@
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <!--  パンくずリスト（スクロール可能）  -->
+            <!--  利用可能幅に応じて中間階層を省略するパンくずリスト  -->
             <ScrollViewer
               x:Name="BreadcrumbScrollViewer"
               Grid.Column="0"
               VerticalAlignment="Center"
               HorizontalScrollBarVisibility="Disabled"
               VerticalScrollBarVisibility="Disabled">
-              <StackPanel
-                x:Name="BreadcrumbPanel"
-                VerticalAlignment="Center"
-                Orientation="Horizontal">
+              <Grid x:Name="BreadcrumbPanel" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
                 <ui:Button
                   x:Name="HomeButton"
                   Margin="0,0,4,0"
@@ -880,43 +881,15 @@
                     <ui:SymbolIcon Symbol="Home24" />
                   </ui:Button.Icon>
                 </ui:Button>
-                <ItemsControl
+                <controls:OverflowBreadcrumbBar
                   x:Name="BreadcrumbItemsControl"
+                  Grid.Column="1"
                   VerticalAlignment="Center"
                   DataContext="{Binding ViewModel}"
-                  ItemsSource="{Binding CurrentPath, Mode=OneWay, Converter={StaticResource PathToBreadcrumbItemsConverter}}">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <StackPanel Orientation="Horizontal" />
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type converter:BreadcrumbItem}">
-                      <StackPanel Orientation="Horizontal">
-                        <TextBlock
-                          Margin="4,0"
-                          VerticalAlignment="Center"
-                          Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                          Text="&gt;" />
-                        <Button
-                          Margin="2,0"
-                          Padding="4,2"
-                          Command="{Binding DataContext.NavigateToPathCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                          CommandParameter="{Binding Path}"
-                          Cursor="Hand"
-                          Style="{StaticResource BreadcrumbButtonStyle}"
-                          ToolTip="{Binding Path}">
-                          <TextBlock
-                            VerticalAlignment="Center"
-                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                            Text="{Binding Name}"
-                            TextTrimming="CharacterEllipsis" />
-                        </Button>
-                      </StackPanel>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </StackPanel>
+                  ItemButtonStyle="{StaticResource BreadcrumbButtonStyle}"
+                  ItemsSource="{Binding CurrentPath, Mode=OneWay, Converter={StaticResource PathToBreadcrumbItemsConverter}}"
+                  NavigationCommand="{Binding NavigateToPathCommand}" />
+              </Grid>
             </ScrollViewer>
             <!--  パス編集ボタン（右端固定）  -->
             <ui:Button
@@ -2329,17 +2302,18 @@
                   <ColumnDefinition Width="*" />
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <!--  パンくずリスト（スクロール可能）  -->
+                <!--  利用可能幅に応じて中間階層を省略するパンくずリスト  -->
                 <ScrollViewer
                   x:Name="BreadcrumbScrollViewerNormal"
                   Grid.Column="0"
                   VerticalAlignment="Center"
                   HorizontalScrollBarVisibility="Disabled"
                   VerticalScrollBarVisibility="Disabled">
-                  <StackPanel
-                    x:Name="BreadcrumbPanelNormal"
-                    VerticalAlignment="Center"
-                    Orientation="Horizontal">
+                  <Grid x:Name="BreadcrumbPanelNormal" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
                     <ui:Button
                       x:Name="HomeButtonNormal"
                       Margin="0,0,4,0"
@@ -2363,43 +2337,15 @@
                         <ui:SymbolIcon Symbol="Home24" />
                       </ui:Button.Icon>
                     </ui:Button>
-                    <ItemsControl
+                    <controls:OverflowBreadcrumbBar
                       x:Name="BreadcrumbItemsControlNormal"
+                      Grid.Column="1"
                       VerticalAlignment="Center"
                       DataContext="{Binding ViewModel}"
-                      ItemsSource="{Binding CurrentPath, Mode=OneWay, Converter={StaticResource PathToBreadcrumbItemsConverter}}">
-                      <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                          <StackPanel Orientation="Horizontal" />
-                        </ItemsPanelTemplate>
-                      </ItemsControl.ItemsPanel>
-                      <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="{x:Type converter:BreadcrumbItem}">
-                          <StackPanel Orientation="Horizontal">
-                            <TextBlock
-                              Margin="4,0"
-                              VerticalAlignment="Center"
-                              Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                              Text="&gt;" />
-                            <Button
-                              Margin="2,0"
-                              Padding="4,2"
-                              Command="{Binding DataContext.NavigateToPathCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                              CommandParameter="{Binding Path}"
-                              Cursor="Hand"
-                              Style="{StaticResource BreadcrumbButtonStyle}"
-                              ToolTip="{Binding Path}">
-                              <TextBlock
-                                VerticalAlignment="Center"
-                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                Text="{Binding Name}"
-                                TextTrimming="CharacterEllipsis" />
-                            </Button>
-                          </StackPanel>
-                        </DataTemplate>
-                      </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                  </StackPanel>
+                      ItemButtonStyle="{StaticResource BreadcrumbButtonStyle}"
+                      ItemsSource="{Binding CurrentPath, Mode=OneWay, Converter={StaticResource PathToBreadcrumbItemsConverter}}"
+                      NavigationCommand="{Binding NavigateToPathCommand}" />
+                  </Grid>
                 </ScrollViewer>
                 <!--  パス編集ボタン（右端固定）  -->
                 <ui:Button
