@@ -2757,20 +2757,20 @@ namespace FastExplorer.ViewModels.Pages
 
             bool anySuccess = false;
             var failedPaths = new List<string>();
+            var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
+            var undoOperations = new List<IUndoableOperation>();
 
             foreach (var sourcePath in sourcePaths)
             {
                 try
                 {
-                    // 同じフォルダーへの移動/コピーは無視
-                    if (string.Equals(sourcePath, destinationPath, StringComparison.OrdinalIgnoreCase))
+                    // 自分自身、または元の親フォルダーへのドロップは何もしない。
+                    if (IsNoOpDrop(sourcePath, destinationPath))
                         continue;
 
-                    // 親フォルダーへの移動/コピーも無視（無限ループを防ぐ）
-                    var parentPath = System.IO.Path.GetDirectoryName(sourcePath);
-                    if (parentPath != null && string.Equals(parentPath, destinationPath, StringComparison.OrdinalIgnoreCase))
-                        continue;
-
+                    var targetPath = System.IO.Path.Combine(destinationPath, System.IO.Path.GetFileName(sourcePath));
+                    bool destinationExisted = File.Exists(targetPath) || Directory.Exists(targetPath);
+                    bool isDirectory = Directory.Exists(sourcePath);
                     bool success;
                     
                     if (isCopy)
@@ -2789,6 +2789,13 @@ namespace FastExplorer.ViewModels.Pages
                     if (success)
                     {
                         anySuccess = true;
+                        // DataGrid の旧経路と同様、既存項目の上書き・統合は取り消し対象にしない。
+                        if (undoRedoService != null && !destinationExisted)
+                        {
+                            undoOperations.Add(isCopy
+                                ? new CopyOperation(sourcePath, targetPath, isDirectory)
+                                : new MoveOperation(sourcePath, targetPath, isDirectory));
+                        }
                     }
                     else
                     {
@@ -2802,7 +2809,24 @@ namespace FastExplorer.ViewModels.Pages
                 }
             }
 
+            if (undoRedoService != null && undoOperations.Count > 0)
+            {
+                IUndoableOperation operation = undoOperations.Count == 1
+                    ? undoOperations[0]
+                    : new BatchOperation(undoOperations, "ドラッグ＆ドロップ");
+                undoRedoService.AddOperation(operation);
+            }
+
             return anySuccess;
+        }
+
+        internal static bool IsNoOpDrop(string sourcePath, string destinationPath)
+        {
+            var source = System.IO.Path.TrimEndingDirectorySeparator(System.IO.Path.GetFullPath(sourcePath));
+            var destination = System.IO.Path.TrimEndingDirectorySeparator(System.IO.Path.GetFullPath(destinationPath));
+            var parent = System.IO.Path.GetDirectoryName(source);
+            return string.Equals(source, destination, StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(parent, destination, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>

@@ -11,7 +11,9 @@ using WpfDataObject = System.Windows.DataObject;
 namespace FastExplorer.Services
 {
     /// <summary>
-    /// ゴミ箱操作を提供するサービス
+    /// ゴミ箱操作を提供するサービス。
+    /// 意図：ごみ箱表示中の ExplorerViewModel から、RestoreFromRecycleBin（復元）と DeleteFromRecycleBin（完全削除）を実行する窓口。
+    /// 必要性：Shell.Application COM 経由でごみ箱フォルダーにアクセスし、元パスや削除日時から該当アイテムを特定して操作する。
     /// </summary>
     public class RecycleBinService
     {
@@ -22,7 +24,9 @@ namespace FastExplorer.Services
         private const int CSIDL_BITBUCKET = 0x000a; // ゴミ箱
 
         /// <summary>
-        /// ゴミ箱からファイルを復元します
+        /// ゴミ箱からファイルを復元します。
+        /// 意図：ごみ箱で選択したアイテムの「復元」を実行する。元のパスに戻す。
+        /// 必要性：COM 方式の RestoreFromRecycleBinUsingCOM を呼び、Shell32 経由でごみ箱フォルダーから元の場所へアイテムを戻す。
         /// </summary>
         /// <param name="originalPath">元のパス</param>
         /// <param name="deletedAt">削除時刻（オプション、最新のアイテムを検索するために使用）</param>
@@ -34,7 +38,9 @@ namespace FastExplorer.Services
         }
 
         /// <summary>
-        /// ゴミ箱からアイテムを完全削除します
+        /// ゴミ箱からアイテムを完全削除します。
+        /// 意図：ごみ箱で選択したアイテムの「完全削除」を実行する。復元不可になる。
+        /// 必要性：ExplorerViewModel の DeleteRecycleBinItemsAsync から呼ばれ、一覧から RemoveItemsFromView で即座に取り除く。
         /// </summary>
         /// <param name="originalPath">元のパス</param>
         /// <param name="deletedAt">削除時刻（オプション、最新のアイテムを検索するために使用）</param>

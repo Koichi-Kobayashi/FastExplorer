@@ -5298,8 +5298,6 @@ namespace FastExplorer.Views.Pages
         private DataGrid? _hoverDataGrid = null;
         private DataGridRow? _hoverDataGridRow = null;
         
-        // DragOverで計算したドロップ先パス（Dropイベントで使用）
-        private string? _lastDragOverDestinationPath = null;
         #endregion
 
         #region リネーム機能
@@ -6106,15 +6104,20 @@ namespace FastExplorer.Views.Pages
                 }
             }
             
-            // DragOverで計算した情報を保存（Dropイベントで使用）
-            _lastDragOverDestinationPath = destinationPath;
-
             if (!string.IsNullOrEmpty(destinationPath))
             {
-                // ドライブが異なる場合はコピー、同じ場合は移動
+                // 同一フォルダーでも通常のドラッグ表示を保ち、行の境界で禁止カーソルへ切り替えない。
+                // 実際に操作するかどうかは Drop 時に判定する。
                 bool isCopy = ViewModels.Pages.ExplorerPageViewModel.IsDifferentDrive(sourcePath, destinationPath);
                 e.Effects = isCopy ? DragDropEffects.Copy : DragDropEffects.Move;
                 e.Handled = true;
+
+                if (ViewModels.Pages.ExplorerPageViewModel.IsNoOpDrop(sourcePath, destinationPath))
+                {
+                    ClearDataGridHoverCell();
+                    HideDragDropTextPopup();
+                    return;
+                }
                 
                 // DataGrid上の場合、ドロップ先を示すテキストをホバー表示
                 if (dataGrid != null)
@@ -6170,7 +6173,6 @@ namespace FastExplorer.Views.Pages
             ClearListViewHoverItem();
             ClearDataGridHoverCell();
             HideDragDropTextPopup();
-            _lastDragOverDestinationPath = null;
         }
 
         /// <summary>
@@ -6388,11 +6390,6 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">ドラッグイベント引数</param>
         private async void ListView_Drop(object sender, DragEventArgs e)
         {
-            // DragOverで計算したdestinationPathを先に保存（クリア前に取得）
-            // DragOverで1列目/2列目以降の判定を行い、正しいdestinationPathを計算済み
-            string? destinationPathFromDragOver = _lastDragOverDestinationPath;
-            _lastDragOverDestinationPath = null;
-            
             // ホバー効果をクリア
             ClearListViewHoverItem();
             ClearDataGridHoverCell();
@@ -6487,30 +6484,21 @@ namespace FastExplorer.Views.Pages
                 dropTarget = GetItemAtPoint(systemListView, point);
             }
 
-            // DragOverで計算したdestinationPathをそのまま使用（DragOverとDropで一貫性を保つ）
-            string? destinationPath = destinationPathFromDragOver;
+            // 最後の DragOver は別ペインの場合もあるため、実際のドロップ位置から計算する。
+            string? destinationPath = null;
             
-            // DragOverのdestinationPathがない場合（DragLeaveでクリアされた場合など）は再計算
-            if (string.IsNullOrEmpty(destinationPath))
+            // 1列目選択モードでは、フォルダーへのドロップは1列目のみ許可する。
+            bool isOnPrimaryArea = dataGrid == null ||
+                Chappy.Wpf.Controls.Behaviors.BoxSelectBehavior.IsRowSelectionPrimaryArea(dataGrid, hitSource);
+
+            if (dropTarget is FileSystemItem fileItem && fileItem.IsDirectory && isOnPrimaryArea)
             {
-                // 1列目選択モードのとき、DataGrid上でフォルダーへのドロップは1列目のみ許可
-                bool isOnPrimaryArea = dataGrid == null || 
-                                       Chappy.Wpf.Controls.Behaviors.BoxSelectBehavior.IsRowSelectionPrimaryArea(dataGrid, hitSource);
-                
-                // フォルダー行の1列目：フォルダーにドロップ
-                if (dropTarget is FileSystemItem fileItem && fileItem.IsDirectory && isOnPrimaryArea)
-                {
-                    destinationPath = fileItem.FullPath;
-                }
-                else
-                {
-                    // フォルダー行の2列目以降、ファイル行、空の領域：現在のディレクトリにドロップ
-                    var currentPath = dropTargetTab.ViewModel?.CurrentPath;
-                    if (!string.IsNullOrEmpty(currentPath))
-                    {
-                        destinationPath = currentPath;
-                    }
-                }
+                destinationPath = fileItem.FullPath;
+            }
+            else
+            {
+                // ファイル行・2列目以降・空領域は、ドロップ先ペインの現在のディレクトリ。
+                destinationPath = dropTargetTab.ViewModel?.CurrentPath;
             }
 
             if (string.IsNullOrEmpty(destinationPath))
@@ -6572,6 +6560,14 @@ namespace FastExplorer.Views.Pages
                 e.Handled = true;
                 return;
             }
+
+            sourcePaths.RemoveAll(path => ViewModels.Pages.ExplorerPageViewModel.IsNoOpDrop(path, destinationPath));
+            if (sourcePaths.Count == 0)
+            {
+                e.Effects = DragDropEffects.None;
+                return;
+            }
+            firstSourcePath = sourcePaths[0];
 
             // e.Effectsを再計算（DragOverで設定された値が正しく反映されない場合に備えて）
             // ドライブが異なる場合はコピー、同じ場合は移動
@@ -6740,7 +6736,6 @@ namespace FastExplorer.Views.Pages
         {
             ClearDataGridHoverCell();
             HideDragDropTextPopup();
-            _lastDragOverDestinationPath = null;
         }
         
         /// <summary>
@@ -12096,4 +12091,3 @@ namespace FastExplorer.Views.Pages
         #endregion
     }
 }
-

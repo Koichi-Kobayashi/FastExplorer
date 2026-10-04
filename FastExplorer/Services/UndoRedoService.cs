@@ -1,10 +1,12 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using FastExplorer.Models;
 
 namespace FastExplorer.Services
 {
     /// <summary>
-    /// Undo/Redo操作を管理するサービス
+    /// Undo/Redo操作を管理するサービス。
+    /// 意図：リネーム・削除・移動等の取り消し可能な操作を IUndoableOperation として履歴に積み、Ctrl+Z / Ctrl+Y で取り消し・やり直しを実行する。
+    /// 必要性：ExplorerPage や ExplorerViewModel が操作後に AddOperation を呼び、ユーザーが Undo/Redo を選んだときに Undo/Redo を実行する。
     /// </summary>
     public class UndoRedoService
     {
@@ -23,7 +25,9 @@ namespace FastExplorer.Services
         public bool CanRedo => _redoStack.Count > 0;
 
         /// <summary>
-        /// 操作を履歴に追加します
+        /// 操作を履歴に追加します。
+        /// 意図：リネーム・削除・移動等を実行した直後に、取り消し可能な操作として _undoStack に積む。新しい操作で Redo スタックをクリアする。
+        /// 必要性：MaxHistorySize を超えたら古い操作を捨て、メモリを抑える。Redo は「新規操作」で無効化するのが一般的な UX。
         /// </summary>
         /// <param name="operation">追加する操作</param>
         public void AddOperation(IUndoableOperation operation)

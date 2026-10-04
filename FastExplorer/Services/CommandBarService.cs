@@ -10,7 +10,9 @@ using FastExplorer.Models;
 namespace FastExplorer.Services
 {
     /// <summary>
-    /// コマンドバーの機能を提供するサービス
+    /// コマンドバーの機能を提供するサービス。
+    /// 意図：ExplorerPage のアドレスバーに入力されたコマンド（cd, .., refresh 等）を解析し、イベントで ExplorerPageViewModel に要求を伝える。
+    /// 必要性：コマンドの構文解析・エラー表示・イベント発火を一箇所にまとめ、View からロジックを切り離す。
     /// </summary>
     public class CommandBarService
     {
@@ -74,7 +76,9 @@ namespace FastExplorer.Services
         #region コンストラクタ
 
         /// <summary>
-        /// <see cref="CommandBarService"/>クラスの新しいインスタンスを初期化します
+        /// <see cref="CommandBarService"/>クラスの新しいインスタンスを初期化します。
+        /// 意図：FileSystemService を受け取り、cd 等のパス解決に利用する。RegisterCommands で cd, .., refresh 等を登録する。
+        /// 必要性：ExplorerPage のコンストラクタから CommandBarService を生成し、CommandBar に SetCommandBarService で渡す。
         /// </summary>
         /// <param name="fileSystemService">ファイルシステムサービス</param>
         public CommandBarService(FileSystemService fileSystemService)

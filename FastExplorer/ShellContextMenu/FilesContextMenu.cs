@@ -336,7 +336,7 @@ namespace FastExplorer.ShellContextMenu
                     // SHParseDisplayName は "パス文字列" を PIDL に変換できる
                     HRESULT hr = SHParseDisplayName(
                         folderPath,
-                        IntPtr.Zero,
+                        null,
                         out PIDL pidl,        // out IntPtr ではなく out PIDL
                         0,
                         out SFGAO attrs);
@@ -634,7 +634,7 @@ namespace FastExplorer.ShellContextMenu
             try
             {
                 commandString = new SafeCoTaskMemString(512);
-                cMenu.GetCommandString(new IntPtr(offset), flags, IntPtr.Zero, commandString, (uint)commandString.Capacity - 1);
+                cMenu.GetCommandString(new UIntPtr(offset), flags, IntPtr.Zero, commandString, (uint)commandString.Capacity - 1);
                 return commandString.ToString();
             }
             catch (Exception ex) when (ex is InvalidCastException or ArgumentException)

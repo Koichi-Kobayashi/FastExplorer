@@ -20,7 +20,9 @@ using FileSystem = Microsoft.VisualBasic.FileIO.FileSystem;
 namespace FastExplorer.Services
 {
     /// <summary>
-    /// ファイルシステム操作を提供するサービス
+    /// ファイルシステム操作を提供するサービス。
+    /// 意図：フォルダ一覧の取得・ナビゲーション・コピー・移動・削除・リネーム・新規作成等のファイル操作を ExplorerViewModel 等から委譲される窓口。
+    /// 必要性：System.IO や Microsoft.VisualBasic.FileIO をラップし、エラーハンドリング・確認ダイアログ・非同期処理を一元化する。
     /// </summary>
     public class FileSystemService
     {
@@ -28,7 +30,9 @@ namespace FastExplorer.Services
         private bool _applyToAll = false;
         
         /// <summary>
-        /// ContentDialogを表示するためのContentPresenterを設定します
+        /// ContentDialogを表示するためのContentPresenterを設定します。
+        /// 意図：コピー先が既に存在するときの確認ダイアログ等を表示するため、MainWindow の ContentPresenter を渡す。
+        /// 必要性：ContentDialog はビジュアルツリー上に配置する必要があるため、起動後に ExplorerPage 等から SetContentPresenter で設定する。
         /// </summary>
         /// <param name="contentPresenter">ContentDialogを表示するためのContentPresenter</param>
         public void SetContentPresenter(ContentPresenter contentPresenter)
@@ -39,7 +43,9 @@ namespace FastExplorer.Services
         #region ファイル・ディレクトリ取得
 
         /// <summary>
-        /// 指定されたパスのディレクトリとファイルの一覧を取得します
+        /// 指定されたパスのディレクトリとファイルの一覧を取得します。
+        /// 意図：ExplorerViewModel がナビゲーション時にフォルダ内容を取得する窓口。隠しファイルは AttributesToSkip=System で表示する。
+        /// 必要性：EnumerateFileSystemInfos で列挙し、ディレクトリ優先→名前順でソートして返す。ファイルサイズは遅延取得で列挙時の I/O を削減する。
         /// </summary>
         /// <param name="path">取得するパス</param>
         /// <returns>ディレクトリを先に、その後ファイルを名前順でソートしたアイテムのコレクション</returns>

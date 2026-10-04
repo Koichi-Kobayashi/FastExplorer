@@ -2605,7 +2605,7 @@ namespace FastExplorer.ShellContextMenu
         /// </summary>
         private static void ExtractZipFile(string zipPath, string extractToPath)
         {
-            using (var archive = SharpCompress.Archives.Zip.ZipArchive.Open(zipPath))
+            using (var archive = SharpCompress.Archives.Zip.ZipArchive.OpenArchive(zipPath))
             {
                 foreach (var entry in archive.Entries.Where(e => !e.IsDirectory))
                 {

@@ -34,19 +34,19 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="FluentIcons.Wpf" Version="2.0.316" />
+    <PackageReference Include="FluentIcons.Wpf" Version="2.1.343" />
     <PackageReference Include="Microsoft-WindowsAPICodePack-Shell" Version="1.1.5" />
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.1" />
-    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.1" />
-    <PackageReference Include="SharpVectors.Wpf" Version="1.8.5" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.1" />
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0 " />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.12" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.12" />
+    <PackageReference Include="SharpVectors.Wpf" Version="1.8.6" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.12" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="ZString" Version="2.6.0" />
-    <PackageReference Include="SharpCompress" Version="0.44.0" />
-    <PackageReference Include="Vanara.Windows.Extensions" Version="4.2.1" />
-    <PackageReference Include="Vanara.Windows.Shell" Version="4.2.1" />
-    <PackageReference Include="System.Configuration.ConfigurationManager" Version="10.0.1" />
-    <PackageReference Include="System.Security.Permissions" Version="10.0.1" />
+    <PackageReference Include="SharpCompress" Version="0.50.4" />
+    <PackageReference Include="Vanara.Windows.Extensions" Version="5.0.7" />
+    <PackageReference Include="Vanara.Windows.Shell" Version="5.0.7" />
+    <PackageReference Include="System.Configuration.ConfigurationManager" Version="10.0.12" />
+    <PackageReference Include="System.Security.Permissions" Version="10.0.12" />
   </ItemGroup>
 
   <ItemGroup>

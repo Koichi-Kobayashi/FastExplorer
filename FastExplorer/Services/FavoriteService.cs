@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -9,7 +9,9 @@ using FastExplorer.Models;
 namespace FastExplorer.Services
 {
     /// <summary>
-    /// お気に入りの管理を行うサービス
+    /// お気に入りの管理を行うサービス。
+    /// 意図：ピン留めフォルダー（お気に入り）を favorites.json に永続化し、ExplorerViewModel のホームやサイドバーに表示する。
+    /// 必要性：ExplorerPageViewModel がオプションで受け取り、各 ExplorerViewModel が GetFavorites 等で参照する。null の場合はお気に入り機能を無効にする。
     /// </summary>
     public class FavoriteService
     {
@@ -23,7 +25,9 @@ namespace FastExplorer.Services
         #region コンストラクタ
 
         /// <summary>
-        /// <see cref="FavoriteService"/>クラスの新しいインスタンスを初期化します
+        /// <see cref="FavoriteService"/>クラスの新しいインスタンスを初期化します。
+        /// 意図：LocalApplicationData\FastExplorer\favorites.json からお気に入りを読み込み、Add/Remove 時に保存する。
+        /// 必要性：起動時に LoadFavorites で読み込み、以降はメモリ上の _favorites を参照する。
         /// </summary>
         public FavoriteService()
         {
