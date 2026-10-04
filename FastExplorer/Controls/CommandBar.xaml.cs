@@ -137,6 +137,7 @@ namespace FastExplorer.Controls
         private CancellationTokenSource? _suggestionCancellationToken;
         private readonly TimeSpan _suggestionDelay = TimeSpan.FromMilliseconds(150);
         private long _inputRevision;
+        private long _paneRevision;
 
         #endregion
 
@@ -172,6 +173,7 @@ namespace FastExplorer.Controls
         {
             if (d is CommandBar commandBar)
             {
+                commandBar._paneRevision++;
                 commandBar.UpdatePaneSelectionVisibility();
             }
         }
@@ -180,6 +182,7 @@ namespace FastExplorer.Controls
         {
             if (d is CommandBar commandBar)
             {
+                commandBar._paneRevision++;
                 commandBar.UpdatePaneButtonStates();
             }
         }
@@ -201,6 +204,7 @@ namespace FastExplorer.Controls
 
         private void LeftPaneButton_Click(object sender, RoutedEventArgs e)
         {
+            _paneRevision++;
             TargetPane = 0;
             TargetPaneChanged?.Invoke(this, 0);
             UpdatePaneButtonStates();
@@ -209,6 +213,7 @@ namespace FastExplorer.Controls
 
         private void RightPaneButton_Click(object sender, RoutedEventArgs e)
         {
+            _paneRevision++;
             TargetPane = 2;
             TargetPaneChanged?.Invoke(this, 2);
             UpdatePaneButtonStates();
@@ -317,6 +322,7 @@ namespace FastExplorer.Controls
                 // Ctrl+L で左ペイン選択
                 if (IsSplitPaneEnabled)
                 {
+                    _paneRevision++;
                     TargetPane = 0;
                     TargetPaneChanged?.Invoke(this, 0);
                     UpdatePaneButtonStates();
@@ -328,6 +334,7 @@ namespace FastExplorer.Controls
                 // Ctrl+R で右ペイン選択
                 if (IsSplitPaneEnabled)
                 {
+                    _paneRevision++;
                     TargetPane = 2;
                     TargetPaneChanged?.Invoke(this, 2);
                     UpdatePaneButtonStates();
@@ -443,6 +450,7 @@ namespace FastExplorer.Controls
                 return;
 
             var inputRevision = _inputRevision;
+            var paneRevision = _paneRevision;
 
             SuggestionsPopup.IsOpen = false;
 
@@ -466,11 +474,13 @@ namespace FastExplorer.Controls
             if (result.Success)
             {
                 // 実行中や完了イベントで編集された次の入力は消さない。
-                if (_inputRevision == inputRevision)
+                bool inputUnchanged = _inputRevision == inputRevision;
+                if (inputUnchanged)
                     CommandInput.Clear();
 
                 // /L または /R オプションでペインが変更された場合、L/Rボタンも切り替え
-                if (paneChanged)
+                // 実行中に選び直したペインや表示モードを、古い結果で上書きしない。
+                if (paneChanged && inputUnchanged && IsSplitPaneEnabled && _paneRevision == paneRevision)
                 {
                     TargetPane = context.TargetPane;
                     TargetPaneChanged?.Invoke(this, context.TargetPane);

@@ -33,6 +33,11 @@ internal static class Program
                 CheckCopy(theme, "cleared", (input, _) => input.Clear(), "");
                 CheckFailure();
                 CheckCompletionCallback();
+                CheckPaneCompletion(theme, "unchanged", null, 2);
+                CheckPaneCompletion(theme, "left-click", bar => ((System.Windows.Controls.Primitives.ToggleButton)bar.FindName("LeftPaneButton")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)), 0);
+                CheckPaneCompletion(theme, "pane-roundtrip", bar => { bar.TargetPane = 2; bar.TargetPane = 0; }, 0);
+                CheckPaneCompletion(theme, "edited", bar => ((TextBox)bar.FindName("CommandInput")).Text = "cd next-left-folder", 0);
+                CheckPaneCompletion(theme, "single-pane", bar => bar.IsSplitPaneEnabled = false, 0);
             }
             Console.WriteLine($"PASS: {checks} command-bar checks (Light/Dark, pending copy, edited/retyped/cleared input, success/failure and completion callbacks).");
         }
@@ -90,6 +95,22 @@ internal static class Program
     {
         ((CancellationTokenSource?)typeof(CommandBar).GetField("_suggestionCancellationToken", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(bar))?.Cancel();
         ((System.Windows.Controls.Primitives.Popup)bar.FindName("SuggestionsPopup")).IsOpen = false;
+    }
+    private static void CheckPaneCompletion(string theme, string name, Action<CommandBar>? change, int expected)
+    {
+        var bar = Bar(); bar.IsSplitPaneEnabled = true; bar.LeftPanePath = root; bar.RightPanePath = root;
+        string target = theme + "-pane-" + name + ".bin";
+        bool completed = false, success = false; int executedPane = -1, completionPaneEvents = 0;
+        bar.CommandExecuted += (_, e) => { completed = true; success = e.Result.Success; executedPane = e.Context.TargetPane; };
+        bar.SetAndExecuteCommand("/R copy source.bin " + target);
+        Assert(!completed, "Pane override command must still be pending when the user changes pane.");
+        change?.Invoke(bar);
+        bar.TargetPaneChanged += (_, _) => completionPaneEvents++;
+        Wait(() => completed);
+        Assert(success && executedPane == 2 && new FileInfo(Path.Combine(root, target)).Length == 16 * 1024 * 1024, "Original command lost its explicit right-pane target.");
+        Assert(bar.TargetPane == expected, name + ": stale completion changed the user's pane.");
+        Assert(completionPaneEvents == (name == "unchanged" ? 1 : 0), "Stale completion emitted a pane-change request.");
+        StopSuggestions(bar);
     }
     private static void Wait(Func<bool> done)
     {
