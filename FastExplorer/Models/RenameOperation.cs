@@ -10,6 +10,7 @@ namespace FastExplorer.Models
         private readonly string _oldPath;
         private readonly string _newPath;
         private readonly bool _isDirectory;
+        private FastExplorer.Services.FileIdentity? _identity;
         private readonly FastExplorer.Services.FileSystemService _fileSystemService;
 
         /// <summary>
@@ -26,9 +27,10 @@ namespace FastExplorer.Models
         public RenameOperation(string oldPath, string newPath, bool isDirectory, FastExplorer.Services.FileSystemService? fileSystemService = null)
         {
             _fileSystemService = fileSystemService ?? new FastExplorer.Services.FileSystemService();
-            _oldPath = oldPath;
-            _newPath = newPath;
+            _oldPath = Path.GetFullPath(oldPath);
+            _newPath = Path.GetFullPath(newPath);
             _isDirectory = isDirectory;
+            _identity = FastExplorer.Services.FileIdentity.Capture(_newPath);
         }
 
         /// <summary>
@@ -39,6 +41,7 @@ namespace FastExplorer.Models
         {
             try
             {
+                if (_identity is not { } identity || !identity.Matches(_newPath)) return false;
                 // 新しいパスが存在することを確認
                 if (!File.Exists(_newPath) && !Directory.Exists(_newPath))
                     return false;
@@ -58,6 +61,7 @@ namespace FastExplorer.Models
                     _fileSystemService.MoveFile(_newPath, _oldPath);
                 }
 
+                _identity = FastExplorer.Services.FileIdentity.Capture(_oldPath);
                 return true;
             }
             catch
@@ -74,6 +78,7 @@ namespace FastExplorer.Models
         {
             try
             {
+                if (_identity is not { } identity || !identity.Matches(_oldPath)) return false;
                 // 古いパスが存在することを確認
                 if (!File.Exists(_oldPath) && !Directory.Exists(_oldPath))
                     return false;
@@ -93,6 +98,7 @@ namespace FastExplorer.Models
                     _fileSystemService.MoveFile(_oldPath, _newPath);
                 }
 
+                _identity = FastExplorer.Services.FileIdentity.Capture(_newPath);
                 return true;
             }
             catch

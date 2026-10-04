@@ -309,7 +309,7 @@ namespace FastExplorer.Services
                         if (!overwriteState.ApplyToAll)
                         {
                             // 上書き確認メッセージを表示（UIスレッドで実行）
-                            var result = await ConfirmOverwriteAsync(sourcePath, destinationPath);
+                            var result = await ConfirmOriginalOverwriteAsync(sourcePath, destinationPath);
 
                             // ユーザーが「いいえ」を選択した場合は処理を中断
                             if (result != "Yes" && result != "YesToAll")
@@ -518,7 +518,7 @@ namespace FastExplorer.Services
                         if (!overwrite)
                         {
                             // 上書き確認メッセージを表示（UIスレッドで実行）
-                            var result = await ConfirmOverwriteAsync(sourcePath, destinationPath);
+                            var result = await ConfirmOriginalOverwriteAsync(sourcePath, destinationPath);
 
                             // ユーザーが「いいえ」を選択した場合は処理を中断
                             if (result != "Yes" && result != "YesToAll")
@@ -605,7 +605,7 @@ namespace FastExplorer.Services
                     
                     if (!shouldOverwrite)
                     {
-                        var result = await ConfirmOverwriteAsync(file, destFile);
+                        var result = await ConfirmOriginalOverwriteAsync(file, destFile);
                         
                         if (result == "Yes")
                         {
@@ -691,7 +691,7 @@ namespace FastExplorer.Services
                     
                     if (!overwriteState.ApplyToAll)
                     {
-                        var result = await ConfirmOverwriteAsync(file, destFile);
+                        var result = await ConfirmOriginalOverwriteAsync(file, destFile);
                         
                         if (result == "Yes")
                         {
@@ -1149,6 +1149,17 @@ namespace FastExplorer.Services
         #endregion
 
         #region ダイアログ表示ヘルパーメソッド
+
+        private async Task<string> ConfirmOriginalOverwriteAsync(string sourcePath, string destinationPath)
+        {
+            var source = FileIdentity.Capture(sourcePath);
+            var destination = FileIdentity.Capture(destinationPath);
+            var result = await ConfirmOverwriteAsync(sourcePath, destinationPath);
+            if (result is "Yes" or "YesToAll")
+                return source is { } s && destination is { } d && s.Matches(sourcePath) && d.Matches(destinationPath)
+                    ? result : "No";
+            return "No";
+        }
 
         /// <summary>
         /// 上書き確認をUIスレッドで安全に実行します（DataGridの編集終了処理と競合しないように待機も含む）

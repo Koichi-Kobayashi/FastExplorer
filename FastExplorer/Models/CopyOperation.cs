@@ -1,5 +1,4 @@
 using System.IO;
-using System.Security.Cryptography;
 using FastExplorer.Services;
 
 namespace FastExplorer.Models;
@@ -32,7 +31,9 @@ public sealed class CopyOperation : IUndoableOperation
             var current = Capture(_destinationPath, _isDirectory);
             // 途中までUndoした後の再試行では、既に消した項目は繰り返し処理しない。
             if (current.Directories.Any(d => !_snapshot.Directories.Contains(d)) ||
-                current.Files.Any(f => !_snapshot.Files.TryGetValue(f.Key, out var saved) || saved != f.Value))
+                current.Files.Any(f => !_snapshot.Files.TryGetValue(f.Key, out var saved) || saved != f.Value) ||
+                current.DirectoryData.Any(f => !_snapshot.DirectoryData.TryGetValue(f.Key, out var saved) || saved != f.Value) ||
+                current.Identities.Any(f => !_snapshot.Identities.TryGetValue(f.Key, out var saved) || saved != f.Value))
                 return false;
 
             if (!_isDirectory) DeleteCopiedFile(_destinationPath);
@@ -97,11 +98,15 @@ public sealed class CopyOperation : IUndoableOperation
         }
     }
 
-    private sealed record Snapshot(HashSet<string> Directories, Dictionary<string, string> Files);
+    private sealed record FileSnapshot(string Hash, DateTime Modified, FileAttributes Attributes);
+    private sealed record DirectorySnapshot(string Hash, FileAttributes Attributes);
+    private sealed record Snapshot(HashSet<string> Directories, Dictionary<string, FileSnapshot> Files,
+        Dictionary<string, FileIdentity> Identities, Dictionary<string, DirectorySnapshot> DirectoryData);
 
     private static Snapshot Capture(string root, bool directory)
     {
-        var snapshot = new Snapshot(new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase));
+        var snapshot = new Snapshot(new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase),
+            new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase));
         void Visit(string path)
         {
             var attributes = File.GetAttributes(path);
@@ -109,15 +114,18 @@ public sealed class CopyOperation : IUndoableOperation
                 throw new IOException("リンクを含むコピーの取り消しはできません。");
             var relative = Path.GetRelativePath(root, path);
             if (relative == ".") relative = string.Empty;
+            var identity = FileIdentity.Capture(path) ?? throw new IOException("コピー先のファイル識別情報を取得できません。");
+            snapshot.Identities.Add(relative, identity);
             if ((attributes & FileAttributes.Directory) != 0)
             {
                 snapshot.Directories.Add(relative);
+                snapshot.DirectoryData.Add(relative, new(FileContentHash.Capture(path, Stream.Null), attributes));
                 foreach (var child in Directory.EnumerateFileSystemEntries(path)) Visit(child);
             }
             else
             {
                 using var stream = File.OpenRead(path);
-                snapshot.Files.Add(relative, Convert.ToHexString(SHA256.HashData(stream)));
+                snapshot.Files.Add(relative, new(FileContentHash.Capture(path, stream), File.GetLastWriteTimeUtc(path), attributes));
             }
         }
         if (Directory.Exists(root) != directory) throw new IOException("コピー先の種類が変更されています。");

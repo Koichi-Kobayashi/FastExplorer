@@ -12,6 +12,7 @@ namespace FastExplorer.Models
         private readonly string _path;
         private readonly bool _isDirectory;
         private string? _restoredPath;
+        private FileIdentity? _restoredIdentity;
         private readonly RecycleBinService? _recycleBinService;
         private DateTime _deletedAt; // 削除時刻（Redo 時に更新）
 
@@ -48,7 +49,7 @@ namespace FastExplorer.Models
                     // Undo records the completion time, rather than the shell's exact deletion timestamp.
                     if (_recycleBinService.RestoreFromRecycleBin(_path, _deletedAt, matchDeletionTimeExactly: false))
                     {
-                        _restoredPath = _path;
+                        RecordRestoration();
                         return true;
                     }
                 }
@@ -72,6 +73,9 @@ namespace FastExplorer.Models
                 if (string.IsNullOrEmpty(_restoredPath))
                     return false;
 
+                if (_restoredIdentity is not { } identity || !identity.Matches(_restoredPath))
+                    return false;
+
                 if (!File.Exists(_restoredPath) && !Directory.Exists(_restoredPath))
                     return false;
 
@@ -92,12 +96,19 @@ namespace FastExplorer.Models
                 }
 
                 _deletedAt = DateTime.Now;
+                _restoredIdentity = null;
                 return true;
             }
             catch
             {
                 return false;
             }
+        }
+
+        private void RecordRestoration()
+        {
+            _restoredPath = _path;
+            _restoredIdentity = FileIdentity.Capture(_path);
         }
     }
 }

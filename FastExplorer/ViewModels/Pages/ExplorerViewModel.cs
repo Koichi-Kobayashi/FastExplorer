@@ -3895,6 +3895,7 @@ namespace FastExplorer.ViewModels.Pages
                         // コピー先に同名ファイルが存在するかどうか（フォルダーは除く）
                         bool destinationFileExists = File.Exists(destinationPath);
                         bool destinationDirExists = Directory.Exists(destinationPath);
+                        bool allowFileOverwrite = !isSameFolder && destinationFileExists && applyToAll;
                         
                         // 仕様: 同じフォルダ内へのコピー（Ctrl+C/V）は「 - コピー」を付ける
                         // 異なるフォルダへのコピーで同名ファイルが存在する場合は上書き確認ダイアログを表示
@@ -4018,6 +4019,8 @@ namespace FastExplorer.ViewModels.Pages
                         }
                         else if (destinationFileExists && !applyToAll)
                         {
+                            var confirmedSource = FileIdentity.Capture(sourcePath);
+                            var confirmedDestination = FileIdentity.Capture(destinationPath);
                             // 異なるフォルダへのコピーで同名ファイルが存在する場合: 上書き確認ダイアログを表示
                             // フォルダーが存在する場合は確認ダイアログを表示しない（Windows標準の動作）
                             // ログ出力は不要
@@ -4090,7 +4093,9 @@ namespace FastExplorer.ViewModels.Pages
                             var result = await await resultTask;
 
                             // ユーザーが「いいえ」を選択した場合はスキップ
-                            if (result == "No")
+                            if ((result != "Yes" && result != "YesToAll") ||
+                                confirmedSource is not { } originalSource || !originalSource.Matches(sourcePath) ||
+                                confirmedDestination is not { } originalDestination || !originalDestination.Matches(destinationPath))
                             {
                                 // ログ出力は不要
                                 continue;
@@ -4105,6 +4110,7 @@ namespace FastExplorer.ViewModels.Pages
                             
                             // 「はい」または「すべて『はい』」が選択された場合は上書き
                             finalDestinationPath = destinationPath;
+                            allowFileOverwrite = true;
                         }
                         // 異なるフォルダへのコピーで同名ファイルが存在しない場合は、そのままの名称を使用（finalDestinationPath = destinationPath）
                         
@@ -4156,7 +4162,7 @@ namespace FastExplorer.ViewModels.Pages
                             {
                                 try
                                 {
-                                    FileTransfer.CopyFile(sourcePath, finalDestinationPath, overwrite: destinationExisted);
+                                    FileTransfer.CopyFile(sourcePath, finalDestinationPath, overwrite: allowFileOverwrite);
                                     return true;
                                 }
                                 catch (Exception)
@@ -4383,16 +4389,19 @@ namespace FastExplorer.ViewModels.Pages
             if (itemsToDelete.Count == 0)
                 return;
 
+            // 確認中に選択やWatcherの項目パスが変わっても、確認した対象だけを削除する。
+            var deleteTargets = DeleteTarget.Capture(itemsToDelete);
+
             // 削除確認ダイアログを表示
             string message;
-            if (itemsToDelete.Count == 1)
+            if (deleteTargets.Length == 1)
             {
-                var itemName = itemsToDelete[0].Name;
+                var itemName = deleteTargets[0].Name;
                 message = LocalizationHelper.GetString("DeleteConfirmMessage", new object[] { itemName });
             }
             else
             {
-                message = LocalizationHelper.GetString("DeleteConfirmMessageMultiple", new object[] { itemsToDelete.Count });
+                message = LocalizationHelper.GetString("DeleteConfirmMessageMultiple", new object[] { deleteTargets.Length });
             }
 
             // メッセージボックスを表示（UIスレッドで実行）
@@ -4427,11 +4436,11 @@ namespace FastExplorer.ViewModels.Pages
                 // ゴミ箱に移動
                 var recycleBinService = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
                 var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
-                var failedItems = new List<FileSystemItem>();
+                var failedItems = new List<DeleteTarget>();
 
-                foreach (var item in itemsToDelete)
+                foreach (var item in deleteTargets)
                 {
-                    var success = _fileSystemService.DeleteToRecycleBin(item.FullPath);
+                    var success = item.IsOriginalItem && _fileSystemService.DeleteToRecycleBin(item.FullPath);
                     if (success)
                     {
                         // Undo/Redo操作を記録

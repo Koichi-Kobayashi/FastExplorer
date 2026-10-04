@@ -11,6 +11,7 @@ namespace FastExplorer.Models
         private readonly string _sourcePath;
         private readonly string _destinationPath;
         private readonly bool _isDirectory;
+        private FastExplorer.Services.FileIdentity? _identity;
 
         /// <summary>
         /// 操作の説明
@@ -26,9 +27,10 @@ namespace FastExplorer.Models
         public MoveOperation(string sourcePath, string destinationPath, bool isDirectory, FastExplorer.Services.FileSystemService? fileSystemService = null)
         {
             _fileSystemService = fileSystemService ?? new FastExplorer.Services.FileSystemService();
-            _sourcePath = sourcePath;
-            _destinationPath = destinationPath;
+            _sourcePath = Path.GetFullPath(sourcePath);
+            _destinationPath = Path.GetFullPath(destinationPath);
             _isDirectory = isDirectory;
+            _identity = FastExplorer.Services.FileIdentity.Capture(_destinationPath);
         }
 
         /// <summary>
@@ -39,6 +41,7 @@ namespace FastExplorer.Models
         {
             try
             {
+                if (_identity is not { } identity || !identity.Matches(_destinationPath)) return false;
                 // 移動先が存在しない場合は失敗
                 if (!File.Exists(_destinationPath) && !Directory.Exists(_destinationPath))
                     return false;
@@ -57,6 +60,7 @@ namespace FastExplorer.Models
                     _fileSystemService.MoveFile(_destinationPath, _sourcePath);
                 }
 
+                _identity = FastExplorer.Services.FileIdentity.Capture(_sourcePath);
                 return true;
             }
             catch
@@ -73,6 +77,7 @@ namespace FastExplorer.Models
         {
             try
             {
+                if (_identity is not { } identity || !identity.Matches(_sourcePath)) return false;
                 // 移動元が存在しない場合は失敗
                 if (!File.Exists(_sourcePath) && !Directory.Exists(_sourcePath))
                     return false;
@@ -91,6 +96,7 @@ namespace FastExplorer.Models
                     _fileSystemService.MoveFile(_sourcePath, _destinationPath);
                 }
 
+                _identity = FastExplorer.Services.FileIdentity.Capture(_destinationPath);
                 return true;
             }
             catch

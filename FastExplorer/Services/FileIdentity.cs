@@ -1,0 +1,42 @@
+using System.IO;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+
+namespace FastExplorer.Services;
+
+// パスが再利用されても、履歴が記録したファイルそのものかを判別する。
+internal readonly record struct FileIdentity(uint Volume, ulong Index)
+{
+    internal static FileIdentity? Capture(string path)
+    {
+        const uint readAttributes = 0x80, shareReadWriteDelete = 7, openExisting = 3;
+        const uint backupSemantics = 0x02000000, openReparsePoint = 0x00200000;
+        using var handle = CreateFile(NativePath(path), readAttributes, shareReadWriteDelete, IntPtr.Zero,
+            openExisting, backupSemantics | openReparsePoint, IntPtr.Zero);
+        if (handle.IsInvalid || !GetFileInformationByHandle(handle, out var info) ||
+            (info.IndexHigh == 0 && info.IndexLow == 0)) return null;
+        return new(info.VolumeSerial, ((ulong)info.IndexHigh << 32) | info.IndexLow);
+    }
+
+    internal bool Matches(string path) => Capture(path) is { } current && current == this;
+
+    internal static string NativePath(string path)
+    {
+        var full = Path.GetFullPath(path);
+        if (full.StartsWith(@"\\?\", StringComparison.Ordinal)) return full;
+        return full.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + full[2..] : @"\\?\" + full;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Information
+    {
+        public uint Attributes, CreationLow, CreationHigh, AccessLow, AccessHigh, WriteLow, WriteHigh;
+        public uint VolumeSerial, SizeHigh, SizeLow, Links, IndexHigh, IndexLow;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern SafeFileHandle CreateFile(string name, uint access, uint share, IntPtr security, uint creation, uint flags, IntPtr template);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetFileInformationByHandle(SafeFileHandle handle, out Information information);
+}

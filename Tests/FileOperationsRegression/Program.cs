@@ -22,7 +22,14 @@ internal static partial class Program
             CheckAtomicCreation(root);
             CheckConcurrentOverwriteDecisions(root).GetAwaiter().GetResult();
             CheckUnapprovedPublishCollision(root).GetAwaiter().GetResult();
+            CheckReplacementDuringOverwriteConfirmation(root).GetAwaiter().GetResult();
             CheckMergeLinks(root).GetAwaiter().GetResult();
+            CheckCopyMetadataProtection(root);
+            CheckCopyReplacementProtection(root);
+            CheckMoveReplacementProtection(root);
+            CheckDeleteReplacementProtection(root);
+            CheckDeleteTargetSnapshot(root);
+            CheckLongPathHistory(root);
             CheckZip(root);
             CheckZipRoundTripAndFailure(root);
             CheckZipExtractionFailure(root);
@@ -918,6 +925,7 @@ internal static partial class Program
         File.WriteAllText(Path.Combine(source, "a.txt"), "original");
         File.WriteAllText(Path.Combine(source, "b.txt"), "second");
         File.WriteAllText(Path.Combine(target, "a.txt"), "original");
+        var originalModified = File.GetLastWriteTimeUtc(Path.Combine(target, "a.txt"));
         var copy = new CopyOperation(source, target, true);
         var added = Path.Combine(target, "added.txt");
         File.WriteAllText(added, "new user data");
@@ -930,6 +938,7 @@ internal static partial class Program
         File.WriteAllText(Path.Combine(target, "a.txt"), "modified");
         Assert(!copy.Undo() && File.ReadAllText(Path.Combine(target, "a.txt")) == "modified", "Undo erased edited copied file.");
         File.WriteAllText(Path.Combine(target, "a.txt"), "original");
+        File.SetLastWriteTimeUtc(Path.Combine(target, "a.txt"), originalModified);
         Assert(copy.Undo() && !Directory.Exists(target), "Unchanged copy could not be undone.");
         var ordered = Directory.GetFiles(source);
         using (var locked = new FileStream(ordered.Last(), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
@@ -943,10 +952,12 @@ internal static partial class Program
 
         var fileTarget = Path.Combine(root, "history-file.txt");
         File.Copy(ordered[0], fileTarget);
+        var fileModified = File.GetLastWriteTimeUtc(fileTarget);
         var fileCopy = new CopyOperation(ordered[0], fileTarget, false);
         File.WriteAllText(fileTarget, "user change");
         Assert(!fileCopy.Undo() && File.ReadAllText(fileTarget) == "user change", "File Undo erased edited data.");
         File.WriteAllText(fileTarget, File.ReadAllText(ordered[0]));
+        File.SetLastWriteTimeUtc(fileTarget, fileModified);
         Assert(fileCopy.Undo() && fileCopy.Redo(), "Unchanged file Undo/Redo failed.");
     }
 

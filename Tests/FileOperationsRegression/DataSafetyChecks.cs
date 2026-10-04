@@ -1,9 +1,163 @@
 using System.IO;
 using System.Reflection;
 using FastExplorer.Services;
+using FastExplorer.Models;
 
 internal static partial class Program
 {
+    private static void CheckLongPathHistory(string root)
+    {
+        var parent = Path.Combine(root, new string('a', 120), new string('b', 120), new string('c', 120));
+        Directory.CreateDirectory(parent);
+        var source = Path.Combine(parent, "source.txt"); var destination = Path.Combine(parent, "copy.txt");
+        File.WriteAllText(source, "long path data"); File.Copy(source, destination);
+        var copy = new CopyOperation(source, destination, false);
+        Assert(copy.Undo() && !File.Exists(destination), "Copy identity/hash checks failed on a long path.");
+        Assert(copy.Redo() && File.ReadAllText(destination) == "long path data", "Long-path Redo failed.");
+        var moved = Path.Combine(parent, "moved.txt");
+        var service = new FileSystemService((_, _) => { }); service.MoveFile(destination, moved);
+        var move = new MoveOperation(destination, moved, false, service);
+        Assert(move.Undo() && move.Redo() && File.ReadAllText(moved) == "long path data", "Move identity checks failed on a long path.");
+    }
+
+    private sealed class ReplacingDecisionService(bool replaceSource) : FileSystemService((_, _) => { })
+    {
+        protected override Task<string> ConfirmOverwriteAsync(string source, string destination)
+        {
+            var path = replaceSource ? source : destination;
+            File.Move(path, path + ".old"); File.WriteAllText(path, "replacement");
+            return Task.FromResult("Yes");
+        }
+    }
+
+    private static async Task CheckReplacementDuringOverwriteConfirmation(string root)
+    {
+        foreach (bool move in new[] { false, true })
+        foreach (bool replaceSource in new[] { false, true })
+        {
+            var parent = Path.Combine(root, "overwrite-replacement-" + move + "-" + replaceSource);
+            var source = Path.Combine(parent, "file.txt"); var target = Path.Combine(parent, "target");
+            Directory.CreateDirectory(target); File.WriteAllText(source, "source");
+            var destination = Path.Combine(target, "file.txt"); File.WriteAllText(destination, "destination");
+            var service = new ReplacingDecisionService(replaceSource);
+            Assert(!(move ? await service.MoveItemAsync(source, target) : await service.CopyItemAsync(source, target)), "Overwrite confirmation accepted replacement data.");
+            Assert(File.ReadAllText(source) == (replaceSource ? "replacement" : "source") && File.ReadAllText(destination) == (replaceSource ? "destination" : "replacement"), "Pending overwrite erased or moved unconfirmed data.");
+        }
+    }
+
+    private static void CheckDeleteReplacementProtection(string root)
+    {
+        foreach (bool directory in new[] { false, true })
+        {
+            var path = Path.Combine(root, "delete-redo-" + directory);
+            if (directory) Directory.CreateDirectory(path); else File.WriteAllText(path, "restored");
+            var operation = new DeleteOperation(path, directory);
+            // Shellの復元完了後と同じ記録を行い、ごみ箱にテストファイルを入れない。
+            typeof(DeleteOperation).GetMethod("RecordRestoration", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(operation, null);
+            if (directory) { Directory.Move(path, path + ".old"); Directory.CreateDirectory(path); }
+            else { File.Move(path, path + ".old"); File.WriteAllText(path, "replacement"); }
+            Assert(!operation.Redo(), "Delete Redo accepted a replacement.");
+            Assert(directory ? Directory.Exists(path) : File.ReadAllText(path) == "replacement", "Delete Redo removed unrelated data.");
+        }
+    }
+
+    private static void CheckDeleteTargetSnapshot(string root)
+    {
+        var path = Path.Combine(root, "delete-confirmed.txt"); var other = Path.Combine(root, "delete-unconfirmed.txt");
+        File.WriteAllText(path, "confirmed"); File.WriteAllText(other, "unconfirmed");
+        var item = new FileSystemItem { FullPath = path, Name = "confirmed", IsDirectory = false };
+        var selection = new List<FileSystemItem> { item };
+        var type = typeof(FileSystemService).Assembly.GetType("FastExplorer.Services.DeleteTarget")!;
+        var targets = (Array)type.GetMethod("Capture", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [selection])!;
+        // 確認ダイアログ待機中に選択リストとWatcher側の同じ項目が変更された状態。
+        selection.Clear(); item.FullPath = other; item.Name = "unconfirmed";
+        var captured = targets.GetValue(0)!;
+        Assert(targets.Length == 1 && (string)type.GetProperty("FullPath")!.GetValue(captured)! == path, "Delete confirmation followed a mutated selection/item path.");
+        var original = type.GetProperty("IsOriginalItem", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        Assert((bool)original.GetValue(captured)!, "Confirmed target was not recognized.");
+        File.Move(path, path + ".old"); File.WriteAllText(path, "replacement");
+        Assert(!(bool)original.GetValue(captured)! && File.ReadAllText(other) == "unconfirmed" && File.ReadAllText(path) == "replacement", "Delete confirmation accepted a replacement at the confirmed path.");
+    }
+
+    private static void CheckMoveReplacementProtection(string root)
+    {
+        foreach (bool directory in new[] { false, true })
+        foreach (bool rename in new[] { false, true })
+        foreach (bool redo in new[] { false, true })
+        {
+            var source = Path.Combine(root, $"move-identity-{directory}-{rename}-{redo}-source");
+            var target = source + "-target";
+            if (directory) Directory.CreateDirectory(target); else File.WriteAllText(target, "original");
+            var service = new FileSystemService((_, _) => { });
+            IUndoableOperation operation = rename ? new RenameOperation(source, target, directory, service) : new MoveOperation(source, target, directory, service);
+            var path = redo ? source : target;
+            if (redo) Assert(operation.Undo(), "Unchanged move/rename Undo failed.");
+            if (directory) { Directory.Move(path, path + ".old"); Directory.CreateDirectory(path); }
+            else { File.Move(path, path + ".old"); File.WriteAllText(path, "replacement"); }
+            Assert(!(redo ? operation.Redo() : operation.Undo()), "Move/rename history moved a replacement.");
+            Assert(directory ? Directory.Exists(path) : File.ReadAllText(path) == "replacement", "Rejected history operation changed the replacement.");
+            // 元の項目を戻せば履歴を再試行できる。
+            if (directory) { Directory.Delete(path); Directory.Move(path + ".old", path); }
+            else { File.Delete(path); File.Move(path + ".old", path); }
+            Assert(redo ? operation.Redo() : operation.Undo(), "Identity guard prevented retry with original item.");
+        }
+    }
+
+    private static void CheckCopyReplacementProtection(string root)
+    {
+        foreach (bool directory in new[] { false, true })
+        {
+            var source = Path.Combine(root, "identity-source-" + directory);
+            var target = Path.Combine(root, "identity-target-" + directory);
+            if (directory) { Directory.CreateDirectory(source); Directory.CreateDirectory(target); }
+            else { File.WriteAllText(source, "same"); File.Copy(source, target); }
+            var operation = new CopyOperation(source, target, directory);
+            // 元の項目を残してIDの即時再利用を避け、同じ名前の別物を置く。
+            if (directory) { Directory.Move(target, target + ".old"); Directory.CreateDirectory(target); }
+            else
+            {
+                var modified = File.GetLastWriteTimeUtc(target);
+                File.Move(target, target + ".old"); File.WriteAllText(target, "same"); File.SetLastWriteTimeUtc(target, modified);
+            }
+            Assert(!operation.Undo() && (directory ? Directory.Exists(target) : File.ReadAllText(target) == "same"), "Copy Undo deleted a replacement with identical contents.");
+        }
+    }
+
+    private static void CheckCopyMetadataProtection(string root)
+    {
+        var directorySource = Path.Combine(root, "stream-directory-source");
+        var directoryTarget = Path.Combine(root, "stream-directory-target");
+        Directory.CreateDirectory(directorySource); Directory.CreateDirectory(directoryTarget);
+        var directoryCopy = new CopyOperation(directorySource, directoryTarget, true);
+        using (var stream = new FileStream(directoryTarget + ":user-data", FileMode.Create, FileAccess.Write))
+        using (var writer = new StreamWriter(stream)) writer.Write("folder stream data");
+        Assert(!directoryCopy.Undo() && Directory.Exists(directoryTarget), "Undo removed added directory stream data.");
+        foreach (var change in new[] { "time", "attributes", "stream", "stream-edit", "stream-remove" })
+        {
+            var source = Path.Combine(root, "metadata-source-" + change);
+            var target = Path.Combine(root, "metadata-target-" + change);
+            File.WriteAllText(source, "same content"); File.Copy(source, target);
+            void WriteStream(string content)
+            {
+                using var stream = new FileStream(target + ":user-data", FileMode.Create, FileAccess.Write);
+                using var writer = new StreamWriter(stream); writer.Write(content);
+            }
+            if (change is "stream-edit" or "stream-remove") WriteStream("initial data");
+            var modified = File.GetLastWriteTimeUtc(target);
+            var operation = new CopyOperation(source, target, false);
+            if (change == "time") File.SetLastWriteTimeUtc(target, DateTime.UtcNow.AddDays(-3));
+            else if (change == "attributes") File.SetAttributes(target, File.GetAttributes(target) | FileAttributes.Hidden);
+            else
+            {
+                if (change == "stream-remove") File.Delete(target + ":user-data");
+                else WriteStream(change == "stream-edit" ? "edited data" : "added stream");
+                // メタデータの時刻を保持するアプリが変更した場合も、本体のハッシュだけでは削除しない。
+                File.SetLastWriteTimeUtc(target, modified);
+            }
+            Assert(!operation.Undo() && File.ReadAllText(target) == "same content", "Undo deleted metadata changes: " + change);
+        }
+    }
+
     private static void CreateJunction(string path, string target)
     {
         var script = "New-Item -ItemType Junction -Path '" + path.Replace("'", "''") + "' -Target '" + target.Replace("'", "''") + "' -ErrorAction Stop | Out-Null";

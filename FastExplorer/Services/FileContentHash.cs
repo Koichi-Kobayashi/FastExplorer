@@ -1,0 +1,66 @@
+using System.ComponentModel;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.Win32.SafeHandles;
+
+namespace FastExplorer.Services;
+
+internal static class FileContentHash
+{
+    // 本体だけでなくNTFSの名前付きストリームも確認し、追加したデータをUndoで消さない。
+    internal static string Capture(string path, Stream mainStream)
+    {
+        var names = new List<string>();
+        using (var find = FindFirstStream(FileIdentity.NativePath(path), 0, out var data, 0))
+        {
+            if (find.IsInvalid)
+            {
+                var error = Marshal.GetLastWin32Error();
+                // 87 はストリーム非対応のファイルシステム。FAT等は本体のみ比較する。
+                // https://learn.microsoft.com/windows/win32/api/fileapi/nf-fileapi-findfirststreamw
+                if (error != 38 && error != 87) throw new Win32Exception(error);
+            }
+            else
+            {
+                do
+                {
+                    if (!data.Name.Equals("::$DATA", StringComparison.OrdinalIgnoreCase)) names.Add(data.Name);
+                } while (FindNextStream(find, out data));
+                var error = Marshal.GetLastWin32Error();
+                if (error != 38) throw new Win32Exception(error);
+            }
+        }
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(SHA256.HashData(mainStream));
+        foreach (var name in names.Order(StringComparer.Ordinal))
+        {
+            hash.AppendData(Encoding.Unicode.GetBytes(name));
+            hash.AppendData(new byte[2]);
+            using var stream = new FileStream(path + name, FileMode.Open, FileAccess.Read, FileShare.Read);
+            hash.AppendData(SHA256.HashData(stream));
+        }
+        return Convert.ToHexString(hash.GetHashAndReset());
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct StreamData
+    {
+        public long Size;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 296)] public string Name;
+    }
+    private sealed class FindHandle : SafeHandleZeroOrMinusOneIsInvalid
+    {
+        public FindHandle() : base(true) { }
+        protected override bool ReleaseHandle() => FindClose(handle);
+    }
+    [DllImport("kernel32.dll", EntryPoint = "FindFirstStreamW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern FindHandle FindFirstStream(string path, int level, out StreamData data, uint flags);
+    [DllImport("kernel32.dll", EntryPoint = "FindNextStreamW", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool FindNextStream(FindHandle handle, out StreamData data);
+    [DllImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool FindClose(IntPtr handle);
+}
