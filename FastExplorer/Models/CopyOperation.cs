@@ -28,6 +28,8 @@ public sealed class CopyOperation : IUndoableOperation
         var leases = new Dictionary<string, CopyDeletionLease>(StringComparer.OrdinalIgnoreCase);
         try
         {
+            // コピー後に親フォルダーがリンクへ置き換わった場合、移動先の実体を削除しない。
+            FileTransfer.EnsureNoReparseAncestors(_destinationPath);
             if (!File.Exists(_destinationPath) && !Directory.Exists(_destinationPath)) return true;
             void Open(string path)
             {
@@ -48,6 +50,7 @@ public sealed class CopyOperation : IUndoableOperation
             foreach (var relative in current.Files.Keys.Concat(current.Directories.OrderByDescending(d => d.Length)))
             {
                 var path = Path.GetFullPath(Path.Combine(_destinationPath, relative));
+                FileTransfer.EnsureNoReparseAncestors(path);
                 // 開いて検証した対象自体を削除する。フォルダーは空の場合だけ削除できる。
                 leases[path].Delete();
                 leases[path].Dispose();

@@ -167,7 +167,8 @@ namespace FastExplorer.Services
                 Category = CommandCategory.FileOperation,
                 RequiresArgument = true,
                 MinArguments = 1,
-                MaxArguments = -1
+                // 複数の引数を先頭の名前だけに切り詰めて削除しない。空白を含む名前は引用符で指定する。
+                MaxArguments = 1
             });
 
             RegisterCommand(new CommandDefinition

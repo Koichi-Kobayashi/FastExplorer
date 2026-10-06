@@ -10,12 +10,15 @@ internal sealed class FilePublication
 
     internal FilePublication(string destination, bool overwrite)
     {
-        _destination = destination;
-        _version = overwrite && File.Exists(destination) ? FileVersion.Capture(destination) : null;
+        _destination = Path.GetFullPath(destination);
+        FileTransfer.EnsureNoReparseAncestors(_destination);
+        _version = overwrite && File.Exists(_destination) ? FileVersion.Capture(_destination) : null;
     }
 
     internal void EnsureUnchanged()
     {
+        // 同じ識別情報でも、移動された親へリンクで到達している場合は上書きしない。
+        FileTransfer.EnsureNoReparseAncestors(_destination);
         if (_version == null ? File.Exists(_destination) || Directory.Exists(_destination) : !_version.Matches(_destination))
             throw new IOException("作業中に保存先が変更されたため、上書きを中止しました。");
     }
