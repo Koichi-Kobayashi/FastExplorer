@@ -19,6 +19,7 @@ internal static partial class Program
         Directory.CreateDirectory(root);
         try
         {
+            CheckPendingDropTargets(root).GetAwaiter().GetResult();
             CheckConcurrentFilePublication(root);
             CheckSavingDuringZipExtraction(root);
             CheckEditingDuringOverwrite(root).GetAwaiter().GetResult();
@@ -69,6 +70,7 @@ internal static partial class Program
             CheckContextDeleteTargetSafety(root);
             CheckPasteCreationAndAttributes(root);
             CheckPasteRecoveryAndHistory(root);
+            CheckPendingPasteTargets(root);
             CheckSelectionAndDisplayCommands(root);
             CheckReadonlyCopyUndo(root);
             CheckOverwriteConfirmation();

@@ -3789,14 +3789,11 @@ namespace FastExplorer.ViewModels.Pages
 
                 undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
                 bool applyToAll = false; // 「すべて『はい』」フラグ
-                foreach (string rawSourcePath in fileList!)
+                var pasteSources = TransferSource.Capture(fileList.Cast<string>());
+                foreach (var source in pasteSources)
                 {
-                    if (string.IsNullOrEmpty(rawSourcePath))
-                    {
-                        continue;
-                    }
-
-                    var sourcePath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(rawSourcePath));
+                    if (!source.IsOriginal) continue;
+                    var sourcePath = source.FullPath;
                     if (string.IsNullOrEmpty(Path.GetFileName(sourcePath)))
                         continue;
 

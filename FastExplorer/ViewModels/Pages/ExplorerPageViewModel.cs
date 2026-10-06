@@ -2762,11 +2762,18 @@ namespace FastExplorer.ViewModels.Pages
             var failedPaths = new List<string>();
             var undoOperations = new List<IUndoableOperation>();
 
-            foreach (var rawSourcePath in sourcePaths)
+            // 全対象を待機前に記録し、途中で同じパスに作られた別ファイルを移動しない。
+            var sources = TransferSource.Capture(sourcePaths);
+            foreach (var source in sources)
             {
+                var sourcePath = source.FullPath;
                 try
                 {
-                    var sourcePath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(rawSourcePath));
+                    if (!source.IsOriginal)
+                    {
+                        failedPaths.Add(sourcePath);
+                        continue;
+                    }
                     // 自分自身、または元の親フォルダーへのドロップは何もしない。
                     if (IsNoOpDrop(sourcePath, destinationPath))
                         continue;
@@ -2809,7 +2816,7 @@ namespace FastExplorer.ViewModels.Pages
                 catch (Exception)
                 {
                     // ログ出力は不要
-                    failedPaths.Add(rawSourcePath);
+                    failedPaths.Add(sourcePath);
                 }
             }
 

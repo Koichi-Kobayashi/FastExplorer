@@ -5940,7 +5940,7 @@ namespace FastExplorer.Views.Pages
         {
             // 外部からのドラッグ＆ドロップ（DataFormats.FileDrop）または内部のドラッグ＆ドロップ（FileSystemItem）をチェック
             bool hasFileDrop = e.Data.GetDataPresent(DataFormats.FileDrop);
-            bool hasFileSystemItem = e.Data.GetDataPresent("FileSystemItem");
+            bool hasFileSystemItem = e.Data.GetDataPresent("FileSystemItem") || e.Data.GetDataPresent("FileSystemItems");
             
             if (!hasFileDrop && !hasFileSystemItem)
             {
@@ -6038,24 +6038,7 @@ namespace FastExplorer.Views.Pages
             string? sourcePath = null;
             string? destinationPath = null;
 
-            // ドラッグ元のパスを取得
-            if (hasFileSystemItem)
-            {
-                var draggedItem = e.Data.GetData("FileSystemItem") as FileSystemItem;
-                if (draggedItem != null)
-                {
-                    sourcePath = draggedItem.FullPath;
-                }
-            }
-            else if (hasFileDrop)
-            {
-                // 外部からのドラッグ＆ドロップの場合、最初のファイル/フォルダーのパスを使用
-                var files = e.Data.GetData(DataFormats.FileDrop) as string[];
-                if (files != null && files.Length > 0)
-                {
-                    sourcePath = files[0];
-                }
-            }
+            sourcePath = FileDropInput.GetPaths(e.Data).FirstOrDefault();
 
             if (string.IsNullOrEmpty(sourcePath))
             {
@@ -6090,9 +6073,15 @@ namespace FastExplorer.Views.Pages
             {
                 // 同一フォルダーでも通常のドラッグ表示を保ち、行の境界で禁止カーソルへ切り替えない。
                 // 実際に操作するかどうかは Drop 時に判定する。
-                bool isCopy = ViewModels.Pages.ExplorerPageViewModel.IsDifferentDrive(sourcePath, destinationPath);
-                e.Effects = isCopy ? DragDropEffects.Copy : DragDropEffects.Move;
+                e.Effects = FileDropInput.GetEffect(sourcePath, destinationPath, e.KeyStates, e.AllowedEffects);
+                bool isCopy = e.Effects == DragDropEffects.Copy;
                 e.Handled = true;
+                if (e.Effects == DragDropEffects.None)
+                {
+                    ClearDataGridHoverCell();
+                    HideDragDropTextPopup();
+                    return;
+                }
 
                 if (ViewModels.Pages.ExplorerPageViewModel.IsNoOpDrop(sourcePath, destinationPath))
                 {
@@ -6379,7 +6368,7 @@ namespace FastExplorer.Views.Pages
 
             // 外部からのドラッグ＆ドロップ（DataFormats.FileDrop）または内部のドラッグ＆ドロップ（FileSystemItem）をチェック
             bool hasFileDrop = e.Data.GetDataPresent(DataFormats.FileDrop);
-            bool hasFileSystemItem = e.Data.GetDataPresent("FileSystemItem");
+            bool hasFileSystemItem = e.Data.GetDataPresent("FileSystemItem") || e.Data.GetDataPresent("FileSystemItems");
             
             if (!hasFileDrop && !hasFileSystemItem)
             {
@@ -6489,53 +6478,8 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            // ドラッグ元のファイル/フォルダーのリストを取得
-            List<string> sourcePaths = new();
-            string? firstSourcePath = null;
-            
-            if (hasFileSystemItem)
-            {
-                // 内部のドラッグ＆ドロップ
-                // 複数選択されたアイテムのリストを優先的に取得
-                if (e.Data.GetDataPresent("FileSystemItems"))
-                {
-                    var draggedItems = e.Data.GetData("FileSystemItems") as List<FileSystemItem>;
-                    if (draggedItems != null && draggedItems.Count > 0)
-                    {
-                        foreach (var draggedItem in draggedItems)
-                        {
-                            if (draggedItem != null && !string.IsNullOrEmpty(draggedItem.FullPath))
-                            {
-                                if (firstSourcePath == null)
-                                {
-                                    firstSourcePath = draggedItem.FullPath;
-                                }
-                                sourcePaths.Add(draggedItem.FullPath);
-                            }
-                        }
-                    }
-                }
-                else
-                {
-                    // 後方互換性のため、単一アイテムもサポート
-                    var draggedItem = e.Data.GetData("FileSystemItem") as FileSystemItem;
-                    if (draggedItem != null)
-                    {
-                        firstSourcePath = draggedItem.FullPath;
-                        sourcePaths.Add(firstSourcePath);
-                    }
-                }
-            }
-            else if (hasFileDrop)
-            {
-                // 外部からのドラッグ＆ドロップ
-                var files = e.Data.GetData(DataFormats.FileDrop) as string[];
-                if (files != null && files.Length > 0)
-                {
-                    firstSourcePath = files[0];
-                    sourcePaths.AddRange(files);
-                }
-            }
+            var sourcePaths = FileDropInput.GetPaths(e.Data);
+            string? firstSourcePath = sourcePaths.FirstOrDefault();
 
             if (sourcePaths.Count == 0 || string.IsNullOrEmpty(firstSourcePath))
             {
@@ -6543,7 +6487,8 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            sourcePaths.RemoveAll(path => ViewModels.Pages.ExplorerPageViewModel.IsNoOpDrop(path, destinationPath));
+            sourcePaths.RemoveAll(path => ViewModels.Pages.ExplorerPageViewModel.IsNoOpDrop(path, destinationPath) ||
+                FileDropInput.GetEffect(path, destinationPath, e.KeyStates, e.AllowedEffects) == DragDropEffects.None);
             if (sourcePaths.Count == 0)
             {
                 e.Effects = DragDropEffects.None;
@@ -6553,8 +6498,9 @@ namespace FastExplorer.Views.Pages
 
             // e.Effectsを再計算（DragOverで設定された値が正しく反映されない場合に備えて）
             // ドライブが異なる場合はコピー、同じ場合は移動
-            bool isCopy = ViewModels.Pages.ExplorerPageViewModel.IsDifferentDrive(firstSourcePath, destinationPath);
-            e.Effects = isCopy ? DragDropEffects.Copy : DragDropEffects.Move;
+            e.Effects = FileDropInput.GetEffect(firstSourcePath, destinationPath, e.KeyStates, e.AllowedEffects);
+            if (e.Effects == DragDropEffects.None) return;
+            bool forceCopy = FileDropInput.ForceCopy(e.KeyStates, e.AllowedEffects);
 
 #if DEBUG
             // ドロップは頻度が高くないが、通常運用では不要なためログは出さない
@@ -6562,7 +6508,7 @@ namespace FastExplorer.Views.Pages
 
             // ViewModelのメソッドを使用してドロップ処理を実行
             // 各項目のドライブを個別に判定する。e.Effects は代表項目の表示にのみ使う。
-            bool anySuccess = await ViewModel.DropItemsAsync(sourcePaths, destinationPath, isCopy: false);
+            bool anySuccess = await ViewModel.DropItemsAsync(sourcePaths, destinationPath, isCopy: forceCopy);
 
             // FileSystemWatcherが自動的にファイル変更を検知して更新するため、明示的なRefreshは不要
             // ドロップ先のタブと移動元のディレクトリを開いているタブは、FileSystemWatcherが監視しているため

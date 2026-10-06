@@ -40,7 +40,37 @@ internal static class Program
         CheckDrop(DataFormats.FileDrop, useDelegate: false);
         CheckDrop("FileSystemItems", useDelegate: false);
         CheckDragSourceSelection();
-        Console.WriteLine("PASS: 10 path cases, 4 WPF drop routing cases and drag-source selection preservation.");
+        CheckDropInput();
+        Console.WriteLine("PASS: 10 path cases, 4 WPF drop routing cases, drag-source preservation and drop input/effect safety.");
+    }
+
+    private static void CheckDropInput()
+    {
+        var type = typeof(ExplorerPageViewModel).Assembly.GetType("FastExplorer.Helpers.FileDropInput")!;
+        var paths = type.GetMethod("GetPaths", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var effect = type.GetMethod("GetEffect", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var item = new FileSystemItem { FullPath = @"C:\source\selected.txt" };
+        var data = new DataObject();
+        data.SetData("FileSystemItem", item); data.SetData("FileSystemItems", new List<FileSystemItem> { item });
+        var captured = new[] { item.FullPath }; data.SetData(DataFormats.FileDrop, captured);
+        item.FullPath = @"C:\source\unselected.txt";
+        var result = (List<string>)paths.Invoke(null, [data])!;
+        Assert(result.SequenceEqual(new[] { @"C:\source\selected.txt" }), "Drop followed a mutable listing item instead of its drag-start paths.");
+        captured[0] = @"C:\source\another.txt";
+        Assert(result.SequenceEqual(new[] { @"C:\source\selected.txt" }), "Drop retained a mutable path array.");
+        var legacy = new DataObject(); legacy.SetData("FileSystemItem", item);
+        Assert(((List<string>)paths.Invoke(null, [legacy])!).SequenceEqual(new[] { item.FullPath }), "Legacy drag input was rejected.");
+        foreach (var test in new[]
+        {
+            (DragDropKeyStates.None, DragDropEffects.Copy | DragDropEffects.Move, "C:", DragDropEffects.Move),
+            (DragDropKeyStates.ControlKey, DragDropEffects.Copy | DragDropEffects.Move, "C:", DragDropEffects.Copy),
+            (DragDropKeyStates.None, DragDropEffects.Copy, "C:", DragDropEffects.Copy),
+            (DragDropKeyStates.None, DragDropEffects.Copy | DragDropEffects.Move, "D:", DragDropEffects.Copy),
+            (DragDropKeyStates.ControlKey, DragDropEffects.Move, "C:", DragDropEffects.None),
+            (DragDropKeyStates.None, DragDropEffects.Move, "D:", DragDropEffects.None),
+            (DragDropKeyStates.None, DragDropEffects.None, "C:", DragDropEffects.None),
+        })
+            Assert((DragDropEffects)effect.Invoke(null, [@"C:\source\selected.txt", test.Item3 + @"\target", test.Item1, test.Item2])! == test.Item4, "Drop ignored copy intent or allowed effects: " + test);
     }
 
     private static void CheckDrop(string format, bool useDelegate)
