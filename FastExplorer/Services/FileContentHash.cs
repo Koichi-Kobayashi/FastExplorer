@@ -10,7 +10,7 @@ namespace FastExplorer.Services;
 internal static class FileContentHash
 {
     // 本体だけでなくNTFSの名前付きストリームも確認し、追加したデータをUndoで消さない。
-    internal static string Capture(string path, Stream mainStream)
+    internal static string Capture(string path, Stream mainStream, FileShare share = FileShare.Read)
     {
         var names = GetNamedStreams(path);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -19,7 +19,7 @@ internal static class FileContentHash
         {
             hash.AppendData(Encoding.Unicode.GetBytes(name));
             hash.AppendData(new byte[2]);
-            using var stream = new FileStream(path + name, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var stream = new FileStream(path + name, FileMode.Open, FileAccess.Read, share);
             hash.AppendData(SHA256.HashData(stream));
         }
         return Convert.ToHexString(hash.GetHashAndReset());

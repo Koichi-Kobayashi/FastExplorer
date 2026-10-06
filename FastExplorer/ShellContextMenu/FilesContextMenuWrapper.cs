@@ -2651,26 +2651,21 @@ namespace FastExplorer.ShellContextMenu
                             break;
                     }
                 }
-                foreach (var (entry, destinationPath) in entries)
+                FileTransfer.EnsureNoReparseAncestors(extractionRoot);
+                Directory.CreateDirectory(extractionRoot);
+                var stagingRoot = Path.Combine(extractionRoot, ".fastexplorer-extract-" + Guid.NewGuid() + ".tmp");
+                Directory.CreateDirectory(stagingRoot);
+                var prepared = new List<(string Staging, string Destination)>();
+                try
                 {
-                    if (entry.IsDirectory)
+                    // 後半の破損で前半の既存ファイルを失わないよう、全件を検証してから公開する。
+                    foreach (var (entry, destinationPath) in entries)
                     {
-                        Directory.CreateDirectory(destinationPath);
-                        continue;
-                    }
-                    var destinationDir = Path.GetDirectoryName(destinationPath);
-                    if (!string.IsNullOrEmpty(destinationDir) && !Directory.Exists(destinationDir))
-                    {
-                        Directory.CreateDirectory(destinationDir);
-                    }
-
-                    // 読み取り失敗で既存ファイルを空にしない。完成した内容だけを同じフォルダーで公開する。
-                    var staging = Path.Combine(destinationDir!, ".fastexplorer-extract-" + Guid.NewGuid() + ".tmp");
-                    // ストリームを開くとライブラリの値がローカルヘッダーで更新されるため、
-                    // ZIPの中央ディレクトリに記録されたCRCを先に保存する。
-                    var expectedCrc = entry.Crc;
-                    try
-                    {
+                        if (entry.IsDirectory) continue;
+                        var staging = Path.Combine(stagingRoot, prepared.Count.ToString());
+                        // ストリームを開くとライブラリの値がローカルヘッダーで更新されるため、
+                        // ZIPの中央ディレクトリに記録されたCRCを先に保存する。
+                        var expectedCrc = entry.Crc;
                         using (var entryStream = entry.OpenEntryStream())
                         using (var fileStream = new FileStream(staging, FileMode.CreateNew, FileAccess.Write))
                         {
@@ -2680,12 +2675,22 @@ namespace FastExplorer.ShellContextMenu
                             if (crc != expectedCrc)
                                 throw new InvalidDataException("ZIP entry CRC does not match its contents.");
                         }
-                        File.Move(staging, destinationPath, overwrite: true);
+                        prepared.Add((staging, destinationPath));
                     }
-                    finally
+                    foreach (var (entry, destination) in entries)
                     {
-                        if (File.Exists(staging)) File.Delete(staging);
+                        FileTransfer.EnsureNoReparseAncestors(destination);
+                        Directory.CreateDirectory(entry.IsDirectory ? destination : Path.GetDirectoryName(destination)!);
                     }
+                    foreach (var (staging, destination) in prepared)
+                    {
+                        FileTransfer.EnsureNoReparseAncestors(destination);
+                        File.Move(staging, destination, overwrite: true);
+                    }
+                }
+                finally
+                {
+                    FileTransfer.DeleteTemporaryDirectory(stagingRoot);
                 }
             }
         }

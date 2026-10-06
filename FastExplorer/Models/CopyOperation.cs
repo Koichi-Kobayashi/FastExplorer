@@ -25,10 +25,19 @@ public sealed class CopyOperation : IUndoableOperation
     public bool Undo()
     {
         if (_snapshot == null) return false;
+        var leases = new Dictionary<string, CopyDeletionLease>(StringComparer.OrdinalIgnoreCase);
         try
         {
             if (!File.Exists(_destinationPath) && !Directory.Exists(_destinationPath)) return true;
-            var current = Capture(_destinationPath, _isDirectory);
+            void Open(string path)
+            {
+                var lease = new CopyDeletionLease(path);
+                leases.Add(Path.GetFullPath(path), lease);
+                if (lease.IsDirectory)
+                    foreach (var child in Directory.EnumerateFileSystemEntries(path)) Open(child);
+            }
+            Open(_destinationPath);
+            var current = Capture(_destinationPath, _isDirectory, leases);
             // 途中までUndoした後の再試行では、既に消した項目は繰り返し処理しない。
             if (current.Directories.Any(d => !_snapshot.Directories.Contains(d)) ||
                 current.Files.Any(f => !_snapshot.Files.TryGetValue(f.Key, out var saved) || saved != f.Value) ||
@@ -36,32 +45,20 @@ public sealed class CopyOperation : IUndoableOperation
                 current.Identities.Any(f => !_snapshot.Identities.TryGetValue(f.Key, out var saved) || saved != f.Value))
                 return false;
 
-            if (!_isDirectory) DeleteCopiedFile(_destinationPath);
-            else
+            foreach (var relative in current.Files.Keys.Concat(current.Directories.OrderByDescending(d => d.Length)))
             {
-                foreach (var relative in current.Files.Keys)
-                    DeleteCopiedFile(Path.Combine(_destinationPath, relative));
-                // 再帰削除は行わず、記録した空フォルダーだけを削除する。
-                foreach (var relative in current.Directories.OrderByDescending(d => d.Length))
-                    FileTransfer.DeleteEmptyDirectory(Path.Combine(_destinationPath, relative));
+                var path = Path.GetFullPath(Path.Combine(_destinationPath, relative));
+                // 開いて検証した対象自体を削除する。フォルダーは空の場合だけ削除できる。
+                leases[path].Delete();
+                leases[path].Dispose();
+                leases.Remove(path);
             }
             return true;
         }
         catch { return false; }
-    }
-
-    private static void DeleteCopiedFile(string path)
-    {
-        var attributes = File.GetAttributes(path);
-        bool wasReadOnly = (attributes & FileAttributes.ReadOnly) != 0;
-        if (wasReadOnly) File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly);
-        try { File.Delete(path); }
-        catch
+        finally
         {
-            // ロック等で削除できなかったコピー先は、読み取り専用の状態も保持する。
-            if (wasReadOnly && File.Exists(path))
-                File.SetAttributes(path, File.GetAttributes(path) | FileAttributes.ReadOnly);
-            throw;
+            foreach (var lease in leases.Values) lease.Dispose();
         }
     }
 
@@ -103,7 +100,7 @@ public sealed class CopyOperation : IUndoableOperation
     private sealed record Snapshot(HashSet<string> Directories, Dictionary<string, FileSnapshot> Files,
         Dictionary<string, FileIdentity> Identities, Dictionary<string, DirectorySnapshot> DirectoryData);
 
-    private static Snapshot Capture(string root, bool directory)
+    private static Snapshot Capture(string root, bool directory, Dictionary<string, CopyDeletionLease>? leases = null)
     {
         var snapshot = new Snapshot(new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase),
             new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase));
@@ -119,13 +116,19 @@ public sealed class CopyOperation : IUndoableOperation
             if ((attributes & FileAttributes.Directory) != 0)
             {
                 snapshot.Directories.Add(relative);
-                snapshot.DirectoryData.Add(relative, new(FileContentHash.Capture(path, Stream.Null), attributes));
+                snapshot.DirectoryData.Add(relative, new(FileContentHash.Capture(path, Stream.Null,
+                    leases == null ? FileShare.Read : FileShare.Read | FileShare.Delete), attributes));
                 foreach (var child in Directory.EnumerateFileSystemEntries(path)) Visit(child);
             }
             else
             {
-                using var stream = File.OpenRead(path);
-                snapshot.Files.Add(relative, new(FileContentHash.Capture(path, stream), File.GetLastWriteTimeUtc(path), attributes));
+                var stream = leases == null ? File.OpenRead(path) : leases[Path.GetFullPath(path)].Content;
+                try
+                {
+                    snapshot.Files.Add(relative, new(FileContentHash.Capture(path, stream,
+                        leases == null ? FileShare.Read : FileShare.Read | FileShare.Delete), File.GetLastWriteTimeUtc(path), attributes));
+                }
+                finally { if (leases == null) stream.Dispose(); }
             }
         }
         if (Directory.Exists(root) != directory) throw new IOException("コピー先の種類が変更されています。");

@@ -87,6 +87,14 @@ internal static class FileTransfer
 
     internal static void CopyDirectoryAttributes(string source, string destination)
     {
+        // フォルダーの名前付きストリームも内容の一部としてコピーする。
+        // 呼び出し元が所有する新規フォルダーなので、失敗時は一時領域ごと破棄できる。
+        foreach (var name in FileContentHash.GetNamedStreams(source))
+        {
+            using var input = new FileStream(source + name, FileMode.Open, FileAccess.Read, FileShare.Read);
+            using var output = new FileStream(destination + name, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            input.CopyTo(output);
+        }
         const FileAttributes copyable = FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System |
                                         FileAttributes.Archive | FileAttributes.NotContentIndexed;
         File.SetAttributes(destination, File.GetAttributes(source) & copyable);

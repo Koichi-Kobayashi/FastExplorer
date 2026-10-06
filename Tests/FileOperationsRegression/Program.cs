@@ -23,6 +23,9 @@ internal static partial class Program
             CheckTemporaryCleanupLinks(root);
             CheckFolderStreamMoveSafety(root).GetAwaiter().GetResult();
             CheckZipDestinationConflicts(root);
+            CheckLateZipCorruption(root);
+            CheckDirectoryStreamCopy(root).GetAwaiter().GetResult();
+            CheckCopyDeletionLeases(root);
             CheckConcurrentOverwriteDecisions(root).GetAwaiter().GetResult();
             CheckUnapprovedPublishCollision(root).GetAwaiter().GetResult();
             CheckReplacementDuringOverwriteConfirmation(root).GetAwaiter().GetResult();
