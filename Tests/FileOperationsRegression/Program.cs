@@ -19,6 +19,7 @@ internal static partial class Program
         Directory.CreateDirectory(root);
         try
         {
+            CheckHistoryLocationSafety(root);
             CheckParentLinkSafety(root).GetAwaiter().GetResult();
             CheckRecycleCancellation(root);
             CheckRecycleRestorationIdentity(root);

@@ -12,6 +12,8 @@ namespace FastExplorer.Models
         private readonly string _destinationPath;
         private readonly bool _isDirectory;
         private FastExplorer.Services.FileIdentity? _identity;
+        private readonly FastExplorer.Services.FileLocation? _sourceLocation;
+        private readonly FastExplorer.Services.FileLocation? _destinationLocation;
 
         /// <summary>
         /// 操作の説明
@@ -30,6 +32,8 @@ namespace FastExplorer.Models
             _sourcePath = Path.GetFullPath(sourcePath);
             _destinationPath = Path.GetFullPath(destinationPath);
             _isDirectory = isDirectory;
+            _sourceLocation = FastExplorer.Services.FileLocation.CaptureParents(_sourcePath);
+            _destinationLocation = FastExplorer.Services.FileLocation.CaptureParents(_destinationPath);
             _identity = FastExplorer.Services.FileIdentity.Capture(_destinationPath);
         }
 
@@ -41,7 +45,8 @@ namespace FastExplorer.Models
         {
             try
             {
-                if (_identity is not { } identity || !identity.Matches(_destinationPath)) return false;
+                if (_sourceLocation is not { IsCurrent: true } || _destinationLocation is not { IsCurrent: true } ||
+                    _identity is not { } identity || !identity.Matches(_destinationPath)) return false;
                 // 移動先が存在しない場合は失敗
                 if (!File.Exists(_destinationPath) && !Directory.Exists(_destinationPath))
                     return false;
@@ -77,7 +82,8 @@ namespace FastExplorer.Models
         {
             try
             {
-                if (_identity is not { } identity || !identity.Matches(_sourcePath)) return false;
+                if (_sourceLocation is not { IsCurrent: true } || _destinationLocation is not { IsCurrent: true } ||
+                    _identity is not { } identity || !identity.Matches(_sourcePath)) return false;
                 // 移動元が存在しない場合は失敗
                 if (!File.Exists(_sourcePath) && !Directory.Exists(_sourcePath))
                     return false;

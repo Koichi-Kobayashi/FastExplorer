@@ -7,12 +7,16 @@ namespace FastExplorer.Services;
 // パスが再利用されても、履歴が記録したファイルそのものかを判別する。
 internal readonly record struct FileIdentity(uint Volume, ulong Index)
 {
-    internal static FileIdentity? Capture(string path)
+    internal static FileIdentity? Capture(string path) => CaptureCore(path, followLinks: false);
+
+    internal static FileIdentity? CaptureTarget(string path) => CaptureCore(path, followLinks: true);
+
+    private static FileIdentity? CaptureCore(string path, bool followLinks)
     {
         const uint readAttributes = 0x80, shareReadWriteDelete = 7, openExisting = 3;
         const uint backupSemantics = 0x02000000, openReparsePoint = 0x00200000;
         using var handle = CreateFile(NativePath(path), readAttributes, shareReadWriteDelete, IntPtr.Zero,
-            openExisting, backupSemantics | openReparsePoint, IntPtr.Zero);
+            openExisting, backupSemantics | (followLinks ? 0u : openReparsePoint), IntPtr.Zero);
         if (handle.IsInvalid || !GetFileInformationByHandle(handle, out var info) ||
             (info.IndexHigh == 0 && info.IndexLow == 0)) return null;
         return new(info.VolumeSerial, ((ulong)info.IndexHigh << 32) | info.IndexLow);

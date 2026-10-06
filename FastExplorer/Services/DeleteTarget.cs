@@ -4,6 +4,7 @@ namespace FastExplorer.Services;
 
 internal sealed record DeleteTarget(string FullPath, string Name, bool IsDirectory, FileIdentity? Identity)
 {
+    private readonly FileLocation? _location = FileLocation.CaptureParents(FullPath);
     internal static DeleteTarget[] Capture(IEnumerable<FileSystemItem> items)
         => items.Select(item =>
         {
@@ -11,5 +12,5 @@ internal sealed record DeleteTarget(string FullPath, string Name, bool IsDirecto
             return new DeleteTarget(path, item.Name, item.IsDirectory, FileIdentity.Capture(path));
         }).ToArray();
 
-    internal bool IsOriginalItem => Identity is { } identity && identity.Matches(FullPath);
+    internal bool IsOriginalItem => _location is { IsCurrent: true } && Identity is { } identity && identity.Matches(FullPath);
 }

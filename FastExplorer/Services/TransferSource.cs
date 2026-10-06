@@ -4,6 +4,7 @@ namespace FastExplorer.Services;
 
 internal sealed record TransferSource(string FullPath, FileIdentity? Identity)
 {
+    private readonly FileLocation? _location = FileLocation.CaptureParents(FullPath);
     internal static TransferSource[] Capture(IEnumerable<string> paths)
     {
         var sources = new List<TransferSource>();
@@ -19,5 +20,5 @@ internal sealed record TransferSource(string FullPath, FileIdentity? Identity)
         return sources.ToArray();
     }
 
-    internal bool IsOriginal => Identity is { } identity && identity.Matches(FullPath);
+    internal bool IsOriginal => _location is { IsCurrent: true } && Identity is { } identity && identity.Matches(FullPath);
 }

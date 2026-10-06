@@ -13,6 +13,7 @@ namespace FastExplorer.Models
         private readonly bool _isDirectory;
         private string? _restoredPath;
         private FileIdentity? _restoredIdentity;
+        private FileLocation? _restoredLocation;
         private readonly RecycleBinService? _recycleBinService;
         private DateTime _deletedAt; // 削除時刻（Redo 時に更新）
 
@@ -73,7 +74,7 @@ namespace FastExplorer.Models
                 if (string.IsNullOrEmpty(_restoredPath))
                     return false;
 
-                if (_restoredIdentity is not { } identity || !identity.Matches(_restoredPath))
+                if (!IsRestoredTargetCurrent)
                     return false;
 
                 if (!File.Exists(_restoredPath) && !Directory.Exists(_restoredPath))
@@ -105,10 +106,14 @@ namespace FastExplorer.Models
             }
         }
 
+        private bool IsRestoredTargetCurrent => _restoredPath != null && _restoredLocation is { IsCurrent: true } &&
+            _restoredIdentity is { } identity && identity.Matches(_restoredPath);
+
         private void RecordRestoration()
         {
             _restoredPath = _path;
             _restoredIdentity = FileIdentity.Capture(_path);
+            _restoredLocation = FileLocation.CaptureParents(_path);
         }
     }
 }

@@ -10,6 +10,8 @@ public sealed class CopyOperation : IUndoableOperation
     private readonly string _destinationPath;
     private readonly bool _isDirectory;
     private Snapshot? _snapshot;
+    private readonly FileLocation? _sourceLocation;
+    private readonly FileLocation? _destinationLocation;
 
     public string Description => $"コピー: {Path.GetFileName(_sourcePath)}";
 
@@ -18,13 +20,15 @@ public sealed class CopyOperation : IUndoableOperation
         _sourcePath = Path.GetFullPath(sourcePath);
         _destinationPath = Path.GetFullPath(destinationPath);
         _isDirectory = isDirectory;
+        _sourceLocation = FileLocation.CaptureParents(_sourcePath);
+        _destinationLocation = FileLocation.CaptureParents(_destinationPath);
         try { _snapshot = Capture(_destinationPath, isDirectory); }
         catch { /* 記録できない場合も、確認できないデータをUndoで削除しない。 */ }
     }
 
     public bool Undo()
     {
-        if (_snapshot == null) return false;
+        if (_snapshot == null || _destinationLocation is not { IsCurrent: true }) return false;
         var leases = new Dictionary<string, CopyDeletionLease>(StringComparer.OrdinalIgnoreCase);
         try
         {
@@ -70,6 +74,7 @@ public sealed class CopyOperation : IUndoableOperation
         var staging = _destinationPath + ".redo-" + Guid.NewGuid();
         try
         {
+            if (_sourceLocation is not { IsCurrent: true } || _destinationLocation is not { IsCurrent: true }) return false;
             if (File.Exists(_destinationPath) || Directory.Exists(_destinationPath)) return false;
             if (_isDirectory) CopyDirectory(_sourcePath, staging);
             else File.Copy(_sourcePath, staging, overwrite: false);

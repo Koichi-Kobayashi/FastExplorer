@@ -11,6 +11,8 @@ namespace FastExplorer.Models
         private readonly string _newPath;
         private readonly bool _isDirectory;
         private FastExplorer.Services.FileIdentity? _identity;
+        private readonly FastExplorer.Services.FileLocation? _oldLocation;
+        private readonly FastExplorer.Services.FileLocation? _newLocation;
         private readonly FastExplorer.Services.FileSystemService _fileSystemService;
 
         /// <summary>
@@ -30,6 +32,8 @@ namespace FastExplorer.Models
             _oldPath = Path.GetFullPath(oldPath);
             _newPath = Path.GetFullPath(newPath);
             _isDirectory = isDirectory;
+            _oldLocation = FastExplorer.Services.FileLocation.CaptureParents(_oldPath);
+            _newLocation = FastExplorer.Services.FileLocation.CaptureParents(_newPath);
             _identity = FastExplorer.Services.FileIdentity.Capture(_newPath);
         }
 
@@ -41,7 +45,8 @@ namespace FastExplorer.Models
         {
             try
             {
-                if (_identity is not { } identity || !identity.Matches(_newPath)) return false;
+                if (_oldLocation is not { IsCurrent: true } || _newLocation is not { IsCurrent: true } ||
+                    _identity is not { } identity || !identity.Matches(_newPath)) return false;
                 // 新しいパスが存在することを確認
                 if (!File.Exists(_newPath) && !Directory.Exists(_newPath))
                     return false;
@@ -78,7 +83,8 @@ namespace FastExplorer.Models
         {
             try
             {
-                if (_identity is not { } identity || !identity.Matches(_oldPath)) return false;
+                if (_oldLocation is not { IsCurrent: true } || _newLocation is not { IsCurrent: true } ||
+                    _identity is not { } identity || !identity.Matches(_oldPath)) return false;
                 // 古いパスが存在することを確認
                 if (!File.Exists(_oldPath) && !Directory.Exists(_oldPath))
                     return false;
