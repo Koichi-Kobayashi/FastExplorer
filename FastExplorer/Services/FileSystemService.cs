@@ -34,7 +34,19 @@ namespace FastExplorer.Services
 
         public void MoveFile(string source, string destination, bool overwrite = false)
         {
-            File.Move(source, destination, overwrite);
+            var identity = FileIdentity.Capture(source) ?? throw new IOException("移動元を識別できません。");
+            if (overwrite) new FilePublication(destination, overwrite: true).PublishExpectedSource(source, identity);
+            else FileTransfer.MoveFileExpected(source, destination, identity);
+            _updateMovedTags(source, destination);
+        }
+
+        internal void MoveFileChecked(string source, string destination, FilePublication publication)
+            => MoveFileSelected(source, destination, publication, FileIdentity.Capture(source) ?? throw new IOException("移動元を識別できません。"));
+
+        private void MoveFileSelected(string source, string destination, FilePublication? publication, FileIdentity identity)
+        {
+            if (publication != null) publication.PublishExpectedSource(source, identity);
+            else FileTransfer.MoveFileExpected(source, destination, identity);
             _updateMovedTags(source, destination);
         }
 
@@ -303,9 +315,12 @@ namespace FastExplorer.Services
                 if (File.Exists(sourcePath))
                 {
                     bool allowOverwrite = false;
+                    var sourceIdentity = FileIdentity.Capture(sourcePath) ?? throw new IOException("移動元を識別できません。");
+                    FilePublication? publication = null;
                     // ファイルの場合、移動先に同じ名前のファイルが存在する場合は上書き確認
                     if (File.Exists(destinationPath))
                     {
+                        publication = new FilePublication(destinationPath, overwrite: true);
                         if (!overwriteState.ApplyToAll)
                         {
                             // 上書き確認メッセージを表示（UIスレッドで実行）
@@ -343,7 +358,8 @@ namespace FastExplorer.Services
                         // 異なるドライブ間の場合はコピーのみ（元のファイルは削除しない）
                         try
                         {
-                            FileTransfer.CopyFile(sourcePath, destinationPath, overwrite: allowOverwrite);
+                            if (publication != null) FileTransfer.CopyFileChecked(sourcePath, destinationPath, publication);
+                            else FileTransfer.CopyFile(sourcePath, destinationPath, overwrite: allowOverwrite);
                         }
                         catch
                         {
@@ -356,7 +372,7 @@ namespace FastExplorer.Services
                         // 同じドライブ間の場合は通常の移動
                         try
                         {
-                            MoveFile(sourcePath, destinationPath, overwrite: allowOverwrite);
+                            MoveFileSelected(sourcePath, destinationPath, publication, sourceIdentity);
                         }
                         catch
                         {
@@ -447,7 +463,17 @@ namespace FastExplorer.Services
         /// <param name="destinationDirectory">コピー先のディレクトリパス</param>
         /// <param name="overwrite">既存のファイル/フォルダーを上書きするかどうか</param>
         /// <returns>コピーに成功した場合はtrue、それ以外の場合はfalse</returns>
-        public async Task<bool> CopyItemAsync(string sourcePath, string destinationDirectory, bool overwrite = false)
+        public Task<bool> CopyItemAsync(string sourcePath, string destinationDirectory, bool overwrite = false)
+            => CopyItemCoreAsync(sourcePath, destinationDirectory, overwrite, null);
+
+        internal async Task<(bool Success, CopyOperation? History)> CopyItemWithHistoryAsync(string sourcePath, string destinationDirectory, bool overwrite = false)
+        {
+            CopyOperation? history = null;
+            var success = await CopyItemCoreAsync(sourcePath, destinationDirectory, overwrite, operation => history = operation);
+            return (success, history);
+        }
+
+        private async Task<bool> CopyItemCoreAsync(string sourcePath, string destinationDirectory, bool overwrite, Action<CopyOperation>? copied)
         {
             var overwriteState = new OverwriteState();
             
@@ -513,9 +539,11 @@ namespace FastExplorer.Services
                 if (File.Exists(sourcePath))
                 {
                     bool allowOverwrite = overwrite;
+                    FilePublication? publication = null;
                     // ファイルの場合、既に存在する場合は上書き確認
                     if (File.Exists(destinationPath))
                     {
+                        publication = new FilePublication(destinationPath, overwrite: true);
                         if (!overwrite)
                         {
                             // 上書き確認メッセージを表示（UIスレッドで実行）
@@ -536,7 +564,13 @@ namespace FastExplorer.Services
                         allowOverwrite = true;
                     }
                     
-                    FileTransfer.CopyFile(sourcePath, destinationPath, overwrite: allowOverwrite);
+                    if (publication != null)
+                    {
+                        var history = FileTransfer.CopyFileChecked(sourcePath, destinationPath, publication, recordHistory: copied != null);
+                        if (history != null) copied?.Invoke(history);
+                    }
+                    else if (copied == null) FileTransfer.CopyFile(sourcePath, destinationPath, overwrite: allowOverwrite);
+                    else if (FileTransfer.CopyFileWithHistory(sourcePath, destinationPath, overwrite: allowOverwrite) is { } history) copied(history);
                 }
                 else if (Directory.Exists(sourcePath))
                 {
@@ -546,7 +580,9 @@ namespace FastExplorer.Services
                     // Windowsの標準動作では、フォルダーが存在する場合でも確認ダイアログを表示せずに自動的にマージする
                     // フォルダー内のファイルで同じ名前のものがある場合のみ、各ファイルについて確認ダイアログを表示する
                     // 元のコピー元ディレクトリを保持して無限ループを防止
-                    await CopyDirectoryRecursiveAsync(sourcePath, destinationPath, sourcePath, overwriteState, overwrite || overwriteState.ApplyToAll);
+                    if (copied != null && !Directory.Exists(destinationPath))
+                        copied(FileTransfer.CopyNewDirectoryWithHistory(sourcePath, destinationPath));
+                    else await CopyDirectoryRecursiveAsync(sourcePath, destinationPath, sourcePath, overwriteState, overwrite || overwriteState.ApplyToAll);
                 }
                 else
                 {
@@ -604,6 +640,7 @@ namespace FastExplorer.Services
                 if (File.Exists(destFile))
                 {
                     bool shouldOverwrite = overwrite || overwriteState.ApplyToAll;
+                    var publication = new FilePublication(destFile, overwrite: true);
                     
                     if (!shouldOverwrite)
                     {
@@ -627,7 +664,7 @@ namespace FastExplorer.Services
                     if (shouldOverwrite)
                     {
                         FileTransfer.ValidateDirectoryMergeNode(file, destFile);
-                        FileTransfer.CopyFile(file, destFile, overwrite: true);
+                        FileTransfer.CopyFileChecked(file, destFile, publication);
                     }
                 }
                 else
@@ -693,6 +730,8 @@ namespace FastExplorer.Services
                 if (File.Exists(destFile))
                 {
                     bool shouldOverwrite = overwriteState.ApplyToAll;
+                    var sourceIdentity = FileIdentity.Capture(file) ?? throw new IOException("移動元を識別できません。");
+                    var publication = new FilePublication(destFile, overwrite: true);
                     
                     if (!overwriteState.ApplyToAll)
                     {
@@ -726,7 +765,7 @@ namespace FastExplorer.Services
                             // 移動を実行（失敗した場合は例外をスローして元のファイルを保護）
                             FileTransfer.ValidateDirectoryMergeNode(sourceDir, destinationDir, isMove: true);
                             FileTransfer.ValidateDirectoryMergeNode(file, destFile, isMove: true);
-                            MoveFile(file, destFile, overwrite: true);
+                            MoveFileSelected(file, destFile, publication, sourceIdentity);
                         }
                         catch
                         {

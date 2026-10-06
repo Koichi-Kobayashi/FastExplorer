@@ -2783,12 +2783,14 @@ namespace FastExplorer.ViewModels.Pages
                     bool isDirectory = Directory.Exists(sourcePath);
                     bool isCopy = ShouldCopyDrop(sourcePath, destinationPath, forceCopy);
                     bool success;
+                    CopyOperation? copyHistory = null;
                     
                     if (isCopy)
                     {
                         // コピーの場合（上書き確認付き）
                         // 仕様: コピーや移動先に同じファイル名やフォルダー名がある場合は確認ダイアログを表示
-                        success = await fileSystemService.CopyItemAsync(sourcePath, destinationPath, overwrite: false);
+                        if (undoRedoService == null) success = await fileSystemService.CopyItemAsync(sourcePath, destinationPath, overwrite: false);
+                        else (success, copyHistory) = await fileSystemService.CopyItemWithHistoryAsync(sourcePath, destinationPath, overwrite: false);
                     }
                     else
                     {
@@ -2803,9 +2805,11 @@ namespace FastExplorer.ViewModels.Pages
                         // DataGrid の旧経路と同様、既存項目の上書き・統合は取り消し対象にしない。
                         if (undoRedoService != null && !destinationExisted)
                         {
-                            undoOperations.Add(isCopy
-                                ? new CopyOperation(sourcePath, targetPath, isDirectory)
-                                : new MoveOperation(sourcePath, targetPath, isDirectory, fileSystemService));
+                            if (isCopy)
+                            {
+                                if (copyHistory != null) undoOperations.Add(copyHistory);
+                            }
+                            else undoOperations.Add(new MoveOperation(sourcePath, targetPath, isDirectory, fileSystemService));
                         }
                     }
                     else

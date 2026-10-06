@@ -1147,7 +1147,21 @@ namespace FastExplorer.ShellContextMenu
                     {
                         try
                         {
-                            ExtractZipFile(firstPath, Path.GetDirectoryName(firstPath) ?? string.Empty);
+                            if (!ExtractZipFileWithConfirmation(firstPath, Path.GetDirectoryName(firstPath) ?? string.Empty, paths =>
+                                Application.Current!.Dispatcher.InvokeAsync(async () =>
+                                {
+                                    var dialog = new Wpf.Ui.Controls.MessageBox
+                                    {
+                                        Title = LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
+                                        Content = string.Format(LocalizationHelper.GetString("FileOverwriteConfirmMessageFallback",
+                                            "同じ名前のファイルが存在します。上書きしますか？\n\n送り側: {0}\n受け側: {1}"), firstPath, string.Join(Environment.NewLine, paths)),
+                                        PrimaryButtonText = LocalizationHelper.GetString("Yes", "はい"),
+                                        CloseButtonText = LocalizationHelper.GetString("No", "いいえ"),
+                                        DefaultFocusedButton = Wpf.Ui.Controls.MessageBoxButton.Close,
+                                        Owner = ownerWindow
+                                    };
+                                    return await dialog.ShowDialogAsync() == Wpf.Ui.Controls.MessageBoxResult.Primary;
+                                }).Task.Unwrap().GetAwaiter().GetResult())) return;
                             await Application.Current!.Dispatcher.InvokeAsync(async () =>
                             {
                                 var messageBox = new Wpf.Ui.Controls.MessageBox
@@ -2597,7 +2611,16 @@ namespace FastExplorer.ShellContextMenu
             ExtractZipArchive(archive, extractToPath);
         }
 
+        private static bool ExtractZipFileWithConfirmation(string zipPath, string extractToPath, Func<string[], bool> confirm)
+        {
+            using var archive = SharpCompress.Archives.Zip.ZipArchive.OpenArchive(zipPath);
+            return ExtractZipArchiveCore(archive, extractToPath, confirm);
+        }
+
         private static void ExtractZipArchive(SharpCompress.Archives.IArchive archive, string extractToPath)
+            => ExtractZipArchiveCore(archive, extractToPath, null);
+
+        private static bool ExtractZipArchiveCore(SharpCompress.Archives.IArchive archive, string extractToPath, Func<string[], bool>? confirm)
         {
             var extractionRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(extractToPath));
             var rootPrefix = Path.EndsInDirectorySeparator(extractionRoot)
@@ -2659,6 +2682,9 @@ namespace FastExplorer.ShellContextMenu
                 FileTransfer.EnsureNoReparseAncestors(extractionRoot);
                 var publications = entries.Where(e => !e.Entry.IsDirectory).ToDictionary(
                     e => e.Destination, e => new FilePublication(e.Destination, overwrite: true), StringComparer.OrdinalIgnoreCase);
+                // 確認前に版を記録し、ダイアログ中の保存も後段の検証で保護する。
+                var overwrites = publications.Keys.Where(File.Exists).ToArray();
+                if (overwrites.Length > 0 && confirm != null && !confirm(overwrites)) return false;
                 Directory.CreateDirectory(extractionRoot);
                 var stagingRoot = Path.Combine(extractionRoot, ".fastexplorer-extract-" + Guid.NewGuid() + ".tmp");
                 Directory.CreateDirectory(stagingRoot);
@@ -2701,6 +2727,7 @@ namespace FastExplorer.ShellContextMenu
                 {
                     FileTransfer.DeleteTemporaryDirectory(stagingRoot);
                 }
+                return true;
             }
         }
 

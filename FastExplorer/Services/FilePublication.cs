@@ -1,4 +1,5 @@
 using System.IO;
+using System.ComponentModel;
 
 namespace FastExplorer.Services;
 
@@ -7,6 +8,7 @@ internal sealed class FilePublication
 {
     private readonly string _destination;
     private readonly FileVersion? _version;
+    internal bool ReplacesExisting => _version != null;
 
     internal FilePublication(string destination, bool overwrite)
     {
@@ -14,6 +16,15 @@ internal sealed class FilePublication
         FileTransfer.EnsureNoReparseAncestors(_destination);
         _version = overwrite && File.Exists(_destination) ? FileVersion.Capture(_destination) : null;
     }
+
+    private FilePublication(string destination, FileVersion version)
+    {
+        _destination = Path.GetFullPath(destination);
+        FileTransfer.EnsureNoReparseAncestors(_destination);
+        _version = version;
+    }
+
+    internal static FilePublication FromConfirmedVersion(string destination, FileVersion version) => new(destination, version);
 
     internal void EnsureUnchanged()
     {
@@ -24,9 +35,60 @@ internal sealed class FilePublication
     }
 
     internal void Publish(string staging)
+        => PublishCore(staging, null);
+
+    private void PublishCore(string staging, Action? beforeCommit)
+        => PublishGuarded(() => FileTransfer.MoveFileWithoutCopy(staging, _destination), beforeCommit);
+
+    internal void PublishExpectedSource(string source, FileIdentity identity)
+        => PublishGuarded(() => FileTransfer.MoveFileExpected(source, _destination, identity), null);
+
+    private void PublishGuarded(Action commit, Action? beforeCommit)
+    {
+        try { PublishProtected(commit, beforeCommit); }
+        catch (Win32Exception ex) { throw new IOException("保存先を保護して反映できませんでした。", ex); }
+    }
+
+    private void PublishProtected(Action commit, Action? beforeCommit)
     {
         EnsureUnchanged();
-        // 開始時に存在しなかったファイルは、上書き指定でも新規作成として反映する。
-        File.Move(staging, _destination, overwrite: _version != null);
+        if (_version == null)
+        {
+            beforeCommit?.Invoke();
+            commit();
+            return;
+        }
+        if (_version.Attributes.HasFlag(FileAttributes.ReadOnly))
+            throw new IOException("読み取り専用の保存先は上書きできません。");
+        // 最終確認から反映まで書き込み・すり替えを防ぎ、古い内容も反映成功まで保持する。
+        using var original = new CopyDeletionLease(_destination);
+        if (original.IsDirectory || !_version.MatchesOpenFile(_destination, original.Content))
+            throw new IOException("保存先が変更されたため、上書きを中止しました。");
+        var backup = Path.Combine(Path.GetDirectoryName(_destination)!, ".fastexplorer-replaced-" + Guid.NewGuid() + ".tmp");
+        original.Rename(backup);
+        try
+        {
+            beforeCommit?.Invoke();
+            FileTransfer.EnsureNoReparseAncestors(_destination);
+            // この間に別アプリが元の名前へ保存した場合も、その新しい内容を奪わない。
+            commit();
+        }
+        catch (Exception publicationError)
+        {
+            try { original.Rename(_destination); }
+            catch (Exception restoreError)
+            {
+                // 元の名前が使われていても、新しい保存も退避済みの旧内容も削除しない。
+                throw new IOException($"反映に失敗しました。元の内容は次の場所に保持されています: {backup}",
+                    new AggregateException(publicationError, restoreError));
+            }
+            throw;
+        }
+        try { original.Delete(); }
+        catch (Exception ex)
+        {
+            // 新しい内容は反映済み。旧内容の削除失敗を反映失敗として扱わず、退避を保持する。
+            System.Diagnostics.Trace.TraceWarning($"上書き前の内容を保持しています: {backup}: {ex}");
+        }
     }
 }

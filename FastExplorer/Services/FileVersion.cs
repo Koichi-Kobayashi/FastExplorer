@@ -17,4 +17,16 @@ internal sealed record FileVersion(FileIdentity Identity, string Hash, DateTime 
         try { return this == Capture(path); }
         catch { return false; }
     }
+
+    internal bool MatchesOpenFile(string path, Stream content)
+    {
+        try
+        {
+            content.Position = 0;
+            return FileIdentity.Capture(path) == Identity &&
+                FileContentHash.Capture(path, content, FileShare.Read | FileShare.Delete) == Hash &&
+                File.GetLastWriteTimeUtc(path) == Modified && File.GetAttributes(path) == Attributes;
+        }
+        catch { return false; }
+    }
 }

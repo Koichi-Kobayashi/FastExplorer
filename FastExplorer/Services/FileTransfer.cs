@@ -1,11 +1,26 @@
 using System.IO;
 using FastExplorer.Data;
+using FastExplorer.Models;
 using Microsoft.Data.Sqlite;
+using System.ComponentModel;
 
 namespace FastExplorer.Services;
 
 internal static class FileTransfer
 {
+    // 移動APIのコピー＋元削除への自動切替を禁止する。マウント先が別ボリュームでも元を失わない。
+    // 開いた実体を移すため、検証後のパスのすり替えも対象にしない。
+    internal static void MoveFileWithoutCopy(string source, string destination)
+        => MoveFileExpected(source, destination, FileIdentity.Capture(source) ?? throw new IOException("移動元を識別できません。"));
+
+    internal static void MoveFileExpected(string source, string destination, FileIdentity expected)
+    {
+        using var item = CopyDeletionLease.OpenForRename(source);
+        if (item.Identity != expected || item.IsDirectory) throw new IOException("移動元が変更されたため、中止しました。");
+        try { item.Rename(destination); }
+        catch (Win32Exception ex) { throw new IOException("安全にファイルを移動できないため、中止しました。", ex); }
+    }
+
     internal static void CreateNewFile(string path)
     {
         using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
@@ -57,6 +72,12 @@ internal static class FileTransfer
 
     // 新しいフォルダーは全体のコピーが完了してから公開する。既存フォルダーには統合しない。
     internal static void CopyNewDirectory(string source, string destination)
+        => CopyNewDirectoryCore(source, destination, recordHistory: false);
+
+    internal static CopyOperation CopyNewDirectoryWithHistory(string source, string destination)
+        => CopyNewDirectoryCore(source, destination, recordHistory: true)!;
+
+    private static CopyOperation? CopyNewDirectoryCore(string source, string destination, bool recordHistory)
     {
         var sourceFullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(source));
         var destinationFullPath = Path.GetFullPath(destination);
@@ -69,7 +90,9 @@ internal static class FileTransfer
         try
         {
             CopyDirectoryTree(sourceFullPath, staging);
+            var history = recordHistory ? CopyOperation.FromPreparedCopy(sourceFullPath, staging, destinationFullPath, true) : null;
             Directory.Move(staging, destinationFullPath);
+            return history;
         }
         finally
         {
@@ -154,15 +177,27 @@ internal static class FileTransfer
 
     // 完成したコピーだけを公開し、読み取り失敗時は既存のコピー先を保持する。
     internal static void CopyFile(string source, string destination, bool overwrite)
+        => CopyFileCore(source, destination, overwrite, recordHistory: false);
+
+    internal static CopyOperation? CopyFileWithHistory(string source, string destination, bool overwrite)
+        => CopyFileCore(source, destination, overwrite, recordHistory: true);
+
+    internal static CopyOperation? CopyFileChecked(string source, string destination, FilePublication publication, bool recordHistory = false)
+        => CopyFileCore(source, destination, overwrite: true, recordHistory, publication);
+
+    private static CopyOperation? CopyFileCore(string source, string destination, bool overwrite, bool recordHistory, FilePublication? expectedPublication = null)
     {
         if (Path.GetFullPath(source).Equals(Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase))
             throw new IOException("コピー元とコピー先が同じです。");
-        var publication = new FilePublication(destination, overwrite);
+        var publication = expectedPublication ?? new FilePublication(destination, overwrite);
+        bool existed = publication.ReplacesExisting || File.Exists(destination) || Directory.Exists(destination);
         var staging = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(destination))!, ".fastexplorer-" + Guid.NewGuid() + ".tmp");
         try
         {
             File.Copy(source, staging, false);
+            var history = recordHistory && !existed ? CopyOperation.FromPreparedCopy(source, staging, destination, false) : null;
             publication.Publish(staging);
+            return history;
         }
         finally
         {

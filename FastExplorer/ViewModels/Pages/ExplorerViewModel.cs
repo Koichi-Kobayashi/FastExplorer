@@ -3893,6 +3893,8 @@ namespace FastExplorer.ViewModels.Pages
                         bool destinationFileExists = File.Exists(destinationPath);
                         bool destinationDirExists = Directory.Exists(destinationPath);
                         bool allowFileOverwrite = !isSameFolder && destinationFileExists && applyToAll;
+                        FilePublication? copyPublication = allowFileOverwrite
+                            ? await Task.Run(() => new FilePublication(destinationPath, overwrite: true)) : null;
                         
                         // 仕様: 同じフォルダ内へのコピー（Ctrl+C/V）は「 - コピー」を付ける
                         // 異なるフォルダへのコピーで同名ファイルが存在する場合は上書き確認ダイアログを表示
@@ -4018,6 +4020,7 @@ namespace FastExplorer.ViewModels.Pages
                         {
                             var (confirmedSource, confirmedDestination) = await Task.Run(() =>
                                 (FileVersion.Capture(sourcePath), FileVersion.Capture(destinationPath)));
+                            copyPublication = FilePublication.FromConfirmedVersion(destinationPath, confirmedDestination);
                             // 異なるフォルダへのコピーで同名ファイルが存在する場合: 上書き確認ダイアログを表示
                             // フォルダーが存在する場合は確認ダイアログを表示しない（Windows標準の動作）
                             // ログ出力は不要
@@ -4151,6 +4154,7 @@ namespace FastExplorer.ViewModels.Pages
                         bool destinationExisted = File.Exists(finalDestinationPath) || Directory.Exists(finalDestinationPath);
                         bool isDirectory = Directory.Exists(sourcePath);
                         bool success;
+                        CopyOperation? copyHistory = null;
                         if (File.Exists(sourcePath))
                         {
                             // ファイルの場合は直接コピー
@@ -4158,7 +4162,9 @@ namespace FastExplorer.ViewModels.Pages
                             {
                                 try
                                 {
-                                    FileTransfer.CopyFile(sourcePath, finalDestinationPath, overwrite: allowFileOverwrite);
+                                    if (copyPublication != null) copyHistory = FileTransfer.CopyFileChecked(sourcePath, finalDestinationPath, copyPublication, recordHistory: undoRedoService != null);
+                                    else if (undoRedoService == null) FileTransfer.CopyFile(sourcePath, finalDestinationPath, overwrite: allowFileOverwrite);
+                                    else copyHistory = FileTransfer.CopyFileWithHistory(sourcePath, finalDestinationPath, overwrite: allowFileOverwrite);
                                     return true;
                                 }
                                 catch (Exception)
@@ -4177,7 +4183,8 @@ namespace FastExplorer.ViewModels.Pages
                                 {
                                     try
                                     {
-                                        FileTransfer.CopyNewDirectory(sourcePath, finalDestinationPath);
+                                        if (undoRedoService == null) FileTransfer.CopyNewDirectory(sourcePath, finalDestinationPath);
+                                        else copyHistory = FileTransfer.CopyNewDirectoryWithHistory(sourcePath, finalDestinationPath);
                                         return true;
                                     }
                                     catch { return false; }
@@ -4201,8 +4208,8 @@ namespace FastExplorer.ViewModels.Pages
                             continue;
                         }
                         // ログ出力は不要
-                        if (undoRedoService != null && !destinationExisted)
-                            undoOperations.Add(new CopyOperation(sourcePath, finalDestinationPath, isDirectory));
+                        if (undoRedoService != null && !destinationExisted && copyHistory != null)
+                            undoOperations.Add(copyHistory);
                     }
                 }
 

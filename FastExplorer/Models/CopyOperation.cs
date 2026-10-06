@@ -16,13 +16,20 @@ public sealed class CopyOperation : IUndoableOperation
     public string Description => $"コピー: {Path.GetFileName(_sourcePath)}";
 
     public CopyOperation(string sourcePath, string destinationPath, bool isDirectory)
+        : this(sourcePath, destinationPath, isDirectory, destinationPath) { }
+
+    // 公開前の一時領域から記録する。公開後の保存を「コピーした内容」として取り込まない。
+    internal static CopyOperation FromPreparedCopy(string source, string staging, string destination, bool directory)
+        => new(source, destination, directory, staging);
+
+    private CopyOperation(string sourcePath, string destinationPath, bool isDirectory, string snapshotPath)
     {
         _sourcePath = Path.GetFullPath(sourcePath);
         _destinationPath = Path.GetFullPath(destinationPath);
         _isDirectory = isDirectory;
         _sourceLocation = FileLocation.CaptureParents(_sourcePath);
         _destinationLocation = FileLocation.CaptureParents(_destinationPath);
-        try { _snapshot = Capture(_destinationPath, isDirectory); }
+        try { _snapshot = Capture(snapshotPath, isDirectory); }
         catch { /* 記録できない場合も、確認できないデータをUndoで削除しない。 */ }
     }
 

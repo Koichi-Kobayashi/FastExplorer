@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using Microsoft.Win32.SafeHandles;
 
 namespace FastExplorer.Services;
@@ -10,23 +11,38 @@ internal sealed class CopyDeletionLease : IDisposable
 {
     private readonly SafeFileHandle _handle;
     private readonly List<FileStream> _streams = new();
+    private string _path;
+    private IReadOnlyList<string> _streamNames = Array.Empty<string>();
     internal Stream Content { get; } = Stream.Null;
     internal bool IsDirectory { get; }
+    internal FileIdentity? Identity => FileIdentity.CaptureHandle(_handle);
 
     internal CopyDeletionLease(string path)
+        : this(path, renameOnly: false) { }
+
+    internal static CopyDeletionLease OpenForRename(string path)
     {
+        try { return new(path, renameOnly: true); }
+        catch (Win32Exception ex) { throw new IOException("移動する対象を保護できませんでした。", ex); }
+    }
+
+    private CopyDeletionLease(string path, bool renameOnly)
+    {
+        _path = Path.GetFullPath(path);
         var attributes = File.GetAttributes(path);
         IsDirectory = attributes.HasFlag(FileAttributes.Directory);
         _handle = CreateFile(FileIdentity.NativePath(path),
-            (IsDirectory ? 0u : 0x80000000u) | 0x10000u | 0x180u, 1, IntPtr.Zero, 3,
+            (IsDirectory || renameOnly ? 0u : 0x80000000u) | 0x10000u | (renameOnly ? 0x80u : 0x180u), renameOnly ? 3u : 1u, IntPtr.Zero, 3,
             0x02000000 | 0x00200000, IntPtr.Zero);
         try
         {
             if (_handle.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error());
-            if (File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint))
+            if (!renameOnly && File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint))
                 throw new IOException("リンクを含むコピーは取り消せません。");
+            if (renameOnly) return;
             if (!IsDirectory) Content = new FileStream(_handle, FileAccess.Read);
-            foreach (var name in FileContentHash.GetNamedStreams(path))
+            _streamNames = FileContentHash.GetNamedStreams(path);
+            foreach (var name in _streamNames)
                 _streams.Add(new FileStream(path + name, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete));
         }
         catch { Dispose(); throw; }
@@ -34,6 +50,9 @@ internal sealed class CopyDeletionLease : IDisposable
 
     internal void Delete()
     {
+        // 既存ストリームのロックだけでは、新しい名前のストリーム作成を禁止できない。
+        if (!_streamNames.Order(StringComparer.Ordinal).SequenceEqual(FileContentHash.GetNamedStreams(_path).Order(StringComparer.Ordinal)))
+            throw new IOException("追加データが変更されたため、削除を中止しました。");
         if (!GetFileInformationByHandleEx(_handle, 0, out var original, (uint)Marshal.SizeOf<BasicInformation>()))
             throw new Win32Exception(Marshal.GetLastWin32Error());
         bool readOnly = (original.Attributes & (uint)FileAttributes.ReadOnly) != 0;
@@ -45,6 +64,25 @@ internal sealed class CopyDeletionLease : IDisposable
             if (readOnly) SetAttributes(original.Attributes);
             throw new Win32Exception(error);
         }
+    }
+
+    // パスを開き直さず、検証した実体を移す。既存の保存先は置き換えない。
+    internal void Rename(string destination)
+    {
+        var name = Encoding.Unicode.GetBytes(FileIdentity.NativePath(destination));
+        var nameOffset = Marshal.OffsetOf<RenameInformation>(nameof(RenameInformation.Name)).ToInt32();
+        var size = nameOffset + name.Length + 2;
+        var info = Marshal.AllocHGlobal(size);
+        try
+        {
+            Marshal.Copy(new byte[size], 0, info, size);
+            Marshal.WriteInt32(info, Marshal.OffsetOf<RenameInformation>(nameof(RenameInformation.NameLength)).ToInt32(), name.Length);
+            Marshal.Copy(name, 0, IntPtr.Add(info, nameOffset), name.Length);
+            if (!SetFileInformationByHandle(_handle, 3, info, (uint)size))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            _path = Path.GetFullPath(destination);
+        }
+        finally { Marshal.FreeHGlobal(info); }
     }
 
     private void SetAttributes(uint attributes)
@@ -67,6 +105,15 @@ internal sealed class CopyDeletionLease : IDisposable
         public long Creation, Access, Write, Change;
         public uint Attributes;
     }
+    // https://learn.microsoft.com/windows/win32/api/winbase/ns-winbase-file_rename_info
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RenameInformation
+    {
+        public uint Flags;
+        public IntPtr Root;
+        public uint NameLength;
+        public ushort Name;
+    }
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern SafeFileHandle CreateFile(string name, uint access, uint share, IntPtr security, uint creation, uint flags, IntPtr template);
     [DllImport("kernel32.dll", SetLastError = true)]
@@ -78,4 +125,7 @@ internal sealed class CopyDeletionLease : IDisposable
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetFileInformationByHandle(SafeFileHandle handle, int kind, ref byte info, uint size);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetFileInformationByHandle(SafeFileHandle handle, int kind, IntPtr info, uint size);
 }

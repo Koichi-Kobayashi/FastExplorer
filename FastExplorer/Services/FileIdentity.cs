@@ -17,6 +17,11 @@ internal readonly record struct FileIdentity(uint Volume, ulong Index)
         const uint backupSemantics = 0x02000000, openReparsePoint = 0x00200000;
         using var handle = CreateFile(NativePath(path), readAttributes, shareReadWriteDelete, IntPtr.Zero,
             openExisting, backupSemantics | (followLinks ? 0u : openReparsePoint), IntPtr.Zero);
+        return CaptureHandle(handle);
+    }
+
+    internal static FileIdentity? CaptureHandle(SafeFileHandle handle)
+    {
         if (handle.IsInvalid || !GetFileInformationByHandle(handle, out var info) ||
             (info.IndexHigh == 0 && info.IndexLow == 0)) return null;
         return new(info.VolumeSerial, ((ulong)info.IndexHigh << 32) | info.IndexLow);
