@@ -157,11 +157,12 @@ internal static class FileTransfer
     {
         if (Path.GetFullPath(source).Equals(Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase))
             throw new IOException("コピー元とコピー先が同じです。");
+        var publication = new FilePublication(destination, overwrite);
         var staging = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(destination))!, ".fastexplorer-" + Guid.NewGuid() + ".tmp");
         try
         {
             File.Copy(source, staging, false);
-            File.Move(staging, destination, overwrite);
+            publication.Publish(staging);
         }
         finally
         {

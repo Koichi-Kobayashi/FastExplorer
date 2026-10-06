@@ -1,4 +1,4 @@
-﻿// Copyright (c) Files Community
+// Copyright (c) Files Community
 // Licensed under the MIT License.
 
 using FastExplorer.Data;
@@ -2593,10 +2593,15 @@ namespace FastExplorer.ShellContextMenu
         /// </summary>
         private static void ExtractZipFile(string zipPath, string extractToPath)
         {
+            using var archive = SharpCompress.Archives.Zip.ZipArchive.OpenArchive(zipPath);
+            ExtractZipArchive(archive, extractToPath);
+        }
+
+        private static void ExtractZipArchive(SharpCompress.Archives.IArchive archive, string extractToPath)
+        {
             var extractionRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(extractToPath));
             var rootPrefix = Path.EndsInDirectorySeparator(extractionRoot)
                 ? extractionRoot : extractionRoot + Path.DirectorySeparatorChar;
-            using (var archive = SharpCompress.Archives.Zip.ZipArchive.OpenArchive(zipPath))
             {
                 // Validate every entry before writing any files.
                 var entries = archive.Entries.Where(e => e.Key is not null).Select(entry =>
@@ -2652,6 +2657,8 @@ namespace FastExplorer.ShellContextMenu
                     }
                 }
                 FileTransfer.EnsureNoReparseAncestors(extractionRoot);
+                var publications = entries.Where(e => !e.Entry.IsDirectory).ToDictionary(
+                    e => e.Destination, e => new FilePublication(e.Destination, overwrite: true), StringComparer.OrdinalIgnoreCase);
                 Directory.CreateDirectory(extractionRoot);
                 var stagingRoot = Path.Combine(extractionRoot, ".fastexplorer-extract-" + Guid.NewGuid() + ".tmp");
                 Directory.CreateDirectory(stagingRoot);
@@ -2677,6 +2684,8 @@ namespace FastExplorer.ShellContextMenu
                         }
                         prepared.Add((staging, destinationPath));
                     }
+                    // 後続の保存先が変更されていた場合も、先頭からの部分上書きを始めない。
+                    foreach (var publication in publications.Values) publication.EnsureUnchanged();
                     foreach (var (entry, destination) in entries)
                     {
                         FileTransfer.EnsureNoReparseAncestors(destination);
@@ -2685,7 +2694,7 @@ namespace FastExplorer.ShellContextMenu
                     foreach (var (staging, destination) in prepared)
                     {
                         FileTransfer.EnsureNoReparseAncestors(destination);
-                        File.Move(staging, destination, overwrite: true);
+                        publications[destination].Publish(staging);
                     }
                 }
                 finally

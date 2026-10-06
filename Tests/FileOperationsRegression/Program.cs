@@ -19,6 +19,8 @@ internal static partial class Program
         Directory.CreateDirectory(root);
         try
         {
+            CheckConcurrentFilePublication(root);
+            CheckSavingDuringZipExtraction(root);
             CheckEditingDuringOverwrite(root).GetAwaiter().GetResult();
             CheckLateMergeLinks(root).GetAwaiter().GetResult();
             CheckLateFolderStreams(root).GetAwaiter().GetResult();
