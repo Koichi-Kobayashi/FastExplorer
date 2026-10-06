@@ -1217,6 +1217,7 @@ namespace FastExplorer.Services
 
         private static void CopyDirectory(string sourceDir, string destDir)
         {
+            FileTransfer.ValidateDirectoryMergeNode(sourceDir, destDir);
             sourceDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(sourceDir));
             destDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(destDir));
             var sourcePrefix = Path.EndsInDirectorySeparator(sourceDir) ? sourceDir : sourceDir + Path.DirectorySeparatorChar;
@@ -1232,6 +1233,7 @@ namespace FastExplorer.Services
             foreach (var file in Directory.GetFiles(sourceDir))
             {
                 var destFile = Path.Combine(destDir, Path.GetFileName(file));
+                FileTransfer.ValidateDirectoryMergeNode(file, destFile);
                 FileTransfer.CopyFile(file, destFile, true);
             }
 

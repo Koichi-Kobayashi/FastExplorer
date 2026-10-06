@@ -11,6 +11,15 @@ internal static class FileTransfer
         using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
     }
 
+    // 事前検証後も確認ダイアログ等の待機中に木が変わるため、操作直前に再検証する。
+    internal static void ValidateDirectoryMergeNode(string source, string destination, bool isMove = false)
+    {
+        EnsureNoReparseAncestors(source);
+        EnsureNoReparseAncestors(destination);
+        if (isMove && Directory.Exists(source) && FileContentHash.GetNamedStreams(source).Count != 0)
+            throw new IOException("追加データを持つフォルダーは統合移動できません。");
+    }
+
     // 統合を始める前に両方の木を確認する。リンク先のデータを移動・上書きしない。
     internal static void ValidateDirectoryMerge(string source, string destination, bool isMove = false)
     {

@@ -4019,8 +4019,8 @@ namespace FastExplorer.ViewModels.Pages
                         }
                         else if (destinationFileExists && !applyToAll)
                         {
-                            var confirmedSource = FileIdentity.Capture(sourcePath);
-                            var confirmedDestination = FileIdentity.Capture(destinationPath);
+                            var (confirmedSource, confirmedDestination) = await Task.Run(() =>
+                                (FileVersion.Capture(sourcePath), FileVersion.Capture(destinationPath)));
                             // 異なるフォルダへのコピーで同名ファイルが存在する場合: 上書き確認ダイアログを表示
                             // フォルダーが存在する場合は確認ダイアログを表示しない（Windows標準の動作）
                             // ログ出力は不要
@@ -4094,8 +4094,7 @@ namespace FastExplorer.ViewModels.Pages
 
                             // ユーザーが「いいえ」を選択した場合はスキップ
                             if ((result != "Yes" && result != "YesToAll") ||
-                                confirmedSource is not { } originalSource || !originalSource.Matches(sourcePath) ||
-                                confirmedDestination is not { } originalDestination || !originalDestination.Matches(destinationPath))
+                                !await Task.Run(() => confirmedSource.Matches(sourcePath) && confirmedDestination.Matches(destinationPath)))
                             {
                                 // ログ出力は不要
                                 continue;

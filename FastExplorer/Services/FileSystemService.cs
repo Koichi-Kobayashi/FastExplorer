@@ -570,6 +570,7 @@ namespace FastExplorer.Services
         /// <param name="overwrite">既存のファイル/フォルダーを上書きするかどうか</param>
         private async Task CopyDirectoryRecursiveAsync(string sourceDir, string destinationDir, string originalSourceDir, OverwriteState overwriteState, bool overwrite = false)
         {
+            FileTransfer.ValidateDirectoryMergeNode(sourceDir, destinationDir);
             bool destinationExisted = Directory.Exists(destinationDir);
             // 無限ループ防止: コピー先が元のコピー元ディレクトリのサブディレクトリの場合はスキップ
             var originalSourceDirFullPath = Path.GetFullPath(originalSourceDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
@@ -625,11 +626,13 @@ namespace FastExplorer.Services
                     
                     if (shouldOverwrite)
                     {
+                        FileTransfer.ValidateDirectoryMergeNode(file, destFile);
                         FileTransfer.CopyFile(file, destFile, overwrite: true);
                     }
                 }
                 else
                 {
+                    FileTransfer.ValidateDirectoryMergeNode(file, destFile);
                     FileTransfer.CopyFile(file, destFile, overwrite: false);
                 }
             }
@@ -666,6 +669,7 @@ namespace FastExplorer.Services
         /// <param name="originalSourceDir">元の移動元ディレクトリパス（無限ループ防止用）</param>
         private async Task MoveDirectoryRecursiveAsync(string sourceDir, string destinationDir, string originalSourceDir, DirectoryPathChange change, OverwriteState overwriteState)
         {
+            FileTransfer.ValidateDirectoryMergeNode(sourceDir, destinationDir, isMove: true);
             // 無限ループ防止: 移動先が元の移動元ディレクトリのサブディレクトリの場合はスキップ
             var originalSourceDirFullPath = Path.GetFullPath(originalSourceDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             var destinationDirFullPath = Path.GetFullPath(destinationDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
@@ -720,6 +724,8 @@ namespace FastExplorer.Services
                         try
                         {
                             // 移動を実行（失敗した場合は例外をスローして元のファイルを保護）
+                            FileTransfer.ValidateDirectoryMergeNode(sourceDir, destinationDir, isMove: true);
+                            FileTransfer.ValidateDirectoryMergeNode(file, destFile, isMove: true);
                             MoveFile(file, destFile, overwrite: true);
                         }
                         catch
@@ -747,6 +753,8 @@ namespace FastExplorer.Services
                     // 移動を実行（失敗した場合は例外をスローして元のファイルを保護）
                     try
                     {
+                        FileTransfer.ValidateDirectoryMergeNode(sourceDir, destinationDir, isMove: true);
+                        FileTransfer.ValidateDirectoryMergeNode(file, destFile, isMove: true);
                         MoveFile(file, destFile);
                     }
                     catch
@@ -809,6 +817,7 @@ namespace FastExplorer.Services
             // すべてのファイルとフォルダーを移動した後、元のディレクトリを削除（空でない場合は削除できない）
             if (Directory.GetFiles(sourceDir).Length == 0 && Directory.GetDirectories(sourceDir).Length == 0)
             {
+                FileTransfer.ValidateDirectoryMergeNode(sourceDir, destinationDir, isMove: true);
                 // 読み取り専用属性を扱い、削除失敗時は属性を戻して呼び出し元へ失敗を伝える。
                 FileTransfer.DeleteEmptyDirectory(sourceDir);
                 change.Complete(sourceDir, destinationDir);
@@ -1153,11 +1162,10 @@ namespace FastExplorer.Services
 
         private async Task<string> ConfirmOriginalOverwriteAsync(string sourcePath, string destinationPath)
         {
-            var source = FileIdentity.Capture(sourcePath);
-            var destination = FileIdentity.Capture(destinationPath);
+            var (source, destination) = await Task.Run(() => (FileVersion.Capture(sourcePath), FileVersion.Capture(destinationPath)));
             var result = await ConfirmOverwriteAsync(sourcePath, destinationPath);
             if (result is "Yes" or "YesToAll")
-                return source is { } s && destination is { } d && s.Matches(sourcePath) && d.Matches(destinationPath)
+                return await Task.Run(() => source.Matches(sourcePath) && destination.Matches(destinationPath))
                     ? result : "No";
             return "No";
         }

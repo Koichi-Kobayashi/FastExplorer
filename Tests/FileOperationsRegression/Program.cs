@@ -19,6 +19,9 @@ internal static partial class Program
         Directory.CreateDirectory(root);
         try
         {
+            CheckEditingDuringOverwrite(root).GetAwaiter().GetResult();
+            CheckLateMergeLinks(root).GetAwaiter().GetResult();
+            CheckLateFolderStreams(root).GetAwaiter().GetResult();
             CheckAtomicCreation(root);
             CheckTemporaryCleanupLinks(root);
             CheckFolderStreamMoveSafety(root).GetAwaiter().GetResult();
