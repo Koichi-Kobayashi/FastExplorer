@@ -107,13 +107,11 @@ namespace FastExplorer.Services
                 if (count <= 0)
                     return false;
 
-                bool IsRestored()
-                {
-                    return File.Exists(originalPath) || Directory.Exists(originalPath);
-                }
-
                 bool TryRestoreItem(object dynamicItem)
                 {
+                    var physicalPath = SafeToString(TryGetProperty(dynamicItem, "Path"));
+                    if (string.IsNullOrWhiteSpace(physicalPath) || FileIdentity.Capture(physicalPath) is not { } expected)
+                        return false;
                     // まず Verbs() から復元コマンドを探して実行（ローカライズに強い）
                     try
                     {
@@ -145,13 +143,8 @@ namespace FastExplorer.Services
 
                                 try
                                 {
-                                    verbObj.GetType().InvokeMember("DoIt", BindingFlags.InvokeMethod, null, verbObj, null);
-                                    // 実際に復元されたか確認（非同期になることがある）
-                                    for (int k = 0; k < 10; k++)
-                                    {
-                                        Thread.Sleep(50);
-                                        if (IsRestored()) return true;
-                                    }
+                                    return InvokeAndVerifyRecycleRestoration(expected, physicalPath, originalPath, () =>
+                                        verbObj.GetType().InvokeMember("DoIt", BindingFlags.InvokeMethod, null, verbObj, null));
                                 }
                                 catch
                                 {
@@ -171,12 +164,8 @@ namespace FastExplorer.Services
                     {
                         try
                         {
-                            dynamicItem.GetType().InvokeMember("InvokeVerb", BindingFlags.InvokeMethod, null, dynamicItem, new object[] { v });
-                            for (int k = 0; k < 10; k++)
-                            {
-                                Thread.Sleep(50);
-                                if (IsRestored()) return true;
-                            }
+                            return InvokeAndVerifyRecycleRestoration(expected, physicalPath, originalPath, () =>
+                                dynamicItem.GetType().InvokeMember("InvokeVerb", BindingFlags.InvokeMethod, null, dynamicItem, new object[] { v }));
                         }
                         catch
                         {
@@ -326,6 +315,9 @@ namespace FastExplorer.Services
 
                 bool TryDeleteItem(object dynamicItem)
                 {
+                    // FolderItem.Pathは対象の実パス。コマンドの受付だけで削除成功としない。
+                    // https://learn.microsoft.com/windows/win32/shell/folderitem-path
+                    var physicalPath = SafeToString(TryGetProperty(dynamicItem, "Path"));
                     try
                     {
                         object? verbsObj = TryInvokeMember(dynamicItem, "Verbs", BindingFlags.InvokeMethod, null);
@@ -354,9 +346,8 @@ namespace FastExplorer.Services
 
                                 try
                                 {
-                                    verbObj.GetType().InvokeMember("DoIt", BindingFlags.InvokeMethod, null, verbObj, null);
-                                    Thread.Sleep(100);
-                                    return true;
+                                    return InvokeAndVerifyRecycleDeletion(physicalPath, () =>
+                                        verbObj.GetType().InvokeMember("DoIt", BindingFlags.InvokeMethod, null, verbObj, null));
                                 }
                                 catch
                                 {
@@ -375,9 +366,8 @@ namespace FastExplorer.Services
                     {
                         try
                         {
-                            dynamicItem.GetType().InvokeMember("InvokeVerb", BindingFlags.InvokeMethod, null, dynamicItem, new object[] { v });
-                            Thread.Sleep(100);
-                            return true;
+                            return InvokeAndVerifyRecycleDeletion(physicalPath, () =>
+                                dynamicItem.GetType().InvokeMember("InvokeVerb", BindingFlags.InvokeMethod, null, dynamicItem, new object[] { v }));
                         }
                         catch
                         {
@@ -1054,6 +1044,38 @@ namespace FastExplorer.Services
 
             public void SetData(Type format, object data)
                 => _inner.SetData(format, data);
+        }
+
+        private static bool InvokeAndVerifyRecycleRestoration(FileIdentity expected, string source, string destination, Action invoke)
+        {
+            // 復元待ちに作られた無関係なファイルを、Undoで復元した対象として記録しない。
+            if (!expected.Matches(source) || File.Exists(destination) || Directory.Exists(destination)) return false;
+            invoke();
+            for (int attempt = 0; attempt < 10; attempt++)
+            {
+                if (expected.Matches(destination)) return true;
+                if (File.Exists(destination) || Directory.Exists(destination)) return false;
+                Thread.Sleep(50);
+            }
+            return false;
+        }
+
+        private static bool InvokeAndVerifyRecycleDeletion(string? path, Action invoke)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return false;
+            try { File.GetAttributes(path); }
+            catch { return false; } // 対象を観測できない場合は、削除済みとは判断しない。
+            invoke();
+            for (int attempt = 0; attempt < 10; attempt++)
+            {
+                try { File.GetAttributes(path); }
+                catch (FileNotFoundException) { return true; }
+                catch (DirectoryNotFoundException) { return true; }
+                catch { return false; }
+                Thread.Sleep(50);
+            }
+            // キャンセル・処理待ちなら失敗として表示を残す。別の動詞を再実行しない。
+            return false;
         }
 
         private static string? SafeToString(object? value)

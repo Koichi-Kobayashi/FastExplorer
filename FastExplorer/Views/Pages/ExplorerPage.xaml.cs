@@ -1131,21 +1131,25 @@ namespace FastExplorer.Views.Pages
             ExplorerViewModel viewModel, Func<string, DateTime?, Task<bool>> operation,
             Func<string, Task>? afterSuccess = null)
         {
-            foreach (var item in items)
+            // 一覧の再読み込みで項目が変わっても、削除先と削除世代を変更しない。
+            var targets = items.Where(item => item != null).Select(item => (
+                Item: item, FullPath: item.FullPath, OriginalPath: item.OriginalPath, DeletedDate: item.DeletedDate,
+                Path: string.IsNullOrWhiteSpace(item.FullPath) ? item.OriginalPath : item.FullPath)).ToArray();
+            foreach (var target in targets)
             {
-                if (item == null)
-                    continue;
-
-                var originalPath = string.IsNullOrWhiteSpace(item.FullPath) ? item.OriginalPath : item.FullPath;
+                var item = target.Item;
+                var originalPath = target.Path;
                 if (string.IsNullOrWhiteSpace(originalPath))
                     continue;
 
-                var deletedAt = item.DeletedDate == DateTime.MinValue ? (DateTime?)null : item.DeletedDate;
+                var deletedAt = target.DeletedDate == DateTime.MinValue ? (DateTime?)null : target.DeletedDate;
                 if (!await operation(originalPath, deletedAt))
                     continue;
 
                 // 復元後の移動が失敗しても、元の場所への復元は完了している。
-                viewModel.RemoveItemsFromView(new[] { item });
+                // 同じ表示オブジェクトが別の項目・世代になっていたら、一覧から取り除かない。
+                if (item.FullPath == target.FullPath && item.OriginalPath == target.OriginalPath && item.DeletedDate == target.DeletedDate)
+                    viewModel.RemoveItemsFromView(new[] { item });
                 if (afterSuccess != null)
                     await afterSuccess(originalPath);
             }

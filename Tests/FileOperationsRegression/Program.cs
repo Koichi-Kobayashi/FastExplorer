@@ -19,6 +19,8 @@ internal static partial class Program
         Directory.CreateDirectory(root);
         try
         {
+            CheckRecycleCancellation(root);
+            CheckRecycleRestorationIdentity(root);
             CheckPendingDropTargets(root).GetAwaiter().GetResult();
             CheckConcurrentFilePublication(root);
             CheckSavingDuringZipExtraction(root);
@@ -66,6 +68,7 @@ internal static partial class Program
             CheckMergeTabsAndCompletion(root);
             CheckUiSynchronization(root);
             CheckRecycleOperationResults(root);
+            CheckPendingRecycleTargets(root);
             CheckTabClosingAndCopyNames(root);
             CheckContextDeleteTargetSafety(root);
             CheckPasteCreationAndAttributes(root);
