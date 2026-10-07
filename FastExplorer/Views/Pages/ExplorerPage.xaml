@@ -755,6 +755,15 @@
       </Border>
     </DataTemplate>
 
+    <!--  WPF-UIの押下トリガーより優先して、ボタン自身の色を参照する。  -->
+    <Style TargetType="{x:Type ui:Button}" BasedOn="{StaticResource {x:Type ui:Button}}">
+      <Style.Triggers>
+        <Trigger Property="IsPressed" Value="True">
+          <Setter Property="Foreground" Value="{Binding PressedForeground, RelativeSource={RelativeSource Self}}" />
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
     <!--  共通のButtonスタイル（ホバー効果付き）  -->
     <Style
       x:Key="HoverableButtonStyle"
@@ -882,17 +891,25 @@
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="{Binding ViewModel.IsPreviewPaneVisible, Mode=OneWay, Converter={StaticResource BooleanToGridLengthConverter}, ConverterParameter=350}" />
         </Grid.ColumnDefinitions>
+
+        <controls:SideTabStrip Grid.Row="2" Grid.RowSpan="2" Grid.Column="0"
+          Owner="{Binding RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}"
+          DataContext="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:ExplorerPage}}}"
+          Mode="{Binding ViewModel.TabDisplayMode}"
+          CloseCommand="{Binding ViewModel.CloseTabCommand}" ItemContextMenu="{DynamicResource TabContextMenu}"
+          ContextMenu="{DynamicResource TabDisplayContextMenu}" />
 
         <!--  パスインジケーター（ブレッドクラム）  -->
         <Border
           x:Name="BreadcrumbBorder"
           Grid.Row="0"
           Grid.Column="0"
-          Grid.ColumnSpan="3"
+          Grid.ColumnSpan="4"
           Margin="0,0,0,1"
           Background="{DynamicResource ControlFillColorDefaultBrush}"
           BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
@@ -967,7 +984,7 @@
           x:Name="ToolbarBorder"
           Grid.Row="1"
           Grid.Column="0"
-          Grid.ColumnSpan="3"
+          Grid.ColumnSpan="4"
           Margin="0,0,0,1"
           Background="{DynamicResource ControlFillColorDefaultBrush}"
           BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
@@ -1162,6 +1179,7 @@
         <ScrollViewer
           x:Name="SinglePaneHomePageScrollViewer"
           Grid.Row="2"
+          Grid.Column="1"
           Background="Transparent"
           HorizontalScrollBarVisibility="Disabled"
           PreviewMouseDown="HomePageScrollViewer_PreviewMouseDown"
@@ -1277,7 +1295,7 @@
         <ListView
           x:Name="FileListView"
           Grid.Row="2"
-          Grid.Column="0"
+          Grid.Column="1"
           d:Visibility="Collapsed"
           AllowDrop="True"
           Background="Transparent"
@@ -1460,7 +1478,7 @@
         <DataGrid
           x:Name="SplitFileDataGrid"
           Grid.Row="2"
-          Grid.Column="0"
+          Grid.Column="1"
           behaviors:BoxSelectBehavior.IsEnabled="True"
           behaviors:BoxSelectBehavior.IsRowSelectionFirstColumnOnly="{Binding ViewModel.IsRowSelectionFirstColumnOnly, RelativeSource={RelativeSource AncestorType=local:ExplorerPage}}"
           behaviors:DataGridDragDropBehavior.BuildPayload="{Binding ViewModel.BuildDragPayload}"
@@ -1619,8 +1637,8 @@
                 <MultiDataTrigger>
                   <MultiDataTrigger.Conditions>
                     <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
-                    <Condition Binding="{Binding (local:ExplorerPage.IsDragActive), RelativeSource={RelativeSource Self}}" Value="False" />
-                    <Condition Binding="{Binding (behaviors:DataGridDragDropBehavior.IsDraggingSource), RelativeSource={RelativeSource Self}}" Value="False" />
+                    <Condition Binding="{Binding Path=(local:ExplorerPage.IsDragActive), RelativeSource={RelativeSource Self}}" Value="False" />
+                    <Condition Binding="{Binding Path=(behaviors:DataGridDragDropBehavior.IsDraggingSource), RelativeSource={RelativeSource Self}}" Value="False" />
                   </MultiDataTrigger.Conditions>
                   <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
                 </MultiDataTrigger>
@@ -1958,7 +1976,7 @@
         <!--  ローディング表示  -->
         <Grid
           Grid.Row="2"
-          Grid.Column="0"
+          Grid.Column="1"
           HorizontalAlignment="Center"
           VerticalAlignment="Center"
           Visibility="{Binding ViewModel.IsLoading, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -1992,7 +2010,7 @@
         <Border
           x:Name="PreviewPaneBorder"
           Grid.Row="2"
-          Grid.Column="2"
+          Grid.Column="3"
           Background="{DynamicResource ControlFillColorDefaultBrush}"
           BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
           BorderThickness="1,0,0,0"
@@ -2069,7 +2087,7 @@
         <!--  プレビューペインの区切り線  -->
         <GridSplitter
           Grid.Row="2"
-          Grid.Column="1"
+          Grid.Column="2"
           Width="4"
           HorizontalAlignment="Stretch"
           VerticalAlignment="Stretch"
@@ -2081,7 +2099,7 @@
         <!--  ステータスバー  -->
         <Border
           Grid.Row="3"
-          Grid.Column="0"
+          Grid.Column="1"
           Grid.ColumnSpan="3"
           Background="{DynamicResource StatusBarBackgroundBrush}"
           BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
@@ -2233,11 +2251,6 @@
       </Grid.ColumnDefinitions>
 
       <!--  左ペイン  -->
-      <DockPanel Grid.Column="0" LastChildFill="True">
-        <controls:SideTabStrip DockPanel.Dock="Left" Owner="{Binding ElementName=LeftPaneTabControl}"
-          Mode="{Binding ViewModel.TabDisplayMode}" AddCommand="{Binding ViewModel.CreateNewLeftPaneTabCommand}"
-          CloseCommand="{Binding ViewModel.CloseTabCommand}" ItemContextMenu="{StaticResource TabContextMenu}"
-          ContextMenu="{StaticResource TabDisplayContextMenu}" />
       <TabControl
         x:Name="LeftPaneTabControl"
         Grid.Column="0"
@@ -2256,7 +2269,7 @@
         ItemTemplate="{StaticResource TabItemHeaderTemplate}"
         ItemsSource="{Binding ViewModel.LeftPaneTabs, Mode=OneWay}"
         SelectedItem="{Binding ViewModel.SelectedLeftPaneTab, Mode=TwoWay}" />
-      </DockPanel>
+
 
       <!--  分割バー  -->
       <GridSplitter
@@ -2270,11 +2283,6 @@
         ShowsPreview="False" />
 
       <!--  右ペイン  -->
-      <DockPanel Grid.Column="2" LastChildFill="True">
-        <controls:SideTabStrip DockPanel.Dock="Left" Owner="{Binding ElementName=RightPaneTabControl}"
-          IsRightPane="True" Mode="{Binding ViewModel.TabDisplayMode}" AddCommand="{Binding ViewModel.CreateNewRightPaneTabCommand}"
-          CloseCommand="{Binding ViewModel.CloseTabCommand}" ItemContextMenu="{StaticResource TabContextMenu}"
-          ContextMenu="{StaticResource TabDisplayContextMenu}" />
       <TabControl
         x:Name="RightPaneTabControl"
         Grid.Column="2"
@@ -2293,16 +2301,10 @@
         ItemTemplate="{StaticResource TabItemHeaderTemplate}"
         ItemsSource="{Binding ViewModel.RightPaneTabs, Mode=OneWay}"
         SelectedItem="{Binding ViewModel.SelectedRightPaneTab, Mode=TwoWay}" />
-      </DockPanel>
+
     </Grid>
 
     <!--  通常モード（分割ペイン無効時）  -->
-    <DockPanel Grid.Row="1" Grid.ColumnSpan="2" LastChildFill="True"
-      Visibility="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-      <controls:SideTabStrip DockPanel.Dock="Left" Owner="{Binding ElementName=SinglePaneTabControl}"
-        Mode="{Binding ViewModel.TabDisplayMode}" AddCommand="{Binding ViewModel.CreateNewTabCommand}"
-        CloseCommand="{Binding ViewModel.CloseTabCommand}" ItemContextMenu="{StaticResource TabContextMenu}"
-        ContextMenu="{StaticResource TabDisplayContextMenu}" />
     <TabControl
       x:Name="SinglePaneTabControl"
       Grid.Row="1"
@@ -2332,17 +2334,25 @@
               <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="{Binding ViewModel.IsPreviewPaneVisible, Mode=OneWay, Converter={StaticResource BooleanToGridLengthConverter}, ConverterParameter=350}" />
             </Grid.ColumnDefinitions>
+
+            <controls:SideTabStrip Grid.Row="2" Grid.RowSpan="2" Grid.Column="0"
+              Owner="{Binding RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}"
+              DataContext="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:ExplorerPage}}}"
+              Mode="{Binding ViewModel.TabDisplayMode}"
+              CloseCommand="{Binding ViewModel.CloseTabCommand}" ItemContextMenu="{DynamicResource TabContextMenu}"
+              ContextMenu="{DynamicResource TabDisplayContextMenu}" />
 
             <!--  パスインジケーター（ブレッドクラム）  -->
             <Border
               x:Name="BreadcrumbBorderNormal"
               Grid.Row="0"
               Grid.Column="0"
-              Grid.ColumnSpan="3"
+              Grid.ColumnSpan="4"
               Margin="0,0,0,1"
               Background="{DynamicResource ControlFillColorDefaultBrush}"
               BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
@@ -2428,7 +2438,7 @@
               x:Name="ToolbarBorderNormal"
               Grid.Row="1"
               Grid.Column="0"
-              Grid.ColumnSpan="3"
+              Grid.ColumnSpan="4"
               Margin="0,0,0,1"
               Background="{DynamicResource ControlFillColorDefaultBrush}"
               BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
@@ -2623,6 +2633,7 @@
             <ScrollViewer
               x:Name="SplitPaneHomePageScrollViewer"
               Grid.Row="2"
+              Grid.Column="1"
               Background="Transparent"
               HorizontalScrollBarVisibility="Disabled"
               PreviewMouseDown="HomePageScrollViewer_PreviewMouseDown"
@@ -2738,7 +2749,7 @@
             <ListView
               x:Name="FileListView"
               Grid.Row="2"
-              Grid.Column="0"
+              Grid.Column="1"
               AllowDrop="True"
               Background="Transparent"
               DragEnter="ListView_DragEnter"
@@ -2918,7 +2929,7 @@
             <DataGrid
               x:Name="FileDataGrid"
               Grid.Row="2"
-              Grid.Column="0"
+              Grid.Column="1"
               behaviors:BoxSelectBehavior.IsEnabled="True"
               behaviors:BoxSelectBehavior.IsRowSelectionFirstColumnOnly="{Binding ViewModel.IsRowSelectionFirstColumnOnly, RelativeSource={RelativeSource AncestorType=local:ExplorerPage}}"
               behaviors:DataGridDragDropBehavior.BuildPayload="{Binding ViewModel.BuildDragPayload}"
@@ -3059,8 +3070,8 @@
                     <MultiDataTrigger>
                       <MultiDataTrigger.Conditions>
                         <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
-                        <Condition Binding="{Binding (local:ExplorerPage.IsDragActive), RelativeSource={RelativeSource Self}}" Value="False" />
-                        <Condition Binding="{Binding (behaviors:DataGridDragDropBehavior.IsDraggingSource), RelativeSource={RelativeSource Self}}" Value="False" />
+                        <Condition Binding="{Binding Path=(local:ExplorerPage.IsDragActive), RelativeSource={RelativeSource Self}}" Value="False" />
+                        <Condition Binding="{Binding Path=(behaviors:DataGridDragDropBehavior.IsDraggingSource), RelativeSource={RelativeSource Self}}" Value="False" />
                       </MultiDataTrigger.Conditions>
                       <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
                     </MultiDataTrigger>
@@ -3381,7 +3392,7 @@
             <!--  ローディング表示  -->
             <Grid
               Grid.Row="2"
-              Grid.Column="0"
+              Grid.Column="1"
               HorizontalAlignment="Center"
               VerticalAlignment="Center"
               Visibility="{Binding ViewModel.IsLoading, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -3413,7 +3424,7 @@
             <!--  プレビューペイン  -->
             <Border
               Grid.Row="2"
-              Grid.Column="2"
+              Grid.Column="3"
               Background="{DynamicResource ControlFillColorDefaultBrush}"
               BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
               BorderThickness="1,0,0,0"
@@ -3490,7 +3501,7 @@
             <!--  プレビューペインの区切り線  -->
             <GridSplitter
               Grid.Row="2"
-              Grid.Column="1"
+              Grid.Column="2"
               Width="4"
               HorizontalAlignment="Stretch"
               VerticalAlignment="Stretch"
@@ -3502,7 +3513,7 @@
             <!--  ステータスバー  -->
             <Border
               Grid.Row="3"
-              Grid.Column="0"
+              Grid.Column="1"
               Grid.ColumnSpan="3"
               Background="{DynamicResource StatusBarBackgroundBrush}"
               BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
@@ -3513,6 +3524,6 @@
         </DataTemplate>
       </TabControl.ContentTemplate>
     </TabControl>
-    </DockPanel>
+
   </Grid>
 </UserControl>

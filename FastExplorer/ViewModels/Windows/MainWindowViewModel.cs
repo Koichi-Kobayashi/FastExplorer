@@ -995,6 +995,17 @@ public partial class MainWindowViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// 閉じたナビゲーションに子項目の高さが残らないよう、すべてのグループを折りたたみます。
+    /// </summary>
+    public void CollapseAllGroups()
+    {
+        if (_pinnedGroup != null) _pinnedGroup.IsExpanded = false;
+        if (_tagsGroup != null) _tagsGroup.IsExpanded = false;
+        if (_drivesGroup != null) _drivesGroup.IsExpanded = false;
+        if (_cloudDrivesGroup != null) _cloudDrivesGroup.IsExpanded = false;
+    }
+
     #endregion
 
     #region その他のプロパティ

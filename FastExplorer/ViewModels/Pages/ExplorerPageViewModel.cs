@@ -129,6 +129,8 @@ namespace FastExplorer.ViewModels.Pages
         public bool IsTopTabDisplayMode => TabDisplayMode == TabDisplayMode.Top;
         public bool IsSideTabDisplayMode => TabDisplayMode == TabDisplayMode.Side;
 
+        internal WindowSettingsService? TabSettingsService => _windowSettingsService ?? _cachedWindowSettingsService;
+
         [RelayCommand]
         private void ChangeTabDisplayMode(TabDisplayMode mode)
         {

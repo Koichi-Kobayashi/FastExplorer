@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -29,16 +31,31 @@ internal static class Program
         Directory.CreateDirectory(root);
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+        // Commands also resolve SettingsViewModel through App.Services. Redirect that shared
+        // service before creating any test ViewModel so it cannot persist real user preferences.
+        var sharedSettings = (WindowSettingsService)FastExplorer.App.Services.GetService(typeof(WindowSettingsService))!;
+        var userSettingsPath = (string)GetField(sharedSettings, "_settingsFilePath")!;
+        var userSettingsBytes = File.Exists(userSettingsPath) ? File.ReadAllBytes(userSettingsPath) : null;
+        var userSettingsWriteTime = File.Exists(userSettingsPath) ? File.GetLastWriteTimeUtc(userSettingsPath) : DateTime.MinValue;
+        SetField(sharedSettings, "_settingsFilePath", Path.Combine(root, "application-settings.json"));
+        SetField(sharedSettings, "_settings", new WindowSettings());
         try
         {
             var service = FakeService(Path.Combine(root, "settings.json"));
             CheckTooltip();
             CheckSession(service);
             CheckNavigation(service, root);
-            foreach (var theme in new[] { "Light", "Dark" }) CheckLayout(app, service, theme);
+            foreach (var theme in new[] { "Light", "Dark" })
+            {
+                CheckLayout(app, service, theme);
+                CheckNavigationPaneRestore(theme);
+                CheckPage(app, service, theme);
+            }
             CheckDelayedRestoration(service);
-            CheckPage(app, service);
             CheckWiring();
+            Assert(userSettingsBytes == null ? !File.Exists(userSettingsPath) :
+                File.ReadAllBytes(userSettingsPath).SequenceEqual(userSettingsBytes) && File.GetLastWriteTimeUtc(userSettingsPath) == userSettingsWriteTime,
+                "Regression tests leave real user settings byte-for-byte unchanged");
             Console.WriteLine($"PASS: {_checks} tab display checks (state, panes, session, tooltips, widths, scrolling, commands and Light/Dark WPF layouts).");
         }
         finally
@@ -177,6 +194,81 @@ internal static class Program
         foreach (var restoredTab in startupVm.Tabs) Models.Add(restoredTab.ViewModel);
     }
 
+    private static void CheckNavigationPaneRestore(string theme)
+    {
+        var vm = (FastExplorer.ViewModels.Windows.MainWindowViewModel)RuntimeHelpers.GetUninitializedObject(
+            typeof(FastExplorer.ViewModels.Windows.MainWindowViewModel));
+        var navigation = (FrameworkElement)XamlReader.Parse(
+            "<ui:NavigationView xmlns:ui=\"clr-namespace:Wpf.Ui.Controls;assembly=Wpf.Ui\" PaneDisplayMode=\"Left\" IsPaneOpen=\"False\" />");
+        var groups = new List<FrameworkElement>();
+        foreach (var field in new[] { "_pinnedGroup", "_drivesGroup", "_tagsGroup", "_cloudDrivesGroup" })
+        {
+            var item = (FrameworkElement)XamlReader.Parse(
+                "<ui:NavigationViewItem xmlns:ui=\"clr-namespace:Wpf.Ui.Controls;assembly=Wpf.Ui\" Content=\"Group\" IsExpanded=\"True\" />");
+            var children = (System.Collections.IList)item.GetType().GetProperty("MenuItems")!.GetValue(item)!;
+            for (int i = 0; i < 8; i++) children.Add(XamlReader.Parse(
+                "<ui:NavigationViewItem xmlns:ui=\"clr-namespace:Wpf.Ui.Controls;assembly=Wpf.Ui\" Content=\"Child\" />"));
+            groups.Add(item);
+            SetField(vm, field, item);
+        }
+        navigation.GetType().GetProperty("MenuItemsSource")!.SetValue(navigation, new ObservableCollection<object>(groups));
+        var window = new Window { Content = navigation, Width = 600, Height = 900, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
+        try
+        {
+            // Initial groups are expanded even when the saved navigation state is closed.
+            window.Show(); Pump(); window.UpdateLayout();
+            var expandedHeight = groups[0].ActualHeight;
+            vm.CollapseAllGroups(); Pump(); window.UpdateLayout();
+            var collapsedHeight = groups[0].ActualHeight;
+            Assert(expandedHeight > collapsedHeight + 100, $"{theme}: reproduces hidden children reserving height at closed startup");
+            foreach (var group in groups)
+                Assert(group.ActualHeight > 0 && group.ActualHeight <= 50, $"{theme}: restored closed navigation has compact group height");
+            for (int cycle = 0; cycle < 2; cycle++)
+            {
+                navigation.GetType().GetProperty("IsPaneOpen")!.SetValue(navigation, true);
+                vm.ExpandAllGroups(); Pump(); window.UpdateLayout();
+                Assert(groups.All(g => g.ActualHeight > collapsedHeight + 100), $"{theme}: opening navigation restores children");
+                navigation.GetType().GetProperty("IsPaneOpen")!.SetValue(navigation, false);
+                vm.CollapseAllGroups(); Pump(); window.UpdateLayout();
+                Assert(groups.All(g => Math.Abs(g.ActualHeight - collapsedHeight) < 1), $"{theme}: closing navigation removes child heights again");
+            }
+        }
+        finally { window.Close(); Pump(); }
+    }
+
+    private static void CheckSideTabSelectionColor(Application app, ListBox list, string theme)
+    {
+        const string key = "AccentFillColorDefaultBrush";
+        var hadResource = app.Resources.Contains(key);
+        var original = app.Resources[key];
+        var selected = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(list.SelectedItem);
+        var selectedBorder = (Border)selected.Template.FindName("TabBorder", selected);
+        var other = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(0);
+        var otherBorder = (Border)other.Template.FindName("TabBorder", other);
+        try
+        {
+            // Exercise the live resource replacement used by the application's color settings.
+            foreach (var color in new[] { Colors.Plum, Colors.DarkSlateBlue })
+            {
+                var brush = new SolidColorBrush(color);
+                app.Resources[key] = brush; Pump();
+                Assert(ReferenceEquals(selectedBorder.Background, brush), $"{theme}: selected side tab follows live theme color changes");
+                Assert(!ReferenceEquals(otherBorder.Background, brush), $"{theme}: theme selection color does not affect unselected tabs");
+                Assert(ReferenceEquals(selected.Foreground, app.FindResource("TextFillColorPrimaryBrush")), $"{theme}: selected title keeps theme text color");
+                list.Focus(); Pump();
+                Assert(ReferenceEquals(selectedBorder.Background, brush), $"{theme}: focused side tab keeps theme selection color");
+                System.Windows.Input.Keyboard.ClearFocus(); Pump();
+                Assert(ReferenceEquals(selectedBorder.Background, brush), $"{theme}: side tab keeps theme selection color without keyboard focus");
+            }
+        }
+        finally
+        {
+            if (hadResource) app.Resources[key] = original;
+            else app.Resources.Remove(key);
+            Pump();
+        }
+    }
+
     private static void CheckLayout(Application app, WindowSettingsService service, string theme)
     {
         app.Resources.MergedDictionaries.Clear();
@@ -184,6 +276,10 @@ internal static class Program
             $"<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"{theme}\" />"));
         app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(
             "<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
+        var themeType = Type.GetType("Wpf.Ui.Appearance.ApplicationTheme, Wpf.Ui")!;
+        Type.GetType("Wpf.Ui.Appearance.ApplicationThemeManager, Wpf.Ui")!.GetMethods()
+            .Single(m => m.Name == "Apply" && m.GetParameters().Length == 3)
+            .Invoke(null, new object[] { Enum.Parse(themeType, theme), Type.Missing, false });
         var settings = service.GetSettings();
         settings.LeftSideTabWidth = 180; settings.RightSideTabWidth = 220;
         settings.LeftSideTabVerticalOffset = 160; settings.RightSideTabVerticalOffset = 240;
@@ -205,6 +301,31 @@ internal static class Program
             Assert(ReferenceEquals(list.ItemsSource, tabs) && ReferenceEquals(list.SelectedItem, owner.SelectedItem), "Shared items and selection");
             Assert(Math.Abs(strip.ActualWidth - 180) < 1 && scroll.ScrollableHeight > 300, "Width and isolated vertical overflow");
             Assert(Math.Abs(scroll.VerticalOffset - 160) < 1, "Startup scroll offset");
+            var horizontal = (ScrollBar)strip.FindName("HorizontalBar");
+            var titleViewers = Descendants<ScrollViewer>(list).Where(s => s.Name == "TitleScrollViewer").ToArray();
+            Assert(horizontal.IsVisible && horizontal.Maximum > 0 && scroll.ScrollableHeight > 0, "Long names and many tabs offer horizontal and vertical scrolling together");
+            var firstRow = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(0);
+            CheckSideTabSelectionColor(app, list, theme);
+            var close = Descendants<System.Windows.Controls.Button>(firstRow).Single();
+            var closePosition = close.TranslatePoint(new Point(), strip);
+            horizontal.Value = horizontal.Maximum; Pump();
+            Assert(titleViewers.All(s => Math.Abs(s.HorizontalOffset - s.ScrollableWidth) < 1), "Horizontal scrollbar exposes the ends of long titles");
+            Assert(close.TranslatePoint(new Point(), strip) == closePosition && close.ActualWidth > 0, "Close buttons stay fixed while titles scroll horizontally");
+            Assert(Math.Abs(scroll.VerticalOffset - 160) < 1, "Horizontal scrolling preserves vertical position");
+            var wheel = new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, -120) { RoutedEvent = UIElement.PreviewMouseWheelEvent };
+            Invoke(strip, "Title_PreviewMouseWheel", titleViewers[0], wheel); Pump();
+            Assert(wheel.Handled && scroll.VerticalOffset > 160, "Wheel over a title scrolls the tab list vertically");
+            scroll.ScrollToVerticalOffset(160); Pump();
+            foreach (var tab in tabs) tab.Title = "Short";
+            Pump();
+            Assert(!horizontal.IsVisible && titleViewers.All(s => s.HorizontalOffset == 0), "Short names hide the horizontal scrollbar and reset title offsets");
+            foreach (var tab in tabs) tab.Title = "Folder with a very long title for horizontal scrolling";
+            Pump();
+            Assert(horizontal.IsVisible, "Title changes recalculate horizontal overflow");
+            double narrowOverflow = horizontal.Maximum;
+            strip.Width = 260; Pump();
+            Assert(horizontal.Maximum < narrowOverflow && horizontal.Maximum > 0, "Widening the strip recalculates the horizontal range");
+            strip.Width = 180; Pump();
             list.SelectedItem = tabs[15]; Pump();
             Assert(owner.SelectedItem == tabs[15], "Side selection forwards to owner");
             scroll.ScrollToVerticalOffset(200); Pump();
@@ -275,9 +396,9 @@ internal static class Program
     private static void CheckWiring()
     {
         var source = XDocument.Load(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../FastExplorer/Views/Pages/ExplorerPage.xaml")));
-        Assert(source.Descendants().Count(e => e.Name.LocalName == "SideTabStrip") == 3, "Side strip wired in Single, Left and Right panes");
+        Assert(source.Descendants().Count(e => e.Name.LocalName == "SideTabStrip") == 2, "Side strip wired in Single and shared Split content templates");
         Assert(source.Descendants().Where(e => e.Name.LocalName == "SideTabStrip").All(e => (string?)e.Attribute("Mode") == "{Binding ViewModel.TabDisplayMode}"), "All panes use the global display mode");
-        Assert(source.Descendants().Where(e => e.Name.LocalName == "SideTabStrip").All(e => (string?)e.Attribute("ItemContextMenu") == "{StaticResource TabContextMenu}"), "Existing context menu is shared");
+        Assert(source.Descendants().Where(e => e.Name.LocalName == "SideTabStrip").All(e => (string?)e.Attribute("ItemContextMenu") == "{DynamicResource TabContextMenu}"), "Existing context menu is shared");
         foreach (var lang in new[] { "ja-JP", "en-US", "de-DE", "es-ES", "fr-FR", "ko-KR", "zh-Hans", "hi-IN" })
         {
             var strings = XDocument.Load(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, $"../../../../../FastExplorer/Strings/{lang}/Resources.resw")));
@@ -307,7 +428,7 @@ internal static class Program
         finally { window.Close(); }
     }
 
-    private static void CheckPage(Application app, WindowSettingsService service)
+    private static void CheckPage(Application app, WindowSettingsService service, string theme)
     {
         var appSource = XDocument.Load(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../FastExplorer/App.xaml")));
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
@@ -317,11 +438,12 @@ internal static class Program
         var original = Tab("Original", service); original.ViewModel.IsHomePage = false;
         vm.Tabs.Add(original); vm.SelectedTab = original;
         var page = new FastExplorer.Views.Pages.ExplorerPage(vm);
+        page.Background = (Brush)app.FindResource("ApplicationBackgroundBrush");
         SetField(page, "_cachedWindowSettingsService", service);
         page.Measure(new Size(1200, 600)); page.Arrange(new Rect(0, 0, 1200, 600)); page.UpdateLayout();
         var strips = Descendants<SideTabStrip>(page).ToArray();
         foreach (var strip in strips) strip.SettingsService = service;
-        Assert(strips.Length == 3, "Actual ExplorerPage creates all three side strips");
+        Assert(strips.Length == 1, "Actual ExplorerPage creates a side strip in the selected Single tab content");
         var window = new Window { Content = page, Width = 1200, Height = 600, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
         try
         {
@@ -333,8 +455,36 @@ internal static class Program
                 foreach (var mode in new[] { TabDisplayMode.Top, TabDisplayMode.Side })
                 {
                     vm.ChangeTabDisplayModeCommand.Execute(mode); Pump();
+                    strips = Descendants<SideTabStrip>(page).ToArray();
                     Assert(strips.Count(s => s.IsVisible) == (mode == TabDisplayMode.Top ? 0 : split ? 2 : 1), "Actual ExplorerPage " + mode + (split ? " Split" : " Single"));
                     Assert((split ? vm.SelectedLeftPaneTab : vm.SelectedTab) == original, "Actual page mode preserves selected tab");
+                    foreach (var current in strips.Where(s => s.Owner.IsVisible))
+                    {
+                        var grid = (Grid)current.Parent;
+                        var breadcrumb = grid.Children.OfType<Border>().Single(b => Grid.GetRow(b) == 0);
+                        var toolbar = grid.Children.OfType<Border>().Single(b => Grid.GetRow(b) == 1);
+                        Assert(Math.Abs(breadcrumb.ActualWidth - grid.ActualWidth) < 1 && Math.Abs(toolbar.ActualWidth - grid.ActualWidth) < 1,
+                            "Breadcrumb and toolbar span the pane width in both display modes");
+                        if (mode == TabDisplayMode.Side)
+                            Assert(Math.Abs(current.TranslatePoint(new Point(), grid).Y - grid.RowDefinitions[0].ActualHeight - grid.RowDefinitions[1].ActualHeight) < 1,
+                                "Side tabs start below the breadcrumb and toolbar");
+                        Assert(ReferenceEquals(current.Owner.SelectedItem, split && current.IsRightPane ? vm.SelectedRightPaneTab : split ? vm.SelectedLeftPaneTab : vm.SelectedTab),
+                            "Content template side strip targets its own selected tab");
+                        var tabModel = ((ExplorerTab)current.Owner.SelectedItem).ViewModel;
+                        var up = Descendants<System.Windows.Controls.Button>(toolbar).Single(b => b.Name.StartsWith("UpButton"));
+                        var pathBar = Descendants<OverflowBreadcrumbBar>(breadcrumb).Single();
+                        ClickButtonWithDiagnostics(Descendants<System.Windows.Controls.Button>(breadcrumb).Single(b => b.Name.StartsWith("HomeButton")), executeClick: false);
+                        ClickButtonWithDiagnostics(up, executeClick: false);
+                        Assert(ReferenceEquals(up.Command, tabModel.NavigateToParentDirectoryCommand) && ReferenceEquals(pathBar.NavigationCommand, tabModel.NavigateToPathCommand),
+                            "Toolbar and breadcrumb commands retain the selected pane's ViewModel");
+                        var status = grid.Children.OfType<Border>().Single(b => Grid.GetRow(b) == 3);
+                        Assert(Descendants<ContentPresenter>(status).Any(p => ReferenceEquals(p.Content, tabModel)), "Status bar retains the selected pane's ViewModel");
+                    }
+                    var image = new RenderTargetBitmap((int)page.ActualWidth, (int)page.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                    image.Render(page);
+                    var imageEncoder = new PngBitmapEncoder(); imageEncoder.Frames.Add(BitmapFrame.Create(image));
+                    using var imageOutput = File.Create(Path.Combine(AppContext.BaseDirectory, $"page-{theme}-{mode}-{(split ? "Split" : "Single")}.png"));
+                    imageEncoder.Save(imageOutput);
                 }
             }
             var left = strips.Single(s => s.Owner.Name == "LeftPaneTabControl");
@@ -345,9 +495,11 @@ internal static class Program
             var rightList = (ListBox)right.FindName("TabList");
             rightList.Focus(); Pump();
             Assert(vm.ActivePane == 2, "Keyboard focus on the right side list activates the right pane");
-            right.AddCommand.Execute(null); Pump();
+            ClickButtonWithDiagnostics(Descendants<System.Windows.Controls.Button>(right).Single(b => Equals(b.Content, "＋"))); Pump();
             Assert(vm.SelectedRightPaneTab != rightSelected && right.Owner.SelectedItem == vm.SelectedRightPaneTab, "Side plus uses the right-pane new-tab command");
-            right.CloseCommand.Execute(vm.SelectedRightPaneTab); Pump();
+            right = Descendants<SideTabStrip>(page).Single(s => s.Owner.Name == "RightPaneTabControl");
+            var selectedRow = (ListBoxItem)((ListBox)right.FindName("TabList")).ItemContainerGenerator.ContainerFromItem(vm.SelectedRightPaneTab);
+            ClickButtonWithDiagnostics(Descendants<System.Windows.Controls.Button>(selectedRow).Single()); Pump();
             Assert(vm.SelectedRightPaneTab == rightSelected, "Side close uses existing close command");
             Invoke(page, "TabDisplayContextMenu_Opened", left.ContextMenu, new RoutedEventArgs());
             var display = left.ContextMenu.Items.OfType<MenuItem>().Single(i => i.Name == "TabDisplayModeMenu");
@@ -357,9 +509,12 @@ internal static class Program
             Assert(vm.TabDisplayMode == TabDisplayMode.Top && strips.All(s => !s.IsVisible), "Side context menu returns both panes to Top");
             vm.ChangeTabDisplayModeCommand.Execute(TabDisplayMode.Side);
             vm.ToggleSplitPaneCommand.Execute(null); Pump();
+            strips = Descendants<SideTabStrip>(page).ToArray();
             Assert(strips.Count(s => s.IsVisible) == 1 && vm.TabDisplayMode == TabDisplayMode.Side, "Actual Side Split to Single stays Side");
             vm.ToggleSplitPaneCommand.Execute(null); Pump();
+            strips = Descendants<SideTabStrip>(page).ToArray();
             Assert(strips.Count(s => s.IsVisible) == 2 && vm.TabDisplayMode == TabDisplayMode.Side, "Actual Side Single to Split stays Side");
+            left = strips.Single(s => s.Owner.Name == "LeftPaneTabControl");
             var settingsVm = new SettingsViewModel(service);
             var appearance = new FastExplorer.Views.Pages.SettingsPage.AppearanceSettingsPage(settingsVm);
             appearance.Measure(new Size(800, 600)); appearance.Arrange(new Rect(0, 0, 800, 600)); appearance.UpdateLayout(); Pump();
@@ -381,6 +536,7 @@ internal static class Program
             void CheckSynchronized(TabDisplayMode expected)
             {
                 Pump();
+                strips = Descendants<SideTabStrip>(page).ToArray();
                 Assert(service.GetSettings().TabDisplayMode == expected && vm.TabDisplayMode == expected && settingsVm.TabDisplayMode == expected,
                     "Both setting routes share the latest value");
                 Assert(Equals(selector.SelectedValue, expected), "Appearance selector follows the latest operation");
@@ -420,6 +576,16 @@ internal static class Program
             reopenedAppearance.Measure(new Size(800, 600)); reopenedAppearance.Arrange(new Rect(0, 0, 800, 600)); reopenedAppearance.UpdateLayout(); Pump();
             var reopenedSelector = Descendants<ComboBox>(reopenedAppearance).Single(c => c.Items.OfType<ComboBoxItem>().Any(i => i.Tag is TabDisplayMode));
             Assert(reopenedSelector.SelectedValue is TabDisplayMode.Top, "Reopened Appearance reads the latest menu choice");
+            vm.ToggleSplitPaneCommand.Execute(null);
+            vm.ChangeTabDisplayModeCommand.Execute(TabDisplayMode.Side); Pump();
+            var single = Descendants<SideTabStrip>(page).Single(s => s.Owner.Name == "SinglePaneTabControl");
+            var singleSelected = vm.SelectedTab;
+            ClickButtonWithDiagnostics(Descendants<System.Windows.Controls.Button>(single).Single(b => Equals(b.Content, "＋"))); Pump();
+            Assert(vm.Tabs.Count == 2 && vm.SelectedTab != singleSelected, "Single Side plus selects a new tab without diagnostics");
+            single = Descendants<SideTabStrip>(page).Single(s => s.Owner.Name == "SinglePaneTabControl");
+            var singleRow = (ListBoxItem)((ListBox)single.FindName("TabList")).ItemContainerGenerator.ContainerFromItem(vm.SelectedTab);
+            ClickButtonWithDiagnostics(Descendants<System.Windows.Controls.Button>(singleRow).Single()); Pump();
+            Assert(vm.Tabs.Count == 1 && vm.SelectedTab == singleSelected, "Single Side close restores selection without diagnostics");
         }
         finally { window.Close(); }
     }
@@ -431,6 +597,56 @@ internal static class Program
             var child = VisualTreeHelper.GetChild(parent, i);
             if (child is T match) yield return match;
             foreach (var nested in Descendants<T>(child)) yield return nested;
+        }
+    }
+
+    private static void ClickButtonWithDiagnostics(System.Windows.Controls.Button button, bool executeClick = true)
+    {
+        var trace = new StringWriter();
+        using var listener = new TextWriterTraceListener(trace);
+        PresentationTraceSources.Refresh();
+        var bindingSource = PresentationTraceSources.DataBindingSource;
+        var previousLevel = bindingSource.Switch.Level;
+        var parserExceptions = new List<string>();
+        EventHandler<FirstChanceExceptionEventArgs> onException = (_, e) =>
+        {
+            if (e.Exception.GetType().Name == "TypeNameParserException") parserExceptions.Add(e.Exception.ToString());
+        };
+        bindingSource.Listeners.Add(listener);
+        bindingSource.Switch.Level = SourceLevels.Warning;
+        AppDomain.CurrentDomain.FirstChanceException += onException;
+        var hoverKey = (DependencyPropertyKey)typeof(UIElement).GetField("IsMouseOverPropertyKey", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+        var pressedKey = (DependencyPropertyKey)typeof(ButtonBase).GetField("IsPressedPropertyKey", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+        var writeFlag = typeof(UIElement).GetMethod("WriteFlag", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var hoverFlag = Enum.Parse(writeFlag.GetParameters()[0].ParameterType, "IsMouseOverCache");
+        try
+        {
+            var probe = new TextBlock { DataContext = new object() };
+            probe.SetBinding(TextBlock.TextProperty, new Binding("MissingDiagnosticProbe"));
+            Pump(); listener.Flush();
+            Assert(trace.ToString().Contains("MissingDiagnosticProbe"), "Binding diagnostics listener detects path errors");
+            BindingOperations.ClearBinding(probe, TextBlock.TextProperty);
+            trace.GetStringBuilder().Clear();
+            // Exercise the same template trigger as a mouse press, including removal during Click.
+            writeFlag.Invoke(button, new[] { hoverFlag, (object)true });
+            button.SetValue(hoverKey, true);
+            button.SetValue(pressedKey, true);
+            Pump();
+            Assert(button.IsPressed && button.IsMouseOver, "Button diagnostics exercise the hovered pressed state");
+            if (executeClick) Invoke(button, "OnClick");
+            button.SetValue(pressedKey, false);
+            writeFlag.Invoke(button, new[] { hoverFlag, (object)false });
+            button.SetValue(hoverKey, false);
+            Pump();
+            listener.Flush();
+            Assert(string.IsNullOrWhiteSpace(trace.ToString()), "Side button click binding diagnostics: " + trace);
+            Assert(parserExceptions.Count == 0, "Side button click XAML parser exceptions: " + string.Join("\n", parserExceptions));
+        }
+        finally
+        {
+            AppDomain.CurrentDomain.FirstChanceException -= onException;
+            bindingSource.Listeners.Remove(listener);
+            bindingSource.Switch.Level = previousLevel;
         }
     }
 

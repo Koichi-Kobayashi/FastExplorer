@@ -44,6 +44,17 @@ public partial class SideTabStrip : UserControl
         InitializeComponent();
         Loaded += (_, _) =>
         {
+            if (DataContext is ExplorerPage page)
+            {
+                IsRightPane = Owner.Name == "RightPaneTabControl";
+                SettingsService ??= page.ViewModel.TabSettingsService;
+                SetCurrentValue(AddCommandProperty, Owner.Name switch
+                {
+                    "RightPaneTabControl" => page.ViewModel.CreateNewRightPaneTabCommand,
+                    "LeftPaneTabControl" => page.ViewModel.CreateNewLeftPaneTabCommand,
+                    _ => page.ViewModel.CreateNewTabCommand
+                });
+            }
             SettingsService ??= App.Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
             RestoreWidth();
             RefreshScrollViewer();
@@ -106,6 +117,36 @@ public partial class SideTabStrip : UserControl
         RefreshScrollViewer();
         if (Parent is FrameworkElement parent)
             MaxWidth = Math.Max(MinWidth, Math.Min(320, parent.ActualWidth * .45));
+        RefreshHorizontalRange();
+    }
+
+    private IEnumerable<ScrollViewer> TitleViewers() => FindChildren<ScrollViewer>(TabList)
+        .Where(viewer => viewer.Name == "TitleScrollViewer");
+
+    private void RefreshHorizontalRange()
+    {
+        var viewers = TitleViewers().ToArray();
+        double maximum = viewers.Length == 0 ? 0 : viewers.Max(viewer => viewer.ScrollableWidth);
+        HorizontalBar.Maximum = maximum;
+        HorizontalBar.Visibility = maximum > .5 ? Visibility.Visible : Visibility.Collapsed;
+        HorizontalBar.ViewportSize = viewers.Length == 0 ? 0 : viewers.Min(viewer => viewer.ViewportWidth);
+        HorizontalBar.LargeChange = Math.Max(16, HorizontalBar.ViewportSize);
+        foreach (var viewer in viewers)
+            if (Math.Abs(viewer.HorizontalOffset - Math.Min(HorizontalBar.Value, viewer.ScrollableWidth)) > .5)
+                viewer.ScrollToHorizontalOffset(HorizontalBar.Value);
+    }
+
+    private void HorizontalBar_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        foreach (var viewer in TitleViewers()) viewer.ScrollToHorizontalOffset(e.NewValue);
+    }
+
+    private void Title_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (_scroll == null) return;
+        double amount = SystemParameters.WheelScrollLines < 0 ? _scroll.ViewportHeight : SystemParameters.WheelScrollLines * 16;
+        _scroll.ScrollToVerticalOffset(_scroll.VerticalOffset - e.Delta / 120.0 * amount);
+        e.Handled = true;
     }
 
     private void RefreshScrollViewer()
@@ -240,5 +281,15 @@ public partial class SideTabStrip : UserControl
             if (FindChild<T>(child) is { } nested) return nested;
         }
         return null;
+    }
+
+    private static IEnumerable<T> FindChildren<T>(DependencyObject element) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
+        {
+            var child = VisualTreeHelper.GetChild(element, i);
+            if (child is T match) yield return match;
+            foreach (var nested in FindChildren<T>(child)) yield return nested;
+        }
     }
 }

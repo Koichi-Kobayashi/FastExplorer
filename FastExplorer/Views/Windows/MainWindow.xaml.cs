@@ -125,6 +125,10 @@ public partial class MainWindow : INavigationWindow
                     {
                         ViewModel.ExpandAllGroups();
                     }
+                    else
+                    {
+                        ViewModel.CollapseAllGroups();
+                    }
                 }
                 finally
                 {
@@ -1133,6 +1137,8 @@ public partial class MainWindow : INavigationWindow
         {
             return;
         }
+
+        ViewModel.CollapseAllGroups();
 
         // 開閉状態を保存
         try
