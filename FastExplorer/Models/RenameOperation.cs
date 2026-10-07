@@ -27,6 +27,12 @@ namespace FastExplorer.Models
         /// <param name="newPath">変更後のパス</param>
         /// <param name="isDirectory">ディレクトリかどうか</param>
         public RenameOperation(string oldPath, string newPath, bool isDirectory, FastExplorer.Services.FileSystemService? fileSystemService = null)
+            : this(oldPath, newPath, isDirectory, fileSystemService, FastExplorer.Services.FileIdentity.Capture(newPath)) { }
+
+        internal static RenameOperation FromPending(string source, string destination, bool directory, FastExplorer.Services.FileSystemService service)
+            => new(source, destination, directory, service, FastExplorer.Services.FileIdentity.Capture(source));
+
+        private RenameOperation(string oldPath, string newPath, bool isDirectory, FastExplorer.Services.FileSystemService? fileSystemService, FastExplorer.Services.FileIdentity? identity)
         {
             _fileSystemService = fileSystemService ?? new FastExplorer.Services.FileSystemService();
             _oldPath = Path.GetFullPath(oldPath);
@@ -34,7 +40,7 @@ namespace FastExplorer.Models
             _isDirectory = isDirectory;
             _oldLocation = FastExplorer.Services.FileLocation.CaptureParents(_oldPath);
             _newLocation = FastExplorer.Services.FileLocation.CaptureParents(_newPath);
-            _identity = FastExplorer.Services.FileIdentity.Capture(_newPath);
+            _identity = identity;
         }
 
         /// <summary>
@@ -57,16 +63,7 @@ namespace FastExplorer.Models
                     return false;
 
                 // リネームを実行
-                if (_isDirectory)
-                {
-                    _fileSystemService.MoveDirectory(_newPath, _oldPath);
-                }
-                else
-                {
-                    _fileSystemService.MoveFile(_newPath, _oldPath);
-                }
-
-                _identity = FastExplorer.Services.FileIdentity.Capture(_oldPath);
+                _identity = _fileSystemService.MoveExpectedItem(_newPath, _oldPath, _isDirectory, identity);
                 return true;
             }
             catch
@@ -95,16 +92,7 @@ namespace FastExplorer.Models
                     return false;
 
                 // リネームを実行
-                if (_isDirectory)
-                {
-                    _fileSystemService.MoveDirectory(_oldPath, _newPath);
-                }
-                else
-                {
-                    _fileSystemService.MoveFile(_oldPath, _newPath);
-                }
-
-                _identity = FastExplorer.Services.FileIdentity.Capture(_newPath);
+                _identity = _fileSystemService.MoveExpectedItem(_oldPath, _newPath, _isDirectory, identity);
                 return true;
             }
             catch

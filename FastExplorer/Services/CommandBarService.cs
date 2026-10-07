@@ -20,6 +20,7 @@ namespace FastExplorer.Services
 
         private readonly Dictionary<string, CommandDefinition> _commands = new(StringComparer.OrdinalIgnoreCase);
         private readonly FileSystemService _fileSystemService;
+        internal Action? BeforeFileOperation { get; set; }
 
         /// <summary>
         /// コマンド実行時に呼び出されるイベント
@@ -1129,21 +1130,12 @@ namespace FastExplorer.Services
             }
 
             var path = Path.Combine(context.CurrentPath, name);
+            var deletion = DeletionPlan.Capture(path);
 
             await Task.Run(() =>
             {
-                if (Directory.Exists(path))
-                {
-                    Directory.Delete(path, true);
-                }
-                else if (File.Exists(path))
-                {
-                    File.Delete(path);
-                }
-                else
-                {
-                    throw new FileNotFoundException($"ファイル/フォルダが見つかりません: {name}");
-                }
+                BeforeFileOperation?.Invoke();
+                deletion.Delete();
             });
 
             RefreshRequested?.Invoke(context.TargetPane);
@@ -1161,21 +1153,16 @@ namespace FastExplorer.Services
             var newName = context.Arguments[1];
             var oldPath = Path.Combine(context.CurrentPath, oldName);
             var newPath = Path.Combine(context.CurrentPath, newName);
+            var selected = TransferSource.Capture([oldPath]).Single();
+            var destinationLocation = FileLocation.CaptureExistingParents(newPath);
+            bool directory = Directory.Exists(oldPath);
 
             await Task.Run(() =>
             {
-                if (Directory.Exists(oldPath))
-                {
-                    _fileSystemService.MoveDirectory(oldPath, newPath);
-                }
-                else if (File.Exists(oldPath))
-                {
-                    _fileSystemService.MoveFile(oldPath, newPath);
-                }
-                else
-                {
-                    throw new FileNotFoundException($"ファイル/フォルダが見つかりません: {oldName}");
-                }
+                BeforeFileOperation?.Invoke();
+                if (!selected.IsOriginal || destinationLocation is not { IsCurrent: true } || selected.Identity is not { } identity)
+                    throw new IOException("名前変更の対象または保存先が変更されました。");
+                _fileSystemService.MoveExpectedItem(oldPath, newPath, directory, identity);
             });
 
             RefreshRequested?.Invoke(context.TargetPane);
@@ -1193,18 +1180,41 @@ namespace FastExplorer.Services
             var dest = context.Arguments[1];
             var srcPath = Path.IsPathRooted(src) ? src : Path.Combine(context.CurrentPath, src);
             var destPath = Path.IsPathRooted(dest) ? dest : Path.Combine(context.CurrentPath, dest);
+            var selected = TransferSource.Capture([srcPath]).Single();
+            var destinationLocation = FileLocation.CaptureExistingParents(destPath);
+            var publications = new Dictionary<string, FilePublication>(StringComparer.OrdinalIgnoreCase);
+            void Prepare(string source, string destination)
+            {
+                if (Directory.Exists(source))
+                {
+                    if (File.GetAttributes(source).HasFlag(FileAttributes.ReparsePoint)) throw new IOException("リンクを含むフォルダーはコピーできません。");
+                    foreach (var child in Directory.EnumerateFileSystemEntries(source))
+                        Prepare(child, Path.Combine(destination, Path.GetFileName(child)));
+                }
+                else publications.Add(Path.GetFullPath(destination), new FilePublication(destination, overwrite: true));
+            }
+            // 内容の照合はUIを止めずに準備する。選択した実体と親は待機前に記録する。
+            await Task.Run(() =>
+            {
+                if (!selected.IsOriginal || destinationLocation is not { IsCurrent: true }) throw new IOException("コピー対象が変更されました。");
+                if (Directory.Exists(srcPath)) FileTransfer.ValidateDirectoryMerge(srcPath, destPath);
+                Prepare(srcPath, destPath);
+            });
 
             await Task.Run(() =>
             {
+                BeforeFileOperation?.Invoke();
+                if (!selected.IsOriginal || destinationLocation is not { IsCurrent: true }) throw new IOException("コピー元または保存先が変更されました。");
+                foreach (var publication in publications.Values) publication.EnsureUnchanged();
                 if (Directory.Exists(srcPath))
                 {
                     if (Directory.Exists(destPath))
                         FileTransfer.ValidateDirectoryMerge(srcPath, destPath);
-                    CopyDirectory(srcPath, destPath);
+                    CopyDirectory(srcPath, destPath, publications);
                 }
                 else if (File.Exists(srcPath))
                 {
-                    FileTransfer.CopyFile(srcPath, destPath, true);
+                    FileTransfer.CopyFileChecked(srcPath, destPath, publications[Path.GetFullPath(destPath)]);
                 }
                 else
                 {
@@ -1216,7 +1226,7 @@ namespace FastExplorer.Services
             return CommandResult.Ok($"コピーしました: {src} → {dest}");
         }
 
-        private static void CopyDirectory(string sourceDir, string destDir)
+        private static void CopyDirectory(string sourceDir, string destDir, Dictionary<string, FilePublication> publications)
         {
             FileTransfer.ValidateDirectoryMergeNode(sourceDir, destDir);
             sourceDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(sourceDir));
@@ -1235,13 +1245,14 @@ namespace FastExplorer.Services
             {
                 var destFile = Path.Combine(destDir, Path.GetFileName(file));
                 FileTransfer.ValidateDirectoryMergeNode(file, destFile);
-                FileTransfer.CopyFile(file, destFile, true);
+                if (!publications.TryGetValue(Path.GetFullPath(destFile), out var publication)) throw new IOException("コピー元の項目が追加されました。");
+                FileTransfer.CopyFileChecked(file, destFile, publication);
             }
 
             foreach (var dir in Directory.GetDirectories(sourceDir))
             {
                 var destSubDir = Path.Combine(destDir, Path.GetFileName(dir));
-                CopyDirectory(dir, destSubDir);
+                CopyDirectory(dir, destSubDir, publications);
             }
         }
 
@@ -1256,21 +1267,16 @@ namespace FastExplorer.Services
             var dest = context.Arguments[1];
             var srcPath = Path.IsPathRooted(src) ? src : Path.Combine(context.CurrentPath, src);
             var destPath = Path.IsPathRooted(dest) ? dest : Path.Combine(context.CurrentPath, dest);
+            var selected = TransferSource.Capture([srcPath]).Single();
+            var destinationLocation = FileLocation.CaptureExistingParents(destPath);
+            bool directory = Directory.Exists(srcPath);
 
             await Task.Run(() =>
             {
-                if (Directory.Exists(srcPath))
-                {
-                    _fileSystemService.MoveDirectory(srcPath, destPath);
-                }
-                else if (File.Exists(srcPath))
-                {
-                    _fileSystemService.MoveFile(srcPath, destPath);
-                }
-                else
-                {
-                    throw new FileNotFoundException($"移動元が見つかりません: {src}");
-                }
+                BeforeFileOperation?.Invoke();
+                if (!selected.IsOriginal || destinationLocation is not { IsCurrent: true } || selected.Identity is not { } identity)
+                    throw new IOException("移動元または保存先が変更されました。");
+                _fileSystemService.MoveExpectedItem(srcPath, destPath, directory, identity);
             });
 
             RefreshRequested?.Invoke(context.TargetPane);

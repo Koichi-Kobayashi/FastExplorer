@@ -13,12 +13,16 @@ internal static class FileTransfer
     internal static void MoveFileWithoutCopy(string source, string destination)
         => MoveFileExpected(source, destination, FileIdentity.Capture(source) ?? throw new IOException("移動元を識別できません。"));
 
-    internal static void MoveFileExpected(string source, string destination, FileIdentity expected)
+    internal static FileIdentity MoveFileExpected(string source, string destination, FileIdentity expected)
+        => MoveItemExpected(source, destination, expected, directory: false);
+
+    internal static FileIdentity MoveItemExpected(string source, string destination, FileIdentity expected, bool directory)
     {
         using var item = CopyDeletionLease.OpenForRename(source);
-        if (item.Identity != expected || item.IsDirectory) throw new IOException("移動元が変更されたため、中止しました。");
+        if (item.Identity != expected || item.IsDirectory != directory) throw new IOException("移動元が変更されたため、中止しました。");
         try { item.Rename(destination); }
         catch (Win32Exception ex) { throw new IOException("安全にファイルを移動できないため、中止しました。", ex); }
+        return item.Identity ?? expected;
     }
 
     internal static void CreateNewFile(string path)
@@ -81,6 +85,8 @@ internal static class FileTransfer
     {
         var sourceFullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(source));
         var destinationFullPath = Path.GetFullPath(destination);
+        EnsureNoReparseAncestors(destinationFullPath);
+        var destinationLocation = FileLocation.CaptureExistingParents(destinationFullPath);
         var sourcePrefix = Path.EndsInDirectorySeparator(sourceFullPath) ? sourceFullPath : sourceFullPath + Path.DirectorySeparatorChar;
         if (sourceFullPath.Equals(Path.TrimEndingDirectorySeparator(destinationFullPath), StringComparison.OrdinalIgnoreCase) ||
             destinationFullPath.StartsWith(sourcePrefix, StringComparison.OrdinalIgnoreCase))
@@ -90,6 +96,8 @@ internal static class FileTransfer
         try
         {
             CopyDirectoryTree(sourceFullPath, staging);
+            EnsureNoReparseAncestors(destinationFullPath);
+            if (destinationLocation is not { IsCurrent: true }) throw new IOException("コピー先の親フォルダーが変更されました。");
             var history = recordHistory ? CopyOperation.FromPreparedCopy(sourceFullPath, staging, destinationFullPath, true) : null;
             Directory.Move(staging, destinationFullPath);
             return history;
@@ -144,6 +152,19 @@ internal static class FileTransfer
                 File.SetAttributes(path, File.GetAttributes(path) | FileAttributes.ReadOnly);
             throw;
         }
+    }
+
+    internal static void DeleteMergedDirectory(string path, FileIdentity expected)
+    {
+        EnsureNoReparseAncestors(path);
+        try
+        {
+            using var item = new CopyDeletionLease(path);
+            if (!item.IsDirectory || item.Identity != expected || FileContentHash.GetNamedStreams(path).Count != 0)
+                throw new IOException("統合元のフォルダーが変更されたため、削除を中止しました。");
+            item.Delete();
+        }
+        catch (Win32Exception ex) { throw new IOException("統合元の空フォルダーを安全に削除できません。", ex); }
     }
 
     // コピー処理が所有する一時領域専用。読み取り専用の子フォルダーも残さない。

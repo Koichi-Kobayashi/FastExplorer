@@ -26,13 +26,21 @@ internal sealed class CopyDeletionLease : IDisposable
         catch (Win32Exception ex) { throw new IOException("移動する対象を保護できませんでした。", ex); }
     }
 
-    private CopyDeletionLease(string path, bool renameOnly)
+    internal static CopyDeletionLease OpenForDeletion(string path)
+    {
+        try { return new(path, renameOnly: true, deleteDirectory: true); }
+        catch (Win32Exception ex) { throw new IOException("削除する対象を保護できませんでした。", ex); }
+    }
+
+    private CopyDeletionLease(string path, bool renameOnly, bool deleteDirectory = false)
     {
         _path = Path.GetFullPath(path);
         var attributes = File.GetAttributes(path);
         IsDirectory = attributes.HasFlag(FileAttributes.Directory);
+        if (deleteDirectory && !IsDirectory && attributes.HasFlag(FileAttributes.ReadOnly))
+            throw new IOException("読み取り専用ファイルは削除できません。");
         _handle = CreateFile(FileIdentity.NativePath(path),
-            (IsDirectory || renameOnly ? 0u : 0x80000000u) | 0x10000u | (renameOnly ? 0x80u : 0x180u), renameOnly ? 3u : 1u, IntPtr.Zero, 3,
+            (IsDirectory || renameOnly ? 0u : 0x80000000u) | 0x10000u | (renameOnly && !(deleteDirectory && attributes.HasFlag(FileAttributes.ReadOnly)) ? 0x80u : 0x180u), renameOnly ? 3u : 1u, IntPtr.Zero, 3,
             0x02000000 | 0x00200000, IntPtr.Zero);
         try
         {
@@ -48,10 +56,14 @@ internal sealed class CopyDeletionLease : IDisposable
         catch { Dispose(); throw; }
     }
 
-    internal void Delete()
+    internal void Delete() => DeleteCore(protectNewStreams: true);
+
+    internal void DeleteSelectedItem() => DeleteCore(protectNewStreams: false);
+
+    private void DeleteCore(bool protectNewStreams)
     {
         // 既存ストリームのロックだけでは、新しい名前のストリーム作成を禁止できない。
-        if (!_streamNames.Order(StringComparer.Ordinal).SequenceEqual(FileContentHash.GetNamedStreams(_path).Order(StringComparer.Ordinal)))
+        if (protectNewStreams && !_streamNames.Order(StringComparer.Ordinal).SequenceEqual(FileContentHash.GetNamedStreams(_path).Order(StringComparer.Ordinal)))
             throw new IOException("追加データが変更されたため、削除を中止しました。");
         if (!GetFileInformationByHandleEx(_handle, 0, out var original, (uint)Marshal.SizeOf<BasicInformation>()))
             throw new Win32Exception(Marshal.GetLastWin32Error());

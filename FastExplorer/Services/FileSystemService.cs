@@ -51,11 +51,19 @@ namespace FastExplorer.Services
         }
 
         public void MoveDirectory(string source, string destination)
+            => MoveExpectedItem(source, destination, true, FileIdentity.Capture(source) ?? throw new IOException("移動元を識別できません。"));
+
+        internal FileIdentity MoveExpectedItem(string source, string destination, bool directory, FileIdentity expected)
         {
-            using var change = new DirectoryPathChange(source);
-            Directory.Move(source, destination);
-            change.Complete(destination);
+            var sourceLocation = FileLocation.CaptureParents(source);
+            var destinationLocation = FileLocation.CaptureExistingParents(destination);
+            using var change = directory ? new DirectoryPathChange(source) : null;
+            if (sourceLocation is not { IsCurrent: true } || destinationLocation is not { IsCurrent: true })
+                throw new IOException("移動元または保存先の親フォルダーが変更されました。");
+            var moved = FileTransfer.MoveItemExpected(source, destination, expected, directory);
+            change?.Complete(destination);
             _updateMovedTags(source, destination);
+            return moved;
         }
 
         private ContentPresenter? _contentPresenter;
@@ -706,6 +714,7 @@ namespace FastExplorer.Services
         /// <param name="originalSourceDir">元の移動元ディレクトリパス（無限ループ防止用）</param>
         private async Task MoveDirectoryRecursiveAsync(string sourceDir, string destinationDir, string originalSourceDir, DirectoryPathChange change, OverwriteState overwriteState)
         {
+            var directoryIdentity = FileIdentity.Capture(sourceDir) ?? throw new IOException("統合元を識別できません。");
             FileTransfer.ValidateDirectoryMergeNode(sourceDir, destinationDir, isMove: true);
             // 無限ループ防止: 移動先が元の移動元ディレクトリのサブディレクトリの場合はスキップ
             var originalSourceDirFullPath = Path.GetFullPath(originalSourceDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
@@ -858,7 +867,7 @@ namespace FastExplorer.Services
             {
                 FileTransfer.ValidateDirectoryMergeNode(sourceDir, destinationDir, isMove: true);
                 // 読み取り専用属性を扱い、削除失敗時は属性を戻して呼び出し元へ失敗を伝える。
-                FileTransfer.DeleteEmptyDirectory(sourceDir);
+                FileTransfer.DeleteMergedDirectory(sourceDir, directoryIdentity);
                 change.Complete(sourceDir, destinationDir);
                 _updateMovedTags(sourceDir, destinationDir);
             }

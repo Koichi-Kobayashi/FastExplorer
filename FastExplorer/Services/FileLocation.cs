@@ -8,6 +8,12 @@ internal sealed class FileLocation
     private readonly List<(string Path, FileIdentity Entry, FileIdentity Target)> _parents = new();
 
     internal static FileLocation? CaptureParents(string path)
+        => CaptureCore(path, allowMissing: false);
+
+    internal static FileLocation? CaptureExistingParents(string path)
+        => CaptureCore(path, allowMissing: true);
+
+    private static FileLocation? CaptureCore(string path, bool allowMissing)
     {
         try
         {
@@ -17,6 +23,7 @@ internal sealed class FileLocation
             {
                 var entry = FileIdentity.Capture(parent);
                 var target = FileIdentity.CaptureTarget(parent);
+                if (allowMissing && entry == null && !Directory.Exists(parent) && !File.Exists(parent)) continue;
                 if (entry == null || target == null) return null;
                 location._parents.Add((parent, entry.Value, target.Value));
             }

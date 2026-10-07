@@ -8,12 +8,14 @@ internal sealed class FilePublication
 {
     private readonly string _destination;
     private readonly FileVersion? _version;
+    private readonly FileLocation? _location;
     internal bool ReplacesExisting => _version != null;
 
     internal FilePublication(string destination, bool overwrite)
     {
         _destination = Path.GetFullPath(destination);
         FileTransfer.EnsureNoReparseAncestors(_destination);
+        _location = FileLocation.CaptureExistingParents(_destination);
         _version = overwrite && File.Exists(_destination) ? FileVersion.Capture(_destination) : null;
     }
 
@@ -21,6 +23,7 @@ internal sealed class FilePublication
     {
         _destination = Path.GetFullPath(destination);
         FileTransfer.EnsureNoReparseAncestors(_destination);
+        _location = FileLocation.CaptureExistingParents(_destination);
         _version = version;
     }
 
@@ -30,12 +33,18 @@ internal sealed class FilePublication
     {
         // 同じ識別情報でも、移動された親へリンクで到達している場合は上書きしない。
         FileTransfer.EnsureNoReparseAncestors(_destination);
+        EnsureLocation();
         if (_version == null ? File.Exists(_destination) || Directory.Exists(_destination) : !_version.Matches(_destination))
             throw new IOException("作業中に保存先が変更されたため、上書きを中止しました。");
     }
 
     internal void Publish(string staging)
         => PublishCore(staging, null);
+
+    private void EnsureLocation()
+    {
+        if (_location is not { IsCurrent: true }) throw new IOException("保存先の親フォルダーが変更されたため、中止しました。");
+    }
 
     private void PublishCore(string staging, Action? beforeCommit)
         => PublishGuarded(() => FileTransfer.MoveFileWithoutCopy(staging, _destination), beforeCommit);
@@ -55,6 +64,8 @@ internal sealed class FilePublication
         if (_version == null)
         {
             beforeCommit?.Invoke();
+            EnsureLocation();
+            FileTransfer.EnsureNoReparseAncestors(_destination);
             commit();
             return;
         }
@@ -70,12 +81,13 @@ internal sealed class FilePublication
         {
             beforeCommit?.Invoke();
             FileTransfer.EnsureNoReparseAncestors(_destination);
+            EnsureLocation();
             // この間に別アプリが元の名前へ保存した場合も、その新しい内容を奪わない。
             commit();
         }
         catch (Exception publicationError)
         {
-            try { original.Rename(_destination); }
+            try { EnsureLocation(); original.Rename(_destination); }
             catch (Exception restoreError)
             {
                 // 元の名前が使われていても、新しい保存も退避済みの旧内容も削除しない。

@@ -2782,6 +2782,8 @@ namespace FastExplorer.ViewModels.Pages
                     bool destinationExisted = File.Exists(targetPath) || Directory.Exists(targetPath);
                     bool isDirectory = Directory.Exists(sourcePath);
                     bool isCopy = ShouldCopyDrop(sourcePath, destinationPath, forceCopy);
+                    var moveHistory = !isCopy && undoRedoService != null && !destinationExisted
+                        ? MoveOperation.FromPending(sourcePath, targetPath, isDirectory, fileSystemService) : null;
                     bool success;
                     CopyOperation? copyHistory = null;
                     
@@ -2809,7 +2811,7 @@ namespace FastExplorer.ViewModels.Pages
                             {
                                 if (copyHistory != null) undoOperations.Add(copyHistory);
                             }
-                            else undoOperations.Add(new MoveOperation(sourcePath, targetPath, isDirectory, fileSystemService));
+                            else if (moveHistory != null) undoOperations.Add(moveHistory);
                         }
                     }
                     else

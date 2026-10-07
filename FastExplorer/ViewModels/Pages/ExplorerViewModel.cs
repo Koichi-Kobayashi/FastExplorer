@@ -3866,14 +3866,16 @@ namespace FastExplorer.ViewModels.Pages
                         var targetPath = Path.Combine(pasteTargetPath, Path.GetFileName(sourcePath));
                         bool destinationExisted = File.Exists(targetPath) || Directory.Exists(targetPath);
                         bool isDirectory = Directory.Exists(sourcePath);
+                        var moveHistory = undoRedoService != null && !destinationExisted
+                            ? MoveOperation.FromPending(sourcePath, targetPath, isDirectory, _fileSystemService) : null;
                         var success = await Task.Run(() => _fileSystemService.MoveItemAsync(sourcePath, pasteTargetPath));
                         if (!success)
                         {
                             // エラーメッセージを表示（必要に応じて）
                             continue;
                         }
-                        if (undoRedoService != null && !destinationExisted)
-                            undoOperations.Add(new MoveOperation(sourcePath, targetPath, isDirectory, _fileSystemService));
+                        if (undoRedoService != null && moveHistory != null)
+                            undoOperations.Add(moveHistory);
                         
                         // FileSystemWatcherが自動的に更新するため、ItemsMovedイベントの発行は不要
                     }
@@ -4565,6 +4567,7 @@ namespace FastExplorer.ViewModels.Pages
                 }
 
                 // リネーム実行
+                var renameOperation = RenameOperation.FromPending(oldPath, newPath, Directory.Exists(oldPath), _fileSystemService);
                 var success = _fileSystemService.RenameItem(oldPath, newName);
                 
                 if (!success)
@@ -4577,8 +4580,6 @@ namespace FastExplorer.ViewModels.Pages
                 var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
                 if (undoRedoService != null)
                 {
-                    var isDirectory = Directory.Exists(newPath);
-                    var renameOperation = new RenameOperation(oldPath, newPath, isDirectory, _fileSystemService);
                     undoRedoService.AddOperation(renameOperation);
                 }
 
