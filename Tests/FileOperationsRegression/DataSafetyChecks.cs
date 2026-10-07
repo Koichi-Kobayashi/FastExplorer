@@ -53,7 +53,7 @@ internal static partial class Program
             if (directory) Directory.CreateDirectory(path); else File.WriteAllText(path, "restored");
             var operation = new DeleteOperation(path, directory);
             // Shellの復元完了後と同じ記録を行い、ごみ箱にテストファイルを入れない。
-            typeof(DeleteOperation).GetMethod("RecordRestoration", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(operation, null);
+            RecordTestRestoration(operation, path);
             if (directory) { Directory.Move(path, path + ".old"); Directory.CreateDirectory(path); }
             else { File.Move(path, path + ".old"); File.WriteAllText(path, "replacement"); }
             Assert(!operation.Redo(), "Delete Redo accepted a replacement.");

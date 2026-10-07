@@ -22,6 +22,7 @@ namespace FastExplorer.Services
 
         // Shell32 COM定数
         private const int CSIDL_BITBUCKET = 0x000a; // ゴミ箱
+        private sealed record RecycleCandidate(int Score, DateTime? DateDeleted, object Item, string? PhysicalPath, FileIdentity? Identity);
 
         /// <summary>
         /// ゴミ箱からファイルを復元します。
@@ -57,6 +58,12 @@ namespace FastExplorer.Services
         /// <param name="deletedAt">削除時刻（オプション、最新のアイテムを検索するために使用）</param>
         /// <returns>復元に成功した場合はtrue、それ以外の場合はfalse</returns>
         public bool RestoreFromRecycleBinUsingCOM(string originalPath, DateTime? deletedAt = null, bool matchDeletionTimeExactly = true)
+            => RestoreFromRecycleBinCore(originalPath, deletedAt, matchDeletionTimeExactly, null);
+
+        internal bool RestoreFromRecycleBinWithReceipt(string originalPath, DateTime deletedAt, Action<FileIdentity> restored)
+            => RestoreFromRecycleBinCore(originalPath, deletedAt, false, restored);
+
+        private bool RestoreFromRecycleBinCore(string originalPath, DateTime? deletedAt, bool matchDeletionTimeExactly, Action<FileIdentity>? restored)
         {
             if (string.IsNullOrEmpty(originalPath) || File.Exists(originalPath) || Directory.Exists(originalPath))
                 return false;
@@ -107,10 +114,11 @@ namespace FastExplorer.Services
                 if (count <= 0)
                     return false;
 
-                bool TryRestoreItem(object dynamicItem)
+                bool TryRestoreItem(RecycleCandidate candidate)
                 {
-                    var physicalPath = SafeToString(TryGetProperty(dynamicItem, "Path"));
-                    if (string.IsNullOrWhiteSpace(physicalPath) || FileIdentity.Capture(physicalPath) is not { } expected)
+                    var dynamicItem = candidate.Item;
+                    var physicalPath = candidate.PhysicalPath;
+                    if (string.IsNullOrWhiteSpace(physicalPath) || candidate.Identity is not { } expected || !expected.Matches(physicalPath))
                         return false;
                     // まず Verbs() から復元コマンドを探して実行（ローカライズに強い）
                     try
@@ -182,7 +190,7 @@ namespace FastExplorer.Services
                 int firstIndex = zeroBased ? 0 : 1;
                 int lastExclusive = zeroBased ? count : count + 1;
 
-                var candidates = new List<(int Score, DateTime? DateDeleted, dynamic Item)>();
+                var candidates = new List<RecycleCandidate>();
 
                 for (int i = firstIndex; i < lastExclusive; i++)
                 {
@@ -190,6 +198,9 @@ namespace FastExplorer.Services
                     if (itemObj == null) continue;
 
                     object dynamicItem = itemObj;
+
+                    var physicalPath = SafeToString(TryGetProperty(dynamicItem, "Path"));
+                    var identity = string.IsNullOrWhiteSpace(physicalPath) ? null : FileIdentity.Capture(physicalPath);
 
                     // できるだけ多くの情報を取得してスコアリング
                     var originalLocation = SafeToString(TryGetExtendedProperty(dynamicItem, "System.Recycle.OriginalLocation"));
@@ -205,7 +216,7 @@ namespace FastExplorer.Services
                         originalPath, originalLocation, itemName, deletedAt, dateDeleted,
                         matchDeletionTimeExactly ? TimeSpan.FromSeconds(1) : TimeSpan.FromMinutes(2));
                     if (score >= 0)
-                        candidates.Add((score, dateDeleted, dynamicItem));
+                        candidates.Add(new(score, dateDeleted, dynamicItem, physicalPath, identity));
                 }
 
                 if (candidates.Count == 0 || (candidates.Count > 1 && !deletedAt.HasValue))
@@ -221,8 +232,12 @@ namespace FastExplorer.Services
                              .ThenByDescending(x => x.DateDeleted ?? DateTime.MinValue)
                              .Take(1))
                 {
-                    if (TryRestoreItem(c.Item))
+                    if (TryRestoreItem(c))
+                    {
+                        // 検証した実体を渡す。呼び出し元が復元後のパスを再取得して別物を採用しない。
+                        if (c.Identity is { } identity) restored?.Invoke(identity);
                         return true;
+                    }
                 }
             }
             catch
@@ -313,11 +328,14 @@ namespace FastExplorer.Services
                 if (count <= 0)
                     return false;
 
-                bool TryDeleteItem(object dynamicItem)
+                bool TryDeleteItem(RecycleCandidate candidate)
                 {
                     // FolderItem.Pathは対象の実パス。コマンドの受付だけで削除成功としない。
                     // https://learn.microsoft.com/windows/win32/shell/folderitem-path
-                    var physicalPath = SafeToString(TryGetProperty(dynamicItem, "Path"));
+                    var dynamicItem = candidate.Item;
+                    var physicalPath = candidate.PhysicalPath;
+                    if (string.IsNullOrWhiteSpace(physicalPath) || candidate.Identity is not { } expected || !expected.Matches(physicalPath))
+                        return false;
                     try
                     {
                         object? verbsObj = TryInvokeMember(dynamicItem, "Verbs", BindingFlags.InvokeMethod, null);
@@ -346,7 +364,7 @@ namespace FastExplorer.Services
 
                                 try
                                 {
-                                    return InvokeAndVerifyRecycleDeletion(physicalPath, () =>
+                                    return InvokeAndVerifyExpectedRecycleDeletion(expected, physicalPath, () =>
                                         verbObj.GetType().InvokeMember("DoIt", BindingFlags.InvokeMethod, null, verbObj, null));
                                 }
                                 catch
@@ -366,7 +384,7 @@ namespace FastExplorer.Services
                     {
                         try
                         {
-                            return InvokeAndVerifyRecycleDeletion(physicalPath, () =>
+                            return InvokeAndVerifyExpectedRecycleDeletion(expected, physicalPath, () =>
                                 dynamicItem.GetType().InvokeMember("InvokeVerb", BindingFlags.InvokeMethod, null, dynamicItem, new object[] { v }));
                         }
                         catch
@@ -383,7 +401,7 @@ namespace FastExplorer.Services
                 int firstIndex = zeroBased ? 0 : 1;
                 int lastExclusive = zeroBased ? count : count + 1;
 
-                var candidates = new List<(int Score, DateTime? DateDeleted, dynamic Item)>();
+                var candidates = new List<RecycleCandidate>();
 
                 for (int i = firstIndex; i < lastExclusive; i++)
                 {
@@ -391,6 +409,9 @@ namespace FastExplorer.Services
                     if (itemObj == null) continue;
 
                     object dynamicItem = itemObj;
+
+                    var physicalPath = SafeToString(TryGetProperty(dynamicItem, "Path"));
+                    var identity = string.IsNullOrWhiteSpace(physicalPath) ? null : FileIdentity.Capture(physicalPath);
 
                     var originalLocation = SafeToString(TryGetExtendedProperty(dynamicItem, "System.Recycle.OriginalLocation"));
                     var dateDeleted = TryToDateTime(TryGetExtendedProperty(dynamicItem, "System.Recycle.DateDeleted"));
@@ -404,7 +425,7 @@ namespace FastExplorer.Services
                         originalPath, originalLocation, itemName, deletedAt, dateDeleted,
                         TimeSpan.FromSeconds(1));
                     if (score >= 0)
-                        candidates.Add((score, dateDeleted, dynamicItem));
+                        candidates.Add(new(score, dateDeleted, dynamicItem, physicalPath, identity));
                 }
 
                 if (candidates.Count == 0 || (candidates.Count > 1 && !deletedAt.HasValue))
@@ -419,7 +440,7 @@ namespace FastExplorer.Services
                              .ThenByDescending(x => x.DateDeleted ?? DateTime.MinValue)
                              .Take(1))
                 {
-                    if (TryDeleteItem(c.Item))
+                    if (TryDeleteItem(c))
                         return true;
                 }
             }
@@ -1063,6 +1084,12 @@ namespace FastExplorer.Services
         private static bool InvokeAndVerifyRecycleDeletion(string? path, Action invoke)
         {
             if (string.IsNullOrWhiteSpace(path)) return false;
+            return FileIdentity.Capture(path) is { } expected && InvokeAndVerifyExpectedRecycleDeletion(expected, path, invoke);
+        }
+
+        private static bool InvokeAndVerifyExpectedRecycleDeletion(FileIdentity expected, string path, Action invoke)
+        {
+            if (!expected.Matches(path)) return false;
             try { File.GetAttributes(path); }
             catch { return false; } // 対象を観測できない場合は、削除済みとは判断しない。
             invoke();

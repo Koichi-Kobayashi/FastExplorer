@@ -1,6 +1,5 @@
 ﻿using System.IO;
 using FastExplorer.Services;
-using Microsoft.VisualBasic.FileIO;
 
 namespace FastExplorer.Models
 {
@@ -16,6 +15,7 @@ namespace FastExplorer.Models
         private FileLocation? _restoredLocation;
         private readonly RecycleBinService? _recycleBinService;
         private DateTime _deletedAt; // 削除時刻（Redo 時に更新）
+        internal Func<string, bool>? RecycleItemOverride { get; set; }
 
         /// <summary>
         /// 操作の説明
@@ -48,11 +48,9 @@ namespace FastExplorer.Models
                 if (_recycleBinService != null)
                 {
                     // Undo records the completion time, rather than the shell's exact deletion timestamp.
-                    if (_recycleBinService.RestoreFromRecycleBin(_path, _deletedAt, matchDeletionTimeExactly: false))
-                    {
-                        RecordRestoration();
-                        return true;
-                    }
+                    bool recorded = false;
+                    return _recycleBinService.RestoreFromRecycleBinWithReceipt(_path, _deletedAt,
+                        identity => recorded = RecordConfirmedRestoration(identity)) && recorded;
                 }
                 return false;
             }
@@ -80,21 +78,10 @@ namespace FastExplorer.Models
                 if (!File.Exists(_restoredPath) && !Directory.Exists(_restoredPath))
                     return false;
 
-                // 再度ゴミ箱に移動
-                if (_isDirectory)
-                {
-                    FileSystem.DeleteDirectory(
-                        _restoredPath,
-                        UIOption.OnlyErrorDialogs,
-                        RecycleOption.SendToRecycleBin);
-                }
-                else
-                {
-                    FileSystem.DeleteFile(
-                        _restoredPath,
-                        UIOption.OnlyErrorDialogs,
-                        RecycleOption.SendToRecycleBin);
-                }
+                // 復元した実体・親の識別を再試行にも渡し、失敗時はRedo可能な履歴を保持する。
+                var target = new DeleteTarget(_restoredPath, Path.GetFileName(_restoredPath), _isDirectory, _restoredIdentity, _restoredLocation);
+                bool deleted = RecycleItemOverride is { } recycle ? recycle(_restoredPath) : new FileSystemService().DeleteToRecycleBin(target);
+                if (!deleted || !FileSystemService.IsPathAbsent(_restoredPath)) return false;
 
                 _deletedAt = DateTime.Now;
                 _restoredIdentity = null;
@@ -109,11 +96,14 @@ namespace FastExplorer.Models
         private bool IsRestoredTargetCurrent => _restoredPath != null && _restoredLocation is { IsCurrent: true } &&
             _restoredIdentity is { } identity && identity.Matches(_restoredPath);
 
-        private void RecordRestoration()
+        private bool RecordConfirmedRestoration(FileIdentity expected)
         {
+            var location = FileLocation.CaptureParents(_path);
+            if (location is not { IsCurrent: true } || !expected.Matches(_path)) return false;
             _restoredPath = _path;
-            _restoredIdentity = FileIdentity.Capture(_path);
-            _restoredLocation = FileLocation.CaptureParents(_path);
+            _restoredIdentity = expected;
+            _restoredLocation = location;
+            return true;
         }
     }
 }

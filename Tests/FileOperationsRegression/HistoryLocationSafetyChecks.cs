@@ -51,7 +51,7 @@ internal static partial class Program
             [new[] { new FileSystemItem { FullPath = pendingPath, Name = "file.txt" } }])!).GetValue(0)!;
         // 復元済みの状態だけを記録する。実際のごみ箱やシェルの削除は呼び出さない。
         var deleteHistory = new DeleteOperation(pendingPath, false);
-        typeof(DeleteOperation).GetMethod("RecordRestoration", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(deleteHistory, null);
+        RecordTestRestoration(deleteHistory, pendingPath);
         var restoredCurrent = typeof(DeleteOperation).GetProperty("IsRestoredTargetCurrent", BindingFlags.Instance | BindingFlags.NonPublic)!;
         Assert((bool)restoredCurrent.GetValue(deleteHistory)!, "Restored deletion target did not match its initial location.");
         var relocatedParent = pendingParent + "-relocated"; Directory.Move(pendingParent, relocatedParent);

@@ -26,6 +26,14 @@ namespace FastExplorer.Services
     public class FileSystemService
     {
         private readonly Action<string, string> _updateMovedTags;
+        internal Action<string, bool>? RecycleItemOverride { get; set; }
+
+        private void RecycleItem(string path, bool directory)
+        {
+            if (RecycleItemOverride is { } recycle) { recycle(path, directory); return; }
+            if (directory) FileSystem.DeleteDirectory(path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
+            else FileSystem.DeleteFile(path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
+        }
 
         public FileSystemService(Action<string, string>? updateMovedTags = null)
         {
@@ -955,24 +963,8 @@ namespace FastExplorer.Services
 
             try
             {
-                // Microsoft.VisualBasic.FileIO.FileSystemを使用してゴミ箱に移動
-                if (File.Exists(path))
-                {
-                    FileSystem.DeleteFile(
-                        path,
-                        UIOption.OnlyErrorDialogs,
-                        RecycleOption.SendToRecycleBin);
-                    return true;
-                }
-                else if (Directory.Exists(path))
-                {
-                    // フォルダーをゴミ箱に移動（リトライ機能付き）
-                    return DeleteFolderToRecycleBinWithRetry(path);
-                }
-                else
-                {
-                    return false;
-                }
+                var target = new DeleteTarget(path, Path.GetFileName(path), Directory.Exists(path), FileIdentity.Capture(path));
+                return DeleteToRecycleBin(target);
             }
             catch (Exception)
             {
@@ -982,27 +974,42 @@ namespace FastExplorer.Services
             }
         }
 
+        internal bool DeleteToRecycleBin(DeleteTarget target)
+        {
+            try
+            {
+                if (!target.IsOriginalItem) return false;
+                if (target.IsDirectory) return DeleteFolderToRecycleBinWithRetry(target);
+                RecycleItem(target.FullPath, false);
+                return IsPathAbsent(target.FullPath);
+            }
+            catch { return false; }
+        }
+
+        internal static bool IsPathAbsent(string path)
+        {
+            try { File.GetAttributes(path); return false; }
+            catch (FileNotFoundException) { return true; }
+            catch (DirectoryNotFoundException) { return true; }
+            catch { return false; }
+        }
+
         /// <summary>
         /// フォルダーをゴミ箱に移動します（リトライ機能付き）
         /// </summary>
-        /// <param name="folderPath">削除するフォルダーのパス</param>
+        /// <param name="target">削除開始前に識別したフォルダー</param>
         /// <param name="retry">リトライ回数（デフォルト: 5回）</param>
         /// <returns>成功した場合はtrue、それ以外の場合はfalse</returns>
-        private bool DeleteFolderToRecycleBinWithRetry(string folderPath, int retry = 5)
+        private bool DeleteFolderToRecycleBinWithRetry(DeleteTarget target, int retry = 5)
         {
             for (int i = 0; i < retry; i++)
             {
                 try
                 {
-                    if (!Directory.Exists(folderPath))
-                        return true;
-
-                    FileSystem.DeleteDirectory(
-                        folderPath,
-                        UIOption.OnlyErrorDialogs,
-                        RecycleOption.SendToRecycleBin);
-
-                    return true;
+                    // リトライの間に作られた同名フォルダーや、差し替わった親に操作を引き継がない。
+                    if (!target.IsOriginalItem) return false;
+                    RecycleItem(target.FullPath, true);
+                    return IsPathAbsent(target.FullPath);
                 }
                 catch (IOException ex) when ((uint)ex.HResult == 0x80070091) // Directory not empty
                 {
@@ -1012,37 +1019,8 @@ namespace FastExplorer.Services
                 }
                 catch (Exception)
                 {
-                    // その他のエラーの場合はログに記録して失敗を返す
-                    // ログ出力は不要
-                    if (i == retry - 1)
-                    {
-                        // 最後までダメなら、残骸調査用に "今残ってるもの" をログに出す
-                        try
-                        {
-                            var remains = Directory.EnumerateFileSystemEntries(folderPath, "*", System.IO.SearchOption.AllDirectories).Take(50).ToList();
-                            // ログ出力は不要
-                        }
-                        catch
-                        {
-                            // 残骸の列挙に失敗した場合は無視
-                        }
-                    }
                     return false;
                 }
-            }
-
-            // 最後までダメなら、残骸調査用に "今残ってるもの" をログに出す
-            try
-            {
-                if (Directory.Exists(folderPath))
-                {
-                    var remains = Directory.EnumerateFileSystemEntries(folderPath, "*", System.IO.SearchOption.AllDirectories).Take(50).ToList();
-                    // ログ出力は不要
-                }
-            }
-            catch
-            {
-                // 残骸の列挙に失敗した場合は無視
             }
 
             return false;

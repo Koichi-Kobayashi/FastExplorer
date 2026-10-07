@@ -2,9 +2,9 @@ using FastExplorer.Models;
 
 namespace FastExplorer.Services;
 
-internal sealed record DeleteTarget(string FullPath, string Name, bool IsDirectory, FileIdentity? Identity)
+internal sealed record DeleteTarget(string FullPath, string Name, bool IsDirectory, FileIdentity? Identity, FileLocation? ExpectedLocation = null)
 {
-    private readonly FileLocation? _location = FileLocation.CaptureParents(FullPath);
+    private readonly FileLocation? _location = ExpectedLocation ?? FileLocation.CaptureParents(FullPath);
     internal static DeleteTarget[] Capture(IEnumerable<FileSystemItem> items)
         => items.Select(item =>
         {

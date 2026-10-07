@@ -4449,7 +4449,7 @@ namespace FastExplorer.ViewModels.Pages
 
                 foreach (var item in deleteTargets)
                 {
-                    var success = item.IsOriginalItem && _fileSystemService.DeleteToRecycleBin(item.FullPath);
+                    var success = _fileSystemService.DeleteToRecycleBin(item);
                     if (success)
                     {
                         // Undo/Redo操作を記録
