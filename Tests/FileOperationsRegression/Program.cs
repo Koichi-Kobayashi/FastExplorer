@@ -1502,6 +1502,20 @@ internal static partial class Program
             typeof(ExplorerViewModel).GetMethod("ReplaceItemsInPlace", flags)!.Invoke(vm, [updated, CancellationToken.None]);
             Assert(grid.SelectedItems.Count == 2 && grid.SelectedItems.Contains(a) && grid.SelectedItems.Contains(b), "Refresh replaced selected identities.");
             Assert(a.IsHidden, "Refresh did not update retained item metadata.");
+            // 選択行より前への追加・削除でも、行番号ではなく同じファイルを選択し続ける。
+            var insertedPath = Path.Combine(folder, "000-added.txt");
+            File.WriteAllText(insertedPath, "new file");
+            var withInserted = service.GetItems(folder).OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            typeof(ExplorerViewModel).GetMethod("ReplaceItemsInPlace", flags)!.Invoke(vm, [withInserted, CancellationToken.None]);
+            Assert(grid.SelectedItems.Count == 2 && grid.SelectedItems.Contains(a) && grid.SelectedItems.Contains(b), "Insertion before selected rows changed multi-selection.");
+            grid.SelectedItems.Clear(); grid.SelectedItem = b;
+            typeof(ExplorerViewModel).GetMethod("ReplaceItemsInPlace", flags)!.Invoke(vm, [withInserted.AsEnumerable().Reverse().ToList(), CancellationToken.None]);
+            Assert(ReferenceEquals(grid.SelectedItem, b) && vm.SelectedItem == b && vm.SelectedItems.SequenceEqual(new[] { b }), "Reordering after insertion transferred single selection to another file.");
+            File.Delete(insertedPath);
+            typeof(ExplorerViewModel).GetMethod("ReplaceItemsInPlace", flags)!.Invoke(vm, [service.GetItems(folder).ToList(), CancellationToken.None]);
+            Assert(ReferenceEquals(grid.SelectedItem, b) && grid.SelectedItems.Count == 1, "Removing an unselected preceding row changed selection.");
+            grid.SelectedItems.Add(a);
+            a.Attributes |= FileAttributes.Hidden; // 後続の非表示フィルターテスト用メタデータを戻す。
             int dateNotifications = 0;
             a.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(FileSystemItem.FormattedDate)) dateNotifications++; };
             typeof(ExplorerPageViewModel).GetMethod("OnDateFormatChanged", flags)!.Invoke(page, null);

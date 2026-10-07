@@ -106,7 +106,8 @@ internal static class Program
     {
         var top = new FileSystemItem { Name = "top.txt", FullPath = @"C:\test\top.txt" };
         var lower = new FileSystemItem { Name = "lower.txt", FullPath = @"C:\test\lower.txt" };
-        var grid = new DataGrid { ItemsSource = new[] { top, lower }, AutoGenerateColumns = false, CanUserAddRows = false, SelectionMode = DataGridSelectionMode.Extended };
+        var items = new System.Collections.ObjectModel.ObservableCollection<FileSystemItem> { top, lower };
+        var grid = new DataGrid { ItemsSource = items, AutoGenerateColumns = false, CanUserAddRows = false, SelectionMode = DataGridSelectionMode.Extended };
         grid.Columns.Add(new DataGridTextColumn { Binding = new System.Windows.Data.Binding("Name"), Width = 300 });
         DataGridDragDropBehavior.SetIsEnabled(grid, true);
         using var source = new HwndSource(new HwndSourceParameters("Drag selection regression") { Width = 400, Height = 200, WindowStyle = unchecked((int)0x80000000) });
@@ -139,6 +140,10 @@ internal static class Program
             var args = new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = UIElement.PreviewMouseMoveEvent };
             move.Invoke(null, [grid, args, MouseButtonState.Pressed, new Point(30, 0)]);
             Assert(args.Handled && grid.SelectedItem == lower, "Horizontal movement during drag delay allowed default row selection.");
+            var inserted = new FileSystemItem { Name = "added.txt", FullPath = @"C:\test\added.txt" };
+            items.Insert(0, inserted);
+            grid.UpdateLayout();
+            Assert(grid.SelectedItem == lower && ((IEnumerable<object>)Get("SavedSelectedItems")!).SequenceEqual(new object[] { lower }), "Insertion above a pressed row changed selection or captured drag source.");
             // ドラッグ開始時に選択が変わっても、マウスダウン時のファイルをペイロードに使う。
             grid.SelectedItem = top;
             Set("MouseDownTimestamp", 0L);
@@ -153,6 +158,7 @@ internal static class Program
             move.Invoke(null, [grid, new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = UIElement.PreviewMouseMoveEvent }, MouseButtonState.Pressed, new Point(40, 0)]);
             Assert(draggedPaths!.SequenceEqual(new[] { lower.FullPath }) && grid.SelectedItem == lower, "Drop payload or restored selection referred to the upper file.");
             grid.SelectedItems.Clear(); grid.SelectedItems.Add(top); grid.SelectedItems.Add(lower);
+            lowerRow = (DataGridRow)grid.ItemContainerGenerator.ContainerFromItem(lower);
             Down(lowerRow);
             Assert(((IEnumerable<object>)Get("SavedSelectedItems")!).Count() == 2, "Starting drag on a selected row lost multi-selection.");
             Up(lowerRow);
