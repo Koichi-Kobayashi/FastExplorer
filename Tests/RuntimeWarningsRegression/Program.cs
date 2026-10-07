@@ -31,6 +31,7 @@ internal static class Program
             {
                 CheckSelectionStyles(document, grid, wpf);
             }
+            CheckHorizontalScrolling(grids);
             listener.Flush();
             Assert(string.IsNullOrWhiteSpace(trace.ToString()), "Unexpected binding diagnostics: " + trace);
             Console.WriteLine("PASS: both selection styles, setting changes, column reordering, recycling, detach/reattach; no binding warnings.");
@@ -40,6 +41,77 @@ internal static class Program
             PresentationTraceSources.DataBindingSource.Listeners.Remove(listener);
             listener.Dispose();
         }
+    }
+
+    private static void CheckHorizontalScrolling(XElement[] sourceGrids)
+    {
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var offsetKey = (DependencyPropertyKey)typeof(DataGrid).GetField("CellsPanelHorizontalOffsetPropertyKey",
+            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!.GetValue(null)!;
+        foreach (var theme in new[] { "Light", "Dark" })
+        {
+            app.Resources.MergedDictionaries.Clear();
+            app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"" + theme + "\" />"));
+            app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
+            foreach (var sourceGrid in sourceGrids)
+            {
+                Assert((string?)sourceGrid.Attribute("Template") == "{StaticResource FileDataGridTemplate}", "Both file grids must use the protected scroll template.");
+                var grid = new DataGrid { AutoGenerateColumns = false, CanUserAddRows = false, RowHeaderWidth = 0,
+                    HeadersVisibility = DataGridHeadersVisibility.Column, UseLayoutRounding = true,
+                    ItemsSource = Enumerable.Range(0, 10).Select(i => new { Name = $"Item {i}" }).ToArray() };
+                if (sourceGrid.Attribute("Template") != null)
+                {
+                    var resources = (ResourceDictionary)Application.LoadComponent(new Uri("/FastExplorer;component/Controls/FileDataGridTemplate.xaml", UriKind.Relative));
+                    grid.Template = (ControlTemplate)resources["FileDataGridTemplate"];
+                }
+                grid.Columns.Add(new DataGridTextColumn { Binding = new System.Windows.Data.Binding("Name"), Width = 400 });
+                grid.Columns.Add(new DataGridTextColumn { Binding = new System.Windows.Data.Binding("Name"), Width = 400 });
+                using var host = new HwndSource(new HwndSourceParameters("Horizontal scroll regression")
+                    { Width = 430, Height = 240, WindowStyle = unchecked((int)0x80000000) });
+                host.RootVisual = grid;
+                foreach (var scale in new[] { 1d, 1.25d, 1.35d, 1.5d, 1.75d, 2d })
+                {
+                    grid.LayoutTransform = new ScaleTransform(scale, scale);
+                    grid.Measure(new Size(430, 240)); grid.Arrange(new Rect(0, 0, 430, 240)); grid.UpdateLayout(); Pump();
+                    var viewer = Children<ScrollViewer>(grid).First();
+                    Assert(viewer.ScrollableWidth > 0, "Horizontal scrolling must be available.");
+                    foreach (var offset in new[] { 0d, 10.111111111111d, 80.277777777777d, viewer.ScrollableWidth, 20.166666666667d, 0d })
+                    {
+                        viewer.ScrollToHorizontalOffset(offset); Pump(); grid.UpdateLayout(); Pump();
+                        Assert(Math.Abs(viewer.HorizontalOffset - offset) < 1, "Horizontal scroll did not reach the requested offset.");
+                    }
+                    var bar = (System.Windows.Controls.Primitives.ScrollBar)viewer.Template.FindName("PART_HorizontalScrollBar", viewer);
+                    var track = (System.Windows.Controls.Primitives.Track)bar.Template.FindName("PART_Track", bar);
+                    track.Thumb.RaiseEvent(new System.Windows.Controls.Primitives.DragStartedEventArgs(0, 0)
+                        { RoutedEvent = System.Windows.Controls.Primitives.Thumb.DragStartedEvent });
+                    track.Thumb.RaiseEvent(new System.Windows.Controls.Primitives.DragDeltaEventArgs(20, 0)
+                        { RoutedEvent = System.Windows.Controls.Primitives.Thumb.DragDeltaEvent });
+                    track.Thumb.RaiseEvent(new System.Windows.Controls.Primitives.DragCompletedEventArgs(20, 0, false)
+                        { RoutedEvent = System.Windows.Controls.Primitives.Thumb.DragCompletedEvent });
+                    Pump();
+                    Assert(viewer.HorizontalOffset > 0, "Dragging the horizontal thumb must scroll the file list.");
+                    track.Thumb.RaiseEvent(new System.Windows.Controls.Primitives.DragStartedEventArgs(0, 0)
+                        { RoutedEvent = System.Windows.Controls.Primitives.Thumb.DragStartedEvent });
+                    track.Thumb.RaiseEvent(new System.Windows.Controls.Primitives.DragDeltaEventArgs(-20, 0)
+                        { RoutedEvent = System.Windows.Controls.Primitives.Thumb.DragDeltaEvent });
+                    track.Thumb.RaiseEvent(new System.Windows.Controls.Primitives.DragCompletedEventArgs(-20, 0, false)
+                        { RoutedEvent = System.Windows.Controls.Primitives.Thumb.DragCompletedEvent });
+                    Pump();
+                    Assert(viewer.HorizontalOffset < 1, "Dragging the thumb back must return to the left edge.");
+                    // 添付ログと同じ負数を、WPFの実際の読み取り専用DPへ与えて幅バインディングを検証する。
+                    var corner = Children<Button>(grid).Single(button => System.Windows.Data.BindingOperations.GetBinding(button, FrameworkElement.WidthProperty)?.Path?.Path == "CellsPanelHorizontalOffset");
+                    foreach (var offset in new[] { 28d, -.11111111111111249, -.48148148148149517, 0d })
+                    {
+                        grid.SetValue(offsetKey, offset);
+                        System.Windows.Data.BindingOperations.GetBindingExpression(corner, FrameworkElement.WidthProperty)!.UpdateTarget();
+                        Assert((double)grid.GetValue(offsetKey.DependencyProperty) == offset, "Test did not set the header offset.");
+                        Assert(corner.Width == Math.Max(0, offset), $"Header spacer width must clamp negative offsets and retain positive widths: offset={offset}, width={corner.Width}.");
+                    }
+                }
+                host.RootVisual = null; Pump();
+            }
+        }
+        Console.WriteLine("PASS: both grids, Light/Dark, six layout scales, horizontal thumb dragging, fractional scrolling and negative header offsets.");
     }
 
     private static void CheckStoreUpdate()

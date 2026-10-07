@@ -1477,6 +1477,7 @@
         <!--  RowHeight、SelectionMode="Extended"、SelectionUnit="FullRow"は矩形選択に必要  -->
         <DataGrid
           x:Name="SplitFileDataGrid"
+          Template="{StaticResource FileDataGridTemplate}"
           Grid.Row="2"
           Grid.Column="1"
           behaviors:BoxSelectBehavior.IsEnabled="True"
@@ -2928,6 +2929,7 @@
             <!--  RowHeight、SelectionMode="Extended"、SelectionUnit="FullRow"は矩形選択に必要  -->
             <DataGrid
               x:Name="FileDataGrid"
+              Template="{StaticResource FileDataGridTemplate}"
               Grid.Row="2"
               Grid.Column="1"
               behaviors:BoxSelectBehavior.IsEnabled="True"
