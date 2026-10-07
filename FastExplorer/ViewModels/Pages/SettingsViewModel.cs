@@ -27,6 +27,12 @@ namespace FastExplorer.ViewModels.Pages
     /// </summary>
     public partial class SettingsViewModel : ObservableObject, INavigationAware
     {
+        public TabDisplayMode TabDisplayMode
+        {
+            get => _windowSettingsService.GetSettings().TabDisplayMode;
+            set => _windowSettingsService.SetTabDisplayMode(value);
+        }
+
         #region フィールド
 
         private bool _isInitialized = false;
@@ -62,6 +68,7 @@ namespace FastExplorer.ViewModels.Pages
         public SettingsViewModel(WindowSettingsService windowSettingsService)
         {
             _windowSettingsService = windowSettingsService;
+            windowSettingsService.TabDisplayModeChanged += (_, _) => OnPropertyChanged(nameof(TabDisplayMode));
         }
 
         #endregion

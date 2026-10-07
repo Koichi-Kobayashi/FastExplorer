@@ -19,7 +19,23 @@
         /// <summary>
         /// 現在表示しているパスを取得または設定します
         /// </summary>
-        public string CurrentPath { get; set; } = string.Empty;
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(ParentPath))]
+        private string _currentPath = string.Empty;
+
+        public string ParentPath
+        {
+            get
+            {
+                if (string.IsNullOrWhiteSpace(CurrentPath)) return string.Empty;
+                try
+                {
+                    var path = System.IO.Path.TrimEndingDirectorySeparator(CurrentPath);
+                    return System.IO.Path.GetDirectoryName(path) ?? path;
+                }
+                catch (ArgumentException) { return CurrentPath; }
+            }
+        }
 
         /// <summary>
         /// タブに関連付けられたViewModelを取得または設定します

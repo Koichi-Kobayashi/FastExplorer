@@ -907,4 +907,10 @@
   <data name="StatusSelectedCount" xml:space="preserve"><value>{0}個の項目を選択</value></data>
   <data name="StatusTotalSize" xml:space="preserve"><value>合計 {0}</value></data>
   <data name="CopyFullPath" xml:space="preserve"><value>フルパスをコピー</value></data>
+  <data name="TabDisplay" xml:space="preserve"><value>タブ表示方式</value></data>
+  <data name="TopTabs" xml:space="preserve"><value>上部タブ</value></data>
+  <data name="SideTabs" xml:space="preserve"><value>サイドタブ</value></data>
+  <data name="Tabs" xml:space="preserve"><value>タブ</value></data>
+  <data name="NewTab" xml:space="preserve"><value>新しいタブ</value></data>
+  <data name="CloseTab" xml:space="preserve"><value>タブを閉じる</value></data>
 </root>

@@ -2106,6 +2106,7 @@
       <!--  テンプレートを設定しない（デフォルトのテンプレートを使用）  -->
     </Style>
 
+    <ContextMenu x:Key="TabDisplayContextMenu" x:Shared="False" Opened="TabDisplayContextMenu_Opened" />
     <!--  タブのコンテキストメニュー  -->
     <ContextMenu
       x:Key="TabContextMenu"
@@ -2144,6 +2145,7 @@
       BasedOn="{StaticResource {x:Type TabItem}}"
       TargetType="TabItem">
       <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="True" />
+      <Setter Property="ToolTip" Value="{Binding ParentPath}" />
       <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
       <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TabItem_PreviewMouseLeftButtonDown" />
       <EventSetter Event="PreviewMouseLeftButtonUp" Handler="TabItem_PreviewMouseLeftButtonUp" />
@@ -2157,6 +2159,7 @@
       BasedOn="{StaticResource {x:Type TabItem}}"
       TargetType="TabItem">
       <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="True" />
+      <Setter Property="ToolTip" Value="{Binding ParentPath}" />
       <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
       <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TabItem_PreviewMouseLeftButtonDown" />
       <EventSetter Event="PreviewMouseMove" Handler="TabItem_PreviewMouseMove" />
@@ -2172,7 +2175,7 @@
         <TextBlock.ToolTip>
           <TextBlock
             MaxWidth="500"
-            Text="{Binding ViewModel.CurrentPath, Mode=OneWay}"
+            Text="{Binding ParentPath, Mode=OneWay}"
             TextWrapping="Wrap" />
         </TextBlock.ToolTip>
       </TextBlock>
@@ -2230,6 +2233,11 @@
       </Grid.ColumnDefinitions>
 
       <!--  左ペイン  -->
+      <DockPanel Grid.Column="0" LastChildFill="True">
+        <controls:SideTabStrip DockPanel.Dock="Left" Owner="{Binding ElementName=LeftPaneTabControl}"
+          Mode="{Binding ViewModel.TabDisplayMode}" AddCommand="{Binding ViewModel.CreateNewLeftPaneTabCommand}"
+          CloseCommand="{Binding ViewModel.CloseTabCommand}" ItemContextMenu="{StaticResource TabContextMenu}"
+          ContextMenu="{StaticResource TabDisplayContextMenu}" />
       <TabControl
         x:Name="LeftPaneTabControl"
         Grid.Column="0"
@@ -2248,6 +2256,7 @@
         ItemTemplate="{StaticResource TabItemHeaderTemplate}"
         ItemsSource="{Binding ViewModel.LeftPaneTabs, Mode=OneWay}"
         SelectedItem="{Binding ViewModel.SelectedLeftPaneTab, Mode=TwoWay}" />
+      </DockPanel>
 
       <!--  分割バー  -->
       <GridSplitter
@@ -2261,6 +2270,11 @@
         ShowsPreview="False" />
 
       <!--  右ペイン  -->
+      <DockPanel Grid.Column="2" LastChildFill="True">
+        <controls:SideTabStrip DockPanel.Dock="Left" Owner="{Binding ElementName=RightPaneTabControl}"
+          IsRightPane="True" Mode="{Binding ViewModel.TabDisplayMode}" AddCommand="{Binding ViewModel.CreateNewRightPaneTabCommand}"
+          CloseCommand="{Binding ViewModel.CloseTabCommand}" ItemContextMenu="{StaticResource TabContextMenu}"
+          ContextMenu="{StaticResource TabDisplayContextMenu}" />
       <TabControl
         x:Name="RightPaneTabControl"
         Grid.Column="2"
@@ -2279,9 +2293,16 @@
         ItemTemplate="{StaticResource TabItemHeaderTemplate}"
         ItemsSource="{Binding ViewModel.RightPaneTabs, Mode=OneWay}"
         SelectedItem="{Binding ViewModel.SelectedRightPaneTab, Mode=TwoWay}" />
+      </DockPanel>
     </Grid>
 
     <!--  通常モード（分割ペイン無効時）  -->
+    <DockPanel Grid.Row="1" Grid.ColumnSpan="2" LastChildFill="True"
+      Visibility="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
+      <controls:SideTabStrip DockPanel.Dock="Left" Owner="{Binding ElementName=SinglePaneTabControl}"
+        Mode="{Binding ViewModel.TabDisplayMode}" AddCommand="{Binding ViewModel.CreateNewTabCommand}"
+        CloseCommand="{Binding ViewModel.CloseTabCommand}" ItemContextMenu="{StaticResource TabContextMenu}"
+        ContextMenu="{StaticResource TabDisplayContextMenu}" />
     <TabControl
       x:Name="SinglePaneTabControl"
       Grid.Row="1"
@@ -3492,5 +3513,6 @@
         </DataTemplate>
       </TabControl.ContentTemplate>
     </TabControl>
+    </DockPanel>
   </Grid>
 </UserControl>

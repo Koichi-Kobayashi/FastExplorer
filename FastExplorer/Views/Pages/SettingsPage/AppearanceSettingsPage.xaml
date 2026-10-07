@@ -6,6 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:helpers="clr-namespace:FastExplorer.Helpers"
     xmlns:local="clr-namespace:FastExplorer.Views.Pages.SettingsPage"
+    xmlns:models="clr-namespace:FastExplorer.Models"
     xmlns:localization="clr-namespace:FastExplorer.Helpers"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -30,6 +31,12 @@
                 Text="{localization:LocalizationHelperExtension Appearance}" />
 
             <!--  テーマ  -->
+            <TextBlock Margin="0,24,0,8" FontSize="16" FontWeight="Medium"
+                Text="{localization:LocalizationHelperExtension TabDisplay}" />
+            <ComboBox SelectedValue="{Binding ViewModel.TabDisplayMode, Mode=TwoWay}" SelectedValuePath="Tag">
+                <ComboBoxItem Content="{localization:LocalizationHelperExtension TopTabs}" Tag="{x:Static models:TabDisplayMode.Top}" />
+                <ComboBoxItem Content="{localization:LocalizationHelperExtension SideTabs}" Tag="{x:Static models:TabDisplayMode.Side}" />
+            </ComboBox>
             <TextBlock
                 x:Name="ThemeSectionTitleTextBlock"
                 Margin="0,24,0,8"

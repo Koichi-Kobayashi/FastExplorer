@@ -121,6 +121,22 @@ namespace FastExplorer.ViewModels.Pages
         [ObservableProperty]
         private bool _isSplitPaneEnabled;
 
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsTopTabDisplayMode))]
+        [NotifyPropertyChangedFor(nameof(IsSideTabDisplayMode))]
+        private TabDisplayMode _tabDisplayMode;
+
+        public bool IsTopTabDisplayMode => TabDisplayMode == TabDisplayMode.Top;
+        public bool IsSideTabDisplayMode => TabDisplayMode == TabDisplayMode.Side;
+
+        [RelayCommand]
+        private void ChangeTabDisplayMode(TabDisplayMode mode)
+        {
+            var service = _windowSettingsService ??
+                (_cachedWindowSettingsService ??= App.Services.GetService(WindowSettingsServiceType) as WindowSettingsService);
+            service?.SetTabDisplayMode(mode);
+        }
+
         /// <summary>
         /// 現在アクティブなペイン（0=左ペイン、2=右ペイン、-1=未設定）
         /// </summary>
@@ -249,6 +265,12 @@ namespace FastExplorer.ViewModels.Pages
             _fileSystemService = fileSystemService;
             _favoriteService = favoriteService;
             _windowSettingsService = windowSettingsService;
+            if (windowSettingsService != null)
+            {
+                TabDisplayMode = windowSettingsService.GetSettings().TabDisplayMode;
+                windowSettingsService.TabDisplayModeChanged += (_, _) =>
+                    TabDisplayMode = windowSettingsService.GetSettings().TabDisplayMode;
+            }
             
             // 日付形式の変更を監視
             DateFormatHelper.DateFormatChanged += OnDateFormatChanged;
@@ -1626,8 +1648,8 @@ namespace FastExplorer.ViewModels.Pages
                 if (IsSplitPaneEnabled)
                 {
                     // 分割ペインの場合は左右のペインのタブを復元
-                    RestorePaneTabs(settings.LeftPaneTabPaths, LeftPaneTabs, (tab) => SelectedLeftPaneTab = tab);
-                    RestorePaneTabs(settings.RightPaneTabPaths, RightPaneTabs, (tab) => SelectedRightPaneTab = tab);
+                    RestorePaneTabs(settings.LeftPaneTabPaths, LeftPaneTabs, (tab) => SelectedLeftPaneTab = tab, settings.SelectedLeftPaneTabIndex);
+                    RestorePaneTabs(settings.RightPaneTabPaths, RightPaneTabs, (tab) => SelectedRightPaneTab = tab, settings.SelectedRightPaneTabIndex);
                 }
                 else
                 {
@@ -1636,7 +1658,7 @@ namespace FastExplorer.ViewModels.Pages
                     if (tabPaths == null || tabPaths.Count == 0)
                         return;
 
-                    RestorePaneTabs(tabPaths, Tabs, (tab) => SelectedTab = tab);
+                    RestorePaneTabs(tabPaths, Tabs, (tab) => SelectedTab = tab, settings.SelectedTabIndex);
                 }
             }
             catch
@@ -1665,8 +1687,8 @@ namespace FastExplorer.ViewModels.Pages
                 if (IsSplitPaneEnabled)
                 {
                     // 分割ペインの場合は左右のペインのタブを復元
-                    RestorePaneTabs(settings.LeftPaneTabPaths, LeftPaneTabs, (tab) => SelectedLeftPaneTab = tab);
-                    RestorePaneTabs(settings.RightPaneTabPaths, RightPaneTabs, (tab) => SelectedRightPaneTab = tab);
+                    RestorePaneTabs(settings.LeftPaneTabPaths, LeftPaneTabs, (tab) => SelectedLeftPaneTab = tab, settings.SelectedLeftPaneTabIndex);
+                    RestorePaneTabs(settings.RightPaneTabPaths, RightPaneTabs, (tab) => SelectedRightPaneTab = tab, settings.SelectedRightPaneTabIndex);
                 }
                 else
                 {
@@ -1675,7 +1697,7 @@ namespace FastExplorer.ViewModels.Pages
                     if (tabPaths == null || tabPaths.Count == 0)
                         return;
 
-                    RestorePaneTabs(tabPaths, Tabs, (tab) => SelectedTab = tab);
+                    RestorePaneTabs(tabPaths, Tabs, (tab) => SelectedTab = tab, settings.SelectedTabIndex);
                 }
             }
             catch
@@ -1690,50 +1712,28 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="tabPaths">復元するタブのパスのリスト</param>
         /// <param name="tabs">タブを追加するコレクション</param>
         /// <param name="setSelectedTab">選択タブを設定するアクション</param>
-        private void RestorePaneTabs(List<string> tabPaths, ObservableCollection<ExplorerTab> tabs, Action<ExplorerTab> setSelectedTab)
+        private void RestorePaneTabs(List<string> tabPaths, ObservableCollection<ExplorerTab> tabs, Action<ExplorerTab> setSelectedTab, int selectedIndex = 0)
         {
             if (tabPaths == null || tabPaths.Count == 0)
                 return;
 
-            // 最初のタブは同期的に復元（前回終了時のタブを即座に表示）
-            var firstPath = tabPaths[0];
-            var firstTab = CreateAndRestoreTab(firstPath, isFirstTab: true);
-            if (firstTab != null)
-            {
-                tabs.Add(firstTab);
-                setSelectedTab(firstTab);
-            }
+            // タブのメタデータを先に確定する。ファイル一覧の読み込みは選択タブだけで遅延実行する。
+            // 復元完了前のナビゲーション・分割切り替えと競合するDispatcherコールバックを残さない。
+            RestoreRemainingTabs(tabPaths, tabs);
+            if (tabs.Count == 0) return;
 
-            // 残りのタブはBackground優先度で遅延実行（起動を高速化）
-            if (tabPaths.Count > 1)
-            {
-                var remainingPaths = new System.Collections.Generic.List<string>(tabPaths.Count - 1);
-                for (int i = 1; i < tabPaths.Count; i++)
-                {
-                    remainingPaths.Add(tabPaths[i]);
-                }
-
-                // Dispatcherをキャッシュ（パフォーマンス向上）
-                var dispatcher = _cachedDispatcher ??= System.Windows.Application.Current?.Dispatcher;
-                if (dispatcher != null)
-                {
-                    // ローカル変数をキャプチャしてデリゲートを作成（メモリ割り当てを削減）
-                    var tabsToRestore = tabs;
-                    dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new System.Action(() =>
-                    {
-                        RestoreRemainingTabs(remainingPaths, tabsToRestore);
-                    }));
-                }
-            }
+            var wasInitializing = _isInitializing;
+            _isInitializing = true;
+            try { setSelectedTab(tabs[Math.Clamp(selectedIndex, 0, tabs.Count - 1)]); }
+            finally { _isInitializing = wasInitializing; }
         }
 
         /// <summary>
         /// タブを作成して復元します
         /// </summary>
         /// <param name="path">復元するパス</param>
-        /// <param name="isFirstTab">最初のタブかどうか（最初のタブは同期的に処理）</param>
         /// <returns>作成されたタブ。作成に失敗した場合はnull</returns>
-        private ExplorerTab? CreateAndRestoreTab(string? path, bool isFirstTab = false)
+        private ExplorerTab? CreateAndRestoreTab(string? path)
         {
             try
             {
@@ -1771,7 +1771,7 @@ namespace FastExplorer.ViewModels.Pages
         }
 
         /// <summary>
-        /// 残りのタブを復元します
+        /// 保存順にタブのモデルを復元します
         /// </summary>
         /// <param name="tabPaths">復元するタブのパスのリスト</param>
         /// <param name="tabs">タブを追加するコレクション</param>

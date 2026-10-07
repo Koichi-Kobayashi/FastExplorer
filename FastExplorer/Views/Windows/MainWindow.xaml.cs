@@ -500,6 +500,9 @@ public partial class MainWindow : INavigationWindow
                 
                 if (_cachedExplorerPageViewModel != null)
                 {
+                    settings.SelectedTabIndex = Math.Max(0, _cachedExplorerPageViewModel.Tabs.IndexOf(_cachedExplorerPageViewModel.SelectedTab!));
+                    settings.SelectedLeftPaneTabIndex = Math.Max(0, _cachedExplorerPageViewModel.LeftPaneTabs.IndexOf(_cachedExplorerPageViewModel.SelectedLeftPaneTab!));
+                    settings.SelectedRightPaneTabIndex = Math.Max(0, _cachedExplorerPageViewModel.RightPaneTabs.IndexOf(_cachedExplorerPageViewModel.SelectedRightPaneTab!));
                     if (_cachedExplorerPageViewModel.IsSplitPaneEnabled)
                     {
                         // 分割ペインモードの場合、左右のペインのタブ情報をそれぞれ保存

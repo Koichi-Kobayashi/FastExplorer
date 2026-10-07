@@ -907,4 +907,10 @@
   <data name="StatusSelectedCount" xml:space="preserve"><value>{0} éléments sélectionnés</value></data>
   <data name="StatusTotalSize" xml:space="preserve"><value>Total {0}</value></data>
   <data name="CopyFullPath" xml:space="preserve"><value>Copier le chemin complet</value></data>
+  <data name="TabDisplay" xml:space="preserve"><value>Affichage des onglets</value></data>
+  <data name="TopTabs" xml:space="preserve"><value>Onglets en haut</value></data>
+  <data name="SideTabs" xml:space="preserve"><value>Onglets latéraux</value></data>
+  <data name="Tabs" xml:space="preserve"><value>Onglets</value></data>
+  <data name="NewTab" xml:space="preserve"><value>Nouvel onglet</value></data>
+  <data name="CloseTab" xml:space="preserve"><value>Fermer cet onglet</value></data>
 </root>

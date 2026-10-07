@@ -1,0 +1,244 @@
+using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using FastExplorer.Models;
+using FastExplorer.Services;
+using FastExplorer.Views.Pages;
+
+namespace FastExplorer.Controls;
+
+/// <summary>Only tab presentation and view geometry live here; the owner retains tab content and selection.</summary>
+public partial class SideTabStrip : UserControl
+{
+    public static readonly DependencyProperty OwnerProperty = DependencyProperty.Register(
+        nameof(Owner), typeof(TabControl), typeof(SideTabStrip), new PropertyMetadata(null));
+    public TabControl Owner { get => (TabControl)GetValue(OwnerProperty); set => SetValue(OwnerProperty, value); }
+    public static readonly DependencyProperty ModeProperty = DependencyProperty.Register(
+        nameof(Mode), typeof(TabDisplayMode), typeof(SideTabStrip), new PropertyMetadata(TabDisplayMode.Top, PresentationChanged));
+    public TabDisplayMode Mode { get => (TabDisplayMode)GetValue(ModeProperty); set => SetValue(ModeProperty, value); }
+    public static readonly DependencyProperty AddCommandProperty = DependencyProperty.Register(
+        nameof(AddCommand), typeof(ICommand), typeof(SideTabStrip));
+    public ICommand AddCommand { get => (ICommand)GetValue(AddCommandProperty); set => SetValue(AddCommandProperty, value); }
+    public static readonly DependencyProperty CloseCommandProperty = DependencyProperty.Register(
+        nameof(CloseCommand), typeof(ICommand), typeof(SideTabStrip));
+    public ICommand CloseCommand { get => (ICommand)GetValue(CloseCommandProperty); set => SetValue(CloseCommandProperty, value); }
+    public static readonly DependencyProperty ItemContextMenuProperty = DependencyProperty.Register(
+        nameof(ItemContextMenu), typeof(ContextMenu), typeof(SideTabStrip));
+    public ContextMenu ItemContextMenu { get => (ContextMenu)GetValue(ItemContextMenuProperty); set => SetValue(ItemContextMenuProperty, value); }
+    public bool IsRightPane { get; set; }
+
+    public WindowSettingsService? SettingsService { get; set; }
+    private ScrollViewer? _scroll;
+    private bool _restoring;
+    private DispatcherOperation? _restoreOperation;
+    private Point _dragStart;
+    private ExplorerTab? _dragTab;
+    private const string DragFormat = "FastExplorer.SideTabReorder";
+
+    public SideTabStrip()
+    {
+        InitializeComponent();
+        Loaded += (_, _) =>
+        {
+            SettingsService ??= App.Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
+            RestoreWidth();
+            RefreshScrollViewer();
+            Owner.LayoutUpdated += Owner_LayoutUpdated;
+            UpdatePresentation();
+            QueueRestore();
+        };
+        Unloaded += (_, _) =>
+        {
+            if (_scroll != null) _scroll.ScrollChanged -= ScrollChanged;
+            _scroll = null;
+            if (Owner != null) Owner.LayoutUpdated -= Owner_LayoutUpdated;
+            _restoreOperation?.Abort();
+        };
+        IsVisibleChanged += (_, _) => { if (IsVisible) { RestoreWidth(); QueueRestore(); } };
+        PreviewMouseDown += (_, _) => ActivatePane();
+        GotKeyboardFocus += (_, _) => ActivatePane();
+        TabList.PreviewMouseRightButtonDown += (_, e) =>
+        {
+            if (FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject)?.DataContext is ExplorerTab tab)
+                TabList.SetCurrentValue(ListBox.SelectedItemProperty, tab);
+        };
+    }
+
+    private void ActivatePane()
+    {
+        if (DataContext is ExplorerPage page && page.ViewModel.IsSplitPaneEnabled)
+            page.ViewModel.ActivePane = IsRightPane ? 2 : 0;
+    }
+
+    private void RestoreWidth()
+    {
+        var settings = SettingsService?.GetSettings();
+        double savedWidth = (IsRightPane ? settings?.RightSideTabWidth : settings?.LeftSideTabWidth) ?? 180;
+        Width = double.IsFinite(savedWidth) ? Math.Clamp(savedWidth, 96, 320) : 180;
+    }
+
+    private static void PresentationChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        var strip = (SideTabStrip)d;
+        strip.UpdatePresentation();
+        if (strip.Mode == TabDisplayMode.Side) strip.QueueRestore();
+    }
+
+    private void UpdatePresentation()
+    {
+        Visibility = Mode == TabDisplayMode.Side ? Visibility.Visible : Visibility.Collapsed;
+        // Hide only the existing header row. Never replace the owner's template/content host.
+        if (Owner?.Template?.FindName("HeaderPanel", Owner) is FrameworkElement header &&
+            VisualTreeHelper.GetParent(header) is FrameworkElement headerRow)
+        {
+            headerRow.Visibility = Mode == TabDisplayMode.Side ? Visibility.Collapsed : Visibility.Visible;
+            headerRow.ContextMenu = ContextMenu;
+        }
+    }
+
+    private void Owner_LayoutUpdated(object? sender, EventArgs e)
+    {
+        UpdatePresentation(); // Also handles a template being reapplied after a theme change.
+        RefreshScrollViewer();
+        if (Parent is FrameworkElement parent)
+            MaxWidth = Math.Max(MinWidth, Math.Min(320, parent.ActualWidth * .45));
+    }
+
+    private void RefreshScrollViewer()
+    {
+        var current = FindChild<ScrollViewer>(TabList);
+        if (ReferenceEquals(current, _scroll)) return;
+        if (_scroll != null) _scroll.ScrollChanged -= ScrollChanged;
+        _scroll = current;
+        if (_scroll != null)
+        {
+            _scroll.ScrollChanged += ScrollChanged;
+            QueueRestore();
+        }
+    }
+
+    private void QueueRestore()
+    {
+        if (!IsLoaded || Mode != TabDisplayMode.Side || !IsVisible) return;
+        _restoring = true;
+        _restoreOperation?.Abort();
+        // Wait until restored or recreated tab items have their final layout.
+        _restoreOperation = Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
+        {
+            if (_scroll != null && IsVisible && Owner.Items.Count > 0)
+            {
+                var settings = SettingsService?.GetSettings();
+                var saved = (IsRightPane ? settings?.RightSideTabVerticalOffset : settings?.LeftSideTabVerticalOffset) ?? 0;
+                _scroll.ScrollToVerticalOffset(double.IsFinite(saved) ? Math.Clamp(saved, 0, _scroll.ScrollableHeight) : 0);
+                _scroll.UpdateLayout();
+                StoreOffset();
+            }
+            _restoring = false;
+        }));
+    }
+
+    private void ScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        if (!IsVisible || _restoring || Mode != TabDisplayMode.Side) return;
+        // A detached viewer can report offset zero while its replacement is being constructed.
+        if (!ReferenceEquals(sender, FindChild<ScrollViewer>(TabList))) return;
+        if (e.ExtentHeightChange != 0) QueueRestore();
+        else StoreOffset();
+    }
+
+    private void StoreOffset()
+    {
+        // The page can be visible before asynchronous session restoration supplies its tabs.
+        if (_scroll == null || Owner.Items.Count == 0 || SettingsService?.GetSettings() is not { } settings) return;
+        if (IsRightPane) settings.RightSideTabVerticalOffset = _scroll.VerticalOffset;
+        else settings.LeftSideTabVerticalOffset = _scroll.VerticalOffset;
+        // MainWindow's existing settings save flushes these values on exit.
+    }
+
+    private void Width_DragDelta(object sender, DragDeltaEventArgs e) =>
+        Width = Math.Clamp(ActualWidth + e.HorizontalChange, MinWidth, MaxWidth);
+
+    private void Width_DragCompleted(object sender, DragCompletedEventArgs e)
+    {
+        if (SettingsService is not { } service) return;
+        var settings = service.GetSettings();
+        if (IsRightPane) settings.RightSideTabWidth = Width;
+        else settings.LeftSideTabWidth = Width;
+        service.SaveSettings(settings);
+    }
+
+    private void Tabs_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        _dragTab = null;
+        if (FindAncestor<Button>(e.OriginalSource as DependencyObject) != null) return;
+        _dragStart = e.GetPosition(TabList);
+        _dragTab = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject)?.DataContext as ExplorerTab;
+    }
+
+    private void Tabs_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || _dragTab == null) return;
+        var position = e.GetPosition(TabList);
+        if (Math.Abs(position.X - _dragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(position.Y - _dragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        var tab = _dragTab;
+        _dragTab = null;
+        DragDrop.DoDragDrop(TabList, new DataObject(DragFormat, tab), DragDropEffects.Move);
+    }
+
+    private void Tabs_DragOver(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DragFormat)) return;
+        e.Effects = e.Data.GetData(DragFormat) is ExplorerTab tab && Owner.Items.Contains(tab)
+            ? DragDropEffects.Move : DragDropEffects.None;
+        if (_scroll != null)
+        {
+            double y = e.GetPosition(TabList).Y;
+            if (y < 24) _scroll.LineUp();
+            else if (y > TabList.ActualHeight - 24) _scroll.LineDown();
+        }
+        e.Handled = true;
+    }
+
+    private void Tabs_Drop(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DragFormat)) return;
+        e.Handled = true;
+        if (e.Data.GetData(DragFormat) is not ExplorerTab tab ||
+            Owner.ItemsSource is not ObservableCollection<ExplorerTab> tabs || !tabs.Contains(tab)) return;
+        var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
+        int target = item?.DataContext is ExplorerTab targetTab ? tabs.IndexOf(targetTab) : tabs.Count;
+        if (item != null && e.GetPosition(item).Y > item.ActualHeight / 2) target++;
+        var selected = Owner.SelectedItem;
+        int source = tabs.IndexOf(tab);
+        if (source < target) target--;
+        target = Math.Clamp(target, 0, tabs.Count - 1);
+        if (source != target) tabs.Move(source, target);
+        Owner.SetCurrentValue(TabControl.SelectedItemProperty, selected);
+    }
+
+    private static T? FindAncestor<T>(DependencyObject? element) where T : DependencyObject
+    {
+        while (element != null)
+        {
+            if (element is T match) return match;
+            element = VisualTreeHelper.GetParent(element);
+        }
+        return null;
+    }
+
+    private static T? FindChild<T>(DependencyObject element) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
+        {
+            var child = VisualTreeHelper.GetChild(element, i);
+            if (child is T match) return match;
+            if (FindChild<T>(child) is { } nested) return nested;
+        }
+        return null;
+    }
+}

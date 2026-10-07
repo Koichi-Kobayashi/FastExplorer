@@ -8584,6 +8584,7 @@ namespace FastExplorer.Views.Pages
                     // DataContextを設定してバインディングを有効にする
                     tabItem.ContextMenu.DataContext = tab;
                     tabItem.ContextMenu.Tag = tab; // タブをTagに保存して後で使用
+                    tabItem.ContextMenu.PlacementTarget = tabItem;
                     tabItem.ContextMenu.IsOpen = true;
                     e.Handled = true;
                 }
@@ -8597,8 +8598,9 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">ルーティングイベント引数</param>
         private void TabContextMenu_Opened(object sender, RoutedEventArgs e)
         {
-            if (sender is System.Windows.Controls.ContextMenu contextMenu && contextMenu.Tag is ExplorerTab tab)
+            if (sender is System.Windows.Controls.ContextMenu contextMenu)
             {
+                var tab = (contextMenu.PlacementTarget as FrameworkElement)?.DataContext as ExplorerTab ?? contextMenu.Tag as ExplorerTab;
                 // コンテキストメニューの各MenuItemにタブを保存
                 foreach (var item in contextMenu.Items)
                 {
@@ -8607,7 +8609,41 @@ namespace FastExplorer.Views.Pages
                         menuItem.Tag = tab;
                     }
                 }
+                AddTabDisplayMenu(contextMenu);
             }
+        }
+
+        private void TabDisplayContextMenu_Opened(object sender, RoutedEventArgs e)
+        {
+            if (sender is System.Windows.Controls.ContextMenu menu) AddTabDisplayMenu(menu);
+        }
+
+        private void AddTabDisplayMenu(System.Windows.Controls.ContextMenu menu)
+        {
+            var previous = menu.Items.OfType<System.Windows.Controls.MenuItem>().FirstOrDefault(item => item.Name == "TabDisplayModeMenu");
+            if (previous != null) menu.Items.Remove(previous);
+            var display = new MenuItem { Name = "TabDisplayModeMenu", Header = LocalizationHelper.GetString("TabDisplay") };
+            foreach (var mode in new[] { TabDisplayMode.Top, TabDisplayMode.Side })
+            {
+                var item = new MenuItem
+                {
+                    Header = LocalizationHelper.GetString(mode == TabDisplayMode.Top ? "TopTabs" : "SideTabs"),
+                    IsCheckable = true,
+                    Command = ViewModel.ChangeTabDisplayModeCommand,
+                    CommandParameter = mode
+                };
+                item.SetBinding(System.Windows.Controls.MenuItem.IsCheckedProperty, new Binding(
+                    mode == TabDisplayMode.Top ? nameof(ExplorerPageViewModel.IsTopTabDisplayMode) : nameof(ExplorerPageViewModel.IsSideTabDisplayMode))
+                {
+                    Source = ViewModel,
+                    Mode = BindingMode.OneWay
+                });
+                // MenuItem toggles its check before executing the command. Clicking the already
+                // selected mode must also leave its check consistent with the shared setting.
+                item.Click += (_, _) => item.GetBindingExpression(System.Windows.Controls.MenuItem.IsCheckedProperty)?.UpdateTarget();
+                display.Items.Add(item);
+            }
+            menu.Items.Add(display);
         }
 
         /// <summary>

@@ -126,6 +126,16 @@ namespace FastExplorer.Services
             return _settings;
         }
 
+        public event EventHandler? TabDisplayModeChanged;
+
+        public void SetTabDisplayMode(Models.TabDisplayMode mode)
+        {
+            if (!Enum.IsDefined(mode) || _settings.TabDisplayMode == mode) return;
+            _settings.TabDisplayMode = mode;
+            SaveSettings(_settings);
+            TabDisplayModeChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         /// <summary>
         /// 設定がファイルから正常に読み込まれたかどうかを取得します。
         /// 読み込みに失敗した場合は false。この場合、ウィンドウサイズ・位置の復元は行わない。
@@ -314,6 +324,15 @@ namespace FastExplorer.Services
         /// 保存されたタブのパスのリストを取得または設定します
         /// </summary>
         public List<string> TabPaths { get; set; } = new();
+
+        public Models.TabDisplayMode TabDisplayMode { get; set; } = Models.TabDisplayMode.Top;
+        public double LeftSideTabWidth { get; set; } = 180;
+        public double RightSideTabWidth { get; set; } = 180;
+        public double LeftSideTabVerticalOffset { get; set; }
+        public double RightSideTabVerticalOffset { get; set; }
+        public int SelectedTabIndex { get; set; }
+        public int SelectedLeftPaneTabIndex { get; set; }
+        public int SelectedRightPaneTabIndex { get; set; }
 
         /// <summary>
         /// 分割ペインが有効かどうかを取得または設定します
