@@ -123,35 +123,45 @@ internal static partial class Program
             var rightLocked=Tab("R-L",service); var rightNormal=Tab("R-N",service);
             vm.RightPaneTabs.Add(rightLocked); vm.RightPaneTabs.Add(rightNormal);
             vm.LockTabCommand.Execute(rightLocked); Pump();
-            void Cross(ExplorerTab dragged, TabControl from, TabControl to, ExplorerTab target, bool allowed)
+            void Cross(ExplorerTab dragged, TabControl from, TabControl to, ExplorerTab target, bool allowed, bool divider = false)
             {
                 SetField(page,"_draggedTab",dragged);
                 SetField(page,"_draggedTabItem",from.ItemContainerGenerator.ContainerFromItem(dragged));
-                var targetRow=(FrameworkElement)to.ItemContainerGenerator.ContainerFromItem(target);
-                var location=targetRow.TranslatePoint(new Point(2,2),to);
+                var targetRow=divider ? (FrameworkElement)page.FindName("SplitPaneGridSplitter")
+                    : (FrameworkElement)to.ItemContainerGenerator.ContainerFromItem(target);
+                FrameworkElement eventSurface=divider?targetRow:to;
+                var location=targetRow.TranslatePoint(divider?new Point(targetRow.ActualWidth/2,8):new Point(2,2),eventSurface);
                 var data=new DataObject("TabBoundaryTest",dragged);
-                var over=(DragEventArgs)constructor.Invoke(new object[]{data,DragDropKeyStates.None,DragDropEffects.Move,to,location});
+                var over=(DragEventArgs)constructor.Invoke(new object[]{data,DragDropKeyStates.None,DragDropEffects.Move,eventSurface,location});
+                over.RoutedEvent=UIElement.PreviewDragEnterEvent; over.Source=targetRow; targetRow.RaiseEvent(over);
+                Assert(over.Handled && over.Effects==(allowed?DragDropEffects.Move:DragDropEffects.None),"Top cross-pane drag enter, including divider, respects lock groups");
+                over.Handled=false;
                 over.RoutedEvent=UIElement.PreviewDragOverEvent; over.Source=targetRow; targetRow.RaiseEvent(over);
                 Assert(over.Handled && over.Effects==(allowed?DragDropEffects.Move:DragDropEffects.None),"Top cross-pane preview cursor respects lock groups");
-                var drop=(DragEventArgs)constructor.Invoke(new object[]{data,DragDropKeyStates.None,over.Effects,to,location});
+                var drop=(DragEventArgs)constructor.Invoke(new object[]{data,DragDropKeyStates.None,over.Effects,eventSurface,location});
                 drop.RoutedEvent=UIElement.PreviewDropEvent; drop.Source=targetRow; targetRow.RaiseEvent(drop); Pump();
                 Assert(drop.Handled && (allowed?to.Items.Contains(dragged) && !from.Items.Contains(dragged):from.Items.Contains(dragged) && !to.Items.Contains(dragged)),
                     "Top cross-pane preview drop preserves existing transfer and lock boundary rules");
                 SetField(page,"_draggedTab",null); SetField(page,"_draggedTabItem",null);
             }
-            Cross(c,owner,right,rightLocked,false); Cross(a,owner,right,rightNormal,false);
+            Cross(c,owner,right,rightLocked,true);
+            Assert(vm.RightPaneTabs.TakeWhile(t=>t.IsLocked).Count()==vm.RightPaneTabs.IndexOf(c),
+                "Normal cross-pane drop over a locked header enters the start of the normal region in a mixed pane");
+            Cross(c,right,owner,d,true);
+            Cross(a,owner,right,rightNormal,false);
             Cross(c,owner,right,rightNormal,true); Cross(c,right,owner,d,true);
+            Cross(c,owner,right,rightNormal,true,true); Cross(c,right,owner,d,true,true);
             Cross(a,owner,right,rightLocked,true); Cross(a,right,owner,b,true);
             var rightChanged=vm.RightPaneTabs.Where(t=>!t.IsLocked).ToArray();
             foreach(var tab in rightChanged) vm.LockTabCommand.Execute(tab);
             Pump();
-            Cross(c,owner,right,rightLocked,true);
+            Cross(c,owner,right,rightLocked,true,true);
             Assert(vm.RightPaneTabs[^1]==c && !c.IsLocked,"Normal tab starts the normal region after all locked destination tabs");
             Cross(c,right,owner,d,true);
             var leftChanged=tabs.Where(t=>!t.IsLocked).ToArray();
             foreach(var tab in leftChanged) vm.LockTabCommand.Execute(tab);
             vm.UnlockTabCommand.Execute(rightNormal); Pump();
-            Cross(rightNormal,right,owner,b,true);
+            Cross(rightNormal,right,owner,b,true,true);
             Assert(tabs[^1]==rightNormal && !rightNormal.IsLocked,"Reverse transfer to an all-locked pane also starts its normal region");
             Cross(rightNormal,owner,right,rightLocked,true);
             foreach(var tab in leftChanged) vm.UnlockTabCommand.Execute(tab);
@@ -159,6 +169,13 @@ internal static partial class Program
             Pump();
             vm.RightPaneTabs.Remove(rightLocked); vm.RightPaneTabs.Remove(rightNormal);
             right.SetCurrentValue(TabControl.SelectedItemProperty,rightSelected); Pump();
+            var divider=(FrameworkElement)page.FindName("SplitPaneGridSplitter");
+            foreach(var routed in new[]{UIElement.PreviewDragEnterEvent,UIElement.PreviewDragOverEvent,UIElement.PreviewDropEvent})
+            {
+                var args=(DragEventArgs)constructor.Invoke(new object[]{new DataObject(DataFormats.FileDrop,new[]{"C:\\divider-test.txt"}),DragDropKeyStates.None,DragDropEffects.Copy|DragDropEffects.Move,divider,new Point(2,8)});
+                args.RoutedEvent=routed; args.Source=divider; divider.RaiseEvent(args);
+                Assert(args.Handled && args.Effects==DragDropEffects.None,"Divider does not accept file drops or advertise an unperformed file transfer");
+            }
         }
         foreach(var tab in new[]{a,b,c,d}) tabs.Remove(tab);
         owner.SetCurrentValue(TabControl.SelectedItemProperty,selected); Pump();

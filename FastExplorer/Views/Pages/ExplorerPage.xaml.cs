@@ -9219,6 +9219,41 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">ドラッグイベント引数</param>
+        private TabControl? GetSplitterDropPane(DragEventArgs e)
+        {
+            if (!ViewModel.IsSplitPaneEnabled || _draggedTab == null || _draggedTabItem == null ||
+                e.Data.GetDataPresent(SideTabStrip.DragFormat) ||
+                e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("FileSystemItem"))
+                return null;
+            return ViewModel.LeftPaneTabs.Contains(_draggedTab) ? RightPaneTabControl
+                : ViewModel.RightPaneTabs.Contains(_draggedTab) ? LeftPaneTabControl : null;
+        }
+
+        private void PaneSplitter_DragOver(object sender, DragEventArgs e)
+        {
+            if (GetSplitterDropPane(e) is TabControl pane) TabControl_DragOver(pane, e);
+            else { e.Effects = DragDropEffects.None; e.Handled = true; }
+        }
+
+        private void PaneSplitter_Drop(object sender, DragEventArgs e)
+        {
+            if (GetSplitterDropPane(e) is TabControl pane) TabControl_Drop(pane, e);
+            else { e.Effects = DragDropEffects.None; e.Handled = true; }
+        }
+
+        private TabItem? GetTopTabDropTarget(TabControl owner, DragEventArgs e)
+        {
+            // The divider is a transfer to the opposite pane's corresponding tab region.
+            if (_draggedTab != null &&
+                VirtualTreeUtil.FindAncestor<GridSplitter>(e.OriginalSource as DependencyObject) == SplitPaneGridSplitter &&
+                owner.ItemsSource is ObservableCollection<ExplorerTab> tabs)
+            {
+                var first = tabs.FirstOrDefault(tab => tab.IsLocked == _draggedTab.IsLocked);
+                return first == null ? null : owner.ItemContainerGenerator.ContainerFromItem(first) as TabItem;
+            }
+            return TabDropHitTest.FindNearestContainer<TabItem>(owner, e.GetPosition(owner));
+        }
+
         private void TabControl_DragOver(object sender, DragEventArgs e)
         {
             // Side drags belong to the nested strip, even if a prior Top gesture left state.
@@ -9240,7 +9275,7 @@ namespace FastExplorer.Views.Pages
             }
 
             var target = sender is TabControl owner
-                ? TabDropHitTest.FindNearestContainer<TabItem>(owner, e.GetPosition(owner))?.DataContext as ExplorerTab
+                ? GetTopTabDropTarget(owner, e)?.DataContext as ExplorerTab
                 : null;
             var tabs = (sender as TabControl)?.ItemsSource as ObservableCollection<ExplorerTab>;
             if (tabs != null && _draggedTab != null)
@@ -9330,7 +9365,7 @@ namespace FastExplorer.Views.Pages
 
                 // DragOverと同じ位置判定を使い、境界の隙間でもロック領域の判定を維持する。
                 Point dropPosition = e.GetPosition(dropTabControl);
-                var targetTabItem = TabDropHitTest.FindNearestContainer<TabItem>(dropTabControl, dropPosition);
+                var targetTabItem = GetTopTabDropTarget(dropTabControl, e);
                 var targetTab = targetTabItem?.DataContext as ExplorerTab;
                 targetTab = TabOrderRules.ResolvePaneTarget(dropTabs, _draggedTab, targetTab);
                 if (!TabOrderRules.CanTarget(_draggedTab, targetTab) ||

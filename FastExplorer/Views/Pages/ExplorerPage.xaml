@@ -2340,6 +2340,10 @@
       <!--  分割バー  -->
       <GridSplitter
         x:Name="SplitPaneGridSplitter"
+        AllowDrop="True"
+        PreviewDragEnter="PaneSplitter_DragOver"
+        PreviewDragOver="PaneSplitter_DragOver"
+        PreviewDrop="PaneSplitter_Drop"
         Grid.Column="1"
         Width="4"
         HorizontalAlignment="Stretch"

@@ -15,9 +15,10 @@ public static class TabOrderRules
     public static bool CanTarget(ExplorerTab tab, ExplorerTab? target) =>
         target == null || tab.IsLocked == target.IsLocked;
 
-    /// <summary>A normal tab transferred to an all-locked pane starts its normal region.</summary>
+    /// <summary>A normal tab transferred over a locked header enters the normal region.</summary>
     public static ExplorerTab? ResolvePaneTarget(ObservableCollection<ExplorerTab> tabs, ExplorerTab tab, ExplorerTab? target) =>
-        !tab.IsLocked && !tabs.Contains(tab) && tabs.All(t => t.IsLocked) ? null : target;
+        !tab.IsLocked && !tabs.Contains(tab) && target?.IsLocked == true
+            ? tabs.FirstOrDefault(t => !t.IsLocked) : target;
 
     public static bool CanMove(ObservableCollection<ExplorerTab> tabs, ExplorerTab tab, int index) =>
         tabs.Contains(tab) && index >= 0 && index < tabs.Count && CanTarget(tab, tabs[index]);
