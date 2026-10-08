@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <!-- ここだけ変えれば全部変わる -->
-    <AppVersion>1.5.0</AppVersion>
+    <AppVersion>1.6.0</AppVersion>
 
     <!-- NuGet/製品バージョン用（3桁） -->
     <Version>$(AppVersion)</Version>
@@ -9,6 +9,9 @@
     <!-- Assembly/FileVersion 用（4桁必須なので .0 を足す） -->
     <AssemblyVersion>$(AppVersion).0</AssemblyVersion>
     <FileVersion>$(AppVersion).0</FileVersion>
+
+    <!-- MSIX の Identity.Version も同じ4桁の値を使う -->
+    <AppxPackageVersion>$(AppVersion).0</AppxPackageVersion>
 
     <!-- WPF の自動生成 AssemblyInfo を使う -->
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>

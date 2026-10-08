@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
-  <PropertyGroup>
-    <!-- MSIX の Version（4桁必須） -->
-    <AppxPackageVersion>$(AppVersion).0</AppxPackageVersion>
-  </PropertyGroup>
   <PropertyGroup Condition="'$(VisualStudioVersion)' == '' or '$(VisualStudioVersion)' &lt; '15.0'">
     <VisualStudioVersion>15.0</VisualStudioVersion>
   </PropertyGroup>
@@ -156,7 +152,17 @@
       <SubType>Designer</SubType>
     </PRIResource>
   </ItemGroup>
-  <Target Name="SetAppxManifestVersion" BeforeTargets="Build">
-    <XmlPoke XmlInputPath="Package.appxmanifest" Query="/Package/Identity/@Version" Value="$(AppVersion).0" />
+  <!-- パッケージのIdentityを読み取る前に同期する。デザイン時はファイルを書き換えない。 -->
+  <Target Name="SetAppxManifestVersion"
+          BeforeTargets="BeforeBuild;_ValidatePresenceOfAppxManifestItems"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <XmlPeek XmlInputPath="$(MSBuildProjectDirectory)\Package.appxmanifest"
+             Query="/*[local-name()='Package']/*[local-name()='Identity']/@Version">
+      <Output TaskParameter="Result" PropertyName="_CurrentAppxManifestVersion" />
+    </XmlPeek>
+    <XmlPoke XmlInputPath="$(MSBuildProjectDirectory)\Package.appxmanifest"
+             Query="/*[local-name()='Package']/*[local-name()='Identity']/@Version"
+             Value="$(AppxPackageVersion)"
+             Condition="'$(_CurrentAppxManifestVersion)' != '$(AppxPackageVersion)'" />
   </Target>
 </Project>
