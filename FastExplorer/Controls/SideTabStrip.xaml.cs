@@ -230,9 +230,16 @@ public partial class SideTabStrip : UserControl
     private void Tabs_MouseDown(object sender, MouseButtonEventArgs e)
     {
         _dragTab = null;
-        if (FindAncestor<Button>(e.OriginalSource as DependencyObject) != null) return;
+        if (Chappy.Wpf.Controls.Util.VirtualTreeUtil.FindAncestor<ButtonBase>(e.OriginalSource as DependencyObject) != null) return;
+        var tab = Chappy.Wpf.Controls.Util.VirtualTreeUtil.FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject)?.DataContext as ExplorerTab;
+        if (tab != null && e.ClickCount == 2 && _pageViewModel != null)
+        {
+            _pageViewModel.ToggleTabLockCommand.Execute(tab);
+            e.Handled = true;
+            return;
+        }
         _dragStart = e.GetPosition(TabList);
-        _dragTab = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject)?.DataContext as ExplorerTab;
+        _dragTab = tab;
     }
 
     private void Tabs_MouseMove(object sender, MouseEventArgs e)

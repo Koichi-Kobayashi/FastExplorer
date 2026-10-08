@@ -950,6 +950,14 @@ namespace FastExplorer.ViewModels.Pages
         [RelayCommand]
         private void UnlockTab(ExplorerTab? tab) => SetTabLocked(tab, false);
 
+        [RelayCommand]
+        private void ToggleTabLock(ExplorerTab? tab)
+        {
+            if (tab == null) return;
+            if (tab.IsLocked) UnlockTabCommand.Execute(tab);
+            else LockTabCommand.Execute(tab);
+        }
+
         private void SetTabLocked(ExplorerTab? tab, bool locked)
         {
             if (tab == null || tab.IsLocked == locked || FindTabCollection(tab) is not { } tabs) return;

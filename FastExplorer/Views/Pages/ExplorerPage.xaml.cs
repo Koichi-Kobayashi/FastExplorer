@@ -8677,8 +8677,7 @@ namespace FastExplorer.Views.Pages
                 switch (menuItemName)
                 {
                     case "ToggleTabLockMenuItem":
-                        if (tab.IsLocked) ViewModel.UnlockTabCommand.Execute(tab);
-                        else ViewModel.LockTabCommand.Execute(tab);
+                        ViewModel.ToggleTabLockCommand.Execute(tab);
                         break;
                     case "DuplicateTabMenuItem":
                         ViewModel.DuplicateTabCommand.Execute(tab);
@@ -8713,12 +8712,23 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスボタンイベント引数</param>
         private void TabItem_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            // 閉じるボタン上でクリックされた場合は処理しない
-            if (IsCloseButton(e.OriginalSource))
+            // 操作ボタンと、その文字・アイコンからの入力はヘッダー操作として扱わない。
+            if (VirtualTreeUtil.FindAncestor<ButtonBase>(e.OriginalSource as DependencyObject) != null)
                 return;
 
             if (sender is not TabItem tabItem || tabItem.DataContext is not ExplorerTab tab)
                 return;
+
+            if (e.ClickCount == 2)
+            {
+                ReleaseMouseCapture();
+                _draggedTab = null;
+                _draggedTabItem = null;
+                _isTabDragging = false;
+                ViewModel.ToggleTabLockCommand.Execute(tab);
+                e.Handled = true;
+                return;
+            }
 
             _tabDragStartPoint = e.GetPosition(null);
             _draggedTab = tab;
