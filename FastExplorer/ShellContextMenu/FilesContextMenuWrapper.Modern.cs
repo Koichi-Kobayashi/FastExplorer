@@ -195,13 +195,19 @@ public partial class FilesContextMenuWrapper
     {
         bool started = false, closed = false;
         FilesContextMenu? session = null;
+        var supplementalSessions = new List<FilesContextMenu>();
         var invocations = new List<Task>();
         parent.Items.Add(new MenuItem { Header = "読み込み中...", IsEnabled = false });
         menu.Closed += async (_, _) =>
         {
             closed = true;
             try { await Task.WhenAll(invocations); }
-            finally { session?.Dispose(); session = null; }
+            finally
+            {
+                session?.Dispose(); session = null;
+                foreach (var supplemental in supplementalSessions) supplemental.Dispose();
+                supplementalSessions.Clear();
+            }
         };
         parent.SubmenuOpened += async (_, e) =>
         {
@@ -213,7 +219,9 @@ public partial class FilesContextMenuWrapper
                 // The existing service marshals all QueryContextMenu / InvokeCommand work to its own STA.
                 session = await ShellMenuLoader(paths, backgroundPath, hwnd);
                 if (closed) { session?.Dispose(); session = null; return; }
-                if (session?.Items != null) PopulateShellItems(parent, session, session.Items, menu, invocations);
+                if (session?.Items != null)
+                    PopulateShellItems(parent, session, session.Items, menu, invocations,
+                        backgroundPath == null ? null : LoadFolderSharingMenu);
                 // Keep one child throughout replacement so WPF does not turn this header
                 // into a leaf and dismiss the open submenu (or its parent menu).
                 if (parent.Items.Count > 1) parent.Items.RemoveAt(0);
@@ -228,13 +236,25 @@ public partial class FilesContextMenuWrapper
                 parent.Items[0] = new MenuItem { Header = "読み込めませんでした。従来のWindowsメニューをご利用ください", IsEnabled = false };
             }
         };
+
+        async Task<FilesContextMenu?> LoadFolderSharingMenu()
+        {
+            // Background handlers can expose an empty Windows.Share submenu. Its
+            // commands belong to the folder item's session, including InvokeCommand.
+            if (closed) return null;
+            var supplemental = await ShellMenuLoader([backgroundPath!], null,
+                new System.Windows.Interop.WindowInteropHelper(owner).Handle);
+            if (closed) { supplemental?.Dispose(); return null; }
+            if (supplemental != null) supplementalSessions.Add(supplemental);
+            return supplemental;
+        }
     }
 
     private static readonly HashSet<string> StandardShellVerbs = new(StringComparer.OrdinalIgnoreCase)
         { "open", "openas", "cut", "copy", "paste", "delete", "rename", "properties", "new", "refresh", "view", "arrange", "groupby" };
 
     private static void PopulateShellItems(MenuItem parent, FilesContextMenu session, List<Win32ContextMenuItem> items,
-        ContextMenu menu, List<Task> invocations)
+        ContextMenu menu, List<Task> invocations, Func<Task<FilesContextMenu?>>? folderSharingLoader = null)
     {
         foreach (var data in items)
         {
@@ -256,12 +276,34 @@ public partial class FilesContextMenuWrapper
                     {
                         await session.LoadSubMenu(data.SubItems);
                         if (!menu.IsOpen) return;
-                        PopulateShellItems(item, session, data.SubItems, menu, invocations);
+                        var childSession = session;
+                        var children = data.SubItems;
+                        if (children.Count == 0 && folderSharingLoader != null &&
+                            string.Equals(data.CommandString, "Windows.Share", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var supplemental = await folderSharingLoader();
+                            if (!menu.IsOpen) return;
+                            var sharing = supplemental?.Items?.FirstOrDefault(candidate =>
+                                string.Equals(candidate.CommandString, "Windows.Share", StringComparison.OrdinalIgnoreCase));
+                            if (sharing?.SubItems != null)
+                            {
+                                await supplemental!.LoadSubMenu(sharing.SubItems);
+                                if (!menu.IsOpen) return;
+                                childSession = supplemental;
+                                children = sharing.SubItems;
+                            }
+                        }
+                        PopulateShellItems(item, childSession, children, menu, invocations);
                         if (item.Items.Count > 1) item.Items.RemoveAt(0);
                         else item.Items[0] = new MenuItem { Header = "利用可能な項目はありません", IsEnabled = false };
                         ApplySubmenuStyle(item, menu.Background, menu.BorderBrush, menu.Foreground);
                     }
-                    catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine(ex);
+                        if (menu.IsOpen)
+                            item.Items[0] = new MenuItem { Header = "読み込めませんでした。従来のWindowsメニューをご利用ください", IsEnabled = false };
+                    }
                 };
             }
             else

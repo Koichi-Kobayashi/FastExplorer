@@ -326,7 +326,7 @@ namespace FastExplorer.ShellContextMenu
 
                         // メニューアイテムを追加
                         var idCmdFirst = 1u;
-                        var idCmdLast = 0x7fffu;
+                        var idCmdLast = NativeBackgroundSharingMenu.FirstCommand - 1;
                         var menuItemCount = contextMenu.QueryContextMenu(hMenu, 0u, idCmdFirst, idCmdLast, ContextMenuLibrary.CMF.CMF_NORMAL | ContextMenuLibrary.CMF.CMF_EXPLORE);
 
                         if (menuItemCount < 0)
@@ -338,6 +338,8 @@ namespace FastExplorer.ShellContextMenu
                             onClosed?.Invoke();
                             return;
                         }
+
+                        using var sharingMenu = NativeBackgroundSharingMenu.TryCreate(folderPath, hwnd, contextMenu, hMenu);
 
                         // メニューメッセージハンドラを設定（サブメニュー表示のため）
                         var source = System.Windows.Interop.HwndSource.FromHwnd(hwnd);
@@ -351,6 +353,11 @@ namespace FastExplorer.ShellContextMenu
 
                             System.Windows.Interop.HwndSourceHook hook = (IntPtr hwndHook, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
                             {
+                                if (sharingMenu?.OwnsMessage(msg, wParam, lParam) == true)
+                                {
+                                    handled = true;
+                                    return sharingMenu.HandleMenuMsg((uint)msg, wParam, lParam);
+                                }
                                 ContextMenuLibrary.ContextMenu? currentMenu;
                                 lock (_lockObject)
                                 {
@@ -386,13 +393,18 @@ namespace FastExplorer.ShellContextMenu
                                     // コマンドを実行
                                     onMenuItemClicked?.Invoke();
 
-                                    var verbId = (cmd - idCmdFirst).ToString();
-                                    contextMenu.InvokeCommand(
-                                        hwnd,
-                                        verbId,
-                                        null,
-                                        null,
-                                        ContextMenuLibrary.CMIC.CMIC_MASK_UNICODE | ContextMenuLibrary.CMIC.CMIC_MASK_PTINVOKE);
+                                    if (sharingMenu?.OwnsCommand(cmd) == true)
+                                        sharingMenu.InvokeCommand(hwnd, cmd);
+                                    else
+                                    {
+                                        var verbId = (cmd - idCmdFirst).ToString();
+                                        contextMenu.InvokeCommand(
+                                            hwnd,
+                                            verbId,
+                                            null,
+                                            null,
+                                            ContextMenuLibrary.CMIC.CMIC_MASK_UNICODE | ContextMenuLibrary.CMIC.CMIC_MASK_PTINVOKE);
+                                    }
                                 }
                             }
                             finally

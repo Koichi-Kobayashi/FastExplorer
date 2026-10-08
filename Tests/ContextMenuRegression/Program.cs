@@ -23,6 +23,12 @@ internal static class Program
     static ExplorerViewModel vm = null!;
     static void Assert(bool condition, string message) { checks++; if (!condition) throw new InvalidOperationException(message); }
     static void Pump() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+    static void WaitUntil(Func<bool> ready, string message)
+    {
+        var watch = Stopwatch.StartNew();
+        while (!ready() && watch.Elapsed < TimeSpan.FromSeconds(10)) { Pump(); Thread.Sleep(5); }
+        Assert(ready(), message);
+    }
     static ContextMenu Selected(string[] paths)
     {
         vm.SelectedItems.Clear();
@@ -42,7 +48,7 @@ internal static class Program
         Pump();
     }
     [STAThread]
-    static void Main()
+    static void Main(string[] args)
     {
         var root = Path.Combine(Path.GetTempPath(), "FastExplorer-context-" + Guid.NewGuid());
         Directory.CreateDirectory(root);
@@ -154,6 +160,41 @@ internal static class Program
             Console.WriteLine($"Failure test: menu open = {failed.IsOpen}, copy present = {Has(failed, "BuiltIn.Copy")}, status = {((MenuItem)failedShell.Items[0]).Header}");
             Assert(failed.IsOpen && Has(failed, "BuiltIn.Copy"), "Extension failure must preserve built-ins");
             failed.IsOpen = false;
+            if (args.Contains("--sharing"))
+            {
+                // Opt-in integration check: read real Windows sharing menus without invoking commands.
+                var realLoader = (Func<string[], string?, IntPtr, Task<FilesContextMenu?>>)originalLoader!;
+                int backgroundLoads = 0, folderLoads = 0;
+                var sessions = new List<FilesContextMenu>();
+                loader.SetValue(null, (Func<string[], string?, IntPtr, Task<FilesContextMenu?>>)(async (paths, background, hwnd) =>
+                {
+                    if (background == null) { folderLoads++; Assert(paths.SequenceEqual(new[] { root }), "Sharing must target current folder"); }
+                    else backgroundLoads++;
+                    var result = await realLoader(paths, background, hwnd);
+                    if (result != null) sessions.Add(result);
+                    return result;
+                }));
+                var blank = new ListViewEmptyAreaContextMenu(currentPath: root, explorerViewModel: vm)
+                    { PlacementTarget = owner, StaysOpen = true };
+                blank.IsOpen = true; Pump();
+                Assert(backgroundLoads == 0 && folderLoads == 0, "Background opening must preserve lazy Shell loading");
+                var extensions = blank.Items.OfType<MenuItem>().Single(i => Equals(i.Header, "Shell extensions"));
+                extensions.IsSubmenuOpen = true;
+                WaitUntil(() => extensions.Items.OfType<MenuItem>().Any(i => i.Header?.ToString()?.Contains("アクセスを許可する") == true), "Windows sharing header must appear");
+                Assert(backgroundLoads == 1 && folderLoads == 0, "Folder sharing query must wait for sharing submenu");
+                var sharing = extensions.Items.OfType<MenuItem>().Single(i => i.Header?.ToString()?.Contains("アクセスを許可する") == true);
+                sharing.IsSubmenuOpen = true;
+                WaitUntil(() => sharing.Items.OfType<MenuItem>().Any(i => i.Header?.ToString()?.Contains("特定のユーザー") == true), "Sharing must display specific users");
+                Assert(sharing.Items.OfType<MenuItem>().Any(i => Equals(i.Header, "アクセスを削除する")), "Sharing must display remove access");
+                Assert(folderLoads == 1, "Empty background sharing submenu must query folder once");
+                Console.WriteLine("Sharing: " + string.Join(", ", sharing.Items.OfType<MenuItem>().Select(i => i.Header)));
+                sharing.IsSubmenuOpen = false; sharing.IsSubmenuOpen = true; Pump();
+                Assert(folderLoads == 1, "Reopening sharing must reuse its session");
+                blank.IsOpen = false; Pump();
+                var disposed = typeof(FilesContextMenu).GetField("disposedValue", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                WaitUntil(() => sessions.All(s => (bool)disposed.GetValue(s)!), "Closing must dispose background and supplemental sessions");
+                NativeBackgroundSharingRegression.Run(root, new System.Windows.Interop.WindowInteropHelper(owner).Handle, Assert);
+            }
             Console.WriteLine($"PASS: {checks} context menu checks.");
         }
         finally
