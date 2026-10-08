@@ -2585,98 +2585,45 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="itemList">ソートするアイテムリスト</param>
         private void SortItemListParallel(List<FileSystemItem> itemList)
         {
-            var count = itemList.Count;
-            if (count == 0)
-                return;
-
-            // ソート列名を定数として使用（メモリ割り当てを削減）
-            const string NameColumn = "Name";
-            const string SizeColumn = "Size";
-            const string ExtensionColumn = "Extension";
-            const string LastModifiedColumn = "LastModified";
-            const string DeletedDateColumn = "DeletedDate";
-
-            // 並列ソート：Array.Sortを使用してメモリ割り当てを削減
+            if (itemList.Count == 0) return;
             var itemsArray = itemList.ToArray();
-            Array.Sort(itemsArray, (x, y) =>
-            {
-                // ダウンロード/ごみ箱ビューではフォルダー優先を無効化（ファイル・フォルダー混在で扱う）
-                if (!IsRecycleBinView && !IsDownloadsView)
-                {
-                    var xIsDir = x.IsDirectory;
-                    var yIsDir = y.IsDirectory;
-                    if (xIsDir != yIsDir)
-                    {
-                        return xIsDir ? -1 : 1;
-                    }
-                }
-
-                // 列に応じてソート（switch式を使用してパフォーマンス向上）
-                int result = _sortColumn switch
-                {
-                    NameColumn => string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase),
-                    SizeColumn => x.Size.CompareTo(y.Size),
-                    ExtensionColumn => string.Compare(x.Extension, y.Extension, StringComparison.OrdinalIgnoreCase),
-                    LastModifiedColumn => x.LastModified.CompareTo(y.LastModified),
-                    DeletedDateColumn => x.DeletedDate.CompareTo(y.DeletedDate),
-                    _ => string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase)
-                };
-
-                // ソート方向を適用（三項演算子で分岐を削減）
-                return _sortAscending ? result : -result;
-            });
-
-            // 元のリストをクリアしてから並列で追加
+            Array.Sort(itemsArray, CreateItemComparison());
             itemList.Clear();
             itemList.AddRange(itemsArray);
         }
 
         /// <summary>
-        /// アイテムリストを現在のソート設定に基づいてソートします（インライン、最適化済み）
+        /// 現在の列・方向で、フォルダー優先の共通比較を使用します。
         /// </summary>
-        /// <param name="itemList">ソートするアイテムリスト</param>
         private void SortItemList(List<FileSystemItem> itemList)
         {
-            var count = itemList.Count;
-            if (count == 0)
-                return;
+            if (itemList.Count == 0) return;
+            itemList.Sort(CreateItemComparison());
+        }
 
-            // ソート列名を定数として使用（メモリ割り当てを削減）
-            const string NameColumn = "Name";
-            const string SizeColumn = "Size";
-            const string ExtensionColumn = "Extension";
-            const string LastModifiedColumn = "LastModified";
-            const string DeletedDateColumn = "DeletedDate";
-
-            // ソート実行（比較関数を最適化）
-            itemList.Sort((x, y) =>
+        private Comparison<FileSystemItem> CreateItemComparison()
+        {
+            // 比較の途中にUI側でソート状態が変わっても、一回のソートでは同じ規則を使用する。
+            var column = _sortColumn;
+            var ascending = _sortAscending;
+            return (x, y) =>
             {
-                // ダウンロード/ごみ箱ビューではフォルダー優先を無効化（ファイル・フォルダー混在で扱う）
-                if (!IsRecycleBinView && !IsDownloadsView)
+                // ビュー・列・昇降順によらず、フォルダー群は常にファイル群より前に置く。
+                if (x.IsDirectory != y.IsDirectory) return x.IsDirectory ? -1 : 1;
+                int result = column switch
                 {
-                    var xIsDir = x.IsDirectory;
-                    var yIsDir = y.IsDirectory;
-                    if (xIsDir != yIsDir)
-                    {
-                        return xIsDir ? -1 : 1;
-                    }
-                }
-
-                // 列に応じてソート（switch式を使用してパフォーマンス向上）
-                // Extension列でソートする場合、拡張子が空のディレクトリは適切に処理される
-                int result = _sortColumn switch
-                {
-                    NameColumn => string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase),
-                    SizeColumn => x.Size.CompareTo(y.Size),
-                    ExtensionColumn => string.Compare(x.Extension, y.Extension, StringComparison.OrdinalIgnoreCase),
-                    LastModifiedColumn => x.LastModified.CompareTo(y.LastModified),
-                    DeletedDateColumn => x.DeletedDate.CompareTo(y.DeletedDate),
+                    "Size" => x.Size.CompareTo(y.Size),
+                    "Extension" => string.Compare(x.Extension, y.Extension, StringComparison.OrdinalIgnoreCase),
+                    "LastModified" => x.LastModified.CompareTo(y.LastModified),
+                    "DeletedDate" => x.DeletedDate.CompareTo(y.DeletedDate),
                     _ => string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase)
                 };
-
-                // ソート方向を適用（三項演算子で分岐を削減）
-                return _sortAscending ? result : -result;
-            });
+                if (result == 0) result = string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
+                if (result == 0) result = string.Compare(x.FullPath, y.FullPath, StringComparison.OrdinalIgnoreCase);
+                if (result == 0) result = x.DeletedDate.CompareTo(y.DeletedDate);
+                // フォルダー優先の比較はここに含めず、グループ内の順序だけを反転する。
+                return ascending ? result : -result;
+            };
         }
 
         /// <summary>

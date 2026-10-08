@@ -17,6 +17,7 @@ internal static partial class Program
     private static void Main()
     {
         CheckStoreUpdate();
+        CheckFolderFirstSorting();
         CheckBoundaryNavigation();
         var trace = new StringWriter();
         var listener = new TextWriterTraceListener(trace);
@@ -33,6 +34,7 @@ internal static partial class Program
                 CheckSelectionStyles(document, grid, wpf);
             }
             CheckHorizontalScrolling(grids);
+            CheckSortingUpdates();
             listener.Flush();
             Assert(string.IsNullOrWhiteSpace(trace.ToString()), "Unexpected binding diagnostics: " + trace);
             Console.WriteLine("PASS: both selection styles, setting changes, column reordering, recycling, detach/reattach; no binding warnings.");
