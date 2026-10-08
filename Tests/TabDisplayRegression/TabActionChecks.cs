@@ -59,5 +59,26 @@ internal static partial class Program
         ClickButtonWithDiagnostics((Button)button,true); Pump();
         Assert(!tabs.Contains(target) && tabs.Contains(original),mode+": action button closes the correct tab through existing close handling");
         owner.SetCurrentValue(TabControl.SelectedItemProperty,original); Pump();
+        if (mode == TabDisplayMode.Top)
+        {
+            // Exercise the new TabView events against the real page and bound model collection.
+            Assert(owner.GetType().FullName == "Wpf.Ui.Controls.TabView", "Actual pane uses TabView");
+            var before = tabs.ToArray();
+            var add = (Button)owner.Template.FindName("PART_AddButton", owner);
+            Assert(add.IsVisible, "TabView plus button is available in Top mode");
+            ClickButtonWithDiagnostics(add, true); Pump();
+            Assert(tabs.Count == before.Length + 1 && before.All(tabs.Contains),
+                "TabView plus adds exactly one model to the correct pane");
+            var added = (ExplorerTab)owner.SelectedItem;
+            Assert(!before.Contains(added), "TabView plus selects the new model");
+            var addedContainer = (TabItem)owner.ItemContainerGenerator.ContainerFromItem(added);
+            vm.ToggleTabLockCommand.Execute(added); Pump();
+            Invoke(addedContainer, "OnCloseRequested"); Pump();
+            Assert(tabs.Contains(added), "TabView close request respects the locked model");
+            vm.ToggleTabLockCommand.Execute(added); Pump();
+            Invoke(addedContainer, "OnCloseRequested"); Pump();
+            Assert(tabs.SequenceEqual(before), "TabView close event removes only the new model");
+            owner.SetCurrentValue(TabControl.SelectedItemProperty,original); Pump();
+        }
     }
 }

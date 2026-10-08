@@ -135,7 +135,7 @@ internal static partial class Program
             Assert(Equals(toggle.Header,FastExplorer.Helpers.LocalizationHelper.GetString("UnlockTab")),theme+" "+mode+": locked context label");
             Assert(!menu.Items.OfType<MenuItem>().Single(i=>i.Name=="MoveTabToNewWindowMenuItem").IsEnabled, "Locked context disables move-to-window removal");
             var container=(TabItem)owner.ItemContainerGenerator.ContainerFromItem(tab);
-            var dp=(DependencyProperty)Type.GetType("Wpf.Ui.Controls.TabControlExtensions, Wpf.Ui")!.GetField("IsClosableProperty")!.GetValue(null)!;
+            var dp=(DependencyProperty)Type.GetType("Wpf.Ui.Controls.TabViewItem, Wpf.Ui")!.GetField("IsClosableProperty")!.GetValue(null)!;
             Assert(!(bool)container.GetValue(dp),theme+" "+mode+": Top close affordance disabled for locked model");
             if(mode==TabDisplayMode.Side)
             {

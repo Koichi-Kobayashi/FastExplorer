@@ -7,6 +7,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../../FastExplorer/FastExplorer.csproj" /></ItemGroup>
+  <!-- SettingsWindow uses an application-relative pack URI; reuse the real app icon. -->
+  <ItemGroup>
+    <Resource Include="../../FastExplorer/Assets/Icon/FastExplorer.ico" Link="Assets/Icon/FastExplorer.ico" />
+  </ItemGroup>
   <ItemGroup>
     <Reference Include="Wpf.Ui">
       <HintPath>../../../wpfui/src/Wpf.Ui/bin/Debug/net10.0-windows/Wpf.Ui.dll</HintPath>

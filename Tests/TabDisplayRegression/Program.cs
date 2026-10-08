@@ -285,7 +285,11 @@ internal static partial class Program
         settings.LeftSideTabWidth = 180; settings.RightSideTabWidth = 220;
         settings.LeftSideTabVerticalOffset = 160; settings.RightSideTabVerticalOffset = 240;
         var tabs = new ObservableCollection<ExplorerTab>(Enumerable.Range(0, 30).Select(i => Tab($"Folder {i} with a very long title for trimming", service)));
-        var owner = new TabControl { ItemsSource = tabs, DisplayMemberPath = nameof(ExplorerTab.Title), SelectedItem = tabs[12] };
+        var owner = (TabControl)XamlReader.Parse(
+            "<ui:TabView xmlns:ui=\"clr-namespace:Wpf.Ui.Controls;assembly=Wpf.Ui\" CanReorderTabs=\"False\" />");
+        owner.ItemsSource = tabs;
+        owner.DisplayMemberPath = nameof(ExplorerTab.Title);
+        owner.SelectedItem = tabs[12];
         var strip = new SideTabStrip { Owner = owner, Mode = TabDisplayMode.Side, SettingsService = service };
         var dock = new DockPanel { LastChildFill = true, Background = (Brush)app.FindResource("ApplicationBackgroundBrush") };
         DockPanel.SetDock(strip, Dock.Left); dock.Children.Add(strip); dock.Children.Add(owner);

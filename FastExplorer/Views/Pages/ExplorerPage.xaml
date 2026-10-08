@@ -2161,10 +2161,9 @@
         Header="{localization:LocalizationHelperExtension CloseOtherTabs}" />
     </ContextMenu>
 
-    <!-- WPF-UI's default close opacity is hover-only and its setup writes visibility
-         only on load. Use the existing close command directly so unlock also works
-         without reloading the header. The 24px action column always occupies space. -->
-    <ControlTemplate x:Key="TopTabItemTemplate" TargetType="TabItem">
+    <!-- Keep the existing close command and live lock/selection/hover presentation.
+         The 24px action column always occupies space. -->
+    <ControlTemplate x:Key="TopTabItemTemplate" TargetType="uiControls:TabViewItem">
       <Grid>
         <Border x:Name="TabBorder" MinHeight="36" Padding="6,6,2,6"
           Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
@@ -2198,14 +2197,14 @@
         </Trigger>
         <MultiTrigger>
           <MultiTrigger.Conditions>
-            <Condition Property="uiControls:TabControlExtensions.IsClosable" Value="True"/>
+            <Condition Property="IsClosable" Value="True"/>
             <Condition Property="IsSelected" Value="True"/>
           </MultiTrigger.Conditions>
           <Setter TargetName="CloseButtonHost" Property="Visibility" Value="Visible"/>
         </MultiTrigger>
         <MultiTrigger>
           <MultiTrigger.Conditions>
-            <Condition Property="uiControls:TabControlExtensions.IsClosable" Value="True"/>
+            <Condition Property="IsClosable" Value="True"/>
             <Condition Property="IsMouseOver" Value="True"/>
           </MultiTrigger.Conditions>
           <Setter TargetName="CloseButtonHost" Property="Visibility" Value="Visible"/>
@@ -2220,10 +2219,10 @@
     <!--  TabItem用の共通スタイル（分割ペイン用）  -->
     <Style
       x:Key="SplitPaneTabItemStyle"
-      BasedOn="{StaticResource {x:Type TabItem}}"
-      TargetType="TabItem">
+      BasedOn="{StaticResource {x:Type uiControls:TabViewItem}}"
+      TargetType="uiControls:TabViewItem">
       <Setter Property="Template" Value="{StaticResource TopTabItemTemplate}"/>
-      <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="{Binding CanClose}" />
+      <Setter Property="IsClosable" Value="{Binding CanClose}" />
       <Setter Property="ToolTip" Value="{Binding ParentPath}" />
       <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
       <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TabItem_PreviewMouseLeftButtonDown" />
@@ -2235,10 +2234,10 @@
     <!--  TabItem用の共通スタイル（通常モード用）  -->
     <Style
       x:Key="SinglePaneTabItemStyle"
-      BasedOn="{StaticResource {x:Type TabItem}}"
-      TargetType="TabItem">
+      BasedOn="{StaticResource {x:Type uiControls:TabViewItem}}"
+      TargetType="uiControls:TabViewItem">
       <Setter Property="Template" Value="{StaticResource TopTabItemTemplate}"/>
-      <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="{Binding CanClose}" />
+      <Setter Property="IsClosable" Value="{Binding CanClose}" />
       <Setter Property="ToolTip" Value="{Binding ParentPath}" />
       <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
       <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TabItem_PreviewMouseLeftButtonDown" />
@@ -2316,16 +2315,16 @@
       </Grid.ColumnDefinitions>
 
       <!--  左ペイン  -->
-      <TabControl
+      <uiControls:TabView
         x:Name="LeftPaneTabControl"
         Grid.Column="0"
         Margin="0,0,0,0"
         d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
         d:Visibility="Visible"
-        helpers:TabControlExtensions.TabAdding="TabControl_TabAdding"
-        helpers:TabControlExtensions.TabClosing="TabControl_TabClosing"
-        uiControls:TabControlExtensions.CanAddTabs="True"
-        uiControls:TabControlExtensions.CanReorderTabs="False"
+        TabAdding="TabControl_TabAdding"
+        TabClosing="TabControl_TabClosing"
+        CanAddTabs="True"
+        CanReorderTabs="False"
         AllowDrop="True"
         ContentTemplate="{StaticResource TabItemContentTemplate}"
         PreviewDragEnter="TabControl_DragOver"
@@ -2353,16 +2352,16 @@
         ShowsPreview="False" />
 
       <!--  右ペイン  -->
-      <TabControl
+      <uiControls:TabView
         x:Name="RightPaneTabControl"
         Grid.Column="2"
         Margin="0,0,0,0"
         d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
         d:Visibility="Visible"
-        helpers:TabControlExtensions.TabAdding="TabControl_TabAdding"
-        helpers:TabControlExtensions.TabClosing="TabControl_TabClosing"
-        uiControls:TabControlExtensions.CanAddTabs="True"
-        uiControls:TabControlExtensions.CanReorderTabs="False"
+        TabAdding="TabControl_TabAdding"
+        TabClosing="TabControl_TabClosing"
+        CanAddTabs="True"
+        CanReorderTabs="False"
         AllowDrop="True"
         ContentTemplate="{StaticResource TabItemContentTemplate}"
         PreviewDragEnter="TabControl_DragOver"
@@ -2376,17 +2375,17 @@
     </Grid>
 
     <!--  通常モード（分割ペイン無効時）  -->
-    <TabControl
+    <uiControls:TabView
       x:Name="SinglePaneTabControl"
       Grid.Row="1"
       Grid.ColumnSpan="2"
       Margin="0,0,0,4"
       d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
       d:Visibility="Collapsed"
-      helpers:TabControlExtensions.TabAdding="TabControl_TabAdding"
-      helpers:TabControlExtensions.TabClosing="TabControl_TabClosing"
-      uiControls:TabControlExtensions.CanAddTabs="True"
-      uiControls:TabControlExtensions.CanReorderTabs="False"
+      TabAdding="TabControl_TabAdding"
+      TabClosing="TabControl_TabClosing"
+      CanAddTabs="True"
+      CanReorderTabs="False"
       AllowDrop="True"
       PreviewDragEnter="TabControl_DragOver"
       PreviewDragOver="TabControl_DragOver"
@@ -2396,7 +2395,7 @@
       ItemsSource="{Binding ViewModel.Tabs, Mode=OneWay}"
       SelectedItem="{Binding ViewModel.SelectedTab, Mode=TwoWay}"
       Visibility="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-      <TabControl.ContentTemplate>
+      <uiControls:TabView.ContentTemplate>
         <DataTemplate DataType="{x:Type models:ExplorerTab}">
           <Grid Margin="0" AllowDrop="True">
             <Grid.RowDefinitions>
@@ -3595,8 +3594,8 @@
             </Border>
           </Grid>
         </DataTemplate>
-      </TabControl.ContentTemplate>
-    </TabControl>
+      </uiControls:TabView.ContentTemplate>
+    </uiControls:TabView>
 
   </Grid>
 </UserControl>

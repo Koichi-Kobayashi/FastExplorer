@@ -31,8 +31,8 @@ using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 using MenuItem = Wpf.Ui.Controls.MenuItem;
 using MessageBox = Wpf.Ui.Controls.MessageBox;
 using MouseEventArgs = System.Windows.Input.MouseEventArgs;
-using TabAddingEventArgs = Wpf.Ui.Controls.TabAddingEventArgs;
-using TabClosingEventArgs = Wpf.Ui.Controls.TabClosingEventArgs;
+using TabAddingEventArgs = Wpf.Ui.Controls.TabViewItemAddingEventArgs;
+using TabClosingEventArgs = Wpf.Ui.Controls.TabViewItemClosingEventArgs;
 using TextBlock = Wpf.Ui.Controls.TextBlock;
 
 namespace FastExplorer.Views.Pages

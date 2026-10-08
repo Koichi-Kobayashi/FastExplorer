@@ -8,6 +8,7 @@ using System.Windows.Threading;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
 using FastExplorer.Views.Pages.SettingsPage;
+using FastExplorer.Views.Windows;
 using Wpf.Ui.Controls;
 using Button = System.Windows.Controls.Button;
 
@@ -26,16 +27,14 @@ internal static class ContextCommandPickerRegression
 
     internal static void Run(SettingsViewModel settings, WindowSettingsService service, Window owner, Action<bool, string> assert)
     {
-        var originalContent = owner.Content;
-        var originalWidth = owner.Width;
-        var originalHeight = owner.Height;
-        var host = new ContentDialogHost();
-        var page = new GeneralSettingsPage(settings);
-        var grid = new Grid();
-        grid.Children.Add(page); grid.Children.Add(host);
-        NameScope.SetNameScope(owner, new NameScope());
-        owner.RegisterName("RootContentDialog", host);
-        owner.Width = 640; owner.Height = 640; owner.Content = grid;
+        var settingsWindow = new SettingsWindow(settings) { Owner = owner, ShowInTaskbar = false };
+        settingsWindow.Show();
+        var frame = (Frame)settingsWindow.FindName("SettingsContentFrame");
+        Wait(() => frame.Content is GeneralSettingsPage);
+        var page = (GeneralSettingsPage)frame.Content;
+        var host = settingsWindow.FindName("RootContentDialog") as ContentDialogHost;
+        assert(host != null, "Actual SettingsWindow must provide its own dialog host");
+        var grid = (Grid)settingsWindow.FindName("RootGrid");
         try
         {
             foreach (var theme in new[] { "Light", "Dark" })
@@ -46,17 +45,17 @@ internal static class ContextCommandPickerRegression
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
                 var button = (Button)page.FindName("AddContextMenuFavoriteButton");
                 button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, button));
-                Wait(() => host.Content is ContentDialog);
-                var dialog = (ContentDialog)host.Content;
+                Wait(() => host!.Content is ContentDialog);
+                var dialog = (ContentDialog)host!.Content;
                 var picker = (ContextCommandPickerViewModel)((ContextCommandPicker)dialog.Content).DataContext;
                 assert(picker.Candidates.Count == 19 && picker.Candidates.All(candidate => candidate.Id.StartsWith("BuiltIn.")), "Picker must list only stable built-in candidates");
                 assert(!dialog.IsPrimaryButtonEnabled, "Add must be disabled with no new selection");
                 picker.Candidates.Single(candidate => candidate.Id == "BuiltIn.CopyPath").IsSelected = true;
                 Wait(() => dialog.IsPrimaryButtonEnabled);
                 assert(!button.IsEnabled, "Repeated picker opens must be blocked");
-                owner.UpdateLayout();
+                settingsWindow.UpdateLayout();
                 assert(dialog.ActualWidth > 0 && dialog.ActualHeight > 0, "ContentDialog must render in " + theme);
-                var bitmap = new RenderTargetBitmap((int)owner.ActualWidth, (int)owner.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                var bitmap = new RenderTargetBitmap((int)settingsWindow.ActualWidth, (int)settingsWindow.ActualHeight, 96, 96, PixelFormats.Pbgra32);
                 bitmap.Render(grid);
                 var previewDir = Environment.GetEnvironmentVariable("FASTEXPLORER_PICKER_PREVIEW_DIR");
                 if (!string.IsNullOrEmpty(previewDir))
@@ -78,9 +77,8 @@ internal static class ContextCommandPickerRegression
         }
         finally
         {
-            if (host.Content is ContentDialog dialog) dialog.Hide();
-            owner.Content = originalContent; owner.Width = originalWidth; owner.Height = originalHeight;
-            owner.UnregisterName("RootContentDialog");
+            if (host?.Content is ContentDialog dialog) dialog.Hide();
+            settingsWindow.Close();
         }
     }
 }

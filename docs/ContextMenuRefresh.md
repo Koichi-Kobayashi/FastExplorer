@@ -36,6 +36,8 @@
 
 調査結果：保存形式は `WindowSettings.ContextMenuFavorites: List<string>`。FavoriteContextCommandという永続化モデルは存在しない。従来の登録は `CompleteModernMenu` が各MenuItemに副ContextMenuを付ける方式であり、これを削除した。既存の `RootContentDialog` と `ContentDialog.ShowAsync` に追加画面を載せる。
 
+設定は独立したSettingsWindowで開くため、このウィンドウにも専用の `RootContentDialog` を配置する。メインウィンドウのホストだけでは設定ページのボタンから表示できない。回帰テストはSettingsWindowそのものを開き、実際のホストと全般ページの接続を検証する。
+
 候補は `ContextCommandCatalog` の既存組み込みID19件を使い、表示名もこの定義から取得する。ダイアログの候補モデルは保存モデルではなく、その表示に必要なID・表示名・登録済み状態・チェック状態だけを持つ。登録済みはチェック済み・選択不可で「登録済み」と表示し、未登録の操作を選ぶまで追加を無効化する。複数選択を追加でき、キャンセルでは保存しない。上へ・下へ・削除は既存処理を維持する。
 
 追加確定時に保存済みリストを再取得し、既知の組み込みIDのみ、HashSetによる重複判定を通過した操作を末尾へ追加する。保存形式・既存ID・順序は変更せず、候補にない旧IDも消さない。Shellのcanonical verbは取得可能だがhandler CLSIDとの安定した組み合わせと復元処理がないため、Shell拡張は登録候補にしない。数値command IDや表示名だけで登録する処理は追加しない。

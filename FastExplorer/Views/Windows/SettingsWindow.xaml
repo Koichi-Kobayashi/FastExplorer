@@ -111,5 +111,10 @@
                 Grid.Column="1"
                 NavigationUIVisibility="Hidden" />
         </Grid>
+        <ui:ContentDialogHost
+            x:Name="RootContentDialog"
+            Grid.Row="1"
+            Panel.ZIndex="1001"
+            IsDisableSiblingsEnabled="True" />
     </Grid>
 </ui:FluentWindow>

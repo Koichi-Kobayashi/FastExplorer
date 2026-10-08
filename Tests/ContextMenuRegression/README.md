@@ -10,7 +10,7 @@ dotnet Tests/ContextMenuRegression/bin/Debug/net10.0-windows10.0.22621.0/Context
 
 検証対象：Light/DarkのWPF表示、4文脈の操作、Selection順の複数パスコピー、お気に入り追加/削除/JSON順序復元、利用不可のお気に入り、旧メニューの表示設定、Shell列挙開始タイミング、遅延取得中の標準操作、途中終了、取得例外。
 
-お気に入りは実際の全般設定ページの「追加」ボタンからContentDialogを開いて検証します。追加の有効状態、Light/Dark描画、キャンセル、確定、登録済みチェックと選択不可状態、二重追加の防止、保存済みの未知IDと順序の維持、旧右クリック登録メニューの不存在を確認します。`FASTEXPLORER_PICKER_PREVIEW_DIR` に出力先を指定するとダイアログのPNGを保存します。
+お気に入りは実際のSettingsWindowを開き、全般設定ページの「追加」ボタンから、ウィンドウ自身に定義されたContentDialogHostでContentDialogを開いて検証します。テスト用のホストを後付けしません。追加の有効状態、Light/Dark描画、キャンセル、確定、登録済みチェックと選択不可状態、二重追加の防止、保存済みの未知IDと順序の維持、旧右クリック登録メニューの不存在を確認します。`FASTEXPLORER_PICKER_PREVIEW_DIR` に出力先を指定するとダイアログのPNGを保存します。
 
 Shell列挙は制御可能な遅延/失敗に置き換えています。パスコピーは出力文字列と既存Commandへの接続を検証します。実際の第三者Shell Extensionの互換性やOwner Drawはこの検証の対象に含みません。表示時間はWPFレイアウトと初回JIT等を含む参考値です。
 
