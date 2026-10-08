@@ -80,26 +80,6 @@ public partial class FilesContextMenuWrapper
         var background = menu.Background;
         var foreground = owner.TryFindResource("TextFillColorPrimaryBrush") as Brush ?? Brushes.Black;
         var candidates = menu.Items.OfType<MenuItem>().Where(i => i.Uid.StartsWith("BuiltIn.") && i.IsEnabled && i.Visibility == Visibility.Visible && i.Command?.CanExecute(i.CommandParameter) != false).ToArray();
-        foreach (var source in candidates)
-        {
-            var secondary = new ContextMenu { Background = background, Foreground = foreground };
-            var saved = MenuSettings?.GetSettings().ContextMenuFavorites ?? new List<string>();
-            var registered = saved.Contains(source.Uid);
-            var toggle = new MenuItem { Header = registered ? "よく使う操作から削除" : "よく使う操作に追加" };
-            toggle.Click += (_, e) =>
-            {
-                e.Handled = true;
-                var service = MenuSettings;
-                if (service == null) return;
-                var settings = service.GetSettings();
-                settings.ContextMenuFavorites ??= new();
-                if (!settings.ContextMenuFavorites.Remove(source.Uid)) settings.ContextMenuFavorites.Add(source.Uid);
-                service.SaveSettings(settings);
-                menu.IsOpen = false;
-            };
-            secondary.Items.Add(toggle);
-            source.ContextMenu = secondary;
-        }
         var favorites = new MenuItem { Header = "★ よく使う操作", Background = background, Foreground = foreground };
         favorites.SubmenuOpened += (_, _) => ApplySubmenuStyle(favorites, background, menu.BorderBrush, foreground);
         foreach (var id in MenuSettings?.GetSettings().ContextMenuFavorites ?? new List<string>())
@@ -114,7 +94,6 @@ public partial class FilesContextMenuWrapper
                 : new MenuItem { Header = GetMenuLabel(source), Background = background, Foreground = foreground,
                     Command = source.Command, CommandParameter = source.CommandParameter };
             if (copy == null) continue;
-            copy.ContextMenu = source.ContextMenu;
             if (CloneMenuIcon(source) is { } icon) copy.Icon = icon;
             copy.Click += (_, e) =>
             {

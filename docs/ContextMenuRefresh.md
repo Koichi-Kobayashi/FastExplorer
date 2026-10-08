@@ -26,11 +26,38 @@
 
 `FilesContextMenuWrapper.Modern.cs` が標準操作の追加、固定IDの付与、お気に入り、Shellサブメニュー、旧メニューへの導線を共通で扱う。4種類のメニューをコピーして増やしてはいない。
 
-対応操作の右クリックから「よく使う操作に追加」または「よく使う操作から削除」を選ぶ。登録された操作は「★ よく使う操作」のサブメニューに表示する。表示条件・有効状態・Command.CanExecuteを満たす現在のメニュー項目から生成し、利用不可の操作や空のセクションは表示しない。タグのお気に入りは既存のタグメニュー生成関数を再利用し、候補取得・一括付与を共有する。
+全般設定の「よく使う操作」にある「追加」から、ContentDialogのチェック式一覧で操作を選んで登録する。メニュー項目の右クリックによる登録は廃止し、項目への登録用ContextMenuの付与とお気に入りへのコピーを削除した。登録された操作は「★ よく使う操作」のサブメニューに表示する。表示条件・有効状態・Command.CanExecuteを満たす現在のメニュー項目から生成し、利用不可の操作や空のセクションは表示しない。タグのお気に入りは既存のタグメニュー生成関数を再利用し、候補取得・一括付与を共有する。
 
 `BuiltIn.CopyPath`、`BuiltIn.Open`、`BuiltIn.Rename` などの固定IDを `WindowSettings.ContextMenuFavorites` に順序付きリストとして保存する。表示文字列は識別キーに使わない。全般設定の「よく使う操作」で上下ボタンによる順序変更と削除ができる。JSONに順序を保存して再起動後も復元する。D&D並べ替えは追加していない。
 
 パスコピーは引用符を付けないフルパス。複数選択は既存Selection順で1行1件。コピー/切り取りのファイル操作とは別のテキストコピーである。
+
+### 設定画面からの登録
+
+調査結果：保存形式は `WindowSettings.ContextMenuFavorites: List<string>`。FavoriteContextCommandという永続化モデルは存在しない。従来の登録は `CompleteModernMenu` が各MenuItemに副ContextMenuを付ける方式であり、これを削除した。既存の `RootContentDialog` と `ContentDialog.ShowAsync` に追加画面を載せる。
+
+候補は `ContextCommandCatalog` の既存組み込みID19件を使い、表示名もこの定義から取得する。ダイアログの候補モデルは保存モデルではなく、その表示に必要なID・表示名・登録済み状態・チェック状態だけを持つ。登録済みはチェック済み・選択不可で「登録済み」と表示し、未登録の操作を選ぶまで追加を無効化する。複数選択を追加でき、キャンセルでは保存しない。上へ・下へ・削除は既存処理を維持する。
+
+追加確定時に保存済みリストを再取得し、既知の組み込みIDのみ、HashSetによる重複判定を通過した操作を末尾へ追加する。保存形式・既存ID・順序は変更せず、候補にない旧IDも消さない。Shellのcanonical verbは取得可能だがhandler CLSIDとの安定した組み合わせと復元処理がないため、Shell拡張は登録候補にしない。数値command IDや表示名だけで登録する処理は追加しない。
+
+今回の変更ファイル（リポジトリ相対パス）：
+
+- `FastExplorer/Models/ContextCommandCatalog.cs`
+- `FastExplorer/ShellContextMenu/FilesContextMenuWrapper.Modern.cs`
+- `FastExplorer/ViewModels/Pages/ContextCommandPickerViewModel.cs`
+- `FastExplorer/ViewModels/Pages/SettingsViewModel.ContextMenu.cs`
+- `FastExplorer/Views/Pages/SettingsPage/ContextCommandLabelConverter.cs`
+- `FastExplorer/Views/Pages/SettingsPage/ContextCommandPicker.xaml`
+- `FastExplorer/Views/Pages/SettingsPage/ContextCommandPicker.xaml.cs`
+- `FastExplorer/Views/Pages/SettingsPage/GeneralSettingsPage.xaml`
+- `FastExplorer/Views/Pages/SettingsPage/GeneralSettingsPage.xaml.cs`
+- `Tests/ContextMenuRegression/ContextCommandPickerRegression.cs`
+- `Tests/ContextMenuRegression/ContextMenuRegression.csproj`
+- `Tests/ContextMenuRegression/Program.cs`
+- `Tests/ContextMenuRegression/README.md`
+- `docs/ContextMenuRefresh.md`
+
+検証：通常のContextMenuRegressionで設定ページからの追加ダイアログ表示、Light/Dark描画、キャンセル、確定、登録済み状態、重複登録防止、旧ID・順序の維持、並べ替え・削除、旧登録メニューの不存在、既存メニュー操作を確認する。`FASTEXPLORER_PICKER_PREVIEW_DIR` を指定すればプレビューPNGを保存する。
 
 ## Shellの遅延ロード
 

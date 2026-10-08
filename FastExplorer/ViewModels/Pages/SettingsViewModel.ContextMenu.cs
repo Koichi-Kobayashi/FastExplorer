@@ -30,6 +30,30 @@ public partial class SettingsViewModel
             ContextMenuFavorites.Add(id);
     }
 
+    public ContextCommandPickerViewModel CreateContextCommandPicker()
+    {
+        ReloadContextMenuFavorites();
+        return new ContextCommandPickerViewModel(ContextMenuFavorites);
+    }
+
+    public void AddContextMenuFavorites(IEnumerable<ContextCommandCandidate> candidates)
+    {
+        // Re-read before saving so an older picker cannot overwrite newer settings.
+        ReloadContextMenuFavorites();
+        var known = Models.ContextCommandCatalog.BuiltInCommands.Select(command => command.Id).ToHashSet(StringComparer.Ordinal);
+        var registered = ContextMenuFavorites.ToHashSet(StringComparer.Ordinal);
+        string? added = null;
+        foreach (var candidate in candidates.Where(candidate => candidate.CanSelect && candidate.IsSelected))
+        {
+            if (!known.Contains(candidate.Id) || !registered.Add(candidate.Id)) continue;
+            ContextMenuFavorites.Add(candidate.Id);
+            added = candidate.Id;
+        }
+        if (added == null) return;
+        SelectedContextMenuFavorite = added;
+        SaveContextMenuFavorites();
+    }
+
     [RelayCommand]
     private void MoveContextMenuFavoriteUp() => MoveContextMenuFavorite(-1);
     [RelayCommand]

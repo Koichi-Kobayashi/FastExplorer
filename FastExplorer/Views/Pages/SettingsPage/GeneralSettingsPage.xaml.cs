@@ -1,6 +1,9 @@
 using System;
 using System.ComponentModel;
 using System.Windows.Controls;
+using System.Windows;
+using System.Windows.Data;
+using Wpf.Ui.Controls;
 using FastExplorer.Helpers;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
@@ -13,6 +16,7 @@ namespace FastExplorer.Views.Pages.SettingsPage
     public partial class GeneralSettingsPage : UserControl
     {
         private bool _isUpdatingFromViewModel = false;
+        private bool _isAddingContextMenuFavorite;
 
         // 日付形式の例で使用する定数（メモリ割り当てを削減）
         private static readonly DateTime ExampleOldDate = new DateTime(2020, 12, 31, 14, 30, 0);
@@ -60,6 +64,36 @@ namespace FastExplorer.Views.Pages.SettingsPage
             {
                 UpdateDateFormatComboBoxSelection();
                 UpdateDateFormatExample();
+            }
+        }
+
+        private async void AddContextMenuFavorite_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isAddingContextMenuFavorite) return;
+            var host = Window.GetWindow(this)?.FindName("RootContentDialog") as ContentDialogHost;
+            if (host == null) return;
+            _isAddingContextMenuFavorite = true;
+            AddContextMenuFavoriteButton.IsEnabled = false;
+            try
+            {
+                var picker = ViewModel.CreateContextCommandPicker();
+                var dialog = new ContentDialog(host)
+                {
+                    Title = "よく使う操作を追加",
+                    Content = new ContextCommandPicker(picker),
+                    PrimaryButtonText = LocalizationHelper.GetString("Add", "追加"),
+                    CloseButtonText = LocalizationHelper.GetString("Cancel", "キャンセル"),
+                    DefaultButton = ContentDialogButton.Primary
+                };
+                dialog.SetBinding(ContentDialog.IsPrimaryButtonEnabledProperty,
+                    new Binding(nameof(picker.CanAdd)) { Source = picker });
+                if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+                    ViewModel.AddContextMenuFavorites(picker.Candidates);
+            }
+            finally
+            {
+                _isAddingContextMenuFavorite = false;
+                AddContextMenuFavoriteButton.IsEnabled = true;
             }
         }
 

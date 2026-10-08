@@ -113,7 +113,10 @@ internal static class Program
                 blank.IsOpen = false;
             }
             var registration = Selected([xlsx]);
-            Click((MenuItem)Item(registration, "BuiltIn.CopyPath").ContextMenu.Items[0]);
+            Assert(registration.Items.OfType<MenuItem>().All(item => item.ContextMenu == null), "Menu items must not expose right-click favorite registration");
+            registration.IsOpen = false;
+            var settingsVm = new SettingsViewModel(settingsService);
+            ContextCommandPickerRegression.Run(settingsVm, settingsService, owner, Assert);
             Assert(settingsService.GetSettings().ContextMenuFavorites.SequenceEqual(new[] { "BuiltIn.CopyPath" }), "Registration must persist stable ID");
             var favorites = Selected([xlsx]);
             var section = favorites.Items.OfType<MenuItem>().Single(i => Equals(i.Header, "★ よく使う操作"));
@@ -121,13 +124,21 @@ internal static class Program
             Assert(((MenuItem)section.Items[0]).Icon != null, "Favorite must retain the built-in icon");
             Click((MenuItem)section.Items[0]);
             Assert(clipboardText == xlsx, "Favorite must execute the same operation");
-            Click((MenuItem)((MenuItem)section.Items[0]).ContextMenu.Items[0]);
+            Assert(((MenuItem)section.Items[0]).ContextMenu == null, "Favorite must not expose secondary registration menu");
+            settingsVm.ReloadContextMenuFavorites();
+            settingsVm.SelectedContextMenuFavorite = "BuiltIn.CopyPath";
+            settingsVm.RemoveContextMenuFavoriteCommand.Execute(null);
             Assert(settingsService.GetSettings().ContextMenuFavorites.Count == 0, "Favorite removal must persist");
+            settingsService.GetSettings().ContextMenuFavorites = ["Legacy.Unknown", "BuiltIn.Rename"];
+            var migrationPicker = settingsVm.CreateContextCommandPicker();
+            migrationPicker.Candidates.Single(candidate => candidate.Id == "BuiltIn.Paste").IsSelected = true;
+            settingsVm.AddContextMenuFavorites(migrationPicker.Candidates);
+            settingsVm.AddContextMenuFavorites(migrationPicker.Candidates);
+            Assert(settingsService.GetSettings().ContextMenuFavorites.SequenceEqual(new[] { "Legacy.Unknown", "BuiltIn.Rename", "BuiltIn.Paste" }), "Adding twice must preserve old IDs/order without duplicates");
             settingsService.GetSettings().ContextMenuFavorites = ["BuiltIn.Rename", "BuiltIn.CopyPath"];
             var mixedFavorites = Selected([markdown, xlsx]);
             Assert(mixedFavorites.Items.OfType<MenuItem>().Single(i => Equals(i.Header, "★ よく使う操作")).Items.Count == 1, "Unavailable favorites must be hidden");
             mixedFavorites.IsOpen = false;
-            var settingsVm = new SettingsViewModel(settingsService);
             settingsVm.ReloadContextMenuFavorites();
             settingsVm.SelectedContextMenuFavorite = "BuiltIn.CopyPath";
             settingsVm.MoveContextMenuFavoriteUpCommand.Execute(null);

@@ -46,11 +46,12 @@
             <ui:ToggleSwitch Margin="0,8,0,12" Content="従来のWindowsメニューを表示する項目を追加"
                              IsChecked="{Binding ViewModel.ShowLegacyContextMenu, Mode=TwoWay}" />
             <TextBlock Text="よく使う操作" FontWeight="Medium" />
-            <TextBlock Margin="0,4,0,8" Text="メニュー項目を右クリックして登録できます。上下ボタンで表示順を変更できます。" TextWrapping="Wrap" />
+            <TextBlock Margin="0,4,0,8" Text="追加からよく使う操作を登録できます。上下ボタンで表示順を変更できます。" TextWrapping="Wrap" />
             <ListBox ItemsSource="{Binding ViewModel.ContextMenuFavorites}" SelectedItem="{Binding ViewModel.SelectedContextMenuFavorite, Mode=TwoWay}" MinHeight="80" MaxHeight="240">
                 <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource ContextCommandLabelConverter}}" /></DataTemplate></ListBox.ItemTemplate>
             </ListBox>
             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <ui:Button x:Name="AddContextMenuFavoriteButton" Content="追加" Click="AddContextMenuFavorite_Click" Margin="0,0,8,0" />
                 <ui:Button Content="上へ" Command="{Binding ViewModel.MoveContextMenuFavoriteUpCommand}" Margin="0,0,8,0" />
                 <ui:Button Content="下へ" Command="{Binding ViewModel.MoveContextMenuFavoriteDownCommand}" Margin="0,0,8,0" />
                 <ui:Button Content="削除" Command="{Binding ViewModel.RemoveContextMenuFavoriteCommand}" />
