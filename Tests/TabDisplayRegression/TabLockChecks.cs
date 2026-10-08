@@ -157,6 +157,7 @@ internal static partial class Program
             Assert(!tab.IsLocked && (bool)container.GetValue(dp),"Unlock restores close affordance");
             CheckLockDragDrop(page, vm, owner, mode);
             CheckTabDoubleClick(page, vm, owner, mode);
+            CheckTabActions(page, vm, owner, mode);
         }
     }
 

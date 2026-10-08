@@ -58,13 +58,15 @@
        PreviewMouseWheel="Title_PreviewMouseWheel">
        <TextBlock VerticalAlignment="Center" Text="{Binding Title}" TextWrapping="NoWrap"/>
       </ScrollViewer>
-      <Button Style="{DynamicResource DefaultButtonStyle}" Grid.Column="1" Width="22" Height="22" Padding="0" Content="×" Focusable="False"
+      <local:TabActionArea Grid.Column="1" Background="Transparent">
+      <Button Style="{DynamicResource DefaultButtonStyle}" Width="22" Height="22" Padding="0" Content="×" Focusable="False"
        Visibility="{Binding CanClose, Converter={StaticResource BooleanToVisibilityConverter}}"
        Command="{Binding CloseCommand, RelativeSource={RelativeSource AncestorType={x:Type local:SideTabStrip}}}"
        CommandParameter="{Binding}" ToolTip="{localization:LocalizationHelperExtension CloseTab}"/>
-      <ui:SymbolIcon Grid.Column="1" Symbol="LockClosed20" FontSize="14"
+      <ui:SymbolIcon Symbol="LockClosed20" FontSize="14"
        Visibility="{Binding IsLocked, Converter={StaticResource BooleanToVisibilityConverter}}"
        ToolTip="{localization:LocalizationHelperExtension UnlockTab}"/>
+      </local:TabActionArea>
      </Grid>
     </DataTemplate>
    </ListBox.ItemTemplate>

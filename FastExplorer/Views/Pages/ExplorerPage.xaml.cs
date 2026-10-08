@@ -8713,7 +8713,7 @@ namespace FastExplorer.Views.Pages
         private void TabItem_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             // 操作ボタンと、その文字・アイコンからの入力はヘッダー操作として扱わない。
-            if (VirtualTreeUtil.FindAncestor<ButtonBase>(e.OriginalSource as DependencyObject) != null)
+            if (TabActionArea.IsActionSource(e.OriginalSource as DependencyObject))
                 return;
 
             if (sender is not TabItem tabItem || tabItem.DataContext is not ExplorerTab tab)

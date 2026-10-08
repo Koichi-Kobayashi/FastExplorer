@@ -2161,11 +2161,68 @@
         Header="{localization:LocalizationHelperExtension CloseOtherTabs}" />
     </ContextMenu>
 
+    <!-- WPF-UI's default close opacity is hover-only and its setup writes visibility
+         only on load. Use the existing close command directly so unlock also works
+         without reloading the header. The 24px action column always occupies space. -->
+    <ControlTemplate x:Key="TopTabItemTemplate" TargetType="TabItem">
+      <Grid>
+        <Border x:Name="TabBorder" MinHeight="36" Padding="6,6,2,6"
+          Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+          BorderThickness="1,1,1,0" CornerRadius="8,8,0,0">
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="24"/></Grid.ColumnDefinitions>
+            <ContentPresenter x:Name="ContentSite" ContentSource="Header" RecognizesAccessKey="True"
+              HorizontalAlignment="Left" VerticalAlignment="Center"/>
+            <controls:TabActionArea Grid.Column="1" Background="Transparent">
+              <Grid x:Name="CloseButtonHost" Visibility="Hidden">
+                <Button x:Name="HeaderCloseButton" Style="{DynamicResource DefaultButtonStyle}"
+                  Command="{Binding ViewModel.CloseTabCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ExplorerPage}}}"
+                  CommandParameter="{Binding}"
+                  Width="20" Height="20" Padding="0" Background="Transparent" BorderThickness="0"
+                  Cursor="Hand" Focusable="False" ToolTip="{localization:LocalizationHelperExtension CloseTab}">
+                  <ui:SymbolIcon Symbol="Dismiss24" FontSize="12"/>
+                </Button>
+              </Grid>
+              <ui:SymbolIcon x:Name="LockIcon" Symbol="LockClosed20" FontSize="14" Visibility="Hidden"
+                ToolTip="{localization:LocalizationHelperExtension UnlockTab}"/>
+            </controls:TabActionArea>
+          </Grid>
+        </Border>
+      </Grid>
+      <ControlTemplate.Triggers>
+        <Trigger Property="IsSelected" Value="True">
+          <Setter Property="Panel.ZIndex" Value="100"/>
+          <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource TabViewItemHeaderBackgroundSelected}"/>
+          <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource TabViewSelectedItemBorderBrush}"/>
+          <Setter Property="Foreground" Value="{DynamicResource TabViewItemForegroundSelected}"/>
+        </Trigger>
+        <MultiTrigger>
+          <MultiTrigger.Conditions>
+            <Condition Property="uiControls:TabControlExtensions.IsClosable" Value="True"/>
+            <Condition Property="IsSelected" Value="True"/>
+          </MultiTrigger.Conditions>
+          <Setter TargetName="CloseButtonHost" Property="Visibility" Value="Visible"/>
+        </MultiTrigger>
+        <MultiTrigger>
+          <MultiTrigger.Conditions>
+            <Condition Property="uiControls:TabControlExtensions.IsClosable" Value="True"/>
+            <Condition Property="IsMouseOver" Value="True"/>
+          </MultiTrigger.Conditions>
+          <Setter TargetName="CloseButtonHost" Property="Visibility" Value="Visible"/>
+        </MultiTrigger>
+        <DataTrigger Binding="{Binding IsLocked}" Value="True">
+          <Setter TargetName="CloseButtonHost" Property="Visibility" Value="Hidden"/>
+          <Setter TargetName="LockIcon" Property="Visibility" Value="Visible"/>
+        </DataTrigger>
+      </ControlTemplate.Triggers>
+    </ControlTemplate>
+
     <!--  TabItem用の共通スタイル（分割ペイン用）  -->
     <Style
       x:Key="SplitPaneTabItemStyle"
       BasedOn="{StaticResource {x:Type TabItem}}"
       TargetType="TabItem">
+      <Setter Property="Template" Value="{StaticResource TopTabItemTemplate}"/>
       <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="{Binding CanClose}" />
       <Setter Property="ToolTip" Value="{Binding ParentPath}" />
       <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
@@ -2180,10 +2237,12 @@
       x:Key="SinglePaneTabItemStyle"
       BasedOn="{StaticResource {x:Type TabItem}}"
       TargetType="TabItem">
+      <Setter Property="Template" Value="{StaticResource TopTabItemTemplate}"/>
       <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="{Binding CanClose}" />
       <Setter Property="ToolTip" Value="{Binding ParentPath}" />
       <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
       <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TabItem_PreviewMouseLeftButtonDown" />
+      <EventSetter Event="PreviewMouseLeftButtonUp" Handler="TabItem_PreviewMouseLeftButtonUp" />
       <EventSetter Event="PreviewMouseMove" Handler="TabItem_PreviewMouseMove" />
       <EventSetter Event="MouseRightButtonUp" Handler="TabArea_MouseRightButtonUp" />
     </Style>
@@ -2191,8 +2250,6 @@
     <!--  TabControl用のItemTemplate（共通化）  -->
     <DataTemplate x:Key="TabItemHeaderTemplate" DataType="{x:Type models:ExplorerTab}">
      <StackPanel Orientation="Horizontal" ToolTip="{Binding ParentPath}">
-      <ui:SymbolIcon Symbol="LockClosed20" FontSize="14" Margin="0,0,4,0"
-        Visibility="{Binding IsLocked, Converter={StaticResource BooleanToVisibilityConverter}}" />
       <TextBlock
         VerticalAlignment="Center"
         Text="{Binding Title, Mode=OneWay}"
@@ -2268,7 +2325,7 @@
         helpers:TabControlExtensions.TabAdding="TabControl_TabAdding"
         helpers:TabControlExtensions.TabClosing="TabControl_TabClosing"
         uiControls:TabControlExtensions.CanAddTabs="True"
-        uiControls:TabControlExtensions.CanReorderTabs="True"
+        uiControls:TabControlExtensions.CanReorderTabs="False"
         AllowDrop="True"
         ContentTemplate="{StaticResource TabItemContentTemplate}"
         DragOver="TabControl_DragOver"
@@ -2300,7 +2357,7 @@
         helpers:TabControlExtensions.TabAdding="TabControl_TabAdding"
         helpers:TabControlExtensions.TabClosing="TabControl_TabClosing"
         uiControls:TabControlExtensions.CanAddTabs="True"
-        uiControls:TabControlExtensions.CanReorderTabs="True"
+        uiControls:TabControlExtensions.CanReorderTabs="False"
         AllowDrop="True"
         ContentTemplate="{StaticResource TabItemContentTemplate}"
         DragOver="TabControl_DragOver"
@@ -2323,7 +2380,7 @@
       helpers:TabControlExtensions.TabAdding="TabControl_TabAdding"
       helpers:TabControlExtensions.TabClosing="TabControl_TabClosing"
       uiControls:TabControlExtensions.CanAddTabs="True"
-      uiControls:TabControlExtensions.CanReorderTabs="True"
+      uiControls:TabControlExtensions.CanReorderTabs="False"
       AllowDrop="True"
       DragOver="TabControl_DragOver"
       Drop="TabControl_Drop"

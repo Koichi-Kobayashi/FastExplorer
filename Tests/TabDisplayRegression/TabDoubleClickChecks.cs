@@ -30,19 +30,21 @@ internal static partial class Program
         MouseButtonEventArgs Press(FrameworkElement source, int count)
         {
             var args=new MouseButtonEventArgs(Mouse.PrimaryDevice,Environment.TickCount,MouseButton.Left)
-                { RoutedEvent=UIElement.PreviewMouseLeftButtonDownEvent,Source=source };
+                { RoutedEvent=Mouse.PreviewMouseDownEvent,Source=source };
             typeof(MouseButtonEventArgs).GetProperty(nameof(MouseButtonEventArgs.ClickCount))!.SetValue(args,count);
-            if(mode==TabDisplayMode.Top) Invoke(page,"TabItem_PreviewMouseLeftButtonDown",Container(),args);
-            else
-            {
-                var strip=Descendants<SideTabStrip>(page).Single(s=>ReferenceEquals(s.Owner,owner));
-                Invoke(strip,"Tabs_MouseDown",strip.FindName("TabList"),args);
-            }
+            source.RaiseEvent(args);
             Pump(); return args;
         }
 
         Press(Body(),1);
         Assert(!target.IsLocked && tabs[^1]==target,mode+": single click does not toggle lock");
+        if(mode==TabDisplayMode.Top)
+        {
+            Body().RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice,Environment.TickCount,MouseButton.Left)
+                {RoutedEvent=Mouse.PreviewMouseUpEvent});
+            Pump();
+            Assert(GetField(page,"_draggedTab")==null && Mouse.Captured!=Container(),"Top single click releases capture in both pane modes");
+        }
         var doubleClick=Press(Body(),2);
         Assert(doubleClick.Handled && target.IsLocked && tabs[0]==target && owner.SelectedItem==target,
             mode+": header double click locks and relocates selected tab once");
@@ -52,6 +54,11 @@ internal static partial class Program
         var saved=new WindowSettings(); vm.SaveTabSession(saved);
         var savedLocks=owner.Name=="RightPaneTabControl"?saved.RightPaneTabLocks:vm.IsSplitPaneEnabled?saved.LeftPaneTabLocks:saved.TabLocks;
         Assert(savedLocks.Count==tabs.Count && savedLocks[0],mode+": double-click lock is part of the existing session snapshot");
+        var lockIcon=Descendants<FrameworkElement>(Container()).Single(IsVisibleLockIcon);
+        Press(lockIcon,2);
+        Assert(target.IsLocked && tabs[0]==target,mode+": lock icon double click does not unlock");
+        Press(Descendants<TabActionArea>(Container()).Single(),2);
+        Assert(target.IsLocked,mode+": fixed action area double click does not unlock");
 
         // Include native buttons, toggle/menu buttons and text children of those controls.
         foreach(var button in new ButtonBase[]{new Button(),new ToggleButton()})
