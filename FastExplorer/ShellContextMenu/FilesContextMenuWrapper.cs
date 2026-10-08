@@ -30,7 +30,7 @@ namespace FastExplorer.ShellContextMenu
     /// Windowsのシェルコンテキストメニューをラップして表示します。
     /// ファイルとフォルダーで自動的に異なるメニューが表示されます。
     /// </summary>
-    public class FilesContextMenuWrapper
+    public partial class FilesContextMenuWrapper
     {
         private static readonly object _lockObject = new object();
         private static bool _isShowingMenu = false;
@@ -146,7 +146,7 @@ namespace FastExplorer.ShellContextMenu
         /// <param name="placementTarget">Optional placement target for the context menu (メニューの配置ターゲット)</param>
         /// <param name="onMenuItemClicked">Optional callback when a menu item is clicked (メニュー項目がクリックされたときのコールバック)</param>
         /// <param name="explorerViewModel">Optional ExplorerViewModel for creation workflow (作成処理用ViewModel)</param>
-        public static void ShowContextMenu(string[] filePaths, Window ownerWindow, int x, int y, Action? onClosed = null, System.Windows.FrameworkElement? placementTarget = null, Action? onMenuItemClicked = null, ViewModels.Pages.ExplorerViewModel? explorerViewModel = null)
+        public static void ShowContextMenu(string[] filePaths, Window ownerWindow, int x, int y, Action? onClosed = null, System.Windows.FrameworkElement? placementTarget = null, Action? onMenuItemClicked = null, ViewModels.Pages.ExplorerViewModel? explorerViewModel = null, Action<string>? openFolder = null, Action<string>? openTab = null, Action<string>? openWindow = null, Action? rename = null)
         {
             if (filePaths == null || filePaths.Length == 0)
                 return;
@@ -160,7 +160,7 @@ namespace FastExplorer.ShellContextMenu
             if (contextMenuType == ContextMenuType.Custom)
             {
                 // 独自右クリックメニューを表示（カスタムメニュー項目）
-                ShowCustomContextMenu(filePaths, ownerWindow, x, y, onClosed, placementTarget, onMenuItemClicked, explorerViewModel);
+                ShowCustomContextMenu(filePaths.ToArray(), ownerWindow, x, y, onClosed, placementTarget, onMenuItemClicked, explorerViewModel, openFolder, openTab, openWindow, rename);
                 return;
             }
 
@@ -673,70 +673,7 @@ namespace FastExplorer.ShellContextMenu
         /// <summary>
         /// ContextMenuType設定を取得します（キャッシュ付き）
         /// </summary>
-        private static ContextMenuType GetContextMenuType()
-        {
-            // キャッシュを確認
-            lock (_cacheLock)
-            {
-                if (_cachedContextMenuType.HasValue)
-                {
-                    return _cachedContextMenuType.Value;
-                }
-            }
-
-            // キャッシュがない場合は取得
-            ContextMenuType result = ContextMenuType.OSStandard; // デフォルト値
-
-            try
-            {
-                // App.ServicesからWindowSettingsServiceを直接取得（リフレクション不要）
-                if (Application.Current is App app)
-                {
-                    var windowSettingsService = App.Services?.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
-                    if (windowSettingsService != null)
-                    {
-                        var settings = windowSettingsService.GetSettings();
-                        result = settings.ContextMenuType;
-                    }
-                    else
-                    {
-                        // WindowSettingsServiceが利用できない場合は、設定ファイルから直接読み込む
-                        result = GetContextMenuTypeFromFile();
-                    }
-                }
-                else
-                {
-                    // Application.CurrentがAppでない場合も、設定ファイルから直接読み込む
-                    result = GetContextMenuTypeFromFile();
-                }
-            }
-            catch (Exception)
-            {
-                // エラーが発生した場合は、設定ファイルから直接読み込む
-                try
-                {
-                    result = GetContextMenuTypeFromFile();
-                }
-                catch
-                {
-                    // それでもエラーが発生した場合は、デフォルト値を使用
-                }
-            }
-
-            // ThemedShellが選択されていた場合はOSStandardに変換（テーマカラー適用のメニューは削除されたため）
-            if (result == ContextMenuType.ThemedShell)
-            {
-                result = ContextMenuType.OSStandard;
-            }
-
-            // キャッシュに保存
-            lock (_cacheLock)
-            {
-                _cachedContextMenuType = result;
-            }
-
-            return result;
-        }
+        private static ContextMenuType GetContextMenuType() => _cachedContextMenuType ??= ContextMenuType.Custom;
 
         /// <summary>
         /// 設定ファイルから直接ContextMenuTypeを読み込みます（WindowSettingsServiceが利用できない場合のフォールバック）
@@ -788,7 +725,7 @@ namespace FastExplorer.ShellContextMenu
         /// <summary>
         /// 独自右クリックメニューを表示します（カスタムメニュー項目）
         /// </summary>
-        private static void ShowCustomContextMenu(string[] filePaths, Window ownerWindow, int x, int y, Action? onClosed = null, System.Windows.FrameworkElement? placementTarget = null, Action? onMenuItemClicked = null, ViewModels.Pages.ExplorerViewModel? explorerViewModel = null)
+        private static void ShowCustomContextMenu(string[] filePaths, Window ownerWindow, int x, int y, Action? onClosed = null, System.Windows.FrameworkElement? placementTarget = null, Action? onMenuItemClicked = null, ViewModels.Pages.ExplorerViewModel? explorerViewModel = null, Action<string>? openFolder = null, Action<string>? openTab = null, Action<string>? openWindow = null, Action? rename = null)
         {
             // テーマカラーを取得
             var backgroundBrush = ownerWindow.TryFindResource("ApplicationBackgroundBrush") as System.Windows.Media.Brush
@@ -803,6 +740,7 @@ namespace FastExplorer.ShellContextMenu
             var wpfContextMenu = new WpfContextMenu
             {
                 Background = backgroundBrush,
+                Foreground = foregroundBrush,
                 BorderBrush = borderBrush,
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(4),
@@ -846,21 +784,22 @@ namespace FastExplorer.ShellContextMenu
             }
 
             // カスタムメニュー項目を追加
-            // メニューの順序：開く、新規作成、圧縮、削除、プロパティ
+            // 単一ファイル・単一フォルダー・複数選択で共通の生成処理を使う。
             var firstPath = filePaths.Length > 0 ? filePaths[0] : string.Empty;
-            var isZipFile = !string.IsNullOrEmpty(firstPath) && File.Exists(firstPath) && IsZipFile(firstPath);
+            var isZipFile = filePaths.Length == 1 && !string.IsNullOrEmpty(firstPath) && File.Exists(firstPath) && IsZipFile(firstPath);
             var isDirectory = !string.IsNullOrEmpty(firstPath) && Directory.Exists(firstPath);
             var hasFilesOrFolders = filePaths.Length > 0 && filePaths.All(p => File.Exists(p) || Directory.Exists(p));
 
             // 「開く」メニュー項目を一番上に追加（ファイルの場合のみ）
-            // 複数ファイルが選択されている場合は、すべてのファイルを開く
+            // 複数選択ではアプリの一括起動を表示しない。
             var selectedFiles = filePaths.Where(p => !string.IsNullOrEmpty(p) && File.Exists(p) && !Directory.Exists(p)).ToArray();
-            if (selectedFiles.Length > 0)
+            if (filePaths.Length == 1 && selectedFiles.Length == 1)
             {
                 // 最初のファイルの関連付け情報を使用
                 var openMenuItem = CreateOpenMenuItem(selectedFiles, backgroundBrush, foregroundBrush, ownerWindow, onMenuItemClicked, wpfContextMenu);
                 if (openMenuItem != null)
                 {
+                    RegisterBuiltIn(openMenuItem, "BuiltIn.Open");
                     wpfContextMenu.Items.Add(openMenuItem);
                 }
 
@@ -868,6 +807,7 @@ namespace FastExplorer.ShellContextMenu
                 var openWithMenuItem = CreateOpenWithMenuItem(selectedFiles, backgroundBrush, borderBrush, foregroundBrush, ownerWindow, onMenuItemClicked, wpfContextMenu);
                 if (openWithMenuItem != null)
                 {
+                    RegisterBuiltIn(openWithMenuItem, "BuiltIn.OpenWith");
                     wpfContextMenu.Items.Add(openWithMenuItem);
                 }
 
@@ -875,28 +815,18 @@ namespace FastExplorer.ShellContextMenu
                 wpfContextMenu.Items.Add(new System.Windows.Controls.Separator());
             }
 
-            // 「ターミナルで開く」メニュー項目を追加（フォルダーまたはファイルが選択されている場合）
+            // 基本操作は既存Commandへ接続し、ターミナルは単一フォルダーに限定する。
+            AddSelectionCommands(wpfContextMenu, filePaths, explorerViewModel, backgroundBrush, foregroundBrush, onMenuItemClicked, openFolder, openTab, openWindow, rename);
             var targetDirectory = !string.IsNullOrEmpty(firstPath)
                 ? (isDirectory ? firstPath : Path.GetDirectoryName(firstPath))
                 : null;
-            if (!string.IsNullOrEmpty(targetDirectory) && Directory.Exists(targetDirectory))
+            if (filePaths.Length == 1 && isDirectory && !string.IsNullOrEmpty(targetDirectory) && Directory.Exists(targetDirectory))
             {
                 var openTerminalMenuItem = CreateOpenTerminalMenuItem(targetDirectory, backgroundBrush, foregroundBrush, ownerWindow, onMenuItemClicked, wpfContextMenu);
                 if (openTerminalMenuItem != null)
                 {
-                    // ファイルが選択されている場合は「開く」の下に、フォルダーが選択されている場合は最上部に追加
-                    if (selectedFiles.Length > 0)
-                    {
-                        // ファイルが選択されている場合、「開く」の下に追加
-                        var insertIndex = wpfContextMenu.Items.Count;
-                        wpfContextMenu.Items.Insert(insertIndex, openTerminalMenuItem);
-                    }
-                    else
-                    {
-                        // フォルダーが選択されている場合、最上部に追加
-                        wpfContextMenu.Items.Insert(0, openTerminalMenuItem);
-                        wpfContextMenu.Items.Insert(1, new System.Windows.Controls.Separator());
-                    }
+                    RegisterBuiltIn(openTerminalMenuItem, "BuiltIn.OpenTerminal");
+                    wpfContextMenu.Items.Add(openTerminalMenuItem);
                 }
             }
 
@@ -907,216 +837,9 @@ namespace FastExplorer.ShellContextMenu
                 if (tagMenuItem != null)
                 {
                     wpfContextMenu.Items.Add(new System.Windows.Controls.Separator());
+                    RegisterBuiltIn(tagMenuItem, "BuiltIn.Tag");
                     wpfContextMenu.Items.Add(tagMenuItem);
                 }
-            }
-
-            // 新規作成メニュー項目（ファイルが選択されている場合は、その親ディレクトリに作成）
-            // フォルダーを選択した場合は新規作成メニューを表示しない（空領域を右クリックした場合のメニューを使用）
-            var parentDirectory = !string.IsNullOrEmpty(firstPath) && !isDirectory
-                ? Path.GetDirectoryName(firstPath)
-                : null;
-
-            // 親ディレクトリが存在し、フォルダーが選択されていない場合のみ新規作成メニューを表示
-            if (!isDirectory && !string.IsNullOrEmpty(parentDirectory) && Directory.Exists(parentDirectory))
-            {
-                // 新規作成メニュー（サブメニュー付き）
-                var newMenuItem = new MenuItem
-                {
-                    // Wpf.Ui.Controls.MenuItemでは&がアクセスキーとして機能しないため、&を削除
-                    Header = LocalizationHelper.GetString("New", "新規作成"),
-                    Icon = new SymbolIcon { Symbol = SymbolRegular.Folder24 },
-                    Padding = new Thickness(8, 6, 8, 6),
-                    MinHeight = 32,
-                    Background = backgroundBrush,
-                    Foreground = foregroundBrush
-                };
-
-                // サブメニューのスタイルを設定
-                newMenuItem.SubmenuOpened += (s, e) =>
-                {
-                    // サブメニューが開いた後にスタイルを適用
-                    Application.Current!.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
-                    {
-                        ApplySubmenuStyle(newMenuItem, backgroundBrush, borderBrush, foregroundBrush);
-                    }));
-                };
-
-                // フォルダーメニュー項目
-                var newFolderMenuItem = new MenuItem
-                {
-                    Header = LocalizationHelper.GetString("Folder", "フォルダー"),
-                    Icon = new SymbolIcon { Symbol = SymbolRegular.Folder24 },
-                    Padding = new Thickness(8, 6, 8, 6),
-                    MinHeight = 32,
-                    Background = backgroundBrush,
-                    Foreground = foregroundBrush
-                };
-                newFolderMenuItem.Click += async (s, e) =>
-                {
-                    e.Handled = true;
-                    onMenuItemClicked?.Invoke();
-                    wpfContextMenu.IsOpen = false;
-
-                    if (explorerViewModel != null)
-                    {
-                        await explorerViewModel.CreateNewFolderAsync();
-                        return;
-                    }
-
-                    await Task.Run(() =>
-                    {
-                        try
-                        {
-                            // FileSystemServiceを使用してフォルダーを作成
-                            var fileSystemService = App.Services?.GetService(typeof(FileSystemService)) as FileSystemService;
-                            if (fileSystemService != null)
-                            {
-                                var folderPath = fileSystemService.CreateFolder(parentDirectory, null);
-                                if (folderPath != null)
-                                {
-                                    Application.Current!.Dispatcher.InvokeAsync(() =>
-                                    {
-                                        // リフレッシュをトリガー
-                                        onMenuItemClicked?.Invoke();
-                                    });
-                                }
-                                else
-                                {
-                                    Application.Current!.Dispatcher.InvokeAsync(async () =>
-                                    {
-                                        var messageBox = new Wpf.Ui.Controls.MessageBox
-                                        {
-                                            Title = LocalizationHelper.GetString("Error", "エラー"),
-                                            Content = LocalizationHelper.GetString("FailedToCreateFolder", "フォルダーの作成に失敗しました。"),
-                                            CloseButtonText = "OK",
-                                            Owner = ownerWindow
-                                        };
-                                        await messageBox.ShowDialogAsync();
-                                    });
-                                }
-                            }
-                            else
-                            {
-                                Application.Current!.Dispatcher.InvokeAsync(async () =>
-                                {
-                                    var messageBox = new Wpf.Ui.Controls.MessageBox
-                                    {
-                                        Title = LocalizationHelper.GetString("Error", "エラー"),
-                                        Content = LocalizationHelper.GetString("FileSystemServiceNotAvailable", "FileSystemServiceを取得できませんでした。"),
-                                        CloseButtonText = "OK",
-                                        Owner = ownerWindow
-                                    };
-                                    await messageBox.ShowDialogAsync();
-                                });
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            Application.Current!.Dispatcher.InvokeAsync(async () =>
-                            {
-                                var messageBox = new Wpf.Ui.Controls.MessageBox
-                                {
-                                    Title = LocalizationHelper.GetString("Error", "エラー"),
-                                    Content = LocalizationHelper.GetString("FolderCreationError", "フォルダーの作成中にエラーが発生しました。\n{0}", ex.Message),
-                                    CloseButtonText = "OK",
-                                    Owner = ownerWindow
-                                };
-                                await messageBox.ShowDialogAsync();
-                            });
-                        }
-                    });
-                };
-                newMenuItem.Items.Add(newFolderMenuItem);
-
-                // テキストファイルメニュー項目
-                var newTextFileMenuItem = new MenuItem
-                {
-                    Header = LocalizationHelper.GetString("TextDocument", "テキストファイル"),
-                    Icon = new SymbolIcon { Symbol = SymbolRegular.Document24 },
-                    Padding = new Thickness(8, 6, 8, 6),
-                    MinHeight = 32,
-                    Background = backgroundBrush,
-                    Foreground = foregroundBrush
-                };
-                newTextFileMenuItem.Click += async (s, e) =>
-                {
-                    e.Handled = true;
-                    onMenuItemClicked?.Invoke();
-                    wpfContextMenu.IsOpen = false;
-
-                    if (explorerViewModel != null)
-                    {
-                        await explorerViewModel.CreateNewTextFileAsync();
-                        return;
-                    }
-
-                    await Task.Run(() =>
-                    {
-                        try
-                        {
-                            // FileSystemServiceを使用してテキストファイルを作成
-                            var fileSystemService = App.Services?.GetService(typeof(FileSystemService)) as FileSystemService;
-                            if (fileSystemService != null)
-                            {
-                                var filePath = fileSystemService.CreateFile(parentDirectory, null);
-                                if (filePath != null)
-                                {
-                                    Application.Current!.Dispatcher.InvokeAsync(() =>
-                                    {
-                                        // リフレッシュをトリガー
-                                        onMenuItemClicked?.Invoke();
-                                    });
-                                }
-                                else
-                                {
-                                    Application.Current!.Dispatcher.InvokeAsync(async () =>
-                                    {
-                                        var messageBox = new Wpf.Ui.Controls.MessageBox
-                                        {
-                                            Title = LocalizationHelper.GetString("Error", "エラー"),
-                                            Content = LocalizationHelper.GetString("FailedToCreateTextFile", "テキストファイルの作成に失敗しました。"),
-                                            CloseButtonText = "OK",
-                                            Owner = ownerWindow
-                                        };
-                                        await messageBox.ShowDialogAsync();
-                                    });
-                                }
-                            }
-                            else
-                            {
-                                Application.Current!.Dispatcher.InvokeAsync(async () =>
-                                {
-                                    var messageBox = new Wpf.Ui.Controls.MessageBox
-                                    {
-                                        Title = LocalizationHelper.GetString("Error", "エラー"),
-                                        Content = LocalizationHelper.GetString("FileSystemServiceNotAvailable", "FileSystemServiceを取得できませんでした。"),
-                                        CloseButtonText = "OK",
-                                        Owner = ownerWindow
-                                    };
-                                    await messageBox.ShowDialogAsync();
-                                });
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            Application.Current!.Dispatcher.InvokeAsync(async () =>
-                            {
-                                var messageBox = new Wpf.Ui.Controls.MessageBox
-                                {
-                                    Title = LocalizationHelper.GetString("Error", "エラー"),
-                                    Content = LocalizationHelper.GetString("TextFileCreationError", "テキストファイルの作成中にエラーが発生しました。\n{0}", ex.Message),
-                                    CloseButtonText = "OK",
-                                    Owner = ownerWindow
-                                };
-                                await messageBox.ShowDialogAsync();
-                            });
-                        }
-                    });
-                };
-                newMenuItem.Items.Add(newTextFileMenuItem);
-
-                wpfContextMenu.Items.Add(newMenuItem);
             }
 
             // セパレーターを追加（新規作成メニューと圧縮メニューの間）
@@ -1190,11 +913,12 @@ namespace FastExplorer.ShellContextMenu
                         }
                     });
                 };
+                RegisterBuiltIn(extractMenuItem, "BuiltIn.Extract");
                 wpfContextMenu.Items.Add(extractMenuItem);
             }
 
             // 圧縮メニュー項目（ファイルまたはフォルダーが選択されている場合）
-            if (hasFilesOrFolders && !isZipFile)
+            if (hasFilesOrFolders)
             {
                 var compressMenuItem = new MenuItem
                 {
@@ -1258,6 +982,7 @@ namespace FastExplorer.ShellContextMenu
                         }
                     });
                 };
+                RegisterBuiltIn(compressMenuItem, "BuiltIn.Compress");
                 wpfContextMenu.Items.Add(compressMenuItem);
             }
 
@@ -1282,6 +1007,7 @@ namespace FastExplorer.ShellContextMenu
 
                     await explorerViewModel.DeleteItemsCommand.ExecuteAsync(deleteTargets);
                 };
+                RegisterBuiltIn(deleteMenuItem, "BuiltIn.Delete");
                 wpfContextMenu.Items.Add(deleteMenuItem);
             }
 
@@ -1307,6 +1033,7 @@ namespace FastExplorer.ShellContextMenu
                 onMenuItemClicked?.Invoke();
                 wpfContextMenu.IsOpen = false;
 
+                if (filePaths.Length > 1) { _ = FilesContextMenu.InvokeVerb("properties", filePaths); return; }
                 // プロパティダイアログを開く
                 try
                 {
@@ -1332,8 +1059,10 @@ namespace FastExplorer.ShellContextMenu
                     _ = ex; // ログ出力は不要
                 }
             };
-            wpfContextMenu.Items.Add(propertiesMenuItem);
+            RegisterBuiltIn(propertiesMenuItem, "BuiltIn.Properties");
+                wpfContextMenu.Items.Add(propertiesMenuItem);
 
+            CompleteModernMenu(wpfContextMenu, filePaths, null, ownerWindow, x, y);
             // メニューが閉じられたときの処理
             var menuOpenTime = DateTime.Now;
             wpfContextMenu.Closed += (s, e) =>
@@ -2399,9 +2128,12 @@ namespace FastExplorer.ShellContextMenu
             };
 
             // サブメニューは都度作り直し（タグ一覧が更新され得るため）
+            int tagLoadGeneration = 0;
             tagMenuItem.SubmenuOpened += async (s, e) =>
             {
-                tagMenuItem.Items.Clear();
+                if (!ReferenceEquals(e.OriginalSource, tagMenuItem)) return;
+                int generation = ++tagLoadGeneration;
+                var previousItems = tagMenuItem.Items.Cast<object>().ToArray();
 
                 // 先に「読み込み中…」を出す（体感改善）
                 var loading = new MenuItem
@@ -2414,6 +2146,7 @@ namespace FastExplorer.ShellContextMenu
                     IsEnabled = false
                 };
                 tagMenuItem.Items.Add(loading);
+                foreach (var previous in previousItems) tagMenuItem.Items.Remove(previous);
 
                 IReadOnlyList<TagKeyDto> tagKeys = Array.Empty<TagKeyDto>();
                 try
@@ -2436,11 +2169,10 @@ namespace FastExplorer.ShellContextMenu
 
                 await Application.Current!.Dispatcher.InvokeAsync(() =>
                 {
-                    tagMenuItem.Items.Clear();
-
+                    if (generation != tagLoadGeneration || !wpfContextMenu.IsOpen) return;
                     if (tagKeys.Count == 0)
                     {
-                        tagMenuItem.Items.Add(new MenuItem
+                        tagMenuItem.Items[0] = new MenuItem
                         {
                             Header = LocalizationHelper.GetString("NoTags", "タグなし"),
                             Padding = new Thickness(8, 6, 8, 6),
@@ -2448,7 +2180,7 @@ namespace FastExplorer.ShellContextMenu
                             Background = backgroundBrush,
                             Foreground = foregroundBrush,
                             IsEnabled = false
-                        });
+                        };
                         return;
                     }
 
@@ -2530,6 +2262,7 @@ namespace FastExplorer.ShellContextMenu
 
                         tagMenuItem.Items.Add(sub);
                     }
+                    tagMenuItem.Items.Remove(loading);
 
                     // Items を差し替えると Popup テンプレートが再生成されることがあるため、
                     // ここでもう一度サブメニューのスタイルを適用してテーマカラーを維持する。
@@ -3451,5 +3184,3 @@ namespace FastExplorer.ShellContextMenu
         }
     }
 }
-
-

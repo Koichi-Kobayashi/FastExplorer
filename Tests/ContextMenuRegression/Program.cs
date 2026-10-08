@@ -1,0 +1,169 @@
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Threading;
+using FastExplorer.Models;
+using FastExplorer.Services;
+using FastExplorer.ShellContextMenu;
+using FastExplorer.ViewModels.Pages;
+using MenuItem = System.Windows.Controls.MenuItem;
+
+internal static class Program
+{
+    static int checks, shellLoads;
+    static string clipboardText = "";
+    static readonly BindingFlags Hidden = BindingFlags.Static | BindingFlags.NonPublic;
+    static TaskCompletionSource<FilesContextMenu?> pending = null!;
+    static Window owner = null!;
+    static ExplorerViewModel vm = null!;
+    static void Assert(bool condition, string message) { checks++; if (!condition) throw new InvalidOperationException(message); }
+    static void Pump() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+    static ContextMenu Selected(string[] paths)
+    {
+        vm.SelectedItems.Clear();
+        foreach (var path in paths) vm.SelectedItems.Add(vm.Items.First(i => i.FullPath == path));
+        vm.SelectedItem = vm.SelectedItems.First();
+        FilesContextMenuWrapper.ShowContextMenu(paths, owner, 0, 0, placementTarget: owner,
+            explorerViewModel: vm, openFolder: _ => { }, openTab: _ => { }, openWindow: _ => { }, rename: () => { });
+        Pump();
+        return (ContextMenu)typeof(FilesContextMenuWrapper).GetField("_currentContextMenu", Hidden)!.GetValue(null)!;
+    }
+    static bool Has(ContextMenu menu, string id) => menu.Items.OfType<MenuItem>().Any(i => i.Uid == id && i.Visibility == Visibility.Visible);
+    static MenuItem Item(ContextMenu menu, string id) => menu.Items.OfType<MenuItem>().Single(i => i.Uid == id);
+    static void Click(MenuItem item)
+    {
+        item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, item));
+        if (item.Command?.CanExecute(item.CommandParameter) == true) item.Command.Execute(item.CommandParameter);
+        Pump();
+    }
+    [STAThread]
+    static void Main()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "FastExplorer-context-" + Guid.NewGuid());
+        Directory.CreateDirectory(root);
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+        var settingsService = (WindowSettingsService)FastExplorer.App.Services.GetService(typeof(WindowSettingsService))!;
+        typeof(WindowSettingsService).GetField("_settingsFilePath", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(settingsService, Path.Combine(root, "settings.json"));
+        typeof(WindowSettingsService).GetField("_settings", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(settingsService, new WindowSettings());
+        var loader = typeof(FilesContextMenuWrapper).GetProperty("ShellMenuLoader", Hidden)!;
+        var originalLoader = loader.GetValue(null);
+        var clipboardWriter = typeof(FilesContextMenuWrapper).GetProperty("CopyPathsToClipboard", Hidden)!;
+        var originalClipboardWriter = clipboardWriter.GetValue(null);
+        clipboardWriter.SetValue(null, (Action<string>)(text => clipboardText = text));
+        loader.SetValue(null, (Func<string[], string?, IntPtr, Task<FilesContextMenu?>>)((_, _, _) =>
+        {
+            shellLoads++;
+            pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            return pending.Task;
+        }));
+        try
+        {
+            var xlsx = Path.Combine(root, "book.xlsx"); File.WriteAllText(xlsx, "fixture");
+            var markdown = Path.Combine(root, "foo.md"); File.WriteAllText(markdown, "fixture");
+            var folder = Path.Combine(root, "folder"); Directory.CreateDirectory(folder);
+            vm = new ExplorerViewModel(new FileSystemService(), windowSettingsService: settingsService);
+            vm.Items.Clear();
+            foreach (var path in new[] { xlsx, markdown, folder }) vm.Items.Add(new FileSystemItem { FullPath = path, Name = Path.GetFileName(path), IsDirectory = Directory.Exists(path) });
+            owner = new Window { Style = new Style(typeof(Window)), Width = 360, Height = 180, Content = new Grid(), ShowInTaskbar = false, WindowStyle = WindowStyle.ToolWindow };
+            owner.Show();
+            foreach (var theme in new[] { "Light", "Dark" })
+            {
+                app.Resources.MergedDictionaries.Clear();
+                app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"" + theme + "\" />"));
+                app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
+                var watch = Stopwatch.StartNew();
+                var single = Selected([xlsx]); watch.Stop();
+                Console.WriteLine($"{theme}: built-in menu including WPF layout {watch.ElapsedMilliseconds} ms; Shell calls = {shellLoads}");
+                foreach (var id in new[] { "Open", "Cut", "Copy", "CopyPath", "Rename", "Compress", "Delete", "Properties" }) Assert(Has(single, "BuiltIn." + id), "Missing single file operation " + id);
+                Assert(!Has(single, "BuiltIn.OpenTerminal"), "File terminal must be absent");
+                Assert(!single.Items.OfType<MenuItem>().Any(i => i.Header?.ToString() == "新規作成"), "Selected items must not contain New");
+                Assert(shellLoads == 0, "Opening built-ins must not enumerate Shell");
+                Assert(single.Foreground == app.FindResource("TextFillColorPrimaryBrush"), "Theme foreground must match");
+                Assert(single.ActualWidth > 0, "WPF menu must be laid out");
+                single.IsOpen = false;
+
+                var dir = Selected([folder]);
+                foreach (var id in new[] { "Open", "OpenInNewTab", "OpenInNewWindow", "OpenTerminal", "CopyPath", "Rename" }) Assert(Has(dir, "BuiltIn." + id), "Missing folder operation " + id);
+                dir.IsOpen = false;
+                var multiple = Selected([markdown, xlsx, folder]);
+                Assert(!Has(multiple, "BuiltIn.Open") && !Has(multiple, "BuiltIn.OpenWith"), "Mixed selection must not launch applications");
+                Assert(!Has(multiple, "BuiltIn.OpenTerminal") && !Has(multiple, "BuiltIn.Rename"), "Multiple selection must not show single-item operations");
+                Click(Item(multiple, "BuiltIn.CopyPath"));
+                Assert(clipboardText == string.Join(Environment.NewLine, new[] { markdown, xlsx, folder }), "Copy paths must retain all selection paths and order");
+                multiple.IsOpen = false;
+
+                var blank = new ListViewEmptyAreaContextMenu(currentPath: root, explorerViewModel: vm) { PlacementTarget = owner };
+                blank.IsOpen = true; Pump();
+                Assert(blank.Items.OfType<MenuItem>().Any(i => i.Name == "NewMenuItem" && i.Visibility == Visibility.Visible), "Background must preserve New");
+                Assert(Has(blank, "BuiltIn.Paste") && Has(blank, "BuiltIn.OpenTerminal"), "Background paste and terminal must remain");
+                Assert(!blank.Items.OfType<MenuItem>().Any(i => i.Name == "OpenWithMenuItem" && i.Visibility == Visibility.Visible), "Background must not offer application launch");
+                Assert(shellLoads == 0, "Background must not enumerate Shell on open");
+                blank.IsOpen = false;
+            }
+            var registration = Selected([xlsx]);
+            Click((MenuItem)Item(registration, "BuiltIn.CopyPath").ContextMenu.Items[0]);
+            Assert(settingsService.GetSettings().ContextMenuFavorites.SequenceEqual(new[] { "BuiltIn.CopyPath" }), "Registration must persist stable ID");
+            var favorites = Selected([xlsx]);
+            var section = favorites.Items.OfType<MenuItem>().Single(i => Equals(i.Header, "★ よく使う操作"));
+            Assert(section.Items.Count == 1, "Registered favorite must appear");
+            Assert(((MenuItem)section.Items[0]).Icon != null, "Favorite must retain the built-in icon");
+            Click((MenuItem)section.Items[0]);
+            Assert(clipboardText == xlsx, "Favorite must execute the same operation");
+            Click((MenuItem)((MenuItem)section.Items[0]).ContextMenu.Items[0]);
+            Assert(settingsService.GetSettings().ContextMenuFavorites.Count == 0, "Favorite removal must persist");
+            settingsService.GetSettings().ContextMenuFavorites = ["BuiltIn.Rename", "BuiltIn.CopyPath"];
+            var mixedFavorites = Selected([markdown, xlsx]);
+            Assert(mixedFavorites.Items.OfType<MenuItem>().Single(i => Equals(i.Header, "★ よく使う操作")).Items.Count == 1, "Unavailable favorites must be hidden");
+            mixedFavorites.IsOpen = false;
+            var settingsVm = new SettingsViewModel(settingsService);
+            settingsVm.ReloadContextMenuFavorites();
+            settingsVm.SelectedContextMenuFavorite = "BuiltIn.CopyPath";
+            settingsVm.MoveContextMenuFavoriteUpCommand.Execute(null);
+            var persisted = JsonSerializer.Deserialize<WindowSettings>(File.ReadAllText(Path.Combine(root, "settings.json")), new JsonSerializerOptions { NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals })!;
+            Assert(persisted.ContextMenuFavorites.SequenceEqual(new[] { "BuiltIn.CopyPath", "BuiltIn.Rename" }), "Favorite order must survive JSON reload");
+            settingsService.GetSettings().ContextMenuFavorites = ["BuiltIn.Tag"];
+            var taggedMenu = Selected([xlsx]);
+            var tagSource = Item(taggedMenu, "BuiltIn.Tag");
+            var tagFavorite = (MenuItem)taggedMenu.Items.OfType<MenuItem>().Single(i => Equals(i.Header, "★ よく使う操作")).Items[0];
+            Assert(!ReferenceEquals(tagSource, tagFavorite), "Tag favorite must own separate WPF visual children");
+            Assert(tagFavorite.HasItems, "Tag favorite must expose the existing lazy tag submenu");
+            Assert(tagFavorite.Icon != null, "Tag favorite must preserve the existing tag factory icon");
+            taggedMenu.IsOpen = false;
+            settingsVm.ShowLegacyContextMenu = false;
+            var noLegacy = Selected([xlsx]);
+            Assert(!noLegacy.Items.OfType<MenuItem>().Any(i => Equals(i.Header, "従来のWindowsメニューを表示")), "Legacy setting must hide escape hatch");
+            noLegacy.IsOpen = false;
+            var slow = Selected([xlsx]);
+            var shell = slow.Items.OfType<MenuItem>().Single(i => Equals(i.Header, "Shell extensions"));
+            shell.IsSubmenuOpen = true; Pump();
+            Assert(shellLoads == 1 && !pending.Task.IsCompleted, "Shell must start only at submenu open");
+            Assert(slow.IsOpen && Item(slow, "BuiltIn.Copy").IsEnabled, "Built-ins must remain usable while Shell is pending");
+            slow.IsOpen = false;
+            pending.SetResult(null); Pump();
+            var failed = Selected([xlsx]);
+            var failedShell = failed.Items.OfType<MenuItem>().Single(i => Equals(i.Header, "Shell extensions"));
+            failedShell.IsSubmenuOpen = true; Pump();
+            pending.SetException(new InvalidOperationException("Simulated extension failure"));
+            for (int i = 0; i < 100 && failedShell.Items[0] is MenuItem status && Equals(status.Header, "読み込み中..."); i++) { Pump(); Thread.Sleep(5); }
+            Console.WriteLine($"Failure test: menu open = {failed.IsOpen}, copy present = {Has(failed, "BuiltIn.Copy")}, status = {((MenuItem)failedShell.Items[0]).Header}");
+            Assert(failed.IsOpen && Has(failed, "BuiltIn.Copy"), "Extension failure must preserve built-ins");
+            failed.IsOpen = false;
+            Console.WriteLine($"PASS: {checks} context menu checks.");
+        }
+        finally
+        {
+            loader.SetValue(null, originalLoader);
+            clipboardWriter.SetValue(null, originalClipboardWriter);
+            owner?.Close();
+            if (vm != null) typeof(ExplorerViewModel).GetMethod("CleanupTabResources", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, null);
+            if (Path.GetDirectoryName(root) != Path.TrimEndingDirectorySeparator(Path.GetTempPath())) throw new InvalidOperationException("Unexpected test directory");
+            Directory.Delete(root, true);
+        }
+    }
+}

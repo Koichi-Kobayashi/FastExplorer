@@ -285,6 +285,32 @@ namespace FastExplorer.ShellContextMenu
             SetupSubmenuStyle(SortMenuItem);
             SetupSubmenuStyle(GroupMenuItem);
             SetupSubmenuStyle(NewMenuItem);
+            OpenMenuItem.Visibility = Visibility.Collapsed;
+            OpenWithMenuItem.Visibility = Visibility.Collapsed;
+            FilesContextMenuWrapper.RegisterBuiltIn(RefreshMenuItem, "BuiltIn.Refresh");
+            FilesContextMenuWrapper.RegisterBuiltIn(PropertiesMenuItem, "BuiltIn.Properties");
+            FilesContextMenuWrapper.RegisterBuiltIn(OpenTerminalMenuItem, "BuiltIn.OpenTerminal");
+            FilesContextMenuWrapper.RegisterBuiltIn(PinToSidebarMenuItem, "BuiltIn.PinToSidebar");
+            FilesContextMenuWrapper.RegisterBuiltIn(PinToStartMenuItem, "BuiltIn.PinToStart");
+            FilesContextMenuWrapper.RegisterBuiltIn(PasteShortcutMenuItem, "BuiltIn.PasteShortcut");
+            if (_explorerViewModel != null)
+            {
+                var paste = new MenuItem { Header = LocalizationHelper.GetString("Paste", "貼り付け"), Command = _explorerViewModel.PasteItemsCommand, IsEnabled = _explorerViewModel.CanPaste(), Background = _backgroundBrush, Foreground = _foregroundBrush };
+                FilesContextMenuWrapper.RegisterBuiltIn(paste, "BuiltIn.Paste");
+                Items.Insert(Items.IndexOf(PasteShortcutMenuItem), paste);
+            }
+            if (!string.IsNullOrEmpty(_currentPath))
+            {
+                Opened += (_, _) =>
+                {
+                    var owner = Window.GetWindow(PlacementTarget);
+                    if (owner != null && !Items.OfType<MenuItem>().Any(i => Equals(i.Header, "Shell extensions")))
+                    {
+                        var point = PlacementTarget.PointToScreen(Mouse.GetPosition(PlacementTarget));
+                        FilesContextMenuWrapper.CompleteModernMenu(this, Array.Empty<string>(), _currentPath, owner, (int)point.X, (int)point.Y);
+                    }
+                };
+            }
         }
 
         /// <summary>

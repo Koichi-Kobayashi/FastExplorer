@@ -1015,7 +1015,17 @@ namespace FastExplorer.Views.Pages
                     onClosed,
                     placementTarget,
                     onMenuItemClicked,
-                    viewModel);
+                    viewModel,
+                    openFolder: path => viewModel?.NavigateToPathCommand.Execute(path),
+                    openTab: path => ViewModel.OpenFolderInNewTab(path, targetTab),
+                    openWindow: ViewModel.OpenFolderInNewWindow,
+                    rename: () => Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        var grid = placementTarget as DataGrid ?? VirtualTreeUtil.FindAncestor<DataGrid>(placementTarget);
+                        var list = placementTarget as ListView ?? VirtualTreeUtil.FindAncestor<ListView>(placementTarget);
+                        if (grid != null && viewModel?.SelectedItem is FileSystemItem item) StartRename(grid, item);
+                        else if (list != null) StartRename(list);
+                    })));
             }
             catch (Exception)
             {

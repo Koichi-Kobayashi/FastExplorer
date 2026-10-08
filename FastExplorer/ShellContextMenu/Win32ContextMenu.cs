@@ -1,4 +1,4 @@
-﻿// Copyright (c) Files Community
+// Copyright (c) Files Community
 // Licensed under the MIT License.
 
 using Windows.Win32.UI.WindowsAndMessaging;
@@ -32,7 +32,7 @@ namespace FastExplorer.ShellContextMenu
 		public string? Label { get; set; }
 		public string? CommandString { get; set; }
 		public uint Type { get; set; } // MENU_ITEM_TYPE (MFT_*)
+		public uint State { get; set; } // MENU_ITEM_STATE (disabled / checked)
 		public List<Win32ContextMenuItem>? SubItems { get; set; }
 	}
 }
-

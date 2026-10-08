@@ -5,35 +5,8 @@
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     MinWidth="200"
     Padding="4"
+    Style="{DynamicResource {x:Type ContextMenu}}"
     BorderThickness="1">
-    <ContextMenu.Template>
-        <ControlTemplate TargetType="ContextMenu">
-            <Border
-                x:Name="BackgroundBorder"
-                Margin="4"
-                Padding="{TemplateBinding Padding}"
-                Background="{TemplateBinding Background}"
-                BorderBrush="{TemplateBinding BorderBrush}"
-                BorderThickness="{TemplateBinding BorderThickness}"
-                CornerRadius="8"
-                SnapsToDevicePixels="True">
-                <Border.Effect>
-                    <DropShadowEffect
-                        BlurRadius="18"
-                        Opacity="0.8"
-                        ShadowDepth="0"
-                        Color="#40000000" />
-                </Border.Effect>
-                <ScrollViewer
-                    CanContentScroll="True"
-                    HorizontalScrollBarVisibility="Disabled"
-                    VerticalScrollBarVisibility="Auto">
-                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
-                </ScrollViewer>
-            </Border>
-        </ControlTemplate>
-    </ContextMenu.Template>
-
     <!--  レイアウト（サブメニュー）  -->
     <ui:MenuItem
         x:Name="LayoutMenuItem"

@@ -169,7 +169,7 @@ namespace FastExplorer.ViewModels.Pages
         /// 右クリックメニューのタイプを取得または設定します
         /// </summary>
         [ObservableProperty]
-        private Services.ContextMenuType _contextMenuType = Services.ContextMenuType.OSStandard;
+        private Services.ContextMenuType _contextMenuType = Services.ContextMenuType.Custom;
 
         /// <summary>
         /// FastExplorerの右クリックメニューを使用するかどうかを取得または設定します（後方互換性のため）
@@ -261,7 +261,7 @@ namespace FastExplorer.ViewModels.Pages
                     _isLoadingSettings = true; // 一時的にフラグを設定して、OnUseFastExplorerContextMenuChangedでの更新を防ぐ
                     try
                     {
-                        var menuType = settings.ContextMenuType;
+                        var menuType = Services.ContextMenuType.Custom;
                         // ThemedShellは削除されたため、OSStandardに変換
                         if (menuType == Services.ContextMenuType.ThemedShell)
                         {
@@ -1480,7 +1480,7 @@ namespace FastExplorer.ViewModels.Pages
             _isLoadingSettings = true; // 設定読み込み中フラグを設定
             try
             {
-                var menuType = settings.ContextMenuType;
+                var menuType = Services.ContextMenuType.Custom;
                 // ThemedShellは削除されたため、OSStandardに変換
                 if (menuType == Services.ContextMenuType.ThemedShell)
                 {

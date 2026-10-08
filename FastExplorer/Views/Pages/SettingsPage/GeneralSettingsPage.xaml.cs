@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using System.Windows.Controls;
 using FastExplorer.Helpers;
@@ -35,6 +35,7 @@ namespace FastExplorer.Views.Pages.SettingsPage
             ViewModel = viewModel;
             DataContext = this;
             InitializeComponent();
+            Loaded += (_, _) => ViewModel.ReloadContextMenuFavorites();
             
             // ContextMenuTypeプロパティの変更を監視
             ViewModel.PropertyChanged += ViewModel_PropertyChanged;
@@ -166,4 +167,3 @@ namespace FastExplorer.Views.Pages.SettingsPage
         }
     }
 }
-

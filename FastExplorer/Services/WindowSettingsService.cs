@@ -109,6 +109,9 @@ namespace FastExplorer.Services
             {
                 LoadSettings();
             }
+            // Legacy settings remain readable; the native menu is now an explicit escape hatch.
+            _settings.ContextMenuType = ContextMenuType.Custom;
+            _settings.ContextMenuFavorites ??= new();
         }
 
         #endregion
@@ -388,7 +391,9 @@ namespace FastExplorer.Services
         /// ThemedShell: テーマカラー適用の右クリックメニュー（WindowsシェルメニューをWPFでラップ）
         /// Custom: 独自右クリックメニュー（カスタムメニュー項目を表示）
         /// </summary>
-        public ContextMenuType ContextMenuType { get; set; } = ContextMenuType.OSStandard;
+        public ContextMenuType ContextMenuType { get; set; } = ContextMenuType.Custom;
+        public List<string> ContextMenuFavorites { get; set; } = new();
+        public bool ShowLegacyContextMenu { get; set; } = true;
 
         /// <summary>
         /// FastExplorerの右クリックメニューを使用するかどうかを取得または設定します（後方互換性のため）
@@ -462,4 +467,3 @@ namespace FastExplorer.Services
         #endregion
     }
 }
-

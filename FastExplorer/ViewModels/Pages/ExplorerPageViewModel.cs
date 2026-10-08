@@ -2741,22 +2741,7 @@ namespace FastExplorer.ViewModels.Pages
         /// ContextMenuType設定を取得します（毎回最新の設定を読み込む）
         /// </summary>
         /// <returns>コンテキストメニューの種類</returns>
-        public Services.ContextMenuType GetContextMenuType()
-        {
-            // WindowSettingsServiceを取得（キャッシュがあれば使用）
-            if (_cachedWindowSettingsService == null)
-            {
-                _cachedWindowSettingsService = App.Services.GetService(WindowSettingsServiceType) as WindowSettingsService;
-            }
-
-            if (_cachedWindowSettingsService != null)
-            {
-                var settings = _cachedWindowSettingsService.GetSettings();
-                return settings?.ContextMenuType ?? Services.ContextMenuType.OSStandard;
-            }
-
-            return Services.ContextMenuType.OSStandard;
-        }
+        public Services.ContextMenuType GetContextMenuType() => Services.ContextMenuType.Custom;
 
         #endregion
 

@@ -1,4 +1,4 @@
-﻿// Copyright (c) Files Community
+// Copyright (c) Files Community
 // Licensed under the MIT License.
 
 using System.Drawing;
@@ -280,7 +280,7 @@ namespace FastExplorer.ShellContextMenu
         {
             var owningThread = new ThreadWithMessageQueue();
 
-            return await owningThread.PostMethod<FilesContextMenu>(() =>
+            var result = await owningThread.PostMethod<FilesContextMenu>(() =>
             {
                 var shellItems = new List<ShellItem>();
 
@@ -304,6 +304,8 @@ namespace FastExplorer.ShellContextMenu
                         item.Dispose();
                 }
             });
+            if (result == null) owningThread.Dispose();
+            return result;
         }
 
         /// <summary>
@@ -327,7 +329,7 @@ namespace FastExplorer.ShellContextMenu
 
             var owningThread = new ThreadWithMessageQueue();
 
-            return await owningThread.PostMethod<FilesContextMenu>(() =>
+            var result = await owningThread.PostMethod<FilesContextMenu>(() =>
             {
                 PIDL? pidlFolder = null;
                 try
@@ -416,13 +418,17 @@ namespace FastExplorer.ShellContextMenu
                     pidlFolder?.Dispose();
                 }
             });
+            if (result == null) owningThread.Dispose();
+            return result;
         }
 
         public async static Task<FilesContextMenu?> GetContextMenuForFiles(ShellItem[] shellItems, uint flags, Func<string, bool>? itemFilter = null)
         {
             var owningThread = new ThreadWithMessageQueue();
 
-            return await owningThread.PostMethod<FilesContextMenu>(() => GetContextMenuForFiles(shellItems, flags, owningThread, itemFilter));
+            var result = await owningThread.PostMethod<FilesContextMenu>(() => GetContextMenuForFiles(shellItems, flags, owningThread, itemFilter));
+            if (result == null) owningThread.Dispose();
+            return result;
         }
 
         private static FilesContextMenu? GetContextMenuForFiles(ShellItem[] shellItems, uint flags, ThreadWithMessageQueue owningThread, Func<string, bool>? itemFilter = null)
@@ -466,6 +472,7 @@ namespace FastExplorer.ShellContextMenu
                 fMask =
                     User32.MenuItemInfoMask.MIIM_BITMAP |
                     User32.MenuItemInfoMask.MIIM_FTYPE |
+                    User32.MenuItemInfoMask.MIIM_STATE |
                     User32.MenuItemInfoMask.MIIM_STRING |
                     User32.MenuItemInfoMask.MIIM_ID |
                     User32.MenuItemInfoMask.MIIM_SUBMENU,
@@ -492,6 +499,7 @@ namespace FastExplorer.ShellContextMenu
                 }
 
                 menuItem.Type = (uint)menuItemInfo.fType;
+                menuItem.State = (uint)menuItemInfo.fState;
 
                 // wID - idCmdFirst
                 menuItem.ID = (int)(menuItemInfo.wID - 1);
@@ -549,7 +557,9 @@ namespace FastExplorer.ShellContextMenu
                         {
                             try
                             {
-                                cMenu2?.HandleMenuMsg((uint)User32.WindowMessage.WM_INITMENUPOPUP, (IntPtr)hSubMenu, new IntPtr(index));
+                                if (_cMenu is Shell32.IContextMenu3 cm3)
+                                    cm3.HandleMenuMsg2((uint)User32.WindowMessage.WM_INITMENUPOPUP, (IntPtr)hSubMenu, new IntPtr(index), out _);
+                                else cMenu2?.HandleMenuMsg((uint)User32.WindowMessage.WM_INITMENUPOPUP, (IntPtr)hSubMenu, new IntPtr(index));
                             }
                             catch (Exception ex) when (ex is InvalidCastException or ArgumentException)
                             {
@@ -561,7 +571,7 @@ namespace FastExplorer.ShellContextMenu
                                 // Only for dynamic/owner drawn? (open with, etc)
                             }
 
-                            EnumMenuItems(hSubMenu, subItems, true);
+                            EnumMenuItems(hSubMenu, subItems, false);
                         }
                     }
                 }
@@ -674,19 +684,17 @@ namespace FastExplorer.ShellContextMenu
                     }
                 }
 
-                // TODO: Free unmanaged resources (unmanaged objects) and override a finalizer below
-                if (_hMenu is not null)
+                // Release COM and native menu handles on their owning STA after queued work.
+                // Do not wait for a slow extension on the WPF UI thread when the menu closes.
+                _ = _owningThread.PostMethod(() =>
                 {
-                    User32.DestroyMenu(_hMenu);
-                    _hMenu = null;
-                }
-                if (_cMenu is not null)
-                {
-                    Marshal.ReleaseComObject(_cMenu);
-                    _cMenu = null;
-                }
-
-                _owningThread.Dispose();
+                    try
+                    {
+                        if (_hMenu is not null) { User32.DestroyMenu(_hMenu); _hMenu = null; }
+                        if (_cMenu is not null) { Marshal.ReleaseComObject(_cMenu); _cMenu = null; }
+                    }
+                    finally { _owningThread.Dispose(); }
+                });
             }
         }
 
@@ -702,4 +710,3 @@ namespace FastExplorer.ShellContextMenu
         }
     }
 }
-
