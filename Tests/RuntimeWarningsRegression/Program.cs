@@ -11,12 +11,13 @@ using System.Windows.Threading;
 using System.Xml.Linq;
 using FastExplorer;
 
-internal static class Program
+internal static partial class Program
 {
     [STAThread]
     private static void Main()
     {
         CheckStoreUpdate();
+        CheckBoundaryNavigation();
         var trace = new StringWriter();
         var listener = new TextWriterTraceListener(trace);
         PresentationTraceSources.DataBindingSource.Listeners.Add(listener);

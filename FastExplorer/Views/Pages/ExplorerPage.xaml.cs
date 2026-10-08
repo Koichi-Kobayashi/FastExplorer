@@ -4213,6 +4213,12 @@ namespace FastExplorer.Views.Pages
             if (control == null)
                 return;
 
+            if (FileListBoundaryNavigation.Handle((ItemsControl)control, e.Key, Keyboard.Modifiers))
+            {
+                e.Handled = true;
+                return;
+            }
+
             // F2キーでリネームを開始
             if (e.Key == Key.F2)
             {
