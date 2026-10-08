@@ -913,4 +913,6 @@
   <data name="Tabs" xml:space="preserve"><value>टैब</value></data>
   <data name="NewTab" xml:space="preserve"><value>नया टैब</value></data>
   <data name="CloseTab" xml:space="preserve"><value>टैब बंद करें</value></data>
+  <data name="LockTab" xml:space="preserve"><value>टैब लॉक करें</value></data>
+  <data name="UnlockTab" xml:space="preserve"><value>टैब अनलॉक करें</value></data>
 </root>

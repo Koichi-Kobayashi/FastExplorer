@@ -324,6 +324,9 @@ namespace FastExplorer.Services
         /// 保存されたタブのパスのリストを取得または設定します
         /// </summary>
         public List<string> TabPaths { get; set; } = new();
+        public List<bool> TabLocks { get; set; } = new();
+        public List<bool> LeftPaneTabLocks { get; set; } = new();
+        public List<bool> RightPaneTabLocks { get; set; } = new();
 
         public Models.TabDisplayMode TabDisplayMode { get; set; } = Models.TabDisplayMode.Top;
         public double LeftSideTabWidth { get; set; } = 180;

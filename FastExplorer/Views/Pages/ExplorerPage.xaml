@@ -2131,6 +2131,9 @@
       x:Key="TabContextMenu"
       x:Shared="False"
       Opened="TabContextMenu_Opened">
+      <MenuItem x:Name="ToggleTabLockMenuItem" Click="TabContextMenuItem_Click"
+        Header="{localization:LocalizationHelperExtension LockTab}" />
+      <Separator />
       <MenuItem
         x:Name="DuplicateTabMenuItem"
         Click="TabContextMenuItem_Click"
@@ -2163,7 +2166,7 @@
       x:Key="SplitPaneTabItemStyle"
       BasedOn="{StaticResource {x:Type TabItem}}"
       TargetType="TabItem">
-      <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="True" />
+      <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="{Binding CanClose}" />
       <Setter Property="ToolTip" Value="{Binding ParentPath}" />
       <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
       <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TabItem_PreviewMouseLeftButtonDown" />
@@ -2177,7 +2180,7 @@
       x:Key="SinglePaneTabItemStyle"
       BasedOn="{StaticResource {x:Type TabItem}}"
       TargetType="TabItem">
-      <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="True" />
+      <Setter Property="uiControls:TabControlExtensions.IsClosable" Value="{Binding CanClose}" />
       <Setter Property="ToolTip" Value="{Binding ParentPath}" />
       <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
       <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TabItem_PreviewMouseLeftButtonDown" />
@@ -2187,6 +2190,9 @@
 
     <!--  TabControl用のItemTemplate（共通化）  -->
     <DataTemplate x:Key="TabItemHeaderTemplate" DataType="{x:Type models:ExplorerTab}">
+     <StackPanel Orientation="Horizontal" ToolTip="{Binding ParentPath}">
+      <ui:SymbolIcon Symbol="LockClosed20" FontSize="14" Margin="0,0,4,0"
+        Visibility="{Binding IsLocked, Converter={StaticResource BooleanToVisibilityConverter}}" />
       <TextBlock
         VerticalAlignment="Center"
         Text="{Binding Title, Mode=OneWay}"
@@ -2198,6 +2204,7 @@
             TextWrapping="Wrap" />
         </TextBlock.ToolTip>
       </TextBlock>
+     </StackPanel>
     </DataTemplate>
 
     <!--  TabControl用のContentTemplate（共通化）  -->

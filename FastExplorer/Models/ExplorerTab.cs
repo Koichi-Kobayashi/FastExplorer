@@ -16,6 +16,12 @@
         [ObservableProperty]
         private string _title = string.Empty;
 
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanClose))]
+        private bool _isLocked;
+
+        public bool CanClose => !IsLocked;
+
         /// <summary>
         /// 現在表示しているパスを取得または設定します
         /// </summary>

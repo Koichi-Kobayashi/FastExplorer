@@ -37,6 +37,7 @@ public partial class SideTabStrip : UserControl
     private DispatcherOperation? _restoreOperation;
     private Point _dragStart;
     private ExplorerTab? _dragTab;
+    private ViewModels.Pages.ExplorerPageViewModel? _pageViewModel;
     private const string DragFormat = "FastExplorer.SideTabReorder";
 
     public SideTabStrip()
@@ -46,6 +47,8 @@ public partial class SideTabStrip : UserControl
         {
             if (DataContext is ExplorerPage page)
             {
+                _pageViewModel = page.ViewModel;
+                _pageViewModel.TabLockChanged += TabLockChanged;
                 IsRightPane = Owner.Name == "RightPaneTabControl";
                 SettingsService ??= page.ViewModel.TabSettingsService;
                 SetCurrentValue(AddCommandProperty, Owner.Name switch
@@ -64,6 +67,8 @@ public partial class SideTabStrip : UserControl
         };
         Unloaded += (_, _) =>
         {
+            if (_pageViewModel != null) _pageViewModel.TabLockChanged -= TabLockChanged;
+            _pageViewModel = null;
             if (_scroll != null) _scroll.ScrollChanged -= ScrollChanged;
             _scroll = null;
             if (Owner != null) Owner.LayoutUpdated -= Owner_LayoutUpdated;
@@ -83,6 +88,16 @@ public partial class SideTabStrip : UserControl
     {
         if (DataContext is ExplorerPage page && page.ViewModel.IsSplitPaneEnabled)
             page.ViewModel.ActivePane = IsRightPane ? 2 : 0;
+    }
+
+    private void TabLockChanged(ExplorerTab tab)
+    {
+        // セッション復元によるスクロール位置の復元後に、明示的に移動した選択タブを表示する。
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+        {
+            if (IsLoaded && IsVisible && Mode == TabDisplayMode.Side && TabList.SelectedItem == tab)
+                TabList.ScrollIntoView(tab);
+        }));
     }
 
     private void RestoreWidth()
@@ -234,7 +249,9 @@ public partial class SideTabStrip : UserControl
     private void Tabs_DragOver(object sender, DragEventArgs e)
     {
         if (!e.Data.GetDataPresent(DragFormat)) return;
-        e.Effects = e.Data.GetData(DragFormat) is ExplorerTab tab && Owner.Items.Contains(tab)
+        e.Effects = e.Data.GetData(DragFormat) is ExplorerTab tab &&
+            Owner.ItemsSource is ObservableCollection<ExplorerTab> tabs &&
+            TabOrderRules.CanMove(tabs, tab, GetDropIndex(e, tab, tabs))
             ? DragDropEffects.Move : DragDropEffects.None;
         if (_scroll != null)
         {
@@ -251,15 +268,22 @@ public partial class SideTabStrip : UserControl
         e.Handled = true;
         if (e.Data.GetData(DragFormat) is not ExplorerTab tab ||
             Owner.ItemsSource is not ObservableCollection<ExplorerTab> tabs || !tabs.Contains(tab)) return;
-        var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
-        int target = item?.DataContext is ExplorerTab targetTab ? tabs.IndexOf(targetTab) : tabs.Count;
-        if (item != null && e.GetPosition(item).Y > item.ActualHeight / 2) target++;
+        int target = GetDropIndex(e, tab, tabs);
         var selected = Owner.SelectedItem;
-        int source = tabs.IndexOf(tab);
-        if (source < target) target--;
-        target = Math.Clamp(target, 0, tabs.Count - 1);
-        if (source != target) tabs.Move(source, target);
+        if (!TabOrderRules.Move(tabs, tab, target)) { e.Effects = DragDropEffects.None; return; }
+        e.Effects = DragDropEffects.Move;
         Owner.SetCurrentValue(TabControl.SelectedItemProperty, selected);
+    }
+
+    private static int GetDropIndex(DragEventArgs e, ExplorerTab tab, ObservableCollection<ExplorerTab> tabs)
+    {
+        var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
+        var targetTab = item?.DataContext as ExplorerTab;
+        if (!TabOrderRules.CanTarget(tab, targetTab)) return -1;
+        int target = targetTab != null ? tabs.IndexOf(targetTab) : tabs.Count;
+        if (item != null && e.GetPosition(item).Y > item.ActualHeight / 2) target++;
+        if (tabs.IndexOf(tab) < target) target--;
+        return tabs.Count == 0 ? -1 : Math.Clamp(target, 0, tabs.Count - 1);
     }
 
     private static T? FindAncestor<T>(DependencyObject? element) where T : DependencyObject

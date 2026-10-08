@@ -19,7 +19,7 @@ using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
 
-internal static class Program
+internal static partial class Program
 {
     private static int _checks;
     private static readonly List<ExplorerViewModel> Models = new();
@@ -45,6 +45,7 @@ internal static class Program
             CheckTooltip();
             CheckSession(service);
             CheckNavigation(service, root);
+            CheckTabLocks(root);
             foreach (var theme in new[] { "Light", "Dark" })
             {
                 CheckLayout(app, service, theme);
@@ -123,7 +124,7 @@ internal static class Program
         vm.ToggleSplitPaneCommand.Execute(null);
         Assert(vm.TabDisplayMode == TabDisplayMode.Side && vm.SelectedLeftPaneTab == tab, "Side Single to Split");
         vm.ToggleSplitPaneCommand.Execute(null);
-        Assert(vm.TabDisplayMode == TabDisplayMode.Side && vm.SelectedTab == tab && vm.RightPaneTabs.Count == 0, "Side Split to Single keeps existing left-pane policy");
+        Assert(vm.TabDisplayMode == TabDisplayMode.Side && vm.SelectedTab == tab && vm.RightPaneTabs.Count == 1, "Side Split to Single preserves dormant right-pane tabs");
         for (int i = 0; i < 3; i++) { vm.ToggleSplitPaneCommand.Execute(null); vm.ToggleSplitPaneCommand.Execute(null); }
         Assert(vm.TabDisplayMode == TabDisplayMode.Side && vm.SelectedTab == tab, "Repeated split changes preserve display mode");
 
@@ -402,7 +403,7 @@ internal static class Program
         foreach (var lang in new[] { "ja-JP", "en-US", "de-DE", "es-ES", "fr-FR", "ko-KR", "zh-Hans", "hi-IN" })
         {
             var strings = XDocument.Load(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, $"../../../../../FastExplorer/Strings/{lang}/Resources.resw")));
-            foreach (var key in new[] { "TabDisplay", "TopTabs", "SideTabs", "Tabs", "NewTab", "CloseTab" })
+            foreach (var key in new[] { "TabDisplay", "TopTabs", "SideTabs", "Tabs", "NewTab", "CloseTab", "LockTab", "UnlockTab" })
                 Assert(strings.Descendants("data").Count(e => (string?)e.Attribute("name") == key) == 1, lang + " string " + key);
         }
     }
@@ -430,6 +431,10 @@ internal static class Program
 
     private static void CheckPage(Application app, WindowSettingsService service, string theme)
     {
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("pack://application:,,,/FastExplorer;component/Controls/FileDataGridTemplate.xaml")
+        });
         var appSource = XDocument.Load(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../FastExplorer/App.xaml")));
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         foreach (var element in appSource.Descendants().Where(e => e.Name.NamespaceName == "clr-namespace:FastExplorer.Helpers.Converter"))
@@ -480,6 +485,8 @@ internal static class Program
                         var status = grid.Children.OfType<Border>().Single(b => Grid.GetRow(b) == 3);
                         Assert(Descendants<ContentPresenter>(status).Any(p => ReferenceEquals(p.Content, tabModel)), "Status bar retains the selected pane's ViewModel");
                     }
+                    CheckLockPresentation(page, vm, theme, mode);
+                    strips = Descendants<SideTabStrip>(page).ToArray();
                     var image = new RenderTargetBitmap((int)page.ActualWidth, (int)page.ActualHeight, 96, 96, PixelFormats.Pbgra32);
                     image.Render(page);
                     var imageEncoder = new PngBitmapEncoder(); imageEncoder.Frames.Add(BitmapFrame.Create(image));
@@ -677,7 +684,7 @@ internal static class Program
     }
     private static void Assert(bool condition, string message) { _checks++; if (!condition) throw new Exception(message); }
     private static object? GetField(object target, string name) => target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(target);
-    private static void SetField(object target, string name, object value) => target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(target, value);
+    private static void SetField(object target, string name, object? value) => target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(target, value);
     private static void Invoke(object target, string name, params object[] args) => target.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(target, args);
     private static T? Child<T>(DependencyObject parent) where T : DependencyObject
     {

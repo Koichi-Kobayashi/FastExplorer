@@ -913,4 +913,6 @@
   <data name="Tabs" xml:space="preserve"><value>Onglets</value></data>
   <data name="NewTab" xml:space="preserve"><value>Nouvel onglet</value></data>
   <data name="CloseTab" xml:space="preserve"><value>Fermer cet onglet</value></data>
+  <data name="LockTab" xml:space="preserve"><value>Verrouiller l'onglet</value></data>
+  <data name="UnlockTab" xml:space="preserve"><value>Déverrouiller l'onglet</value></data>
 </root>

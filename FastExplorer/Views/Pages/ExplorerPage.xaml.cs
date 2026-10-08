@@ -3328,6 +3328,13 @@ namespace FastExplorer.Views.Pages
         {
             UpdateDebugGridLinesState();
 
+            if (e.Key == Key.W && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                ViewModel.CloseSelectedTabCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+
             if (e.Key == Key.F2)
             {
                 // フォーカスされている DataGrid を取得
@@ -8613,6 +8620,10 @@ namespace FastExplorer.Views.Pages
                     if (item is System.Windows.Controls.MenuItem menuItem)
                     {
                         menuItem.Tag = tab;
+                        if (menuItem.Name == "ToggleTabLockMenuItem")
+                            menuItem.Header = LocalizationHelper.GetString(tab?.IsLocked == true ? "UnlockTab" : "LockTab");
+                        if (menuItem.Name == "MoveTabToNewWindowMenuItem")
+                            menuItem.IsEnabled = tab?.CanClose == true;
                     }
                 }
                 AddTabDisplayMenu(contextMenu);
@@ -8665,6 +8676,10 @@ namespace FastExplorer.Views.Pages
 
                 switch (menuItemName)
                 {
+                    case "ToggleTabLockMenuItem":
+                        if (tab.IsLocked) ViewModel.UnlockTabCommand.Execute(tab);
+                        else ViewModel.LockTabCommand.Execute(tab);
+                        break;
                     case "DuplicateTabMenuItem":
                         ViewModel.DuplicateTabCommand.Execute(tab);
                         break;
@@ -9191,7 +9206,11 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            e.Effects = DragDropEffects.Move;
+            var target = VirtualTreeUtil.FindAncestor<TabItem>(e.OriginalSource as DependencyObject)?.DataContext as ExplorerTab;
+            var tabs = (sender as TabControl)?.ItemsSource as ObservableCollection<ExplorerTab>;
+            e.Effects = _draggedTab != null && tabs != null && TabOrderRules.CanTarget(_draggedTab, target) &&
+                TabOrderRules.CanInsert(tabs, _draggedTab, target == null ? tabs.Count : tabs.IndexOf(target))
+                ? DragDropEffects.Move : DragDropEffects.None;
             e.Handled = true;
         }
 
@@ -9333,6 +9352,14 @@ namespace FastExplorer.Views.Pages
                     }
                 }
 
+                if (!TabOrderRules.CanTarget(_draggedTab, targetTab) ||
+                    !TabOrderRules.CanInsert(dropTabs, _draggedTab, targetTab == null ? dropTabs.Count : dropTabs.IndexOf(targetTab)))
+                {
+                    e.Effects = DragDropEffects.None;
+                    e.Handled = true;
+                    return;
+                }
+
                 // コレクション変更を高速化するため、UI更新を最小限に抑制
                 if (isCrossPaneMove)
                 {
@@ -9428,7 +9455,7 @@ namespace FastExplorer.Views.Pages
                                     if (draggedIndex != lastIndex)
                                     {
                                         // Moveメソッドを使用してUI更新を1回に削減
-                                        dropTabs.Move(draggedIndex, lastIndex);
+                                        if (!TabOrderRules.Move(dropTabs, _draggedTab, lastIndex)) return;
                                         dropTabControl.SelectedItem = _draggedTab;
                                     }
                                     return;
@@ -9451,7 +9478,7 @@ namespace FastExplorer.Views.Pages
                     // コレクションの変更を実行（Moveメソッドで1回のUI更新のみ）
                     // ObservableCollection.Moveは、RemoveAtとInsertを1回の操作として実行し、
                     // CollectionChangedイベントを1回だけ発火するため、パフォーマンスが向上
-                    dropTabs.Move(draggedIndex, targetIndex);
+                    if (!TabOrderRules.Move(dropTabs, _draggedTab, targetIndex)) return;
 
                     // SelectedItemを同期的に設定（ListViewが表示されるようにする）
                     // TwoWayバインディングにより、ViewModelも自動的に更新され、TabItemのIsSelectedも自動的に更新される

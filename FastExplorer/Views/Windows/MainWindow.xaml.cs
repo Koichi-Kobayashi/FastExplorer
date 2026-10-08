@@ -504,40 +504,7 @@ public partial class MainWindow : INavigationWindow
                 
                 if (_cachedExplorerPageViewModel != null)
                 {
-                    settings.SelectedTabIndex = Math.Max(0, _cachedExplorerPageViewModel.Tabs.IndexOf(_cachedExplorerPageViewModel.SelectedTab!));
-                    settings.SelectedLeftPaneTabIndex = Math.Max(0, _cachedExplorerPageViewModel.LeftPaneTabs.IndexOf(_cachedExplorerPageViewModel.SelectedLeftPaneTab!));
-                    settings.SelectedRightPaneTabIndex = Math.Max(0, _cachedExplorerPageViewModel.RightPaneTabs.IndexOf(_cachedExplorerPageViewModel.SelectedRightPaneTab!));
-                    if (_cachedExplorerPageViewModel.IsSplitPaneEnabled)
-                    {
-                        // 分割ペインモードの場合、左右のペインのタブ情報をそれぞれ保存
-                        var leftPaneTabs = _cachedExplorerPageViewModel.LeftPaneTabs;
-                        var leftPaneTabPaths = new System.Collections.Generic.List<string>(leftPaneTabs.Count);
-                        foreach (var tab in leftPaneTabs)
-                        {
-                            leftPaneTabPaths.Add(tab.CurrentPath ?? string.Empty);
-                        }
-                        settings.LeftPaneTabPaths = leftPaneTabPaths;
-
-                        var rightPaneTabs = _cachedExplorerPageViewModel.RightPaneTabs;
-                        var rightPaneTabPaths = new System.Collections.Generic.List<string>(rightPaneTabs.Count);
-                        foreach (var tab in rightPaneTabs)
-                        {
-                            rightPaneTabPaths.Add(tab.CurrentPath ?? string.Empty);
-                        }
-                        settings.RightPaneTabPaths = rightPaneTabPaths;
-                    }
-                    else
-                    {
-                        // 通常モードの場合、従来通り
-                        var tabs = _cachedExplorerPageViewModel.Tabs;
-                        var tabPaths = new System.Collections.Generic.List<string>(tabs.Count);
-                        foreach (var tab in tabs)
-                        {
-                            // CurrentPathが空の場合はホームなので、空文字列として保存
-                            tabPaths.Add(tab.CurrentPath ?? string.Empty);
-                        }
-                        settings.TabPaths = tabPaths;
-                    }
+                    _cachedExplorerPageViewModel.SaveTabSession(settings);
                 }
             }
             catch
