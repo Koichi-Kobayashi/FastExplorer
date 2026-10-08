@@ -38,7 +38,7 @@ public partial class SideTabStrip : UserControl
     private Point _dragStart;
     private ExplorerTab? _dragTab;
     private ViewModels.Pages.ExplorerPageViewModel? _pageViewModel;
-    private const string DragFormat = "FastExplorer.SideTabReorder";
+    internal const string DragFormat = "FastExplorer.SideTabReorder";
 
     public SideTabStrip()
     {
@@ -110,6 +110,7 @@ public partial class SideTabStrip : UserControl
     private static void PresentationChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var strip = (SideTabStrip)d;
+        strip._dragTab = null;
         strip.UpdatePresentation();
         if (strip.Mode == TabDisplayMode.Side) strip.QueueRestore();
     }
@@ -282,9 +283,9 @@ public partial class SideTabStrip : UserControl
         Owner.SetCurrentValue(TabControl.SelectedItemProperty, selected);
     }
 
-    private static int GetDropIndex(DragEventArgs e, ExplorerTab tab, ObservableCollection<ExplorerTab> tabs)
+    private int GetDropIndex(DragEventArgs e, ExplorerTab tab, ObservableCollection<ExplorerTab> tabs)
     {
-        var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
+        var item = TabDropHitTest.FindNearestContainer<ListBoxItem>(TabList, e.GetPosition(TabList));
         var targetTab = item?.DataContext as ExplorerTab;
         if (!TabOrderRules.CanTarget(tab, targetTab)) return -1;
         int target = targetTab != null ? tabs.IndexOf(targetTab) : tabs.Count;

@@ -158,6 +158,7 @@ internal static partial class Program
             CheckLockDragDrop(page, vm, owner, mode);
             CheckTabDoubleClick(page, vm, owner, mode);
             CheckTabActions(page, vm, owner, mode);
+            CheckDragBoundaryGaps(page, vm, owner, mode);
         }
     }
 

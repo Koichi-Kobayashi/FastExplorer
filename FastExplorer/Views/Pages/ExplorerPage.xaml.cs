@@ -1692,7 +1692,14 @@ namespace FastExplorer.Views.Pages
         {
             // プロパティ名をキャッシュ（高速化）
             var propertyName = e.PropertyName;
-            if (propertyName == nameof(ExplorerPageViewModel.ActivePane))
+            if (propertyName == nameof(ExplorerPageViewModel.TabDisplayMode))
+            {
+                ReleaseMouseCapture();
+                _draggedTab = null;
+                _draggedTabItem = null;
+                _isTabDragging = false;
+            }
+            else if (propertyName == nameof(ExplorerPageViewModel.ActivePane))
             {
                 // ActivePaneが変更された場合、ListViewのキャッシュをクリアして、背景色を更新
                 // キャッシュをクリアすることで、確実に最新のListViewを取得できるようにする
@@ -8786,7 +8793,7 @@ namespace FastExplorer.Views.Pages
             }
 
             // 早期リターン: ドラッグ条件を満たさない場合は処理しない
-            if (_draggedTabItem == null || _isTabDragging)
+            if (_draggedTabItem is not TabItem dragSource || _isTabDragging)
                 return;
 
             // 閉じるボタン上でのドラッグを防ぐ
@@ -8823,7 +8830,7 @@ namespace FastExplorer.Views.Pages
 
                 foreach (var tabControl in tabControls)
                 {
-                    tabControl.Drop += dropHandler;
+                    tabControl.AddHandler(UIElement.PreviewDropEvent, dropHandler, handledEventsToo: true);
                 }
 
                 // ウィンドウを取得
@@ -8872,7 +8879,7 @@ namespace FastExplorer.Views.Pages
                             e.UseDefaultCursors = true;
                         }
                     };
-                    _draggedTabItem.GiveFeedback += giveFeedbackHandler;
+                    dragSource.GiveFeedback += giveFeedbackHandler;
                 }
 
                 // QueryContinueDragイベントでウィンドウ外へのドロップを検出
@@ -8911,12 +8918,12 @@ namespace FastExplorer.Views.Pages
                             }
                         }
                     };
-                    _draggedTabItem.QueryContinueDrag += queryContinueDragHandler;
+                    dragSource.QueryContinueDrag += queryContinueDragHandler;
                 }
 
                 try
                 {
-                    var dragResult = DragDrop.DoDragDrop(_draggedTabItem, _draggedTabItem, DragDropEffects.Move);
+                    var dragResult = DragDrop.DoDragDrop(dragSource, dragSource, DragDropEffects.Move);
 
                     // ウィンドウ外にドロップされた場合、またはTabControl_Dropが呼ばれなかった場合
                     if (!dropHandled && _draggedTab != null)
@@ -9110,20 +9117,24 @@ namespace FastExplorer.Views.Pages
                     // Dropイベントを削除
                     foreach (var tabControl in tabControls)
                     {
-                        tabControl.Drop -= dropHandler;
+                        tabControl.RemoveHandler(UIElement.PreviewDropEvent, dropHandler);
                     }
 
                     // GiveFeedbackイベントを削除
-                    if (_draggedTabItem != null && giveFeedbackHandler != null)
+                    if (giveFeedbackHandler != null)
                     {
-                        _draggedTabItem.GiveFeedback -= giveFeedbackHandler;
+                        dragSource.GiveFeedback -= giveFeedbackHandler;
                     }
 
                     // QueryContinueDragイベントを削除
-                    if (_draggedTabItem != null && queryContinueDragHandler != null)
+                    if (queryContinueDragHandler != null)
                     {
-                        _draggedTabItem.QueryContinueDrag -= queryContinueDragHandler;
+                        dragSource.QueryContinueDrag -= queryContinueDragHandler;
                     }
+                    if (dragSource.IsMouseCaptured) dragSource.ReleaseMouseCapture();
+                    _draggedTab = null;
+                    _draggedTabItem = null;
+                    _isTabDragging = false;
                 }
 
                 _isTabDragging = false;
@@ -9210,6 +9221,8 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">ドラッグイベント引数</param>
         private void TabControl_DragOver(object sender, DragEventArgs e)
         {
+            // Side drags belong to the nested strip, even if a prior Top gesture left state.
+            if (e.Data.GetDataPresent(SideTabStrip.DragFormat)) return;
             // ファイルのドラッグ＆ドロップの場合は処理しない（ListViewで処理する）
             if (e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("FileSystemItem"))
             {
@@ -9226,8 +9239,12 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            var target = VirtualTreeUtil.FindAncestor<TabItem>(e.OriginalSource as DependencyObject)?.DataContext as ExplorerTab;
+            var target = sender is TabControl owner
+                ? TabDropHitTest.FindNearestContainer<TabItem>(owner, e.GetPosition(owner))?.DataContext as ExplorerTab
+                : null;
             var tabs = (sender as TabControl)?.ItemsSource as ObservableCollection<ExplorerTab>;
+            if (tabs != null && _draggedTab != null)
+                target = TabOrderRules.ResolvePaneTarget(tabs, _draggedTab, target);
             e.Effects = _draggedTab != null && tabs != null && TabOrderRules.CanTarget(_draggedTab, target) &&
                 TabOrderRules.CanInsert(tabs, _draggedTab, target == null ? tabs.Count : tabs.IndexOf(target))
                 ? DragDropEffects.Move : DragDropEffects.None;
@@ -9242,6 +9259,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">ドラッグイベント引数</param>
         private void TabControl_Drop(object sender, DragEventArgs e)
         {
+            if (e.Data.GetDataPresent(SideTabStrip.DragFormat)) return;
             try
             {
                 // ファイルのドラッグ＆ドロップの場合は処理しない（ListViewで処理する）
@@ -9255,6 +9273,8 @@ namespace FastExplorer.Views.Pages
                 // 早期リターン: 必要な変数がnullの場合は処理しない
                 if (_draggedTabItem == null || _draggedTab == null || sender is not TabControl dropTabControl)
                     return;
+
+                e.Handled = true;
 
                 // ViewModelプロパティを一度だけ取得してキャッシュ（高速化）
                 var isSplitPaneEnabled = ViewModel.IsSplitPaneEnabled;
@@ -9308,70 +9328,11 @@ namespace FastExplorer.Views.Pages
                 // ペイン間での移動か、同じペイン内での移動かを判定
                 bool isCrossPaneMove = sourceTabs != dropTabs;
 
-                // HitTestを一度だけ実行して結果を再利用（高速化）
+                // DragOverと同じ位置判定を使い、境界の隙間でもロック領域の判定を維持する。
                 Point dropPosition = e.GetPosition(dropTabControl);
-                HitTestResult? hitTestResult = VisualTreeHelper.HitTest(dropTabControl, dropPosition);
-
-                // ドロップ位置のTabItemを取得（高速化：一度だけ実行）
-                TabItem? targetTabItem = null;
-                ExplorerTab? targetTab = null;
-                if (hitTestResult?.VisualHit != null)
-                {
-                    targetTabItem = VirtualTreeUtil.FindAncestor<TabItem>(hitTestResult.VisualHit);
-                    if (targetTabItem != null && targetTabItem.DataContext is ExplorerTab tab)
-                    {
-                        targetTab = tab;
-                    }
-                }
-
-                // HitTestが失敗した場合、ドロップ位置から挿入位置を計算（フォールバック）
-                if (targetTab == null && dropTabs.Count > 0)
-                {
-                    // TabPanelを取得してタブの位置を計算
-                    var tabPanel = FindChild<TabPanel>(dropTabControl, null);
-                    if (tabPanel != null)
-                    {
-                        // 各TabItemの位置を確認して、ドロップ位置に最も近いタブを探す
-                        double minDistance = double.MaxValue;
-                        TabItem? closestTabItem = null;
-
-                        for (int i = 0; i < dropTabControl.Items.Count; i++)
-                        {
-                            if (dropTabControl.ItemContainerGenerator.ContainerFromIndex(i) is TabItem item)
-                            {
-                                var itemPosition = item.TransformToAncestor(dropTabControl).Transform(new Point(0, 0));
-                                var itemCenterX = itemPosition.X + item.ActualWidth / 2;
-                                var distance = Math.Abs(dropPosition.X - itemCenterX);
-
-                                if (distance < minDistance)
-                                {
-                                    minDistance = distance;
-                                    closestTabItem = item;
-                                }
-                            }
-                        }
-
-                        if (closestTabItem != null && closestTabItem.DataContext is ExplorerTab closestTab)
-                        {
-                            targetTabItem = closestTabItem;
-                            targetTab = closestTab;
-
-                            // ドロップ位置がタブの右側にある場合は、次の位置に挿入
-                            var closestPosition = closestTabItem.TransformToAncestor(dropTabControl).Transform(new Point(0, 0));
-                            var closestCenterX = closestPosition.X + closestTabItem.ActualWidth / 2;
-                            if (dropPosition.X > closestCenterX)
-                            {
-                                // 右側にドロップされた場合は、次のタブの位置を探す
-                                int closestIndex = dropTabs.IndexOf(closestTab);
-                                if (closestIndex >= 0 && closestIndex < dropTabs.Count - 1)
-                                {
-                                    targetTab = dropTabs[closestIndex + 1];
-                                }
-                            }
-                        }
-                    }
-                }
-
+                var targetTabItem = TabDropHitTest.FindNearestContainer<TabItem>(dropTabControl, dropPosition);
+                var targetTab = targetTabItem?.DataContext as ExplorerTab;
+                targetTab = TabOrderRules.ResolvePaneTarget(dropTabs, _draggedTab, targetTab);
                 if (!TabOrderRules.CanTarget(_draggedTab, targetTab) ||
                     !TabOrderRules.CanInsert(dropTabs, _draggedTab, targetTab == null ? dropTabs.Count : dropTabs.IndexOf(targetTab)))
                 {

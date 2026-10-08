@@ -21,7 +21,7 @@
    ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.CanContentScroll="False"
    VirtualizingPanel.IsVirtualizing="False" AllowDrop="True"
    PreviewMouseLeftButtonDown="Tabs_MouseDown" PreviewMouseMove="Tabs_MouseMove"
-   DragOver="Tabs_DragOver" Drop="Tabs_Drop">
+   PreviewDragEnter="Tabs_DragOver" PreviewDragOver="Tabs_DragOver" PreviewDrop="Tabs_Drop">
    <ListBox.ItemContainerStyle>
     <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
