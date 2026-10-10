@@ -267,6 +267,7 @@ namespace FastExplorer.ViewModels.Pages
             _fileSystemService = fileSystemService;
             _favoriteService = favoriteService;
             _windowSettingsService = windowSettingsService;
+            TrackTabGroupMemberships();
             if (windowSettingsService != null)
             {
                 TabDisplayMode = windowSettingsService.GetSettings().TabDisplayMode;
@@ -969,9 +970,7 @@ namespace FastExplorer.ViewModels.Pages
             try
             {
                 tab.IsLocked = locked;
-                int boundary = tabs.Count(t => t.IsLocked && t != tab);
-                int source = tabs.IndexOf(tab);
-                if (source != boundary) tabs.Move(source, boundary);
+                TabOrderRules.NormalizeLocks(tabs, tab);
                 // Moveによるコントロール側の一時的な選択変更を元に戻す。
                 SelectedTab = selected;
                 SelectedLeftPaneTab = left;
@@ -996,17 +995,23 @@ namespace FastExplorer.ViewModels.Pages
             {
                 settings.LeftPaneTabPaths = LeftPaneTabs.Select(t => t.CurrentPath ?? string.Empty).ToList();
                 settings.LeftPaneTabLocks = LeftPaneTabs.Select(t => t.IsLocked).ToList();
+                settings.LeftPaneTabGroupIds = LeftPaneTabs.Select(t => t.GroupId).ToList();
+                settings.LeftPaneTabGroups = TabGroups.Select(TabGroupSession.Capture).ToList();
             }
             else
             {
                 settings.TabPaths = Tabs.Select(t => t.CurrentPath ?? string.Empty).ToList();
                 settings.TabLocks = Tabs.Select(t => t.IsLocked).ToList();
+                settings.TabGroupIds = Tabs.Select(t => t.GroupId).ToList();
+                settings.TabGroups = TabGroups.Select(TabGroupSession.Capture).ToList();
             }
             if (RightPaneTabs.Count > 0 || IsSplitPaneEnabled)
             {
                 settings.SelectedRightPaneTabIndex = Math.Max(0, RightPaneTabs.IndexOf(SelectedRightPaneTab!));
                 settings.RightPaneTabPaths = RightPaneTabs.Select(t => t.CurrentPath ?? string.Empty).ToList();
                 settings.RightPaneTabLocks = RightPaneTabs.Select(t => t.IsLocked).ToList();
+                settings.RightPaneTabGroupIds = RightPaneTabs.Select(t => t.GroupId).ToList();
+                settings.RightPaneTabGroups = RightPaneTabGroups.Select(TabGroupSession.Capture).ToList();
             }
         }
 
@@ -1713,22 +1718,23 @@ namespace FastExplorer.ViewModels.Pages
                 if (settings == null)
                     return;
 
+                RestoreTabGroups(settings);
                 // UIスレッドでタブを復元（ObservableCollectionへの追加はUIスレッドで実行する必要がある）
                 if (IsSplitPaneEnabled)
                 {
                     // 分割ペインの場合は左右のペインのタブを復元
-                    RestorePaneTabs(settings.LeftPaneTabPaths, LeftPaneTabs, (tab) => SelectedLeftPaneTab = tab, settings.SelectedLeftPaneTabIndex, settings.LeftPaneTabLocks);
-                    RestorePaneTabs(settings.RightPaneTabPaths, RightPaneTabs, (tab) => SelectedRightPaneTab = tab, settings.SelectedRightPaneTabIndex, settings.RightPaneTabLocks);
+                    RestorePaneTabs(settings.LeftPaneTabPaths, LeftPaneTabs, (tab) => SelectedLeftPaneTab = tab, settings.SelectedLeftPaneTabIndex, settings.LeftPaneTabLocks, settings.LeftPaneTabGroupIds);
+                    RestorePaneTabs(settings.RightPaneTabPaths, RightPaneTabs, (tab) => SelectedRightPaneTab = tab, settings.SelectedRightPaneTabIndex, settings.RightPaneTabLocks, settings.RightPaneTabGroupIds);
                 }
                 else
                 {
                     // 通常モードの場合は従来通り
-                    RestorePaneTabs(settings.RightPaneTabPaths, RightPaneTabs, (tab) => SelectedRightPaneTab = tab, settings.SelectedRightPaneTabIndex, settings.RightPaneTabLocks);
+                    RestorePaneTabs(settings.RightPaneTabPaths, RightPaneTabs, (tab) => SelectedRightPaneTab = tab, settings.SelectedRightPaneTabIndex, settings.RightPaneTabLocks, settings.RightPaneTabGroupIds);
                     var tabPaths = settings.TabPaths;
                     if (tabPaths == null || tabPaths.Count == 0)
                         return;
 
-                    RestorePaneTabs(tabPaths, Tabs, (tab) => SelectedTab = tab, settings.SelectedTabIndex, settings.TabLocks);
+                    RestorePaneTabs(tabPaths, Tabs, (tab) => SelectedTab = tab, settings.SelectedTabIndex, settings.TabLocks, settings.TabGroupIds);
                 }
             }
             catch
@@ -1753,22 +1759,23 @@ namespace FastExplorer.ViewModels.Pages
                     return;
 
                 var settings = windowSettingsService.GetSettings();
+                RestoreTabGroups(settings);
 
                 if (IsSplitPaneEnabled)
                 {
                     // 分割ペインの場合は左右のペインのタブを復元
-                    RestorePaneTabs(settings.LeftPaneTabPaths, LeftPaneTabs, (tab) => SelectedLeftPaneTab = tab, settings.SelectedLeftPaneTabIndex, settings.LeftPaneTabLocks);
-                    RestorePaneTabs(settings.RightPaneTabPaths, RightPaneTabs, (tab) => SelectedRightPaneTab = tab, settings.SelectedRightPaneTabIndex, settings.RightPaneTabLocks);
+                    RestorePaneTabs(settings.LeftPaneTabPaths, LeftPaneTabs, (tab) => SelectedLeftPaneTab = tab, settings.SelectedLeftPaneTabIndex, settings.LeftPaneTabLocks, settings.LeftPaneTabGroupIds);
+                    RestorePaneTabs(settings.RightPaneTabPaths, RightPaneTabs, (tab) => SelectedRightPaneTab = tab, settings.SelectedRightPaneTabIndex, settings.RightPaneTabLocks, settings.RightPaneTabGroupIds);
                 }
                 else
                 {
                     // 通常モードの場合は従来通り
-                    RestorePaneTabs(settings.RightPaneTabPaths, RightPaneTabs, (tab) => SelectedRightPaneTab = tab, settings.SelectedRightPaneTabIndex, settings.RightPaneTabLocks);
+                    RestorePaneTabs(settings.RightPaneTabPaths, RightPaneTabs, (tab) => SelectedRightPaneTab = tab, settings.SelectedRightPaneTabIndex, settings.RightPaneTabLocks, settings.RightPaneTabGroupIds);
                     var tabPaths = settings.TabPaths;
                     if (tabPaths == null || tabPaths.Count == 0)
                         return;
 
-                    RestorePaneTabs(tabPaths, Tabs, (tab) => SelectedTab = tab, settings.SelectedTabIndex, settings.TabLocks);
+                    RestorePaneTabs(tabPaths, Tabs, (tab) => SelectedTab = tab, settings.SelectedTabIndex, settings.TabLocks, settings.TabGroupIds);
                 }
             }
             catch
@@ -1783,23 +1790,17 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="tabPaths">復元するタブのパスのリスト</param>
         /// <param name="tabs">タブを追加するコレクション</param>
         /// <param name="setSelectedTab">選択タブを設定するアクション</param>
-        private void RestorePaneTabs(List<string> tabPaths, ObservableCollection<ExplorerTab> tabs, Action<ExplorerTab> setSelectedTab, int selectedIndex = 0, List<bool>? locks = null)
+        private void RestorePaneTabs(List<string> tabPaths, ObservableCollection<ExplorerTab> tabs, Action<ExplorerTab> setSelectedTab, int selectedIndex = 0, List<bool>? locks = null, List<string?>? groupIds = null)
         {
             if (tabPaths == null || tabPaths.Count == 0)
                 return;
 
             // タブのメタデータを先に確定する。ファイル一覧の読み込みは選択タブだけで遅延実行する。
             // 復元完了前のナビゲーション・分割切り替えと競合するDispatcherコールバックを残さない。
-            RestoreRemainingTabs(tabPaths, tabs, locks);
+            RestoreRemainingTabs(tabPaths, tabs, locks, groupIds);
             if (tabs.Count == 0) return;
             var selected = tabs[Math.Clamp(selectedIndex, 0, tabs.Count - 1)];
-            int lockedIndex = 0;
-            foreach (var locked in tabs.Where(t => t.IsLocked).ToArray())
-            {
-                int source = tabs.IndexOf(locked);
-                if (source != lockedIndex) tabs.Move(source, lockedIndex);
-                lockedIndex++;
-            }
+            TabOrderRules.NormalizeLocks(tabs);
 
             var wasInitializing = _isInitializing;
             _isInitializing = true;
@@ -1854,7 +1855,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         /// <param name="tabPaths">復元するタブのパスのリスト</param>
         /// <param name="tabs">タブを追加するコレクション</param>
-        private void RestoreRemainingTabs(System.Collections.Generic.List<string> tabPaths, ObservableCollection<ExplorerTab> tabs, List<bool>? locks = null)
+        private void RestoreRemainingTabs(System.Collections.Generic.List<string> tabPaths, ObservableCollection<ExplorerTab> tabs, List<bool>? locks = null, List<string?>? groupIds = null)
         {
             for (int i = 0; i < tabPaths.Count; i++)
             {
@@ -1862,6 +1863,8 @@ namespace FastExplorer.ViewModels.Pages
                 if (tab != null)
                 {
                     tab.IsLocked = locks != null && i < locks.Count && locks[i];
+                    var id = groupIds != null && i < groupIds.Count ? groupIds[i] : null;
+                    tab.GroupId = (tabs == RightPaneTabs ? RightPaneTabGroups : TabGroups).Any(g => g.Id == id) ? id : null;
                     tabs.Add(tab);
                 }
             }

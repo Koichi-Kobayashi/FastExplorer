@@ -915,4 +915,31 @@
   <data name="CloseTab" xml:space="preserve"><value>Tab schließen</value></data>
   <data name="LockTab" xml:space="preserve"><value>Tab sperren</value></data>
   <data name="UnlockTab" xml:space="preserve"><value>Tab entsperren</value></data>
+  <data name="TabGroupCreate" xml:space="preserve">
+    <value>Zu neuer Gruppe hinzufügen…</value>
+  </data>
+  <data name="TabGroupAssign" xml:space="preserve">
+    <value>Zu vorhandener Gruppe hinzufügen</value>
+  </data>
+  <data name="TabGroupRemoveTab" xml:space="preserve">
+    <value>Aus Gruppe entfernen</value>
+  </data>
+  <data name="TabGroupEdit" xml:space="preserve">
+    <value>Gruppennamen und Farbe bearbeiten…</value>
+  </data>
+  <data name="TabGroupUngroup" xml:space="preserve">
+    <value>Tab-Gruppierung aufheben</value>
+  </data>
+  <data name="TabGroupAddTab" xml:space="preserve">
+    <value>Neuen Tab zu dieser Gruppe hinzufügen</value>
+  </data>
+  <data name="TabGroupName" xml:space="preserve">
+    <value>Gruppenname</value>
+  </data>
+  <data name="TabGroupUpdateError" xml:space="preserve">
+    <value>Diese Gruppe konnte nicht aktualisiert werden.</value>
+  </data>
+  <data name="TabGroup" xml:space="preserve">
+    <value>Tab-Gruppe</value>
+  </data>
 </root>

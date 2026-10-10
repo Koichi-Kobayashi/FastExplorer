@@ -915,4 +915,31 @@
   <data name="CloseTab" xml:space="preserve"><value>Close tab</value></data>
   <data name="LockTab" xml:space="preserve"><value>Lock tab</value></data>
   <data name="UnlockTab" xml:space="preserve"><value>Unlock tab</value></data>
+  <data name="TabGroupCreate" xml:space="preserve">
+    <value>Add to new group…</value>
+  </data>
+  <data name="TabGroupAssign" xml:space="preserve">
+    <value>Add to existing group</value>
+  </data>
+  <data name="TabGroupRemoveTab" xml:space="preserve">
+    <value>Remove from group</value>
+  </data>
+  <data name="TabGroupEdit" xml:space="preserve">
+    <value>Edit group name and color…</value>
+  </data>
+  <data name="TabGroupUngroup" xml:space="preserve">
+    <value>Ungroup tabs</value>
+  </data>
+  <data name="TabGroupAddTab" xml:space="preserve">
+    <value>Add new tab to this group</value>
+  </data>
+  <data name="TabGroupName" xml:space="preserve">
+    <value>Group name</value>
+  </data>
+  <data name="TabGroupUpdateError" xml:space="preserve">
+    <value>Unable to update this group.</value>
+  </data>
+  <data name="TabGroup" xml:space="preserve">
+    <value>Tab group</value>
+  </data>
 </root>

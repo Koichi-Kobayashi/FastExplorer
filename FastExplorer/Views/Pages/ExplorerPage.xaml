@@ -2263,6 +2263,7 @@
       <Setter Property="IsClosable" Value="{Binding CanClose}" />
       <Setter Property="ToolTip" Value="{Binding ParentPath}" />
       <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
+      <Setter Property="GroupId" Value="{Binding GroupId, Mode=TwoWay}" />
       <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TabItem_PreviewMouseLeftButtonDown" />
       <EventSetter Event="PreviewMouseLeftButtonUp" Handler="TabItem_PreviewMouseLeftButtonUp" />
       <EventSetter Event="PreviewMouseMove" Handler="TabItem_PreviewMouseMove" />
@@ -2278,6 +2279,7 @@
       <Setter Property="IsClosable" Value="{Binding CanClose}" />
       <Setter Property="ToolTip" Value="{Binding ParentPath}" />
       <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
+      <Setter Property="GroupId" Value="{Binding GroupId, Mode=TwoWay}" />
       <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TabItem_PreviewMouseLeftButtonDown" />
       <EventSetter Event="PreviewMouseLeftButtonUp" Handler="TabItem_PreviewMouseLeftButtonUp" />
       <EventSetter Event="PreviewMouseMove" Handler="TabItem_PreviewMouseMove" />
@@ -2366,6 +2368,7 @@
         ItemContainerStyle="{StaticResource SplitPaneTabItemStyle}"
         ItemTemplate="{StaticResource TabItemHeaderTemplate}"
         ItemsSource="{Binding ViewModel.LeftPaneTabs, Mode=OneWay}"
+        TabGroups="{Binding ViewModel.TabGroups}" controls:TabGroupPresentation.IsEnabled="True"
         PreviewDragEnter="TabControl_DragOver"
         PreviewDragOver="TabControl_DragOver"
         PreviewDrop="TabControl_Drop"
@@ -2403,6 +2406,7 @@
         ItemContainerStyle="{StaticResource SplitPaneTabItemStyle}"
         ItemTemplate="{StaticResource TabItemHeaderTemplate}"
         ItemsSource="{Binding ViewModel.RightPaneTabs, Mode=OneWay}"
+        TabGroups="{Binding ViewModel.RightPaneTabGroups}" controls:TabGroupPresentation.IsEnabled="True"
         PreviewDragEnter="TabControl_DragOver"
         PreviewDragOver="TabControl_DragOver"
         PreviewDrop="TabControl_Drop"
@@ -2426,6 +2430,7 @@
       ItemContainerStyle="{StaticResource SinglePaneTabItemStyle}"
       ItemTemplate="{StaticResource TabItemHeaderTemplate}"
       ItemsSource="{Binding ViewModel.Tabs, Mode=OneWay}"
+      TabGroups="{Binding ViewModel.TabGroups}" controls:TabGroupPresentation.IsEnabled="True"
       PreviewDragEnter="TabControl_DragOver"
       PreviewDragOver="TabControl_DragOver"
       PreviewDrop="TabControl_Drop"

@@ -22,6 +22,9 @@
 
         public bool CanClose => !IsLocked;
 
+        [ObservableProperty]
+        private string? _groupId;
+
         /// <summary>
         /// 現在表示しているパスを取得または設定します
         /// </summary>

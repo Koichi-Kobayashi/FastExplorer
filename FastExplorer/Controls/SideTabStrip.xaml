@@ -12,6 +12,9 @@
   Foreground="{DynamicResource TextFillColorPrimaryBrush}">
   <UserControl.Resources>
     <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+    <local:SideGroupSelectedConverter x:Key="GroupSelectedConverter" />
+    <local:SideGroupColorConverter x:Key="GroupColorConverter" />
+    <localization:BindingProxy x:Key="StripCommands" />
   </UserControl.Resources>
   <Grid Background="{DynamicResource ControlFillColorDefaultBrush}">
     <Grid.ColumnDefinitions>
@@ -56,6 +59,60 @@
       ScrollViewer.VerticalScrollBarVisibility="Auto"
       SelectedItem="{Binding Owner.SelectedItem, ElementName=Strip, Mode=TwoWay}"
       VirtualizingPanel.IsVirtualizing="False">
+      <ListBox.GroupStyle>
+        <GroupStyle>
+          <GroupStyle.ContainerStyle>
+            <Style TargetType="GroupItem">
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="GroupItem">
+                    <StackPanel>
+                      <Button x:Name="GroupHeader" Style="{DynamicResource DefaultButtonStyle}" Margin="4,2,4,2"
+                        Padding="4,4" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0"
+                        Tag="{Binding Name.Group}" Click="GroupHeader_Click" PreviewMouseLeftButtonDown="GroupHeader_MouseDown"
+                        PreviewMouseMove="GroupHeader_MouseMove" ContextMenuOpening="GroupHeader_ContextMenuOpening">
+                        <Grid>
+                          <Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                          <TextBlock x:Name="Arrow" Text="▼" VerticalAlignment="Center" FontSize="10"/>
+                          <Border Grid.Column="1" Width="8" Height="8" CornerRadius="4" HorizontalAlignment="Left"
+                            Background="{Binding Name.Group.Color, Converter={StaticResource GroupColorConverter}}"/>
+                          <TextBlock Grid.Column="2" Text="{Binding Name.Group.Header}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Name.Group.Header}">
+                            <TextBlock.Style>
+                              <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                  <DataTrigger Value="True">
+                                    <DataTrigger.Binding>
+                                      <MultiBinding Converter="{StaticResource GroupSelectedConverter}">
+                                        <Binding Path="Name.Group.Id"/>
+                                        <Binding Path="SelectedItem.GroupId" RelativeSource="{RelativeSource AncestorType=ListBox}"/>
+                                      </MultiBinding>
+                                    </DataTrigger.Binding>
+                                    <Setter Property="FontWeight" Value="Bold"/>
+                                  </DataTrigger>
+                                </Style.Triggers>
+                              </Style>
+                            </TextBlock.Style>
+                          </TextBlock>
+                        </Grid>
+                      </Button>
+                      <ItemsPresenter x:Name="Members"/>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                      <DataTrigger Binding="{Binding Name.Group.IsExpanded}" Value="False">
+                        <Setter TargetName="Members" Property="Visibility" Value="Collapsed"/>
+                        <Setter TargetName="Arrow" Property="Text" Value="▶"/>
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding Name.Group}" Value="{x:Null}">
+                        <Setter TargetName="GroupHeader" Property="Visibility" Value="Collapsed"/>
+                      </DataTrigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Style>
+          </GroupStyle.ContainerStyle>
+        </GroupStyle>
+      </ListBox.GroupStyle>
       <ListBox.ItemContainerStyle>
         <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
           <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -110,7 +167,7 @@
                 Width="22"
                 Height="22"
                 Padding="0"
-                Command="{Binding CloseCommand, RelativeSource={RelativeSource AncestorType={x:Type local:SideTabStrip}}}"
+                Command="{Binding Data.CloseCommand, Source={StaticResource StripCommands}}"
                 CommandParameter="{Binding}"
                 Content="×"
                 Focusable="False"

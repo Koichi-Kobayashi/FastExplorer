@@ -25,7 +25,7 @@ internal static partial class Program
     private static readonly List<ExplorerViewModel> Models = new();
 
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
         var root = Path.Combine(Path.GetTempPath(), "FastExplorer-tabs-" + Guid.NewGuid());
         Directory.CreateDirectory(root);
@@ -42,18 +42,31 @@ internal static partial class Program
         try
         {
             var service = FakeService(Path.Combine(root, "settings.json"));
-            CheckTooltip();
-            CheckSession(service);
-            CheckNavigation(service, root);
-            CheckTabLocks(root);
-            foreach (var theme in new[] { "Light", "Dark" })
+            if (args.Contains("--groups-only"))
             {
-                CheckLayout(app, service, theme);
-                CheckNavigationPaneRestore(theme);
-                CheckPage(app, service, theme);
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    ConfigurePageResources(app);
+                    CheckTabGroups(app, root, theme);
+                }
             }
-            CheckDelayedRestoration(service);
-            CheckWiring();
+            else
+            {
+                CheckTooltip();
+                CheckSession(service);
+                CheckNavigation(service, root);
+                CheckTabLocks(root);
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    CheckNavigationPaneRestore(theme);
+                    CheckPage(app, service, theme);
+                    CheckTabGroups(app, root, theme);
+                }
+                CheckDelayedRestoration(service);
+                CheckWiring();
+            }
             Assert(userSettingsBytes == null ? !File.Exists(userSettingsPath) :
                 File.ReadAllBytes(userSettingsPath).SequenceEqual(userSettingsBytes) && File.GetLastWriteTimeUtc(userSettingsPath) == userSettingsWriteTime,
                 "Regression tests leave real user settings byte-for-byte unchanged");
@@ -433,7 +446,7 @@ internal static partial class Program
         finally { window.Close(); }
     }
 
-    private static void CheckPage(Application app, WindowSettingsService service, string theme)
+    private static void ConfigurePageResources(Application app)
     {
         app.Resources.MergedDictionaries.Add(new ResourceDictionary
         {
@@ -443,6 +456,11 @@ internal static partial class Program
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         foreach (var element in appSource.Descendants().Where(e => e.Name.NamespaceName == "clr-namespace:FastExplorer.Helpers.Converter"))
             app.Resources[(string)element.Attribute(x + "Key")!] = Activator.CreateInstance(typeof(ExplorerTab).Assembly.GetType("FastExplorer.Helpers.Converter." + element.Name.LocalName)!)!;
+    }
+
+    private static void CheckPage(Application app, WindowSettingsService service, string theme)
+    {
+        ConfigurePageResources(app);
         var vm = new ExplorerPageViewModel(new FileSystemService(), windowSettingsService: service);
         var original = Tab("Original", service); original.ViewModel.IsHomePage = false;
         vm.Tabs.Add(original); vm.SelectedTab = original;

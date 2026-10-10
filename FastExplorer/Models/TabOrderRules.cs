@@ -8,8 +8,10 @@ public static class TabOrderRules
     public static bool CanInsert(ObservableCollection<ExplorerTab> tabs, ExplorerTab tab, int index)
     {
         if (index < 0 || index > tabs.Count) return false;
-        int lockedCount = tabs.Count(t => t.IsLocked);
-        return tab.IsLocked ? index <= lockedCount : index >= lockedCount;
+        var members = tabs.Where(t => t.GroupId == tab.GroupId).ToArray();
+        int lockedEnd = members.Where(t => t.IsLocked).Select(t => tabs.IndexOf(t) + 1).DefaultIfEmpty(
+            !tab.IsLocked ? 0 : members.Length == 0 ? index : tabs.IndexOf(members[0])).Max();
+        return tab.IsLocked ? index <= lockedEnd : index >= lockedEnd;
     }
 
     public static bool CanTarget(ExplorerTab tab, ExplorerTab? target) =>
@@ -29,5 +31,21 @@ public static class TabOrderRules
         if (!CanMove(tabs, tab, index)) return false;
         if (source != index) tabs.Move(source, index);
         return true;
+    }
+
+    /// <summary>Keep the native first-occurrence group order and put locked tabs first within each section.</summary>
+    public static void NormalizeLocks(ObservableCollection<ExplorerTab> tabs, ExplorerTab? toggled = null)
+    {
+        var ordered = tabs.ToArray();
+        foreach (var group in tabs.GroupBy(t => t.GroupId))
+        {
+            var members = group.Where(t => t != toggled).OrderByDescending(t => t.IsLocked).ToList();
+            if (toggled != null && toggled.GroupId == group.Key)
+                members.Insert(members.Count(t => t.IsLocked), toggled);
+            var slots = tabs.Select((tab, index) => (tab, index)).Where(pair => pair.tab.GroupId == group.Key).Select(pair => pair.index).ToArray();
+            for (int i = 0; i < slots.Length; i++) ordered[slots[i]] = members[i];
+        }
+        for (int i = 0; i < ordered.Length; i++)
+            if (tabs[i] != ordered[i]) tabs.Move(tabs.IndexOf(ordered[i]), i);
     }
 }

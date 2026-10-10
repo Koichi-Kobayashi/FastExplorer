@@ -915,4 +915,31 @@
   <data name="CloseTab" xml:space="preserve"><value>タブを閉じる</value></data>
   <data name="LockTab" xml:space="preserve"><value>タブをロック</value></data>
   <data name="UnlockTab" xml:space="preserve"><value>タブのロックを解除</value></data>
+  <data name="TabGroupCreate" xml:space="preserve">
+    <value>新しいグループに追加…</value>
+  </data>
+  <data name="TabGroupAssign" xml:space="preserve">
+    <value>既存のグループに追加</value>
+  </data>
+  <data name="TabGroupRemoveTab" xml:space="preserve">
+    <value>グループから外す</value>
+  </data>
+  <data name="TabGroupEdit" xml:space="preserve">
+    <value>グループ名と色を編集…</value>
+  </data>
+  <data name="TabGroupUngroup" xml:space="preserve">
+    <value>グループを解除</value>
+  </data>
+  <data name="TabGroupAddTab" xml:space="preserve">
+    <value>このグループに新しいタブを追加</value>
+  </data>
+  <data name="TabGroupName" xml:space="preserve">
+    <value>グループ名</value>
+  </data>
+  <data name="TabGroupUpdateError" xml:space="preserve">
+    <value>グループを更新できませんでした。</value>
+  </data>
+  <data name="TabGroup" xml:space="preserve">
+    <value>タブグループ</value>
+  </data>
 </root>

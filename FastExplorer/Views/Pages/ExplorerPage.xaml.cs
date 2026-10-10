@@ -8648,6 +8648,7 @@ namespace FastExplorer.Views.Pages
                     }
                 }
                 AddTabDisplayMenu(contextMenu);
+                TabGroupPresentation.AddMenu(contextMenu, tab);
             }
         }
 
@@ -9260,6 +9261,7 @@ namespace FastExplorer.Views.Pages
 
         private void TabControl_DragOver(object sender, DragEventArgs e)
         {
+            if (sender is TabControl groupOwner && TabGroupPresentation.HandleDrop(groupOwner, e, _draggedTab, false)) return;
             // Side drags belong to the nested strip, even if a prior Top gesture left state.
             if (e.Data.GetDataPresent(SideTabStrip.DragFormat)) return;
             // ファイルのドラッグ＆ドロップの場合は処理しない（ListViewで処理する）
@@ -9298,6 +9300,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">ドラッグイベント引数</param>
         private void TabControl_Drop(object sender, DragEventArgs e)
         {
+            if (sender is TabControl groupOwner && TabGroupPresentation.HandleDrop(groupOwner, e, _draggedTab, true)) return;
             if (e.Data.GetDataPresent(SideTabStrip.DragFormat)) return;
             try
             {
@@ -9408,6 +9411,8 @@ namespace FastExplorer.Views.Pages
                     bool isLeftPane = sourceTabs == ViewModel.LeftPaneTabs;
                     
                     sourceTabs.RemoveAt(sourceIndex);
+                    // Group definitions belong to a pane; a transferred tab starts ungrouped.
+                    _draggedTab.GroupId = null;
                     dropTabs.Insert(insertIndex, _draggedTab);
 
                     // タブを移動した後、元のペインが空になった場合はホームタブを作成
@@ -9562,6 +9567,15 @@ namespace FastExplorer.Views.Pages
             {
                 // 通常モード
                 ViewModel.CreateNewTabCommand.Execute(null);
+            }
+
+            if (e.TargetGroupId != null && tabControl.SelectedItem is ExplorerTab added &&
+                tabControl is Wpf.Ui.Controls.TabView grouped && grouped.TabGroups?.Any(g => g.Id == e.TargetGroupId) == true)
+            {
+                added.GroupId = e.TargetGroupId;
+                var group = grouped.TabGroups.First(g => g.Id == e.TargetGroupId);
+                grouped.TrySetGroupExpanded(group, true);
+                if (tabControl.ItemsSource is ObservableCollection<ExplorerTab> tabs) ViewModel.NormalizeTabLocks(tabs);
             }
 
             // イベントをキャンセル（WPFUI標準のタブ追加を防ぐ）

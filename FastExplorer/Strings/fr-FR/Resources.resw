@@ -915,4 +915,31 @@
   <data name="CloseTab" xml:space="preserve"><value>Fermer cet onglet</value></data>
   <data name="LockTab" xml:space="preserve"><value>Verrouiller l'onglet</value></data>
   <data name="UnlockTab" xml:space="preserve"><value>Déverrouiller l'onglet</value></data>
+  <data name="TabGroupCreate" xml:space="preserve">
+    <value>Ajouter à un nouveau groupe…</value>
+  </data>
+  <data name="TabGroupAssign" xml:space="preserve">
+    <value>Ajouter à un groupe existant</value>
+  </data>
+  <data name="TabGroupRemoveTab" xml:space="preserve">
+    <value>Retirer du groupe</value>
+  </data>
+  <data name="TabGroupEdit" xml:space="preserve">
+    <value>Modifier le nom et la couleur du groupe…</value>
+  </data>
+  <data name="TabGroupUngroup" xml:space="preserve">
+    <value>Dissocier les onglets</value>
+  </data>
+  <data name="TabGroupAddTab" xml:space="preserve">
+    <value>Ajouter un nouvel onglet à ce groupe</value>
+  </data>
+  <data name="TabGroupName" xml:space="preserve">
+    <value>Nom du groupe</value>
+  </data>
+  <data name="TabGroupUpdateError" xml:space="preserve">
+    <value>Impossible de mettre à jour ce groupe.</value>
+  </data>
+  <data name="TabGroup" xml:space="preserve">
+    <value>Groupe d’onglets</value>
+  </data>
 </root>

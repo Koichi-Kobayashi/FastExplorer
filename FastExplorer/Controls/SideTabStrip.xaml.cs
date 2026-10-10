@@ -43,6 +43,7 @@ public partial class SideTabStrip : UserControl
     public SideTabStrip()
     {
         InitializeComponent();
+        ((Helpers.BindingProxy)Resources["StripCommands"]).Data = this;
         Loaded += (_, _) =>
         {
             if (DataContext is ExplorerPage page)
@@ -62,11 +63,13 @@ public partial class SideTabStrip : UserControl
             RestoreWidth();
             RefreshScrollViewer();
             Owner.LayoutUpdated += Owner_LayoutUpdated;
+            AttachGroups();
             UpdatePresentation();
             QueueRestore();
         };
         Unloaded += (_, _) =>
         {
+            DetachGroups();
             if (_pageViewModel != null) _pageViewModel.TabLockChanged -= TabLockChanged;
             _pageViewModel = null;
             if (_scroll != null) _scroll.ScrollChanged -= ScrollChanged;
@@ -124,6 +127,14 @@ public partial class SideTabStrip : UserControl
         {
             headerRow.Visibility = Mode == TabDisplayMode.Side ? Visibility.Collapsed : Visibility.Visible;
             headerRow.ContextMenu = ContextMenu;
+            // The group-aware TabView template nests this panel inside a scroller.
+            // Hide its entire header row, including the native add/scroll buttons.
+            if (Owner.Template.FindName("PART_AddButton", Owner) is FrameworkElement add &&
+                VisualTreeHelper.GetParent(add) is FrameworkElement outerRow && outerRow != headerRow)
+            {
+                outerRow.Visibility = headerRow.Visibility;
+                outerRow.ContextMenu = ContextMenu;
+            }
         }
     }
 
@@ -137,7 +148,7 @@ public partial class SideTabStrip : UserControl
     }
 
     private IEnumerable<ScrollViewer> TitleViewers() => FindChildren<ScrollViewer>(TabList)
-        .Where(viewer => viewer.Name == "TitleScrollViewer");
+        .Where(viewer => viewer.Name == "TitleScrollViewer" && viewer.IsVisible);
 
     private void RefreshHorizontalRange()
     {
@@ -256,22 +267,29 @@ public partial class SideTabStrip : UserControl
 
     private void Tabs_DragOver(object sender, DragEventArgs e)
     {
+        if (HandleGroupDrop(e, false)) { ScrollDuringDrag(e); return; }
         if (!e.Data.GetDataPresent(DragFormat)) return;
         e.Effects = e.Data.GetData(DragFormat) is ExplorerTab tab &&
             Owner.ItemsSource is ObservableCollection<ExplorerTab> tabs &&
             TabOrderRules.CanMove(tabs, tab, GetDropIndex(e, tab, tabs))
             ? DragDropEffects.Move : DragDropEffects.None;
+        ScrollDuringDrag(e);
+        e.Handled = true;
+    }
+
+    private void ScrollDuringDrag(DragEventArgs e)
+    {
         if (_scroll != null)
         {
             double y = e.GetPosition(TabList).Y;
             if (y < 24) _scroll.LineUp();
             else if (y > TabList.ActualHeight - 24) _scroll.LineDown();
         }
-        e.Handled = true;
     }
 
     private void Tabs_Drop(object sender, DragEventArgs e)
     {
+        if (HandleGroupDrop(e, true)) return;
         if (!e.Data.GetDataPresent(DragFormat)) return;
         e.Handled = true;
         if (e.Data.GetData(DragFormat) is not ExplorerTab tab ||

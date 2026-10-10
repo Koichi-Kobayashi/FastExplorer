@@ -330,6 +330,12 @@ namespace FastExplorer.Services
         public List<bool> TabLocks { get; set; } = new();
         public List<bool> LeftPaneTabLocks { get; set; } = new();
         public List<bool> RightPaneTabLocks { get; set; } = new();
+        public List<string?> TabGroupIds { get; set; } = new();
+        public List<string?> LeftPaneTabGroupIds { get; set; } = new();
+        public List<string?> RightPaneTabGroupIds { get; set; } = new();
+        public List<TabGroupSession> TabGroups { get; set; } = new();
+        public List<TabGroupSession> LeftPaneTabGroups { get; set; } = new();
+        public List<TabGroupSession> RightPaneTabGroups { get; set; } = new();
 
         public Models.TabDisplayMode TabDisplayMode { get; set; } = Models.TabDisplayMode.Top;
         public double LeftSideTabWidth { get; set; } = 180;

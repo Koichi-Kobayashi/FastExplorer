@@ -915,4 +915,31 @@
   <data name="CloseTab" xml:space="preserve"><value>탭 닫기</value></data>
   <data name="LockTab" xml:space="preserve"><value>탭 잠금</value></data>
   <data name="UnlockTab" xml:space="preserve"><value>탭 잠금 해제</value></data>
+  <data name="TabGroupCreate" xml:space="preserve">
+    <value>새 그룹에 추가…</value>
+  </data>
+  <data name="TabGroupAssign" xml:space="preserve">
+    <value>기존 그룹에 추가</value>
+  </data>
+  <data name="TabGroupRemoveTab" xml:space="preserve">
+    <value>그룹에서 제거</value>
+  </data>
+  <data name="TabGroupEdit" xml:space="preserve">
+    <value>그룹 이름과 색 편집…</value>
+  </data>
+  <data name="TabGroupUngroup" xml:space="preserve">
+    <value>탭 그룹 해제</value>
+  </data>
+  <data name="TabGroupAddTab" xml:space="preserve">
+    <value>이 그룹에 새 탭 추가</value>
+  </data>
+  <data name="TabGroupName" xml:space="preserve">
+    <value>그룹 이름</value>
+  </data>
+  <data name="TabGroupUpdateError" xml:space="preserve">
+    <value>이 그룹을 업데이트할 수 없습니다.</value>
+  </data>
+  <data name="TabGroup" xml:space="preserve">
+    <value>탭 그룹</value>
+  </data>
 </root>
