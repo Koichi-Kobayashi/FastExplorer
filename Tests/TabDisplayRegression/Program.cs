@@ -27,7 +27,9 @@ internal static partial class Program
     [STAThread]
     private static void Main(string[] args)
     {
-        var root = Path.Combine(Path.GetTempPath(), "FastExplorer-tabs-" + Guid.NewGuid());
+        var testRootArg = Array.IndexOf(args, "--test-root");
+        var testBase = testRootArg >= 0 ? Path.GetFullPath(args[testRootArg + 1]) : Path.TrimEndingDirectorySeparator(Path.GetTempPath());
+        var root = Path.Combine(testBase, "FastExplorer-tabs-" + Guid.NewGuid());
         Directory.CreateDirectory(root);
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
@@ -43,7 +45,13 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--closed-tabs-only"))
+            if (args.Contains("--density-only"))
+            {
+                CheckLayout(app, service, "Light");
+                ConfigurePageResources(app);
+                CheckDisplayDensity(app, root);
+            }
+            else if (args.Contains("--closed-tabs-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })
                 {
@@ -79,6 +87,7 @@ internal static partial class Program
                     CheckLayout(app, service, theme);
                     CheckNavigationPaneRestore(theme);
                     CheckPage(app, service, theme);
+                    CheckDisplayDensity(app, root);
                     CheckTabGroups(app, root, theme);
                     CheckClosedTabMenus(app, root, theme);
                 }
@@ -97,7 +106,7 @@ internal static partial class Program
         {
             foreach (var model in Models)
                 typeof(ExplorerViewModel).GetMethod("CleanupTabResources", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(model, null);
-            if (Path.GetDirectoryName(root) != Path.TrimEndingDirectorySeparator(Path.GetTempPath())) throw new Exception("Unexpected test path");
+            if (Path.GetDirectoryName(root) != testBase) throw new Exception("Unexpected test path");
             Directory.Delete(root, true);
             app.Shutdown();
         }

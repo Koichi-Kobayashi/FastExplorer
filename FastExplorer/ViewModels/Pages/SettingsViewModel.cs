@@ -27,6 +27,12 @@ namespace FastExplorer.ViewModels.Pages
     /// </summary>
     public partial class SettingsViewModel : ObservableObject, INavigationAware
     {
+        public DisplayDensity DisplayDensity
+        {
+            get => _windowSettingsService.GetSettings().DisplayDensity;
+            set => _windowSettingsService.SetDisplayDensity(value);
+        }
+
         public TabDisplayMode TabDisplayMode
         {
             get => _windowSettingsService.GetSettings().TabDisplayMode;
@@ -68,6 +74,7 @@ namespace FastExplorer.ViewModels.Pages
         public SettingsViewModel(WindowSettingsService windowSettingsService)
         {
             _windowSettingsService = windowSettingsService;
+            windowSettingsService.DisplayDensityChanged += (_, _) => OnPropertyChanged(nameof(DisplayDensity));
             windowSettingsService.TabDisplayModeChanged += (_, _) => OnPropertyChanged(nameof(TabDisplayMode));
         }
 

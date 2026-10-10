@@ -954,4 +954,8 @@
   <data name="ReopenClosedTabFailed" xml:space="preserve">
     <value>タブを復元できません。</value>
   </data>
+  <data name="FileListDisplayDensity" xml:space="preserve"><value>ファイル一覧の表示密度</value></data>
+  <data name="DensityCompact" xml:space="preserve"><value>コンパクト</value></data>
+  <data name="DensityStandard" xml:space="preserve"><value>標準</value></data>
+  <data name="DensityComfortable" xml:space="preserve"><value>ゆったり</value></data>
 </root>

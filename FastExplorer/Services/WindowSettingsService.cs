@@ -129,6 +129,17 @@ namespace FastExplorer.Services
             return _settings;
         }
 
+        public event EventHandler? DisplayDensityChanged;
+
+        public void SetDisplayDensity(Models.DisplayDensity density)
+        {
+            if (!Enum.IsDefined(density)) density = Models.DisplayDensity.Standard;
+            if (_settings.DisplayDensity == density) return;
+            _settings.DisplayDensity = density;
+            SaveSettings(_settings);
+            DisplayDensityChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         public event EventHandler? TabDisplayModeChanged;
 
         public void SetTabDisplayMode(Models.TabDisplayMode mode)
@@ -336,6 +347,13 @@ namespace FastExplorer.Services
         public List<TabGroupSession> TabGroups { get; set; } = new();
         public List<TabGroupSession> LeftPaneTabGroups { get; set; } = new();
         public List<TabGroupSession> RightPaneTabGroups { get; set; } = new();
+
+        private Models.DisplayDensity _displayDensity = Models.DisplayDensity.Standard;
+        public Models.DisplayDensity DisplayDensity
+        {
+            get => _displayDensity;
+            set => _displayDensity = Enum.IsDefined(value) ? value : Models.DisplayDensity.Standard;
+        }
 
         public Models.TabDisplayMode TabDisplayMode { get; set; } = Models.TabDisplayMode.Top;
         public double LeftSideTabWidth { get; set; } = 180;

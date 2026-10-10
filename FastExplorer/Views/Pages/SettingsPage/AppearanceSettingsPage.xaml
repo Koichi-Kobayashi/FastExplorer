@@ -30,6 +30,14 @@
         FontWeight="Medium"
         Text="{localization:LocalizationHelperExtension Appearance}" />
 
+      <TextBlock Margin="0,24,0,8" FontSize="16" FontWeight="Medium"
+        Text="{localization:LocalizationHelperExtension FileListDisplayDensity}" />
+      <ComboBox SelectedValue="{Binding ViewModel.DisplayDensity, Mode=TwoWay}" SelectedValuePath="Tag">
+        <ComboBoxItem Content="{localization:LocalizationHelperExtension DensityCompact}" Tag="{x:Static models:DisplayDensity.Compact}" />
+        <ComboBoxItem Content="{localization:LocalizationHelperExtension DensityStandard}" Tag="{x:Static models:DisplayDensity.Standard}" />
+        <ComboBoxItem Content="{localization:LocalizationHelperExtension DensityComfortable}" Tag="{x:Static models:DisplayDensity.Comfortable}" />
+      </ComboBox>
+
       <!--  テーマ  -->
       <TextBlock
         Margin="0,24,0,8"

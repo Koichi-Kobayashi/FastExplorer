@@ -954,4 +954,8 @@
   <data name="ReopenClosedTabFailed" xml:space="preserve">
     <value>No se pudo restaurar la pestaña.</value>
   </data>
+  <data name="FileListDisplayDensity" xml:space="preserve"><value>Densidad de visualización de la lista de archivos</value></data>
+  <data name="DensityCompact" xml:space="preserve"><value>Compacta</value></data>
+  <data name="DensityStandard" xml:space="preserve"><value>Estándar</value></data>
+  <data name="DensityComfortable" xml:space="preserve"><value>Espaciosa</value></data>
 </root>

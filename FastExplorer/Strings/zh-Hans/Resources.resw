@@ -954,4 +954,8 @@
   <data name="ReopenClosedTabFailed" xml:space="preserve">
     <value>无法恢复标签页。</value>
   </data>
+  <data name="FileListDisplayDensity" xml:space="preserve"><value>文件列表显示密度</value></data>
+  <data name="DensityCompact" xml:space="preserve"><value>紧凑</value></data>
+  <data name="DensityStandard" xml:space="preserve"><value>标准</value></data>
+  <data name="DensityComfortable" xml:space="preserve"><value>宽松</value></data>
 </root>

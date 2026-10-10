@@ -270,6 +270,11 @@ namespace FastExplorer.ViewModels.Pages
             TrackTabGroupMemberships();
             if (windowSettingsService != null)
             {
+                windowSettingsService.DisplayDensityChanged += (_, _) =>
+                {
+                    foreach (var tab in Tabs.Concat(LeftPaneTabs).Concat(RightPaneTabs).Distinct())
+                        tab.ViewModel.ApplyDisplayDensity(windowSettingsService.GetSettings().DisplayDensity);
+                };
                 TabDisplayMode = windowSettingsService.GetSettings().TabDisplayMode;
                 windowSettingsService.TabDisplayModeChanged += (_, _) =>
                     TabDisplayMode = windowSettingsService.GetSettings().TabDisplayMode;

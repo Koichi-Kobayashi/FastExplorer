@@ -954,4 +954,8 @@
   <data name="ReopenClosedTabFailed" xml:space="preserve">
     <value>Unable to restore the tab.</value>
   </data>
+  <data name="FileListDisplayDensity" xml:space="preserve"><value>File list display density</value></data>
+  <data name="DensityCompact" xml:space="preserve"><value>Compact</value></data>
+  <data name="DensityStandard" xml:space="preserve"><value>Standard</value></data>
+  <data name="DensityComfortable" xml:space="preserve"><value>Comfortable</value></data>
 </root>

@@ -301,7 +301,7 @@
     <!--  詳細表示用のListViewItemスタイル（GridViewRowPresenter使用）  -->
     <Style x:Key="FileListViewItemStyle" TargetType="ListViewItem">
       <Setter Property="Padding" Value="0" />
-      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="MinHeight" Value="{Binding DataContext.ViewModel.ListViewItemHeight, RelativeSource={RelativeSource AncestorType=ListView}}" />
       <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
       <EventSetter Event="PreviewMouseLeftButtonDown" Handler="ListViewItem_PreviewMouseLeftButtonDown" />
       <EventSetter Event="PreviewMouseMove" Handler="ListViewItem_PreviewMouseMove" />
@@ -314,7 +314,7 @@
               x:Name="Border"
               Background="Transparent"
               BorderThickness="0">
-              <GridViewRowPresenter Margin="8,4" Content="{TemplateBinding Content}" />
+              <GridViewRowPresenter Margin="{Binding DataContext.ViewModel.FileItemMargin, RelativeSource={RelativeSource AncestorType=ListView}}" Content="{TemplateBinding Content}" />
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
@@ -332,7 +332,7 @@
     <!--  詳細表示以外用のListViewItemスタイル（ContentPresenter使用）  -->
     <Style x:Key="FileListViewItemStyleNonDetails" TargetType="ListViewItem">
       <Setter Property="Padding" Value="0" />
-      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="MinHeight" Value="{Binding DataContext.ViewModel.ListViewItemHeight, RelativeSource={RelativeSource AncestorType=ListView}}" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -348,7 +348,7 @@
               Background="Transparent"
               BorderThickness="0">
               <ContentPresenter
-                Margin="8,4"
+                Margin="{Binding DataContext.ViewModel.FileItemMargin, RelativeSource={RelativeSource AncestorType=ListView}}"
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Center"
                 Content="{TemplateBinding Content}"
@@ -519,8 +519,8 @@
         Orientation="Horizontal"
         UseLayoutRounding="True">
         <Image
-          Width="20"
-          Height="20"
+          Width="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=ListView}}"
+          Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=ListView}}"
           Margin="0,0,12,0"
           VerticalAlignment="Center"
           Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
@@ -530,7 +530,7 @@
           <TextBlock
             x:Name="FileNameTextBlock"
             VerticalAlignment="Center"
-            FontSize="14"
+            FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
             Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
             TextOptions.TextFormattingMode="Display"
@@ -545,7 +545,7 @@
             Background="{DynamicResource ControlFillColorDefaultBrush}"
             BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
             BorderThickness="1"
-            FontSize="14"
+            FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
             ScrollViewer.HorizontalScrollBarVisibility="Auto"
             TextOptions.TextFormattingMode="Display"
@@ -558,7 +558,7 @@
       <TextBlock
         Padding="8,0"
         HorizontalAlignment="Right"
-        FontSize="14"
+        FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
         Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
         TextOptions.TextFormattingMode="Display"
@@ -568,7 +568,7 @@
     <DataTemplate x:Key="FileExtensionCellTemplate" DataType="{x:Type models:FileSystemItem}">
       <TextBlock
         Padding="8,0"
-        FontSize="14"
+        FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
         Text="{Binding Extension, Mode=OneWay, FallbackValue=''}"
         TextOptions.TextFormattingMode="Display"
@@ -578,7 +578,7 @@
     <DataTemplate x:Key="FileDateCellTemplate" DataType="{x:Type models:FileSystemItem}">
       <TextBlock
         Padding="8,0"
-        FontSize="14"
+        FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
         Text="{Binding FormattedDate, Mode=OneWay, FallbackValue=''}"
         TextOptions.TextFormattingMode="Display"
@@ -593,8 +593,8 @@
         VerticalAlignment="Center"
         Orientation="Horizontal">
         <Image
-          Width="16"
-          Height="16"
+          Width="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=ListView}}"
+          Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=ListView}}"
           Margin="0,0,8,0"
           VerticalAlignment="Center"
           Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
@@ -602,7 +602,7 @@
           Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
         <TextBlock
           VerticalAlignment="Center"
-          FontSize="14"
+          FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
           Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
           TextTrimming="CharacterEllipsis" />
@@ -634,18 +634,18 @@
             Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
           <StackPanel Grid.Column="1" VerticalAlignment="Center">
             <TextBlock
-              FontSize="14"
+              FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
               FontWeight="SemiBold"
               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
               Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
               TextTrimming="CharacterEllipsis" />
             <TextBlock
-              FontSize="11"
+              FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
               Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
               TextTrimming="CharacterEllipsis" />
             <TextBlock
-              FontSize="11"
+              FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
               Text="{Binding FormattedDate, Mode=OneWay, FallbackValue=''}"
               TextTrimming="CharacterEllipsis" />
@@ -686,7 +686,7 @@
             Width="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, Converter={StaticResource IconSizeToItemWidthConverter}}"
             Margin="0,4,0,0"
             HorizontalAlignment="Center"
-            FontSize="11"
+            FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
             Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
             TextAlignment="Center"
@@ -729,7 +729,7 @@
           </Image>
           <StackPanel Grid.Column="1" VerticalAlignment="Center">
             <TextBlock
-              FontSize="16"
+              FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
               FontWeight="SemiBold"
               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
               Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
@@ -737,19 +737,19 @@
               TextWrapping="Wrap" />
             <TextBlock
               Margin="0,4,0,0"
-              FontSize="14"
+              FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
               Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
               TextTrimming="CharacterEllipsis" />
             <TextBlock
               Margin="0,2,0,0"
-              FontSize="14"
+              FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
               Text="{Binding FormattedDate, Mode=OneWay, FallbackValue=''}"
               TextTrimming="CharacterEllipsis" />
             <TextBlock
               Margin="0,2,0,0"
-              FontSize="14"
+              FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
               Text="{Binding Extension, Mode=OneWay, FallbackValue=''}"
               TextTrimming="CharacterEllipsis" />
@@ -1300,6 +1300,7 @@
 
         <!--  ファイルリスト  -->
         <ListView
+          FontSize="{Binding ViewModel.ListViewFontSize}"
           x:Name="FileListView"
           Grid.Row="2"
           Grid.Column="1"
@@ -1343,16 +1344,12 @@
               x:Key="ListViewItemStyleDetails"
               BasedOn="{StaticResource FileListViewItemStyle}"
               TargetType="ListViewItem">
-              <EventSetter Event="Loaded" Handler="ListViewItem_Loaded" />
-              <EventSetter Event="Unloaded" Handler="ListViewItem_Unloaded" />
               <EventSetter Event="MouseRightButtonUp" Handler="ListViewItem_MouseRightButtonUp" />
             </Style>
             <Style
               x:Key="ListViewItemStyleNonDetails"
               BasedOn="{StaticResource FileListViewItemStyleNonDetails}"
               TargetType="ListViewItem">
-              <EventSetter Event="Loaded" Handler="ListViewItem_Loaded" />
-              <EventSetter Event="Unloaded" Handler="ListViewItem_Unloaded" />
               <EventSetter Event="MouseRightButtonUp" Handler="ListViewItem_MouseRightButtonUp" />
             </Style>
           </ListView.Resources>
@@ -1521,7 +1518,6 @@
           PreviewMouseWheel="ListView_PreviewMouseWheel"
           RenderOptions.ClearTypeHint="Enabled"
           RowHeaderWidth="0"
-          RowHeight="28"
           ScrollViewer.CanContentScroll="True"
           ScrollViewer.HorizontalScrollBarVisibility="Auto"
           ScrollViewer.VerticalScrollBarVisibility="Auto"
@@ -1567,7 +1563,7 @@
           <DataGrid.RowStyle>
             <Style TargetType="DataGridRow">
               <Setter Property="Background" Value="Transparent" />
-              <Setter Property="MinHeight" Value="28" />
+              <Setter Property="MinHeight" Value="{Binding DataContext.ViewModel.ListViewItemHeight, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
               <!--  BorderThickness はレイアウトに影響して行高が増えやすいので、テンプレート内の Stroke(描画)で罫線を出す  -->
               <Setter Property="Template">
                 <Setter.Value>
@@ -1634,8 +1630,6 @@
                   </ControlTemplate>
                 </Setter.Value>
               </Setter>
-              <EventSetter Event="Loaded" Handler="DataGridRow_Loaded" />
-              <EventSetter Event="Unloaded" Handler="DataGridRow_Unloaded" />
               <EventSetter Event="PreviewMouseLeftButtonDown" Handler="ListViewItem_PreviewMouseLeftButtonDown" />
               <EventSetter Event="PreviewMouseMove" Handler="ListViewItem_PreviewMouseMove" />
               <EventSetter Event="PreviewMouseRightButtonDown" Handler="DataGridRow_PreviewMouseRightButtonDown" />
@@ -1663,24 +1657,25 @@
           </DataGrid.RowStyle>
           <DataGrid.CellStyle>
             <Style TargetType="DataGridCell">
+              <Setter Property="FontSize" Value="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
               <!--  点線/枠のフォーカス表示を消す  -->
               <Setter Property="FocusVisualStyle" Value="{x:Null}" />
 
               <!--  既定テンプレートが出す枠を消す（環境によって効く/効かないが安全）  -->
               <Setter Property="BorderThickness" Value="0" />
-              <Setter Property="Padding" Value="0" />
+              <Setter Property="Padding" Value="{Binding DataContext.ViewModel.FileCellPadding, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
 
               <Setter Property="Background" Value="Transparent" />
               <Setter Property="BorderBrush" Value="Transparent" />
               <Setter Property="VerticalAlignment" Value="Stretch" />
               <Setter Property="VerticalContentAlignment" Value="Center" />
               <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-              <!--  縦の隙間をなくすため、セル内余白なしのテンプレートを指定  -->
+              <!--  セルの上下余白は表示密度と一時倍率に連動させる  -->
               <Setter Property="Template">
                 <Setter.Value>
                   <ControlTemplate TargetType="{x:Type DataGridCell}">
                     <Border
-                      Padding="0"
+                      Padding="{TemplateBinding Padding}"
                       Background="{TemplateBinding Background}"
                       BorderBrush="{TemplateBinding BorderBrush}"
                       BorderThickness="{TemplateBinding BorderThickness}"
@@ -1722,8 +1717,8 @@
                     Orientation="Horizontal"
                     UseLayoutRounding="True">
                     <Image
-                      Width="20"
-                      Height="20"
+                      Width="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                      Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                       Margin="4,0,12,0"
                       VerticalAlignment="Center"
                       Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
@@ -1732,7 +1727,7 @@
                     <Border Style="{StaticResource DebugGridLineBorder}">
                       <TextBlock
                         VerticalAlignment="Center"
-                        FontSize="14"
+                        FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
                         TextOptions.TextFormattingMode="Display"
@@ -1749,8 +1744,8 @@
                     Orientation="Horizontal"
                     UseLayoutRounding="True">
                     <Image
-                      Width="20"
-                      Height="20"
+                      Width="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                      Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                       Margin="4,0,12,0"
                       VerticalAlignment="Center"
                       Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
@@ -1758,6 +1753,7 @@
                       Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                     <TextBox
                       x:Name="FileNameTextBox"
+                      MinHeight="0"
                       MinWidth="200"
                       MaxWidth="314"
                       Padding="2,0"
@@ -1767,7 +1763,7 @@
                       Background="{DynamicResource ControlFillColorDefaultBrush}"
                       BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
                       BorderThickness="1"
-                      FontSize="14"
+                      FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                       ScrollViewer.HorizontalScrollBarVisibility="Auto"
                       Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=Explicit}"
@@ -1795,7 +1791,7 @@
                     <TextBlock
                       Padding="8,0"
                       VerticalAlignment="Center"
-                      FontSize="13"
+                      FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                       Text="{Binding FullPath, Mode=OneWay, FallbackValue=''}"
                       TextOptions.TextFormattingMode="Display"
@@ -1823,7 +1819,7 @@
                     <TextBlock
                       Padding="8,0"
                       VerticalAlignment="Center"
-                      FontSize="13"
+                      FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                       Text="{Binding OriginalPath, Mode=OneWay, FallbackValue=''}"
                       TextOptions.TextFormattingMode="Display"
@@ -1851,7 +1847,7 @@
                     <TextBlock
                       Padding="8,0"
                       VerticalAlignment="Center"
-                      FontSize="13"
+                      FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                       Text="{Binding DeletedDateText, Mode=OneWay, FallbackValue=''}"
                       TextOptions.TextFormattingMode="Display"
@@ -1874,7 +1870,7 @@
                       Padding="8,0"
                       HorizontalAlignment="Right"
                       VerticalAlignment="Center"
-                      FontSize="14"
+                      FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                       Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
                       TextOptions.TextFormattingMode="Display"
@@ -1896,7 +1892,7 @@
                     <TextBlock
                       Padding="8,0"
                       VerticalAlignment="Center"
-                      FontSize="14"
+                      FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                       Text="{Binding Extension, Mode=OneWay, FallbackValue=''}"
                       TextOptions.TextFormattingMode="Display"
@@ -1924,7 +1920,7 @@
                     <TextBlock
                       Padding="8,0"
                       VerticalAlignment="Center"
-                      FontSize="14"
+                      FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                       Text="{Binding FormattedDate, Mode=OneWay, FallbackValue=''}"
                       TextOptions.TextFormattingMode="Display"
@@ -1959,7 +1955,7 @@
                         <StackPanel Margin="0,0,8,0" Orientation="Horizontal">
                           <ic:FluentIcon
                             VerticalAlignment="Center"
-                            FontSize="14"
+                            FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                             Foreground="{Binding Brush}"
                             Icon="Tag"
                             IconVariant="Filled" />
@@ -1967,7 +1963,7 @@
                             <TextBlock
                               Margin="4,0,0,0"
                               VerticalAlignment="Center"
-                              FontSize="14"
+                              FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                               Text="{Binding DisplayName, Mode=OneWay}" />
                           </Border>
@@ -2867,6 +2863,7 @@
 
             <!--  ファイルリスト  -->
             <ListView
+          FontSize="{Binding ViewModel.ListViewFontSize}"
               x:Name="FileListView"
               Grid.Row="2"
               Grid.Column="1"
@@ -2911,8 +2908,6 @@
                   x:Key="ListViewItemStyleDetailsNormal"
                   BasedOn="{StaticResource FileListViewItemStyle}"
                   TargetType="ListViewItem">
-                  <EventSetter Event="Loaded" Handler="ListViewItem_Loaded" />
-                  <EventSetter Event="Unloaded" Handler="ListViewItem_Unloaded" />
                   <EventSetter Event="PreviewMouseLeftButtonDown" Handler="ListViewItem_PreviewMouseLeftButtonDown" />
                   <EventSetter Event="PreviewMouseMove" Handler="ListViewItem_PreviewMouseMove" />
                   <EventSetter Event="MouseRightButtonUp" Handler="ListViewItem_MouseRightButtonUp" />
@@ -2921,8 +2916,6 @@
                   x:Key="ListViewItemStyleNonDetailsNormal"
                   BasedOn="{StaticResource FileListViewItemStyleNonDetails}"
                   TargetType="ListViewItem">
-                  <EventSetter Event="Loaded" Handler="ListViewItem_Loaded" />
-                  <EventSetter Event="Unloaded" Handler="ListViewItem_Unloaded" />
                   <EventSetter Event="PreviewMouseLeftButtonDown" Handler="ListViewItem_PreviewMouseLeftButtonDown" />
                   <EventSetter Event="PreviewMouseMove" Handler="ListViewItem_PreviewMouseMove" />
                   <EventSetter Event="MouseRightButtonUp" Handler="ListViewItem_MouseRightButtonUp" />
@@ -3084,7 +3077,6 @@
               PreviewMouseWheel="ListView_PreviewMouseWheel"
               RenderOptions.ClearTypeHint="Enabled"
               RowHeaderWidth="0"
-              RowHeight="32"
               ScrollViewer.CanContentScroll="True"
               ScrollViewer.HorizontalScrollBarVisibility="Auto"
               ScrollViewer.VerticalScrollBarVisibility="Auto"
@@ -3122,7 +3114,7 @@
               <DataGrid.RowStyle>
                 <Style TargetType="DataGridRow">
                   <Setter Property="Background" Value="Transparent" />
-                  <Setter Property="MinHeight" Value="32" />
+                  <Setter Property="MinHeight" Value="{Binding DataContext.ViewModel.ListViewItemHeight, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                   <!--  BorderThickness はレイアウトに影響して行高が増えやすいので、テンプレート内の Stroke(描画)で罫線を出す  -->
                   <Setter Property="Template">
                     <Setter.Value>
@@ -3182,8 +3174,6 @@
                       </ControlTemplate>
                     </Setter.Value>
                   </Setter>
-                  <EventSetter Event="Loaded" Handler="DataGridRow_Loaded" />
-                  <EventSetter Event="Unloaded" Handler="DataGridRow_Unloaded" />
                   <EventSetter Event="PreviewMouseRightButtonDown" Handler="DataGridRow_PreviewMouseRightButtonDown" />
                   <EventSetter Event="MouseRightButtonUp" Handler="DataGridRow_MouseRightButtonUp" />
                   <Style.Triggers>
@@ -3209,24 +3199,25 @@
               </DataGrid.RowStyle>
               <DataGrid.CellStyle>
                 <Style TargetType="DataGridCell">
+                  <Setter Property="FontSize" Value="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                   <!--  点線/枠のフォーカス表示を消す  -->
                   <Setter Property="FocusVisualStyle" Value="{x:Null}" />
 
                   <!--  既定テンプレートが出す枠を消す（環境によって効く/効かないが安全）  -->
                   <Setter Property="BorderThickness" Value="0" />
-                  <Setter Property="Padding" Value="0" />
+                  <Setter Property="Padding" Value="{Binding DataContext.ViewModel.FileCellPadding, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
 
                   <Setter Property="Background" Value="Transparent" />
                   <Setter Property="BorderBrush" Value="Transparent" />
                   <Setter Property="VerticalAlignment" Value="Stretch" />
                   <Setter Property="VerticalContentAlignment" Value="Center" />
                   <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                  <!--  縦の隙間をなくすため、セル内余白なしのテンプレートを指定  -->
+                  <!--  セルの上下余白は表示密度と一時倍率に連動させる  -->
                   <Setter Property="Template">
                     <Setter.Value>
                       <ControlTemplate TargetType="{x:Type DataGridCell}">
                         <Border
-                          Padding="0"
+                          Padding="{TemplateBinding Padding}"
                           Background="{TemplateBinding Background}"
                           BorderBrush="{TemplateBinding BorderBrush}"
                           BorderThickness="{TemplateBinding BorderThickness}"
@@ -3268,8 +3259,8 @@
                         Orientation="Horizontal"
                         UseLayoutRounding="True">
                         <Image
-                          Width="20"
-                          Height="20"
+                          Width="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                          Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                           Margin="4,0,12,0"
                           VerticalAlignment="Center"
                           Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
@@ -3277,7 +3268,7 @@
                           Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                         <TextBlock
                           VerticalAlignment="Center"
-                          FontSize="14"
+                          FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                           Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
                           TextOptions.TextFormattingMode="Display"
@@ -3293,8 +3284,8 @@
                         Orientation="Horizontal"
                         UseLayoutRounding="True">
                         <Image
-                          Width="20"
-                          Height="20"
+                          Width="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                          Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                           Margin="4,0,12,0"
                           VerticalAlignment="Center"
                           Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
@@ -3302,15 +3293,16 @@
                           Source="{Binding Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                         <TextBox
                           x:Name="FileNameTextBox"
+                          MinHeight="0"
                           MinWidth="200"
                           MaxWidth="314"
-                          Padding="2,1"
+                          Padding="2,0"
                           HorizontalAlignment="Stretch"
                           VerticalAlignment="Center"
                           Background="{DynamicResource ControlFillColorDefaultBrush}"
                           BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
                           BorderThickness="1"
-                          FontSize="14"
+                          FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                           ScrollViewer.HorizontalScrollBarVisibility="Auto"
                           Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=Explicit}"
@@ -3337,7 +3329,7 @@
                       <TextBlock
                         Padding="8,0"
                         VerticalAlignment="Center"
-                        FontSize="13"
+                        FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Text="{Binding FullPath, Mode=OneWay, FallbackValue=''}"
                         TextOptions.TextFormattingMode="Display"
@@ -3363,7 +3355,7 @@
                       <TextBlock
                         Padding="8,0"
                         VerticalAlignment="Center"
-                        FontSize="13"
+                        FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Text="{Binding OriginalPath, Mode=OneWay, FallbackValue=''}"
                         TextOptions.TextFormattingMode="Display"
@@ -3389,7 +3381,7 @@
                       <TextBlock
                         Padding="8,0"
                         VerticalAlignment="Center"
-                        FontSize="13"
+                        FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Text="{Binding DeletedDateText, Mode=OneWay, FallbackValue=''}"
                         TextOptions.TextFormattingMode="Display"
@@ -3410,7 +3402,7 @@
                         Padding="8,0"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Center"
-                        FontSize="14"
+                        FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
                         TextOptions.TextFormattingMode="Display"
@@ -3430,7 +3422,7 @@
                       <TextBlock
                         Padding="8,0"
                         VerticalAlignment="Center"
-                        FontSize="14"
+                        FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Text="{Binding Extension, Mode=OneWay, FallbackValue=''}"
                         TextOptions.TextFormattingMode="Display"
@@ -3456,7 +3448,7 @@
                       <TextBlock
                         Padding="8,0"
                         VerticalAlignment="Center"
-                        FontSize="14"
+                        FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Text="{Binding FormattedDate, Mode=OneWay, FallbackValue=''}"
                         TextOptions.TextFormattingMode="Display"
@@ -3490,14 +3482,14 @@
                             <StackPanel Margin="0,0,8,0" Orientation="Horizontal">
                               <ic:FluentIcon
                                 VerticalAlignment="Center"
-                                FontSize="14"
+                                FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                 Foreground="{Binding Brush}"
                                 Icon="Tag"
                                 IconVariant="Filled" />
                               <TextBlock
                                 Margin="4,0,0,0"
                                 VerticalAlignment="Center"
-                                FontSize="14"
+                                FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                 Text="{Binding DisplayName, Mode=OneWay}" />
                             </StackPanel>

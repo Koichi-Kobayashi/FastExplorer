@@ -954,4 +954,8 @@
   <data name="ReopenClosedTabFailed" xml:space="preserve">
     <value>탭을 복원할 수 없습니다.</value>
   </data>
+  <data name="FileListDisplayDensity" xml:space="preserve"><value>파일 목록 표시 밀도</value></data>
+  <data name="DensityCompact" xml:space="preserve"><value>좁게</value></data>
+  <data name="DensityStandard" xml:space="preserve"><value>표준</value></data>
+  <data name="DensityComfortable" xml:space="preserve"><value>넓게</value></data>
 </root>

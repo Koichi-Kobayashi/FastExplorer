@@ -163,9 +163,6 @@ namespace FastExplorer.Views.Pages
         // TabControlのキャッシュ（ビジュアルツリー走査を削減）
         private TabControl? _cachedLeftTabControl;
         private TabControl? _cachedRightTabControl;
-        // パフォーマンス最適化: ListViewItemのViewModel情報をキャッシュ（メモリリークを防ぐため）
-        private readonly Dictionary<ListViewItem, (double itemHeight, double fontSize)> _listViewItemCache = new();
-        private readonly Dictionary<DataGridRow, (double itemHeight, double fontSize)> _dataGridRowCache = new();
         private TabControl? _cachedSingleTabControl;
         // DataGridの列幅変更ハンドラーを追跡（メモリリークを防ぐため）
         private readonly Dictionary<DataGrid, EventHandler> _columnWidthChangedHandlers = new();
@@ -7192,48 +7189,6 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// DataGridRowが読み込まれたときに呼び出されます（行の高さとフォントサイズを設定）
-        /// </summary>
-        /// <param name="sender">イベントの送信元</param>
-        /// <param name="e">ルーティングイベント引数</param>
-        private void DataGridRow_Loaded(object sender, RoutedEventArgs e)
-        {
-            if (sender is not DataGridRow row) return;
-
-            var dataGrid = ItemsControl.ItemsControlFromItemContainer(row) as DataGrid;
-            if (dataGrid?.DataContext is not ExplorerTab tab || tab.ViewModel == null) return;
-
-            var fontSize = tab.ViewModel.ListViewFontSize;
-
-            // キャッシュをチェックして、値が変更された場合のみ更新
-            if (_dataGridRowCache.TryGetValue(row, out var cached) && 
-                Math.Abs(cached.fontSize - fontSize) < 0.01)
-            {
-                return;
-            }
-
-            // DataTemplate内のTextBlockのFontSizeを設定（初回のみ、または値が変更された場合のみ）
-            SetTextBlockFontSize(row, fontSize);
-            
-            // キャッシュを更新（itemHeightは使用しないが、キャッシュの構造を維持）
-            _dataGridRowCache[row] = (0, fontSize);
-        }
-
-        /// <summary>
-        /// DataGridRowがアンロードされたときに呼び出されます（メモリリーク防止）
-        /// </summary>
-        /// <param name="sender">イベントの送信元</param>
-        /// <param name="e">ルーティングイベント引数</param>
-        private void DataGridRow_Unloaded(object sender, RoutedEventArgs e)
-        {
-            // メモリリークを防ぐため、アンロードされたDataGridRowをキャッシュから削除
-            if (sender is DataGridRow row)
-            {
-                _dataGridRowCache.Remove(row);
-            }
-        }
-
-        /// <summary>
         /// ListViewItemの右クリックを処理し、ファイルのコンテキストメニューを表示します。
         /// </summary>
         /// <returns>処理を行った場合はtrue（イベントを処理済みとする）、処理しなかった場合はfalse</returns>
@@ -7381,73 +7336,6 @@ namespace FastExplorer.Views.Pages
             }
 
             TryHandleDataGridRowRightClick(sender, e);
-        }
-
-        /// <summary>
-        /// ListViewItemでマウス右ボタンが離されたときに呼び出されます（右クリックメニュー表示）
-        /// Windowsのシェルコンテキストメニューを表示します（ファイルとフォルダーで自動的に異なるメニューが表示されます）
-        /// PreviewMouseRightButtonDownで処理済みの場合は、このメソッドは実行されません
-        /// </summary>
-        /// <param name="sender">イベントの送信元</param>
-        /// <param name="e">マウスボタンイベント引数</param>
-        private void ListViewItem_Loaded(object sender, RoutedEventArgs e)
-        {
-            if (sender is not ListViewItem item) return;
-
-            var listView = ItemsControl.ItemsControlFromItemContainer(item) as ListView;
-            if (listView?.DataContext is not ExplorerTab tab || tab.ViewModel == null) return;
-
-            var itemHeight = tab.ViewModel.ListViewItemHeight;
-            var fontSize = tab.ViewModel.ListViewFontSize;
-
-            // キャッシュをチェックして、値が変更された場合のみ更新
-            if (_listViewItemCache.TryGetValue(item, out var cached) && 
-                Math.Abs(cached.itemHeight - itemHeight) < 0.01 && 
-                Math.Abs(cached.fontSize - fontSize) < 0.01)
-            {
-                return;
-            }
-
-            // 値を更新
-            item.MinHeight = itemHeight;
-            _listViewItemCache[item] = (itemHeight, fontSize);
-
-            // DataTemplate内のTextBlockのFontSizeを設定（初回のみ、または値が変更された場合のみ）
-            SetTextBlockFontSize(item, fontSize);
-        }
-
-        private void ListViewItem_Unloaded(object sender, RoutedEventArgs e)
-        {
-            // メモリリークを防ぐため、アンロードされたListViewItemをキャッシュから削除
-            if (sender is ListViewItem item)
-            {
-                _listViewItemCache.Remove(item);
-            }
-        }
-
-        /// <summary>
-        /// フォントサイズの拡大・縮小をDataTemplate内のTextBlockに適用します
-        /// </summary>
-        private void SetTextBlockFontSize(DependencyObject parent, double fontSize)
-        {
-            var count = VisualTreeHelper.GetChildrenCount(parent);
-            for (int i = 0; i < count; i++)
-            {
-                var child = VisualTreeHelper.GetChild(parent, i);
-                if (child is System.Windows.Controls.TextBlock textBlock)
-                {
-                    // 既に同じ値が設定されている場合はスキップ（パフォーマンス最適化）
-                    if (Math.Abs(textBlock.FontSize - fontSize) > 0.01)
-                    {
-                        textBlock.FontSize = fontSize;
-                    }
-                }
-                else
-                {
-                    // TextBlockでない場合のみ再帰的に処理（パフォーマンス最適化）
-                    SetTextBlockFontSize(child, fontSize);
-                }
-            }
         }
 
         private void ListViewItem_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
@@ -7671,76 +7559,7 @@ namespace FastExplorer.Views.Pages
             if (targetTab?.ViewModel == null)
                 return;
 
-            // ホイールの回転量に応じてフォントサイズと行の高さを変更
-            // 1ノッチあたり10%変更（最小8pt、最大24pt）
-            const double minFontSize = 8.0;
-            const double maxFontSize = 24.0;
-            const double fontSizeStep = 0.1; // 10%刻み
-            const double heightRatio = 2.67; // 行の高さはフォントサイズの約2.67倍（32/12）
-
-            var currentFontSize = targetTab.ViewModel.ListViewFontSize;
-            var delta = e.Delta > 0 ? 1 : -1;
-            var newFontSize = currentFontSize * (1.0 + delta * fontSizeStep);
-            
-            // 範囲内に制限
-            newFontSize = Math.Max(minFontSize, Math.Min(maxFontSize, newFontSize));
-            
-            // フォントサイズと行の高さを更新
-            targetTab.ViewModel.ListViewFontSize = newFontSize;
-            targetTab.ViewModel.ListViewItemHeight = newFontSize * heightRatio;
-
-            // 既にロードされているDataGridRowのフォントサイズと行の高さを更新
-            if (dataGrid != null)
-            {
-                UpdateDataGridRowSizes(dataGrid, newFontSize, newFontSize * heightRatio);
-            }
-        }
-
-        /// <summary>
-        /// DataGridの既にロードされている行のフォントサイズと行の高さを更新します
-        /// </summary>
-        /// <param name="dataGrid">対象のDataGrid</param>
-        /// <param name="fontSize">新しいフォントサイズ</param>
-        /// <param name="rowHeight">新しい行の高さ</param>
-        private void UpdateDataGridRowSizes(DataGrid dataGrid, double fontSize, double rowHeight)
-        {
-            if (dataGrid == null)
-                return;
-
-            // DataGridのすべての行を取得
-            var rows = GetDataGridRows(dataGrid);
-            foreach (var row in rows)
-            {
-                // 行の高さを更新
-                row.MinHeight = rowHeight;
-
-                // フォントサイズを更新
-                SetTextBlockFontSize(row, fontSize);
-
-                // キャッシュを更新
-                _dataGridRowCache[row] = (rowHeight, fontSize);
-            }
-        }
-
-        /// <summary>
-        /// DataGridのすべての行を取得します
-        /// </summary>
-        /// <param name="dataGrid">対象のDataGrid</param>
-        /// <returns>DataGridRowのコレクション</returns>
-        private IEnumerable<DataGridRow> GetDataGridRows(DataGrid dataGrid)
-        {
-            if (dataGrid == null)
-                yield break;
-
-            // DataGridのItemContainerGeneratorを使用して行を取得
-            for (int i = 0; i < dataGrid.Items.Count; i++)
-            {
-                var row = (DataGridRow)dataGrid.ItemContainerGenerator.ContainerFromIndex(i);
-                if (row != null)
-                {
-                    yield return row;
-                }
-            }
+            targetTab.ViewModel.ZoomFileList(Math.Sign(e.Delta));
         }
 
         #endregion

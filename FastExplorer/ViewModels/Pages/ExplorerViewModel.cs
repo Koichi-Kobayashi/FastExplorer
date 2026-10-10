@@ -1,4 +1,4 @@
-﻿using Cysharp.Text;
+using Cysharp.Text;
 using FastExplorer.Data;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
@@ -382,17 +382,6 @@ namespace FastExplorer.ViewModels.Pages
         [ObservableProperty]
         private bool _isGroupingEnabled = false;
 
-        /// <summary>
-        /// ListViewのフォントサイズ（デフォルト: 14）
-        /// </summary>
-        [ObservableProperty]
-        private double _listViewFontSize = 14.0;
-
-        /// <summary>
-        /// ListViewの行の高さ（デフォルト: 32）
-        /// </summary>
-        [ObservableProperty]
-        private double _listViewItemHeight = 32.0;
 
         /// <summary>
         /// 表示モード（デフォルト: 詳細表示）
@@ -498,6 +487,7 @@ namespace FastExplorer.ViewModels.Pages
             _fileSystemService = fileSystemService;
             _favoriteService = favoriteService;
             _windowSettingsService = windowSettingsService;
+            ApplyDisplayDensity(windowSettingsService?.GetSettings().DisplayDensity ?? DisplayDensity.Standard);
 
             // 起動直後などで Dispatcher が未キャッシュのままだと、
             // ホームのドライブ読み込み完了処理（_isNavigating解除）が走らず UI が更新されないことがあるため、
