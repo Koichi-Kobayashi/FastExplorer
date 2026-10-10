@@ -42,7 +42,7 @@
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.12" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="ZString" Version="2.6.0" />
-    <PackageReference Include="SharpCompress" Version="0.50.4" />
+    <PackageReference Include="SharpCompress" Version="0.50.5" />
     <PackageReference Include="Vanara.Windows.Extensions" Version="5.0.7" />
     <PackageReference Include="Vanara.Windows.Shell" Version="5.0.7" />
     <PackageReference Include="System.Configuration.ConfigurationManager" Version="10.0.12" />
