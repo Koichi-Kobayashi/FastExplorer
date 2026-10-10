@@ -71,10 +71,10 @@
                   <ControlTemplate TargetType="GroupItem">
                     <StackPanel>
                       <Button x:Name="GroupHeader" Style="{DynamicResource DefaultButtonStyle}" Margin="4,2,4,2"
-                        Padding="4,4" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0"
+                        Padding="4,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0"
                         Tag="{Binding Name.Group}" Click="GroupHeader_Click" PreviewMouseLeftButtonDown="GroupHeader_MouseDown"
                         PreviewMouseMove="GroupHeader_MouseMove" ContextMenuOpening="GroupHeader_ContextMenuOpening">
-                        <Grid>
+                        <Grid Background="Transparent">
                           <Grid.ColumnDefinitions><ColumnDefinition Width="16"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                           <TextBlock x:Name="Arrow" Text="▼" VerticalAlignment="Center" FontSize="10"/>
                           <Border Grid.Column="1" Width="8" Height="8" CornerRadius="4" HorizontalAlignment="Left"

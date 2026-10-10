@@ -48,6 +48,7 @@ internal static partial class Program
             vm.ChangeTabDisplayModeCommand.Execute(TabDisplayMode.Side); Pump();
             var strip = Descendants<SideTabStrip>(page).Single(s => s.IsVisible);
             var list = (ListBox)strip.FindName("TabList");
+            CheckSideGroupHeaderHitArea(vm, owner, strip, a!, theme);
             Assert(list.Items.Cast<ExplorerTab>().SequenceEqual(vm.Tabs), theme + ": Side group view shares original tab identities");
             Assert(Descendants<Button>(strip).Count(h => h.Name == "GroupHeader" && h.IsVisible) == 2, theme + ": Side renders native group sections without an artificial ungrouped header");
             CheckSideGroupCreationEditor(owner, strip, values[4], theme);
@@ -233,6 +234,49 @@ internal static partial class Program
             Assert(legacyVm.Tabs.Count == 2 && legacyVm.TabGroups.Count == 0 && legacyVm.Tabs.All(t => t.GroupId == null), theme + ": old sessions restore as ungrouped tabs");
         }
         finally { PresentationTraceSources.DataBindingSource.Listeners.Remove(listener); window.Close(); Pump(); }
+    }
+
+    private static void CheckSideGroupHeaderHitArea(ExplorerPageViewModel vm, TabView owner, SideTabStrip strip,
+        Wpf.Ui.Controls.TabGroup group, string theme)
+    {
+        var originalName = group.Header;
+        var originalWidth = strip.Width;
+        var originalExpanded = group.IsExpanded;
+        var selected = vm.SelectedTab;
+        try
+        {
+            owner.TryEditTabGroup(group, "A", group.Color);
+            owner.TrySetGroupExpanded(group, true);
+            foreach (double width in new[] { 96d, 180d, 320d })
+            {
+                strip.Width = width; Pump();
+                var header = Descendants<Button>(strip).Single(h => h.Name == "GroupHeader" && ReferenceEquals(h.Tag, group));
+                var member = Descendants<ListBoxItem>(strip).First(i => i.IsVisible && i.DataContext is ExplorerTab tab && tab.GroupId == group.Id);
+                Assert(header.ActualWidth >= member.ActualWidth - 2,
+                    theme + ": group header covers the full tab row width (header=" + header.ActualWidth + ", row=" + member.ActualWidth + ")");
+                var rowRight = member.TranslatePoint(new Point(member.ActualWidth - 8, 0), strip).X;
+                var headerLeft = header.TranslatePoint(new Point(), strip).X;
+                foreach (double x in new[] { (rowRight - headerLeft) * 0.65, rowRight - headerLeft })
+                {
+                    var point = header.TranslatePoint(new Point(x, header.ActualHeight / 2), strip);
+                    var hit = strip.InputHitTest(point) as DependencyObject;
+                    while (hit != null && hit is not Button)
+                        hit = hit is Visual ? VisualTreeHelper.GetParent(hit) : LogicalTreeHelper.GetParent(hit);
+                    Assert(ReferenceEquals(hit, header), theme + ": short group name's empty header area receives input at width " + width);
+                    var expanded = group.IsExpanded;
+                    ((Button)hit!).RaiseEvent(new RoutedEventArgs(Button.ClickEvent, hit)); Pump();
+                    Assert(group.IsExpanded != expanded && vm.SelectedTab == selected,
+                        theme + ": clicking header whitespace toggles the shared group without changing selection");
+                }
+            }
+        }
+        finally
+        {
+            strip.Width = originalWidth;
+            owner.TryEditTabGroup(group, originalName, group.Color);
+            owner.TrySetGroupExpanded(group, originalExpanded);
+            Pump();
+        }
     }
 
     private static void CheckCollapsedGroupStartup(string root, string theme)
