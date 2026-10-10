@@ -20,6 +20,7 @@ internal static partial class Program
 {
     private static void CheckTabGroups(Application app, string root, string theme)
     {
+        CheckCollapsedGroupStartup(root, theme);
         var service = FakeService(Path.Combine(root, "groups-" + theme + ".json"));
         var vm = new ExplorerPageViewModel(new FileSystemService(), windowSettingsService: service);
         var values = "ABCDE".Select(c => Tab(c.ToString(), service)).ToArray();
@@ -232,6 +233,77 @@ internal static partial class Program
             Assert(legacyVm.Tabs.Count == 2 && legacyVm.TabGroups.Count == 0 && legacyVm.Tabs.All(t => t.GroupId == null), theme + ": old sessions restore as ungrouped tabs");
         }
         finally { PresentationTraceSources.DataBindingSource.Listeners.Remove(listener); window.Close(); Pump(); }
+    }
+
+    private static void CheckCollapsedGroupStartup(string root, string theme)
+    {
+        foreach (bool split in new[] { false, true })
+        foreach (bool delayed in new[] { false, true })
+        {
+            var service = FakeService(Path.Combine(root, $"startup-groups-{theme}-{split}-{delayed}.json"));
+            var settings = service.GetSettings();
+            settings.TabDisplayMode = TabDisplayMode.Side;
+            settings.IsSplitPaneEnabled = split;
+            settings.TabPaths = new() { "", "" };
+            settings.LeftPaneTabPaths = new() { "", "" };
+            settings.RightPaneTabPaths = new() { "", "" };
+            settings.TabGroupIds = new() { "closed-left", null };
+            settings.LeftPaneTabGroupIds = new() { "closed-left", null };
+            settings.RightPaneTabGroupIds = new() { "closed-right", null };
+            settings.TabGroups = new() { new() { Id = "closed-left", Header = "Closed left", IsExpanded = false } };
+            settings.LeftPaneTabGroups = settings.TabGroups;
+            settings.RightPaneTabGroups = new() { new() { Id = "closed-right", Header = "Closed right", IsExpanded = false } };
+            var vm = new ExplorerPageViewModel(new FileSystemService(), windowSettingsService: service) { IsSplitPaneEnabled = split };
+            if (!delayed) Invoke(vm, "RestoreTabs");
+            var page = new ExplorerPage(vm);
+            SetField(page, "_cachedWindowSettingsService", service);
+            var window = new Window { Content = page, Width = 1200, Height = 600, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
+            int loadedChecks = 0;
+            int renderChecks = 0;
+            void BeforeRender()
+            {
+                window.UpdateLayout();
+                var strips = Descendants<SideTabStrip>(page).Where(s => s.IsVisible).ToArray();
+                Assert(strips.Length == (split ? 2 : 1), theme + ": startup uses the saved pane layout");
+                foreach (var strip in strips)
+                {
+                    var owner = (TabView)strip.Owner;
+                    var group = owner.TabGroups!.Single();
+                    var list = (ListBox)strip.FindName("TabList");
+                    Assert(list.Items.Groups?.Count > 0 && !group.IsExpanded, theme + ": collapsed groups are prepared before idle/render");
+                    Assert(Descendants<Button>(strip).Any(h => h.IsVisible && ReferenceEquals(h.Tag, group)), theme + ": first grouped frame has its header");
+                    Assert(!Descendants<ListBoxItem>(strip).Any(i => i.IsVisible && i.DataContext is ExplorerTab tab && tab.GroupId == group.Id),
+                        theme + ": first grouped frame never exposes collapsed member tabs");
+                    Assert(owner.SelectedItem is ExplorerTab selected && selected.GroupId == group.Id, theme + ": startup retains selection inside the collapsed group");
+                }
+                renderChecks++;
+            }
+            if (!delayed)
+                window.Loaded += (_, _) =>
+                {
+                    foreach (var strip in Descendants<SideTabStrip>(page).Where(s => s.Mode == TabDisplayMode.Side))
+                        strip.Loaded += (_, _) =>
+                        {
+                            Assert(((ListBox)strip.FindName("TabList")).Items.Groups?.Count > 0,
+                                theme + ": Loaded prepares grouping synchronously without an idle callback");
+                            loadedChecks++;
+                        };
+                    window.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Render, new Action(BeforeRender));
+                };
+            try
+            {
+                window.Show(); Pump();
+                if (delayed)
+                {
+                    Invoke(vm, "RestoreTabs");
+                    // Render runs before ContextIdle; this detects the original one-frame delay.
+                    window.Dispatcher.Invoke(new Action(BeforeRender), System.Windows.Threading.DispatcherPriority.Render);
+                }
+                Assert(renderChecks > 0 && (delayed || loadedChecks == (split ? 2 : 1)), theme + ": startup timing probes executed");
+                Pump();
+            }
+            finally { window.Close(); Pump(); }
+        }
     }
 
     private static Type ApplicationGroupMenus => typeof(TabGroupPresentation).Assembly.GetType("FastExplorer.Controls.TabGroupMenus")!;

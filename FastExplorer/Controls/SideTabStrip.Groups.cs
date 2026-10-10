@@ -34,7 +34,8 @@ public partial class SideTabStrip
         _groupTabsSource = view.ItemsSource as INotifyCollectionChanged;
         if (_groupTabsSource != null) _groupTabsSource.CollectionChanged += GroupTabs_Changed;
         RefreshGroupTabSubscriptions();
-        QueueGroupRefresh();
+        // Prepare sections during Loaded, before the first frame can show raw tab items.
+        RefreshGroups();
     }
 
     private void DetachGroups()
@@ -79,40 +80,46 @@ public partial class SideTabStrip
     private void QueueGroupRefresh()
     {
         if (_groupRefresh?.Status == DispatcherOperationStatus.Pending) return;
-        _groupRefresh = Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
+        // Batch membership transactions, but finish before layout/render instead of idle.
+        _groupRefresh = Dispatcher.BeginInvoke(DispatcherPriority.DataBind, new Action(() =>
         {
             _groupRefresh = null;
-            if (!IsLoaded || Owner is not TabView view || Owner.ItemsSource is not IList source) return;
-            var selected = Owner.SelectedItem;
-            bool restoring = _restoring;
-            _restoring = true;
-            try
-            {
-                if (view.TabGroups?.Any(g => !string.IsNullOrEmpty(g.Id)) != true)
-                {
-                    _groupView = null;
-                    TabList.SetCurrentValue(ItemsControl.ItemsSourceProperty, source);
-                }
-                else
-                {
-                    if (_groupView == null || !ReferenceEquals(_groupView.SourceCollection, source))
-                        _groupView = new ListCollectionView(source);
-                    using (_groupView.DeferRefresh())
-                    {
-                        _groupView.GroupDescriptions.Clear();
-                        _groupView.GroupDescriptions.Add(new PropertyGroupDescription(null, new GroupNameConverter(view)));
-                        // Refresh memberships in one guarded pass. Live grouping asynchronously
-                        // removes/reinserts a selected item and can clear the owner's selection.
-                        _groupView.IsLiveGrouping = false;
-                    }
-                    TabList.SetCurrentValue(ItemsControl.ItemsSourceProperty, _groupView);
-                }
-                Owner.SetCurrentValue(TabControl.SelectedItemProperty, selected);
-                TabList.SetCurrentValue(ListBox.SelectedItemProperty, selected);
-            }
-            finally { _restoring = restoring; }
-            QueueRestore();
+            RefreshGroups();
         }));
+    }
+
+    private void RefreshGroups()
+    {
+        if (!IsLoaded || Owner is not TabView view || Owner.ItemsSource is not IList source) return;
+        var selected = Owner.SelectedItem;
+        bool restoring = _restoring;
+        _restoring = true;
+        try
+        {
+            if (view.TabGroups?.Any(g => !string.IsNullOrEmpty(g.Id)) != true)
+            {
+                _groupView = null;
+                TabList.SetCurrentValue(ItemsControl.ItemsSourceProperty, source);
+            }
+            else
+            {
+                if (_groupView == null || !ReferenceEquals(_groupView.SourceCollection, source))
+                    _groupView = new ListCollectionView(source);
+                using (_groupView.DeferRefresh())
+                {
+                    _groupView.GroupDescriptions.Clear();
+                    _groupView.GroupDescriptions.Add(new PropertyGroupDescription(null, new GroupNameConverter(view)));
+                    // Refresh memberships in one guarded pass. Live grouping asynchronously
+                    // removes/reinserts a selected item and can clear the owner's selection.
+                    _groupView.IsLiveGrouping = false;
+                }
+                TabList.SetCurrentValue(ItemsControl.ItemsSourceProperty, _groupView);
+            }
+            Owner.SetCurrentValue(TabControl.SelectedItemProperty, selected);
+            TabList.SetCurrentValue(ListBox.SelectedItemProperty, selected);
+        }
+        finally { _restoring = restoring; }
+        QueueRestore();
     }
 
     // View-only sections reference native definitions; each ungrouped tab retains its own slot.

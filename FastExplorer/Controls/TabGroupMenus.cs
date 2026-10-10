@@ -121,7 +121,7 @@ internal static class TabGroupMenus
         state.Popup?.SetCurrentValue(Popup.IsOpenProperty, false);
         void Schedule()
         {
-            // Side refreshes its grouped CollectionView at ContextIdle. A second turn also
+            // Side refreshes its grouped CollectionView before rendering. A second idle turn also
             // lets generated group containers and their layout settle before resolving the anchor.
             view.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
             {
