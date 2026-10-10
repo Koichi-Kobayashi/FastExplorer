@@ -101,6 +101,7 @@ namespace FastExplorer.Helpers.Converter
 
                 if (values[0] is not FileSystemItem item)
                     return null;
+                if (item.IsNetworkResource) return NetworkResourceIcon.Get(item.Kind);
 
                 var requestedSize = 48;
                 if (values[1] is double d)

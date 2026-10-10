@@ -945,6 +945,11 @@ namespace FastExplorer.Views.Pages
             }
             var viewModel = targetTab?.ViewModel;
 
+            if (viewModel != null && viewModel.Items.Any(i => i.FullPath == filePath && i.IsNetworkResource))
+            {
+                ShowNetworkContextMenu(viewModel, filePath, placementTarget ?? this);
+                return;
+            }
             if (viewModel?.IsRecycleBinView == true)
             {
                 ShowRecycleBinItemContextMenu(window, screenPoint, placementTarget, viewModel, filePath);
@@ -1202,6 +1207,11 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ShowFolderContextMenu(string folderPath, Window window, Point screenPoint, ExplorerTab targetTab, ListView? listView, DataGrid? dataGrid)
         {
+            if (targetTab.ViewModel.IsNetworkContainer)
+            {
+                ShowNetworkContextMenu(targetTab.ViewModel, null, (FrameworkElement?)listView ?? (FrameworkElement?)dataGrid ?? this);
+                return;
+            }
             // リフレッシュ用のコールバック（高速化のため、最小限の処理のみ）
             var viewModel = targetTab?.ViewModel;
             Action? onClosed = null;
@@ -5802,6 +5812,7 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
+            if (_draggedItems?.Any(i => i.IsNetworkResource) == true) return;
             var currentPoint = e.GetPosition(null);
             var diff = _dragStartPoint - currentPoint;
 
@@ -6039,7 +6050,7 @@ namespace FastExplorer.Views.Pages
                 }
             }
             
-            if (dropTargetTab == null)
+            if (dropTargetTab == null || dropTargetTab.ViewModel.IsNetworkContainer)
             {
                 e.Effects = DragDropEffects.None;
                 e.Handled = true;
@@ -6463,7 +6474,7 @@ namespace FastExplorer.Views.Pages
                 }
             }
             
-            if (dropTargetTab == null)
+            if (dropTargetTab == null || dropTargetTab.ViewModel.IsNetworkContainer)
             {
                 return;
             }
@@ -9755,6 +9766,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void StartRename(DataGrid dataGrid, FileSystemItem item)
         {
+            if (item?.IsNetworkResource == true) return;
             if (dataGrid == null) return;
             if (item == null) return;
             if (_isRenaming) return;
@@ -9813,6 +9825,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="tab">リネーム対象のタブ</param>
         private void StartRenameForDataGridRow(DataGridRow dataGridRow, FileSystemItem item, ExplorerTab? tab = null)
         {
+            if (item.IsNetworkResource) return;
             if (_isRenaming)
                 return;
 
@@ -10377,6 +10390,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="tab">リネーム対象のタブ（nullの場合はアクティブなタブを使用）</param>
         private void StartRenameForItem(ListViewItem listViewItem, FileSystemItem item, ExplorerTab? tab = null)
         {
+            if (item.IsNetworkResource) return;
             if (_isRenaming)
                 return;
 

@@ -54,6 +54,7 @@ namespace FastExplorer.Helpers.Converter
                 // パフォーマンス重視：ディスクアクセス(Exists)を避け、FileSystemItemの情報で判定する
                 if (value is FileSystemItem item)
                 {
+                    if (item.IsNetworkResource) return NetworkResourceIcon.Get(item.Kind);
                     if (item.IsDirectory)
                     {
                         return GetCachedOrCreate("folder", () =>

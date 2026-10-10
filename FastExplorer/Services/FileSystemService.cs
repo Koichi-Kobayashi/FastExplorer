@@ -97,10 +97,13 @@ namespace FastExplorer.Services
         /// </summary>
         /// <param name="path">取得するパス</param>
         /// <returns>ディレクトリを先に、その後ファイルを名前順でソートしたアイテムのコレクション</returns>
-        public IEnumerable<FileSystemItem> GetItems(string path)
+        public IEnumerable<FileSystemItem> GetItems(string path, bool throwOnError = false)
         {
             if (!Directory.Exists(path))
+            {
+                if (throwOnError) throw new DirectoryNotFoundException($"フォルダーへアクセスできません: {path}");
                 return Enumerable.Empty<FileSystemItem>();
+            }
 
             // リストの容量を事前に推定（平均的なディレクトリサイズを想定）
             // 実際の数がわからないため、初期容量を512に設定（必要に応じて拡張される）
@@ -114,7 +117,7 @@ namespace FastExplorer.Services
                 // AttributesToSkip: デフォルト(Hidden|System)だと隠しフォルダが表示されないため、Systemのみスキップして隠しフォルダをデフォルト表示
                 var options = new EnumerationOptions
                 {
-                    IgnoreInaccessible = true,
+                    IgnoreInaccessible = !throwOnError,
                     ReturnSpecialDirectories = false,
                     RecurseSubdirectories = false,
                     MatchType = MatchType.Simple,
@@ -167,7 +170,7 @@ namespace FastExplorer.Services
                     }
                 }
             }
-            catch (Exception)
+            catch (Exception) when (!throwOnError)
             {
                 return Enumerable.Empty<FileSystemItem>();
             }

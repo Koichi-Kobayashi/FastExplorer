@@ -37,6 +37,18 @@ namespace FastExplorer.Helpers.Converter
             
             try
             {
+                if (FastExplorer.Services.NetworkBrowserService.TryGetUncParts(path, out var uncParts))
+                {
+                    items.Add(new BreadcrumbItem { Name = LocalizationHelper.GetString("Network", "ネットワーク"), Path = FastExplorer.Services.NetworkBrowserService.RootPath });
+                    var uncPath = @"\\" + uncParts[0];
+                    items.Add(new BreadcrumbItem { Name = uncParts[0], Path = uncPath });
+                    foreach (var part in uncParts.Skip(1))
+                    {
+                        uncPath += "\\" + part;
+                        items.Add(new BreadcrumbItem { Name = part, Path = uncPath });
+                    }
+                    return items;
+                }
                 // shell: の特殊パスは正規化しない（作業ディレクトリに解決されてしまうため）
                 if (path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase))
                 {

@@ -13,6 +13,8 @@ namespace FastExplorer.Models
     /// </summary>
     public class FileSystemItem : INotifyPropertyChanged
     {
+        public FileSystemItemKind Kind { get; set; }
+        public bool IsNetworkResource => Kind != FileSystemItemKind.FileSystem;
         private string _name = string.Empty;
         private string _fullPath = string.Empty;
         private long _size;
@@ -59,6 +61,7 @@ namespace FastExplorer.Models
             Extension = source.Extension;
             LastModified = source.LastModified;
             IsDirectory = source.IsDirectory;
+            Kind = source.Kind;
             Attributes = source.Attributes;
             TagsText = source.TagsText;
             Tags = source.Tags;
@@ -212,6 +215,7 @@ namespace FastExplorer.Models
         {
             get
             {
+                if (IsNetworkResource) return string.Empty;
                 // キャッシュが有効な場合はキャッシュを返す（ListView表示の高速化）
                 // 日付形式が変更された場合も再計算が必要
                 var currentDateFormat = DateFormatHelper.CurrentDateFormat;
