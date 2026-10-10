@@ -14,6 +14,7 @@
     <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
     <local:SideGroupSelectedConverter x:Key="GroupSelectedConverter" />
     <local:SideGroupColorConverter x:Key="GroupColorConverter" />
+    <local:SideTabGroupConverter x:Key="TabGroupConverter" />
     <localization:BindingProxy x:Key="StripCommands" />
   </UserControl.Resources>
   <Grid Background="{DynamicResource ControlFillColorDefaultBrush}">
@@ -124,12 +125,32 @@
           <Setter Property="Template">
             <Setter.Value>
               <ControlTemplate TargetType="ListBoxItem">
-                <Border
-                  x:Name="TabBorder"
-                  Padding="{TemplateBinding Padding}"
-                  Background="Transparent">
-                  <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-                </Border>
+                <Grid>
+                  <Border
+                    x:Name="TabBorder"
+                    Padding="{TemplateBinding Padding}"
+                    Background="Transparent">
+                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                  </Border>
+                  <Border x:Name="GroupColorBar" Width="3" Margin="0,2" HorizontalAlignment="Left"
+                    IsHitTestVisible="False" Background="{Binding Tag.Color, RelativeSource={RelativeSource Self}, Converter={StaticResource GroupColorConverter}}">
+                    <Border.Tag>
+                      <MultiBinding Converter="{StaticResource TabGroupConverter}">
+                        <Binding Path="DataContext.GroupId" RelativeSource="{RelativeSource TemplatedParent}" />
+                        <Binding Path="Data.Owner" Source="{StaticResource StripCommands}" />
+                      </MultiBinding>
+                    </Border.Tag>
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                  </Border>
+                </Grid>
                 <ControlTemplate.Triggers>
                   <Trigger Property="IsMouseOver" Value="True">
                     <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />

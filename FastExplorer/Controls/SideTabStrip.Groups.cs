@@ -121,13 +121,16 @@ public partial class SideTabStrip
         public TabGroup? Group { get; } = group;
     }
 
+    internal static TabGroup? ResolveGroup(TabView? owner, string? groupId) =>
+        string.IsNullOrEmpty(groupId) ? null : owner?.TabGroups?.FirstOrDefault(g => g.Id == groupId);
+
     private sealed class GroupNameConverter(TabView owner) : IValueConverter
     {
         private readonly Dictionary<object, SideGroupSection> _sections = new();
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
             var tab = (ExplorerTab)value;
-            var group = owner.TabGroups?.FirstOrDefault(g => g.Id == tab.GroupId && !string.IsNullOrEmpty(g.Id));
+            var group = ResolveGroup(owner, tab.GroupId);
             object key = (object?)group ?? tab;
             if (!_sections.TryGetValue(key, out var section)) _sections[key] = section = new SideGroupSection(group);
             return section;
@@ -236,4 +239,12 @@ public sealed class SideGroupColorConverter : IValueConverter
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
         value is Color color ? new SolidColorBrush(color) : Brushes.Transparent;
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
+}
+
+/// <summary>Resolves the existing pane-owned definition; Color is observed by the nested binding.</summary>
+public sealed class SideTabGroupConverter : IMultiValueConverter
+{
+    public object? Convert(object[] values, Type targetType, object parameter, CultureInfo culture) =>
+        values.Length == 2 ? SideTabStrip.ResolveGroup(values[1] as TabView, values[0] as string) : null;
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }

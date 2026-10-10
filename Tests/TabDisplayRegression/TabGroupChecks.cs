@@ -50,6 +50,7 @@ internal static partial class Program
             Assert(list.Items.Cast<ExplorerTab>().SequenceEqual(vm.Tabs), theme + ": Side group view shares original tab identities");
             Assert(Descendants<Button>(strip).Count(h => h.Name == "GroupHeader" && h.IsVisible) == 2, theme + ": Side renders native group sections without an artificial ungrouped header");
             CheckSideGroupCreationEditor(owner, strip, values[4], theme);
+            CheckSideGroupColors(vm, owner, strip, a!, b!, values, theme);
             var header = Descendants<Button>(strip).Single(h => h.Name == "GroupHeader" && ReferenceEquals(h.Tag, a));
             var colors = Descendants<Border>(header).Select(border => (border.Background as SolidColorBrush)?.Color);
             Assert(colors.Contains(a.Color), theme + ": Side color dot uses shared native Color");
@@ -185,6 +186,10 @@ internal static partial class Program
             vm.ChangeTabDisplayModeCommand.Execute(TabDisplayMode.Side); Pump();
             Assert(Descendants<SideTabStrip>(page).Where(s => s.IsVisible).Any(s => Descendants<Button>(s).Any(h => ReferenceEquals(h.Tag, rightGroup))),
                 theme + ": Side Split renders the independent right group header");
+            var rightStrip = Descendants<SideTabStrip>(page).Single(s => s.IsVisible && s.IsRightPane);
+            var rightBar = SideColorBar(rightStrip, rightTab);
+            Assert(ReferenceEquals(rightBar.Tag, rightGroup) && ((SolidColorBrush)rightBar.Background).Color == rightGroup!.Color,
+                theme + ": right pane color bar resolves its own shared group definition");
             Assert(owner.TryRemoveTabGroup(a), theme + ": native ungroup removes only the definition"); Pump();
             Assert(values[1].GroupId == null && values[1].IsLocked && vm.LeftPaneTabs.Contains(values[1]) && rightTab.GroupId == rightGroup!.Id, theme + ": ungroup keeps tabs and locks and does not affect right pane");
             vm.SaveTabSession(settings);
@@ -231,6 +236,80 @@ internal static partial class Program
 
     private static Type ApplicationGroupMenus => typeof(TabGroupPresentation).Assembly.GetType("FastExplorer.Controls.TabGroupMenus")!;
 
+    private static Border SideColorBar(SideTabStrip strip, ExplorerTab tab)
+    {
+        var list = (ListBox)strip.FindName("TabList");
+        var item = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(tab);
+        return (Border)item.Template.FindName("GroupColorBar", item);
+    }
+
+    private static void CheckSideGroupColors(ExplorerPageViewModel vm, TabView owner, SideTabStrip strip,
+        Wpf.Ui.Controls.TabGroup first, Wpf.Ui.Controls.TabGroup second, ExplorerTab[] tabs, string theme)
+    {
+        var initialFirst = first.Color;
+        var initialSecond = second.Color;
+        var selected = vm.SelectedTab;
+        Assert(owner.TryEditTabGroup(first, first.Header, Colors.Gray) && owner.TryEditTabGroup(second, second.Header, Colors.Orange), theme + ": set distinct gray and orange group colors");
+        Pump();
+        foreach (var (group, tab) in new[] { (first, tabs[0]), (second, tabs[2]) })
+        {
+            var bar = SideColorBar(strip, tab);
+            var header = Descendants<Button>(strip).Single(h => h.Name == "GroupHeader" && ReferenceEquals(h.Tag, group));
+            var dot = ((Grid)header.Content).Children.OfType<Border>().Single(b => b.Width == 8 && b.Height == 8);
+            Assert(ReferenceEquals(bar.Tag, group) && bar.IsVisible && bar.ActualWidth == 3 && !bar.IsHitTestVisible,
+                theme + ": grouped tab has a narrow, noninteractive bar referencing the shared definition");
+            Assert(((SolidColorBrush)bar.Background).Color == group.Color && ((SolidColorBrush)dot.Background).Color == group.Color,
+                theme + ": gray/orange header dots match their member bars");
+        }
+        Assert(SideColorBar(strip, tabs[4]).Visibility == Visibility.Collapsed, theme + ": ungrouped tab has no color bar");
+        tabs[4].GroupId = "missing-group"; Pump();
+        Assert(SideColorBar(strip, tabs[4]).Visibility == Visibility.Collapsed, theme + ": unknown group ID has no dummy color bar");
+        tabs[4].GroupId = null; Pump();
+
+        vm.SelectedTab = tabs[0]; Pump();
+        var list = (ListBox)strip.FindName("TabList");
+        var selectedItem = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(tabs[0]);
+        var selectedBar = SideColorBar(strip, tabs[0]);
+        var selectedBackground = (Border)selectedItem.Template.FindName("TabBorder", selectedItem);
+        Assert(selectedItem.IsSelected && selectedBar.IsVisible && ((SolidColorBrush)selectedBar.Background).Color == first.Color
+            && Equals(selectedBackground.Background, strip.FindResource("AccentFillColorDefaultBrush")), theme + ": selected accent background coexists with the group color bar");
+        var hovered = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(tabs[1]);
+        var hoverKey = (DependencyPropertyKey)typeof(UIElement).GetField("IsMouseOverPropertyKey", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+        var writeFlag = typeof(UIElement).GetMethod("WriteFlag", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var hoverFlag = Enum.Parse(writeFlag.GetParameters()[0].ParameterType, "IsMouseOverCache");
+        try
+        {
+            writeFlag.Invoke(hovered, new[] { hoverFlag, (object)true }); hovered.SetValue(hoverKey, true); Pump();
+            Assert(hovered.IsMouseOver && SideColorBar(strip, tabs[1]).IsVisible
+                && Equals(((Border)hovered.Template.FindName("TabBorder", hovered)).Background, strip.FindResource("ControlFillColorSecondaryBrush")),
+                theme + ": hovered background coexists with the member color bar");
+        }
+        finally { writeFlag.Invoke(hovered, new[] { hoverFlag, (object)false }); hovered.SetValue(hoverKey, false); Pump(); }
+        vm.LockTabCommand.Execute(tabs[0]); Pump();
+        var locked = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(tabs[0]);
+        Assert(tabs[0].IsLocked && locked.IsSelected && SideColorBar(strip, tabs[0]).IsVisible
+            && Descendants<Wpf.Ui.Controls.SymbolIcon>(locked).Any(i => i.IsVisible && i.Symbol == Wpf.Ui.Controls.SymbolRegular.LockClosed20),
+            theme + ": selected locked tab retains the lock icon and group color bar");
+        vm.UnlockTabCommand.Execute(tabs[0]); Pump();
+
+        var liveBar = SideColorBar(strip, tabs[0]);
+        var liveHeader = Descendants<Button>(strip).Single(h => h.Name == "GroupHeader" && ReferenceEquals(h.Tag, first));
+        var liveDot = ((Grid)liveHeader.Content).Children.OfType<Border>().Single(b => b.Width == 8 && b.Height == 8);
+        Assert(owner.TryEditTabGroup(first, first.Header, Colors.DeepPink), theme + ": change shared group color through edit API"); Pump();
+        Assert(ReferenceEquals(liveBar, SideColorBar(strip, tabs[0])) && ((SolidColorBrush)liveBar.Background).Color == Colors.DeepPink
+            && ((SolidColorBrush)liveDot.Background).Color == Colors.DeepPink, theme + ": Color binding updates existing dot and bar without recreation or restart");
+        Assert(owner.TryAssignTabToGroup(tabs[1], null), theme + ": remove member for bar update"); Pump();
+        Assert(SideColorBar(strip, tabs[1]).Visibility == Visibility.Collapsed, theme + ": removing membership hides the color bar");
+        Assert(owner.TryAssignTabToGroup(tabs[1], first.Id), theme + ": restore membership"); Pump();
+        Assert(((SolidColorBrush)SideColorBar(strip, tabs[1]).Background).Color == first.Color, theme + ": reassigned tab uses current group color");
+        vm.ChangeTabDisplayModeCommand.Execute(TabDisplayMode.Top); Pump();
+        Assert(owner.TabGroups!.Contains(first) && first.Color == Colors.DeepPink, theme + ": Top switch preserves shared group color");
+        vm.ChangeTabDisplayModeCommand.Execute(TabDisplayMode.Side); Pump();
+        Assert(((SolidColorBrush)SideColorBar(strip, tabs[0]).Background).Color == first.Color, theme + ": returning to Side retains the shared color");
+        Assert(owner.TryEditTabGroup(first, first.Header, initialFirst) && owner.TryEditTabGroup(second, second.Header, initialSecond), theme + ": restore group colors");
+        vm.SelectedTab = selected; Pump();
+    }
+
     private static System.Windows.Controls.Primitives.Popup? CurrentGroupEditor(TabView owner) =>
         (System.Windows.Controls.Primitives.Popup?)ApplicationGroupMenus.GetMethod("ActiveEditor", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, new object[] { owner });
 
@@ -273,6 +352,8 @@ internal static partial class Program
             Assert(!popup.IsOpen && CurrentGroupEditor(owner) == null, theme + ": new-group editor closes cleanly");
             Assert(cancel ? (group.Header, group.Color) == initial : group.Header == "Created through Side menu" && group.Color == Colors.OrangeRed,
                 theme + ": creation path applies edits or keeps the default group on cancellation");
+            Assert(((SolidColorBrush)SideColorBar(strip, tab).Background).Color == group.Color,
+                theme + ": editing UI applies the group color to member bars immediately");
             Assert(owner.TryRemoveTabGroup(group), theme + ": clean up creation-path test group"); Pump();
         }
     }
