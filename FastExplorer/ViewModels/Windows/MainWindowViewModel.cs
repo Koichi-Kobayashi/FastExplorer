@@ -501,11 +501,7 @@ public partial class MainWindowViewModel : ObservableObject
             var cloudDriveItems = await Task.Run(() =>
             {
                 var result = new List<(string Name, string Path)>();
-                var oneDrivePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "OneDrive");
-                if (Directory.Exists(oneDrivePath))
-                {
-                    result.Add(("OneDrive", oneDrivePath));
-                }
+                result.AddRange(OneDriveFolders.GetFolders());
 
                 var iCloudPhotosPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Pictures", "iCloud Photos");
                 if (Directory.Exists(iCloudPhotosPath))
