@@ -23,6 +23,7 @@ dotnet run --project Tests/DragDropRegression/DragDropRegression.csproj
 - 実際のListView/DataGridの列ヘッダーと幅変更Thumb、スクロールバー、入力部品、ファイル行を矩形選択の開始対象から除外すること。
 - 列幅変更のDragDeltaとヘッダーのClickイベント経路、横スクロールのThumbドラッグが維持されること。
 - 一覧本文の実際の空白では矩形選択の開始候補を作り、ヘッダー操作へ前回の候補を持ち越さないこと。
+- 名前列のみで行を選択する設定では、サイズ・種類列のクリックで単一／複数選択を解除し、そのままドラッグすると矩形選択できること。名前列のD&Dと行全体を選択する設定は維持すること。
 
 矩形選択の共通判定はChappy.Wpf.Controlsにあります。変更時はChappy側のRelease DLLを先にビルドしてください。
 

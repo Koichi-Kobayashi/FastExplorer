@@ -5024,10 +5024,13 @@ namespace FastExplorer.Views.Pages
                         var row =
                             (hitElement != null ? VirtualTreeUtil.FindAncestor<DataGridRow>(hitElement) : null)
                             ?? (hitElement != null ? dataGrid.ContainerFromElement(hitElement) as DataGridRow : null);
+                        var isSelectionArea = BoxSelectionHitTest.IsSelectionArea(dataGrid,
+                            e.OriginalSource as DependencyObject, e.GetPosition(dataGrid)) &&
+                            BoxSelectionHitTest.IsSelectionArea(dataGrid, hitElement, e.GetPosition(dataGrid));
 
                         // DataGrid はクリック位置によっては既定の行選択が入らないことがあるため、
                         // 行がヒットしている場合はここで選択を明示的に合わせる（修飾キー無しの通常クリックのみ）
-                        if (row != null && Keyboard.Modifiers == ModifierKeys.None)
+                        if (row != null && !isSelectionArea && Keyboard.Modifiers == ModifierKeys.None)
                         {
                             var item = row.Item;
 
@@ -5047,8 +5050,7 @@ namespace FastExplorer.Views.Pages
                             }
                         }
 
-                if (row == null && BoxSelectionHitTest.IsEmptyArea(dataGrid, e.OriginalSource as DependencyObject, e.GetPosition(dataGrid)) &&
-                    BoxSelectionHitTest.IsEmptyArea(dataGrid, hitElement, e.GetPosition(dataGrid)))
+                if (isSelectionArea)
                 {
                             CancelDelayedRename(); // 誤爆防止
                             _renameCandidate = false;
