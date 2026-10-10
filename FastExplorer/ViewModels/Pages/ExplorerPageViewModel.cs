@@ -756,17 +756,9 @@ namespace FastExplorer.ViewModels.Pages
         /// 新しいタブを作成します
         /// </summary>
         [RelayCommand]
-        private void CreateNewTab()
+        private void CreateNewTab(ExplorerTab? source = null)
         {
-            // 直前に開いていたタブのパスを取得
-            string? pathToOpen = null;
-            if (SelectedTab != null)
-            {
-                pathToOpen = SelectedTab.ViewModel?.CurrentPath;
-            }
-
-            var tab = CreateTabInternal(pathToOpen);
-            Tabs.Add(tab);
+            var tab = InsertTabCopy(Tabs, source ?? SelectedTab);
             SelectedTab = tab;
             UpdateTabTitle(tab);
         }
@@ -775,21 +767,9 @@ namespace FastExplorer.ViewModels.Pages
         /// 左ペインに新しいタブを作成します
         /// </summary>
         [RelayCommand]
-        private void CreateNewLeftPaneTab()
+        private void CreateNewLeftPaneTab(ExplorerTab? source = null)
         {
-            // 直前に開いていたタブのパスを取得（左ペインのタブを優先、なければ右ペインのタブ）
-            string? pathToOpen = null;
-            if (SelectedLeftPaneTab != null)
-            {
-                pathToOpen = SelectedLeftPaneTab.ViewModel?.CurrentPath;
-            }
-            else if (SelectedRightPaneTab != null)
-            {
-                pathToOpen = SelectedRightPaneTab.ViewModel?.CurrentPath;
-            }
-
-            var tab = CreateTabInternal(pathToOpen);
-            LeftPaneTabs.Add(tab);
+            var tab = InsertTabCopy(LeftPaneTabs, source ?? SelectedLeftPaneTab ?? SelectedRightPaneTab);
             SelectedLeftPaneTab = tab;
             UpdateTabTitle(tab);
         }
@@ -798,23 +778,52 @@ namespace FastExplorer.ViewModels.Pages
         /// 右ペインに新しいタブを作成します
         /// </summary>
         [RelayCommand]
-        private void CreateNewRightPaneTab()
+        private void CreateNewRightPaneTab(ExplorerTab? source = null)
         {
-            // 直前に開いていたタブのパスを取得（右ペインのタブを優先、なければ左ペインのタブ）
-            string? pathToOpen = null;
-            if (SelectedRightPaneTab != null)
-            {
-                pathToOpen = SelectedRightPaneTab.ViewModel?.CurrentPath;
-            }
-            else if (SelectedLeftPaneTab != null)
-            {
-                pathToOpen = SelectedLeftPaneTab.ViewModel?.CurrentPath;
-            }
-
-            var tab = CreateTabInternal(pathToOpen);
-            RightPaneTabs.Add(tab);
+            var tab = InsertTabCopy(RightPaneTabs, source ?? SelectedRightPaneTab ?? SelectedLeftPaneTab);
             SelectedRightPaneTab = tab;
             UpdateTabTitle(tab);
+        }
+
+        // The tab metadata is available even before its content has finished loading.
+        // Plus and Duplicate share the same source-path resolution and creation behavior.
+        private ExplorerTab CreateTabFrom(ExplorerTab? source)
+        {
+            var path = !string.IsNullOrEmpty(source?.CurrentPath) ? source.CurrentPath : source?.ViewModel?.CurrentPath;
+            if (string.IsNullOrEmpty(path)) return CreateTabInternal();
+            var tab = CreateTabInternal(skipInitialNavigation: true);
+            // Set the destination before selecting the tab. Starting asynchronous navigation
+            // first leaves an empty path that selection treats as Home and can overwrite.
+            tab.CurrentPath = path ?? string.Empty;
+            tab.ViewModel.CurrentPath = tab.CurrentPath;
+            if (!string.IsNullOrEmpty(path)) tab.ViewModel.IsHomePage = false;
+            tab.Title = GetTabTitleFromPath(path);
+            // Selection loads the content through the existing deferred-loading path.
+            return tab;
+        }
+
+        private ExplorerTab InsertTabCopy(ObservableCollection<ExplorerTab> tabs, ExplorerTab? source)
+        {
+            var tab = CreateTabFrom(source);
+            int index = source == null ? -1 : tabs.IndexOf(source);
+            if (index < 0)
+            {
+                tabs.Add(tab);
+                return tab;
+            }
+            var groups = tabs == RightPaneTabs ? RightPaneTabGroups : TabGroups;
+            var group = groups.FirstOrDefault(g => g.Id == source!.GroupId);
+            if (group != null)
+            {
+                tab.GroupId = group.Id;
+                group.IsExpanded = true;
+            }
+            int insertAt = source!.IsLocked
+                ? tabs.Where(t => t.GroupId == tab.GroupId && t.IsLocked).Select(t => tabs.IndexOf(t) + 1).DefaultIfEmpty(index + 1).Max()
+                : index + 1;
+            // Copies stay unlocked; a locked source inserts at the start of its normal region.
+            tabs.Insert(insertAt, tab);
+            return tab;
         }
 
         /// <summary>
@@ -1035,9 +1044,7 @@ namespace FastExplorer.ViewModels.Pages
                     if (leftPaneTabs.Count <= 1)
                         return;
 
-                    CleanupTab(tab);
-                    leftPaneTabs.RemoveAt(leftIndex);
-                    UpdateSelectedTabAfterRemoval(leftPaneTabs, leftIndex, tab,
+                    RemoveTabAndUpdateSelection(leftPaneTabs, leftIndex, tab,
                         () => SelectedLeftPaneTab, t => SelectedLeftPaneTab = t);
                     return;
                 }
@@ -1050,9 +1057,7 @@ namespace FastExplorer.ViewModels.Pages
                     if (rightPaneTabs.Count <= 1)
                         return;
 
-                    CleanupTab(tab);
-                    rightPaneTabs.RemoveAt(rightIndex);
-                    UpdateSelectedTabAfterRemoval(rightPaneTabs, rightIndex, tab,
+                    RemoveTabAndUpdateSelection(rightPaneTabs, rightIndex, tab,
                         () => SelectedRightPaneTab, t => SelectedRightPaneTab = t);
                 }
             }
@@ -1066,9 +1071,7 @@ namespace FastExplorer.ViewModels.Pages
                 if (index < 0)
                     return;
 
-                CleanupTab(tab);
-                tabs.RemoveAt(index);
-                UpdateSelectedTabAfterRemoval(tabs, index, tab,
+                RemoveTabAndUpdateSelection(tabs, index, tab,
                     () => SelectedTab, t => SelectedTab = t);
             }
         }
@@ -1081,22 +1084,26 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="removedTab">削除されたタブ</param>
         /// <param name="getSelectedTab">現在選択されているタブを取得する関数</param>
         /// <param name="setSelectedTab">選択タブを設定するアクション</param>
-        private static void UpdateSelectedTabAfterRemoval(
+        private void RemoveTabAndUpdateSelection(
             ObservableCollection<ExplorerTab> tabs,
             int removedIndex,
             ExplorerTab removedTab,
             Func<ExplorerTab?> getSelectedTab,
             Action<ExplorerTab?> setSelectedTab)
         {
-            if (getSelectedTab() == removedTab)
+            // Removal can change the bound selection synchronously. Remember the original
+            // selection before the TabView chooses an adjacent item from another group.
+            var selected = getSelectedTab();
+            CleanupTab(removedTab);
+            tabs.RemoveAt(removedIndex);
+            if (selected == removedTab)
             {
-                if (removedIndex > 0 && tabs.Count > 0)
-                    setSelectedTab(tabs[removedIndex - 1]);
-                else if (tabs.Count > 0)
-                    setSelectedTab(tabs[0]);
-                else
-                    setSelectedTab(null);
+                var next = string.IsNullOrEmpty(removedTab.GroupId) ? null
+                    : tabs.Skip(removedIndex).FirstOrDefault(t => t.GroupId == removedTab.GroupId)
+                        ?? tabs.Take(removedIndex).LastOrDefault(t => t.GroupId == removedTab.GroupId);
+                setSelectedTab(next ?? tabs.ElementAtOrDefault(removedIndex) ?? tabs.LastOrDefault());
             }
+            else if (selected != null && tabs.Contains(selected)) setSelectedTab(selected);
         }
 
         /// <summary>
@@ -1925,8 +1932,7 @@ namespace FastExplorer.ViewModels.Pages
             if (tab == null)
                 return;
 
-            var pathToOpen = tab.ViewModel?.CurrentPath;
-            ExplorerTab newTab = CreateTabInternal(pathToOpen);
+            ExplorerTab newTab;
 
             if (IsSplitPaneEnabled)
             {
@@ -1934,7 +1940,7 @@ namespace FastExplorer.ViewModels.Pages
                 var leftPaneTabs = LeftPaneTabs;
                 if (leftPaneTabs.IndexOf(tab) >= 0)
                 {
-                    leftPaneTabs.Add(newTab);
+                    newTab = InsertTabCopy(leftPaneTabs, tab);
                     SelectedLeftPaneTab = newTab;
                 }
                 else
@@ -1942,7 +1948,7 @@ namespace FastExplorer.ViewModels.Pages
                     var rightPaneTabs = RightPaneTabs;
                     if (rightPaneTabs.IndexOf(tab) >= 0)
                     {
-                        rightPaneTabs.Add(newTab);
+                        newTab = InsertTabCopy(rightPaneTabs, tab);
                         SelectedRightPaneTab = newTab;
                     }
                     else
@@ -1953,7 +1959,7 @@ namespace FastExplorer.ViewModels.Pages
             }
             else
             {
-                Tabs.Add(newTab);
+                newTab = InsertTabCopy(Tabs, tab);
                 SelectedTab = newTab;
             }
 

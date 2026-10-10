@@ -204,7 +204,7 @@ internal static partial class Program
         var initialization = (Task)typeof(ExplorerPageViewModel).GetMethod("InitializeNormalModeAsync", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(startupVm, new object[] { startup })!;
         Await(initialization); Pump(); WaitForNavigation(startupVm.SelectedTab!, startup);
         Assert(startupVm.SelectedTab == startupVm.Tabs[2] && startupVm.Tabs[2].CurrentPath == startup && startupVm.Tabs[0].CurrentPath == first,
-            "Startup path opens in the restored selected tab and is not overwritten later");
+            $"Startup path opens in the restored selected tab and is not overwritten later (selected={startupVm.Tabs.IndexOf(startupVm.SelectedTab!)}, paths={string.Join(", ", startupVm.Tabs.Select(t => t.CurrentPath))})");
         foreach (var restoredTab in startupVm.Tabs) Models.Add(restoredTab.ViewModel);
     }
 

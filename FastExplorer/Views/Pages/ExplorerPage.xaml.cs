@@ -9566,18 +9566,18 @@ namespace FastExplorer.Views.Pages
                 if (column == 0)
                 {
                     // 左ペイン
-                    ViewModel.CreateNewLeftPaneTabCommand.Execute(null);
+                    ViewModel.CreateNewLeftPaneTabCommand.Execute(tabControl.SelectedItem as ExplorerTab);
                 }
                 else if (column == 2)
                 {
                     // 右ペイン
-                    ViewModel.CreateNewRightPaneTabCommand.Execute(null);
+                    ViewModel.CreateNewRightPaneTabCommand.Execute(tabControl.SelectedItem as ExplorerTab);
                 }
             }
             else
             {
                 // 通常モード
-                ViewModel.CreateNewTabCommand.Execute(null);
+                ViewModel.CreateNewTabCommand.Execute(tabControl.SelectedItem as ExplorerTab);
             }
 
             if (e.TargetGroupId != null && tabControl.SelectedItem is ExplorerTab added &&

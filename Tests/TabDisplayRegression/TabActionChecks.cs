@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -79,6 +80,140 @@ internal static partial class Program
             Invoke(addedContainer, "OnCloseRequested"); Pump();
             Assert(tabs.SequenceEqual(before), "TabView close event removes only the new model");
             owner.SetCurrentValue(TabControl.SelectedItemProperty,original); Pump();
+        }
+        CheckTabCopyActions(page, vm, owner, mode);
+        CheckGroupCloseSelection(page, vm, owner, mode);
+    }
+
+    private static void CheckGroupCloseSelection(ExplorerPage page, ExplorerPageViewModel vm, TabControl owner, TabDisplayMode mode)
+    {
+        var tabs = (ObservableCollection<ExplorerTab>)owner.ItemsSource;
+        var original = owner.SelectedItem;
+        var before = tabs.ToArray();
+        var grouped = (Wpf.Ui.Controls.TabView)owner;
+        var definitions = grouped.TabGroups!.ToArray();
+        var service = (WindowSettingsService)GetField(vm, "_windowSettingsService")!;
+        var left = Tab("Same group left", service);
+        var outside = Tab("repos outside group", service);
+        var middle = Tab("Selected group tab", service);
+        var right = Tab("Home in same group", service);
+        var end = Tab("Outside to the right", service);
+        foreach (var tab in new[] { left, outside, middle, right, end }) tabs.Add(tab);
+        Assert(grouped.TryCreateTabGroup(left, out var group) && grouped.TryAssignTabToGroup(middle, group!.Id)
+            && grouped.TryAssignTabToGroup(right, group.Id), mode + ": prepare grouped close-selection scenario"); Pump();
+        void CloseButton(ExplorerTab tab)
+        {
+            owner.SetCurrentValue(TabControl.SelectedItemProperty, tab); Pump();
+            FrameworkElement row = mode == TabDisplayMode.Top ? (FrameworkElement)owner.ItemContainerGenerator.ContainerFromItem(tab)
+                : (FrameworkElement)((ListBox)Descendants<SideTabStrip>(page).Single(s => s.IsVisible && ReferenceEquals(s.Owner, owner)).FindName("TabList")).ItemContainerGenerator.ContainerFromItem(tab);
+            ClickButtonWithDiagnostics(Descendants<Button>(row).Single(), true); Pump();
+            Assert(!tabs.Contains(tab), mode + ": actual close button removes the intended group member");
+        }
+        try
+        {
+            CloseButton(middle);
+            Assert(ReferenceEquals(owner.SelectedItem, right), mode + ": closing selected group member chooses its right group neighbor instead of repos");
+            CloseButton(right);
+            Assert(ReferenceEquals(owner.SelectedItem, left), mode + ": closing the last group member position prefers its left group neighbor over outside tabs");
+            owner.SetCurrentValue(TabControl.SelectedItemProperty, end); Pump();
+            vm.CloseTabCommand.Execute(outside); Pump();
+            Assert(ReferenceEquals(owner.SelectedItem, end), mode + ": closing a nonselected tab preserves the active tab");
+            CloseButton(left);
+            Assert(ReferenceEquals(owner.SelectedItem, end), mode + ": closing the only remaining group member falls back to its next outside neighbor");
+        }
+        finally
+        {
+            foreach (var tab in tabs.Except(before).ToArray()) vm.CloseTabCommand.Execute(tab);
+            foreach (var definition in grouped.TabGroups!.Except(definitions).ToArray()) grouped.TryRemoveTabGroup(definition);
+            owner.SetCurrentValue(TabControl.SelectedItemProperty, original); Pump();
+        }
+    }
+
+    private static void CheckTabCopyActions(ExplorerPage page, ExplorerPageViewModel vm, TabControl owner, TabDisplayMode mode)
+    {
+        var tabs = (ObservableCollection<ExplorerTab>)owner.ItemsSource;
+        var original = owner.SelectedItem;
+        var before = tabs.ToArray();
+        var service = (WindowSettingsService)GetField(vm, "_windowSettingsService")!;
+        var folder = Path.Combine(Path.GetDirectoryName((string)GetField(service, "_settingsFilePath")!)!, "copy-" + owner.Name + "-" + mode);
+        Directory.CreateDirectory(folder);
+        var source = Tab("Copy source", service); source.CurrentPath = folder;
+        var other = Tab("Different source", service); other.CurrentPath = Path.GetDirectoryName(folder)!;
+        tabs.Add(source); tabs.Add(other);
+        Button Plus()
+        {
+            if (mode == TabDisplayMode.Top) return (Button)owner.Template.FindName("PART_AddButton", owner);
+            var strip = Descendants<SideTabStrip>(page).Single(s => s.IsVisible && ReferenceEquals(s.Owner, owner));
+            return Descendants<Button>(strip).Single(b => Equals(b.Content, "＋"));
+        }
+        void CheckCopy(ExplorerTab added, string path, string action)
+        {
+            Assert(!ReferenceEquals(added, source) && !ReferenceEquals(added.ViewModel, source.ViewModel) && added.Id != source.Id,
+                mode + ": " + action + " creates an independent tab and view model");
+            Assert(added.CurrentPath == path && added.ViewModel.CurrentPath == path && !added.ViewModel.IsHomePage,
+                mode + ": " + action + " opens the source location rather than Home");
+            Assert(tabs.Contains(added) && ReferenceEquals(owner.SelectedItem, added), mode + ": " + action + " selects the new tab in the source pane");
+            int expected = source.IsLocked ? tabs.Where(t => t.GroupId == source.GroupId && t.IsLocked).Max(t => tabs.IndexOf(t)) + 1 : tabs.IndexOf(source) + 1;
+            Assert(tabs.IndexOf(added) == expected && added.GroupId == source.GroupId && !added.IsLocked,
+                mode + ": " + action + " preserves membership and inserts next to the source or after its locked region");
+            vm.CloseTabCommand.Execute(added); Pump();
+        }
+        try
+        {
+            owner.SetCurrentValue(TabControl.SelectedItemProperty, source); Pump();
+            // A restored tab may already have path metadata while its content has no path yet.
+            source.ViewModel.CurrentPath = string.Empty;
+            ClickButtonWithDiagnostics(Plus(), true); Pump();
+            CheckCopy((ExplorerTab)owner.SelectedItem, folder, "plus");
+
+            owner.SetCurrentValue(TabControl.SelectedItemProperty, other); Pump();
+            FrameworkElement row = mode == TabDisplayMode.Top ? (FrameworkElement)owner.ItemContainerGenerator.ContainerFromItem(source)
+                : (FrameworkElement)((ListBox)Descendants<SideTabStrip>(page).Single(s => s.IsVisible && ReferenceEquals(s.Owner, owner)).FindName("TabList")).ItemContainerGenerator.ContainerFromItem(source);
+            var menu = row.ContextMenu;
+            menu.PlacementTarget = row; menu.IsOpen = true; Pump();
+            var duplicate = menu.Items.OfType<MenuItem>().Single(i => i.Name == "DuplicateTabMenuItem");
+            duplicate.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); menu.IsOpen = false; Pump();
+            CheckCopy((ExplorerTab)owner.SelectedItem, folder, "right-click duplicate of a nonselected tab");
+
+            var grouped = (Wpf.Ui.Controls.TabView)owner;
+            var definitions = grouped.TabGroups!.ToArray();
+            Assert(grouped.TryCreateTabGroup(source, out var group) && grouped.TryAssignTabToGroup(other, group!.Id), mode + ": create copy-placement test group"); Pump();
+            try
+            {
+                foreach (bool locked in new[] { false, true })
+                {
+                    if (locked) { vm.LockTabCommand.Execute(source); vm.LockTabCommand.Execute(other); Pump(); }
+                    owner.SetCurrentValue(TabControl.SelectedItemProperty, source); Pump();
+                    ClickButtonWithDiagnostics(Plus(), true); Pump();
+                    CheckCopy((ExplorerTab)owner.SelectedItem, folder, locked ? "plus after locked region" : "plus inside group");
+                    owner.SetCurrentValue(TabControl.SelectedItemProperty, other); Pump();
+                    row = mode == TabDisplayMode.Top ? (FrameworkElement)owner.ItemContainerGenerator.ContainerFromItem(source)
+                        : (FrameworkElement)((ListBox)Descendants<SideTabStrip>(page).Single(s => s.IsVisible && ReferenceEquals(s.Owner, owner)).FindName("TabList")).ItemContainerGenerator.ContainerFromItem(source);
+                    menu = row.ContextMenu; menu.PlacementTarget = row; menu.IsOpen = true; Pump();
+                    menu.Items.OfType<MenuItem>().Single(i => i.Name == "DuplicateTabMenuItem").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                    menu.IsOpen = false; Pump();
+                    CheckCopy((ExplorerTab)owner.SelectedItem, folder, locked ? "duplicate after locked region" : "duplicate inside group");
+                    Assert(!locked || tabs.IndexOf(source) < tabs.IndexOf(other), mode + ": locked sources retain their relative order");
+                }
+            }
+            finally
+            {
+                vm.UnlockTabCommand.Execute(source); vm.UnlockTabCommand.Execute(other);
+                foreach (var definition in grouped.TabGroups!.Except(definitions).ToArray()) grouped.TryRemoveTabGroup(definition);
+                Pump();
+            }
+
+            source.CurrentPath = string.Empty; source.ViewModel.NavigateToHome();
+            owner.SetCurrentValue(TabControl.SelectedItemProperty, source); Pump();
+            ClickButtonWithDiagnostics(Plus(), true); Pump();
+            var home = (ExplorerTab)owner.SelectedItem;
+            Assert(home.ViewModel.IsHomePage && string.IsNullOrEmpty(home.CurrentPath), mode + ": copying Home still opens Home");
+            vm.CloseTabCommand.Execute(home); Pump();
+        }
+        finally
+        {
+            foreach (var added in tabs.Except(before).ToArray()) { added.IsLocked = false; vm.CloseTabCommand.Execute(added); }
+            owner.SetCurrentValue(TabControl.SelectedItemProperty, original); Pump();
         }
     }
 }

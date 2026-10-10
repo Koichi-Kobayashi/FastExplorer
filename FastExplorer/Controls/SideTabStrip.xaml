@@ -33,6 +33,7 @@
         Height="32"
         Padding="0"
         Command="{Binding AddCommand, ElementName=Strip}"
+        CommandParameter="{Binding Owner.SelectedItem, ElementName=Strip}"
         Content="＋"
         DockPanel.Dock="Right"
         Style="{DynamicResource DefaultButtonStyle}"
