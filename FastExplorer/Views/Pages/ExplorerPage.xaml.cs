@@ -4867,6 +4867,8 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスボタンイベント引数</param>
         private void ListView_MouseButtonDown(object sender, MouseButtonEventArgs e)
         {
+            if (e.ChangedButton == MouseButton.Left && BoxSelectionHitTest.IsInteractiveSource(e.OriginalSource as DependencyObject))
+                return;
             var listView = sender as ListView;
             var dataGrid = sender as DataGrid;
             if (listView == null && dataGrid == null)
@@ -4973,8 +4975,9 @@ namespace FastExplorer.Views.Pages
                         var hitElement = hitTestResult.VisualHit as DependencyObject;
                         var container = hitElement != null ? listView.ContainerFromElement(hitElement) as DependencyObject : null;
 
-                        // コンテナが取れない＝空き領域なので矩形選択開始
-                        if (container == null)
+                        // 項目外でもヘッダー・Thumb・操作部品は空白ではない。
+                        if (container == null && BoxSelectionHitTest.IsEmptyArea(listView, e.OriginalSource as DependencyObject, e.GetPosition(listView)) &&
+                            BoxSelectionHitTest.IsEmptyArea(listView, hitElement, e.GetPosition(listView)))
                 {
                             CancelDelayedRename(); // 誤爆防止
                             _renameCandidate = false;
@@ -5024,7 +5027,8 @@ namespace FastExplorer.Views.Pages
                             }
                         }
 
-                if (row == null)
+                if (row == null && BoxSelectionHitTest.IsEmptyArea(dataGrid, e.OriginalSource as DependencyObject, e.GetPosition(dataGrid)) &&
+                    BoxSelectionHitTest.IsEmptyArea(dataGrid, hitElement, e.GetPosition(dataGrid)))
                 {
                             CancelDelayedRename(); // 誤爆防止
                             _renameCandidate = false;

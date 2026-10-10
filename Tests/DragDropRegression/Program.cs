@@ -9,7 +9,7 @@ using FastExplorer.Services;
 using Chappy.Wpf.Controls.Behaviors;
 using FastExplorer.ViewModels.Pages;
 
-internal static class Program
+internal static partial class Program
 {
     [STAThread]
     private static void Main()
@@ -41,6 +41,7 @@ internal static class Program
         CheckDrop("FileSystemItems", useDelegate: false);
         CheckDragSourceSelection();
         CheckDropInput();
+        CheckBoxSelectionStart();
         Console.WriteLine("PASS: 10 path cases, 4 WPF drop routing cases, drag-source preservation and drop input/effect safety.");
     }
 
