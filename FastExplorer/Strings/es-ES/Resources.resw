@@ -942,4 +942,16 @@
   <data name="TabGroup" xml:space="preserve">
     <value>Grupo de pestañas</value>
   </data>
+  <data name="ReopenClosedTab" xml:space="preserve">
+    <value>Reabrir pestaña cerrada</value>
+  </data>
+  <data name="RecentlyClosedTabs" xml:space="preserve">
+    <value>Pestañas cerradas recientemente</value>
+  </data>
+  <data name="ClearClosedTabHistory" xml:space="preserve">
+    <value>Borrar historial de pestañas cerradas</value>
+  </data>
+  <data name="ReopenClosedTabFailed" xml:space="preserve">
+    <value>No se pudo restaurar la pestaña.</value>
+  </data>
 </root>

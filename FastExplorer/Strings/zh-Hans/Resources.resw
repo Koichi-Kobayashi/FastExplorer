@@ -942,4 +942,16 @@
   <data name="TabGroup" xml:space="preserve">
     <value>标签页组</value>
   </data>
+  <data name="ReopenClosedTab" xml:space="preserve">
+    <value>重新打开关闭的标签页</value>
+  </data>
+  <data name="RecentlyClosedTabs" xml:space="preserve">
+    <value>最近关闭的标签页</value>
+  </data>
+  <data name="ClearClosedTabHistory" xml:space="preserve">
+    <value>清除关闭的标签页历史</value>
+  </data>
+  <data name="ReopenClosedTabFailed" xml:space="preserve">
+    <value>无法恢复标签页。</value>
+  </data>
 </root>

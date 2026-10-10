@@ -942,4 +942,16 @@
   <data name="TabGroup" xml:space="preserve">
     <value>タブグループ</value>
   </data>
+  <data name="ReopenClosedTab" xml:space="preserve">
+    <value>閉じたタブを開き直す</value>
+  </data>
+  <data name="RecentlyClosedTabs" xml:space="preserve">
+    <value>最近閉じたタブ</value>
+  </data>
+  <data name="ClearClosedTabHistory" xml:space="preserve">
+    <value>閉じたタブの履歴をクリア</value>
+  </data>
+  <data name="ReopenClosedTabFailed" xml:space="preserve">
+    <value>タブを復元できません。</value>
+  </data>
 </root>

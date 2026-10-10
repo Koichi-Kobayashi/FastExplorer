@@ -1601,6 +1601,11 @@ namespace FastExplorer.Views.Pages
 
         private void HostWindow_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (!e.Handled && TryReopenClosedTabShortcut(e.Key, Keyboard.Modifiers))
+            {
+                e.Handled = true;
+                return;
+            }
             if (e.Key == Key.Enter && Keyboard.FocusedElement is TextBox tb &&
                 string.Equals(tb.Name, "FileNameTextBox", StringComparison.Ordinal))
             {
@@ -1659,6 +1664,14 @@ namespace FastExplorer.Views.Pages
             {
                 e.Handled = true;
             }
+        }
+
+        private bool TryReopenClosedTabShortcut(Key key, ModifierKeys modifiers)
+        {
+            if (key != Key.T || modifiers != (ModifierKeys.Control | ModifierKeys.Shift)) return false;
+            if (ViewModel.ReopenClosedTabCommand.CanExecute(null)) ViewModel.ReopenClosedTabCommand.Execute(null);
+            // Consume even an empty history so Ctrl+T's tag editor cannot handle this chord.
+            return true;
         }
 
         /// <summary>
@@ -8656,6 +8669,8 @@ namespace FastExplorer.Views.Pages
                             menuItem.Header = LocalizationHelper.GetString(tab?.IsLocked == true ? "UnlockTab" : "LockTab");
                         if (menuItem.Name == "MoveTabToNewWindowMenuItem")
                             menuItem.IsEnabled = tab?.CanClose == true;
+                        if (menuItem.Name == "ReopenClosedTabMenuItem")
+                            menuItem.Command = ViewModel.ReopenClosedTabCommand;
                     }
                 }
                 AddTabDisplayMenu(contextMenu);
@@ -8665,7 +8680,16 @@ namespace FastExplorer.Views.Pages
 
         private void TabDisplayContextMenu_Opened(object sender, RoutedEventArgs e)
         {
-            if (sender is System.Windows.Controls.ContextMenu menu) AddTabDisplayMenu(menu);
+            if (sender is not System.Windows.Controls.ContextMenu menu) return;
+            AddTabDisplayMenu(menu);
+            var reopen = menu.Items.OfType<MenuItem>().FirstOrDefault(item => item.Name == "ReopenClosedTabMenuItem");
+            if (reopen == null)
+            {
+                reopen = new MenuItem { Name = "ReopenClosedTabMenuItem", InputGestureText = "Ctrl+Shift+T" };
+                menu.Items.Insert(0, reopen);
+            }
+            reopen.Header = LocalizationHelper.GetString("ReopenClosedTab");
+            reopen.Command = ViewModel.ReopenClosedTabCommand;
         }
 
         private void AddTabDisplayMenu(System.Windows.Controls.ContextMenu menu)

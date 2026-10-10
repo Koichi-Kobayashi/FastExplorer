@@ -942,4 +942,16 @@
   <data name="TabGroup" xml:space="preserve">
     <value>탭 그룹</value>
   </data>
+  <data name="ReopenClosedTab" xml:space="preserve">
+    <value>닫은 탭 다시 열기</value>
+  </data>
+  <data name="RecentlyClosedTabs" xml:space="preserve">
+    <value>최근에 닫은 탭</value>
+  </data>
+  <data name="ClearClosedTabHistory" xml:space="preserve">
+    <value>닫은 탭 기록 지우기</value>
+  </data>
+  <data name="ReopenClosedTabFailed" xml:space="preserve">
+    <value>탭을 복원할 수 없습니다.</value>
+  </data>
 </root>

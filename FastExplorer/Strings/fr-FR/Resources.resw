@@ -942,4 +942,16 @@
   <data name="TabGroup" xml:space="preserve">
     <value>Groupe d’onglets</value>
   </data>
+  <data name="ReopenClosedTab" xml:space="preserve">
+    <value>Rouvrir l&apos;onglet fermé</value>
+  </data>
+  <data name="RecentlyClosedTabs" xml:space="preserve">
+    <value>Onglets récemment fermés</value>
+  </data>
+  <data name="ClearClosedTabHistory" xml:space="preserve">
+    <value>Effacer l&apos;historique des onglets fermés</value>
+  </data>
+  <data name="ReopenClosedTabFailed" xml:space="preserve">
+    <value>Impossible de restaurer l&apos;onglet.</value>
+  </data>
 </root>

@@ -942,4 +942,16 @@
   <data name="TabGroup" xml:space="preserve">
     <value>टैब समूह</value>
   </data>
+  <data name="ReopenClosedTab" xml:space="preserve">
+    <value>बंद टैब फिर से खोलें</value>
+  </data>
+  <data name="RecentlyClosedTabs" xml:space="preserve">
+    <value>हाल ही में बंद किए गए टैब</value>
+  </data>
+  <data name="ClearClosedTabHistory" xml:space="preserve">
+    <value>बंद टैब का इतिहास मिटाएँ</value>
+  </data>
+  <data name="ReopenClosedTabFailed" xml:space="preserve">
+    <value>टैब पुनर्स्थापित नहीं किया जा सका।</value>
+  </data>
 </root>

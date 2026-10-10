@@ -942,4 +942,16 @@
   <data name="TabGroup" xml:space="preserve">
     <value>Tab-Gruppe</value>
   </data>
+  <data name="ReopenClosedTab" xml:space="preserve">
+    <value>Geschlossenen Tab wieder öffnen</value>
+  </data>
+  <data name="RecentlyClosedTabs" xml:space="preserve">
+    <value>Zuletzt geschlossene Tabs</value>
+  </data>
+  <data name="ClearClosedTabHistory" xml:space="preserve">
+    <value>Verlauf geschlossener Tabs löschen</value>
+  </data>
+  <data name="ReopenClosedTabFailed" xml:space="preserve">
+    <value>Der Tab konnte nicht wiederhergestellt werden.</value>
+  </data>
 </root>

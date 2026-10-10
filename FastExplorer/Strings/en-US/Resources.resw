@@ -942,4 +942,16 @@
   <data name="TabGroup" xml:space="preserve">
     <value>Tab group</value>
   </data>
+  <data name="ReopenClosedTab" xml:space="preserve">
+    <value>Reopen closed tab</value>
+  </data>
+  <data name="RecentlyClosedTabs" xml:space="preserve">
+    <value>Recently closed tabs</value>
+  </data>
+  <data name="ClearClosedTabHistory" xml:space="preserve">
+    <value>Clear closed tab history</value>
+  </data>
+  <data name="ReopenClosedTabFailed" xml:space="preserve">
+    <value>Unable to restore the tab.</value>
+  </data>
 </root>

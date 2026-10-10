@@ -29,6 +29,7 @@
     </Grid.RowDefinitions>
     <DockPanel Margin="8,2">
       <Button
+        local:ClosedTabMenus.IsEnabled="True"
         Width="28"
         Height="32"
         Padding="0"

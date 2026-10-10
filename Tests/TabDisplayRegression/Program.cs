@@ -41,21 +41,38 @@ internal static partial class Program
         SetField(sharedSettings, "_settings", new WindowSettings());
         try
         {
+            Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--groups-only"))
+            if (args.Contains("--closed-tabs-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    ConfigurePageResources(app);
+                    CheckClosedTabMenus(app, root, theme);
+                }
+                CheckClosedTabs(root);
+            }
+            else if (args.Contains("--groups-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })
                 {
                     CheckLayout(app, service, theme);
                     ConfigurePageResources(app);
                     CheckTabGroups(app, root, theme);
+                    CheckClosedTabMenus(app, root, theme);
                 }
             }
             else
             {
                 CheckTooltip();
                 CheckSession(service);
-                CheckNavigation(service, root);
+                try { CheckNavigation(service, root); }
+                catch (Exception ex) when (args.Contains("--continue-on-failure"))
+                {
+                    navigationFailure = ex;
+                    Console.WriteLine("FAIL (continuing remaining checks): " + ex.Message);
+                }
                 CheckTabLocks(root);
                 foreach (var theme in new[] { "Light", "Dark" })
                 {
@@ -63,13 +80,17 @@ internal static partial class Program
                     CheckNavigationPaneRestore(theme);
                     CheckPage(app, service, theme);
                     CheckTabGroups(app, root, theme);
+                    CheckClosedTabMenus(app, root, theme);
                 }
                 CheckDelayedRestoration(service);
+                CheckClosedTabs(root);
                 CheckWiring();
             }
             Assert(userSettingsBytes == null ? !File.Exists(userSettingsPath) :
                 File.ReadAllBytes(userSettingsPath).SequenceEqual(userSettingsBytes) && File.GetLastWriteTimeUtc(userSettingsPath) == userSettingsWriteTime,
                 "Regression tests leave real user settings byte-for-byte unchanged");
+            if (navigationFailure != null)
+                throw new Exception($"Completed {_checks} checks; startup navigation regression failed. Remaining checks passed.", navigationFailure);
             Console.WriteLine($"PASS: {_checks} tab display checks (state, panes, session, tooltips, widths, scrolling, commands and Light/Dark WPF layouts).");
         }
         finally

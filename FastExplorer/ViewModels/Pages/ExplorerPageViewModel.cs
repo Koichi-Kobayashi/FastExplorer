@@ -1094,8 +1094,10 @@ namespace FastExplorer.ViewModels.Pages
             // Removal can change the bound selection synchronously. Remember the original
             // selection before the TabView chooses an adjacent item from another group.
             var selected = getSelectedTab();
+            var closedTab = CaptureClosedTab(tabs, removedTab, removedIndex);
             CleanupTab(removedTab);
             tabs.RemoveAt(removedIndex);
+            RecordClosedTab(closedTab);
             if (selected == removedTab)
             {
                 var next = string.IsNullOrEmpty(removedTab.GroupId) ? null
@@ -2552,15 +2554,17 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="startIndex">削除開始インデックス</param>
         /// <param name="endIndex">削除終了インデックス</param>
         /// <param name="cleanupAction">タブ削除前に実行するクリーンアップアクション</param>
-        private static void RemoveTabsInRange(ObservableCollection<ExplorerTab> tabs, int startIndex, int endIndex, System.Action<ExplorerTab> cleanupAction)
+        private void RemoveTabsInRange(ObservableCollection<ExplorerTab> tabs, int startIndex, int endIndex, System.Action<ExplorerTab> cleanupAction)
         {
             // 逆順で削除してインデックスのずれを防ぐ
             for (int i = endIndex - 1; i >= startIndex; i--)
             {
                 var tab = tabs[i];
                 if (!tab.CanClose) continue;
+                var closedTab = CaptureClosedTab(tabs, tab, i);
                 cleanupAction(tab);
                 tabs.RemoveAt(i);
+                RecordClosedTab(closedTab);
             }
         }
 
