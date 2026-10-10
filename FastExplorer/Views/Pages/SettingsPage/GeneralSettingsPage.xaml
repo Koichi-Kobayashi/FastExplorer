@@ -47,9 +47,42 @@
                              IsChecked="{Binding ViewModel.ShowLegacyContextMenu, Mode=TwoWay}" />
             <TextBlock Text="よく使う操作" FontWeight="Medium" />
             <TextBlock Margin="0,4,0,8" Text="追加からよく使う操作を登録できます。上下ボタンで表示順を変更できます。" TextWrapping="Wrap" />
-            <ListBox ItemsSource="{Binding ViewModel.ContextMenuFavorites}" SelectedItem="{Binding ViewModel.SelectedContextMenuFavorite, Mode=TwoWay}" MinHeight="80" MaxHeight="240">
+            <Border x:Name="ContextMenuFavoritesBorder" Background="{DynamicResource ControlFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4" Padding="4">
+            <ListBox x:Name="ContextMenuFavoritesListBox" ItemsSource="{Binding ViewModel.ContextMenuFavorites}" SelectedItem="{Binding ViewModel.SelectedContextMenuFavorite, Mode=TwoWay}" MinHeight="80" MaxHeight="240">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="FavoriteBorder" Background="Transparent" CornerRadius="4">
+                                        <Grid>
+                                            <Border x:Name="SelectionIndicator" Width="3" Height="20" Margin="3,0,0,0"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="1.5"
+                                                    Background="{DynamicResource TextFillColorPrimaryBrush}" Visibility="Collapsed" />
+                                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                        </Grid>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="FavoriteBorder" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="FavoriteBorder" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                            <Setter TargetName="SelectionIndicator" Property="Visibility" Value="Visible" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
                 <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Converter={StaticResource ContextCommandLabelConverter}}" /></DataTemplate></ListBox.ItemTemplate>
             </ListBox>
+            </Border>
             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                 <ui:Button x:Name="AddContextMenuFavoriteButton" Content="追加" Click="AddContextMenuFavorite_Click" Margin="0,0,8,0" />
                 <ui:Button Content="上へ" Command="{Binding ViewModel.MoveContextMenuFavoriteUpCommand}" Margin="0,0,8,0" />

@@ -1,6 +1,11 @@
 using System.IO;
+using System.Diagnostics;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -11,9 +16,102 @@ using FastExplorer.Views.Pages.SettingsPage;
 using FastExplorer.Views.Windows;
 using Wpf.Ui.Controls;
 using Button = System.Windows.Controls.Button;
+using TextBlock = System.Windows.Controls.TextBlock;
 
 internal static class ContextCommandPickerRegression
 {
+    private static void CheckPressedButton(Button button, Action<bool, string> assert)
+    {
+        using var trace = new StringWriter();
+        using var listener = new TextWriterTraceListener(trace);
+        PresentationTraceSources.Refresh();
+        var source = PresentationTraceSources.DataBindingSource;
+        var previousLevel = source.Switch.Level;
+        source.Listeners.Add(listener);
+        source.Switch.Level = SourceLevels.Warning;
+        var flags = BindingFlags.Static | BindingFlags.NonPublic;
+        var hoverKey = (DependencyPropertyKey)typeof(UIElement).GetField("IsMouseOverPropertyKey", flags)!.GetValue(null)!;
+        var pressedKey = (DependencyPropertyKey)typeof(ButtonBase).GetField("IsPressedPropertyKey", flags)!.GetValue(null)!;
+        var writeFlag = typeof(UIElement).GetMethod("WriteFlag", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var hoverFlag = Enum.Parse(writeFlag.GetParameters()[0].ParameterType, "IsMouseOverCache");
+        try
+        {
+            var probe = new TextBlock { DataContext = new object() };
+            probe.SetBinding(TextBlock.TextProperty, new Binding("MissingDiagnosticProbe"));
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+            listener.Flush();
+            assert(trace.ToString().Contains("MissingDiagnosticProbe"), "Binding listener detects errors");
+            BindingOperations.ClearBinding(probe, TextBlock.TextProperty);
+            trace.GetStringBuilder().Clear();
+            writeFlag.Invoke(button, new[] { hoverFlag, (object)true });
+            button.SetValue(hoverKey, true);
+            button.SetValue(pressedKey, true);
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+            assert(button.IsPressed && button.IsMouseOver, "Dialog button exercises the pressed template trigger");
+            listener.Flush();
+            assert(string.IsNullOrWhiteSpace(trace.ToString()), "Dialog button press has no binding errors: " + trace);
+            assert(ReferenceEquals(button.Foreground, ((Wpf.Ui.Controls.Button)button).PressedForeground), "Pressed foreground comes from the button itself");
+        }
+        finally
+        {
+            button.SetValue(pressedKey, false);
+            writeFlag.Invoke(button, new[] { hoverFlag, (object)false });
+            button.SetValue(hoverKey, false);
+            source.Listeners.Remove(listener);
+            source.Switch.Level = previousLevel;
+        }
+    }
+
+    private static void CheckFavoriteColors(GeneralSettingsPage page, SettingsViewModel settings, Action<bool, string> assert)
+    {
+        var app = Application.Current;
+        const string selectionBrushKey = "SubtleFillColorSecondaryBrush";
+        var hadSelectionBrush = app.Resources.Contains(selectionBrushKey);
+        var originalSelectionBrush = app.Resources[selectionBrushKey];
+        var originalFavorites = settings.ContextMenuFavorites.ToArray();
+        var originalSelection = settings.SelectedContextMenuFavorite;
+        var list = (ListBox)page.FindName("ContextMenuFavoritesListBox");
+        try
+        {
+            settings.ContextMenuFavorites.Clear();
+            settings.ContextMenuFavorites.Add("BuiltIn.CopyPath");
+            settings.ContextMenuFavorites.Add("BuiltIn.Copy");
+            list.SelectedIndex = 0;
+            Wait(() => list.ItemContainerGenerator.ContainerFromIndex(1) is ListBoxItem);
+            var selected = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(0);
+            var other = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(1);
+            var border = (Border)selected.Template.FindName("FavoriteBorder", selected);
+            var otherBorder = (Border)other.Template.FindName("FavoriteBorder", other);
+            var indicator = (Border)selected.Template.FindName("SelectionIndicator", selected);
+            var otherIndicator = (Border)other.Template.FindName("SelectionIndicator", other);
+            assert(indicator.Visibility == Visibility.Visible && otherIndicator.Visibility == Visibility.Collapsed,
+                "Only the selected favorite has a visible marker");
+            assert(ReferenceEquals(indicator.Background, app.FindResource("TextFillColorPrimaryBrush")),
+                "Selection marker uses the contrasting theme text color");
+            assert(!ReferenceEquals(border.Background, app.FindResource("AccentFillColorDefaultBrush")),
+                "Favorite selection does not reuse the accent that can match the window background");
+            foreach (var color in new[] { Colors.Plum, Colors.DarkSlateBlue })
+            {
+                var brush = new SolidColorBrush(color);
+                app.Resources[selectionBrushKey] = brush;
+                Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                assert(ReferenceEquals(border.Background, brush), "Favorite selection follows live theme color changes");
+                assert(!ReferenceEquals(otherBorder.Background, brush), "Theme selection does not color unselected favorites");
+                assert(ReferenceEquals(selected.Foreground, app.FindResource("TextFillColorPrimaryBrush")), "Favorite text follows the theme text color");
+                list.Focus(); Keyboard.ClearFocus();
+                assert(ReferenceEquals(border.Background, brush), "Favorite selection keeps theme color without keyboard focus");
+                assert(indicator.Visibility == Visibility.Visible, "Selection marker remains visible without keyboard focus");
+            }
+        }
+        finally
+        {
+            if (hadSelectionBrush) app.Resources[selectionBrushKey] = originalSelectionBrush;
+            else app.Resources.Remove(selectionBrushKey);
+            settings.ContextMenuFavorites.Clear();
+            foreach (var favorite in originalFavorites) settings.ContextMenuFavorites.Add(favorite);
+            settings.SelectedContextMenuFavorite = originalSelection;
+        }
+    }
     private static void Wait(Func<bool> ready)
     {
         var stop = DateTime.UtcNow.AddSeconds(10);
@@ -43,6 +141,7 @@ internal static class ContextCommandPickerRegression
                 app.Resources.MergedDictionaries.Clear();
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"" + theme + "\" />"));
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
+                CheckFavoriteColors(page, settings, assert);
                 var button = (Button)page.FindName("AddContextMenuFavoriteButton");
                 button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, button));
                 Wait(() => host!.Content is ContentDialog);
@@ -55,6 +154,8 @@ internal static class ContextCommandPickerRegression
                 assert(!button.IsEnabled, "Repeated picker opens must be blocked");
                 settingsWindow.UpdateLayout();
                 assert(dialog.ActualWidth > 0 && dialog.ActualHeight > 0, "ContentDialog must render in " + theme);
+                CheckPressedButton((Button)dialog.Template.FindName("PrimaryButton", dialog), assert);
+                CheckPressedButton((Button)dialog.Template.FindName("CloseButton", dialog), assert);
                 var bitmap = new RenderTargetBitmap((int)settingsWindow.ActualWidth, (int)settingsWindow.ActualHeight, 96, 96, PixelFormats.Pbgra32);
                 bitmap.Render(grid);
                 var previewDir = Environment.GetEnvironmentVariable("FASTEXPLORER_PICKER_PREVIEW_DIR");
