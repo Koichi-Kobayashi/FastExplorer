@@ -1,91 +1,91 @@
 <Application
-    x:Class="FastExplorer.App"
-    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    DispatcherUnhandledException="OnDispatcherUnhandledException"
-    Exit="OnExit"
-    Startup="OnStartup">
-    <Application.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ui:ThemesDictionary Theme="Light" />
-                <ui:ControlsDictionary />
-                <ResourceDictionary Source="Controls/FileDataGridTemplate.xaml" />
-                <!--  ダークモード用のリソースディクショナリーはコードビハインドで動的に追加されます  -->
-            </ResourceDictionary.MergedDictionaries>
-            <converter:SymbolRegularConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="SymbolRegularConverter" />
-            <converter:DirectoryIconConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="DirectoryIconConverter" />
-            <converter:PathToBreadcrumbConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="PathToBreadcrumbConverter" />
-            <converter:PathToBreadcrumbItemsConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="PathToBreadcrumbItemsConverter" />
-            <converter:InverseBooleanToVisibilityConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="InverseBooleanToVisibilityConverter" />
-            <converter:FolderIconConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="FolderIconConverter" />
-            <converter:EnumToBooleanConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="EnumToBooleanConverter" />
-            <converter:BooleanToSplitPaneMenuTextConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="BooleanToSplitPaneMenuTextConverter" />
-            <converter:FileIconConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="FileIconConverter" />
-            <converter:ViewModeToBooleanConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="ViewModeToBooleanConverter" />
+  x:Class="FastExplorer.App"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  DispatcherUnhandledException="OnDispatcherUnhandledException"
+  Exit="OnExit"
+  Startup="OnStartup">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ui:ThemesDictionary Theme="Light" />
+        <ui:ControlsDictionary />
+        <ResourceDictionary Source="Controls/FileDataGridTemplate.xaml" />
+        <!--  ダークモード用のリソースディクショナリーはコードビハインドで動的に追加されます  -->
+      </ResourceDictionary.MergedDictionaries>
+      <converter:SymbolRegularConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="SymbolRegularConverter" />
+      <converter:DirectoryIconConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="DirectoryIconConverter" />
+      <converter:PathToBreadcrumbConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="PathToBreadcrumbConverter" />
+      <converter:PathToBreadcrumbItemsConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="PathToBreadcrumbItemsConverter" />
+      <converter:InverseBooleanToVisibilityConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="InverseBooleanToVisibilityConverter" />
+      <converter:FolderIconConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="FolderIconConverter" />
+      <converter:EnumToBooleanConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="EnumToBooleanConverter" />
+      <converter:BooleanToSplitPaneMenuTextConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="BooleanToSplitPaneMenuTextConverter" />
+      <converter:FileIconConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="FileIconConverter" />
+      <converter:ViewModeToBooleanConverter xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter" x:Key="ViewModeToBooleanConverter" />
 
-            <!--  SVGアイコンの色（ライトモード）  -->
-            <SolidColorBrush x:Key="IconBrush" Color="#000000" />
+      <!--  SVGアイコンの色（ライトモード）  -->
+      <SolidColorBrush x:Key="IconBrush" Color="#000000" />
 
-            <!--  テーマカラー（デフォルト値、コードで動的に更新される）  -->
-            <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="#F5F5F5" />
-            <SolidColorBrush x:Key="TabAndNavigationBackgroundBrush" Color="#FCFCFC" />
+      <!--  テーマカラー（デフォルト値、コードで動的に更新される）  -->
+      <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="#F5F5F5" />
+      <SolidColorBrush x:Key="TabAndNavigationBackgroundBrush" Color="#FCFCFC" />
 
-            <!--  テキスト色（ライトモード、デザインタイム用）  -->
-            <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="#000000" />
-            <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#666666" />
+      <!--  テキスト色（ライトモード、デザインタイム用）  -->
+      <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="#000000" />
+      <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#666666" />
 
-            <!--  アクセントカラー（タブとListViewの選択中に使用、コードで動的に更新される）  -->
-            <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#F5F5F5" />
-            <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#E5E5E5" />
+      <!--  アクセントカラー（タブとListViewの選択中に使用、コードで動的に更新される）  -->
+      <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#F5F5F5" />
+      <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#E5E5E5" />
 
-            <!--  コントロールの背景色（タブの非選択時など、コードで動的に更新される）  -->
-            <SolidColorBrush x:Key="ControlFillColorDefaultBrush" Color="#FCFCFC" />
-            <SolidColorBrush x:Key="ControlFillColorSecondaryBrush" Color="#F0F0F0" />
+      <!--  コントロールの背景色（タブの非選択時など、コードで動的に更新される）  -->
+      <SolidColorBrush x:Key="ControlFillColorDefaultBrush" Color="#FCFCFC" />
+      <SolidColorBrush x:Key="ControlFillColorSecondaryBrush" Color="#F0F0F0" />
 
-            <!--  コントロールの境界線色（デザイン時用のフォールバック、Wpf.UiのThemesDictionaryから提供される）  -->
-            <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#E0E0E0" />
+      <!--  コントロールの境界線色（デザイン時用のフォールバック、Wpf.UiのThemesDictionaryから提供される）  -->
+      <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#E0E0E0" />
 
-            <!--  ステータスバーの背景色（ペインの一部として表示）  -->
-            <SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="#EFFAFB" />
+      <!--  ステータスバーの背景色（ペインの一部として表示）  -->
+      <SolidColorBrush x:Key="StatusBarBackgroundBrush" Color="#EFFAFB" />
 
-            <!--  ステータスバーのテキスト色（背景色に応じて動的に更新される）  -->
-            <SolidColorBrush x:Key="StatusBarTextBrush" Color="#FFFFFF" />
+      <!--  ステータスバーのテキスト色（背景色に応じて動的に更新される）  -->
+      <SolidColorBrush x:Key="StatusBarTextBrush" Color="#FFFFFF" />
 
-            <!--  分割ペイン用の背景色（テーマカラーに応じて動的に更新される）  -->
-            <SolidColorBrush x:Key="UnfocusedPaneBackgroundBrush" Color="#FEEBEB" />
+      <!--  分割ペイン用の背景色（テーマカラーに応じて動的に更新される）  -->
+      <SolidColorBrush x:Key="UnfocusedPaneBackgroundBrush" Color="#FEEBEB" />
 
-            <!--  FluentIconスタイル  -->
-            <Style x:Key="FluentIcon" TargetType="TextBlock">
-                <Setter Property="FontFamily" Value="Segoe Fluent Icons" />
-                <Setter Property="FontSize" Value="32" />
-                <Setter Property="Foreground" Value="{DynamicResource IconBrush}" />
-                <Setter Property="VerticalAlignment" Value="Center" />
-                <Setter Property="HorizontalAlignment" Value="Center" />
-            </Style>
+      <!--  FluentIconスタイル  -->
+      <Style x:Key="FluentIcon" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Segoe Fluent Icons" />
+        <Setter Property="FontSize" Value="32" />
+        <Setter Property="Foreground" Value="{DynamicResource IconBrush}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+      </Style>
 
-            <!--  グローバルスタイル: Frameのスクロールバーを無効化  -->
-            <Style TargetType="Frame">
-                <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
-                <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
-            </Style>
+      <!--  グローバルスタイル: Frameのスクロールバーを無効化  -->
+      <Style TargetType="Frame">
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+      </Style>
 
-            <!--
-                NOTE:
-                ListViewItem の既定スタイル由来の「Cannot find source for binding... AncestorType=ItemsControl」ログ抑止は、
-                `Style.BasedOn` に DynamicResource を設定できない（WPFの制約）ため、App.xamlでのスタイル継承では行いません。
-                代わりに App 起動時に DataBinding のトレース出力レベルを絞ってログを抑止します（App.xaml.cs参照）。
-            -->
+      <!--
+        NOTE:
+        ListViewItem の既定スタイル由来の「Cannot find source for binding... AncestorType=ItemsControl」ログ抑止は、
+        `Style.BasedOn` に DynamicResource を設定できない（WPFの制約）ため、App.xamlでのスタイル継承では行いません。
+        代わりに App 起動時に DataBinding のトレース出力レベルを絞ってログを抑止します（App.xaml.cs参照）。
+      -->
 
-            <!--  SymbolIconのSymbolプロパティにnullが設定されるのを防ぐスタイル  -->
-            <!--  WPF UIライブラリのタブコントロールのスクロールボタンで発生するnull値エラーを回避  -->
-            <!--  明示的にSymbolが設定されている場合は、その値が優先される  -->
-            <Style TargetType="ui:SymbolIcon">
-                <!--  デフォルト値を設定（明示的に設定されている場合は上書きされる）  -->
-                <Setter Property="Symbol" Value="{x:Static ui:SymbolRegular.ChevronLeft24}" />
-            </Style>
+      <!--  SymbolIconのSymbolプロパティにnullが設定されるのを防ぐスタイル  -->
+      <!--  WPF UIライブラリのタブコントロールのスクロールボタンで発生するnull値エラーを回避  -->
+      <!--  明示的にSymbolが設定されている場合は、その値が優先される  -->
+      <Style TargetType="ui:SymbolIcon">
+        <!--  デフォルト値を設定（明示的に設定されている場合は上書きされる）  -->
+        <Setter Property="Symbol" Value="{x:Static ui:SymbolRegular.ChevronLeft24}" />
+      </Style>
 
-        </ResourceDictionary>
-    </Application.Resources>
+    </ResourceDictionary>
+  </Application.Resources>
 </Application>

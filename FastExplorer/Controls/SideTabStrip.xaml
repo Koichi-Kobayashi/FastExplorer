@@ -1,81 +1,151 @@
-<UserControl x:Class="FastExplorer.Controls.SideTabStrip"
- xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
- xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- xmlns:local="clr-namespace:FastExplorer.Controls"
- xmlns:localization="clr-namespace:FastExplorer.Helpers"
- xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
- x:Name="Strip" MinWidth="96" MaxWidth="320" Width="180" Foreground="{DynamicResource TextFillColorPrimaryBrush}">
- <UserControl.Resources><BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/></UserControl.Resources>
- <Grid Background="{DynamicResource ControlFillColorDefaultBrush}">
-  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="4"/></Grid.ColumnDefinitions>
-  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <DockPanel Margin="8,2">
-   <Button Style="{DynamicResource DefaultButtonStyle}" DockPanel.Dock="Right" Width="28" Height="32" Padding="0" Content="＋"
-    Command="{Binding AddCommand, ElementName=Strip}" ToolTip="{localization:LocalizationHelperExtension NewTab}"/>
-   <TextBlock Text="{localization:LocalizationHelperExtension Tabs}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-  </DockPanel>
-  <ListBox x:Name="TabList" Grid.Row="1" BorderThickness="0" Background="Transparent"
-   ItemsSource="{Binding Owner.ItemsSource, ElementName=Strip}"
-   SelectedItem="{Binding Owner.SelectedItem, ElementName=Strip, Mode=TwoWay}"
-   HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-   ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.CanContentScroll="False"
-   VirtualizingPanel.IsVirtualizing="False" AllowDrop="True"
-   PreviewMouseLeftButtonDown="Tabs_MouseDown" PreviewMouseMove="Tabs_MouseMove"
-   PreviewDragEnter="Tabs_DragOver" PreviewDragOver="Tabs_DragOver" PreviewDrop="Tabs_Drop">
-   <ListBox.ItemContainerStyle>
-    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-     <Setter Property="Padding" Value="4,2"/>
-     <Setter Property="Margin" Value="4,0,4,0"/>
-     <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
-     <Setter Property="ToolTip" Value="{Binding ParentPath}"/>
-     <Setter Property="ContextMenu" Value="{Binding ItemContextMenu, RelativeSource={RelativeSource AncestorType={x:Type local:SideTabStrip}}}"/>
-     <Setter Property="Template">
-      <Setter.Value>
-       <ControlTemplate TargetType="ListBoxItem">
-        <Border x:Name="TabBorder" Padding="{TemplateBinding Padding}" Background="Transparent">
-         <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
-        </Border>
-        <ControlTemplate.Triggers>
-         <Trigger Property="IsMouseOver" Value="True">
-          <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}"/>
-         </Trigger>
-         <Trigger Property="IsSelected" Value="True">
-          <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}"/>
-         </Trigger>
-        </ControlTemplate.Triggers>
-       </ControlTemplate>
-      </Setter.Value>
-     </Setter>
-    </Style>
-   </ListBox.ItemContainerStyle>
-   <ListBox.ItemTemplate>
-    <DataTemplate>
-     <Grid MinHeight="32">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="24"/></Grid.ColumnDefinitions>
-      <ScrollViewer x:Name="TitleScrollViewer" HorizontalScrollBarVisibility="Hidden"
-       VerticalScrollBarVisibility="Disabled" CanContentScroll="False" Focusable="False"
-       PreviewMouseWheel="Title_PreviewMouseWheel">
-       <TextBlock VerticalAlignment="Center" Text="{Binding Title}" TextWrapping="NoWrap"/>
-      </ScrollViewer>
-      <local:TabActionArea Grid.Column="1" Background="Transparent">
-      <Button Style="{DynamicResource DefaultButtonStyle}" Width="22" Height="22" Padding="0" Content="×" Focusable="False"
-       Visibility="{Binding CanClose, Converter={StaticResource BooleanToVisibilityConverter}}"
-       Command="{Binding CloseCommand, RelativeSource={RelativeSource AncestorType={x:Type local:SideTabStrip}}}"
-       CommandParameter="{Binding}" ToolTip="{localization:LocalizationHelperExtension CloseTab}"/>
-      <ui:SymbolIcon Symbol="LockClosed20" FontSize="14"
-       Visibility="{Binding IsLocked, Converter={StaticResource BooleanToVisibilityConverter}}"
-       ToolTip="{localization:LocalizationHelperExtension UnlockTab}"/>
-      </local:TabActionArea>
-     </Grid>
-    </DataTemplate>
-   </ListBox.ItemTemplate>
-  </ListBox>
-  <ScrollBar x:Name="HorizontalBar" Grid.Row="2" Orientation="Horizontal" Visibility="Collapsed"
-   Minimum="0" SmallChange="16" ValueChanged="HorizontalBar_ValueChanged"/>
-  <Thumb Grid.Column="1" Grid.RowSpan="3" Cursor="SizeWE" DragDelta="Width_DragDelta" DragCompleted="Width_DragCompleted">
-   <Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="{DynamicResource ControlStrokeColorDefaultBrush}"/></ControlTemplate></Thumb.Template>
-  </Thumb>
- </Grid>
+<UserControl
+  x:Class="FastExplorer.Controls.SideTabStrip"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:local="clr-namespace:FastExplorer.Controls"
+  xmlns:localization="clr-namespace:FastExplorer.Helpers"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  x:Name="Strip"
+  Width="180"
+  MinWidth="96"
+  MaxWidth="320"
+  Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+  </UserControl.Resources>
+  <Grid Background="{DynamicResource ControlFillColorDefaultBrush}">
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*" />
+      <ColumnDefinition Width="4" />
+    </Grid.ColumnDefinitions>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <DockPanel Margin="8,2">
+      <Button
+        Width="28"
+        Height="32"
+        Padding="0"
+        Command="{Binding AddCommand, ElementName=Strip}"
+        Content="＋"
+        DockPanel.Dock="Right"
+        Style="{DynamicResource DefaultButtonStyle}"
+        ToolTip="{localization:LocalizationHelperExtension NewTab}" />
+      <TextBlock
+        VerticalAlignment="Center"
+        Text="{localization:LocalizationHelperExtension Tabs}"
+        TextTrimming="CharacterEllipsis" />
+    </DockPanel>
+    <ListBox
+      x:Name="TabList"
+      Grid.Row="1"
+      HorizontalContentAlignment="Stretch"
+      AllowDrop="True"
+      Background="Transparent"
+      BorderThickness="0"
+      ItemsSource="{Binding Owner.ItemsSource, ElementName=Strip}"
+      PreviewDragEnter="Tabs_DragOver"
+      PreviewDragOver="Tabs_DragOver"
+      PreviewDrop="Tabs_Drop"
+      PreviewMouseLeftButtonDown="Tabs_MouseDown"
+      PreviewMouseMove="Tabs_MouseMove"
+      ScrollViewer.CanContentScroll="False"
+      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+      ScrollViewer.VerticalScrollBarVisibility="Auto"
+      SelectedItem="{Binding Owner.SelectedItem, ElementName=Strip, Mode=TwoWay}"
+      VirtualizingPanel.IsVirtualizing="False">
+      <ListBox.ItemContainerStyle>
+        <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
+          <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+          <Setter Property="Padding" Value="4,2" />
+          <Setter Property="Margin" Value="4,0,4,0" />
+          <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+          <Setter Property="ToolTip" Value="{Binding ParentPath}" />
+          <Setter Property="ContextMenu" Value="{Binding ItemContextMenu, RelativeSource={RelativeSource AncestorType={x:Type local:SideTabStrip}}}" />
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="ListBoxItem">
+                <Border
+                  x:Name="TabBorder"
+                  Padding="{TemplateBinding Padding}"
+                  Background="Transparent">
+                  <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                  </Trigger>
+                  <Trigger Property="IsSelected" Value="True">
+                    <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+      </ListBox.ItemContainerStyle>
+      <ListBox.ItemTemplate>
+        <DataTemplate>
+          <Grid MinHeight="32">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="24" />
+            </Grid.ColumnDefinitions>
+            <ScrollViewer
+              x:Name="TitleScrollViewer"
+              CanContentScroll="False"
+              Focusable="False"
+              HorizontalScrollBarVisibility="Hidden"
+              PreviewMouseWheel="Title_PreviewMouseWheel"
+              VerticalScrollBarVisibility="Disabled">
+              <TextBlock
+                VerticalAlignment="Center"
+                Text="{Binding Title}"
+                TextWrapping="NoWrap" />
+            </ScrollViewer>
+            <local:TabActionArea Grid.Column="1" Background="Transparent">
+              <Button
+                Width="22"
+                Height="22"
+                Padding="0"
+                Command="{Binding CloseCommand, RelativeSource={RelativeSource AncestorType={x:Type local:SideTabStrip}}}"
+                CommandParameter="{Binding}"
+                Content="×"
+                Focusable="False"
+                Style="{DynamicResource DefaultButtonStyle}"
+                ToolTip="{localization:LocalizationHelperExtension CloseTab}"
+                Visibility="{Binding CanClose, Converter={StaticResource BooleanToVisibilityConverter}}" />
+              <ui:SymbolIcon
+                FontSize="14"
+                Symbol="LockClosed20"
+                ToolTip="{localization:LocalizationHelperExtension UnlockTab}"
+                Visibility="{Binding IsLocked, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            </local:TabActionArea>
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <ScrollBar
+      x:Name="HorizontalBar"
+      Grid.Row="2"
+      Minimum="0"
+      Orientation="Horizontal"
+      SmallChange="16"
+      ValueChanged="HorizontalBar_ValueChanged"
+      Visibility="Collapsed" />
+    <Thumb
+      Grid.RowSpan="3"
+      Grid.Column="1"
+      Cursor="SizeWE"
+      DragCompleted="Width_DragCompleted"
+      DragDelta="Width_DragDelta">
+      <Thumb.Template>
+        <ControlTemplate TargetType="Thumb">
+          <Border Background="{DynamicResource ControlStrokeColorDefaultBrush}" />
+        </ControlTemplate>
+      </Thumb.Template>
+    </Thumb>
+  </Grid>
 </UserControl>

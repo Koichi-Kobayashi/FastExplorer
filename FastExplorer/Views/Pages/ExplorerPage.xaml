@@ -33,7 +33,7 @@
   UseLayoutRounding="True"
   mc:Ignorable="d">
   <UserControl.Resources>
-    <!-- 各タブのViewModelを直接参照し、通常・分割ペインで同じ一行表示を使う。 -->
+    <!--  各タブのViewModelを直接参照し、通常・分割ペインで同じ一行表示を使う。  -->
     <DataTemplate x:Key="PaneStatusTemplate">
       <Grid Margin="12,6" ClipToBounds="True">
         <Grid.ColumnDefinitions>
@@ -54,28 +54,31 @@
             </Style.Triggers>
           </Style>
         </Grid.Resources>
-        <TextBlock x:Name="StatusItemCount" Style="{StaticResource PaneStatusTextStyle}" Text="{Binding StatusBarText}" />
+        <TextBlock
+          x:Name="StatusItemCount"
+          Style="{StaticResource PaneStatusTextStyle}"
+          Text="{Binding StatusBarText}" />
         <TextBlock
           x:Name="StatusSelection"
           Grid.Column="1"
           Margin="12,0"
+          ContextMenuService.IsEnabled="{Binding CanCopyStatusPath}"
           Style="{StaticResource PaneStatusTextStyle}"
           Text="{Binding StatusSelectionText}"
           TextTrimming="CharacterEllipsis"
-          ContextMenuService.IsEnabled="{Binding CanCopyStatusPath}"
-          ToolTipService.IsEnabled="{Binding CanCopyStatusPath}"
-          ToolTip="{Binding StatusSelectedPath}">
+          ToolTip="{Binding StatusSelectedPath}"
+          ToolTipService.IsEnabled="{Binding CanCopyStatusPath}">
           <TextBlock.ContextMenu>
-            <ContextMenu
-              DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
-              IsEnabled="{Binding CanCopyStatusPath}">
-              <MenuItem
-                Command="{Binding CopyStatusPathCommand}"
-                Header="{localization:LocalizationHelperExtension CopyFullPath}" />
+            <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" IsEnabled="{Binding CanCopyStatusPath}">
+              <MenuItem Command="{Binding CopyStatusPathCommand}" Header="{localization:LocalizationHelperExtension CopyFullPath}" />
             </ContextMenu>
           </TextBlock.ContextMenu>
         </TextBlock>
-        <TextBlock x:Name="StatusSize" Grid.Column="2" Style="{StaticResource PaneStatusTextStyle}" Text="{Binding StatusSizeText}" />
+        <TextBlock
+          x:Name="StatusSize"
+          Grid.Column="2"
+          Style="{StaticResource PaneStatusTextStyle}"
+          Text="{Binding StatusSizeText}" />
       </Grid>
     </DataTemplate>
     <!--  仮想化で行・セルが切り離されても選択設定を参照できるようにする  -->
@@ -756,7 +759,7 @@
     </DataTemplate>
 
     <!--  WPF-UIの押下トリガーより優先して、ボタン自身の色を参照する。  -->
-    <Style TargetType="{x:Type ui:Button}" BasedOn="{StaticResource {x:Type ui:Button}}">
+    <Style BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="{x:Type ui:Button}">
       <Style.Triggers>
         <Trigger Property="IsPressed" Value="True">
           <Setter Property="Foreground" Value="{Binding PressedForeground, RelativeSource={RelativeSource Self}}" />
@@ -897,12 +900,16 @@
           <ColumnDefinition Width="{Binding ViewModel.IsPreviewPaneVisible, Mode=OneWay, Converter={StaticResource BooleanToGridLengthConverter}, ConverterParameter=350}" />
         </Grid.ColumnDefinitions>
 
-        <controls:SideTabStrip Grid.Row="2" Grid.RowSpan="2" Grid.Column="0"
-          Owner="{Binding RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}"
+        <controls:SideTabStrip
+          Grid.Row="2"
+          Grid.RowSpan="2"
+          Grid.Column="0"
+          CloseCommand="{Binding ViewModel.CloseTabCommand}"
+          ContextMenu="{DynamicResource TabDisplayContextMenu}"
           DataContext="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:ExplorerPage}}}"
+          ItemContextMenu="{DynamicResource TabContextMenu}"
           Mode="{Binding ViewModel.TabDisplayMode}"
-          CloseCommand="{Binding ViewModel.CloseTabCommand}" ItemContextMenu="{DynamicResource TabContextMenu}"
-          ContextMenu="{DynamicResource TabDisplayContextMenu}" />
+          Owner="{Binding RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" />
 
         <!--  パスインジケーター（ブレッドクラム）  -->
         <Border
@@ -1311,9 +1318,9 @@
           MouseRightButtonUp="ListView_MouseRightButtonUp"
           PreviewKeyDown="ListView_PreviewKeyDown"
           PreviewMouseDown="ListView_PreviewMouseDown"
-          PreviewMouseRightButtonDown="ListViewOrDataGrid_PreviewMouseRightButtonDown"
           PreviewMouseLeftButtonUp="ListView_PreviewMouseLeftButtonUp"
           PreviewMouseMove="ListView_PreviewMouseMove"
+          PreviewMouseRightButtonDown="ListViewOrDataGrid_PreviewMouseRightButtonDown"
           PreviewMouseWheel="ListView_PreviewMouseWheel"
           RenderOptions.ClearTypeHint="Enabled"
           ScrollViewer.CanContentScroll="True"
@@ -1477,7 +1484,6 @@
         <!--  RowHeight、SelectionMode="Extended"、SelectionUnit="FullRow"は矩形選択に必要  -->
         <DataGrid
           x:Name="SplitFileDataGrid"
-          Template="{StaticResource FileDataGridTemplate}"
           Grid.Row="2"
           Grid.Column="1"
           behaviors:BoxSelectBehavior.IsEnabled="True"
@@ -1524,6 +1530,7 @@
           SelectionMode="Extended"
           SelectionUnit="FullRow"
           Sorting="FileDataGrid_Sorting"
+          Template="{StaticResource FileDataGridTemplate}"
           UseLayoutRounding="True"
           VirtualizingStackPanel.CacheLength="2,2"
           VirtualizingStackPanel.CacheLengthUnit="Item">
@@ -2125,13 +2132,18 @@
       <!--  テンプレートを設定しない（デフォルトのテンプレートを使用）  -->
     </Style>
 
-    <ContextMenu x:Key="TabDisplayContextMenu" x:Shared="False" Opened="TabDisplayContextMenu_Opened" />
+    <ContextMenu
+      x:Key="TabDisplayContextMenu"
+      x:Shared="False"
+      Opened="TabDisplayContextMenu_Opened" />
     <!--  タブのコンテキストメニュー  -->
     <ContextMenu
       x:Key="TabContextMenu"
       x:Shared="False"
       Opened="TabContextMenu_Opened">
-      <MenuItem x:Name="ToggleTabLockMenuItem" Click="TabContextMenuItem_Click"
+      <MenuItem
+        x:Name="ToggleTabLockMenuItem"
+        Click="TabContextMenuItem_Click"
         Header="{localization:LocalizationHelperExtension LockTab}" />
       <Separator />
       <MenuItem
@@ -2161,57 +2173,83 @@
         Header="{localization:LocalizationHelperExtension CloseOtherTabs}" />
     </ContextMenu>
 
-    <!-- Keep the existing close command and live lock/selection/hover presentation.
-         The 24px action column always occupies space. -->
+    <!--
+      Keep the existing close command and live lock/selection/hover presentation.
+      The 24px action column always occupies space.
+    -->
     <ControlTemplate x:Key="TopTabItemTemplate" TargetType="uiControls:TabViewItem">
       <Grid>
-        <Border x:Name="TabBorder" MinHeight="36" Padding="6,6,2,6"
-          Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-          BorderThickness="1,1,1,0" CornerRadius="8,8,0,0">
+        <Border
+          x:Name="TabBorder"
+          MinHeight="36"
+          Padding="6,6,2,6"
+          Background="{TemplateBinding Background}"
+          BorderBrush="{TemplateBinding BorderBrush}"
+          BorderThickness="1,1,1,0"
+          CornerRadius="8,8,0,0">
           <Grid>
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="24"/></Grid.ColumnDefinitions>
-            <ContentPresenter x:Name="ContentSite" ContentSource="Header" RecognizesAccessKey="True"
-              HorizontalAlignment="Left" VerticalAlignment="Center"/>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="24" />
+            </Grid.ColumnDefinitions>
+            <ContentPresenter
+              x:Name="ContentSite"
+              HorizontalAlignment="Left"
+              VerticalAlignment="Center"
+              ContentSource="Header"
+              RecognizesAccessKey="True" />
             <controls:TabActionArea Grid.Column="1" Background="Transparent">
               <Grid x:Name="CloseButtonHost" Visibility="Hidden">
-                <Button x:Name="HeaderCloseButton" Style="{DynamicResource DefaultButtonStyle}"
+                <Button
+                  x:Name="HeaderCloseButton"
+                  Width="20"
+                  Height="20"
+                  Padding="0"
+                  Background="Transparent"
+                  BorderThickness="0"
                   Command="{Binding ViewModel.CloseTabCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ExplorerPage}}}"
                   CommandParameter="{Binding}"
-                  Width="20" Height="20" Padding="0" Background="Transparent" BorderThickness="0"
-                  Cursor="Hand" Focusable="False" ToolTip="{localization:LocalizationHelperExtension CloseTab}">
-                  <ui:SymbolIcon Symbol="Dismiss24" FontSize="12"/>
+                  Cursor="Hand"
+                  Focusable="False"
+                  Style="{DynamicResource DefaultButtonStyle}"
+                  ToolTip="{localization:LocalizationHelperExtension CloseTab}">
+                  <ui:SymbolIcon FontSize="12" Symbol="Dismiss24" />
                 </Button>
               </Grid>
-              <ui:SymbolIcon x:Name="LockIcon" Symbol="LockClosed20" FontSize="14" Visibility="Hidden"
-                ToolTip="{localization:LocalizationHelperExtension UnlockTab}"/>
+              <ui:SymbolIcon
+                x:Name="LockIcon"
+                FontSize="14"
+                Symbol="LockClosed20"
+                ToolTip="{localization:LocalizationHelperExtension UnlockTab}"
+                Visibility="Hidden" />
             </controls:TabActionArea>
           </Grid>
         </Border>
       </Grid>
       <ControlTemplate.Triggers>
         <Trigger Property="IsSelected" Value="True">
-          <Setter Property="Panel.ZIndex" Value="100"/>
-          <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource TabViewItemHeaderBackgroundSelected}"/>
-          <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource TabViewSelectedItemBorderBrush}"/>
-          <Setter Property="Foreground" Value="{DynamicResource TabViewItemForegroundSelected}"/>
+          <Setter Property="Panel.ZIndex" Value="100" />
+          <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource TabViewItemHeaderBackgroundSelected}" />
+          <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource TabViewSelectedItemBorderBrush}" />
+          <Setter Property="Foreground" Value="{DynamicResource TabViewItemForegroundSelected}" />
         </Trigger>
         <MultiTrigger>
           <MultiTrigger.Conditions>
-            <Condition Property="IsClosable" Value="True"/>
-            <Condition Property="IsSelected" Value="True"/>
+            <Condition Property="IsClosable" Value="True" />
+            <Condition Property="IsSelected" Value="True" />
           </MultiTrigger.Conditions>
-          <Setter TargetName="CloseButtonHost" Property="Visibility" Value="Visible"/>
+          <Setter TargetName="CloseButtonHost" Property="Visibility" Value="Visible" />
         </MultiTrigger>
         <MultiTrigger>
           <MultiTrigger.Conditions>
-            <Condition Property="IsClosable" Value="True"/>
-            <Condition Property="IsMouseOver" Value="True"/>
+            <Condition Property="IsClosable" Value="True" />
+            <Condition Property="IsMouseOver" Value="True" />
           </MultiTrigger.Conditions>
-          <Setter TargetName="CloseButtonHost" Property="Visibility" Value="Visible"/>
+          <Setter TargetName="CloseButtonHost" Property="Visibility" Value="Visible" />
         </MultiTrigger>
         <DataTrigger Binding="{Binding IsLocked}" Value="True">
-          <Setter TargetName="CloseButtonHost" Property="Visibility" Value="Hidden"/>
-          <Setter TargetName="LockIcon" Property="Visibility" Value="Visible"/>
+          <Setter TargetName="CloseButtonHost" Property="Visibility" Value="Hidden" />
+          <Setter TargetName="LockIcon" Property="Visibility" Value="Visible" />
         </DataTrigger>
       </ControlTemplate.Triggers>
     </ControlTemplate>
@@ -2221,7 +2259,7 @@
       x:Key="SplitPaneTabItemStyle"
       BasedOn="{StaticResource {x:Type uiControls:TabViewItem}}"
       TargetType="uiControls:TabViewItem">
-      <Setter Property="Template" Value="{StaticResource TopTabItemTemplate}"/>
+      <Setter Property="Template" Value="{StaticResource TopTabItemTemplate}" />
       <Setter Property="IsClosable" Value="{Binding CanClose}" />
       <Setter Property="ToolTip" Value="{Binding ParentPath}" />
       <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
@@ -2236,7 +2274,7 @@
       x:Key="SinglePaneTabItemStyle"
       BasedOn="{StaticResource {x:Type uiControls:TabViewItem}}"
       TargetType="uiControls:TabViewItem">
-      <Setter Property="Template" Value="{StaticResource TopTabItemTemplate}"/>
+      <Setter Property="Template" Value="{StaticResource TopTabItemTemplate}" />
       <Setter Property="IsClosable" Value="{Binding CanClose}" />
       <Setter Property="ToolTip" Value="{Binding ParentPath}" />
       <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
@@ -2248,19 +2286,19 @@
 
     <!--  TabControl用のItemTemplate（共通化）  -->
     <DataTemplate x:Key="TabItemHeaderTemplate" DataType="{x:Type models:ExplorerTab}">
-     <StackPanel Orientation="Horizontal" ToolTip="{Binding ParentPath}">
-      <TextBlock
-        VerticalAlignment="Center"
-        Text="{Binding Title, Mode=OneWay}"
-        TextTrimming="CharacterEllipsis">
-        <TextBlock.ToolTip>
-          <TextBlock
-            MaxWidth="500"
-            Text="{Binding ParentPath, Mode=OneWay}"
-            TextWrapping="Wrap" />
-        </TextBlock.ToolTip>
-      </TextBlock>
-     </StackPanel>
+      <StackPanel Orientation="Horizontal" ToolTip="{Binding ParentPath}">
+        <TextBlock
+          VerticalAlignment="Center"
+          Text="{Binding Title, Mode=OneWay}"
+          TextTrimming="CharacterEllipsis">
+          <TextBlock.ToolTip>
+            <TextBlock
+              MaxWidth="500"
+              Text="{Binding ParentPath, Mode=OneWay}"
+              TextWrapping="Wrap" />
+          </TextBlock.ToolTip>
+        </TextBlock>
+      </StackPanel>
     </DataTemplate>
 
     <!--  TabControl用のContentTemplate（共通化）  -->
@@ -2321,33 +2359,33 @@
         Margin="0,0,0,0"
         d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
         d:Visibility="Visible"
-        TabAdding="TabControl_TabAdding"
-        TabClosing="TabControl_TabClosing"
+        AllowDrop="True"
         CanAddTabs="True"
         CanReorderTabs="False"
-        AllowDrop="True"
         ContentTemplate="{StaticResource TabItemContentTemplate}"
-        PreviewDragEnter="TabControl_DragOver"
-        PreviewDragOver="TabControl_DragOver"
-        PreviewDrop="TabControl_Drop"
         ItemContainerStyle="{StaticResource SplitPaneTabItemStyle}"
         ItemTemplate="{StaticResource TabItemHeaderTemplate}"
         ItemsSource="{Binding ViewModel.LeftPaneTabs, Mode=OneWay}"
-        SelectedItem="{Binding ViewModel.SelectedLeftPaneTab, Mode=TwoWay}" />
+        PreviewDragEnter="TabControl_DragOver"
+        PreviewDragOver="TabControl_DragOver"
+        PreviewDrop="TabControl_Drop"
+        SelectedItem="{Binding ViewModel.SelectedLeftPaneTab, Mode=TwoWay}"
+        TabAdding="TabControl_TabAdding"
+        TabClosing="TabControl_TabClosing" />
 
 
       <!--  分割バー  -->
       <GridSplitter
         x:Name="SplitPaneGridSplitter"
-        AllowDrop="True"
-        PreviewDragEnter="PaneSplitter_DragOver"
-        PreviewDragOver="PaneSplitter_DragOver"
-        PreviewDrop="PaneSplitter_Drop"
         Grid.Column="1"
         Width="4"
         HorizontalAlignment="Stretch"
         VerticalAlignment="Stretch"
+        AllowDrop="True"
         Background="{DynamicResource ControlStrokeColorDefaultBrush}"
+        PreviewDragEnter="PaneSplitter_DragOver"
+        PreviewDragOver="PaneSplitter_DragOver"
+        PreviewDrop="PaneSplitter_Drop"
         ResizeBehavior="PreviousAndNext"
         ShowsPreview="False" />
 
@@ -2358,19 +2396,19 @@
         Margin="0,0,0,0"
         d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
         d:Visibility="Visible"
-        TabAdding="TabControl_TabAdding"
-        TabClosing="TabControl_TabClosing"
+        AllowDrop="True"
         CanAddTabs="True"
         CanReorderTabs="False"
-        AllowDrop="True"
         ContentTemplate="{StaticResource TabItemContentTemplate}"
-        PreviewDragEnter="TabControl_DragOver"
-        PreviewDragOver="TabControl_DragOver"
-        PreviewDrop="TabControl_Drop"
         ItemContainerStyle="{StaticResource SplitPaneTabItemStyle}"
         ItemTemplate="{StaticResource TabItemHeaderTemplate}"
         ItemsSource="{Binding ViewModel.RightPaneTabs, Mode=OneWay}"
-        SelectedItem="{Binding ViewModel.SelectedRightPaneTab, Mode=TwoWay}" />
+        PreviewDragEnter="TabControl_DragOver"
+        PreviewDragOver="TabControl_DragOver"
+        PreviewDrop="TabControl_Drop"
+        SelectedItem="{Binding ViewModel.SelectedRightPaneTab, Mode=TwoWay}"
+        TabAdding="TabControl_TabAdding"
+        TabClosing="TabControl_TabClosing" />
 
     </Grid>
 
@@ -2382,18 +2420,18 @@
       Margin="0,0,0,4"
       d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
       d:Visibility="Collapsed"
-      TabAdding="TabControl_TabAdding"
-      TabClosing="TabControl_TabClosing"
+      AllowDrop="True"
       CanAddTabs="True"
       CanReorderTabs="False"
-      AllowDrop="True"
-      PreviewDragEnter="TabControl_DragOver"
-      PreviewDragOver="TabControl_DragOver"
-      PreviewDrop="TabControl_Drop"
       ItemContainerStyle="{StaticResource SinglePaneTabItemStyle}"
       ItemTemplate="{StaticResource TabItemHeaderTemplate}"
       ItemsSource="{Binding ViewModel.Tabs, Mode=OneWay}"
+      PreviewDragEnter="TabControl_DragOver"
+      PreviewDragOver="TabControl_DragOver"
+      PreviewDrop="TabControl_Drop"
       SelectedItem="{Binding ViewModel.SelectedTab, Mode=TwoWay}"
+      TabAdding="TabControl_TabAdding"
+      TabClosing="TabControl_TabClosing"
       Visibility="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
       <uiControls:TabView.ContentTemplate>
         <DataTemplate DataType="{x:Type models:ExplorerTab}">
@@ -2411,12 +2449,16 @@
               <ColumnDefinition Width="{Binding ViewModel.IsPreviewPaneVisible, Mode=OneWay, Converter={StaticResource BooleanToGridLengthConverter}, ConverterParameter=350}" />
             </Grid.ColumnDefinitions>
 
-            <controls:SideTabStrip Grid.Row="2" Grid.RowSpan="2" Grid.Column="0"
-              Owner="{Binding RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}"
+            <controls:SideTabStrip
+              Grid.Row="2"
+              Grid.RowSpan="2"
+              Grid.Column="0"
+              CloseCommand="{Binding ViewModel.CloseTabCommand}"
+              ContextMenu="{DynamicResource TabDisplayContextMenu}"
               DataContext="{Binding RelativeSource={RelativeSource AncestorType={x:Type local:ExplorerPage}}}"
+              ItemContextMenu="{DynamicResource TabContextMenu}"
               Mode="{Binding ViewModel.TabDisplayMode}"
-              CloseCommand="{Binding ViewModel.CloseTabCommand}" ItemContextMenu="{DynamicResource TabContextMenu}"
-              ContextMenu="{DynamicResource TabDisplayContextMenu}" />
+              Owner="{Binding RelativeSource={RelativeSource AncestorType={x:Type TabControl}}}" />
 
             <!--  パスインジケーター（ブレッドクラム）  -->
             <Border
@@ -2835,9 +2877,9 @@
               MouseRightButtonUp="ListView_MouseRightButtonUp"
               PreviewKeyDown="ListView_PreviewKeyDown"
               PreviewMouseDown="ListView_PreviewMouseDown"
-              PreviewMouseRightButtonDown="ListViewOrDataGrid_PreviewMouseRightButtonDown"
               PreviewMouseLeftButtonUp="ListView_PreviewMouseLeftButtonUp"
               PreviewMouseMove="ListView_PreviewMouseMove"
+              PreviewMouseRightButtonDown="ListViewOrDataGrid_PreviewMouseRightButtonDown"
               PreviewMouseWheel="ListView_PreviewMouseWheel"
               RenderOptions.ClearTypeHint="Enabled"
               ScrollViewer.CanContentScroll="True"
@@ -2999,7 +3041,6 @@
             <!--  RowHeight、SelectionMode="Extended"、SelectionUnit="FullRow"は矩形選択に必要  -->
             <DataGrid
               x:Name="FileDataGrid"
-              Template="{StaticResource FileDataGridTemplate}"
               Grid.Row="2"
               Grid.Column="1"
               behaviors:BoxSelectBehavior.IsEnabled="True"
@@ -3045,6 +3086,7 @@
               SelectionMode="Extended"
               SelectionUnit="FullRow"
               Sorting="FileDataGrid_Sorting"
+              Template="{StaticResource FileDataGridTemplate}"
               UseLayoutRounding="True"
               VirtualizingStackPanel.CacheLength="2,2"
               VirtualizingStackPanel.CacheLengthUnit="Item">

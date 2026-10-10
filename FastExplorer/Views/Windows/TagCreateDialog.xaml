@@ -1,129 +1,135 @@
 <ui:FluentWindow
-    x:Class="FastExplorer.Views.Windows.TagCreateDialog"
-    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:helpers="clr-namespace:FastExplorer.Helpers"
-    xmlns:ic="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    Title="{helpers:LocalizationHelperExtension TagCreateTitle}"
-    Width="500"
-    Height="400"
-    ExtendsContentIntoTitleBar="True"
-    Icon="pack://application:,,,/Assets/Icon/FastExplorer.ico"
-    PreviewKeyDown="FluentWindow_PreviewKeyDown"
-    ResizeMode="NoResize"
-    WindowBackdropType="Mica"
-    WindowCornerPreference="Round"
-    WindowStartupLocation="CenterOwner"
-    mc:Ignorable="d">
-    <Window.Resources>
-        <converter:StringToBrushConverter x:Key="ColorToBrushConverter" />
-    </Window.Resources>
-    <Grid x:Name="RootGrid">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+  x:Class="FastExplorer.Views.Windows.TagCreateDialog"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter"
+  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+  xmlns:helpers="clr-namespace:FastExplorer.Helpers"
+  xmlns:ic="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  Title="{helpers:LocalizationHelperExtension TagCreateTitle}"
+  Width="500"
+  Height="400"
+  ExtendsContentIntoTitleBar="True"
+  Icon="pack://application:,,,/Assets/Icon/FastExplorer.ico"
+  PreviewKeyDown="FluentWindow_PreviewKeyDown"
+  ResizeMode="NoResize"
+  WindowBackdropType="Mica"
+  WindowCornerPreference="Round"
+  WindowStartupLocation="CenterOwner"
+  mc:Ignorable="d">
+  <Window.Resources>
+    <converter:StringToBrushConverter x:Key="ColorToBrushConverter" />
+  </Window.Resources>
+  <Grid x:Name="RootGrid">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
 
-        <ui:TitleBar
-            x:Name="TitleBar"
-            Title="{helpers:LocalizationHelperExtension TagCreateTitle}"
-            Grid.Row="0" />
+    <ui:TitleBar
+      x:Name="TitleBar"
+      Title="{helpers:LocalizationHelperExtension TagCreateTitle}"
+      Grid.Row="0" />
 
-        <Grid x:Name="ContentGrid" Grid.Row="1" Margin="24">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
+    <Grid
+      x:Name="ContentGrid"
+      Grid.Row="1"
+      Margin="24">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
 
-            <!--  タグ名  -->
-            <TextBlock
-                Grid.Row="0"
-                Margin="0,0,0,8"
-                Text="{helpers:LocalizationHelperExtension TagNameLabelRequired}" />
-            <ui:TextBox
-                x:Name="TagNameTextBox"
-                Grid.Row="1"
-                Margin="0,0,0,16"
-                Text="{Binding ViewModel.DisplayName, Mode=TwoWay}" />
+      <!--  タグ名  -->
+      <TextBlock
+        Grid.Row="0"
+        Margin="0,0,0,8"
+        Text="{helpers:LocalizationHelperExtension TagNameLabelRequired}" />
+      <ui:TextBox
+        x:Name="TagNameTextBox"
+        Grid.Row="1"
+        Margin="0,0,0,16"
+        Text="{Binding ViewModel.DisplayName, Mode=TwoWay}" />
 
-            <!--  色  -->
-            <TextBlock
-                Grid.Row="2"
-                Margin="0,0,0,8"
-                Text="{helpers:LocalizationHelperExtension ColorLabelRequired}" />
-            <Grid x:Name="ColorRowGrid" Grid.Row="3" Margin="0,0,0,16">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <ui:TextBox
-                    x:Name="ColorCode"
-                    Grid.Column="0"
-                    Margin="0,0,8,0"
-                    IsReadOnly="True"
-                    Text="{Binding ViewModel.Color, Mode=OneWay}" />
-                <Border
-                    x:Name="SelectedColorPreviewBorder"
-                    Grid.Column="1"
-                    Width="40"
-                    Height="40"
-                    Margin="0,0,8,0"
-                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="2">
-                    <ic:FluentIcon
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        FontSize="24"
-                        Foreground="{Binding ViewModel.SelectedColor, Converter={StaticResource ColorToBrushConverter}}"
-                        Icon="Tag"
-                        IconVariant="Filled" />
-                </Border>
-                <ui:Button
-                    x:Name="ColorSelectButton"
-                    Grid.Column="2"
-                    Click="ColorSelectButton_Click"
-                    Content="{helpers:LocalizationHelperExtension SelectColor}" />
-            </Grid>
+      <!--  色  -->
+      <TextBlock
+        Grid.Row="2"
+        Margin="0,0,0,8"
+        Text="{helpers:LocalizationHelperExtension ColorLabelRequired}" />
+      <Grid
+        x:Name="ColorRowGrid"
+        Grid.Row="3"
+        Margin="0,0,0,16">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <ui:TextBox
+          x:Name="ColorCode"
+          Grid.Column="0"
+          Margin="0,0,8,0"
+          IsReadOnly="True"
+          Text="{Binding ViewModel.Color, Mode=OneWay}" />
+        <Border
+          x:Name="SelectedColorPreviewBorder"
+          Grid.Column="1"
+          Width="40"
+          Height="40"
+          Margin="0,0,8,0"
+          BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+          BorderThickness="1"
+          CornerRadius="2">
+          <ic:FluentIcon
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            FontSize="24"
+            Foreground="{Binding ViewModel.SelectedColor, Converter={StaticResource ColorToBrushConverter}}"
+            Icon="Tag"
+            IconVariant="Filled" />
+        </Border>
+        <ui:Button
+          x:Name="ColorSelectButton"
+          Grid.Column="2"
+          Click="ColorSelectButton_Click"
+          Content="{helpers:LocalizationHelperExtension SelectColor}" />
+      </Grid>
 
-            <!--  表示順  -->
-            <TextBlock
-                Grid.Row="4"
-                Margin="0,0,0,8"
-                Text="{helpers:LocalizationHelperExtension SortOrderLabelRequired}" />
-            <ui:NumberBox
-                x:Name="SortOrderNumberBox"
-                Grid.Row="5"
-                Margin="0,0,0,16"
-                Minimum="0"
-                Value="{Binding ViewModel.SortOrder, Mode=TwoWay}" />
+      <!--  表示順  -->
+      <TextBlock
+        Grid.Row="4"
+        Margin="0,0,0,8"
+        Text="{helpers:LocalizationHelperExtension SortOrderLabelRequired}" />
+      <ui:NumberBox
+        x:Name="SortOrderNumberBox"
+        Grid.Row="5"
+        Margin="0,0,0,16"
+        Minimum="0"
+        Value="{Binding ViewModel.SortOrder, Mode=TwoWay}" />
 
-            <!--  ボタン  -->
-            <StackPanel
-                x:Name="ButtonsPanel"
-                Grid.Row="6"
-                HorizontalAlignment="Right"
-                Orientation="Horizontal">
-                <ui:Button
-                    x:Name="OkButton"
-                    Margin="0,0,8,0"
-                    Click="OkButton_Click"
-                    Content="OK" />
-                <ui:Button
-                    x:Name="CancelButton"
-                    Click="CancelButton_Click"
-                    Content="{helpers:LocalizationHelperExtension Cancel}" />
-            </StackPanel>
-        </Grid>
+      <!--  ボタン  -->
+      <StackPanel
+        x:Name="ButtonsPanel"
+        Grid.Row="6"
+        HorizontalAlignment="Right"
+        Orientation="Horizontal">
+        <ui:Button
+          x:Name="OkButton"
+          Margin="0,0,8,0"
+          Click="OkButton_Click"
+          Content="OK" />
+        <ui:Button
+          x:Name="CancelButton"
+          Click="CancelButton_Click"
+          Content="{helpers:LocalizationHelperExtension Cancel}" />
+      </StackPanel>
     </Grid>
+  </Grid>
 </ui:FluentWindow>

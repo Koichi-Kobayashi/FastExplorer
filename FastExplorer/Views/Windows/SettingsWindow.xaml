@@ -1,120 +1,120 @@
 <ui:FluentWindow
-    x:Class="FastExplorer.Views.Windows.SettingsWindow"
-    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:helpers="clr-namespace:FastExplorer.Helpers"
-    xmlns:local="clr-namespace:FastExplorer.Views.Windows"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    Title="{helpers:LocalizationHelperExtension Settings}"
-    Width="800"
-    Height="600"
-    d:DataContext="{d:DesignInstance local:SettingsWindow,
-                                     IsDesignTimeCreatable=False}"
-    ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
-    ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-    ExtendsContentIntoTitleBar="True"
-    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-    Icon="pack://application:,,,/Assets/Icon/FastExplorer.ico"
-    ResizeMode="CanResize"
-    WindowBackdropType="Mica"
-    WindowCornerPreference="Round"
-    WindowStartupLocation="CenterOwner"
-    mc:Ignorable="d">
-    <Window.Resources>
-        <converter:ThemeColorSelectionConverter x:Key="ThemeColorSelectionConverter" />
-        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
-    </Window.Resources>
+  x:Class="FastExplorer.Views.Windows.SettingsWindow"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter"
+  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+  xmlns:helpers="clr-namespace:FastExplorer.Helpers"
+  xmlns:local="clr-namespace:FastExplorer.Views.Windows"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  Title="{helpers:LocalizationHelperExtension Settings}"
+  Width="800"
+  Height="600"
+  d:DataContext="{d:DesignInstance local:SettingsWindow,
+                                   IsDesignTimeCreatable=False}"
+  ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
+  ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+  ExtendsContentIntoTitleBar="True"
+  Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+  Icon="pack://application:,,,/Assets/Icon/FastExplorer.ico"
+  ResizeMode="CanResize"
+  WindowBackdropType="Mica"
+  WindowCornerPreference="Round"
+  WindowStartupLocation="CenterOwner"
+  mc:Ignorable="d">
+  <Window.Resources>
+    <converter:ThemeColorSelectionConverter x:Key="ThemeColorSelectionConverter" />
+    <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+  </Window.Resources>
 
-    <Grid x:Name="RootGrid" Background="{DynamicResource ApplicationBackgroundBrush}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+  <Grid x:Name="RootGrid" Background="{DynamicResource ApplicationBackgroundBrush}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
 
-        <ui:TitleBar
-            x:Name="TitleBar"
-            Title="{helpers:LocalizationHelperExtension Settings}"
-            Grid.Row="0"
-            Panel.ZIndex="1000"
-            CloseWindowByDoubleClickOnIcon="True"
-            ShowMaximize="True"
-            ShowMinimize="True">
-            <ui:TitleBar.Icon>
-                <ui:ImageIcon x:Name="TitleBarIcon" Source="pack://application:,,,/Assets/Icon/FastExplorer.ico" />
-            </ui:TitleBar.Icon>
-        </ui:TitleBar>
+    <ui:TitleBar
+      x:Name="TitleBar"
+      Title="{helpers:LocalizationHelperExtension Settings}"
+      Grid.Row="0"
+      Panel.ZIndex="1000"
+      CloseWindowByDoubleClickOnIcon="True"
+      ShowMaximize="True"
+      ShowMinimize="True">
+      <ui:TitleBar.Icon>
+        <ui:ImageIcon x:Name="TitleBarIcon" Source="pack://application:,,,/Assets/Icon/FastExplorer.ico" />
+      </ui:TitleBar.Icon>
+    </ui:TitleBar>
 
-        <Grid x:Name="ContentGrid" Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="250" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
+    <Grid x:Name="ContentGrid" Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="250" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
 
-            <ui:NavigationView
-                x:Name="SettingsNavigationView"
-                Grid.Column="0"
-                Background="{DynamicResource TabAndNavigationBackgroundBrush}"
-                IsBackButtonVisible="Collapsed"
-                IsPaneToggleVisible="False"
-                PaneDisplayMode="Left">
-                <ui:NavigationView.MenuItems>
-                    <ui:NavigationViewItem
-                        x:Name="GeneralNavItem"
-                        Content="{helpers:LocalizationHelperExtension General}"
-                        IsActive="True"
-                        Tag="General">
-                        <ui:NavigationViewItem.Icon>
-                            <ui:SymbolIcon Symbol="Settings24" />
-                        </ui:NavigationViewItem.Icon>
-                    </ui:NavigationViewItem>
-                    <ui:NavigationViewItem
-                        x:Name="AppearanceNavItem"
-                        Content="{helpers:LocalizationHelperExtension Appearance}"
-                        Tag="Appearance">
-                        <ui:NavigationViewItem.Icon>
-                            <ui:SymbolIcon Symbol="PaintBrush24" />
-                        </ui:NavigationViewItem.Icon>
-                    </ui:NavigationViewItem>
-                    <ui:NavigationViewItem
-                        x:Name="TagsNavItem"
-                        Content="{helpers:LocalizationHelperExtension Tags}"
-                        Tag="Tags">
-                        <ui:NavigationViewItem.Icon>
-                            <ui:SymbolIcon Symbol="Tag24" />
-                        </ui:NavigationViewItem.Icon>
-                    </ui:NavigationViewItem>
-                    <ui:NavigationViewItem
-                        x:Name="OtherNavItem"
-                        Content="{helpers:LocalizationHelperExtension Other}"
-                        Tag="Other">
-                        <ui:NavigationViewItem.Icon>
-                            <ui:SymbolIcon Symbol="Settings24" />
-                        </ui:NavigationViewItem.Icon>
-                    </ui:NavigationViewItem>
-                    <ui:NavigationViewItem
-                        x:Name="AboutNavItem"
-                        Content="{helpers:LocalizationHelperExtension AboutApplication}"
-                        Tag="About">
-                        <ui:NavigationViewItem.Icon>
-                            <ui:SymbolIcon Symbol="Info24" />
-                        </ui:NavigationViewItem.Icon>
-                    </ui:NavigationViewItem>
-                </ui:NavigationView.MenuItems>
-            </ui:NavigationView>
+      <ui:NavigationView
+        x:Name="SettingsNavigationView"
+        Grid.Column="0"
+        Background="{DynamicResource TabAndNavigationBackgroundBrush}"
+        IsBackButtonVisible="Collapsed"
+        IsPaneToggleVisible="False"
+        PaneDisplayMode="Left">
+        <ui:NavigationView.MenuItems>
+          <ui:NavigationViewItem
+            x:Name="GeneralNavItem"
+            Content="{helpers:LocalizationHelperExtension General}"
+            IsActive="True"
+            Tag="General">
+            <ui:NavigationViewItem.Icon>
+              <ui:SymbolIcon Symbol="Settings24" />
+            </ui:NavigationViewItem.Icon>
+          </ui:NavigationViewItem>
+          <ui:NavigationViewItem
+            x:Name="AppearanceNavItem"
+            Content="{helpers:LocalizationHelperExtension Appearance}"
+            Tag="Appearance">
+            <ui:NavigationViewItem.Icon>
+              <ui:SymbolIcon Symbol="PaintBrush24" />
+            </ui:NavigationViewItem.Icon>
+          </ui:NavigationViewItem>
+          <ui:NavigationViewItem
+            x:Name="TagsNavItem"
+            Content="{helpers:LocalizationHelperExtension Tags}"
+            Tag="Tags">
+            <ui:NavigationViewItem.Icon>
+              <ui:SymbolIcon Symbol="Tag24" />
+            </ui:NavigationViewItem.Icon>
+          </ui:NavigationViewItem>
+          <ui:NavigationViewItem
+            x:Name="OtherNavItem"
+            Content="{helpers:LocalizationHelperExtension Other}"
+            Tag="Other">
+            <ui:NavigationViewItem.Icon>
+              <ui:SymbolIcon Symbol="Settings24" />
+            </ui:NavigationViewItem.Icon>
+          </ui:NavigationViewItem>
+          <ui:NavigationViewItem
+            x:Name="AboutNavItem"
+            Content="{helpers:LocalizationHelperExtension AboutApplication}"
+            Tag="About">
+            <ui:NavigationViewItem.Icon>
+              <ui:SymbolIcon Symbol="Info24" />
+            </ui:NavigationViewItem.Icon>
+          </ui:NavigationViewItem>
+        </ui:NavigationView.MenuItems>
+      </ui:NavigationView>
 
-            <!--  コンテンツエリア  -->
-            <Frame
-                x:Name="SettingsContentFrame"
-                Grid.Column="1"
-                NavigationUIVisibility="Hidden" />
-        </Grid>
-        <ui:ContentDialogHost
-            x:Name="RootContentDialog"
-            Grid.Row="1"
-            Panel.ZIndex="1001"
-            IsDisableSiblingsEnabled="True" />
+      <!--  コンテンツエリア  -->
+      <Frame
+        x:Name="SettingsContentFrame"
+        Grid.Column="1"
+        NavigationUIVisibility="Hidden" />
     </Grid>
+    <ui:ContentDialogHost
+      x:Name="RootContentDialog"
+      Grid.Row="1"
+      Panel.ZIndex="1001"
+      IsDisableSiblingsEnabled="True" />
+  </Grid>
 </ui:FluentWindow>
