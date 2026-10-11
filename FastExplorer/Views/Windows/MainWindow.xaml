@@ -92,6 +92,16 @@
       </ui:TitleBar.Icon>
     </ui:TitleBar>
 
+    <!-- Null background lets empty space reach the native title bar. -->
+    <ContentControl
+      x:Name="TitleBarCommandHost"
+      Grid.Row="0"
+      Panel.ZIndex="3"
+      HorizontalContentAlignment="Stretch"
+      VerticalContentAlignment="Center"
+      Focusable="False"
+      IsTabStop="False" />
+
     <!--  背景画像オーバーレイ（最上層、アルファブレンド透過用）  -->
     <Grid
       x:Name="BackgroundImageOverlay"

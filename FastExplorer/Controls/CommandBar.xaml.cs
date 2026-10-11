@@ -129,6 +129,9 @@ namespace FastExplorer.Controls
         /// </summary>
         public event EventHandler<int>? TargetPaneChanged;
 
+        /// <summary>成功したコマンドの完了後、操作対象の一覧へフォーカスを戻す要求。</summary>
+        public event EventHandler<int>? FocusPaneRequested;
+
         #endregion
 
         #region フィールド
@@ -138,6 +141,7 @@ namespace FastExplorer.Controls
         private readonly TimeSpan _suggestionDelay = TimeSpan.FromMilliseconds(150);
         private long _inputRevision;
         private long _paneRevision;
+        private bool _suggestionSelectedByKeyboard;
 
         #endregion
 
@@ -149,7 +153,85 @@ namespace FastExplorer.Controls
         public CommandBar()
         {
             InitializeComponent();
-            UpdatePaneSelectionVisibility();
+            Loaded += CommandBar_Loaded;
+            Unloaded += CommandBar_Unloaded;
+            SizeChanged += (_, _) => UpdateTitleBarLayout();
+            CommandInputBorder.SizeChanged += (_, _) => RefreshSuggestionPlacement();
+        }
+
+        private Window? _ownerWindow;
+        private double _titleRight;
+        private double _captionInset;
+
+        // The control spans the entire title bar. Symmetric exclusion zones keep
+        // the input centered independently of the active pane.
+        internal void SetTitleBarBounds(double titleRight, double captionInset)
+        {
+            if (_titleRight == titleRight && _captionInset == captionInset) return;
+            _titleRight = titleRight;
+            _captionInset = captionInset;
+            UpdateTitleBarLayout();
+        }
+
+        private void UpdateTitleBarLayout()
+        {
+            double inset = Math.Max(_titleRight + 12, _captionInset + 12);
+            CommandInputBorder.Width = Math.Max(0, Math.Min(450, ActualWidth - 2 * inset));
+            RefreshSuggestionPlacement();
+        }
+
+        internal bool IsInteractiveAt(Point screenPoint)
+        {
+            if (!IsVisible) return false;
+            return Contains(CommandInputBorder);
+
+            bool Contains(FrameworkElement element)
+            {
+                if (!element.IsVisible) return false;
+                Point point = element.PointFromScreen(screenPoint);
+                return new Rect(element.RenderSize).Contains(point);
+            }
+        }
+
+        private void CommandBar_Loaded(object sender, RoutedEventArgs e)
+        {
+            _ownerWindow = Window.GetWindow(this);
+            if (_ownerWindow == null) return;
+            _ownerWindow.LocationChanged += OwnerWindow_Changed;
+            _ownerWindow.StateChanged += OwnerWindow_Changed;
+            _ownerWindow.SizeChanged += OwnerWindow_SizeChanged;
+            _ownerWindow.DpiChanged += OwnerWindow_DpiChanged;
+        }
+
+        private void CommandBar_Unloaded(object sender, RoutedEventArgs e)
+        {
+            SuggestionsPopup.IsOpen = false;
+            _suggestionCancellationToken?.Cancel();
+            if (_ownerWindow == null) return;
+            _ownerWindow.LocationChanged -= OwnerWindow_Changed;
+            _ownerWindow.StateChanged -= OwnerWindow_Changed;
+            _ownerWindow.SizeChanged -= OwnerWindow_SizeChanged;
+            _ownerWindow.DpiChanged -= OwnerWindow_DpiChanged;
+            _ownerWindow = null;
+        }
+
+        private void OwnerWindow_Changed(object? sender, EventArgs e) => RefreshSuggestionPlacement();
+        private void OwnerWindow_SizeChanged(object sender, SizeChangedEventArgs e) => RefreshSuggestionPlacement();
+        private void OwnerWindow_DpiChanged(object sender, DpiChangedEventArgs e) =>
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(RefreshSuggestionPlacement));
+
+        private void RefreshSuggestionPlacement()
+        {
+            if (!SuggestionsPopup.IsOpen) return;
+            // WPF Popup lives in a separate HWND and does not follow window moves automatically.
+            double offset = SuggestionsPopup.HorizontalOffset;
+            SuggestionsPopup.SetCurrentValue(System.Windows.Controls.Primitives.Popup.HorizontalOffsetProperty, offset + 1);
+            SuggestionsPopup.SetCurrentValue(System.Windows.Controls.Primitives.Popup.HorizontalOffsetProperty, offset);
+        }
+
+        private void CommandInput_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+        {
+            SuggestionsPopup.IsOpen = false;
         }
 
         #endregion
@@ -174,7 +256,7 @@ namespace FastExplorer.Controls
             if (d is CommandBar commandBar)
             {
                 commandBar._paneRevision++;
-                commandBar.UpdatePaneSelectionVisibility();
+
             }
         }
 
@@ -183,41 +265,8 @@ namespace FastExplorer.Controls
             if (d is CommandBar commandBar)
             {
                 commandBar._paneRevision++;
-                commandBar.UpdatePaneButtonStates();
+
             }
-        }
-
-        private void UpdatePaneSelectionVisibility()
-        {
-            PaneSelectionPanel.Visibility = IsSplitPaneEnabled ? Visibility.Visible : Visibility.Collapsed;
-        }
-
-        private void UpdatePaneButtonStates()
-        {
-            LeftPaneButton.IsChecked = TargetPane == 0;
-            RightPaneButton.IsChecked = TargetPane == 2;
-        }
-
-        #endregion
-
-        #region ペイン選択
-
-        private void LeftPaneButton_Click(object sender, RoutedEventArgs e)
-        {
-            _paneRevision++;
-            TargetPane = 0;
-            TargetPaneChanged?.Invoke(this, 0);
-            UpdatePaneButtonStates();
-            CommandInput.Focus();
-        }
-
-        private void RightPaneButton_Click(object sender, RoutedEventArgs e)
-        {
-            _paneRevision++;
-            TargetPane = 2;
-            TargetPaneChanged?.Invoke(this, 2);
-            UpdatePaneButtonStates();
-            CommandInput.Focus();
         }
 
         #endregion
@@ -226,6 +275,7 @@ namespace FastExplorer.Controls
 
         private void CommandInput_TextChanged(object sender, TextChangedEventArgs e)
         {
+            _suggestionSelectedByKeyboard = false;
             _inputRevision++;
             var hasText = !string.IsNullOrEmpty(CommandInput.Text);
             PlaceholderText.Visibility = hasText ? Visibility.Collapsed : Visibility.Visible;
@@ -251,6 +301,7 @@ namespace FastExplorer.Controls
                             SuggestionsList.SelectedIndex = 0;
                         }
                         SuggestionsList.ScrollIntoView(SuggestionsList.SelectedItem);
+                        _suggestionSelectedByKeyboard = true;
                         e.Handled = true;
                     }
                     break;
@@ -267,6 +318,7 @@ namespace FastExplorer.Controls
                             SuggestionsList.SelectedIndex = SuggestionsList.Items.Count - 1;
                         }
                         SuggestionsList.ScrollIntoView(SuggestionsList.SelectedItem);
+                        _suggestionSelectedByKeyboard = true;
                         e.Handled = true;
                     }
                     break;
@@ -298,15 +350,20 @@ namespace FastExplorer.Controls
         {
             if (e.Key == Key.Enter)
             {
-                // サジェストが選択されている場合は適用
-                if (SuggestionsPopup.IsOpen && SuggestionsList.SelectedItem is CommandSuggestion suggestion)
+                if (SuggestionsPopup.IsOpen && SuggestionsList.SelectedItem is CommandSuggestion suggestion &&
+                    (_suggestionSelectedByKeyboard || ShouldCompleteNavigationPath()))
                 {
                     ApplySuggestion(suggestion);
-                    e.Handled = true;
-                    return;
+                    // Choosing the cd command itself starts argument entry, rather than
+                    // executing a command that still has no folder argument.
+                    var context = _commandBarService?.ParseInput(CommandInput.Text, TargetPane, CurrentPath, IsSplitPaneEnabled);
+                    if (context != null && IsNavigationCommand(context.CommandName) && context.Arguments.Count == 0)
+                    {
+                        e.Handled = true;
+                        return;
+                    }
                 }
-
-                // コマンド実行
+                // Automatically highlighted children never replace an already complete path.
                 ExecuteCurrentCommand();
                 e.Handled = true;
             }
@@ -325,7 +382,6 @@ namespace FastExplorer.Controls
                     _paneRevision++;
                     TargetPane = 0;
                     TargetPaneChanged?.Invoke(this, 0);
-                    UpdatePaneButtonStates();
                     e.Handled = true;
                 }
             }
@@ -337,7 +393,6 @@ namespace FastExplorer.Controls
                     _paneRevision++;
                     TargetPane = 2;
                     TargetPaneChanged?.Invoke(this, 2);
-                    UpdatePaneButtonStates();
                     e.Handled = true;
                 }
             }
@@ -385,8 +440,9 @@ namespace FastExplorer.Controls
                 await Dispatcher.InvokeAsync(() =>
                 {
                     SuggestionsList.ItemsSource = suggestions;
+                    _suggestionSelectedByKeyboard = false;
 
-                    if (suggestions.Count > 0)
+                    if (suggestions.Count > 0 && CommandInput.IsKeyboardFocusWithin)
                     {
                         SuggestionsList.SelectedIndex = 0;
                         SuggestionsPopup.IsOpen = true;
@@ -431,9 +487,32 @@ namespace FastExplorer.Controls
             CommandInput.Text = suggestion.CompletionText;
             CommandInput.CaretIndex = CommandInput.Text.Length;
             SuggestionsPopup.IsOpen = false;
+            CommandInput.Focus();
 
             // コマンドが完全な場合は実行しない（引数が必要な場合がある）
             // ユーザーがEnterを押すまで待つ
+        }
+
+        private static bool IsNavigationCommand(string command) =>
+            command.Equals("cd", StringComparison.OrdinalIgnoreCase) ||
+            command.Equals("chdir", StringComparison.OrdinalIgnoreCase) ||
+            command.Equals("goto", StringComparison.OrdinalIgnoreCase);
+
+        private bool ShouldCompleteNavigationPath()
+        {
+            if (_commandBarService == null) return false;
+            var context = _commandBarService.ParseInput(CommandInput.Text, TargetPane, CurrentPath, IsSplitPaneEnabled);
+            if (!IsNavigationCommand(context.CommandName)) return false;
+            if (context.Arguments.Count == 0) return true;
+            if (context.Arguments.Count != 1) return false;
+            try
+            {
+                string path = Environment.ExpandEnvironmentVariables(context.Arguments[0]);
+                string basePath = IsSplitPaneEnabled
+                    ? (context.TargetPane == 0 ? LeftPanePath : RightPanePath) : CurrentPath;
+                return !System.IO.Directory.Exists(System.IO.Path.IsPathRooted(path) ? path : System.IO.Path.Combine(basePath, path));
+            }
+            catch (ArgumentException) { return false; }
         }
 
         #endregion
@@ -475,16 +554,21 @@ namespace FastExplorer.Controls
             {
                 // 実行中や完了イベントで編集された次の入力は消さない。
                 bool inputUnchanged = _inputRevision == inputRevision;
+                bool canRestorePane = inputUnchanged && _paneRevision == paneRevision;
                 if (inputUnchanged)
                     CommandInput.Clear();
 
-                // /L または /R オプションでペインが変更された場合、L/Rボタンも切り替え
+                // 明示的に指定されたペインへ、実行完了後に切り替える
                 // 実行中に選び直したペインや表示モードを、古い結果で上書きしない。
-                if (paneChanged && inputUnchanged && IsSplitPaneEnabled && _paneRevision == paneRevision)
+                if (paneChanged && canRestorePane && IsSplitPaneEnabled)
                 {
                     TargetPane = context.TargetPane;
                     TargetPaneChanged?.Invoke(this, context.TargetPane);
                 }
+
+                if (canRestorePane && _paneRevision == (paneChanged ? paneRevision + 1 : paneRevision) &&
+                    !IsDialogCommand(context.CommandName))
+                    FocusPaneRequested?.Invoke(this, IsSplitPaneEnabled ? context.TargetPane : 0);
 
                 // help/settingsコマンド以外は成功メッセージを表示
                 if (!string.Equals(context.CommandName, "help", StringComparison.OrdinalIgnoreCase) &&
@@ -506,6 +590,9 @@ namespace FastExplorer.Controls
         /// <summary>
         /// Snackbarでメッセージを表示します
         /// </summary>
+        private static bool IsDialogCommand(string command) =>
+            new[] { "help", "?", "settings", "config", "preferences" }.Contains(command, StringComparer.OrdinalIgnoreCase);
+
         private void ShowSnackbarMessage(string message, bool isError)
         {
             try

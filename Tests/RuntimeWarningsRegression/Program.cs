@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.ExceptionServices;
@@ -144,10 +144,12 @@ internal static partial class Program
             .Descendants(wpf + "MultiDataTrigger").Last();
         var cellTrigger = sourceGrid.Element(wpf + "DataGrid.CellStyle")!
             .Descendants(wpf + "MultiDataTrigger").Single();
+        var densityProxy = sourceGrid.Element(wpf + "DataGrid.Resources")!.Elements().Single(e => (string?)e.Attribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml")) == "CellDensityProxy");
         var resources = new XElement(wpf + "ResourceDictionary",
             new XAttribute(XNamespace.Xmlns + "x", "http://schemas.microsoft.com/winfx/2006/xaml"),
             new XAttribute(XNamespace.Xmlns + "helpers", "clr-namespace:FastExplorer.Helpers;assembly=FastExplorer"),
             new XElement(XName.Get("BindingProxy", "clr-namespace:FastExplorer.Helpers;assembly=FastExplorer"), proxy.Attributes()),
+            new XElement(XName.Get("BindingProxy", "clr-namespace:FastExplorer.Helpers;assembly=FastExplorer"), densityProxy.Attributes()),
             new XElement(wpf + "Style", new XAttribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml"), "Row"),
                 new XAttribute("TargetType", "DataGridRow"),
                 new XElement(wpf + "Setter", new XAttribute("Property", "Background"), new XAttribute("Value", "Transparent")),
@@ -155,25 +157,34 @@ internal static partial class Program
             new XElement(wpf + "Style", new XAttribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml"), "Cell"),
                 new XAttribute("TargetType", "DataGridCell"),
                 new XElement(wpf + "Setter", new XAttribute("Property", "Background"), new XAttribute("Value", "Transparent")),
+                sourceGrid.Element(wpf + "DataGrid.CellStyle")!.Descendants(wpf + "Setter").Where(e => (string?)e.Attribute("Property") is "FontSize" or "Padding").Select(e => new XElement(e)),
                 new XElement(wpf + "Style.Triggers", new XElement(cellTrigger))));
         var model = new SelectionSettings();
+        var density = new DensitySettings();
         var page = new UserControl { DataContext = new { ViewModel = model } };
-        page.Resources = (ResourceDictionary)XamlReader.Parse(resources.ToString());
-        page.Resources["AccentFillColorDefaultBrush"] = Brushes.Red;
-        var rowStyle = (Style)page.Resources["Row"];
-        var cellStyle = (Style)page.Resources["Cell"];
+        var grid = new DataGrid { DataContext = new { ViewModel = density } };
+        grid.Resources = (ResourceDictionary)XamlReader.Parse(resources.ToString());
+        // Page selection settings and per-tab density deliberately have distinct owners.
+        ((FastExplorer.Helpers.BindingProxy)grid.Resources["RowSelectionProxy"]).Data = model;
+        grid.Resources["AccentFillColorDefaultBrush"] = Brushes.Red;
+        var rowStyle = (Style)grid.Resources["Row"];
+        var cellStyle = (Style)grid.Resources["Cell"];
+        page.Content = grid;
 
         // Detached containers occur during virtualization and tab/view changes.
         var detachedRow = new DataGridRow { Style = rowStyle };
         var detachedCell = new DataGridCell { Style = cellStyle };
         Pump();
+        Assert(detachedCell.FontSize == density.ListViewFontSize && detachedCell.Padding == density.FileCellPadding, "Detached cells must retain density settings without an ancestor grid.");
+        density.ListViewFontSize = 17;
+        density.FileCellPadding = new Thickness(0, 5, 0, 5);
+        density.NotifyDensityChanged();
+        Pump();
+        Assert(detachedCell.FontSize == 17 && detachedCell.Padding.Top == 5, "Detached cell density must follow setting changes.");
 
-        var grid = new DataGrid
-        {
-            AutoGenerateColumns = false, SelectionUnit = DataGridSelectionUnit.FullRow,
-            RowStyle = rowStyle, CellStyle = cellStyle, RowHeight = 25,
-            ItemsSource = Enumerable.Range(0, 200).Select(i => new { Name = $"Item {i}" }).ToArray(),
-        };
+        grid.AutoGenerateColumns = false; grid.SelectionUnit = DataGridSelectionUnit.FullRow;
+        grid.RowStyle = rowStyle; grid.CellStyle = cellStyle; grid.RowHeight = 25;
+        grid.ItemsSource = Enumerable.Range(0, 200).Select(i => new { Name = $"Item {i}" }).ToArray();
         grid.Columns.Add(new DataGridTextColumn { Binding = new System.Windows.Data.Binding("Name"), Width = 120 });
         grid.Columns.Add(new DataGridTextColumn { Binding = new System.Windows.Data.Binding("Name"), Width = 120 });
         VirtualizingPanel.SetVirtualizationMode(grid, VirtualizationMode.Recycling);
@@ -207,6 +218,12 @@ internal static partial class Program
         grid.SelectedItem = grid.Items[199];
         Pump();
         CheckColors(grid, firstColumnOnly: true);
+        grid.ItemsSource = Enumerable.Range(0, 40).Select(i => new { Name = $"New folder item {i}" }).ToArray();
+        Pump();
+        Assert(Children<DataGridCell>(grid).All(c => c.FontSize == 17 && c.Padding.Top == 5), "Folder navigation must retain cell density.");
+        grid.SelectedItem = grid.Items[0];
+        grid.ScrollIntoView(grid.SelectedItem); grid.UpdateLayout();
+        Pump();
         page.Content = null;
         Pump();
         page.Content = grid;
@@ -262,6 +279,18 @@ public sealed class SelectionSettings : INotifyPropertyChanged
             _firstColumnOnly = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsRowSelectionFirstColumnOnly)));
         }
+    }
+    public event PropertyChangedEventHandler? PropertyChanged;
+}
+
+public sealed class DensitySettings : INotifyPropertyChanged
+{
+    public double ListViewFontSize { get; set; } = 14;
+    public Thickness FileCellPadding { get; set; } = new(0, 2, 0, 2);
+    public void NotifyDensityChanged()
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ListViewFontSize)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(FileCellPadding)));
     }
     public event PropertyChangedEventHandler? PropertyChanged;
 }

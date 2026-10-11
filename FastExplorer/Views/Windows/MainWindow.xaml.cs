@@ -90,6 +90,8 @@ public partial class MainWindow : INavigationWindow
     )
     {
         InitializeComponent();
+        TitleBar.WndProcInvoked += TitleBar_WndProcInvoked;
+        TitleBar.LayoutUpdated += (_, _) => UpdateTitleBarCommandLayout();
         DebugKeyEventTracer.Attach(this);
 
         ViewModel = viewModel;
@@ -644,6 +646,51 @@ public partial class MainWindow : INavigationWindow
     #endregion
 
     #region ウィンドウ設定管理
+
+    internal void AttachTitleBarCommandBar(Controls.CommandBar commandBar)
+    {
+        TitleBarCommandHost.Content = commandBar;
+        UpdateTitleBarCommandLayout();
+    }
+
+    internal void DetachTitleBarCommandBar(Controls.CommandBar commandBar)
+    {
+        if (ReferenceEquals(TitleBarCommandHost.Content, commandBar))
+            TitleBarCommandHost.Content = null;
+    }
+
+    private void UpdateTitleBarCommandLayout()
+    {
+        if (TitleBarCommandHost.Content is not Controls.CommandBar commandBar || !TitleBar.IsLoaded)
+            return;
+
+        // Measure the existing template; do not duplicate the WPF-UI caption buttons.
+        double titleRight = 48;
+        if (TitleBar.Header is FrameworkElement header)
+            titleRight = header.TransformToAncestor(RootGrid).Transform(new Point(header.ActualWidth, 0)).X;
+        double captionLeft = TitleBar.ActualWidth;
+        foreach (string name in new[] { "PART_MinimizeButton", "PART_MaximizeButton", "PART_CloseButton" })
+        {
+            if (TitleBar.Template.FindName(name, TitleBar) is FrameworkElement button && button.IsVisible)
+                captionLeft = Math.Min(captionLeft, button.TransformToAncestor(RootGrid).Transform(new Point()).X);
+        }
+        commandBar.SetTitleBarBounds(titleRight, Math.Max(0, TitleBar.ActualWidth - captionLeft));
+    }
+
+    private void TitleBar_WndProcInvoked(object? sender, HwndProcEventArgs e)
+    {
+        if (e.Message != 0x0084 || TitleBarCommandHost.Content is not Controls.CommandBar commandBar)
+            return;
+        long coordinates = e.LParam.ToInt64();
+        var point = new Point((short)(coordinates & 0xffff), (short)((coordinates >> 16) & 0xffff));
+        if (commandBar.IsInteractiveAt(point))
+        {
+            // FluentWindow uses CaptionHeight=0; TitleBar supplies its own HTCAPTION.
+            // Override only interactive controls, leaving resize borders and caption buttons to WPF-UI.
+            e.ReturnValue = new IntPtr(1); // HTCLIENT
+            e.Handled = true;
+        }
+    }
 
     /// <summary>
     /// 保存されたウィンドウ設定を復元します。

@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Windows;
@@ -27,6 +27,9 @@ internal static class Program
                 app.Resources.MergedDictionaries.Clear();
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"" + theme + "\" />"));
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
+                CheckTitleBarLayout(theme);
+                CheckPanePrefixes();
+                CheckEnterWithChildSuggestion(theme);
                 CheckCopy(theme, "changed", (input, _) => input.Text = "cd next-folder", "cd next-folder");
                 CheckCopy(theme, "unchanged", null, "");
                 CheckCopy(theme, "retyped", (input, command) => { input.Clear(); input.Text = command; }, null);
@@ -34,7 +37,7 @@ internal static class Program
                 CheckFailure();
                 CheckCompletionCallback();
                 CheckPaneCompletion(theme, "unchanged", null, 2);
-                CheckPaneCompletion(theme, "left-click", bar => ((System.Windows.Controls.Primitives.ToggleButton)bar.FindName("LeftPaneButton")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)), 0);
+                CheckPaneCompletion(theme, "pane-changed", bar => { bar.TargetPane = 2; bar.TargetPane = 0; }, 0);
                 CheckPaneCompletion(theme, "pane-roundtrip", bar => { bar.TargetPane = 2; bar.TargetPane = 0; }, 0);
                 CheckPaneCompletion(theme, "edited", bar => ((TextBox)bar.FindName("CommandInput")).Text = "cd next-left-folder", 0);
                 CheckPaneCompletion(theme, "single-pane", bar => bar.IsSplitPaneEnabled = false, 0);
@@ -53,6 +56,46 @@ internal static class Program
         var bar = new CommandBar { CurrentPath = root };
         bar.SetCommandBarService(new CommandBarService(new FileSystemService((_, _) => { })));
         return bar;
+    }
+
+    private static void CheckTitleBarLayout(string theme)
+    {
+        var bar = Bar();
+        bar.UseLayoutRounding = true;
+        var border = (Border)bar.FindName("CommandInputBorder");
+        Assert(bar.FindName("LeftPaneButton") == null && bar.FindName("RightPaneButton") == null, "L/R buttons must be removed.");
+        // Reproduce the original row's dimensions with the same themed TextBox.
+        border.Height = double.NaN;
+        border.Margin = new Thickness(4, 6, 4, 6);
+        border.Padding = new Thickness(8, 4, 8, 4);
+        bar.Measure(new Size(1100, double.PositiveInfinity));
+        double oldHeight = bar.DesiredSize.Height;
+        border.Height = 32;
+        border.Margin = new Thickness(0);
+        border.Padding = new Thickness(8, 2, 8, 2);
+        bar.Height = 48;
+        var layout = typeof(CommandBar).GetMethod("SetTitleBarBounds", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        foreach (double width in new[] { 800.0, 900.0, 1100.0 })
+        foreach (bool split in new[] { false, true, false, true })
+        {
+            bar.Width = width;
+            bar.IsSplitPaneEnabled = split;
+            bar.TargetPane = 2;
+            layout.Invoke(bar, new object[] { 140.0, 132.0 });
+            bar.Measure(new Size(width, 48));
+            bar.Arrange(new Rect(0, 0, width, 48));
+            bar.UpdateLayout();
+            Point origin = border.TransformToAncestor(bar).Transform(new Point());
+            Assert(Math.Abs(origin.X + border.ActualWidth / 2 - width / 2) <= 1, theme + ": input moved off window center.");
+            Assert(border.ActualWidth > 200 && border.ActualWidth <= 450, theme + ": input width does not adapt at minimum window width.");
+            Assert(origin.X >= 140 + 11 && origin.X + border.ActualWidth <= width - 132 - 11,
+                theme + ": input overlaps title, pane selectors or caption buttons.");
+            Assert(bar.ActualHeight == 48 && border.ActualHeight == 32, theme + ": title bar gained height.");
+            Assert(System.Windows.Shell.WindowChrome.GetIsHitTestVisibleInChrome(border), theme + ": chrome interaction flags missing.");
+            var popup = (System.Windows.Controls.Primitives.Popup)bar.FindName("SuggestionsPopup");
+            Assert(ReferenceEquals(popup.PlacementTarget, bar.FindName("CommandInput")), theme + ": popup targets a stale input.");
+        }
+        Console.WriteLine($"{theme}: removed command row {oldHeight:0.##} DIP; title bar remains 48 DIP; input 450 DIP maximum, centered at widths 800/900/1100.");
     }
     private static void CheckCopy(string theme, string name, Action<TextBox, string>? edit, string? expected)
     {
@@ -100,18 +143,127 @@ internal static class Program
     {
         var bar = Bar(); bar.IsSplitPaneEnabled = true; bar.LeftPanePath = root; bar.RightPanePath = root;
         string target = theme + "-pane-" + name + ".bin";
-        bool completed = false, success = false; int executedPane = -1, completionPaneEvents = 0;
+        bool completed = false, success = false; int executedPane = -1, completionPaneEvents = 0, focusEvents = 0;
+        bar.FocusPaneRequested += (_, pane) => { Assert(pane == 2, "Completed command must focus its target pane."); focusEvents++; };
         bar.CommandExecuted += (_, e) => { completed = true; success = e.Result.Success; executedPane = e.Context.TargetPane; };
-        bar.SetAndExecuteCommand("/R copy source.bin " + target);
+        bar.SetAndExecuteCommand("r copy source.bin " + target);
         Assert(!completed, "Pane override command must still be pending when the user changes pane.");
+        Assert(bar.TargetPane == 0 && focusEvents == 0, "Typing/executing a pending prefix command must not focus or activate its pane early.");
         change?.Invoke(bar);
         bar.TargetPaneChanged += (_, _) => completionPaneEvents++;
         Wait(() => completed);
         Assert(success && executedPane == 2 && new FileInfo(Path.Combine(root, target)).Length == 16 * 1024 * 1024, "Original command lost its explicit right-pane target.");
         Assert(bar.TargetPane == expected, name + ": stale completion changed the user's pane.");
         Assert(completionPaneEvents == (name == "unchanged" ? 1 : 0), "Stale completion emitted a pane-change request.");
+        Assert(focusEvents == (name == "unchanged" ? 1 : 0), "Pending completion stole focus from newer input or pane selection.");
         StopSuggestions(bar);
     }
+    private static void CheckPanePrefixes()
+    {
+        var service = new CommandBarService(new FileSystemService((_, _) => { }));
+        foreach (string prefix in new[] { "l", "L", "r", "R" })
+        {
+            int pane = prefix.Equals("r", StringComparison.OrdinalIgnoreCase) ? 2 : 0;
+            var parsed = service.ParseInput(prefix + " copy \"a b.txt\" target.txt", 2 - pane, root, true);
+            Assert(parsed.TargetPane == pane && parsed.CommandName == "copy" && parsed.Arguments.SequenceEqual(new[] { "a b.txt", "target.txt" }), "Pane prefix did not preserve quoted arguments.");
+            Assert(parsed.RawInput.StartsWith(prefix + " "), "History lost original prefix.");
+            var single = service.ParseInput(prefix + " refresh", 0, root, false);
+            Assert(single.TargetPane == 0 && single.CommandName == "refresh", "Single mode must target its sole pane.");
+            var suggestions = service.GetSuggestions(prefix + " co", root);
+            Assert(suggestions.Count > 0 && suggestions.All(s => s.CompletionText.StartsWith(prefix + " ")), "Completion dropped the prefix.");
+            Assert(service.ParseInput(prefix, 0, root, true).CommandName == "", "A pane token alone must not execute a command.");
+            var bar = Bar(); bar.IsSplitPaneEnabled = true;
+            int changes = 0, focus = 0;
+            bar.TargetPaneChanged += (_, _) => changes++;
+            bar.FocusPaneRequested += (_, _) => focus++;
+            ((TextBox)bar.FindName("CommandInput")).Text = prefix + " ";
+            Assert(bar.TargetPane == 0 && changes == 0 && focus == 0, "Prefix input must not activate or focus a pane.");
+            StopSuggestions(bar);
+        }
+        Assert(service.ParseInput("ren old.txt new.txt", 0, root, true).CommandName == "ren", "R-prefixed command name was consumed as a pane token.");
+        Assert(service.ParseInput("cd l", 2, root, true).Arguments.Single() == "l", "An argument named l was consumed as a pane token.");
+        Assert(service.ParseInput("/R refresh", 0, root, true).TargetPane == 2, "Existing /R syntax regressed.");
+    }
+
+    private static void CheckEnterWithChildSuggestion(string theme)
+    {
+        string folder = Path.Combine(root, "folder with spaces");
+        string child = Path.Combine(folder, "child");
+        Directory.CreateDirectory(child);
+        var bar = Bar(); bar.IsSplitPaneEnabled = true; bar.LeftPanePath = root; bar.RightPanePath = root;
+        var service = new CommandBarService(new FileSystemService((_, _) => { }));
+        string? navigated = null; int focusedPane = -1;
+        service.NavigationRequested += (path, pane) => { navigated = path; Assert(pane == 2, "Enter lost right pane prefix."); };
+        bar.SetCommandBarService(service);
+        bar.FocusPaneRequested += (_, pane) => { Assert(navigated != null, "Focus was requested before execution."); focusedPane = pane; };
+        using var source = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("Command Enter regression")
+        { Width = 1100, Height = 48, PositionX = -10000, PositionY = -10000, WindowStyle = unchecked((int)0x80000000) });
+        source.RootVisual = bar;
+        bar.Measure(new Size(1100, 48)); bar.Arrange(new Rect(0, 0, 1100, 48)); bar.UpdateLayout();
+        var input = (TextBox)bar.FindName("CommandInput");
+        var popup = (System.Windows.Controls.Primitives.Popup)bar.FindName("SuggestionsPopup");
+        var list = (ListBox)bar.FindName("SuggestionsList");
+        input.Text = "r cd \"" + folder + Path.DirectorySeparatorChar + "\"";
+        StopSuggestions(bar);
+        list.ItemsSource = service.GetSuggestions(input.Text, root);
+        Assert(list.Items.Count > 0, "The existing folder must provide a child candidate.");
+        list.SelectedIndex = 0; popup.IsOpen = true; Pump();
+        Assert(list.SelectedItem is FastExplorer.Models.CommandSuggestion, "The existing folder must have a child-folder candidate.");
+        var enter = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, System.Windows.Input.Key.Enter)
+        { RoutedEvent = UIElement.KeyDownEvent };
+        typeof(CommandBar).GetMethod("CommandInput_KeyDown", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(bar, new object[] { input, enter });
+        Assert(navigated != null && Path.TrimEndingDirectorySeparator(navigated) == folder && focusedPane == 2, theme + ": Enter completed the child path instead of navigating to the entered folder.");
+        Assert(input.Text == "" && !popup.IsOpen && enter.Handled, "Enter must finish execution and close candidates.");
+        input.Text = "r cd \"" + folder + Path.DirectorySeparatorChar + "\"";
+        StopSuggestions(bar);
+        list.ItemsSource = service.GetSuggestions(input.Text, root);
+        list.SelectedIndex = 0; popup.IsOpen = true; Pump();
+        var container = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(0);
+        container.ApplyTemplate(); container.UpdateLayout();
+        var presenter = FindVisual<System.Windows.Controls.ContentPresenter>(container)!;
+        presenter.ApplyTemplate();
+        var text = (TextBlock)presenter.ContentTemplate.FindName("DisplayTextBlock", presenter);
+        Assert(((System.Windows.Media.SolidColorBrush)text.Foreground).Color == System.Windows.Media.Colors.Black, theme + ": selected candidate must have black text.");
+        var tab = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, System.Windows.Input.Key.Tab)
+        { RoutedEvent = UIElement.PreviewKeyDownEvent };
+        typeof(CommandBar).GetMethod("CommandInput_PreviewKeyDown", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(bar, new object[] { input, tab });
+        Assert(input.Text.StartsWith("r cd ") && input.Text.Contains("child") && !popup.IsOpen && tab.Handled, "Tab must still accept the child candidate and preserve pane prefix.");
+        StopSuggestions(bar);
+        foreach (bool chooseWithArrow in new[] { false, true })
+        {
+            navigated = null; focusedPane = -1;
+            input.Text = "r cd "; StopSuggestions(bar);
+            list.ItemsSource = service.GetSuggestions(input.Text, root);
+            list.SelectedItem = list.Items.Cast<FastExplorer.Models.CommandSuggestion>().First(s => s.CompletionText.Contains("folder with spaces"));
+            popup.IsOpen = true; Pump();
+            if (chooseWithArrow)
+            {
+                // Select the same folder explicitly using arrows, with one candidate.
+                list.ItemsSource = new[] { list.SelectedItem }; list.SelectedIndex = 0;
+                var down = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, System.Windows.Input.Key.Down)
+                { RoutedEvent = UIElement.PreviewKeyDownEvent };
+                typeof(CommandBar).GetMethod("CommandInput_PreviewKeyDown", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(bar, new object[] { input, down });
+            }
+            var execute = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, System.Windows.Input.Key.Enter)
+            { RoutedEvent = UIElement.KeyDownEvent };
+            typeof(CommandBar).GetMethod("CommandInput_KeyDown", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(bar, new object[] { input, execute });
+            Assert(navigated != null && Path.TrimEndingDirectorySeparator(navigated) == folder && focusedPane == 2, "Selected folder must be applied before cd executes, including its pane prefix.");
+            Assert(input.Text == "" && !popup.IsOpen, "Successful selected-folder navigation must clear the command.");
+            StopSuggestions(bar);
+        }
+    }
+
+    private static T? FindVisual<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is T match) return match;
+            if (FindVisual<T>(child) is T nested) return nested;
+        }
+        return null;
+    }
+
     private static void Wait(Func<bool> done)
     {
         var watch = Stopwatch.StartNew(); while (!done() && watch.ElapsedMilliseconds < 10000) Pump();

@@ -486,6 +486,13 @@ namespace FastExplorer.Services
         /// <returns>オプションを除去した入力文字列</returns>
         private string ExtractPaneOption(string input, CommandExecutionContext context, bool isSplitPaneEnabled)
         {
+            // A leading standalone L/R token selects a pane without changing UI state.
+            // In Single mode the prefix is accepted and targets the only available pane.
+            if (TryGetLeadingPanePrefix(input, out int pane, out int prefixLength))
+            {
+                context.TargetPane = isSplitPaneEnabled ? pane : 0;
+                return input.Substring(prefixLength).TrimStart();
+            }
             if (!isSplitPaneEnabled)
             {
                 return input;
@@ -533,6 +540,19 @@ namespace FastExplorer.Services
             }
 
             return input;
+        }
+
+        private static bool TryGetLeadingPanePrefix(string input, out int pane, out int length)
+        {
+            pane = 0;
+            length = 0;
+            if (input.Length == 0 || (input.Length > 1 && !char.IsWhiteSpace(input[1])))
+                return false;
+            char prefix = char.ToLowerInvariant(input[0]);
+            if (prefix != 'l' && prefix != 'r') return false;
+            pane = prefix == 'r' ? 2 : 0;
+            length = 1;
+            return true;
         }
 
         /// <summary>
@@ -700,7 +720,8 @@ namespace FastExplorer.Services
             var parsedInput = ExtractPaneOption(input.TrimStart(), context, true);
             var parts = ParseCommandLine(parsedInput, out var trailingSpace);
             var lowerInput = input.ToLowerInvariant();
-            var panePrefix = FindPaneOptionIndex(lowerInput, "/l") >= 0 ? "/L " :
+            var panePrefix = TryGetLeadingPanePrefix(input.TrimStart(), out _, out _) ? input.TrimStart()[0] + " " :
+                FindPaneOptionIndex(lowerInput, "/l") >= 0 ? "/L " :
                 FindPaneOptionIndex(lowerInput, "/r") >= 0 ? "/R " : string.Empty;
             List<CommandSuggestion> PreservePane(List<CommandSuggestion> candidates)
             {

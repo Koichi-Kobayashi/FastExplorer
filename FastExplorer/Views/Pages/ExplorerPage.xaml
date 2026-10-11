@@ -1,4 +1,4 @@
-<UserControl
+﻿<UserControl
   x:Class="FastExplorer.Views.Pages.ExplorerPage"
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -1543,6 +1543,7 @@
                 </DataTrigger>
               </Style.Triggers>
             </Style>
+            <helpers:BindingProxy x:Key="CellDensityProxy" Data="{Binding ViewModel}" />
             <helpers:BindingProxy x:Key="TagViewProxy" Data="{Binding ViewModel}" />
             <helpers:BindingProxy x:Key="RecycleBinViewProxy" Data="{Binding ViewModel}" />
           </DataGrid.Resources>
@@ -1657,13 +1658,13 @@
           </DataGrid.RowStyle>
           <DataGrid.CellStyle>
             <Style TargetType="DataGridCell">
-              <Setter Property="FontSize" Value="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+              <Setter Property="FontSize" Value="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}" />
               <!--  点線/枠のフォーカス表示を消す  -->
               <Setter Property="FocusVisualStyle" Value="{x:Null}" />
 
               <!--  既定テンプレートが出す枠を消す（環境によって効く/効かないが安全）  -->
               <Setter Property="BorderThickness" Value="0" />
-              <Setter Property="Padding" Value="{Binding DataContext.ViewModel.FileCellPadding, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+              <Setter Property="Padding" Value="{Binding Data.FileCellPadding, Source={StaticResource CellDensityProxy}}" />
 
               <Setter Property="Background" Value="Transparent" />
               <Setter Property="BorderBrush" Value="Transparent" />
@@ -2310,6 +2311,20 @@
         IsTabStop="False" />
     </DataTemplate>
 
+    <!--  コマンドバー  -->
+    <controls:CommandBar
+      x:Key="TitleBarCommandBar"
+      CommandExecuted="CommandBarControl_CommandExecuted"
+      FocusPaneRequested="CommandBarControl_FocusPaneRequested"
+      CurrentPath="{Binding ViewModel.SelectedLeftPaneTab.ViewModel.CurrentPath, Mode=OneWay, FallbackValue=''}"
+      IsSplitPaneEnabled="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay}"
+      LeftPanePath="{Binding ViewModel.SelectedLeftPaneTab.ViewModel.CurrentPath, Mode=OneWay, FallbackValue=''}"
+      RightPanePath="{Binding ViewModel.SelectedRightPaneTab.ViewModel.CurrentPath, Mode=OneWay, FallbackValue=''}"
+      TargetPane="0"
+      TargetPaneChanged="CommandBarControl_TargetPaneChanged"
+      Visibility="{Binding ViewModel.IsCommandBarVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+
   </UserControl.Resources>
 
   <Grid
@@ -2320,29 +2335,10 @@
       <ColumnDefinition Width="279*" />
       <ColumnDefinition Width="521*" />
     </Grid.ColumnDefinitions>
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
-    </Grid.RowDefinitions>
-
-    <!--  コマンドバー  -->
-    <controls:CommandBar
-      x:Name="CommandBarControl"
-      Grid.Row="0"
-      Grid.ColumnSpan="2"
-      CommandExecuted="CommandBarControl_CommandExecuted"
-      CurrentPath="{Binding ViewModel.SelectedLeftPaneTab.ViewModel.CurrentPath, Mode=OneWay, FallbackValue=''}"
-      IsSplitPaneEnabled="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay}"
-      LeftPanePath="{Binding ViewModel.SelectedLeftPaneTab.ViewModel.CurrentPath, Mode=OneWay, FallbackValue=''}"
-      RightPanePath="{Binding ViewModel.SelectedRightPaneTab.ViewModel.CurrentPath, Mode=OneWay, FallbackValue=''}"
-      TargetPane="0"
-      TargetPaneChanged="CommandBarControl_TargetPaneChanged"
-      Visibility="{Binding ViewModel.IsCommandBarVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
     <!--  分割ペインモード  -->
     <Grid
       x:Name="SplitPaneGrid"
-      Grid.Row="1"
       Grid.ColumnSpan="2"
       Margin="0,0,0,4"
       Visibility="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -2417,7 +2413,6 @@
     <!--  通常モード（分割ペイン無効時）  -->
     <uiControls:TabView
       x:Name="SinglePaneTabControl"
-      Grid.Row="1"
       Grid.ColumnSpan="2"
       Margin="0,0,0,4"
       d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
@@ -3091,6 +3086,7 @@
               VirtualizingStackPanel.CacheLengthUnit="Item">
               <DataGrid.Resources>
                 <!--  DataGridColumn から ViewModel を参照するため  -->
+                <helpers:BindingProxy x:Key="CellDensityProxy" Data="{Binding ViewModel}" />
                 <helpers:BindingProxy x:Key="TagViewProxy" Data="{Binding ViewModel}" />
                 <helpers:BindingProxy x:Key="RecycleBinViewProxy" Data="{Binding ViewModel}" />
               </DataGrid.Resources>
@@ -3199,13 +3195,13 @@
               </DataGrid.RowStyle>
               <DataGrid.CellStyle>
                 <Style TargetType="DataGridCell">
-                  <Setter Property="FontSize" Value="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+                  <Setter Property="FontSize" Value="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}" />
                   <!--  点線/枠のフォーカス表示を消す  -->
                   <Setter Property="FocusVisualStyle" Value="{x:Null}" />
 
                   <!--  既定テンプレートが出す枠を消す（環境によって効く/効かないが安全）  -->
                   <Setter Property="BorderThickness" Value="0" />
-                  <Setter Property="Padding" Value="{Binding DataContext.ViewModel.FileCellPadding, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+                  <Setter Property="Padding" Value="{Binding Data.FileCellPadding, Source={StaticResource CellDensityProxy}}" />
 
                   <Setter Property="Background" Value="Transparent" />
                   <Setter Property="BorderBrush" Value="Transparent" />

@@ -183,6 +183,7 @@ namespace FastExplorer.Views.Pages
 
         // CommandBarService
         private readonly CommandBarService? _commandBarService;
+        private Controls.CommandBar CommandBarControl => (Controls.CommandBar)Resources["TitleBarCommandBar"];
 
         // コンテキストメニュー表示の重複を防ぐためのフラグ
         private bool _isShowingContextMenu = false;
@@ -244,6 +245,7 @@ namespace FastExplorer.Views.Pages
             }
 
             InitializeComponent();
+            CommandBarControl.DataContext = this;
 
             // 2列目クリック時にDataGridより先に_draggedItemsをクリア（トンネリングでExplorerPageが先に届く）
             AddHandler(UIElement.PreviewMouseLeftButtonDownEvent,
@@ -832,6 +834,9 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ExplorerPage_Loaded(object sender, RoutedEventArgs e)
         {
+            CommandBarControl.DataContext = this;
+            if (Window.GetWindow(this) is Windows.MainWindow mainWindow)
+                mainWindow.AttachTitleBarCommandBar(CommandBarControl);
             // DataGridのドロップ完了後のコールバックを設定（ホバー効果のクリア）
             // TabControl内のDataGridを検索して設定
             SetDropCompleteCallbackForAllDataGrids();
@@ -905,6 +910,8 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ExplorerPage_Unloaded(object sender, RoutedEventArgs e)
         {
+            if (Window.GetWindow(this) is Windows.MainWindow mainWindow)
+                mainWindow.DetachTitleBarCommandBar(CommandBarControl);
             // 通知購読解除（リーク防止）
             TagAssignmentsChangeNotifier.TagAssignmentsChanged -= TagAssignmentsChangeNotifier_TagAssignmentsChanged;
 
@@ -11669,6 +11676,19 @@ namespace FastExplorer.Views.Pages
                 // エラーメッセージを表示（簡易実装：デバッグ出力）
                 System.Diagnostics.Debug.WriteLine($"Command Error: {e.Result.ErrorMessage}");
             }
+        }
+
+        private void CommandBarControl_FocusPaneRequested(object? sender, int targetPane)
+        {
+            if (ViewModel.IsSplitPaneEnabled)
+                ViewModel.ActivePane = targetPane;
+            // Preserve selections made by commands such as "select".
+            var grid = ViewModel.IsSplitPaneEnabled ? FindDataGridInPane(targetPane) : FindDataGridInSinglePane();
+            var list = ViewModel.IsSplitPaneEnabled ? FindListViewInPane(targetPane) : FindListViewInSinglePane();
+            if (grid?.IsVisible == true)
+                grid.Focus();
+            else if (list?.IsVisible == true)
+                list.Focus();
         }
 
         /// <summary>

@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
@@ -45,7 +45,15 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--density-only"))
+            if (args.Contains("--page-layout-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    CheckPage(app, service, theme);
+                }
+            }
+            else if (args.Contains("--density-only"))
             {
                 CheckLayout(app, service, "Light");
                 ConfigurePageResources(app);
@@ -528,6 +536,17 @@ internal static partial class Program
                         Assert(ReferenceEquals(current.Owner.SelectedItem, split && current.IsRightPane ? vm.SelectedRightPaneTab : split ? vm.SelectedLeftPaneTab : vm.SelectedTab),
                             "Content template side strip targets its own selected tab");
                         var tabModel = ((ExplorerTab)current.Owner.SelectedItem).ViewModel;
+                        var fileGrid = Descendants<DataGrid>(grid).Single(g => ReferenceEquals(g.DataContext, current.Owner.SelectedItem));
+                        var cellProxy = (FastExplorer.Helpers.BindingProxy)fileGrid.Resources["CellDensityProxy"];
+                        Assert(ReferenceEquals(cellProxy.Data, tabModel), "Cell density proxy must resolve its own tab, independently of the page ViewModel");
+                        var detachedCell = new DataGridCell { Style = fileGrid.CellStyle };
+                        Pump();
+                        Assert(detachedCell.FontSize == tabModel.ListViewFontSize && detachedCell.Padding == tabModel.FileCellPadding,
+                            "Detached cells retain the actual tab's density in " + mode + "/" + split);
+                        tabModel.ZoomFileList(1); Pump();
+                        Assert(detachedCell.FontSize == tabModel.ListViewFontSize && detachedCell.Padding == tabModel.FileCellPadding,
+                            "Detached cells follow per-tab zoom changes");
+                        tabModel.ApplyDisplayDensity(tabModel.DisplayDensity); Pump();
                         var up = Descendants<System.Windows.Controls.Button>(toolbar).Single(b => b.Name.StartsWith("UpButton"));
                         var pathBar = Descendants<OverflowBreadcrumbBar>(breadcrumb).Single();
                         ClickButtonWithDiagnostics(Descendants<System.Windows.Controls.Button>(breadcrumb).Single(b => b.Name.StartsWith("HomeButton")), executeClick: false);
