@@ -462,9 +462,7 @@ namespace FastExplorer.Services
             }
 
             // パスとして直接認識できる場合
-            var directPath = trimmedInput;
-            if (directPath.Length >= 2 && (directPath[0] == '"' || directPath[0] == '\'') && directPath[^1] == directPath[0])
-                directPath = directPath.Substring(1, directPath.Length - 2);
+            var directPath = GetDirectPath(trimmedInput);
             if (IsPathInput(directPath))
             {
                 context.CommandName = "cd";
@@ -646,6 +644,15 @@ namespace FastExplorer.Services
             return false;
         }
 
+        private static string GetDirectPath(string input)
+        {
+            // Keep spaces within a directly entered path. An unfinished opening
+            // quote may be completed by a candidate; ParseError still blocks execution.
+            if (input.Length == 0 || (input[0] != '"' && input[0] != '\'')) return input;
+            return input.Length > 1 && input[^1] == input[0]
+                ? input.Substring(1, input.Length - 2) : input.Substring(1);
+        }
+
         /// <summary>
         /// コマンドラインを解析してトークンリストを返します
         /// </summary>
@@ -751,7 +758,8 @@ namespace FastExplorer.Services
                 (isCommand && pathCommands.Contains(knownCommand!.Name) && (parts.Count > 1 || trailingSpace) &&
                  (knownCommand.MaxArguments < 0 || parts.Count - 1 <= knownCommand.MaxArguments)))
             {
-                var pathPart = startsNewArgument ? string.Empty : parts.Last();
+                var pathPart = !isCommand ? GetDirectPath(parsedInput.Trim())
+                    : startsNewArgument ? string.Empty : parts.Last();
                 var prefix = isCommand
                     ? parts.Take(startsNewArgument ? parts.Count : parts.Count - 1).Select(QuoteArgument).ToList()
                     : new List<string>();

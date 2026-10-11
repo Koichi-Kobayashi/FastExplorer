@@ -42,3 +42,6 @@ dotnet run --project Tests/CommandBarRegression/CommandBarRegression.csproj
 追加調査の6件は通常テストの `FollowupAuditChecks.cs` で確認する。
 修正内容と検証範囲は [FOLLOWUP_AUDIT.md](FOLLOWUP_AUDIT.md) を参照。
 r/R単独はrefreshの短縮入力、r/R＋空白は右ペイン指定として区別する。
+
+cdを付けないパス直接入力も `DirectPathAuditChecks.cs` で確認する。
+個別実行は `--direct-path-audit`。詳細は [DIRECT_PATH_AUDIT.md](DIRECT_PATH_AUDIT.md) を参照。

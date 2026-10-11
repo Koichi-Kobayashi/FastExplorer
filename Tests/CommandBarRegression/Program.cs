@@ -27,6 +27,11 @@ internal static partial class Program
                 app.Resources.MergedDictionaries.Clear();
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"" + theme + "\" />"));
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
+                if (args.Contains("--direct-path-audit"))
+                {
+                    CheckDirectPathAudit(theme, true);
+                    continue;
+                }
                 if (args.Contains("--ten-issue-audit"))
                 {
                     CheckTenIssues(theme, true);
@@ -57,6 +62,7 @@ internal static partial class Program
                 CheckFollowupAudit(theme);
                 CheckTenIssues(theme, false);
                 CheckExecutionSequence();
+                CheckDirectPathAudit(theme, false);
             }
             if (auditFailures.Count > 0)
                 throw new InvalidOperationException(string.Join(Environment.NewLine, auditFailures));
