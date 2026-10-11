@@ -445,10 +445,10 @@ namespace FastExplorer.Services
                 return context;
             }
 
-            var trimmedInput = input.Trim();
+            var trimmedInput = input.TrimStart();
 
             // /L または /R オプションを検出してターゲットペインを設定
-            trimmedInput = ExtractPaneOption(trimmedInput, context, isSplitPaneEnabled);
+            trimmedInput = ExtractPaneOption(trimmedInput, context, isSplitPaneEnabled).Trim();
 
             if (string.IsNullOrWhiteSpace(trimmedInput))
             {
@@ -459,7 +459,6 @@ namespace FastExplorer.Services
             if (unclosedQuote)
             {
                 context.ParseError = "引用符が閉じられていません。";
-                return context;
             }
 
             // パスとして直接認識できる場合
@@ -499,11 +498,6 @@ namespace FastExplorer.Services
                 context.TargetPane = isSplitPaneEnabled ? pane : 0;
                 return input.Substring(prefixLength).TrimStart();
             }
-            if (!isSplitPaneEnabled)
-            {
-                return input;
-            }
-
             // 入力の先頭に /L または /R がある場合
             if (input.StartsWith("/L ", StringComparison.OrdinalIgnoreCase) ||
                 input.StartsWith("/L\t", StringComparison.OrdinalIgnoreCase))
@@ -514,7 +508,7 @@ namespace FastExplorer.Services
             if (input.StartsWith("/R ", StringComparison.OrdinalIgnoreCase) ||
                 input.StartsWith("/R\t", StringComparison.OrdinalIgnoreCase))
             {
-                context.TargetPane = 2;
+                context.TargetPane = isSplitPaneEnabled ? 2 : 0;
                 return input.Substring(3).TrimStart();
             }
             // /L または /R のみの場合
@@ -525,7 +519,7 @@ namespace FastExplorer.Services
             }
             if (input.Equals("/R", StringComparison.OrdinalIgnoreCase))
             {
-                context.TargetPane = 2;
+                context.TargetPane = isSplitPaneEnabled ? 2 : 0;
                 return string.Empty;
             }
 
@@ -541,7 +535,7 @@ namespace FastExplorer.Services
             }
             if (rIndex >= 0)
             {
-                context.TargetPane = 2;
+                context.TargetPane = isSplitPaneEnabled ? 2 : 0;
                 return RemovePaneOption(input, rIndex, 2);
             }
 
@@ -552,7 +546,7 @@ namespace FastExplorer.Services
         {
             pane = 0;
             length = 0;
-            if (input.Length == 0 || (input.Length > 1 && !char.IsWhiteSpace(input[1])))
+            if (input.Length < 2 || !char.IsWhiteSpace(input[1]))
                 return false;
             char prefix = char.ToLowerInvariant(input[0]);
             if (prefix != 'l' && prefix != 'r') return false;
@@ -750,7 +744,7 @@ namespace FastExplorer.Services
             if (parts.Count == 1 && !trailingSpace)
                 suggestions.AddRange(GetCommandSuggestions(firstPart));
 
-            var pathCommands = new[] { "cd", "copy", "move", "ren", "mkdir", "touch", "del" };
+            var pathCommands = new[] { "cd", "copy", "move", "ren", "mkdir", "touch", "del", "newtab" };
             // 最大引数数に達している場合、末尾の空白は新しい引数を開始せず最後の引数を補完する。
             var startsNewArgument = trailingSpace && (!isCommand || knownCommand!.MaxArguments < 0 || parts.Count - 1 < knownCommand.MaxArguments);
             if ((!isCommand && IsPathInput(parts[0])) ||
@@ -761,7 +755,8 @@ namespace FastExplorer.Services
                 var prefix = isCommand
                     ? parts.Take(startsNewArgument ? parts.Count : parts.Count - 1).Select(QuoteArgument).ToList()
                     : new List<string>();
-                foreach (var suggestion in GetPathSuggestions(pathPart, currentPath, isCommand && knownCommand!.Name != "cd"))
+                foreach (var suggestion in GetPathSuggestions(pathPart, currentPath,
+                    isCommand && knownCommand!.Name != "cd" && knownCommand.Name != "newtab"))
                 {
                     var completion = string.Join(" ", prefix.Append(QuoteArgument(suggestion.CompletionText)));
                     suggestion.CompletionText = completion;
@@ -838,10 +833,8 @@ namespace FastExplorer.Services
                 var separator = partial.LastIndexOfAny(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar });
                 var folderPart = separator >= 0 ? partial.Substring(0, separator + 1) : string.Empty;
                 var searchPattern = separator >= 0 ? partial.Substring(separator + 1) : partial;
-                var basePath = string.IsNullOrEmpty(folderPart) ? currentPath : folderPart;
-                if (!Path.IsPathRooted(basePath))
-                    basePath = Path.Combine(currentPath, basePath);
-                basePath = Path.GetFullPath(basePath);
+                var basePath = string.IsNullOrEmpty(folderPart)
+                    ? currentPath : ResolveFileSystemPath(folderPart, currentPath);
 
                 if (Directory.Exists(basePath))
                 {
@@ -900,7 +893,7 @@ namespace FastExplorer.Services
                     if (parts.Count == 1 || (parts.Count == 2 && !parts[1].Contains(" ")))
                     {
                         var partial = parts.Count > 1 ? parts[1] : "";
-                        var viewOptions = new[] { "list", "details", "tiles", "icons" };
+                        var viewOptions = new[] { "list", "details", "tiles", "icons", "large", "medium", "small" };
                         suggestions.AddRange(viewOptions
                             .Where(o => o.StartsWith(partial, StringComparison.OrdinalIgnoreCase))
                             .Select(o => new CommandSuggestion
@@ -1079,7 +1072,7 @@ namespace FastExplorer.Services
 
         #region コマンド実装 - ナビゲーション
 
-        private static string ResolveFileSystemPath(string path, string currentPath)
+        internal static string ResolveFileSystemPath(string path, string currentPath)
         {
             path = Environment.ExpandEnvironmentVariables(path);
             if (Path.IsPathFullyQualified(path)) return Path.GetFullPath(path);

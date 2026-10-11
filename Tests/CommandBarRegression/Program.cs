@@ -54,6 +54,7 @@ internal static partial class Program
                 CheckPaneCompletion(theme, "pane-roundtrip", bar => { bar.TargetPane = 2; bar.TargetPane = 0; }, 0);
                 CheckPaneCompletion(theme, "edited", bar => ((TextBox)bar.FindName("CommandInput")).Text = "cd next-left-folder", 0);
                 CheckPaneCompletion(theme, "single-pane", bar => bar.IsSplitPaneEnabled = false, 0);
+                CheckFollowupAudit(theme);
                 CheckTenIssues(theme, false);
                 CheckExecutionSequence();
             }
@@ -188,7 +189,7 @@ internal static partial class Program
             Assert(single.TargetPane == 0 && single.CommandName == "refresh", "Single mode must target its sole pane.");
             var suggestions = service.GetSuggestions(prefix + " co", root);
             Assert(suggestions.Count > 0 && suggestions.All(s => s.CompletionText.StartsWith(prefix + " ")), "Completion dropped the prefix.");
-            Assert(service.ParseInput(prefix, 0, root, true).CommandName == "", "A pane token alone must not execute a command.");
+            Assert(service.ParseInput(prefix + " ", 0, root, true).CommandName == "", "A pane prefix followed by whitespace must await a command.");
             var bar = Bar(); bar.IsSplitPaneEnabled = true;
             int changes = 0, focus = 0;
             bar.TargetPaneChanged += (_, _) => changes++;

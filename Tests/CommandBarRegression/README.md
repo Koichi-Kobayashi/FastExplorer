@@ -38,3 +38,7 @@ dotnet run --project Tests/CommandBarRegression/CommandBarRegression.csproj
 `--ten-issue-audit` を指定する。10件目のList表示での選択はTabDisplayRegressionで確認する。
 不具合一覧、実ファイルでの操作、画面要求の検証範囲、未検証項目は
 [TEN_ISSUE_AUDIT.md](TEN_ISSUE_AUDIT.md)を参照。
+
+追加調査の6件は通常テストの `FollowupAuditChecks.cs` で確認する。
+修正内容と検証範囲は [FOLLOWUP_AUDIT.md](FOLLOWUP_AUDIT.md) を参照。
+r/R単独はrefreshの短縮入力、r/R＋空白は右ペイン指定として区別する。

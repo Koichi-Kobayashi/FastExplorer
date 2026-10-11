@@ -523,14 +523,17 @@ namespace FastExplorer.Controls
             if (!IsNavigationCommand(context.CommandName)) return false;
             if (context.Arguments.Count == 0) return true;
             if (context.Arguments.Count != 1) return false;
+            // Incomplete cd arguments may accept a candidate, but execution still
+            // rejects unclosed quotes if no candidate completes the input.
+            if (context.ParseError != null) return true;
             try
             {
                 string path = Environment.ExpandEnvironmentVariables(context.Arguments[0]);
                 string basePath = IsSplitPaneEnabled
                     ? (context.TargetPane == 0 ? LeftPanePath : RightPanePath) : CurrentPath;
-                return !System.IO.Directory.Exists(System.IO.Path.IsPathRooted(path) ? path : System.IO.Path.Combine(basePath, path));
+                return !System.IO.Directory.Exists(CommandBarService.ResolveFileSystemPath(path, basePath));
             }
-            catch (ArgumentException) { return false; }
+            catch (Exception ex) when (ex is ArgumentException or System.IO.IOException or NotSupportedException) { return false; }
         }
 
         #endregion
