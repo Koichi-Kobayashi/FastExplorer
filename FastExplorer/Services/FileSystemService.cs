@@ -216,7 +216,7 @@ namespace FastExplorer.Services
 
             try
             {
-                var parent = Directory.GetParent(path);
+                var parent = Directory.GetParent(Path.TrimEndingDirectorySeparator(path));
                 return parent?.FullName ?? string.Empty;
             }
             catch

@@ -30,7 +30,7 @@ namespace FastExplorer.Services
         /// <summary>
         /// ナビゲーション要求時に呼び出されるイベント
         /// </summary>
-        public event Action<string, int>? NavigationRequested;
+        public event Func<string, int, Task>? NavigationRequested;
 
         /// <summary>
         /// 新しいタブを開く要求時に呼び出されるイベント
@@ -969,13 +969,13 @@ namespace FastExplorer.Services
                 {
                     // ナビゲーション系
                     case "cd":
-                        return ExecuteNavigate(context);
+                        return await ExecuteNavigateAsync(context);
 
                     case "..":
-                        return ExecuteNavigateParent(context);
+                        return await ExecuteNavigateParentAsync(context);
 
                     case "~":
-                        return ExecuteNavigateHome(context);
+                        return await ExecuteNavigateHomeAsync(context);
 
                     // ファイル操作系
                     case "mkdir":
@@ -1060,7 +1060,15 @@ namespace FastExplorer.Services
 
         #region コマンド実装 - ナビゲーション
 
-        private CommandResult ExecuteNavigate(CommandExecutionContext context)
+        private async Task RequestNavigationAsync(string path, int targetPane)
+        {
+            var handlers = NavigationRequested;
+            if (handlers == null) return;
+            foreach (Func<string, int, Task> handler in handlers.GetInvocationList())
+                await handler(path, targetPane);
+        }
+
+        private async Task<CommandResult> ExecuteNavigateAsync(CommandExecutionContext context)
         {
             var path = Environment.ExpandEnvironmentVariables(context.Arguments.FirstOrDefault() ?? string.Empty);
             
@@ -1075,26 +1083,27 @@ namespace FastExplorer.Services
                 return CommandResult.Fail($"パスが見つかりません: {path}");
             }
 
-            NavigationRequested?.Invoke(path, context.TargetPane);
+            path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            await RequestNavigationAsync(path, context.TargetPane);
             return CommandResult.Ok($"移動: {path}");
         }
 
-        private CommandResult ExecuteNavigateParent(CommandExecutionContext context)
+        private async Task<CommandResult> ExecuteNavigateParentAsync(CommandExecutionContext context)
         {
-            var parent = Directory.GetParent(context.CurrentPath);
+            var parent = Directory.GetParent(Path.TrimEndingDirectorySeparator(context.CurrentPath));
             if (parent == null)
             {
                 return CommandResult.Fail("親ディレクトリがありません");
             }
 
-            NavigationRequested?.Invoke(parent.FullName, context.TargetPane);
+            await RequestNavigationAsync(parent.FullName, context.TargetPane);
             return CommandResult.Ok($"移動: {parent.FullName}");
         }
 
-        private CommandResult ExecuteNavigateHome(CommandExecutionContext context)
+        private async Task<CommandResult> ExecuteNavigateHomeAsync(CommandExecutionContext context)
         {
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            NavigationRequested?.Invoke(home, context.TargetPane);
+            await RequestNavigationAsync(home, context.TargetPane);
             return CommandResult.Ok($"移動: {home}");
         }
 

@@ -22,11 +22,13 @@ using FastExplorer.ViewModels.Pages;
 internal static partial class Program
 {
     private static int _checks;
+    private static bool _commandNavigationOnly;
     private static readonly List<ExplorerViewModel> Models = new();
 
     [STAThread]
     private static void Main(string[] args)
     {
+        _commandNavigationOnly = args.Contains("--command-navigation-only");
         var testRootArg = Array.IndexOf(args, "--test-root");
         var testBase = testRootArg >= 0 ? Path.GetFullPath(args[testRootArg + 1]) : Path.TrimEndingDirectorySeparator(Path.GetTempPath());
         var root = Path.Combine(testBase, "FastExplorer-tabs-" + Guid.NewGuid());
@@ -45,11 +47,17 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--page-layout-only"))
+            if (args.Contains("--interactive-command-navigation"))
+            {
+                CheckLayout(app, service, "Light");
+                RunCommandNavigationWindow(app, service, root, args.Contains("--split"));
+            }
+            else if (args.Contains("--page-layout-only") || _commandNavigationOnly)
             {
                 foreach (var theme in new[] { "Light", "Dark" })
                 {
                     CheckLayout(app, service, theme);
+                    CheckNavigationHeaderSynchronization(service, root);
                     CheckPage(app, service, theme);
                 }
             }
@@ -526,6 +534,7 @@ internal static partial class Program
                     foreach (var current in strips.Where(s => s.Owner.IsVisible))
                     {
                         var grid = (Grid)current.Parent;
+                        Assert(current.Owner.FocusVisualStyle == null, "Pane containers must not show a full-pane focus frame on home or folder transitions");
                         var breadcrumb = grid.Children.OfType<Border>().Single(b => Grid.GetRow(b) == 0);
                         var toolbar = grid.Children.OfType<Border>().Single(b => Grid.GetRow(b) == 1);
                         Assert(Math.Abs(breadcrumb.ActualWidth - grid.ActualWidth) < 1 && Math.Abs(toolbar.ActualWidth - grid.ActualWidth) < 1,
@@ -536,6 +545,7 @@ internal static partial class Program
                         Assert(ReferenceEquals(current.Owner.SelectedItem, split && current.IsRightPane ? vm.SelectedRightPaneTab : split ? vm.SelectedLeftPaneTab : vm.SelectedTab),
                             "Content template side strip targets its own selected tab");
                         var tabModel = ((ExplorerTab)current.Owner.SelectedItem).ViewModel;
+                        CheckCommandNavigationDoubleClick(page, grid, tabModel, split && current.IsRightPane ? 2 : 0);
                         var fileGrid = Descendants<DataGrid>(grid).Single(g => ReferenceEquals(g.DataContext, current.Owner.SelectedItem));
                         var cellProxy = (FastExplorer.Helpers.BindingProxy)fileGrid.Resources["CellDensityProxy"];
                         Assert(ReferenceEquals(cellProxy.Data, tabModel), "Cell density proxy must resolve its own tab, independently of the page ViewModel");
@@ -556,6 +566,7 @@ internal static partial class Program
                         var status = grid.Children.OfType<Border>().Single(b => Grid.GetRow(b) == 3);
                         Assert(Descendants<ContentPresenter>(status).Any(p => ReferenceEquals(p.Content, tabModel)), "Status bar retains the selected pane's ViewModel");
                     }
+                    if (_commandNavigationOnly) continue;
                     CheckLockPresentation(page, vm, theme, mode);
                     strips = Descendants<SideTabStrip>(page).ToArray();
                     var image = new RenderTargetBitmap((int)page.ActualWidth, (int)page.ActualHeight, 96, 96, PixelFormats.Pbgra32);
@@ -565,6 +576,7 @@ internal static partial class Program
                     imageEncoder.Save(imageOutput);
                 }
             }
+            if (_commandNavigationOnly) return;
             var left = strips.Single(s => s.Owner.Name == "LeftPaneTabControl");
             var right = strips.Single(s => s.Owner.Name == "RightPaneTabControl");
             Assert(!ReferenceEquals(left.Owner.ItemsSource, right.Owner.ItemsSource), "Each side strip uses its own pane collection");

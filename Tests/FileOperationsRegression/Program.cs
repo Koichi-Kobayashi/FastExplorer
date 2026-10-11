@@ -857,7 +857,7 @@ internal static partial class Program
         context = commands.ParseInput("cd\t\"" + root + "\"", 0, root, true);
         Assert(context.CommandName == "cd" && context.Arguments.Single() == root, "Tab-separated command failed.");
         string? navigated = null;
-        commands.NavigationRequested += (path, _) => navigated = path;
+        commands.NavigationRequested += (path, _) => { navigated = path; return Task.CompletedTask; };
         Assert((await commands.ExecuteCommandAsync(commands.ParseInput("%TEMP%", 0, root, false))).Success, "Environment path navigation failed.");
         Assert(navigated == Environment.ExpandEnvironmentVariables("%TEMP%"), "Navigation did not expand environment variables.");
         Assert((await commands.ExecuteCommandAsync(commands.ParseInput("\"" + root + "\"", 0, root, false))).Success, "Quoted path navigation failed.");

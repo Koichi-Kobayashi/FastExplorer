@@ -30,6 +30,8 @@ internal static class Program
                 CheckTitleBarLayout(theme);
                 CheckPanePrefixes();
                 CheckEnterWithChildSuggestion(theme);
+                CheckSuccessfulNavigationCancellation(theme);
+                CheckNavigationCompletion(theme);
                 CheckCopy(theme, "changed", (input, _) => input.Text = "cd next-folder", "cd next-folder");
                 CheckCopy(theme, "unchanged", null, "");
                 CheckCopy(theme, "retyped", (input, command) => { input.Clear(); input.Text = command; }, null);
@@ -193,7 +195,7 @@ internal static class Program
         var bar = Bar(); bar.IsSplitPaneEnabled = true; bar.LeftPanePath = root; bar.RightPanePath = root;
         var service = new CommandBarService(new FileSystemService((_, _) => { }));
         string? navigated = null; int focusedPane = -1;
-        service.NavigationRequested += (path, pane) => { navigated = path; Assert(pane == 2, "Enter lost right pane prefix."); };
+        service.NavigationRequested += (path, pane) => { navigated = path; Assert(pane == 2, "Enter lost right pane prefix."); return Task.CompletedTask; };
         bar.SetCommandBarService(service);
         bar.FocusPaneRequested += (_, pane) => { Assert(navigated != null, "Focus was requested before execution."); focusedPane = pane; };
         using var source = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("Command Enter regression")
@@ -247,10 +249,68 @@ internal static class Program
             var execute = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, System.Windows.Input.Key.Enter)
             { RoutedEvent = UIElement.KeyDownEvent };
             typeof(CommandBar).GetMethod("CommandInput_KeyDown", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(bar, new object[] { input, execute });
-            Assert(navigated != null && Path.TrimEndingDirectorySeparator(navigated) == folder && focusedPane == 2, "Selected folder must be applied before cd executes, including its pane prefix.");
+            Assert(navigated != null && Path.TrimEndingDirectorySeparator(navigated) == folder && focusedPane == 2, $"{theme}: Selected folder must be applied before cd executes (arrow={chooseWithArrow}, navigated={navigated}, focusedPane={focusedPane}, input={input.Text}).");
             Assert(input.Text == "" && !popup.IsOpen, "Successful selected-folder navigation must clear the command.");
             StopSuggestions(bar);
         }
+    }
+
+    private static void CheckNavigationCompletion(string theme)
+    {
+        var bar = Bar();
+        bar.IsSplitPaneEnabled = true; bar.LeftPanePath = root; bar.RightPanePath = root;
+        var service = new CommandBarService(new FileSystemService((_, _) => { }));
+        var navigation = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        string? destination = null;
+        service.NavigationRequested += (path, pane) =>
+        {
+            Assert(pane == 2, "Navigation must target the explicitly requested right pane");
+            destination = path;
+            return navigation.Task;
+        };
+        bar.SetCommandBarService(service);
+        bool completed = false, success = false;
+        int focusEvents = 0;
+        bar.CommandExecuted += (_, e) => { completed = true; success = e.Result.Success; };
+        bar.FocusPaneRequested += (_, pane) => { Assert(pane == 2, "Focus must follow completed right-pane navigation"); focusEvents++; };
+        string command = "r cd \"" + root + "\"";
+        bar.SetAndExecuteCommand(command);
+        var input = (TextBox)bar.FindName("CommandInput");
+        Assert(destination == root && !completed, theme + ": cd must await folder navigation");
+        Assert(input.Text == command && focusEvents == 0 && bar.TargetPane == 0,
+            "Pending cd must retain the command and not focus its pane before loading completes");
+        navigation.SetResult();
+        Wait(() => completed);
+        Assert(success && input.Text == "" && focusEvents == 1 && bar.TargetPane == 2,
+            "Completed cd must clear the input and restore target-pane focus exactly once");
+        StopSuggestions(bar);
+    }
+
+    private static void CheckSuccessfulNavigationCancellation(string theme)
+    {
+        var cancellations = new System.Collections.Concurrent.ConcurrentQueue<Exception>();
+        EventHandler<System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs> listener = (_, e) =>
+        {
+            if (e.Exception is TaskCanceledException) cancellations.Enqueue(e.Exception);
+        };
+        AppDomain.CurrentDomain.FirstChanceException += listener;
+        try
+        {
+            var bar = Bar();
+            var input = (TextBox)bar.FindName("CommandInput");
+            bool succeeded = false;
+            bar.CommandExecuted += (_, e) => succeeded = e.Result.Success;
+            input.Text = "c"; input.Text = "cd ";
+            bar.SetAndExecuteCommand("cd \"" + root + "\"");
+            Assert(succeeded && input.Text == "", theme + ": cd must succeed and clear its input.");
+            StopSuggestions(bar);
+            var elapsed = Stopwatch.StartNew();
+            while (elapsed.ElapsedMilliseconds < 250) Pump();
+            Assert(cancellations.IsEmpty, theme + ": normal suggestion cancellation after cd must not throw TaskCanceledException.");
+            Assert(!((System.Windows.Controls.Primitives.Popup)bar.FindName("SuggestionsPopup")).IsOpen,
+                "Cancelled candidate requests must not reopen the popup after successful cd.");
+        }
+        finally { AppDomain.CurrentDomain.FirstChanceException -= listener; }
     }
 
     private static T? FindVisual<T>(DependencyObject root) where T : DependencyObject

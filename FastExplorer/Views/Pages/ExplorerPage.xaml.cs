@@ -1,4 +1,4 @@
-using Chappy.Wpf.Controls.Behaviors;
+﻿using Chappy.Wpf.Controls.Behaviors;
 using Chappy.Wpf.Controls.Util;
 using FastExplorer.Controls;
 using FastExplorer.DevTools;
@@ -2935,6 +2935,14 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ListView_PreviewMouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
+            if (e.ChangedButton != MouseButton.Left || e.Handled) return;
+            // Handle background double clicks before focus, selection and capture handlers.
+            if (sender is ItemsControl view && BoxSelectionHitTest.IsEmptyArea(view,
+                e.OriginalSource as DependencyObject, e.GetPosition(view)))
+            {
+                ListView_MouseDoubleClick(sender, e);
+                return;
+            }
             var dataGrid = sender as DataGrid;
             if (dataGrid == null)
                 return;
@@ -3079,19 +3087,13 @@ namespace FastExplorer.Views.Pages
             // クリックされたアイテムを取得
             var clickedDataItem = clickedItem?.DataContext as Models.FileSystemItem ?? clickedRow?.DataContext as Models.FileSystemItem;
             
-            // アイテムが見つからなかった場合は、選択されているアイテムを使用
+            // Navigate from the hit target, not a selection retained after command focus restoration.
+            // Empty space always goes to the parent, even when a file or folder is selected.
             if (clickedDataItem == null)
             {
-                // 選択されているアイテムを取得
-                clickedDataItem = targetTab.ViewModel.SelectedItem;
-                
-                // 選択されているアイテムもない場合は空領域なので親フォルダーに移動（↑ボタンと同様の挙動）
-                if (clickedDataItem == null)
-                {
-                    targetTab.ViewModel.NavigateToParentDirectoryCommand.Execute(null);
-                    e.Handled = true;
-                    return;
-                }
+                targetTab.ViewModel.NavigateToParentDirectoryCommand.Execute(null);
+                e.Handled = true;
+                return;
             }
 
             // ディレクトリの場合は、新しいディレクトリに移動した後にスクロール位置を0に戻す
@@ -11682,9 +11684,13 @@ namespace FastExplorer.Views.Pages
         {
             if (ViewModel.IsSplitPaneEnabled)
                 ViewModel.ActivePane = targetPane;
+            // Search the selected pane directly: cached searches can resolve a hidden pane.
             // Preserve selections made by commands such as "select".
-            var grid = ViewModel.IsSplitPaneEnabled ? FindDataGridInPane(targetPane) : FindDataGridInSinglePane();
-            var list = ViewModel.IsSplitPaneEnabled ? FindListViewInPane(targetPane) : FindListViewInSinglePane();
+            var owner = ViewModel.IsSplitPaneEnabled
+                ? (targetPane == 2 ? RightPaneTabControl : LeftPaneTabControl) : SinglePaneTabControl;
+            var tab = owner.SelectedItem;
+            var grid = FindChild<DataGrid>(owner, control => control.IsVisible && ReferenceEquals(control.DataContext, tab));
+            var list = FindChild<ListView>(owner, control => control.IsVisible && ReferenceEquals(control.DataContext, tab));
             if (grid?.IsVisible == true)
                 grid.Focus();
             else if (list?.IsVisible == true)
@@ -11770,12 +11776,12 @@ namespace FastExplorer.Views.Pages
         /// <summary>
         /// CommandBarServiceからのナビゲーション要求を処理します
         /// </summary>
-        private void CommandBarService_NavigationRequested(string path, int targetPane)
+        private async Task CommandBarService_NavigationRequested(string path, int targetPane)
         {
             ExplorerViewModel? targetViewModel = GetTargetViewModel(targetPane);
             if (targetViewModel != null)
             {
-                _ = targetViewModel.NavigateToDirectoryAsync(path);
+                await targetViewModel.NavigateToDirectoryAsync(path);
             }
         }
 

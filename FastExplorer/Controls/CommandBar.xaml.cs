@@ -419,7 +419,9 @@ namespace FastExplorer.Controls
             try
             {
                 // 入力を待ってからサジェスト更新（デバウンス）
-                await Task.Delay(_suggestionDelay, token);
+                // Let the short debounce finish, then discard superseded requests below.
+                // Cancelling Task.Delay throws during normal typing and successful input clearing.
+                await Task.Delay(_suggestionDelay);
 
                 if (token.IsCancellationRequested)
                     return;

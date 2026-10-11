@@ -1302,6 +1302,7 @@
         <ListView
           FontSize="{Binding ViewModel.ListViewFontSize}"
           x:Name="FileListView"
+          FocusVisualStyle="{x:Null}"
           Grid.Row="2"
           Grid.Column="1"
           d:Visibility="Collapsed"
@@ -1315,6 +1316,7 @@
           GotFocus="ListView_GotFocus"
           ItemsSource="{Binding ViewModel.FilteredItemsView, Mode=OneWay}"
           MouseDoubleClick="ListView_MouseDoubleClick"
+          PreviewMouseDoubleClick="ListView_PreviewMouseDoubleClick"
           MouseDown="ListView_MouseButtonDown"
           MouseRightButtonUp="ListView_MouseRightButtonUp"
           PreviewKeyDown="ListView_PreviewKeyDown"
@@ -1481,6 +1483,8 @@
         <!--  RowHeight、SelectionMode="Extended"、SelectionUnit="FullRow"は矩形選択に必要  -->
         <DataGrid
           x:Name="SplitFileDataGrid"
+          PreviewMouseLeftButtonUp="ListView_PreviewMouseLeftButtonUp"
+          FocusVisualStyle="{x:Null}"
           Grid.Row="2"
           Grid.Column="1"
           behaviors:BoxSelectBehavior.IsEnabled="True"
@@ -1509,10 +1513,10 @@
           IsReadOnly="False"
           ItemsSource="{Binding ViewModel.FilteredItemsView, Mode=OneWay}"
           MouseDoubleClick="ListView_MouseDoubleClick"
+          PreviewMouseDoubleClick="ListView_PreviewMouseDoubleClick"
           MouseDown="ListView_MouseButtonDown"
           MouseRightButtonUp="ListView_MouseRightButtonUp"
           PreviewKeyDown="ListView_PreviewKeyDown"
-          PreviewMouseDoubleClick="ListView_PreviewMouseDoubleClick"
           PreviewMouseDown="ListView_PreviewMouseDown"
           PreviewMouseRightButtonDown="ListViewOrDataGrid_PreviewMouseRightButtonDown"
           PreviewMouseWheel="ListView_PreviewMouseWheel"
@@ -2351,6 +2355,7 @@
       <!--  左ペイン  -->
       <uiControls:TabView
         x:Name="LeftPaneTabControl"
+      FocusVisualStyle="{x:Null}"
         Grid.Column="0"
         Margin="0,0,0,0"
         d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
@@ -2389,6 +2394,7 @@
       <!--  右ペイン  -->
       <uiControls:TabView
         x:Name="RightPaneTabControl"
+      FocusVisualStyle="{x:Null}"
         Grid.Column="2"
         Margin="0,0,0,0"
         d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
@@ -2413,6 +2419,7 @@
     <!--  通常モード（分割ペイン無効時）  -->
     <uiControls:TabView
       x:Name="SinglePaneTabControl"
+      FocusVisualStyle="{x:Null}"
       Grid.ColumnSpan="2"
       Margin="0,0,0,4"
       d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
@@ -2860,6 +2867,7 @@
             <ListView
           FontSize="{Binding ViewModel.ListViewFontSize}"
               x:Name="FileListView"
+          FocusVisualStyle="{x:Null}"
               Grid.Row="2"
               Grid.Column="1"
               AllowDrop="True"
@@ -2872,6 +2880,7 @@
               GotFocus="ListView_GotFocus"
               ItemsSource="{Binding ViewModel.FilteredItemsView, Mode=OneWay}"
               MouseDoubleClick="ListView_MouseDoubleClick"
+          PreviewMouseDoubleClick="ListView_PreviewMouseDoubleClick"
               MouseDown="ListView_MouseButtonDown"
               MouseRightButtonUp="ListView_MouseRightButtonUp"
               PreviewKeyDown="ListView_PreviewKeyDown"
@@ -3036,6 +3045,8 @@
             <!--  RowHeight、SelectionMode="Extended"、SelectionUnit="FullRow"は矩形選択に必要  -->
             <DataGrid
               x:Name="FileDataGrid"
+          PreviewMouseLeftButtonUp="ListView_PreviewMouseLeftButtonUp"
+              FocusVisualStyle="{x:Null}"
               Grid.Row="2"
               Grid.Column="1"
               behaviors:BoxSelectBehavior.IsEnabled="True"
@@ -3063,10 +3074,10 @@
               IsReadOnly="False"
               ItemsSource="{Binding ViewModel.FilteredItemsView, Mode=OneWay}"
               MouseDoubleClick="ListView_MouseDoubleClick"
+          PreviewMouseDoubleClick="ListView_PreviewMouseDoubleClick"
               MouseDown="ListView_MouseButtonDown"
               MouseRightButtonUp="ListView_MouseRightButtonUp"
               PreviewKeyDown="ListView_PreviewKeyDown"
-              PreviewMouseDoubleClick="ListView_PreviewMouseDoubleClick"
               PreviewMouseDown="ListView_PreviewMouseDown"
               PreviewMouseRightButtonDown="ListViewOrDataGrid_PreviewMouseRightButtonDown"
               PreviewMouseWheel="ListView_PreviewMouseWheel"

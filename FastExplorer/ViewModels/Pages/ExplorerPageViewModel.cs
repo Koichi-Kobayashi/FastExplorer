@@ -895,9 +895,6 @@ namespace FastExplorer.ViewModels.Pages
             // Dispatcherを事前にキャッシュ（イベントハンドラー内での取得を削減）
             var dispatcher = _cachedDispatcher ??= System.Windows.Application.Current?.Dispatcher;
 
-            // UpdateTabTitleデリゲートをキャッシュ（メモリ割り当てを削減）
-            System.Action? updateTabTitleAction = null;
-
             PropertyChangedEventHandler handler = (s, e) =>
             {
                 var propertyName = e.PropertyName;
@@ -905,12 +902,8 @@ namespace FastExplorer.ViewModels.Pages
                 if (propertyName == CurrentPathPropertyName || propertyName == CurrentPathPropertyNameFull)
                 {
                     tab.CurrentPath = viewModel.CurrentPath;
-                    // UpdateTabTitleは遅延実行してUIの応答性を保つ
-                    // デリゲートをキャッシュしてメモリ割り当てを削減
-                    updateTabTitleAction ??= () => UpdateTabTitle(tab);
-                    dispatcher?.BeginInvoke(
-                        System.Windows.Threading.DispatcherPriority.Background,
-                        updateTabTitleAction);
+                    // Keep the header and path consistent before input/focus can select this tab.
+                    UpdateTabTitle(tab);
                     // UpdateStatusBarは遅延実行して頻繁な呼び出しを削減
                     dispatcher?.BeginInvoke(
                         System.Windows.Threading.DispatcherPriority.Background,
@@ -1904,7 +1897,7 @@ namespace FastExplorer.ViewModels.Pages
                 return path;
             }
 
-            var folderName = Path.GetFileName(path);
+            var folderName = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
             // ルートディレクトリ（例：C:\）の場合は、パス自体を表示
             if (string.IsNullOrEmpty(folderName))
             {
@@ -1912,14 +1905,7 @@ namespace FastExplorer.ViewModels.Pages
                 if (string.IsNullOrEmpty(root))
                     return path;
                 
-                // パフォーマンス最適化：TrimEndの代わりに最後の文字をチェック
-                // バックスラッシュで終わる場合のみ、部分文字列を作成
-                var rootLength = root.Length;
-                if (rootLength > 0 && root[rootLength - 1] == '\\')
-                {
-                    return root.Substring(0, rootLength - 1);
-                }
-                return root;
+                return root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             }
 
             return folderName;

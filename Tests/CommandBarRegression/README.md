@@ -27,6 +27,7 @@ dotnet run --project Tests/CommandBarRegression/CommandBarRegression.csproj
 - Singleでは先頭指定を受け付け、唯一のペインを操作すること。従来の `/L` / `/R` 指定も受け付けること。
 - 入力済みの有効なcdパスはEnterで実行すること。上下キーで選んだ候補、または未入力のフォルダー候補は確定後に実行し、Tabは補完のみ行うこと。引用符付きパスと `r` 指定を維持すること。
 - 選択中の候補文字がLight/Darkとも黒であること。
+- 連続入力とcd成功後の入力クリアでTaskCanceledExceptionが通知されず、古い候補がPopupを開かないこと。
 - PopupのPlacementTargetが同じ入力TextBoxで、入力欄のHitTestVisibleInChromeが有効であること。
 
 物理DPI、異なるモニター間の移動、ネイティブのドラッグ・ダブルクリック、Caption Buttons、実画面のマウス選択とIMEは自動レイアウト計測には含みません。

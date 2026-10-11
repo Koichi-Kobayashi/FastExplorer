@@ -84,7 +84,7 @@ Single/Split × Top/Sideのアプリページ配置は既存TabDisplayRegression
 | テスト | 結果 |
 |---|---|
 | FastExplorer通常出力先ビルド | 成功、警告0・エラー0 |
-| CommandBarRegression | 344項目成功。Light/Dark、l/r、完了時フォーカス、cd Enter、Tab、黒文字を含む |
+| CommandBarRegression | 350項目成功。Light/Dark、l/r、完了時フォーカス、cd Enter、Tab、黒文字を含む |
 | BreadcrumbRegression | 304項目成功 |
 | DragDropRegression | 成功（ヘッダー、選択、ドロップルーティング等） |
 | NetworkRegression | 28項目成功 |
@@ -105,3 +105,17 @@ Single/Split × Top/Sideのアプリページ配置は既存TabDisplayRegression
 親フォルダー移動時の追加修正: RowSelectionProxyがExplorerPageViewModelを参照するため密度プロパティを解決できなかった問題を修正。通常・分割ペイン各一覧のCellDensityProxyからExplorerViewModelを参照する。回帰テストもページとタブの参照元を分離し、実際のExplorerPageのセルスタイルで参照先とズーム追従を検証する。
 
 追加検証結果: RuntimeWarningsRegressionはBinding警告なしで成功。実ページの各タブ参照を含むTabDisplayRegression --page-layout-onlyは2919項目成功。通常出力先ビルドは警告0・エラー0。親フォルダーへのダブルクリック操作そのものは実画面で未検証。
+
+cd成功後のキャンセル例外通知: コマンド候補の150ms待機をキャンセルすると、捕捉済みTaskCanceledExceptionがデバッガーへ通知されていた。短い待機終了後に取消トークンを確認して古い候補を破棄する方式へ変更した。連続入力・成功後クリア・Popup再表示防止を含むCommandBarRegressionは350項目成功。この追加修正は未コミット。
+
+コマンド後の余白ダブルクリック・ペイン外周枠の追加修正: 余白に項目がない場合、残っているSelectedItemを開くフォールバックを除去して親移動を優先した。Single/左右SplitのTabViewだけFocusVisualStyleをnullにし、ペイン全体の外周フォーカス表示を抑制した。入力欄や個々の操作コントロールのフォーカス表示は維持する。TabDisplayRegression --command-navigation-onlyは317項目成功。通常出力先とテストビルドは警告0・エラー0。追加の全page-layout実行は途中で停止して今回の対象に限定した検証を完了した。実際のマウス操作とホーム遷移後の枠の実画面再確認は未検証。追加修正は未コミット。
+
+再修正・実マウス検証: DataGridにはページ側の矩形選択を終了するPreviewMouseLeftButtonUpが接続されておらず、捕捉解除を通常・分割の両一覧へ接続した。余白のダブルクリックはPreviewMouseDoubleClickで先に処理する（ヘッダー・スクロールバー・操作部品を除外）。一覧自体のFocusVisualStyleもnullにして外周枠を抑制した。コマンド後のフォーカス先はキャッシュ検索を使わず、対象TabView内の表示中・選択中タブの一覧から選ぶ。Singleで隠れたSplitペインが検索される問題も解消した。
+検証: --command-navigation-onlyは365項目成功（表示中の一覧へのフォーカス、MouseUpのイベント経路と捕捉解除も追加）。DragDropRegressionは成功。通常ビルドは警告0・エラー0。隔離した実ページ画面のSingle＋TopおよびSplit＋SideでComputer Useによる実マウス入力を実施し、cd／r cdの成功通知、空入力へ戻ること、移動先で最初のダブルクリックにより親へ戻ること、一覧外周枠が出ないことを確認した。マウスログもDown 1→Up（捕捉なし）→Down 2→Up（捕捉なし）。これにより上記の該当実画面未検証項目を一部解消した。物理DPIや全テーマ・全組み合わせのネイティブ操作の網羅は未検証。追加修正は未コミット。
+
+初回ダブルクリックの再報告への対応: 先のネイティブ確認は通常Windowに実ページを載せた隔離画面であり、実アプリの起動経路では再発報告があった。フォーカス／テンプレート／マウス捕捉の変化でWPFのクリック対象が変わる場合を想定し、余白のPreviewMouseLeftButtonDownをページで先に観測し、同じ一覧・座標・Windows設定の時間内にある2回のクリックから親移動を判定する。ドラッグ・項目や操作部品へのクリックは候補を破棄し、通常のMouseDoubleClickとの二重移動を防止する。DPIに応じたWindowsのダブルクリック矩形を使う。--command-navigation-onlyは437項目成功（クリック間のフォーカス変更・離れた位置の除外・重複イベントの除外を追加）。実アプリの再発条件での物理操作は未検証であり、完全解消とは断定しない。追加修正は未コミット。
+
+cd後のタブ名／パス不一致への対応: NavigationRequestedをTaskを返す通知に変更し、cd・..・~は対象ViewModelのNavigateToDirectoryAsyncが完了してから成功通知・入力クリア・フォーカス復元へ進む。CurrentPath変更時のタブ名更新をBackgroundキューから同期更新へ変更し、クリックやDispatcher待機を挟まずタブのパス・名前を一致させる。既存のFileOperationsRegressionの通知購読もTask.CompletedTaskへ合わせた。通常ビルドは警告0・エラー0。追加検証はTabDisplayRegression --command-navigation-only 443項目成功、CommandBarRegression 362項目成功（移動待機中の入力保持・ペイン非切替・フォーカス非復元を含む）。同時実行した初回の候補選択テストは一度失敗したが、単独で3回連続成功した。原因は断定していない。実アプリの再発条件での物理操作は未検証。追加修正は未コミット。
+
+画像のC:誤表示と初回親移動の根本原因: 候補が付加する末尾の区切り文字によりPath.GetFileNameが空になってドライブ名へフォールバックし、Directory.GetParentも同じフォルダーを返していた。GetTabTitleFromPathとFileSystemService.GetParentPathで末尾区切り文字を扱い、cdの要求パスはGetFullPathとTrimEndingDirectorySeparatorで正規化する。..コマンドも同じ親パス対策を適用した。前回の独自クリック回数判定は削除し、既存のダブルクリック処理を使う。末尾\・/、.aws、ドライブ直下・UNCタイトルと、実際の一時フォルダーでcd完了→初回親移動までの回帰テストを追加した。通常ビルドは警告0・エラー0、CommandBarRegressionは362項目成功。ユーザーの実画面の再発条件は未検証。追加修正は未コミット。
+追加実行結果: TabDisplayRegression --command-navigation-onlyは395項目成功。旧クリック判定専用チェックを除き、実フォルダーのcd→初回親移動、末尾区切り文字によるタブ名誤表示の検証に置き換えた。
