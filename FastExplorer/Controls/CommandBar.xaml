@@ -139,6 +139,7 @@
     <!--  オートコンプリートポップアップ  -->
     <Popup
       x:Name="SuggestionsPopup"
+      Closed="SuggestionsPopup_Closed"
       Grid.Column="1"
       AllowsTransparency="True"
       Placement="Bottom"

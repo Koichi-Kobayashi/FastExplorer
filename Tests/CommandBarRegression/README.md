@@ -31,3 +31,5 @@ dotnet run --project Tests/CommandBarRegression/CommandBarRegression.csproj
 - PopupのPlacementTargetが同じ入力TextBoxで、入力欄のHitTestVisibleInChromeが有効であること。
 
 物理DPI、異なるモニター間の移動、ネイティブのドラッグ・ダブルクリック、Caption Buttons、実画面のマウス選択とIMEは自動レイアウト計測には含みません。
+
+追加監査（2026-10-11）では、修正前にEscape後の非同期候補要求残存、候補スクロール操作の誤確定、Enter連打による同一コマンド重複実行をLight/Darkで確認した。`--audit-only`で追加ケースだけを実行できる。通常実行にも含まれる。実候補のクリック、完了後の再実行、同一入力でも別ペインへの実行を維持する。

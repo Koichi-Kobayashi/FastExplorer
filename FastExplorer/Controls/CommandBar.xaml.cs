@@ -142,6 +142,7 @@ namespace FastExplorer.Controls
         private long _inputRevision;
         private long _paneRevision;
         private bool _suggestionSelectedByKeyboard;
+        private readonly HashSet<(string Input, int Pane)> _pendingCommands = new();
 
         #endregion
 
@@ -229,10 +230,17 @@ namespace FastExplorer.Controls
             SuggestionsPopup.SetCurrentValue(System.Windows.Controls.Primitives.Popup.HorizontalOffsetProperty, offset);
         }
 
-        private void CommandInput_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+        private void DismissSuggestions()
         {
+            _suggestionCancellationToken?.Cancel();
             SuggestionsPopup.IsOpen = false;
         }
+
+        private void SuggestionsPopup_Closed(object sender, EventArgs e) =>
+            _suggestionCancellationToken?.Cancel();
+
+        private void CommandInput_ContextMenuOpening(object sender, ContextMenuEventArgs e) =>
+            DismissSuggestions();
 
         #endregion
 
@@ -281,8 +289,9 @@ namespace FastExplorer.Controls
             PlaceholderText.Visibility = hasText ? Visibility.Collapsed : Visibility.Visible;
             ClearButton.Visibility = hasText ? Visibility.Visible : Visibility.Collapsed;
 
-            // オートコンプリート更新
-            UpdateSuggestionsAsync();
+            // Empty input must not schedule candidates after cancel/clear/completion.
+            if (hasText) UpdateSuggestionsAsync();
+            else DismissSuggestions();
         }
 
         private void CommandInput_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -334,7 +343,7 @@ namespace FastExplorer.Controls
                 case Key.Escape:
                     if (SuggestionsPopup.IsOpen)
                     {
-                        SuggestionsPopup.IsOpen = false;
+                        DismissSuggestions();
                         e.Handled = true;
                     }
                     else if (!string.IsNullOrEmpty(CommandInput.Text))
@@ -401,7 +410,7 @@ namespace FastExplorer.Controls
         private void ClearButton_Click(object sender, RoutedEventArgs e)
         {
             CommandInput.Clear();
-            SuggestionsPopup.IsOpen = false;
+            DismissSuggestions();
             CommandInput.Focus();
         }
 
@@ -441,6 +450,7 @@ namespace FastExplorer.Controls
                 // UIスレッドで更新
                 await Dispatcher.InvokeAsync(() =>
                 {
+                    if (token.IsCancellationRequested) return;
                     SuggestionsList.ItemsSource = suggestions;
                     _suggestionSelectedByKeyboard = false;
 
@@ -478,9 +488,15 @@ namespace FastExplorer.Controls
 
         private void SuggestionsList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
-            if (SuggestionsList.SelectedItem is CommandSuggestion suggestion)
+            if (e.ChangedButton != MouseButton.Left || e.OriginalSource is not DependencyObject source)
+                return;
+            // Only the item actually clicked may complete input. A scrollbar or empty
+            // space must not apply a previously highlighted candidate.
+            var item = ItemsControl.ContainerFromElement(SuggestionsList, source) as ListBoxItem;
+            if (item?.Content is CommandSuggestion suggestion)
             {
                 ApplySuggestion(suggestion);
+                e.Handled = true;
             }
         }
 
@@ -488,7 +504,7 @@ namespace FastExplorer.Controls
         {
             CommandInput.Text = suggestion.CompletionText;
             CommandInput.CaretIndex = CommandInput.Text.Length;
-            SuggestionsPopup.IsOpen = false;
+            DismissSuggestions();
             CommandInput.Focus();
 
             // コマンドが完全な場合は実行しない（引数が必要な場合がある）
@@ -533,7 +549,7 @@ namespace FastExplorer.Controls
             var inputRevision = _inputRevision;
             var paneRevision = _paneRevision;
 
-            SuggestionsPopup.IsOpen = false;
+            DismissSuggestions();
 
             // コマンドをパース（初期TargetPaneとCurrentPathを使用）
             var context = _commandBarService.ParseInput(input, TargetPane, CurrentPath, IsSplitPaneEnabled);
@@ -545,47 +561,56 @@ namespace FastExplorer.Controls
                 context.CurrentPath = context.TargetPane == 0 ? LeftPanePath : RightPanePath;
             }
 
-            // コマンドを実行
-            var result = await _commandBarService.ExecuteCommandAsync(context);
-
-            // イベントを発火
-            CommandExecuted?.Invoke(this, new CommandExecutedEventArgs(context, result));
-
-            // 成功した場合は入力をクリア
-            if (result.Success)
+            var executionKey = (input, IsSplitPaneEnabled ? context.TargetPane : 0);
+            if (!_pendingCommands.Add(executionKey)) return;
+            try
             {
-                // 実行中や完了イベントで編集された次の入力は消さない。
-                bool inputUnchanged = _inputRevision == inputRevision;
-                bool canRestorePane = inputUnchanged && _paneRevision == paneRevision;
-                if (inputUnchanged)
-                    CommandInput.Clear();
+                // コマンドを実行
+                var result = await _commandBarService.ExecuteCommandAsync(context);
 
-                // 明示的に指定されたペインへ、実行完了後に切り替える
-                // 実行中に選び直したペインや表示モードを、古い結果で上書きしない。
-                if (paneChanged && canRestorePane && IsSplitPaneEnabled)
+                // イベントを発火
+                CommandExecuted?.Invoke(this, new CommandExecutedEventArgs(context, result));
+
+                // 成功した場合は入力をクリア
+                if (result.Success)
                 {
-                    TargetPane = context.TargetPane;
-                    TargetPaneChanged?.Invoke(this, context.TargetPane);
+                    // 実行中や完了イベントで編集された次の入力は消さない。
+                    bool inputUnchanged = _inputRevision == inputRevision;
+                    bool canRestorePane = inputUnchanged && _paneRevision == paneRevision;
+                    if (inputUnchanged)
+                        CommandInput.Clear();
+
+                    // 明示的に指定されたペインへ、実行完了後に切り替える
+                    // 実行中に選び直したペインや表示モードを、古い結果で上書きしない。
+                    if (paneChanged && canRestorePane && IsSplitPaneEnabled)
+                    {
+                        TargetPane = context.TargetPane;
+                        TargetPaneChanged?.Invoke(this, context.TargetPane);
+                    }
+
+                    if (canRestorePane && _paneRevision == (paneChanged ? paneRevision + 1 : paneRevision) &&
+                        !IsDialogCommand(context.CommandName))
+                        FocusPaneRequested?.Invoke(this, IsSplitPaneEnabled ? context.TargetPane : 0);
+
+                    // help/settingsコマンド以外は成功メッセージを表示
+                    if (!string.Equals(context.CommandName, "help", StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(context.CommandName, "?", StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(context.CommandName, "settings", StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(context.CommandName, "config", StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(context.CommandName, "preferences", StringComparison.OrdinalIgnoreCase))
+                    {
+                        ShowSnackbarMessage(result.Message ?? LocalizationHelper.GetString("Completed"), isError: false);
+                    }
                 }
-
-                if (canRestorePane && _paneRevision == (paneChanged ? paneRevision + 1 : paneRevision) &&
-                    !IsDialogCommand(context.CommandName))
-                    FocusPaneRequested?.Invoke(this, IsSplitPaneEnabled ? context.TargetPane : 0);
-
-                // help/settingsコマンド以外は成功メッセージを表示
-                if (!string.Equals(context.CommandName, "help", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(context.CommandName, "?", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(context.CommandName, "settings", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(context.CommandName, "config", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(context.CommandName, "preferences", StringComparison.OrdinalIgnoreCase))
+                else
                 {
-                    ShowSnackbarMessage(result.Message ?? LocalizationHelper.GetString("Completed"), isError: false);
+                    // エラーメッセージを表示
+                    ShowSnackbarMessage(result.ErrorMessage ?? LocalizationHelper.GetString("Error"), isError: true);
                 }
             }
-            else
+            finally
             {
-                // エラーメッセージを表示
-                ShowSnackbarMessage(result.ErrorMessage ?? LocalizationHelper.GetString("Error"), isError: true);
+                _pendingCommands.Remove(executionKey);
             }
         }
 

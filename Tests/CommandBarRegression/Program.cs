@@ -8,12 +8,12 @@ using System.Windows.Threading;
 using FastExplorer.Controls;
 using FastExplorer.Services;
 
-internal static class Program
+internal static partial class Program
 {
     private static int checks;
     private static string root = null!;
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
@@ -27,6 +27,12 @@ internal static class Program
                 app.Resources.MergedDictionaries.Clear();
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"" + theme + "\" />"));
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
+                if (args.Contains("--audit-only"))
+                {
+                    CheckAuditCases(theme, collectFailures: true);
+                    continue;
+                }
+                CheckAuditCases(theme, collectFailures: false);
                 CheckTitleBarLayout(theme);
                 CheckPanePrefixes();
                 CheckEnterWithChildSuggestion(theme);
@@ -44,6 +50,8 @@ internal static class Program
                 CheckPaneCompletion(theme, "edited", bar => ((TextBox)bar.FindName("CommandInput")).Text = "cd next-left-folder", 0);
                 CheckPaneCompletion(theme, "single-pane", bar => bar.IsSplitPaneEnabled = false, 0);
             }
+            if (auditFailures.Count > 0)
+                throw new InvalidOperationException(string.Join(Environment.NewLine, auditFailures));
             Console.WriteLine($"PASS: {checks} command-bar checks (Light/Dark, pending copy, edited/retyped/cleared input, success/failure and completion callbacks).");
         }
         finally
