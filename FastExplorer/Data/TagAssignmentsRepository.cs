@@ -234,14 +234,35 @@ namespace FastExplorer.Data
             var oldChildren = Path.EndsInDirectorySeparator(oldPrefix) ? oldPrefix : oldPrefix + Path.DirectorySeparatorChar;
             var newChildren = Path.EndsInDirectorySeparator(newPrefix) ? newPrefix : newPrefix + Path.DirectorySeparatorChar;
 
+            await using var ownedTx = tx is null
+                ? (SqliteTransaction)await conn.BeginTransactionAsync(ct).ConfigureAwait(false) : null;
+            tx ??= ownedTx;
+
             await using var cmd = conn.CreateCommand();
             cmd.Transaction = tx;
+            // Snapshot before deleting, so case-only renames and overlapping spellings
+            // preserve the original rows. Merge destination identity using Windows rules.
             cmd.CommandText = """
-                UPDATE OR REPLACE tag_assignments
-                SET path = CASE WHEN path = $oldPrefix COLLATE WINDOWS_PATH THEN $newPrefix
-                    ELSE $newChildren || SUBSTR(path, LENGTH($oldChildren) + 1) END
+                CREATE TEMP TABLE IF NOT EXISTS temp_tag_path_changes (
+                    old_path TEXT NOT NULL, new_path TEXT NOT NULL, tag_id INTEGER NOT NULL, assigned_utc TEXT NOT NULL,
+                    PRIMARY KEY (old_path, tag_id)
+                );
+                DELETE FROM temp_tag_path_changes;
+                INSERT INTO temp_tag_path_changes
+                SELECT path, CASE WHEN path = $oldPrefix COLLATE WINDOWS_PATH THEN $newPrefix
+                    ELSE $newChildren || SUBSTR(path, LENGTH($oldChildren) + 1) END, tag_id, assigned_utc
+                FROM tag_assignments
                 WHERE path = $oldPrefix COLLATE WINDOWS_PATH
                    OR SUBSTR(path, 1, LENGTH($oldChildren)) = $oldChildren COLLATE WINDOWS_PATH;
+                DELETE FROM tag_assignments
+                WHERE EXISTS (SELECT 1 FROM temp_tag_path_changes c
+                    WHERE c.old_path = tag_assignments.path AND c.tag_id = tag_assignments.tag_id);
+                INSERT INTO tag_assignments(path, tag_id, assigned_utc)
+                SELECT new_path, tag_id, MIN(assigned_utc) FROM temp_tag_path_changes c
+                WHERE NOT EXISTS (SELECT 1 FROM tag_assignments a
+                    WHERE a.path = c.new_path COLLATE WINDOWS_PATH AND a.tag_id = c.tag_id)
+                GROUP BY new_path COLLATE WINDOWS_PATH, tag_id;
+                DROP TABLE temp_tag_path_changes;
                 """;
             cmd.Parameters.AddWithValue("$oldPrefix", oldPrefix);
             cmd.Parameters.AddWithValue("$newPrefix", newPrefix);
@@ -249,6 +270,8 @@ namespace FastExplorer.Data
             cmd.Parameters.AddWithValue("$newChildren", newChildren);
 
             await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            if (ownedTx != null)
+                await ownedTx.CommitAsync(ct).ConfigureAwait(false);
         }
 
         /// <summary>

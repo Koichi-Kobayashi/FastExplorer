@@ -17,6 +17,7 @@ namespace FastExplorer.Models
         public bool IsNetworkResource => Kind != FileSystemItemKind.FileSystem;
         private string _name = string.Empty;
         private string _fullPath = string.Empty;
+        private string _extension = string.Empty;
         private long _size;
         private bool _isSizeResolved;
         private DateTime _lastModified;
@@ -65,7 +66,7 @@ namespace FastExplorer.Models
             _fullPath = source._fullPath;
             _size = source._size;
             _isSizeResolved = source._isSizeResolved;
-            Extension = source.Extension;
+            _extension = source._extension;
             _lastModified = source.LastModified;
             _isDirectory = source.IsDirectory;
             Kind = source.Kind;
@@ -97,7 +98,16 @@ namespace FastExplorer.Models
         /// <summary>
         /// ファイルの拡張子を取得または設定します（ディレクトリの場合は空文字列）
         /// </summary>
-        public string Extension { get; set; } = string.Empty;
+        public string Extension
+        {
+            get => _extension;
+            set
+            {
+                if (_extension == value) return;
+                _extension = value;
+                OnPropertyChanged(nameof(Extension));
+            }
+        }
 
         /// <summary>
         /// ファイルサイズ（バイト単位）を取得または設定します

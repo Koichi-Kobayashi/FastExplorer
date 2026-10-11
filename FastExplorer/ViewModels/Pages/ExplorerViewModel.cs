@@ -1835,37 +1835,27 @@ namespace FastExplorer.ViewModels.Pages
                 return;
 
             var favorites = _favoriteService.GetFavorites();
-            // 標準的なWindowsフォルダ名を多言語化（メモリ割り当てを削減）
-            string Desktop = LocalizationHelper.GetString("Desktop");
-            string Downloads = LocalizationHelper.GetString("Downloads");
-            string Documents = LocalizationHelper.GetString("Documents");
-            string Pictures = LocalizationHelper.GetString("Pictures");
-            string Music = LocalizationHelper.GetString("Music");
-            string Videos = LocalizationHelper.GetString("Videos");
-            string RecycleBin = LocalizationHelper.GetString("RecycleBin");
-            
-            // ReadOnlySpanを事前に作成（ループ内での作成を削減）
-            var desktopSpan = Desktop.AsSpan();
-            var downloadsSpan = Downloads.AsSpan();
-            var documentsSpan = Documents.AsSpan();
-            var picturesSpan = Pictures.AsSpan();
-            var musicSpan = Music.AsSpan();
-            var videosSpan = Videos.AsSpan();
-            var recycleBinSpan = RecycleBin.AsSpan();
+            // 保存された表示名は、言語変更やユーザーの名前変更で変わり得る。
+            var standardPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var special in new[] { Environment.SpecialFolder.Desktop, Environment.SpecialFolder.MyDocuments,
+                Environment.SpecialFolder.MyPictures, Environment.SpecialFolder.MyMusic, Environment.SpecialFolder.MyVideos })
+            {
+                var path = Environment.GetFolderPath(special);
+                if (!string.IsNullOrWhiteSpace(path)) standardPaths.Add(NormalizeQuickAccessPath(path));
+            }
+            var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (!string.IsNullOrWhiteSpace(profile)) standardPaths.Add(NormalizeQuickAccessPath(Path.Combine(profile, "Downloads")));
+            try
+            {
+                using var downloads = Microsoft.WindowsAPICodePack.Shell.KnownFolders.Downloads;
+                if (!string.IsNullOrWhiteSpace(downloads.Path)) standardPaths.Add(NormalizeQuickAccessPath(downloads.Path));
+            }
+            catch { /* 既知フォルダーの取得に失敗した場合は従来の場所を使用する。 */ }
+            standardPaths.Add("shell:RecycleBinFolder");
             
             foreach (var favorite in favorites)
             {
-                // 標準的なWindowsフォルダのみをピン留めとして表示
-                // ReadOnlySpan<char>を使用してメモリ割り当てを削減（高速化）
-                var name = favorite.Name;
-                var nameSpan = name.AsSpan();
-                if (nameSpan.SequenceEqual(desktopSpan) ||
-                    nameSpan.SequenceEqual(downloadsSpan) ||
-                    nameSpan.SequenceEqual(documentsSpan) ||
-                    nameSpan.SequenceEqual(picturesSpan) ||
-                    nameSpan.SequenceEqual(musicSpan) ||
-                    nameSpan.SequenceEqual(videosSpan) ||
-                    nameSpan.SequenceEqual(recycleBinSpan))
+                if (standardPaths.Contains(NormalizeQuickAccessPath(favorite.Path)))
                 {
                     pinnedFolders.Add(favorite);
                 }

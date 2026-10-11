@@ -194,7 +194,8 @@ namespace FastExplorer.Data
             cmd.Parameters.AddWithValue("$color", color);
             cmd.Parameters.AddWithValue("$sortOrder", sortOrder);
 
-            await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            if (await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 0)
+                throw new InvalidOperationException("対象のタグは削除されています。タグ一覧を更新してください。");
         }
 
         /// <summary>

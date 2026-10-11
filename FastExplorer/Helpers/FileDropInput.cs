@@ -10,11 +10,19 @@ internal static class FileDropInput
     internal static List<string> GetPaths(IDataObject data)
     {
         // FileDropはドラッグ開始時のパス。Watcherが書き換える一覧項目より優先する。
+        static List<string> Unique(IEnumerable<string> paths) => paths.Where(p => !string.IsNullOrWhiteSpace(p))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (data.GetDataPresent(DataFormats.FileDrop) && data.GetData(DataFormats.FileDrop) is string[] paths)
-            return paths.Where(p => !string.IsNullOrEmpty(p)).ToList();
+        {
+            var filePaths = Unique(paths);
+            if (filePaths.Count > 0) return filePaths;
+        }
         if (data.GetDataPresent("FileSystemItems") && data.GetData("FileSystemItems") is IEnumerable<FileSystemItem> items)
-            return items.Where(i => i != null && !string.IsNullOrEmpty(i.FullPath)).Select(i => i.FullPath).ToList();
-        if (data.GetDataPresent("FileSystemItem") && data.GetData("FileSystemItem") is FileSystemItem item && !string.IsNullOrEmpty(item.FullPath))
+        {
+            var itemPaths = Unique(items.Where(i => i != null).Select(i => i.FullPath));
+            if (itemPaths.Count > 0) return itemPaths;
+        }
+        if (data.GetDataPresent("FileSystemItem") && data.GetData("FileSystemItem") is FileSystemItem item && !string.IsNullOrWhiteSpace(item.FullPath))
             return [item.FullPath];
         return [];
     }

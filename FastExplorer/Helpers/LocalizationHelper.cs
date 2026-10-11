@@ -201,6 +201,14 @@ namespace FastExplorer.Helpers
             }
         }
 
+        /// <summary>翻訳がない場合の書式を指定し、値を埋め込んだ文字列を取得します。</summary>
+        public static string GetString(string key, string defaultValue, params object[] args)
+        {
+            var format = GetString(key, defaultValue);
+            try { return string.Format(format, args); }
+            catch (FormatException) { return format; }
+        }
+
         /// <summary>
         /// システムの言語コードを取得して言語を初期化します
         /// </summary>

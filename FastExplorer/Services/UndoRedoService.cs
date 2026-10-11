@@ -82,7 +82,8 @@ namespace FastExplorer.Services
             }
             catch
             {
-                // 例外が発生した場合はスタックに戻さず、操作を破棄
+                // 一時的な失敗でも、通常のfalseと同じく再試行できる履歴を保持する。
+                _undoStack.Push(operation);
                 return false;
             }
         }
@@ -113,7 +114,7 @@ namespace FastExplorer.Services
             }
             catch
             {
-                // 例外が発生した場合はスタックに戻さず、操作を破棄
+                _redoStack.Push(operation);
                 return false;
             }
         }

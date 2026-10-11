@@ -56,7 +56,8 @@ public sealed class RollingFileLoggerProvider : ILoggerProvider
             }
             catch
             {
-                message = state?.ToString() ?? string.Empty;
+                try { message = state?.ToString() ?? string.Empty; }
+                catch { message = "[Log message unavailable]"; }
             }
 
             _writer.Write(new LogEntry
@@ -116,6 +117,7 @@ internal sealed class RollingFileWriter : IDisposable
     private int _currentIndex;
     private FileStream? _stream;
     private StreamWriter? _writer;
+    private volatile bool _isDisposed;
 
     public RollingFileWriter(RollingFileLoggerOptions options)
     {
@@ -142,7 +144,7 @@ internal sealed class RollingFileWriter : IDisposable
         }
     }
 
-    public bool IsEnabled(LogLevel level) => _isAvailable && level >= _options.MinimumLevel;
+    public bool IsEnabled(LogLevel level) => _isAvailable && !_isDisposed && level >= _options.MinimumLevel;
 
     public void Write(LogEntry entry)
     {
@@ -165,17 +167,27 @@ internal sealed class RollingFileWriter : IDisposable
         }
         sb.Append(" - ").Append(entry.Message);
         sb.AppendLine();
-        sb.AppendLine(entry.Exception.ToString());
+        try { sb.AppendLine(entry.Exception.ToString()); }
+        catch { sb.AppendLine(entry.Exception.GetType().FullName); }
         sb.AppendLine();
 
         var text = sb.ToString();
 
         lock (_gate)
         {
-            EnsureOpenAndRolledIfNeeded_NoThrow(text);
-            _writer?.Write(text);
-            _writer?.Flush();
-            _stream?.Flush(flushToDisk: false);
+            if (_isDisposed) return;
+            try
+            {
+                EnsureOpenAndRolledIfNeeded_NoThrow(text);
+                _writer?.Write(text);
+                _writer?.Flush();
+                _stream?.Flush(flushToDisk: false);
+            }
+            catch
+            {
+                // 保存先の障害で元の例外処理を中断しない。次のログで再度開く。
+                CloseWriter_NoThrow();
+            }
         }
     }
 
@@ -193,11 +205,13 @@ internal sealed class RollingFileWriter : IDisposable
                 return;
             }
 
+            if (_stream is null) OpenWriterFor(_currentDateLocal, _currentIndex);
+
             // サイズロール（概算：UTF-8バイト数）
             if (_stream is not null)
             {
                 var nextBytes = Encoding.UTF8.GetByteCount(nextText);
-                if (_stream.Length + nextBytes > _options.MaxFileBytes)
+                if (_stream.Length > 0 && _stream.Length + nextBytes > _options.MaxFileBytes)
                 {
                     RotateToNextIndexSameDay();
                 }
@@ -322,6 +336,7 @@ internal sealed class RollingFileWriter : IDisposable
     {
         lock (_gate)
         {
+            _isDisposed = true;
             CloseWriter_NoThrow();
         }
     }
