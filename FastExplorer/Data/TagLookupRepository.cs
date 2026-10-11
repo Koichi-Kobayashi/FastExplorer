@@ -25,8 +25,7 @@ namespace FastExplorer.Data
         {
             if (conn is null) throw new ArgumentNullException(nameof(conn));
             if (paths is null) throw new ArgumentNullException(nameof(paths));
-            if (conn.State != System.Data.ConnectionState.Open)
-                await conn.OpenAsync(ct).ConfigureAwait(false);
+            await TagPathIdentity.PrepareAsync(conn, ct).ConfigureAwait(false);
 
             // 重複・空を除去（FS側リストは重複しがち）
             var pathList = paths
@@ -60,7 +59,7 @@ namespace FastExplorer.Data
                       p.path,
                       COALESCE(GROUP_CONCAT(k.display_name, ', '), '') AS tags_text
                     FROM temp_paths p
-                    LEFT JOIN tag_assignments a ON a.path = p.path
+                    LEFT JOIN tag_assignments a ON a.path = p.path COLLATE WINDOWS_PATH
                     LEFT JOIN tags t            ON t.tag_id = a.tag_id AND t.owner IS NULL
                     LEFT JOIN tag_keys k        ON k.tag_key_id = t.tag_key_id
                     GROUP BY p.path;
@@ -92,8 +91,7 @@ namespace FastExplorer.Data
         {
             if (conn is null) throw new ArgumentNullException(nameof(conn));
             if (paths is null) throw new ArgumentNullException(nameof(paths));
-            if (conn.State != System.Data.ConnectionState.Open)
-                await conn.OpenAsync(ct).ConfigureAwait(false);
+            await TagPathIdentity.PrepareAsync(conn, ct).ConfigureAwait(false);
 
             var pathList = paths
                 .Where(p => !string.IsNullOrWhiteSpace(p))
@@ -122,7 +120,7 @@ namespace FastExplorer.Data
                       p.path,
                       k.display_name
                     FROM temp_paths p
-                    LEFT JOIN tag_assignments a ON a.path = p.path
+                    LEFT JOIN tag_assignments a ON a.path = p.path COLLATE WINDOWS_PATH
                     LEFT JOIN tags t            ON t.tag_id = a.tag_id AND t.owner IS NULL
                     LEFT JOIN tag_keys k        ON k.tag_key_id = t.tag_key_id
                     WHERE k.display_name IS NOT NULL
@@ -165,8 +163,7 @@ namespace FastExplorer.Data
         {
             if (conn is null) throw new ArgumentNullException(nameof(conn));
             if (paths is null) throw new ArgumentNullException(nameof(paths));
-            if (conn.State != System.Data.ConnectionState.Open)
-                await conn.OpenAsync(ct).ConfigureAwait(false);
+            await TagPathIdentity.PrepareAsync(conn, ct).ConfigureAwait(false);
 
             var pathList = paths
                 .Where(p => !string.IsNullOrWhiteSpace(p))
@@ -198,7 +195,7 @@ namespace FastExplorer.Data
                       k.sort_order,
                       COALESCE(a.assigned_utc, '') AS assigned_utc
                     FROM temp_paths p
-                    LEFT JOIN tag_assignments a ON a.path = p.path
+                    LEFT JOIN tag_assignments a ON a.path = p.path COLLATE WINDOWS_PATH
                     LEFT JOIN tags t            ON t.tag_id = a.tag_id AND t.owner IS NULL
                     LEFT JOIN tag_keys k        ON k.tag_key_id = t.tag_key_id
                     WHERE k.key IS NOT NULL

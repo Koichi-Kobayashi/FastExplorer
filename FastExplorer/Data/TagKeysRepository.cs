@@ -1,5 +1,7 @@
 ﻿using Microsoft.Data.Sqlite;
 
+using FastExplorer.Helpers.Converter;
+
 namespace FastExplorer.Data
 {
     /// <summary>
@@ -99,9 +101,14 @@ namespace FastExplorer.Data
             if (conn is null) throw new ArgumentNullException(nameof(conn));
             if (string.IsNullOrWhiteSpace(displayName)) throw new ArgumentException("displayName is required.", nameof(displayName));
             if (string.IsNullOrWhiteSpace(color)) throw new ArgumentException("color is required.", nameof(color));
+            if (!FastColorConverter.TryParseHexColor(color, out _)) throw new ArgumentException("Invalid tag color.", nameof(color));
 
             if (conn.State != System.Data.ConnectionState.Open)
                 await conn.OpenAsync(ct).ConfigureAwait(false);
+
+            await using var ownedTx = tx is null
+                ? (SqliteTransaction)await conn.BeginTransactionAsync(ct).ConfigureAwait(false) : null;
+            tx ??= ownedTx;
 
             // keyを生成（display_nameから生成、重複チェック）
             var baseKey = displayName.ToLowerInvariant().Replace(" ", "_").Replace("-", "_");
@@ -139,6 +146,9 @@ namespace FastExplorer.Data
             cmd2.Parameters.AddWithValue("$key", key);
             await cmd2.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
 
+            if (ownedTx != null)
+                await ownedTx.CommitAsync(ct).ConfigureAwait(false);
+
             return key;
         }
 
@@ -158,6 +168,7 @@ namespace FastExplorer.Data
             if (string.IsNullOrWhiteSpace(key)) throw new ArgumentException("key is required.", nameof(key));
             if (string.IsNullOrWhiteSpace(displayName)) throw new ArgumentException("displayName is required.", nameof(displayName));
             if (string.IsNullOrWhiteSpace(color)) throw new ArgumentException("color is required.", nameof(color));
+            if (!FastColorConverter.TryParseHexColor(color, out _)) throw new ArgumentException("Invalid tag color.", nameof(color));
 
             if (conn.State != System.Data.ConnectionState.Open)
                 await conn.OpenAsync(ct).ConfigureAwait(false);
@@ -201,6 +212,10 @@ namespace FastExplorer.Data
             if (conn.State != System.Data.ConnectionState.Open)
                 await conn.OpenAsync(ct).ConfigureAwait(false);
 
+            await using var ownedTx = tx is null
+                ? (SqliteTransaction)await conn.BeginTransactionAsync(ct).ConfigureAwait(false) : null;
+            tx ??= ownedTx;
+
             // システムタグかチェック
             var isSystem = await IsSystemTagAsync(conn, key, tx, ct).ConfigureAwait(false);
             if (isSystem)
@@ -217,10 +232,17 @@ namespace FastExplorer.Data
 
             await using var cmd = conn.CreateCommand();
             cmd.Transaction = tx;
-            cmd.CommandText = "DELETE FROM tag_keys WHERE key = $key;";
+            // Foreign-key enforcement is per connection and may be disabled by the caller.
+            cmd.CommandText = """
+                DELETE FROM keyword_rules WHERE tag_key_id = (SELECT tag_key_id FROM tag_keys WHERE key = $key);
+                DELETE FROM tags WHERE tag_key_id = (SELECT tag_key_id FROM tag_keys WHERE key = $key);
+                DELETE FROM tag_keys WHERE key = $key;
+                """;
             cmd.Parameters.AddWithValue("$key", key);
 
             await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            if (ownedTx != null)
+                await ownedTx.CommitAsync(ct).ConfigureAwait(false);
         }
 
         /// <summary>

@@ -30,6 +30,8 @@ namespace FastExplorer.Data
             if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("path is required.", nameof(path));
             if (string.IsNullOrWhiteSpace(tagKey)) throw new ArgumentException("tagKey is required.", nameof(tagKey));
 
+            await TagPathIdentity.PrepareAsync(conn, ct).ConfigureAwait(false);
+
             await using var cmd = conn.CreateCommand();
             cmd.Transaction = tx;
 
@@ -42,7 +44,11 @@ namespace FastExplorer.Data
                 FROM tags t
                 JOIN tag_keys k ON k.tag_key_id = t.tag_key_id
                 WHERE k.key = $tagKey
-                  AND t.owner IS NULL;
+                  AND t.owner IS NULL
+                  AND NOT EXISTS (
+                    SELECT 1 FROM tag_assignments a
+                    WHERE a.tag_id = t.tag_id AND a.path = $path COLLATE WINDOWS_PATH
+                  );
                 """;
 
             cmd.Parameters.AddWithValue("$path", path);
@@ -68,12 +74,14 @@ namespace FastExplorer.Data
             if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("path is required.", nameof(path));
             if (string.IsNullOrWhiteSpace(tagKey)) throw new ArgumentException("tagKey is required.", nameof(tagKey));
 
+            await TagPathIdentity.PrepareAsync(conn, ct).ConfigureAwait(false);
+
             await using var cmd = conn.CreateCommand();
             cmd.Transaction = tx;
 
             cmd.CommandText = """
                 DELETE FROM tag_assignments
-                WHERE path = $path
+                WHERE path = $path COLLATE WINDOWS_PATH
                   AND tag_id = (
                     SELECT t.tag_id
                     FROM tags t
@@ -101,6 +109,8 @@ namespace FastExplorer.Data
         {
             if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("path is required.", nameof(path));
 
+            await TagPathIdentity.PrepareAsync(conn, ct).ConfigureAwait(false);
+
             await using var cmd = conn.CreateCommand();
             cmd.Transaction = tx;
 
@@ -114,7 +124,7 @@ namespace FastExplorer.Data
                 FROM tag_assignments a
                 JOIN tags t      ON t.tag_id = a.tag_id
                 JOIN tag_keys k  ON k.tag_key_id = t.tag_key_id
-                WHERE a.path = $path
+                WHERE a.path = $path COLLATE WINDOWS_PATH
                   AND t.owner IS NULL
                 ORDER BY k.sort_order, k.display_name;
                 """;
@@ -149,6 +159,8 @@ namespace FastExplorer.Data
             if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("path is required.", nameof(path));
             if (string.IsNullOrWhiteSpace(tagKey)) throw new ArgumentException("tagKey is required.", nameof(tagKey));
 
+            await TagPathIdentity.PrepareAsync(conn, ct).ConfigureAwait(false);
+
             await using var cmd = conn.CreateCommand();
             cmd.Transaction = tx;
 
@@ -157,7 +169,7 @@ namespace FastExplorer.Data
                 FROM tag_assignments a
                 JOIN tags t     ON t.tag_id = a.tag_id
                 JOIN tag_keys k ON k.tag_key_id = t.tag_key_id
-                WHERE a.path = $path
+                WHERE a.path = $path COLLATE WINDOWS_PATH
                   AND k.key = $tagKey
                   AND t.owner IS NULL
                 LIMIT 1;
@@ -181,9 +193,15 @@ namespace FastExplorer.Data
         {
             if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("path is required.", nameof(path));
 
+            await TagPathIdentity.PrepareAsync(conn, ct).ConfigureAwait(false);
+
             await using var cmd = conn.CreateCommand();
             cmd.Transaction = tx;
-            cmd.CommandText = "DELETE FROM tag_assignments WHERE path = $path;";
+            cmd.CommandText = """
+                DELETE FROM tag_assignments
+                WHERE path = $path COLLATE WINDOWS_PATH
+                  AND tag_id IN (SELECT tag_id FROM tags WHERE owner IS NULL);
+                """;
             cmd.Parameters.AddWithValue("$path", path);
             await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         }
@@ -203,8 +221,7 @@ namespace FastExplorer.Data
             if (conn is null) throw new ArgumentNullException(nameof(conn));
             if (string.IsNullOrWhiteSpace(oldPath)) throw new ArgumentException("oldPath is required.", nameof(oldPath));
             if (string.IsNullOrWhiteSpace(newPath)) throw new ArgumentException("newPath is required.", nameof(newPath));
-            if (conn.State != System.Data.ConnectionState.Open)
-                await conn.OpenAsync(ct).ConfigureAwait(false);
+            await TagPathIdentity.PrepareAsync(conn, ct).ConfigureAwait(false);
 
             oldPath = oldPath.Trim().Trim('"');
             newPath = newPath.Trim().Trim('"');
@@ -212,17 +229,22 @@ namespace FastExplorer.Data
             // フォルダー配下置換用に末尾セパレータを正規化（ルートでも壊れない）
             var oldPrefix = Path.TrimEndingDirectorySeparator(oldPath);
             var newPrefix = Path.TrimEndingDirectorySeparator(newPath);
+            var oldChildren = Path.EndsInDirectorySeparator(oldPrefix) ? oldPrefix : oldPrefix + Path.DirectorySeparatorChar;
+            var newChildren = Path.EndsInDirectorySeparator(newPrefix) ? newPrefix : newPrefix + Path.DirectorySeparatorChar;
 
             await using var cmd = conn.CreateCommand();
             cmd.Transaction = tx;
             cmd.CommandText = """
                 UPDATE OR REPLACE tag_assignments
-                SET path = $newPrefix || SUBSTR(path, LENGTH($oldPrefix) + 1)
-                WHERE path = $oldPrefix COLLATE NOCASE
-                   OR SUBSTR(path, 1, LENGTH($oldPrefix) + 1) = $oldPrefix || '\' COLLATE NOCASE;
+                SET path = CASE WHEN path = $oldPrefix COLLATE WINDOWS_PATH THEN $newPrefix
+                    ELSE $newChildren || SUBSTR(path, LENGTH($oldChildren) + 1) END
+                WHERE path = $oldPrefix COLLATE WINDOWS_PATH
+                   OR SUBSTR(path, 1, LENGTH($oldChildren)) = $oldChildren COLLATE WINDOWS_PATH;
                 """;
             cmd.Parameters.AddWithValue("$oldPrefix", oldPrefix);
             cmd.Parameters.AddWithValue("$newPrefix", newPrefix);
+            cmd.Parameters.AddWithValue("$oldChildren", oldChildren);
+            cmd.Parameters.AddWithValue("$newChildren", newChildren);
 
             await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         }
@@ -250,8 +272,7 @@ namespace FastExplorer.Data
             if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("path is required.", nameof(path));
             if (desiredTagKeys is null) throw new ArgumentNullException(nameof(desiredTagKeys));
 
-            if (conn.State != System.Data.ConnectionState.Open)
-                await conn.OpenAsync(ct).ConfigureAwait(false);
+            await TagPathIdentity.PrepareAsync(conn, ct).ConfigureAwait(false);
 
             // desired を正規化（null/空白除外、重複除外、小文字化はお好み）
             var desired = new HashSet<string>(
@@ -260,42 +281,34 @@ namespace FastExplorer.Data
                     .Select(k => k.Trim()),
                 StringComparer.OrdinalIgnoreCase);
 
-            var ownsTx = tx is null;
-            if (ownsTx)
-                tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+            await using var ownedTx = tx is null
+                ? (SqliteTransaction)await conn.BeginTransactionAsync(ct).ConfigureAwait(false) : null;
+            tx ??= ownedTx;
 
-            try
+            // Another window may have deleted a tag still selected in an open editor.
+            // Validate the entire set before applying removals, using stored spelling for SQL.
+            var available = await TagKeysRepository.GetAllTagKeysAsync(conn, tx, ct).ConfigureAwait(false);
+            var resolved = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var requested in desired)
             {
-                // 現在付いているタグキー一覧を取得（owner NULL）
-                var current = await GetCurrentTagKeysAsync(conn, path, tx!, ct).ConfigureAwait(false);
-
-                // 追加 = desired - current
-                // 削除 = current - desired
-                var toAdd = desired.Except(current, StringComparer.OrdinalIgnoreCase).ToList();
-                var toRemove = current.Except(desired, StringComparer.OrdinalIgnoreCase).ToList();
-
-                var added = 0;
-                var removed = 0;
-
-                // 追加
-                if (toAdd.Count > 0)
-                    added = await AddByTagKeysAsync(conn, path, toAdd, tx!, ct).ConfigureAwait(false);
-
-                // 削除
-                if (toRemove.Count > 0)
-                    removed = await RemoveByTagKeysAsync(conn, path, toRemove, tx!, ct).ConfigureAwait(false);
-
-                if (ownsTx)
-                    await tx!.CommitAsync(ct).ConfigureAwait(false);
-
-                return (added, removed);
+                var key = available.FirstOrDefault(tag => string.Equals(tag.key, requested, StringComparison.OrdinalIgnoreCase))?.key
+                    ?? throw new InvalidOperationException($"Tag no longer exists: {requested}");
+                resolved.Add(key);
             }
-            catch
-            {
-                if (ownsTx)
-                    await tx!.RollbackAsync(ct).ConfigureAwait(false);
-                throw;
-            }
+            desired = resolved;
+            var current = await GetCurrentTagKeysAsync(conn, path, tx!, ct).ConfigureAwait(false);
+            var toAdd = desired.Except(current, StringComparer.OrdinalIgnoreCase).ToList();
+            var toRemove = current.Except(desired, StringComparer.OrdinalIgnoreCase).ToList();
+
+            var added = toAdd.Count > 0
+                ? await AddByTagKeysAsync(conn, path, toAdd, tx!, ct).ConfigureAwait(false) : 0;
+            var removed = toRemove.Count > 0
+                ? await RemoveByTagKeysAsync(conn, path, toRemove, tx!, ct).ConfigureAwait(false) : 0;
+
+            if (ownedTx != null)
+                await ownedTx.CommitAsync(ct).ConfigureAwait(false);
+            // Disposal rolls back failures even when the caller's cancellation token is canceled.
+            return (added, removed);
         }
 
         /// <summary>
@@ -314,7 +327,7 @@ namespace FastExplorer.Data
                 FROM tag_assignments a
                 JOIN tags t      ON t.tag_id = a.tag_id AND t.owner IS NULL
                 JOIN tag_keys k  ON k.tag_key_id = t.tag_key_id
-                WHERE a.path = $path;
+                WHERE a.path = $path COLLATE WINDOWS_PATH;
                 """;
             cmd.Parameters.AddWithValue("$path", path);
 
@@ -358,7 +371,11 @@ namespace FastExplorer.Data
                 FROM tags t
                 JOIN tag_keys k ON k.tag_key_id = t.tag_key_id
                 WHERE t.owner IS NULL
-                  AND k.key IN ({inClause});
+                  AND k.key IN ({inClause})
+                  AND NOT EXISTS (
+                    SELECT 1 FROM tag_assignments a
+                    WHERE a.tag_id = t.tag_id AND a.path = $path COLLATE WINDOWS_PATH
+                  );
                 """;
 
             cmd.Parameters.AddWithValue("$path", path);
@@ -389,7 +406,7 @@ namespace FastExplorer.Data
             cmd.Transaction = tx;
             cmd.CommandText = $"""
                 DELETE FROM tag_assignments
-                WHERE path = $path
+                WHERE path = $path COLLATE WINDOWS_PATH
                   AND tag_id IN (
                     SELECT t.tag_id
                     FROM tags t

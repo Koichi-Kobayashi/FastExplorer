@@ -81,6 +81,14 @@ namespace FastExplorer.Services
         private readonly string _settingsFilePath;
         private WindowSettings _settings = new();
         private bool _hasPersistedWindowSettings;
+        private bool _preserveUnreadSettings;
+
+        internal static JsonSerializerOptions ReadOptions { get; } = new()
+        {
+            NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
+            ReadCommentHandling = JsonCommentHandling.Skip,
+            AllowTrailingCommas = true
+        };
 
         #endregion
 
@@ -92,14 +100,16 @@ namespace FastExplorer.Services
         /// 必要性：起動前に App が読み込んだ設定を TakeStartupSettingsForService で受け取り、最初の GetSettings が即座に反映されるようにする。
         /// </summary>
         public WindowSettingsService()
+            : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "FastExplorer", "window_settings.json"), FastExplorer.App.TakeStartupSettingsForService())
         {
-            var appDataPath = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "FastExplorer");
-            Directory.CreateDirectory(appDataPath);
-            _settingsFilePath = Path.Combine(appDataPath, "window_settings.json");
+        }
+
+        internal WindowSettingsService(string settingsFilePath, WindowSettings? preloaded = null)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(settingsFilePath)!);
+            _settingsFilePath = settingsFilePath;
             // 起動時に App が既に読み込んだ設定があれば使い、二重読み込みを避ける
-            var preloaded = FastExplorer.App.TakeStartupSettingsForService();
             if (preloaded != null)
             {
                 _settings = preloaded;
@@ -109,6 +119,7 @@ namespace FastExplorer.Services
             {
                 LoadSettings();
             }
+            ValidateAndRepairSettings();
             // Legacy settings remain readable; the native menu is now an explicit escape hatch.
             _settings.ContextMenuType = ContextMenuType.Custom;
             _settings.ContextMenuFavorites ??= new();
@@ -178,6 +189,8 @@ namespace FastExplorer.Services
         /// </summary>
         private void SaveSettings()
         {
+            if (_preserveUnreadSettings)
+                throw new IOException("Unread window settings could not be backed up; refusing to overwrite the original.");
             try
             {
                 var options = new JsonSerializerOptions
@@ -216,15 +229,7 @@ namespace FastExplorer.Services
                 }
 
                 var json = File.ReadAllText(_settingsFilePath);
-                var options = new JsonSerializerOptions
-                {
-                    NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
-                    ReadCommentHandling = JsonCommentHandling.Skip,
-                    AllowTrailingCommas = true
-                };
-
-                _settings = JsonSerializer.Deserialize<WindowSettings>(json, options) ?? new WindowSettings();
-                ValidateAndRepairSettings();
+                _settings = JsonSerializer.Deserialize<WindowSettings>(json, ReadOptions) ?? new WindowSettings();
                 _hasPersistedWindowSettings = true;
             }
             catch (JsonException)
@@ -237,6 +242,7 @@ namespace FastExplorer.Services
             catch (Exception)
             {
                 // その他の読み込み失敗（ファイルアクセス等）の場合はデフォルト設定を使用
+                _preserveUnreadSettings = true;
                 _settings = new WindowSettings();
                 _hasPersistedWindowSettings = false;
             }
@@ -266,12 +272,12 @@ namespace FastExplorer.Services
         {
             try
             {
-                var backupPath = _settingsFilePath + ".bak." + DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                var backupPath = _settingsFilePath + ".bak." + DateTime.Now.ToString("yyyyMMdd_HHmmss") + "." + Guid.NewGuid().ToString("N");
                 File.Move(_settingsFilePath, backupPath);
             }
             catch
             {
-                try { File.Delete(_settingsFilePath); } catch { /* 削除できなくても続行 */ }
+                _preserveUnreadSettings = true;
             }
         }
 

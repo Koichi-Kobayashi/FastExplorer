@@ -9,6 +9,8 @@
 検証するファイル・フォルダー・リンク・ストリームは、GUID付きのテスト専用一時領域内に限定しています。
 
 Windows / .NET 10 SDK と、FastExplorer が参照する Chappy / Wpf.Ui DLL が必要です。
+明示的な設定サービスを渡していないViewModelの保存先も、DIの共有サービスで一時領域へ切り替えます。
+全検証の後に、実ユーザーの設定ファイルの内容と更新時刻が変化していないことを確認します。
 
 ```powershell
 dotnet run --project Tests/FileOperationsRegression/FileOperationsRegression.csproj

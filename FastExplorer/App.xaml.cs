@@ -327,14 +327,14 @@ namespace FastExplorer
         /// 起動時に設定ファイルを1回だけ読み込みます（言語・テーマで共有）
         /// </summary>
         /// <returns>読み込んだ設定。失敗時はnull</returns>
-        private static Services.WindowSettings? LoadStartupSettings()
+        private static Services.WindowSettings? LoadStartupSettings(string? settingsFilePath = null)
         {
             try
             {
                 var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                var settingsFilePath = Path.Combine(localAppData, "FastExplorer", "window_settings.json");
+                settingsFilePath ??= Path.Combine(localAppData, "FastExplorer", "window_settings.json");
                 var json = File.ReadAllText(settingsFilePath);
-                return System.Text.Json.JsonSerializer.Deserialize<Services.WindowSettings>(json);
+                return System.Text.Json.JsonSerializer.Deserialize<Services.WindowSettings>(json, WindowSettingsService.ReadOptions);
             }
             catch
             {

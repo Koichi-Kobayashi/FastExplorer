@@ -17,6 +17,17 @@ internal static partial class Program
     {
         var root = Path.Combine(Path.GetTempPath(), "FastExplorer-regression-" + Guid.NewGuid());
         Directory.CreateDirectory(root);
+        // ExplorerViewModel may resolve the shared settings service when no explicit service
+        // is supplied. Isolate that fallback before navigation or page commands can save.
+        var sharedSettings = (WindowSettingsService)FastExplorer.App.Services.GetService(typeof(WindowSettingsService))!;
+        var fields = BindingFlags.Instance | BindingFlags.NonPublic;
+        var pathField = typeof(WindowSettingsService).GetField("_settingsFilePath", fields)!;
+        var userSettingsPath = (string)pathField.GetValue(sharedSettings)!;
+        var userSettingsBytes = File.Exists(userSettingsPath) ? File.ReadAllBytes(userSettingsPath) : null;
+        var userSettingsWriteTime = File.Exists(userSettingsPath) ? File.GetLastWriteTimeUtc(userSettingsPath) : DateTime.MinValue;
+        pathField.SetValue(sharedSettings, Path.Combine(root, "application-settings.json"));
+        typeof(WindowSettingsService).GetField("_settings", fields)!.SetValue(sharedSettings, new WindowSettings());
+        typeof(WindowSettingsService).GetField("_preserveUnreadSettings", fields)!.SetValue(sharedSettings, false);
         try
         {
             CheckRecycleGenerationSafety(root);
@@ -94,6 +105,9 @@ internal static partial class Program
             CheckRefreshDuringRenameEditing(root);
             CheckWatcherErrorRecovery(root);
             CheckDropTransfers(root).GetAwaiter().GetResult();
+            Assert(userSettingsBytes == null ? !File.Exists(userSettingsPath) :
+                File.ReadAllBytes(userSettingsPath).SequenceEqual(userSettingsBytes) && File.GetLastWriteTimeUtc(userSettingsPath) == userSettingsWriteTime,
+                "Regression tests must leave real user settings and their timestamp unchanged.");
             Console.WriteLine($"PASS: {assertions} assertions covering file safety, commands, tab paths, languages, tags and Undo/Redo.");
         }
         finally { Directory.Delete(root, recursive: true); }
