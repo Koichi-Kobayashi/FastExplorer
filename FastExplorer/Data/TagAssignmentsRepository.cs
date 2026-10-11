@@ -56,8 +56,10 @@ namespace FastExplorer.Data
 
             var affected = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
 
-            // tagKey が存在しないケースを明示的に検知したいならここでチェック
-            // affected==0 は「既に存在」 or 「tagKey不正」どちらもあり得るので、必要なら ExistsTagKeyAsync を併用
+            // A menu can outlive the tag it displays. Existing assignments are a no-op,
+            // but a missing key/shared tag must not be reported as successful assignment.
+            if (affected == 0 && !await HasTagAsync(conn, path, tagKey, tx, ct).ConfigureAwait(false))
+                throw new InvalidOperationException($"Tag no longer exists: {tagKey}");
         }
 
         /// <summary>

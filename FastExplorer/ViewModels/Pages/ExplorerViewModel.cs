@@ -1985,10 +1985,15 @@ namespace FastExplorer.ViewModels.Pages
                         if (u == null || string.IsNullOrWhiteSpace(u.Path))
                             continue;
 
-                        var path = u.Path.Trim();
+                        var path = NormalizeQuickAccessPath(u.Path);
                         var count = u.AccessCount;
                         if (count < 1) count = 1;
-                        if (!_quickAccessFolderUsages.ContainsKey(path))
+                        if (_quickAccessFolderUsages.TryGetValue(path, out var existing))
+                        {
+                            existing.AccessCount = (int)Math.Min(int.MaxValue, (long)existing.AccessCount + count);
+                            existing.LastAccessedUtcTicks = Math.Max(existing.LastAccessedUtcTicks, u.LastAccessedUtcTicks);
+                        }
+                        else
                         {
                             _quickAccessFolderUsages[path] = new QuickAccessFolderUsage
                             {
@@ -2013,7 +2018,7 @@ namespace FastExplorer.ViewModels.Pages
                 {
                     if (string.IsNullOrWhiteSpace(p))
                         continue;
-                    var path = p.Trim();
+                    var path = NormalizeQuickAccessPath(p);
                     if (_quickAccessFolderUsages.ContainsKey(path))
                         continue;
 
@@ -2085,6 +2090,7 @@ namespace FastExplorer.ViewModels.Pages
         {
             try
             {
+                RestoreQuickAccessRecentFoldersFromSettings();
                 var maxCount = GetQuickAccessRecentFoldersMaxCount();
                 return _quickAccessFolderUsages.Values
                     .OrderByDescending(x => x.AccessCount)
@@ -2130,13 +2136,29 @@ namespace FastExplorer.ViewModels.Pages
             }
         }
 
+        private static string NormalizeQuickAccessPath(string path)
+        {
+            path = path.Trim();
+            try
+            {
+                if (Path.IsPathFullyQualified(path))
+                    return Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException) { }
+            // shell: and tag: containers are navigation identifiers, not disk paths.
+            return path;
+        }
+
         private void RegisterQuickAccessFolderAccess(string folderPath)
         {
             EnsureQuickAccessRestored();
             if (string.IsNullOrWhiteSpace(folderPath))
                 return;
 
-            var path = folderPath.Trim();
+            // Each tab has a local snapshot, but all panes save through the same service.
+            // Read its latest state before incrementing, so another tab's updates survive.
+            RestoreQuickAccessRecentFoldersFromSettings();
+            var path = NormalizeQuickAccessPath(folderPath);
             var nowTicks = DateTime.UtcNow.Ticks;
 
             if (_quickAccessFolderUsages.TryGetValue(path, out var existing))
@@ -2369,6 +2391,8 @@ namespace FastExplorer.ViewModels.Pages
             }
         }
 
+        internal string? RecentItemsDirectoryOverride { get; set; }
+
         /// <summary>
         /// 最近使用したファイルを読み込みます
         /// </summary>
@@ -2385,9 +2409,8 @@ namespace FastExplorer.ViewModels.Pages
 
             // 1) アプリ内の最近使用（セッション内）
             var recentFilesCount = _recentFiles.Count;
-            var count = Math.Min(recentFilesCount, maxItems);
-            var validFiles = new List<FileSystemItem>(count);
-            for (int i = 0; i < count; i++)
+            var validFiles = new List<FileSystemItem>(maxItems);
+            for (int i = 0; i < recentFilesCount && validFiles.Count < maxItems; i++)
             {
                 var file = _recentFiles[i];
                 var fullPath = file.FullPath;
@@ -2414,7 +2437,7 @@ namespace FastExplorer.ViewModels.Pages
             {
                 try
                 {
-                    var recentDir = Environment.GetFolderPath(Environment.SpecialFolder.Recent);
+                    var recentDir = RecentItemsDirectoryOverride ?? Environment.GetFolderPath(Environment.SpecialFolder.Recent);
                     if (!string.IsNullOrWhiteSpace(recentDir) && Directory.Exists(recentDir))
                     {
                         // .lnk の更新日時が新しい順で拾う（必要件数より多めに見て欠損を吸収）
@@ -2490,12 +2513,9 @@ namespace FastExplorer.ViewModels.Pages
                     Attributes = fileInfo.Attributes
                 };
 
-                // 既に存在する場合は削除
-                // RemoveAllのラムダ式を直接ループに置き換え（メモリ割り当てを削減）
-                // 文字列比較を最適化（ReadOnlySpanを使用してメモリ割り当てを削減）
-                var filePathSpan = filePath.AsSpan();
+                // Compare canonical paths and remove any duplicates from earlier versions.
+                var filePathSpan = item.FullPath.AsSpan();
                 var filePathLength = filePathSpan.Length;
-                // 最適化：一度見つかったら削除してbreak（通常は1件しか存在しないため）
                 var recentFilesCount = _recentFiles.Count;
                 for (int i = recentFilesCount - 1; i >= 0; i--)
                 {
@@ -2506,7 +2526,6 @@ namespace FastExplorer.ViewModels.Pages
                         fullPathSpan.CompareTo(filePathSpan, StringComparison.OrdinalIgnoreCase) == 0)
                     {
                         _recentFiles.RemoveAt(i);
-                        break; // 一度見つかったら終了（通常は1件しか存在しないため）
                     }
                 }
                 // 先頭に追加
@@ -5031,6 +5050,7 @@ namespace FastExplorer.ViewModels.Pages
 
                 PreviewType = PreviewType.Text;
                 PreviewImage = null;
+                PreviewText = string.Empty;
 
                 // バックグラウンドスレッドでファイル情報を取得
                 var fileInfo = await Task.Run(() => new FileInfo(filePath), cancellationToken);
@@ -5048,16 +5068,21 @@ namespace FastExplorer.ViewModels.Pages
                 cancellationToken.ThrowIfCancellationRequested();
 
                 // バックグラウンドスレッドでテキストファイルを読み込み（最初の1000行まで）
-                var (text, lineCount) = await Task.Run(() =>
+                var (text, truncated) = await Task.Run(() =>
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     // 容量を事前に確保してメモリ再割り当てを削減（高速化）
                     const int maxLines = 1000;
                     var lines = new List<string>(maxLines);
+                    bool truncated = false;
                     foreach (var line in File.ReadLines(filePath))
                     {
+                        cancellationToken.ThrowIfCancellationRequested();
                         if (lines.Count >= maxLines)
+                        {
+                            truncated = true;
                             break;
+                        }
                         lines.Add(line);
                     }
                     // ZStringを使用してメモリ割り当てを削減（高速化）
@@ -5070,13 +5095,13 @@ namespace FastExplorer.ViewModels.Pages
                         sb.Append(lines[i]);
                     }
                     var txt = sb.ToString();
-                    return (txt, lineCount);
+                    return (txt, truncated);
                 }, cancellationToken);
 
                 // UIスレッドで更新
                 if (!cancellationToken.IsCancellationRequested)
                 {
-                    if (lineCount >= 1000)
+                    if (truncated)
                     {
                         PreviewText = text + Environment.NewLine + LocalizationHelper.GetString("PreviewLinesTruncated");
                     }

@@ -8,6 +8,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
+using FastExplorer.Services;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 
 namespace FastExplorer.ViewModels.Windows
 {
@@ -18,6 +22,9 @@ namespace FastExplorer.ViewModels.Windows
     {
         private readonly string _itemPath;
         private readonly bool _isDirectory;
+        private readonly FileIdentity? _itemIdentity;
+        private readonly FileLocation? _originalLocation;
+        private readonly bool _hasParent;
 
         #region プロパティ
 
@@ -115,8 +122,11 @@ namespace FastExplorer.ViewModels.Windows
         /// <param name="itemPath">アイテムのパス</param>
         public PropertiesDialogViewModel(string itemPath)
         {
-            _itemPath = itemPath ?? throw new ArgumentNullException(nameof(itemPath));
-            _isDirectory = Directory.Exists(itemPath);
+            _itemPath = Path.GetFullPath(itemPath ?? throw new ArgumentNullException(nameof(itemPath)));
+            _isDirectory = Directory.Exists(_itemPath);
+            _itemIdentity = FileIdentity.Capture(_itemPath);
+            _originalLocation = FileLocation.CaptureParents(_itemPath);
+            _hasParent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(_itemPath)) != null;
             
             LoadProperties();
         }
@@ -301,10 +311,21 @@ namespace FastExplorer.ViewModels.Windows
         {
             try
             {
+                // Hold the selected entry against replacement while checking and updating it.
+                // Write through this handle rather than reopening the possibly reused path.
+                const uint readWriteAttributes = 0x180, shareReadWrite = 3, openExisting = 3;
+                const uint backupSemantics = 0x02000000, openReparsePoint = 0x00200000;
+                using var handle = OpenAttributeTarget(FileIdentity.NativePath(_itemPath), readWriteAttributes,
+                    shareReadWrite, IntPtr.Zero, openExisting, backupSemantics | openReparsePoint, IntPtr.Zero);
+                if (handle.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error());
+                if (_itemIdentity == null || FileIdentity.CaptureHandle(handle) != _itemIdentity ||
+                    (_hasParent && _originalLocation is not { IsCurrent: true }))
+                    throw new IOException("対象が変更されたため保存できません。プロパティを開き直してください。");
+
                 // 画面で編集できる属性だけを更新し、その他の属性は保存時の状態を保持する。
                 const FileAttributes editableAttributes = FileAttributes.ReadOnly | FileAttributes.Hidden |
                     FileAttributes.System | FileAttributes.Archive;
-                FileAttributes attributes = File.GetAttributes(_itemPath) & ~(editableAttributes | FileAttributes.Normal);
+                FileAttributes attributes = File.GetAttributes(handle) & ~(editableAttributes | FileAttributes.Normal);
                 
                 if (IsReadOnly)
                     attributes |= FileAttributes.ReadOnly;
@@ -318,16 +339,7 @@ namespace FastExplorer.ViewModels.Windows
                 if (attributes == 0)
                     attributes = FileAttributes.Normal;
                 
-                if (_isDirectory)
-                {
-                    var dirInfo = new DirectoryInfo(_itemPath);
-                    dirInfo.Attributes = attributes;
-                }
-                else
-                {
-                    var fileInfo = new FileInfo(_itemPath);
-                    fileInfo.Attributes = attributes;
-                }
+                File.SetAttributes(handle, attributes);
                 
                 ErrorMessage = string.Empty;
             }
@@ -340,6 +352,10 @@ namespace FastExplorer.ViewModels.Windows
         }
 
         #endregion
+
+        [DllImport("kernel32.dll", EntryPoint = "CreateFileW", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern SafeFileHandle OpenAttributeTarget(string name, uint access, uint share,
+            IntPtr security, uint creation, uint flags, IntPtr template);
     }
 
     /// <summary>

@@ -143,10 +143,8 @@ namespace FastExplorer.Helpers
                     var valueElement = dataElement.Element(ns + "value");
                     if (valueElement != null)
                     {
-                        var value = valueElement.Value;
-                        // XMLエスケープを解除
-                        value = UnescapeXml(value);
-                        result[key] = value;
+                        // XDocument already decodes XML entities exactly once.
+                        result[key] = valueElement.Value;
                     }
                 }
 
@@ -157,31 +155,6 @@ namespace FastExplorer.Helpers
                 // ログ出力は不要
                 return null;
             }
-        }
-
-        /// <summary>
-        /// XMLエスケープを解除します
-        /// </summary>
-        /// <param name="text">エスケープされたテキスト</param>
-        /// <returns>エスケープ解除されたテキスト</returns>
-        private static string UnescapeXml(string text)
-        {
-            if (string.IsNullOrEmpty(text))
-            {
-                return text;
-            }
-
-            // XMLエンティティをデコード
-            text = text.Replace("&amp;", "&");
-            text = text.Replace("&lt;", "<");
-            text = text.Replace("&gt;", ">");
-            text = text.Replace("&quot;", "\"");
-            text = text.Replace("&apos;", "'");
-            // XMLの改行エンティティを実際の改行に変換
-            text = text.Replace("&#xA;", "\n");
-            text = text.Replace("&#xD;", "\r");
-            
-            return text;
         }
 
         /// <summary>

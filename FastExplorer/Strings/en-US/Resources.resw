@@ -203,7 +203,7 @@
     <value>Date modified</value>
   </data>
   <data name="DeleteConfirmMessage" xml:space="preserve">
-    <value>Delete &amp;quot;{0}&amp;quot;?</value>
+    <value>Delete &quot;{0}&quot;?</value>
   </data>
   <data name="DeleteConfirmMessageMultiple" xml:space="preserve">
     <value>Delete {0} items?</value>
@@ -212,7 +212,7 @@
     <value>Delete Confirmation</value>
   </data>
   <data name="DeleteFailed" xml:space="preserve">
-    <value>Failed to delete &amp;quot;{0}&amp;quot;.</value>
+    <value>Failed to delete &quot;{0}&quot;.</value>
   </data>
   <data name="DeleteFailedMultiple" xml:space="preserve">
     <value>Failed to delete {0} items.</value>
@@ -287,10 +287,10 @@
     <value>File</value>
   </data>
   <data name="FileOverwriteConfirmMessage" xml:space="preserve">
-    <value>A file with the same name already exists.&amp;#xA;&amp;#xA;Source:&amp;#xA;{0}&amp;#xA;&amp;#xA;Destination:&amp;#xA;{1}&amp;#xA;&amp;#xA;Do you want to overwrite it?</value>
+    <value>A file with the same name already exists.&#xA;&#xA;Source:&#xA;{0}&#xA;&#xA;Destination:&#xA;{1}&#xA;&#xA;Do you want to overwrite it?</value>
   </data>
   <data name="FileOverwriteConfirmMessageFallback" xml:space="preserve">
-    <value>A file with the same name already exists.&amp;#xA;&amp;#xA;Source:&amp;#xA;{0}&amp;#xA;&amp;#xA;Destination:&amp;#xA;{1}&amp;#xA;&amp;#xA;Do you want to overwrite it?</value>
+    <value>A file with the same name already exists.&#xA;&#xA;Source:&#xA;{0}&#xA;&#xA;Destination:&#xA;{1}&#xA;&#xA;Do you want to overwrite it?</value>
   </data>
   <data name="FileOverwriteConfirmTitle" xml:space="preserve">
     <value>File Overwrite Confirmation</value>
@@ -314,7 +314,7 @@
     <value>Folder</value>
   </data>
   <data name="FolderSize" xml:space="preserve">
-    <value>&amp;lt;Folder&amp;gt;</value>
+    <value>&lt;Folder&gt;</value>
   </data>
   <data name="FreeSpace" xml:space="preserve">
     <value>Free space</value>
@@ -437,7 +437,7 @@
     <value>No</value>
   </data>
   <data name="NoNetworkPlaces" xml:space="preserve">
-    <value>No network places. You can disable the widget if you don&amp;apos;t use network places.</value>
+    <value>No network places. You can disable the widget if you don&apos;t use network places.</value>
   </data>
   <data name="Disable" xml:space="preserve">
     <value>Disable</value>

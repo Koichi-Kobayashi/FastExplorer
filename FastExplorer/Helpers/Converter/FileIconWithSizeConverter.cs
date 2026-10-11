@@ -134,11 +134,8 @@ namespace FastExplorer.Helpers.Converter
 
         private static string BuildCacheKey(FileSystemItem item, int size)
         {
-            // サイズはバケット化（32/48/256）でキャッシュを増やしすぎない
-            var bucket = size <= 16 ? 16 : size <= 32 ? 32 : size <= 48 ? 48 : 256;
-
             if (item.IsDirectory)
-                return $"dir:{bucket}";
+                return $"dir:{size}";
 
             var ext = (item.Extension ?? string.Empty).Trim();
             if (string.IsNullOrEmpty(ext))
@@ -149,10 +146,10 @@ namespace FastExplorer.Helpers.Converter
                 ext.Equals(".lnk", StringComparison.OrdinalIgnoreCase) ||
                 ext.Equals(".ico", StringComparison.OrdinalIgnoreCase))
             {
-                return $"path:{item.FullPath ?? string.Empty}:{bucket}";
+                return $"path:{item.FullPath ?? string.Empty}:{size}";
             }
 
-            return $"ext:{ext.ToLowerInvariant()}:{bucket}";
+            return $"ext:{ext.ToLowerInvariant()}:{size}";
         }
 
         private ImageSource? GetIcon(FileSystemItem item, int requestedSize)

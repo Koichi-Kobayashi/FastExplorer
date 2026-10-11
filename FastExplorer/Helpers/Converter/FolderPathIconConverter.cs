@@ -104,15 +104,13 @@ namespace FastExplorer.Helpers.Converter
 
                 var requestedSize = ParseSize(parameter, fallback: 48);
                 requestedSize = Math.Clamp(requestedSize, 16, 256);
-                var bucket = BucketSize(requestedSize);
 
                 if (string.IsNullOrWhiteSpace(path))
                 {
-                    return GetCachedOrCreate($"folder:default:{bucket}", () => GetDefaultFolderIcon(requestedSize));
+                    return GetCachedOrCreate($"folder:default:{requestedSize}", () => GetDefaultFolderIcon(requestedSize));
                 }
 
-                // キャッシュキーは bucket を使用して増えすぎないようにする
-                var cacheKey = $"path:{path}:{bucket}";
+                var cacheKey = $"path:{path}:{requestedSize}";
                 return GetCachedOrCreate(cacheKey, () => GetIconForPath(path, requestedSize) ?? GetDefaultFolderIcon(requestedSize));
             }
             catch
@@ -151,9 +149,6 @@ namespace FastExplorer.Helpers.Converter
 
             return fallback;
         }
-
-        private static int BucketSize(int requestedSize)
-            => requestedSize <= 16 ? 16 : requestedSize <= 32 ? 32 : requestedSize <= 48 ? 48 : 256;
 
         private static int GetImageListId(int requestedSize)
             => requestedSize <= 16 ? SHIL_SMALL

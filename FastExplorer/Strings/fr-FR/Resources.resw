@@ -56,7 +56,7 @@
     <value>À propos de Fast Explorer</value>
   </data>
   <data name="AccessType" xml:space="preserve">
-    <value>Type d&amp;apos;accès</value>
+    <value>Type d&apos;accès</value>
   </data>
   <data name="Accessed" xml:space="preserve">
     <value>Accédé</value>
@@ -80,7 +80,7 @@
     <value>Application</value>
   </data>
   <data name="AppMadeWithAI" xml:space="preserve">
-    <value>Cette application est faite à 90% avec l&amp;apos;IA.</value>
+    <value>Cette application est faite à 90% avec l&apos;IA.</value>
   </data>
   <data name="Appearance" xml:space="preserve">
     <value>Apparence</value>
@@ -101,10 +101,10 @@
     <value>Croissant</value>
   </data>
   <data name="AttributeSaveError" xml:space="preserve">
-    <value>Échec de l&amp;apos;enregistrement des attributs : {0}</value>
+    <value>Échec de l&apos;enregistrement des attributs : {0}</value>
   </data>
   <data name="BackgroundImage" xml:space="preserve">
-    <value>Image d&amp;apos;arrière-plan</value>
+    <value>Image d&apos;arrière-plan</value>
   </data>
   <data name="Bottom" xml:space="preserve">
     <value>Bas</value>
@@ -119,7 +119,7 @@
     <value>Centre</value>
   </data>
   <data name="ClearBackgroundImage" xml:space="preserve">
-    <value>Effacer l&amp;apos;image d&amp;apos;arrière-plan</value>
+    <value>Effacer l&apos;image d&apos;arrière-plan</value>
   </data>
   <data name="ClearSearch" xml:space="preserve">
     <value>Effacer la recherche</value>
@@ -146,13 +146,13 @@
     <value>Menu contextuel</value>
   </data>
   <data name="ContextMenuDescription" xml:space="preserve">
-    <value>Si vous décochez cette option, le menu contextuel standard du système d&amp;apos;exploitation sera affiché.</value>
+    <value>Si vous décochez cette option, le menu contextuel standard du système d&apos;exploitation sera affiché.</value>
   </data>
   <data name="ContextMenuTypeCustom" xml:space="preserve">
     <value>Menu contextuel personnalisé</value>
   </data>
   <data name="ContextMenuTypeOSStandard" xml:space="preserve">
-    <value>Menu contextuel standard du système d&amp;apos;exploitation</value>
+    <value>Menu contextuel standard du système d&apos;exploitation</value>
   </data>
   <data name="ContextMenuTypeThemed" xml:space="preserve">
     <value>Menu contextuel avec thème</value>
@@ -203,7 +203,7 @@
     <value>Date de modification</value>
   </data>
   <data name="DeleteConfirmMessage" xml:space="preserve">
-    <value>Supprimer &amp;quot;{0}&amp;quot; ?</value>
+    <value>Supprimer &quot;{0}&quot; ?</value>
   </data>
   <data name="DeleteConfirmMessageMultiple" xml:space="preserve">
     <value>Supprimer {0} éléments ?</value>
@@ -212,7 +212,7 @@
     <value>Confirmation de suppression</value>
   </data>
   <data name="DeleteFailed" xml:space="preserve">
-    <value>Échec de la suppression de &amp;quot;{0}&amp;quot;.</value>
+    <value>Échec de la suppression de &quot;{0}&quot;.</value>
   </data>
   <data name="DeleteFailedMultiple" xml:space="preserve">
     <value>Échec de la suppression de {0} éléments.</value>
@@ -248,10 +248,10 @@
     <value>Lecteurs</value>
   </data>
   <data name="DuplicateTab" xml:space="preserve">
-    <value>Dupliquer l&amp;apos;onglet</value>
+    <value>Dupliquer l&apos;onglet</value>
   </data>
   <data name="DuplicateTabInNewWindow" xml:space="preserve">
-    <value>Dupliquer l&amp;apos;onglet dans une nouvelle fenêtre</value>
+    <value>Dupliquer l&apos;onglet dans une nouvelle fenêtre</value>
   </data>
   <data name="EditPath" xml:space="preserve">
     <value>Modifier le chemin</value>
@@ -287,16 +287,16 @@
     <value>Fichier</value>
   </data>
   <data name="FileOverwriteConfirmMessage" xml:space="preserve">
-    <value>Un fichier portant le même nom existe déjà.&amp;#xA;&amp;#xA;Source :&amp;#xA;{0}&amp;#xA;&amp;#xA;Destination :&amp;#xA;{1}&amp;#xA;&amp;#xA;Voulez-vous le remplacer ?</value>
+    <value>Un fichier portant le même nom existe déjà.&#xA;&#xA;Source :&#xA;{0}&#xA;&#xA;Destination :&#xA;{1}&#xA;&#xA;Voulez-vous le remplacer ?</value>
   </data>
   <data name="FileOverwriteConfirmMessageFallback" xml:space="preserve">
-    <value>Un fichier portant le même nom existe déjà.&amp;#xA;&amp;#xA;Source :&amp;#xA;{0}&amp;#xA;&amp;#xA;Destination :&amp;#xA;{1}&amp;#xA;&amp;#xA;Voulez-vous le remplacer ?</value>
+    <value>Un fichier portant le même nom existe déjà.&#xA;&#xA;Source :&#xA;{0}&#xA;&#xA;Destination :&#xA;{1}&#xA;&#xA;Voulez-vous le remplacer ?</value>
   </data>
   <data name="FileOverwriteConfirmTitle" xml:space="preserve">
     <value>Confirmation de remplacement de fichier</value>
   </data>
   <data name="FileTooLargeForPreview" xml:space="preserve">
-    <value>La taille du fichier est trop grande ({0}MB). Impossible d&amp;apos;afficher l&amp;apos;aperçu.</value>
+    <value>La taille du fichier est trop grande ({0}MB). Impossible d&apos;afficher l&apos;aperçu.</value>
   </data>
   <data name="Fill" xml:space="preserve">
     <value>Remplir</value>
@@ -314,7 +314,7 @@
     <value>Dossier</value>
   </data>
   <data name="FolderSize" xml:space="preserve">
-    <value>&amp;lt;Dossier&amp;gt;</value>
+    <value>&lt;Dossier&gt;</value>
   </data>
   <data name="FreeSpace" xml:space="preserve">
     <value>Espace libre</value>
@@ -362,7 +362,7 @@
     <value>Langue</value>
   </data>
   <data name="LanguageChangedMessage" xml:space="preserve">
-    <value>Le paramètre de langue a été modifié. Veuillez redémarrer l&amp;apos;application pour appliquer les modifications.</value>
+    <value>Le paramètre de langue a été modifié. Veuillez redémarrer l&apos;application pour appliquer les modifications.</value>
   </data>
   <data name="LanguageChangedTitle" xml:space="preserve">
     <value>Paramètre de langue modifié</value>
@@ -404,7 +404,7 @@
     <value>Modifié</value>
   </data>
   <data name="MoveTabToNewWindow" xml:space="preserve">
-    <value>Déplacer l&amp;apos;onglet vers une nouvelle fenêtre</value>
+    <value>Déplacer l&apos;onglet vers une nouvelle fenêtre</value>
   </data>
   <data name="Music" xml:space="preserve">
     <value>Musique</value>
@@ -437,7 +437,7 @@
     <value>Non</value>
   </data>
   <data name="NoNetworkPlaces" xml:space="preserve">
-    <value>Aucun emplacement réseau. Vous pouvez désactiver le widget si vous n&amp;apos;utilisez pas d&amp;apos;emplacements réseau.</value>
+    <value>Aucun emplacement réseau. Vous pouvez désactiver le widget si vous n&apos;utilisez pas d&apos;emplacements réseau.</value>
   </data>
   <data name="Disable" xml:space="preserve">
     <value>Désactiver</value>
@@ -533,7 +533,7 @@
     <value>Fichiers récents</value>
   </data>
   <data name="NoPreview" xml:space="preserve">
-    <value>Impossible d&amp;apos;afficher l&amp;apos;aperçu</value>
+    <value>Impossible d&apos;afficher l&apos;aperçu</value>
   </data>
   <data name="None" xml:space="preserve">
     <value>Aucun</value>
@@ -560,7 +560,7 @@
     <value>Opération</value>
   </data>
   <data name="OriginalSize" xml:space="preserve">
-    <value>Afficher en taille d&amp;apos;origine</value>
+    <value>Afficher en taille d&apos;origine</value>
   </data>
   <data name="Paste" xml:space="preserve">
     <value>Coller</value>
@@ -641,7 +641,7 @@
     <value>Échec du chargement des informations de sécurité : {0}</value>
   </data>
   <data name="SelectBackgroundImage" xml:space="preserve">
-    <value>Sélectionner l&amp;apos;image d&amp;apos;arrière-plan</value>
+    <value>Sélectionner l&apos;image d&apos;arrière-plan</value>
   </data>
   <data name="SelectShortcutTarget" xml:space="preserve">
     <value>Sélectionner la cible du raccourci</value>
@@ -662,7 +662,7 @@
     <value>Trier</value>
   </data>
   <data name="SplitPaneDescription" xml:space="preserve">
-    <value>Lorsqu&amp;apos;il est activé, vous pouvez afficher des dossiers dans deux panneaux, gauche et droit. Redémarrez l&amp;apos;application pour appliquer les modifications.</value>
+    <value>Lorsqu&apos;il est activé, vous pouvez afficher des dossiers dans deux panneaux, gauche et droit. Redémarrez l&apos;application pour appliquer les modifications.</value>
   </data>
   <data name="Start" xml:space="preserve">
     <value>Début</value>
@@ -686,7 +686,7 @@
     <value>Couleur du thème</value>
   </data>
   <data name="ThemeColorDescription" xml:space="preserve">
-    <value>Sélectionnez une couleur d&amp;apos;accentuation à utiliser dans le thème clair.</value>
+    <value>Sélectionnez une couleur d&apos;accentuation à utiliser dans le thème clair.</value>
   </data>
   <data name="ThisMonth" xml:space="preserve">
     <value>Ce mois</value>
@@ -704,7 +704,7 @@
     <value>Répéter en mosaïque</value>
   </data>
   <data name="Today" xml:space="preserve">
-    <value>Aujourd&amp;apos;hui</value>
+    <value>Aujourd&apos;hui</value>
   </data>
   <data name="Top" xml:space="preserve">
     <value>Haut</value>
@@ -731,7 +731,7 @@
     <value>Vidéos</value>
   </data>
   <data name="ViewMode" xml:space="preserve">
-    <value>Mode d&amp;apos;affichage</value>
+    <value>Mode d&apos;affichage</value>
   </data>
   <data name="ViewModeContent" xml:space="preserve">
     <value>Contenu</value>

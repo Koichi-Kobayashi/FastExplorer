@@ -203,7 +203,7 @@
     <value>संशोधित दिनांक</value>
   </data>
   <data name="DeleteConfirmMessage" xml:space="preserve">
-    <value>&amp;quot;{0}&amp;quot; हटाएं?</value>
+    <value>&quot;{0}&quot; हटाएं?</value>
   </data>
   <data name="DeleteConfirmMessageMultiple" xml:space="preserve">
     <value>{0} आइटम हटाएं?</value>
@@ -212,7 +212,7 @@
     <value>हटाने की पुष्टि</value>
   </data>
   <data name="DeleteFailed" xml:space="preserve">
-    <value>&amp;quot;{0}&amp;quot; हटाने में विफल।</value>
+    <value>&quot;{0}&quot; हटाने में विफल।</value>
   </data>
   <data name="DeleteFailedMultiple" xml:space="preserve">
     <value>{0} आइटम हटाने में विफल।</value>
@@ -287,10 +287,10 @@
     <value>फ़ाइल</value>
   </data>
   <data name="FileOverwriteConfirmMessage" xml:space="preserve">
-    <value>समान नाम वाली फ़ाइल पहले से मौजूद है।&amp;#xA;&amp;#xA;स्रोत:&amp;#xA;{0}&amp;#xA;&amp;#xA;गंतव्य:&amp;#xA;{1}&amp;#xA;&amp;#xA;क्या आप इसे अधिलेखित करना चाहते हैं?</value>
+    <value>समान नाम वाली फ़ाइल पहले से मौजूद है।&#xA;&#xA;स्रोत:&#xA;{0}&#xA;&#xA;गंतव्य:&#xA;{1}&#xA;&#xA;क्या आप इसे अधिलेखित करना चाहते हैं?</value>
   </data>
   <data name="FileOverwriteConfirmMessageFallback" xml:space="preserve">
-    <value>समान नाम वाली फ़ाइल पहले से मौजूद है।&amp;#xA;&amp;#xA;स्रोत:&amp;#xA;{0}&amp;#xA;&amp;#xA;गंतव्य:&amp;#xA;{1}&amp;#xA;&amp;#xA;क्या आप इसे अधिलेखित करना चाहते हैं?</value>
+    <value>समान नाम वाली फ़ाइल पहले से मौजूद है।&#xA;&#xA;स्रोत:&#xA;{0}&#xA;&#xA;गंतव्य:&#xA;{1}&#xA;&#xA;क्या आप इसे अधिलेखित करना चाहते हैं?</value>
   </data>
   <data name="FileOverwriteConfirmTitle" xml:space="preserve">
     <value>फ़ाइल अधिलेखन पुष्टि</value>
@@ -314,7 +314,7 @@
     <value>फ़ोल्डर</value>
   </data>
   <data name="FolderSize" xml:space="preserve">
-    <value>&amp;lt;फ़ोल्डर&amp;gt;</value>
+    <value>&lt;फ़ोल्डर&gt;</value>
   </data>
   <data name="FreeSpace" xml:space="preserve">
     <value>खाली स्थान</value>

@@ -287,10 +287,10 @@
     <value>ファイル</value>
   </data>
   <data name="FileOverwriteConfirmMessage" xml:space="preserve">
-    <value>同じ名前のファイルが既に存在します。&amp;#xA;&amp;#xA;コピー元:&amp;#xA;{0}&amp;#xA;&amp;#xA;コピー先:&amp;#xA;{1}&amp;#xA;&amp;#xA;上書きしますか？</value>
+    <value>同じ名前のファイルが既に存在します。&#xA;&#xA;コピー元:&#xA;{0}&#xA;&#xA;コピー先:&#xA;{1}&#xA;&#xA;上書きしますか？</value>
   </data>
   <data name="FileOverwriteConfirmMessageFallback" xml:space="preserve">
-    <value>同じ名前のファイルが既に存在します。&amp;#xA;&amp;#xA;コピー元:&amp;#xA;{0}&amp;#xA;&amp;#xA;コピー先:&amp;#xA;{1}&amp;#xA;&amp;#xA;上書きしますか？</value>
+    <value>同じ名前のファイルが既に存在します。&#xA;&#xA;コピー元:&#xA;{0}&#xA;&#xA;コピー先:&#xA;{1}&#xA;&#xA;上書きしますか？</value>
   </data>
   <data name="FileOverwriteConfirmTitle" xml:space="preserve">
     <value>ファイルの上書き確認</value>
@@ -314,7 +314,7 @@
     <value>フォルダー</value>
   </data>
   <data name="FolderSize" xml:space="preserve">
-    <value>&amp;lt;フォルダー&amp;gt;</value>
+    <value>&lt;フォルダー&gt;</value>
   </data>
   <data name="FreeSpace" xml:space="preserve">
     <value>空き領域</value>
