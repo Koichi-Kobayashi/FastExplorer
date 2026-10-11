@@ -19,6 +19,9 @@ namespace FastExplorer.Models
         private string _fullPath = string.Empty;
         private long _size;
         private bool _isSizeResolved;
+        private DateTime _lastModified;
+        private bool _isDirectory;
+        private FileAttributes _attributes;
         internal bool HasCachedSize => _isSizeResolved;
 
         /// <summary>
@@ -48,7 +51,11 @@ namespace FastExplorer.Models
             {
                 if (_fullPath == value) return;
                 _fullPath = value;
+                _isSizeResolved = false;
+                _cachedFormattedSize = null;
                 OnPropertyChanged(nameof(FullPath));
+                OnPropertyChanged(nameof(Size));
+                OnPropertyChanged(nameof(FormattedSize));
             }
         }
 
@@ -59,10 +66,10 @@ namespace FastExplorer.Models
             _size = source._size;
             _isSizeResolved = source._isSizeResolved;
             Extension = source.Extension;
-            LastModified = source.LastModified;
-            IsDirectory = source.IsDirectory;
+            _lastModified = source.LastModified;
+            _isDirectory = source.IsDirectory;
             Kind = source.Kind;
-            Attributes = source.Attributes;
+            _attributes = source.Attributes;
             TagsText = source.TagsText;
             Tags = source.Tags;
             OriginalPath = source.OriginalPath;
@@ -130,17 +137,50 @@ namespace FastExplorer.Models
         /// <summary>
         /// 最終更新日時を取得または設定します
         /// </summary>
-        public DateTime LastModified { get; set; }
+        public DateTime LastModified
+        {
+            get => _lastModified;
+            set
+            {
+                if (_lastModified == value) return;
+                _lastModified = value;
+                _cachedFormattedDate = null;
+                OnPropertyChanged(nameof(LastModified));
+                OnPropertyChanged(nameof(FormattedDate));
+            }
+        }
 
         /// <summary>
         /// ディレクトリかどうかを示す値を取得または設定します
         /// </summary>
-        public bool IsDirectory { get; set; }
+        public bool IsDirectory
+        {
+            get => _isDirectory;
+            set
+            {
+                if (_isDirectory == value) return;
+                _isDirectory = value;
+                _cachedFormattedSize = null;
+                OnPropertyChanged(nameof(IsDirectory));
+                OnPropertyChanged(nameof(DisplayName));
+                OnPropertyChanged(nameof(FormattedSize));
+            }
+        }
 
         /// <summary>
         /// ファイル属性を取得または設定します
         /// </summary>
-        public FileAttributes Attributes { get; set; }
+        public FileAttributes Attributes
+        {
+            get => _attributes;
+            set
+            {
+                if (_attributes == value) return;
+                _attributes = value;
+                OnPropertyChanged(nameof(Attributes));
+                OnPropertyChanged(nameof(IsHidden));
+            }
+        }
 
         /// <summary>
         /// 隠しファイル/フォルダかどうか
@@ -183,11 +223,20 @@ namespace FastExplorer.Models
         private long _cachedSize = -1;
         private DateTime _cachedLastModified = DateTime.MinValue;
         private DateFormatType _cachedDateFormat = DateFormatType.App;
+        private string? _cachedDateLanguage;
+        private long _cachedDateTimestamp;
 
         /// <summary>
         /// 表示用の名前を取得します（ディレクトリの場合は名前、ファイルの場合は拡張子を除いた名前）
         /// </summary>
-        public string DisplayName => IsDirectory ? Name : Path.GetFileNameWithoutExtension(Name);
+        public string DisplayName
+        {
+            get
+            {
+                var name = IsDirectory ? Name : Path.GetFileNameWithoutExtension(Name);
+                return string.IsNullOrEmpty(name) ? Name : name;
+            }
+        }
 
         /// <summary>
         /// フォーマット済みのサイズ文字列を取得します（ディレクトリの場合は"&lt;DIR&gt;"）
@@ -219,7 +268,10 @@ namespace FastExplorer.Models
                 // キャッシュが有効な場合はキャッシュを返す（ListView表示の高速化）
                 // 日付形式が変更された場合も再計算が必要
                 var currentDateFormat = DateFormatHelper.CurrentDateFormat;
-                if (_cachedFormattedDate != null && _cachedLastModified == LastModified && _cachedDateFormat == currentDateFormat)
+                var language = LocalizationHelper.CurrentLanguageCode;
+                long now = Environment.TickCount64;
+                if (_cachedFormattedDate != null && _cachedLastModified == LastModified && _cachedDateFormat == currentDateFormat &&
+                    _cachedDateLanguage == language && (currentDateFormat != DateFormatType.App || now - _cachedDateTimestamp < 1000))
                 {
                     return _cachedFormattedDate;
                 }
@@ -227,6 +279,8 @@ namespace FastExplorer.Models
                 _cachedFormattedDate = DateFormatHelper.FormatDate(LastModified);
                 _cachedLastModified = LastModified;
                 _cachedDateFormat = currentDateFormat;
+                _cachedDateLanguage = language;
+                _cachedDateTimestamp = now;
                 return _cachedFormattedDate;
             }
         }

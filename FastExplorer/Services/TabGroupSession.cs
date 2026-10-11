@@ -19,8 +19,7 @@ public sealed class TabGroupSession
     public TabGroup Restore()
     {
         var color = Colors.DodgerBlue;
-        try { color = (Color)ColorConverter.ConvertFromString(Color); }
-        catch (FormatException) { }
+        if (FastExplorer.Helpers.Converter.FastColorConverter.TryParseHexColor(Color, out var parsed)) color = parsed;
         return new TabGroup { Id = Id, Header = Header, Color = color, IsExpanded = IsExpanded };
     }
 }

@@ -37,6 +37,11 @@ namespace FastExplorer.Helpers.Converter
             
             try
             {
+                if (path.StartsWith("tag:", StringComparison.OrdinalIgnoreCase))
+                {
+                    items.Add(new BreadcrumbItem { Name = path.Substring(4), Path = path });
+                    return items;
+                }
                 if (FastExplorer.Services.NetworkBrowserService.TryGetUncParts(path, out var uncParts))
                 {
                     items.Add(new BreadcrumbItem { Name = LocalizationHelper.GetString("Network", "ネットワーク"), Path = FastExplorer.Services.NetworkBrowserService.RootPath });

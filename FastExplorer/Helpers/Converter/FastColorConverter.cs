@@ -22,7 +22,7 @@ namespace FastExplorer.Helpers.Converter
             var startIndex = hex[0] == '#' ? 1 : 0;
             var length = hex.Length - startIndex;
 
-            if (length == 6)
+            if (length == 6 && (startIndex == 1 || hex.All(Uri.IsHexDigit)))
             {
                 // #RRGGBB形式（不透明度は255）
                 return Color.FromRgb(
@@ -30,7 +30,7 @@ namespace FastExplorer.Helpers.Converter
                     ParseHexByte(hex, startIndex + 2),
                     ParseHexByte(hex, startIndex + 4));
             }
-            else if (length == 8)
+            else if (length == 8 && (startIndex == 1 || hex.All(Uri.IsHexDigit)))
             {
                 // #AARRGGBB形式
                 return Color.FromArgb(
@@ -64,7 +64,7 @@ namespace FastExplorer.Helpers.Converter
                 var startIndex = hex[0] == '#' ? 1 : 0;
                 var length = hex.Length - startIndex;
 
-                if (length == 6)
+                if (length == 6 && (startIndex == 1 || hex.All(Uri.IsHexDigit)))
                 {
                     // #RRGGBB形式（不透明度は255）
                     color = Color.FromRgb(
@@ -73,7 +73,7 @@ namespace FastExplorer.Helpers.Converter
                         ParseHexByte(hex, startIndex + 4));
                     return true;
                 }
-                else if (length == 8)
+                else if (length == 8 && (startIndex == 1 || hex.All(Uri.IsHexDigit)))
                 {
                     // #AARRGGBB形式
                     color = Color.FromArgb(
@@ -112,11 +112,11 @@ namespace FastExplorer.Helpers.Converter
             // 0-9, A-F, a-f を直接数値に変換（分岐を最小化）
             int v1 = c1 >= '0' && c1 <= '9' ? c1 - '0' :
                      c1 >= 'A' && c1 <= 'F' ? c1 - 'A' + 10 :
-                     c1 >= 'a' && c1 <= 'f' ? c1 - 'a' + 10 : 0;
+                     c1 >= 'a' && c1 <= 'f' ? c1 - 'a' + 10 : throw new FormatException("Invalid hexadecimal color digit.");
 
             int v2 = c2 >= '0' && c2 <= '9' ? c2 - '0' :
                      c2 >= 'A' && c2 <= 'F' ? c2 - 'A' + 10 :
-                     c2 >= 'a' && c2 <= 'f' ? c2 - 'a' + 10 : 0;
+                     c2 >= 'a' && c2 <= 'f' ? c2 - 'a' + 10 : throw new FormatException("Invalid hexadecimal color digit.");
 
             return (byte)((v1 << 4) | v2);
         }

@@ -52,7 +52,8 @@ namespace FastExplorer.Helpers
             lock (_nowLock)
             {
                 // 1秒以内の場合はキャッシュを使用（ListView表示の高速化）
-                if ((now - _cachedNow).TotalMilliseconds < NowCacheMilliseconds)
+                var age = (now - _cachedNow).TotalMilliseconds;
+                if (age >= 0 && age < NowCacheMilliseconds)
                 {
                     return _cachedNow;
                 }
