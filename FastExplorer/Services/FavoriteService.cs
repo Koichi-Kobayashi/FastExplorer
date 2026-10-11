@@ -19,6 +19,7 @@ namespace FastExplorer.Services
 
         private readonly string _favoritesFilePath;
         private List<FavoriteItem> _favorites = new();
+        private bool _preserveUnreadFavorites;
 
         #endregion
 
@@ -67,6 +68,8 @@ namespace FastExplorer.Services
             if (string.IsNullOrWhiteSpace(path))
                 return;
 
+            path = NormalizeFavoritePath(path);
+
             // 既に同じパスが存在する場合は追加しない（Any()を最適化）
             foreach (var existingFavorite in _favorites)
             {
@@ -76,7 +79,7 @@ namespace FastExplorer.Services
 
             var favorite = new FavoriteItem
             {
-                Name = string.IsNullOrWhiteSpace(name) ? Path.GetFileName(path) ?? path : name,
+                Name = string.IsNullOrWhiteSpace(name) ? GetFavoriteName(path) : name,
                 Path = path
             };
 
@@ -113,6 +116,8 @@ namespace FastExplorer.Services
         /// <param name="path">削除するお気に入りのパス</param>
         public void RemoveFavoriteByPath(string path)
         {
+            if (string.IsNullOrWhiteSpace(path)) return;
+            path = NormalizeFavoritePath(path);
             // LINQのFirstOrDefault()を直接ループに置き換え（メモリ割り当てを削減）
             FavoriteItem? favoriteToRemove = null;
             foreach (var favorite in _favorites)
@@ -134,19 +139,46 @@ namespace FastExplorer.Services
 
         #region ファイル操作
 
+        private static string NormalizeFavoritePath(string path)
+        {
+            try
+            {
+                if (Path.IsPathFullyQualified(path))
+                    return Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException) { }
+            // Keep shell/tag paths and other virtual identifiers unchanged.
+            return path;
+        }
+
+        private static string GetFavoriteName(string path)
+        {
+            var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
+            return string.IsNullOrEmpty(name) ? path : name;
+        }
+
         /// <summary>
         /// お気に入りを保存します
         /// </summary>
         private void SaveFavorites()
         {
+            if (_preserveUnreadFavorites) return;
+            string? tempPath = null;
             try
             {
                 var json = JsonSerializer.Serialize(_favorites, new JsonSerializerOptions { WriteIndented = true });
-                File.WriteAllText(_favoritesFilePath, json);
+                tempPath = _favoritesFilePath + ".tmp." + Guid.NewGuid().ToString("N");
+                File.WriteAllText(tempPath, json);
+                File.Move(tempPath, _favoritesFilePath, overwrite: true);
             }
             catch
             {
                 // エラーハンドリング
+            }
+            finally
+            {
+                if (tempPath != null)
+                    try { File.Delete(tempPath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             }
         }
 
@@ -155,12 +187,29 @@ namespace FastExplorer.Services
         /// </summary>
         private void LoadFavorites()
         {
+            _preserveUnreadFavorites = false;
             try
             {
                 if (File.Exists(_favoritesFilePath))
                 {
                     var json = File.ReadAllText(_favoritesFilePath);
-                    _favorites = JsonSerializer.Deserialize<List<FavoriteItem>>(json) ?? new List<FavoriteItem>();
+                    var loaded = JsonSerializer.Deserialize<List<FavoriteItem>>(json) ?? new List<FavoriteItem>();
+                    _favorites = new List<FavoriteItem>();
+                    var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    var ids = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (var favorite in loaded)
+                    {
+                        if (favorite == null || string.IsNullOrWhiteSpace(favorite.Path)) continue;
+                        favorite.Path = NormalizeFavoritePath(favorite.Path);
+                        if (!paths.Add(favorite.Path)) continue;
+                        if (string.IsNullOrWhiteSpace(favorite.Id) || !ids.Add(favorite.Id))
+                        {
+                            favorite.Id = Guid.NewGuid().ToString();
+                            ids.Add(favorite.Id);
+                        }
+                        if (string.IsNullOrWhiteSpace(favorite.Name)) favorite.Name = GetFavoriteName(favorite.Path);
+                        _favorites.Add(favorite);
+                    }
                 }
                 else
                 {
@@ -168,10 +217,26 @@ namespace FastExplorer.Services
                     InitializeDefaultFavorites();
                 }
             }
-            catch
+            catch (JsonException)
             {
                 _favorites = new List<FavoriteItem>();
-                InitializeDefaultFavorites();
+                // Never replace the only copy of a damaged user file.
+                bool backedUp = false;
+                try
+                {
+                    File.Copy(_favoritesFilePath, _favoritesFilePath + ".bak." + Guid.NewGuid().ToString("N"));
+                    backedUp = true;
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+                _preserveUnreadFavorites = !backedUp;
+                InitializeDefaultFavorites(save: backedUp);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _favorites = new List<FavoriteItem>();
+                _preserveUnreadFavorites = true;
+                InitializeDefaultFavorites(save: false);
             }
         }
 
@@ -182,7 +247,7 @@ namespace FastExplorer.Services
         /// <summary>
         /// デフォルトのお気に入りを初期化します
         /// </summary>
-        private void InitializeDefaultFavorites()
+        private void InitializeDefaultFavorites(bool save = true)
         {
             _favorites.Clear();
 
@@ -238,7 +303,7 @@ namespace FastExplorer.Services
             // ネットワークを追加
             AddDefaultFolder(LocalizationHelper.GetString("Network"), "shell:NetworkPlacesFolder");
 
-            SaveFavorites();
+            if (save) SaveFavorites();
         }
 
         /// <summary>

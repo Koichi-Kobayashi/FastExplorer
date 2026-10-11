@@ -31,40 +31,37 @@ public static class PowerShellPathHelper
                 @"C:\Program Files (x86)\PowerShell\7\pwsh.exe"
             };
 
-            foreach (var path in possiblePaths)
-            {
-                if (File.Exists(path))
-                    return path;
-            }
-
             // PowerShell 5.1 (powershell.exe) を探す
             var system32 = Environment.GetFolderPath(Environment.SpecialFolder.System);
             var powershellPath = Path.Combine(system32, "WindowsPowerShell", "v1.0", "powershell.exe");
-            if (File.Exists(powershellPath))
-                return powershellPath;
-
-            // 環境変数PATHから探す
-            var pathEnv = Environment.GetEnvironmentVariable("PATH");
-            if (!string.IsNullOrEmpty(pathEnv))
-            {
-                var paths = pathEnv.Split(Path.PathSeparator);
-                foreach (var path in paths)
-                {
-                    var pwshPath = Path.Combine(path, "pwsh.exe");
-                    if (File.Exists(pwshPath))
-                        return pwshPath;
-
-                    var psPath = Path.Combine(path, "powershell.exe");
-                    if (File.Exists(psPath))
-                        return psPath;
-                }
-            }
+            return FindPowerShellPath(possiblePaths, powershellPath, Environment.GetEnvironmentVariable("PATH"));
         }
         catch (Exception)
         {
             throw;
         }
 
+    }
+
+    internal static string? FindPowerShellPath(IEnumerable<string> preferredPaths, string systemPath, string? pathEnv)
+    {
+        foreach (var path in preferredPaths)
+            if (File.Exists(path)) return path;
+
+        var paths = (pathEnv ?? string.Empty).Split(Path.PathSeparator)
+            .Select(p => p.Trim().Trim('"')).Where(p => !string.IsNullOrWhiteSpace(p)).ToArray();
+        // Search every PATH entry for PowerShell 7 before accepting any 5.1 fallback.
+        foreach (var path in paths)
+        {
+            var pwshPath = Path.Combine(path, "pwsh.exe");
+            if (File.Exists(pwshPath)) return pwshPath;
+        }
+        if (File.Exists(systemPath)) return systemPath;
+        foreach (var path in paths)
+        {
+            var psPath = Path.Combine(path, "powershell.exe");
+            if (File.Exists(psPath)) return psPath;
+        }
         return null;
     }
 }

@@ -21,6 +21,13 @@ namespace FastExplorer.Services
         private readonly Dictionary<string, CommandDefinition> _commands = new(StringComparer.OrdinalIgnoreCase);
         private readonly FileSystemService _fileSystemService;
         internal Action? BeforeFileOperation { get; set; }
+        internal Action<ProcessStartInfo>? ProcessLauncherOverride { get; set; }
+
+        private void StartProcess(ProcessStartInfo info)
+        {
+            if (ProcessLauncherOverride is { } launch) launch(info);
+            else Process.Start(info);
+        }
 
         /// <summary>
         /// コマンド実行時に呼び出されるイベント
@@ -634,8 +641,8 @@ namespace FastExplorer.Services
                 return true;
             }
 
-            // 絶対パス形式 (\folder)
-            if (input.StartsWith("\\") && !input.StartsWith("\\\\"))
+            // ルート相対パス形式 (\folder, /folder)
+            if (input.StartsWith("\\") || input.StartsWith("/"))
             {
                 return true;
             }
@@ -645,6 +652,8 @@ namespace FastExplorer.Services
             {
                 return true;
             }
+
+            if (IsVirtualNavigationPath(input)) return true;
 
             return false;
         }
@@ -846,6 +855,13 @@ namespace FastExplorer.Services
                 var separator = partial.LastIndexOfAny(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar });
                 var folderPart = separator >= 0 ? partial.Substring(0, separator + 1) : string.Empty;
                 var searchPattern = separator >= 0 ? partial.Substring(separator + 1) : partial;
+                if (separator < 0 && partial.Length >= 2 && char.IsLetter(partial[0]) && partial[1] == ':')
+                {
+                    // C:name is relative to the pane's directory on that drive,
+                    // not a filename containing a colon in the current directory.
+                    folderPart = partial.Substring(0, 2);
+                    searchPattern = partial.Substring(2);
+                }
                 var basePath = string.IsNullOrEmpty(folderPart)
                     ? currentPath : ResolveFileSystemPath(folderPart, currentPath);
 
@@ -1105,7 +1121,12 @@ namespace FastExplorer.Services
         private async Task<CommandResult> ExecuteNavigateAsync(CommandExecutionContext context)
         {
             var path = Environment.ExpandEnvironmentVariables(context.Arguments.FirstOrDefault() ?? string.Empty);
-            
+            if (IsVirtualNavigationPath(path))
+            {
+                await RequestNavigationAsync(path, context.TargetPane);
+                return CommandResult.Ok($"移動: {path}");
+            }
+
             path = ResolveFileSystemPath(path, context.CurrentPath);
 
             if (!Directory.Exists(path))
@@ -1120,6 +1141,11 @@ namespace FastExplorer.Services
 
         private async Task<CommandResult> ExecuteNavigateParentAsync(CommandExecutionContext context)
         {
+            if (NetworkBrowserService.GetParent(context.CurrentPath) is { } networkParent)
+            {
+                await RequestNavigationAsync(networkParent, context.TargetPane);
+                return CommandResult.Ok($"移動: {networkParent}");
+            }
             var parent = Directory.GetParent(Path.TrimEndingDirectorySeparator(context.CurrentPath));
             if (parent == null)
             {
@@ -1386,12 +1412,19 @@ namespace FastExplorer.Services
 
         #region コマンド実装 - 外部連携
 
+        private static string GetExternalWorkingDirectory(CommandExecutionContext context)
+        {
+            var path = ResolveFileSystemPath(context.CurrentPath, context.CurrentPath);
+            if (!Directory.Exists(path)) throw new DirectoryNotFoundException("フォルダーを開いてから実行してください。");
+            return path;
+        }
+
         private CommandResult ExecuteCmd(CommandExecutionContext context)
         {
-            Process.Start(new ProcessStartInfo
+            StartProcess(new ProcessStartInfo
             {
                 FileName = "cmd.exe",
-                WorkingDirectory = context.CurrentPath,
+                WorkingDirectory = GetExternalWorkingDirectory(context),
                 UseShellExecute = true
             });
             return CommandResult.Ok("コマンドプロンプトを開きました");
@@ -1399,10 +1432,13 @@ namespace FastExplorer.Services
 
         private CommandResult ExecutePowerShell(CommandExecutionContext context)
         {
-            Process.Start(new ProcessStartInfo
+            var workingDirectory = GetExternalWorkingDirectory(context);
+            var executable = PowerShellPathHelper.GetPowerShellPath();
+            if (executable == null) return CommandResult.Fail("PowerShellが見つかりません");
+            StartProcess(new ProcessStartInfo
             {
-                FileName = "powershell.exe",
-                WorkingDirectory = context.CurrentPath,
+                FileName = executable,
+                WorkingDirectory = workingDirectory,
                 UseShellExecute = true
             });
             return CommandResult.Ok("PowerShellを開きました");
@@ -1412,10 +1448,10 @@ namespace FastExplorer.Services
         {
             try
             {
-                Process.Start(new ProcessStartInfo
+                StartProcess(new ProcessStartInfo
                 {
                     FileName = "wt.exe",
-                    Arguments = $"-d \"{context.CurrentPath}\"",
+                    ArgumentList = { "-d", GetExternalWorkingDirectory(context) },
                     UseShellExecute = true
                 });
                 return CommandResult.Ok("Windows Terminalを開きました");
@@ -1428,18 +1464,14 @@ namespace FastExplorer.Services
 
         private CommandResult ExecuteVSCode(CommandExecutionContext context)
         {
-            var path = context.Arguments.FirstOrDefault() ?? context.CurrentPath;
-            if (!Path.IsPathRooted(path))
-            {
-                path = Path.Combine(context.CurrentPath, path);
-            }
+            var path = ResolveFileSystemPath(context.Arguments.FirstOrDefault() ?? context.CurrentPath, context.CurrentPath);
 
             try
             {
-                Process.Start(new ProcessStartInfo
+                StartProcess(new ProcessStartInfo
                 {
                     FileName = "code",
-                    Arguments = $"\"{path}\"",
+                    ArgumentList = { path },
                     UseShellExecute = true
                 });
                 return CommandResult.Ok($"VS Codeで開きました: {path}");
@@ -1452,16 +1484,12 @@ namespace FastExplorer.Services
 
         private CommandResult ExecuteExplorer(CommandExecutionContext context)
         {
-            var path = context.Arguments.FirstOrDefault() ?? context.CurrentPath;
-            if (!Path.IsPathRooted(path))
-            {
-                path = Path.Combine(context.CurrentPath, path);
-            }
+            var path = ResolveFileSystemPath(context.Arguments.FirstOrDefault() ?? context.CurrentPath, context.CurrentPath);
 
-            Process.Start(new ProcessStartInfo
+            StartProcess(new ProcessStartInfo
             {
                 FileName = "explorer.exe",
-                Arguments = $"\"{path}\"",
+                ArgumentList = { path },
                 UseShellExecute = true
             });
             return CommandResult.Ok($"エクスプローラーで開きました: {path}");
@@ -1481,8 +1509,7 @@ namespace FastExplorer.Services
         private CommandResult ExecuteNewTab(CommandExecutionContext context)
         {
             var path = context.Arguments.FirstOrDefault() ?? context.CurrentPath;
-            bool virtualPath = path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) ||
-                path.StartsWith("tag:", StringComparison.OrdinalIgnoreCase);
+            bool virtualPath = IsVirtualNavigationPath(path);
             if (!string.IsNullOrEmpty(path) && !virtualPath)
             {
                 path = ResolveFileSystemPath(path, context.CurrentPath);
@@ -1493,6 +1520,10 @@ namespace FastExplorer.Services
             NewTabRequested?.Invoke(path, context.TargetPane);
             return CommandResult.Ok($"新しいタブで開きました: {path}");
         }
+
+        private static bool IsVirtualNavigationPath(string path) =>
+            path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWith("tag:", StringComparison.OrdinalIgnoreCase) || NetworkBrowserService.IsServer(path);
 
         private CommandResult ExecuteRefresh(CommandExecutionContext context)
         {
