@@ -33,3 +33,8 @@ dotnet run --project Tests/CommandBarRegression/CommandBarRegression.csproj
 物理DPI、異なるモニター間の移動、ネイティブのドラッグ・ダブルクリック、Caption Buttons、実画面のマウス選択とIMEは自動レイアウト計測には含みません。
 
 追加監査（2026-10-11）では、修正前にEscape後の非同期候補要求残存、候補スクロール操作の誤確定、Enter連打による同一コマンド重複実行をLight/Darkで確認した。`--audit-only`で追加ケースだけを実行できる。通常実行にも含まれる。実候補のクリック、完了後の再実行、同一入力でも別ペインへの実行を維持する。
+
+さらに10件の追加監査と実コマンド実行を通常テストに含める。1～9だけを確認する場合は
+`--ten-issue-audit` を指定する。10件目のList表示での選択はTabDisplayRegressionで確認する。
+不具合一覧、実ファイルでの操作、画面要求の検証範囲、未検証項目は
+[TEN_ISSUE_AUDIT.md](TEN_ISSUE_AUDIT.md)を参照。

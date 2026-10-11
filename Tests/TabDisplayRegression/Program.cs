@@ -545,6 +545,7 @@ internal static partial class Program
                         Assert(ReferenceEquals(current.Owner.SelectedItem, split && current.IsRightPane ? vm.SelectedRightPaneTab : split ? vm.SelectedLeftPaneTab : vm.SelectedTab),
                             "Content template side strip targets its own selected tab");
                         var tabModel = ((ExplorerTab)current.Owner.SelectedItem).ViewModel;
+                        CheckListSelectionCommand(page, grid, tabModel, split && current.IsRightPane ? 2 : 0);
                         CheckCommandNavigationDoubleClick(page, grid, tabModel, split && current.IsRightPane ? 2 : 0);
                         var fileGrid = Descendants<DataGrid>(grid).Single(g => ReferenceEquals(g.DataContext, current.Owner.SelectedItem));
                         var cellProxy = (FastExplorer.Helpers.BindingProxy)fileGrid.Resources["CellDensityProxy"];

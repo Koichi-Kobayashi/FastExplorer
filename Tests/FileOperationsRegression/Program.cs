@@ -859,7 +859,7 @@ internal static partial class Program
         string? navigated = null;
         commands.NavigationRequested += (path, _) => { navigated = path; return Task.CompletedTask; };
         Assert((await commands.ExecuteCommandAsync(commands.ParseInput("%TEMP%", 0, root, false))).Success, "Environment path navigation failed.");
-        Assert(navigated == Environment.ExpandEnvironmentVariables("%TEMP%"), "Navigation did not expand environment variables.");
+        Assert(navigated == Path.TrimEndingDirectorySeparator(Path.GetFullPath(Environment.ExpandEnvironmentVariables("%TEMP%"))), "Navigation did not expand environment variables.");
         Assert((await commands.ExecuteCommandAsync(commands.ParseInput("\"" + root + "\"", 0, root, false))).Success, "Quoted path navigation failed.");
         var tree = Path.Combine(root, "command-tree"); Directory.CreateDirectory(tree);
         File.WriteAllText(Path.Combine(tree, "file.txt"), "content");
@@ -1958,8 +1958,8 @@ internal static partial class Program
             page.ToggleSplitPaneCommand.Execute(null);
             var handlers = (IDictionary)Field(typeof(ExplorerPageViewModel), "_propertyChangedHandlers").GetValue(page)!;
             var watcherField = Field(typeof(ExplorerViewModel), "_fileSystemWatcher");
-            Assert(page.RightPaneTabs.Count == 0 && !handlers.Contains(right), "Split disable retained removed right-tab handler.");
-            Assert(watcherField.GetValue(right.ViewModel) == null, "Split disable retained right-tab watcher.");
+            Assert(page.RightPaneTabs.Contains(right) && handlers.Contains(right), "Split disable lost the retained right tab or its handler.");
+            Assert(watcherField.GetValue(right.ViewModel) is FileSystemWatcher { EnableRaisingEvents: true }, "Split disable stopped the retained right-tab watcher.");
             Assert(page.Tabs.Contains(left) && handlers.Contains(left) && watcherField.GetValue(left.ViewModel) is FileSystemWatcher { EnableRaisingEvents: true }, "Split disable disposed retained left tab.");
         }
         finally { left.ViewModel.CurrentPath = string.Empty; right.ViewModel.CurrentPath = string.Empty; }

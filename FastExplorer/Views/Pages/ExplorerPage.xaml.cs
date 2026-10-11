@@ -11888,35 +11888,18 @@ namespace FastExplorer.Views.Pages
             ExplorerViewModel? targetViewModel = GetTargetViewModel(targetPane);
             if (targetViewModel == null) return;
 
-            // DataGridを取得
-            DataGrid? dataGrid = null;
-            if (ViewModel.IsSplitPaneEnabled)
-            {
-                dataGrid = targetPane == 0 ? _cachedLeftDataGrid : _cachedRightDataGrid;
-            }
-            else
-            {
-                dataGrid = _cachedSinglePaneDataGrid;
-            }
-
-            if (dataGrid == null) return;
-
-            // 全選択の場合
-            if (pattern == "*")
-            {
-                dataGrid.SelectAll();
-                return;
-            }
-
-            // パターンマッチング
-            dataGrid.SelectedItems.Clear();
-            foreach (var item in targetViewModel.Items)
-            {
-                if (MatchWildcard(item.Name, pattern))
-                {
-                    dataGrid.SelectedItems.Add(item);
-                }
-            }
+            var owner = ViewModel.IsSplitPaneEnabled
+                ? (targetPane == 2 ? RightPaneTabControl : LeftPaneTabControl) : SinglePaneTabControl;
+            var tab = owner.SelectedItem;
+            var grid = FindChild<DataGrid>(owner, control => control.IsVisible && ReferenceEquals(control.DataContext, tab));
+            var list = FindChild<ListView>(owner, control => control.IsVisible && ReferenceEquals(control.DataContext, tab));
+            System.Collections.IList? selectedItems = grid?.IsVisible == true ? grid.SelectedItems
+                : list?.IsVisible == true ? list.SelectedItems : null;
+            if (selectedItems == null) return;
+            var visibleItems = grid?.IsVisible == true ? grid.Items : list!.Items;
+            selectedItems.Clear();
+            foreach (var item in visibleItems.OfType<FileSystemItem>())
+                if (pattern == "*" || MatchWildcard(item.Name, pattern)) selectedItems.Add(item);
         }
 
         /// <summary>

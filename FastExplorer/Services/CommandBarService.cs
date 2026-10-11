@@ -455,6 +455,13 @@ namespace FastExplorer.Services
                 return context;
             }
 
+            var parts = ParseCommandLine(trimmedInput, out _, out bool unclosedQuote);
+            if (unclosedQuote)
+            {
+                context.ParseError = "引用符が閉じられていません。";
+                return context;
+            }
+
             // パスとして直接認識できる場合
             var directPath = trimmedInput;
             if (directPath.Length >= 2 && (directPath[0] == '"' || directPath[0] == '\'') && directPath[^1] == directPath[0])
@@ -467,7 +474,6 @@ namespace FastExplorer.Services
             }
 
             // コマンドと引数を分離
-            var parts = ParseCommandLine(trimmedInput);
             if (parts.Count > 0)
             {
                 context.CommandName = parts[0];
@@ -651,12 +657,16 @@ namespace FastExplorer.Services
         /// </summary>
         private List<string> ParseCommandLine(string input) => ParseCommandLine(input, out _);
 
-        private List<string> ParseCommandLine(string input, out bool endsInSeparator)
+        private List<string> ParseCommandLine(string input, out bool endsInSeparator) =>
+            ParseCommandLine(input, out endsInSeparator, out _);
+
+        private List<string> ParseCommandLine(string input, out bool endsInSeparator, out bool unclosedQuote)
         {
             endsInSeparator = false;
             var tokens = new List<string>();
             var current = new System.Text.StringBuilder();
             bool inQuotes = false;
+            bool tokenStarted = false;
             char quoteChar = '"';
 
             for (int i = 0; i < input.Length; i++)
@@ -667,6 +677,7 @@ namespace FastExplorer.Services
                 if ((c == '"' || (c == '\'' && current.Length == 0)) && !inQuotes)
                 {
                     inQuotes = true;
+                    tokenStarted = true;
                     quoteChar = c;
                 }
                 else if (c == quoteChar && inQuotes)
@@ -675,19 +686,22 @@ namespace FastExplorer.Services
                 }
                 else if (char.IsWhiteSpace(c) && !inQuotes)
                 {
-                    if (current.Length > 0)
+                    if (tokenStarted)
                     {
                         tokens.Add(current.ToString());
                         current.Clear();
+                        tokenStarted = false;
                     }
                 }
                 else
                 {
                     current.Append(c);
+                    tokenStarted = true;
                 }
             }
 
-            if (current.Length > 0)
+            unclosedQuote = inQuotes;
+            if (tokenStarted)
             {
                 tokens.Add(current.ToString());
             }
@@ -747,7 +761,7 @@ namespace FastExplorer.Services
                 var prefix = isCommand
                     ? parts.Take(startsNewArgument ? parts.Count : parts.Count - 1).Select(QuoteArgument).ToList()
                     : new List<string>();
-                foreach (var suggestion in GetPathSuggestions(pathPart, currentPath))
+                foreach (var suggestion in GetPathSuggestions(pathPart, currentPath, isCommand && knownCommand!.Name != "cd"))
                 {
                     var completion = string.Join(" ", prefix.Append(QuoteArgument(suggestion.CompletionText)));
                     suggestion.CompletionText = completion;
@@ -811,10 +825,10 @@ namespace FastExplorer.Services
         /// パス候補を取得します
         /// </summary>
         private static string QuoteArgument(string argument) =>
-            argument.Any(char.IsWhiteSpace) || argument.Contains('\'')
+            argument.Length == 0 || argument.Any(char.IsWhiteSpace) || argument.Contains('\'')
                 ? "\"" + argument + "\"" : argument;
 
-        private List<CommandSuggestion> GetPathSuggestions(string partial, string currentPath)
+        private List<CommandSuggestion> GetPathSuggestions(string partial, string currentPath, bool includeFiles)
         {
             var suggestions = new List<CommandSuggestion>();
 
@@ -831,17 +845,21 @@ namespace FastExplorer.Services
 
                 if (Directory.Exists(basePath))
                 {
-                    var dirs = Directory.GetDirectories(basePath, searchPattern + "*", System.IO.SearchOption.TopDirectoryOnly)
-                        .Take(10)
-                        .Select(d => new CommandSuggestion
+                    var entries = includeFiles
+                        ? Directory.EnumerateFileSystemEntries(basePath, searchPattern + "*")
+                        : Directory.EnumerateDirectories(basePath, searchPattern + "*");
+                    foreach (var entry in entries.OrderBy(p => p, StringComparer.OrdinalIgnoreCase).Take(10))
+                    {
+                        bool directory = Directory.Exists(entry);
+                        suggestions.Add(new CommandSuggestion
                         {
-                            DisplayText = Path.GetFileName(d),
-                            CompletionText = d + "\\",
-                            Description = "フォルダ",
-                            Category = CommandCategory.Navigation,
-                            IconSymbol = "Folder"
+                            DisplayText = Path.GetFileName(entry),
+                            CompletionText = directory ? entry + "\\" : entry,
+                            Description = directory ? "フォルダ" : "ファイル",
+                            Category = directory ? CommandCategory.Navigation : CommandCategory.FileOperation,
+                            IconSymbol = directory ? "Folder" : "Document"
                         });
-                    suggestions.AddRange(dirs);
+                    }
                 }
             }
             catch
@@ -927,6 +945,7 @@ namespace FastExplorer.Services
         /// <returns>実行結果</returns>
         public async Task<CommandResult> ExecuteCommandAsync(CommandExecutionContext context)
         {
+            if (context.ParseError != null) return CommandResult.Fail(context.ParseError);
             if (string.IsNullOrEmpty(context.CommandName))
             {
                 return CommandResult.Fail("コマンドが指定されていません");
@@ -1060,6 +1079,15 @@ namespace FastExplorer.Services
 
         #region コマンド実装 - ナビゲーション
 
+        private static string ResolveFileSystemPath(string path, string currentPath)
+        {
+            path = Environment.ExpandEnvironmentVariables(path);
+            if (Path.IsPathFullyQualified(path)) return Path.GetFullPath(path);
+            if (!Path.IsPathFullyQualified(currentPath))
+                throw new IOException("相対パスを使用するにはフォルダーを開いてください。");
+            return Path.GetFullPath(path, Path.GetFullPath(currentPath));
+        }
+
         private async Task RequestNavigationAsync(string path, int targetPane)
         {
             var handlers = NavigationRequested;
@@ -1072,11 +1100,7 @@ namespace FastExplorer.Services
         {
             var path = Environment.ExpandEnvironmentVariables(context.Arguments.FirstOrDefault() ?? string.Empty);
             
-            // 相対パスの解決
-            if (!Path.IsPathRooted(path))
-            {
-                path = Path.GetFullPath(Path.Combine(context.CurrentPath, path));
-            }
+            path = ResolveFileSystemPath(path, context.CurrentPath);
 
             if (!Directory.Exists(path))
             {
@@ -1119,7 +1143,7 @@ namespace FastExplorer.Services
                 return CommandResult.Fail("フォルダ名を指定してください");
             }
 
-            var path = Path.Combine(context.CurrentPath, name);
+            var path = ResolveFileSystemPath(name, context.CurrentPath);
             
             if (Directory.Exists(path))
             {
@@ -1139,7 +1163,7 @@ namespace FastExplorer.Services
                 return CommandResult.Fail("ファイル名を指定してください");
             }
 
-            var path = Path.Combine(context.CurrentPath, name);
+            var path = ResolveFileSystemPath(name, context.CurrentPath);
             
             if (File.Exists(path))
             {
@@ -1159,7 +1183,7 @@ namespace FastExplorer.Services
                 return CommandResult.Fail("ファイル/フォルダ名を指定してください");
             }
 
-            var path = Path.Combine(context.CurrentPath, name);
+            var path = ResolveFileSystemPath(name, context.CurrentPath);
             var deletion = DeletionPlan.Capture(path);
 
             await Task.Run(() =>
@@ -1181,8 +1205,8 @@ namespace FastExplorer.Services
 
             var oldName = context.Arguments[0];
             var newName = context.Arguments[1];
-            var oldPath = Path.Combine(context.CurrentPath, oldName);
-            var newPath = Path.Combine(context.CurrentPath, newName);
+            var oldPath = ResolveFileSystemPath(oldName, context.CurrentPath);
+            var newPath = ResolveFileSystemPath(newName, context.CurrentPath);
             var selected = TransferSource.Capture([oldPath]).Single();
             var destinationLocation = FileLocation.CaptureExistingParents(newPath);
             bool directory = Directory.Exists(oldPath);
@@ -1208,8 +1232,8 @@ namespace FastExplorer.Services
 
             var src = context.Arguments[0];
             var dest = context.Arguments[1];
-            var srcPath = Path.IsPathRooted(src) ? src : Path.Combine(context.CurrentPath, src);
-            var destPath = Path.IsPathRooted(dest) ? dest : Path.Combine(context.CurrentPath, dest);
+            var srcPath = ResolveFileSystemPath(src, context.CurrentPath);
+            var destPath = ResolveFileSystemPath(dest, context.CurrentPath);
             var selected = TransferSource.Capture([srcPath]).Single();
             var destinationLocation = FileLocation.CaptureExistingParents(destPath);
             var publications = new Dictionary<string, FilePublication>(StringComparer.OrdinalIgnoreCase);
@@ -1295,8 +1319,8 @@ namespace FastExplorer.Services
 
             var src = context.Arguments[0];
             var dest = context.Arguments[1];
-            var srcPath = Path.IsPathRooted(src) ? src : Path.Combine(context.CurrentPath, src);
-            var destPath = Path.IsPathRooted(dest) ? dest : Path.Combine(context.CurrentPath, dest);
+            var srcPath = ResolveFileSystemPath(src, context.CurrentPath);
+            var destPath = ResolveFileSystemPath(dest, context.CurrentPath);
             var selected = TransferSource.Capture([srcPath]).Single();
             var destinationLocation = FileLocation.CaptureExistingParents(destPath);
             bool directory = Directory.Exists(srcPath);
@@ -1331,6 +1355,8 @@ namespace FastExplorer.Services
         private CommandResult ExecuteSort(CommandExecutionContext context)
         {
             var sortBy = context.Arguments.FirstOrDefault()?.ToLowerInvariant() ?? "name";
+            if (!new[] { "name", "date", "size", "type" }.Contains(sortBy))
+                return CommandResult.Fail("ソート指定は name/date/size/type を使用してください。");
             SortChangeRequested?.Invoke(sortBy, context.TargetPane);
             return CommandResult.Ok($"ソート: {sortBy}");
         }
@@ -1338,6 +1364,8 @@ namespace FastExplorer.Services
         private CommandResult ExecuteView(CommandExecutionContext context)
         {
             var viewMode = context.Arguments.FirstOrDefault()?.ToLowerInvariant() ?? "details";
+            if (!new[] { "list", "details", "tiles", "icons", "large", "medium", "small" }.Contains(viewMode))
+                return CommandResult.Fail("表示指定は list/details/tiles/icons/large/medium/small を使用してください。");
             ViewModeChangeRequested?.Invoke(viewMode, context.TargetPane);
             return CommandResult.Ok($"表示モード: {viewMode}");
         }
@@ -1447,9 +1475,13 @@ namespace FastExplorer.Services
         private CommandResult ExecuteNewTab(CommandExecutionContext context)
         {
             var path = context.Arguments.FirstOrDefault() ?? context.CurrentPath;
-            if (!Path.IsPathRooted(path))
+            bool virtualPath = path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) ||
+                path.StartsWith("tag:", StringComparison.OrdinalIgnoreCase);
+            if (!string.IsNullOrEmpty(path) && !virtualPath)
             {
-                path = Path.Combine(context.CurrentPath, path);
+                path = ResolveFileSystemPath(path, context.CurrentPath);
+                if (!Directory.Exists(path)) return CommandResult.Fail($"パスが見つかりません: {path}");
+                path = Path.TrimEndingDirectorySeparator(path);
             }
 
             NewTabRequested?.Invoke(path, context.TargetPane);

@@ -63,6 +63,25 @@ internal static partial class Program
 
     }
 
+    private static void CheckListSelectionCommand(ExplorerPage page, Grid pane, ExplorerViewModel model, int targetPane)
+    {
+        var previous = model.ViewMode;
+        var item = new FileSystemItem { Name = "selection-audit.txt", FullPath = @"C:\selection-audit.txt" };
+        model.Items.Add(item);
+        try
+        {
+            model.ViewMode = ViewMode.List; Pump(); pane.UpdateLayout();
+            var list = Descendants<ListView>(pane).Single(v => v.DataContext is ExplorerTab tab && ReferenceEquals(tab.ViewModel, model));
+            list.SelectedItems.Clear();
+            var commands = (FastExplorer.Services.CommandBarService)GetField(page, "_commandBarService")!;
+            var execution = commands.ExecuteCommandAsync(commands.ParseInput("select *", targetPane, model.CurrentPath, page.ViewModel.IsSplitPaneEnabled));
+            Await(execution);
+            Assert(execution.Result.Success, "select command must execute successfully");
+            Assert(list.SelectedItems.Contains(item), "10 select * must select the visible List view, rather than a cached/hidden DataGrid");
+        }
+        finally { model.Items.Remove(item); model.ViewMode = previous; Pump(); }
+    }
+
     private static void CheckCommandNavigationDoubleClick(ExplorerPage page, Grid pane, ExplorerViewModel model, int targetPane)
     {
         var list = Descendants<ListView>(pane).Single(v => v.DataContext is ExplorerTab tab && ReferenceEquals(tab.ViewModel, model));

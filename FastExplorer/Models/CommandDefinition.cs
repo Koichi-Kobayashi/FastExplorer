@@ -98,6 +98,8 @@ namespace FastExplorer.Models
         /// </summary>
         public string RawInput { get; set; } = string.Empty;
 
+        public string? ParseError { get; set; }
+
         /// <summary>
         /// ターゲットペイン（0=左、2=右）
         /// </summary>

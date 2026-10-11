@@ -27,6 +27,11 @@ internal static partial class Program
                 app.Resources.MergedDictionaries.Clear();
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"" + theme + "\" />"));
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
+                if (args.Contains("--ten-issue-audit"))
+                {
+                    CheckTenIssues(theme, true);
+                    continue;
+                }
                 if (args.Contains("--audit-only"))
                 {
                     CheckAuditCases(theme, collectFailures: true);
@@ -49,6 +54,8 @@ internal static partial class Program
                 CheckPaneCompletion(theme, "pane-roundtrip", bar => { bar.TargetPane = 2; bar.TargetPane = 0; }, 0);
                 CheckPaneCompletion(theme, "edited", bar => ((TextBox)bar.FindName("CommandInput")).Text = "cd next-left-folder", 0);
                 CheckPaneCompletion(theme, "single-pane", bar => bar.IsSplitPaneEnabled = false, 0);
+                CheckTenIssues(theme, false);
+                CheckExecutionSequence();
             }
             if (auditFailures.Count > 0)
                 throw new InvalidOperationException(string.Join(Environment.NewLine, auditFailures));
@@ -244,8 +251,11 @@ internal static partial class Program
             navigated = null; focusedPane = -1;
             input.Text = "r cd "; StopSuggestions(bar);
             list.ItemsSource = service.GetSuggestions(input.Text, root);
-            list.SelectedItem = list.Items.Cast<FastExplorer.Models.CommandSuggestion>().First(s => s.CompletionText.Contains("folder with spaces"));
+            var chosenFolder = list.Items.Cast<FastExplorer.Models.CommandSuggestion>().First(s => s.CompletionText.Contains("folder with spaces"));
             popup.IsOpen = true; Pump();
+            // Popup realization may reset selection when there are multiple folders.
+            list.SelectedItem = chosenFolder;
+            Assert(popup.IsOpen && ReferenceEquals(list.SelectedItem, chosenFolder), "Candidate selection must be visible before Enter");
             if (chooseWithArrow)
             {
                 // Select the same folder explicitly using arrows, with one candidate.
