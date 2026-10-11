@@ -19,6 +19,40 @@ internal static partial class Program
             catch (Exception ex) when (collect)
             { string failure = $"{theme} quoted={quoted}: {ex.Message}"; auditFailures.Add(failure); Console.WriteLine("FAIL direct-path audit: " + failure); }
         }
+        CheckDirectPathLiteralApostrophes(theme);
+    }
+
+    private static void CheckDirectPathLiteralApostrophes(string theme)
+    {
+        string destination = Path.Combine(root, "literal 'folder");
+        Directory.CreateDirectory(destination);
+        var service = Service(); string? navigated = null; int target = -1;
+        service.NavigationRequested += (path, pane) => { navigated = path; target = pane; return Task.CompletedTask; };
+        var bar = Bar(); bar.IsSplitPaneEnabled = true; bar.LeftPanePath = root; bar.RightPanePath = root;
+        bar.SetCommandBarService(service);
+        var input = (TextBox)bar.FindName("CommandInput");
+        foreach (string path in new[] { destination, ".\\literal 'folder", "\"" + destination + "\"", "'" + destination + "'" })
+        foreach (string prefix in new[] { "", "r ", "/R " })
+        {
+            bar.TargetPane = 0;
+            navigated = null; target = -1;
+            bar.SetAndExecuteCommand(prefix + path);
+            Assert(navigated == destination && target == (prefix == "" ? 0 : 2) && input.Text == "",
+                $"{theme}: A literal apostrophe inside a direct path must navigate ({prefix + path})");
+            StopSuggestions(bar);
+        }
+        foreach (string quote in new[] { "\"", "'" })
+        {
+            navigated = null;
+            bar.SetAndExecuteCommand(quote + destination);
+            Assert(navigated == null && input.Text != "", "An unfinished outer quote must still block direct navigation");
+            StopSuggestions(bar);
+        }
+        navigated = null;
+        bar.SetAndExecuteCommand("cd \"" + destination);
+        Assert(navigated == null && input.Text != "", "Command arguments must continue to reject unfinished quotes");
+        StopSuggestions(bar);
+        Console.WriteLine("PASS direct-path literal apostrophes: " + theme);
     }
 
     private static void CheckDirectPathInput(string theme, string parent, string destination, bool quoted)

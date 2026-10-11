@@ -455,19 +455,24 @@ namespace FastExplorer.Services
                 return context;
             }
 
-            var parts = ParseCommandLine(trimmedInput, out _, out bool unclosedQuote);
-            if (unclosedQuote)
-            {
-                context.ParseError = "引用符が閉じられていません。";
-            }
-
             // パスとして直接認識できる場合
             var directPath = GetDirectPath(trimmedInput);
             if (IsPathInput(directPath))
             {
+                // A direct path is one value: apostrophes within directory names
+                // are literal, even after spaces. Only its outer quote must close.
+                if ((trimmedInput[0] == '"' || trimmedInput[0] == '\'') &&
+                    trimmedInput[^1] != trimmedInput[0])
+                    context.ParseError = "引用符が閉じられていません。";
                 context.CommandName = "cd";
                 context.Arguments = new List<string> { directPath };
                 return context;
+            }
+
+            var parts = ParseCommandLine(trimmedInput, out _, out bool unclosedQuote);
+            if (unclosedQuote)
+            {
+                context.ParseError = "引用符が閉じられていません。";
             }
 
             // コマンドと引数を分離

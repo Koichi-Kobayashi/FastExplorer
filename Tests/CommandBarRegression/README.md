@@ -45,3 +45,7 @@ r/R単独はrefreshの短縮入力、r/R＋空白は右ペイン指定として�
 
 cdを付けないパス直接入力も `DirectPathAuditChecks.cs` で確認する。
 個別実行は `--direct-path-audit`。詳細は [DIRECT_PATH_AUDIT.md](DIRECT_PATH_AUDIT.md) を参照。
+
+パス直接入力では、空白の後にアポストロフィがある実フォルダー名も検証する。
+絶対・相対パス、引用符あり・なし、右ペイン指定で移動できることと、
+外側の引用符の閉じ忘れは移動せず入力を保持することをLight/Darkで確認する。
