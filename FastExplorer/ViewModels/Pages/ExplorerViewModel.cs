@@ -53,7 +53,7 @@ namespace FastExplorer.ViewModels.Pages
         private int _loadingIndicatorNonce = 0;
 
         // タグ色ブラシのキャッシュ（一覧のタグアイコン用）
-        private readonly Dictionary<string, SolidColorBrush> _tagBrushCache = new(StringComparer.OrdinalIgnoreCase);
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, SolidColorBrush> _tagBrushCache = new(StringComparer.OrdinalIgnoreCase);
         
         // 文字列定数（メモリ割り当てを削減）
         private const string ShellPrefix = "shell:";
@@ -1003,9 +1003,8 @@ namespace FastExplorer.ViewModels.Pages
                 }
                 else if (isTagPath)
                 {
-                    // tag: は Explorer 内部で解釈する仮想パスなので、ここは UI スレッド復帰が前提。
-                    // ConfigureAwait(false) を付けると後続が UI スレッドに戻らず、一覧更新が失敗することがある。
-                    fileItems = await GetTaggedItemsAsync(path, cancellationToken);
+                    // SQLiteのAsync APIも同期処理するため、DB照会と実体の確認をUIから離す。
+                    fileItems = await Task.Run(() => GetTaggedItemsAsync(path, cancellationToken), cancellationToken);
                 }
                 else
                 {
@@ -1117,8 +1116,9 @@ namespace FastExplorer.ViewModels.Pages
             // キャンセルされた場合は処理を中断
             if (cancellationToken.IsCancellationRequested) return;
 
-            // タグ情報を取得して各アイテムに設定
-            if (!isNetworkContainer) await LoadTagsForItemsAsync(itemList, cancellationToken);
+            // SQLiteのAsync APIはUIスレッドを明け渡すとは限らない。
+            // パスの一括投入・照会・バッジ作成を明示的にワーカーで実行する。
+            if (!isNetworkContainer) await Task.Run(() => LoadTagsForItemsAsync(itemList, cancellationToken));
             if (cancellationToken.IsCancellationRequested) return;
 
             // ちらつき対策：既存一覧がある場合は差し替えで更新する
@@ -1307,11 +1307,9 @@ namespace FastExplorer.ViewModels.Pages
                         }));
                         lastOp = operation;
                         
-                        // 各バッチ追加後にUIスレッドに処理を戻して、ユーザー操作を可能にする
-                        // 待機時間を長めにして、UIスレッドに他の処理（ユーザー入力など）を処理する機会を与える
-                        // 完了を待たないことで、UIスレッドが他の処理を処理できる
-                        // より長い待機時間で、UI操作（ファイル選択など）を確実に可能にする
-                        await Task.Delay(20);
+                        // 追加の完了を待ち、UIキューに未処理バッチを積み上げない。
+                        // 次もBackground優先度で投入するので、その間に入力を処理できる。
+                        await operation.Task;
                     }
 
                     if (lastOp != null)
@@ -1691,19 +1689,29 @@ namespace FastExplorer.ViewModels.Pages
                 return;
             }
 
-            // 現在のItemsをリストに変換（参照を保持）
-            var itemList = Items.ToList();
+            // ワーカーでは表示中の項目を直接変更しない。
+            // 中断やパス変更が起きた場合は、取得したタグ情報だけを破棄できるようにする。
+            var targets = Items.Select(item => (Original: item, Metadata: new FileSystemItem
+            {
+                FullPath = item.FullPath, Name = item.Name, Extension = item.Extension,
+                IsDirectory = item.IsDirectory, Kind = item.Kind, Attributes = item.Attributes
+            })).ToArray();
+            var itemList = targets.Select(target => target.Metadata).ToList();
             
             // タグ情報を取得（バックグラウンドスレッドで実行）
-            await LoadTagsForItemsAsync(itemList, cancellationToken).ConfigureAwait(false);
+            await Task.Run(() => LoadTagsForItemsAsync(itemList, cancellationToken)).ConfigureAwait(false);
 
             // タグの表示だけを通知し、DataGridの選択とスクロール位置を保持する。
             await dispatcher.InvokeAsync(() =>
             {
                 if (_isClosed || cancellationToken.IsCancellationRequested) return;
-                foreach (var item in itemList)
+                var currentItems = Items.ToHashSet();
+                foreach (var (item, metadata) in targets)
                 {
-                    if (Items.Contains(item)) item.RefreshTagsDisplay();
+                    if (!currentItems.Contains(item) || !string.Equals(item.FullPath, metadata.FullPath, StringComparison.OrdinalIgnoreCase)) continue;
+                    item.TagsText = metadata.TagsText;
+                    item.Tags = metadata.Tags;
+                    item.RefreshTagsDisplay();
                 }
             }, System.Windows.Threading.DispatcherPriority.Background);
         }

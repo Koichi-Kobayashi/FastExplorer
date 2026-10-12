@@ -227,7 +227,7 @@ namespace FastExplorer
             _ = Dispatcher.InvokeAsync(() => LocalizationHelper.EnsureLanguageLoaded(), DispatcherPriority.Background);
 
             // DB初期化はブロックせずバックグラウンドで実行（ウィンドウ表示を最優先）
-            _ = DbInitializer.EnsureDatabaseAsync();
+            _ = Task.Run(() => DbInitializer.EnsureDatabaseAsync());
 
             // UIがメッセージループに入って落ち着いてから実行
             _ = Dispatcher.InvokeAsync(async () =>

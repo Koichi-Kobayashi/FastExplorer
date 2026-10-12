@@ -1,0 +1,132 @@
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Interop;
+using System.Windows.Threading;
+using FastExplorer.Data;
+using FastExplorer.Models;
+using FastExplorer.Services;
+using FastExplorer.ViewModels.Pages;
+using Microsoft.Data.Sqlite;
+
+internal static class Program
+{
+    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+    private static readonly string Root = Path.Combine(Path.GetTempPath(), "FastExplorer-loading-" + Guid.NewGuid());
+    private static int checks;
+    private static void Assert(bool value, string message) { checks++; if (!value) throw new InvalidOperationException(message); }
+    private static void Run(Task task)
+    {
+        var timeout = Stopwatch.StartNew();
+        while (!task.IsCompleted) {
+            if (timeout.Elapsed > TimeSpan.FromSeconds(40)) throw new TimeoutException("Loading timed out.");
+            var frame = new DispatcherFrame();
+            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => frame.Continue = false));
+            Dispatcher.PushFrame(frame); Thread.Sleep(1);
+        }
+        task.GetAwaiter().GetResult();
+    }
+    [STAThread]
+    private static int Main()
+    {
+        Directory.CreateDirectory(Root);
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+        var settings = (WindowSettingsService)Activator.CreateInstance(typeof(WindowSettingsService), Private, null,
+            [Path.Combine(Root, "settings.json"), null], null)!;
+        var model = new ProbeModel(settings, Dispatcher.CurrentDispatcher);
+        int failures = 0;
+        void Audit(string name, Action action) {
+            try { action(); Console.WriteLine("PASS " + name); }
+            catch (Exception ex) { failures++; Console.WriteLine("FAIL " + name + ": " + ex.Message); }
+        }
+        try {
+            string folder = Path.Combine(Root, "many-files"); Directory.CreateDirectory(folder);
+            for (int i = 0; i < 3000; i++) File.WriteAllText(Path.Combine(folder, $"item-{i:00000}.txt"), "data");
+            var grid = new DataGrid { AutoGenerateColumns = false, CanUserAddRows = false, ItemsSource = model.FilteredItemsView, EnableRowVirtualization = true };
+            grid.Columns.Add(new DataGridTextColumn { Binding = new Binding(nameof(FileSystemItem.Name)), Width = 300 });
+            grid.Columns.Add(new DataGridTextColumn { Binding = new Binding(nameof(FileSystemItem.FormattedSize)), Width = 100 });
+            grid.Columns.Add(new DataGridTextColumn { Binding = new Binding(nameof(FileSystemItem.TagsText)), Width = 160 });
+            using var host = new HwndSource(new HwndSourceParameters("Folder loading regression") {
+                Width = 650, Height = 350, WindowStyle = unchecked((int)0x80000000) });
+            host.RootVisual = grid; grid.Measure(new Size(650, 350)); grid.Arrange(new Rect(0, 0, 650, 350)); grid.UpdateLayout();
+            Audit("startup metadata yields to input", () => {
+                model.ResetProbe(); var timer = Stopwatch.StartNew();
+                Run(model.NavigateToDirectoryAsync(folder));
+                Assert(model.WorkerThread != Environment.CurrentManagedThreadId, "Tag loading still runs on the UI thread.");
+                Assert(model.InputDuringMetadata, "Input could not run while metadata was loading.");
+                Assert(model.Items.Count == 3000 && model.Items.Select(i => i.Name).SequenceEqual(model.Items.Select(i => i.Name).Order(StringComparer.OrdinalIgnoreCase)), "Loading must retain all files and their order.");
+                Console.WriteLine($"Initial load: {timer.ElapsedMilliseconds} ms for 3,000 files; metadata thread {model.WorkerThread}, UI thread {Environment.CurrentManagedThreadId}; SQLite lookup completed synchronously: {model.SqliteCompletedSynchronously}.");
+            });
+            Audit("tag refresh yields to input and keeps selection", () => {
+                grid.SelectedItem = model.Items[5]; var selected = grid.SelectedItem;
+                model.ResetProbe(); Run(model.RefreshTagsAsync());
+                Assert(model.WorkerThread != Environment.CurrentManagedThreadId && model.InputDuringMetadata, "Tag refresh must also run away from UI input.");
+                Assert(ReferenceEquals(selected, grid.SelectedItem), "Tag refresh must preserve the selected row.");
+                Assert(model.Items[0].TagsText == "Home" && model.Items.Skip(1).All(item => item.TagsText == string.Empty), "Tag refresh must apply actual SQLite metadata for the whole folder.");
+            });
+            Audit("cancelled refresh discards late worker results", () => {
+                using var cancellation = new CancellationTokenSource();
+                model.IgnoreCancellation = true; model.OnInput = cancellation.Cancel;
+                try { Run(model.RefreshTagsAsync(cancellation.Token)); }
+                finally { model.IgnoreCancellation = false; model.OnInput = null; }
+                Assert(model.Items[0].TagsText == "Home" && model.Items.Skip(1).All(item => item.TagsText == string.Empty), "An uninterruptible worker must not change displayed tags after cancellation.");
+            });
+            Audit("cancelled metadata cannot append old folder rows", () => {
+                string other = Path.Combine(Root, "other"); Directory.CreateDirectory(other); File.WriteAllText(Path.Combine(other, "new.txt"), "new");
+                model.ResetProbe(); model.OnInput = () => model.NavigateToDirectory(other);
+                Run(model.NavigateToDirectoryAsync(folder, forceRefresh: true)); model.OnInput = null;
+                Assert(model.InputDuringMetadata, "A newer navigation must be able to interrupt metadata loading.");
+                var timeout = Stopwatch.StartNew();
+                while (model.CurrentPath != other || model.Items.Count != 1 || model.Items[0].Name != "new.txt") {
+                    if (timeout.Elapsed > TimeSpan.FromSeconds(20)) throw new TimeoutException("New navigation did not win.");
+                    Run(Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, DispatcherPriority.Background).Task); Thread.Sleep(1);
+                }
+                Assert(model.Items[0].FullPath == Path.Combine(other, "new.txt"), "Cancelled loading must not publish old folder rows.");
+            });
+            Audit("pre-cancelled refresh does not start metadata", () => {
+                int loads = model.LoadCount; Run(model.RefreshTagsAsync(new CancellationToken(true)));
+                Assert(model.LoadCount == loads, "Cancelled refresh must not queue extra database work.");
+            });
+            Console.WriteLine($"{5 - failures}/5 checks passed; {checks} assertions; {failures} failures.");
+            return failures == 0 ? 0 : 1;
+        } finally {
+            typeof(ExplorerViewModel).GetMethod("CleanupTabResources", Private)!.Invoke(model, null);
+            if (Path.GetDirectoryName(Root) != Path.TrimEndingDirectorySeparator(Path.GetTempPath())) throw new InvalidOperationException("Unexpected root.");
+            Directory.Delete(Root, true); app.Shutdown();
+        }
+    }
+    private sealed class ProbeModel(WindowSettingsService settings, Dispatcher dispatcher) : ExplorerViewModel(new FileSystemService((_, _) => { }), windowSettingsService: settings)
+    {
+        public int WorkerThread, LoadCount;
+        public bool InputDuringMetadata;
+        public bool SqliteCompletedSynchronously;
+        public bool IgnoreCancellation;
+        public Action? OnInput;
+        public void ResetProbe() { WorkerThread = 0; InputDuringMetadata = false; }
+        protected override Task LoadTagsForItemsAsync(List<FileSystemItem> items, CancellationToken ct)
+        {
+            WorkerThread = Environment.CurrentManagedThreadId; Interlocked.Increment(ref LoadCount);
+            using var gate = new ManualResetEventSlim();
+            // The queue can release this gate only if metadata work leaves UI input free.
+            var input = dispatcher.InvokeAsync(() => { OnInput?.Invoke(); gate.Set(); }, DispatcherPriority.Input);
+            InputDuringMetadata = gate.Wait(TimeSpan.FromSeconds(1));
+            if (!input.Task.IsCompleted) input.Abort();
+            if (!IgnoreCancellation && ct.IsCancellationRequested) return Task.CompletedTask;
+            var sqlToken = IgnoreCancellation ? CancellationToken.None : ct;
+            using var db = new SqliteConnection("Data Source=:memory:"); db.Open();
+            var type = typeof(DbInitializer).Assembly.GetType("FastExplorer.Data.DbBootstrapper")!;
+            ((Task)type.GetMethod("EnsureDatabaseAsync")!.Invoke(null, [db, "LoadingTest", "1", sqlToken])!).GetAwaiter().GetResult();
+            if (items.Count > 0) TagAssignmentsRepository.AssignTagAsync(db, items[0].FullPath, "home", ct: sqlToken).GetAwaiter().GetResult();
+            var lookup = TagLookupRepository.GetTagTextByPathsOrderedAsync(db, items.Select(item => item.FullPath), ct: sqlToken);
+            SqliteCompletedSynchronously = lookup.IsCompleted;
+            var tags = lookup.GetAwaiter().GetResult();
+            if (!IgnoreCancellation && ct.IsCancellationRequested) return Task.CompletedTask;
+            foreach (var item in items) item.TagsText = IgnoreCancellation ? "cancelled" : tags[item.FullPath];
+            return Task.CompletedTask;
+        }
+    }
+}
