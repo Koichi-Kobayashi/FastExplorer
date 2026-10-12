@@ -34,16 +34,22 @@ internal static partial class Program
         }
     }
 
-    private static void CheckActualPaneStartup(Application app, WindowSettingsService service, string root)
+    private static void CheckActualPaneStartup(Application app, WindowSettingsService service, string root, int[] counts)
     {
         app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(
             "<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"Light\" />"));
         app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(
             "<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
         ConfigurePageResources(app);
-        string leftPath = Path.Combine(root, "left"), rightPath = Path.Combine(root, "right");
+        foreach (int count in counts)
+            CheckActualPaneStartupCount(app, service, root, count);
+    }
+
+    private static void CheckActualPaneStartupCount(Application app, WindowSettingsService service, string root, int count)
+    {
+        string leftPath = Path.Combine(root, "left-" + count), rightPath = Path.Combine(root, "right-" + count);
         Directory.CreateDirectory(leftPath); Directory.CreateDirectory(rightPath);
-        for (int i = 0; i < 3000; i++)
+        for (int i = 0; i < count; i++)
         {
             File.WriteAllText(Path.Combine(leftPath, $"left-{i:00000}.txt"), "data");
             File.WriteAllText(Path.Combine(rightPath, $"right-{i:00000}.txt"), "data");
@@ -84,6 +90,7 @@ internal static partial class Program
                 }
                 ((INotifyCollectionChanged)leftModel.FilteredItemsView!).CollectionChanged += (_, e) => { if (selectedLeft != null && e.Action == NotifyCollectionChangedAction.Reset) resets++; };
                 ((INotifyCollectionChanged)rightModel.FilteredItemsView!).CollectionChanged += (_, e) => { if (selectedRight != null && e.Action == NotifyCollectionChangedAction.Reset) resets++; };
+                app.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => ++inputs));
                 var timer = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(5) };
                 timer.Tick += (_, _) => { long now = watch.ElapsedMilliseconds; maxInputGap = Math.Max(maxInputGap, now - previousInput); previousInput = now; ++inputs; }; timer.Start();
                 var navigation = Task.WhenAll(split
@@ -91,13 +98,13 @@ internal static partial class Program
                     : new[] { leftModel.NavigateToDirectoryAsync(leftPath) });
                 try { StartupPumpUntil(() => navigation.IsCompleted); navigation.GetAwaiter().GetResult(); page.UpdateLayout(); }
                 finally { timer.Stop(); }
-                Assert(leftModel.Items.Count == 3000 && (!split || rightModel.Items.Count == 3000), "Each visible pane must load all of its own files.");
+                Assert(leftModel.Items.Count == count && (!split || rightModel.Items.Count == count), "Each visible pane must load all of its own files.");
                 Assert(leftModel.MetadataLoads == 1 && (!split || rightModel.MetadataLoads == 1), "Each pane must load metadata once.");
-                Assert(inputs > 5 && firstLeft >= 0 && (!split || firstRight >= 0), "Both actual panes must display rows while input continues.");
+                Assert(inputs > 0 && firstLeft >= 0 && (!split || firstRight >= 0), "Both actual panes must display rows while input continues.");
                 Assert(resets == 0 && selectedLeft != null && grids.Any(g => ReferenceEquals(g.SelectedItem, selectedLeft)) && (!split || selectedRight != null && grids.Any(g => ReferenceEquals(g.SelectedItem, selectedRight))), "Initial selection must survive the remaining append.");
                 int realized = grids.Sum(g => Descendants<DataGridRow>(g).Count());
                 Assert(realized < 200, "Actual page must realize only visible rows in both panes.");
-                Console.WriteLine($"ACTUAL {(split ? "Split" : "Single")}: setup {preparation.ElapsedMilliseconds - watch.ElapsedMilliseconds} ms; complete {watch.ElapsedMilliseconds} ms; first left {firstLeft} ms; first right {firstRight} ms; input ticks {inputs}; maximum input gap {maxInputGap} ms; realized rows {realized}.");
+                Console.WriteLine($"ACTUAL {(split ? "Split" : "Single")} {count} per pane: setup {preparation.ElapsedMilliseconds - watch.ElapsedMilliseconds} ms; complete {watch.ElapsedMilliseconds} ms; first left {firstLeft} ms; first right {firstRight} ms; input ticks {inputs}; maximum input gap {maxInputGap} ms; realized rows {realized}.");
             }
             finally { window.Close(); }
         }

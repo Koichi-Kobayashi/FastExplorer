@@ -51,12 +51,13 @@ public partial class ExplorerViewModel
                     ct.ThrowIfCancellationRequested();
                     if (_isClosed || revision != _navigationUiRevision) throw new OperationCanceledException();
                     if (UiInteractionGate.IsActive) return;
-                    if (index == 0 && newItems.Count is >= 128 and <= 8192 && ViewMode == Models.ViewMode.Details &&
+                    // 少数は全表示形式でまとめ、中程度は仮想化された詳細表示だけをまとめる。
+                    if (index == 0 && newItems.Count <= 8192 && (newItems.Count <= 64 || ViewMode == Models.ViewMode.Details) &&
                         string.IsNullOrWhiteSpace(SearchText) && FilteredItemsView is { } initialView &&
                         initialView.GroupDescriptions?.Count == 0 && initialView.SortDescriptions.Count == 0 &&
                         Items is FileSystemItemCollection { Count: 0 } initial)
                     {
-                        // 仮想化された詳細表示の初回だけ、未表示の全件を一度に公開する。
+                        // 初回の未表示の一覧だけを一度に公開する。
                         // CollectionViewへの数千回の通知と左右の描画待ちを避ける。
                         initial.Initialize(newItems);
                         index = newItems.Count;

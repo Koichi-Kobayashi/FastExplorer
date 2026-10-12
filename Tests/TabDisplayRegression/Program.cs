@@ -49,7 +49,7 @@ internal static partial class Program
             var service = FakeService(Path.Combine(root, "settings.json"));
             if (args.Contains("--split-startup-only"))
             {
-                CheckActualPaneStartup(app, service, root);
+                CheckActualPaneStartup(app, service, root, args.Contains("--pane-counts") ? new[] { 10, 50, 200, 1000 } : new[] { 3000 });
             }
             else if (args.Contains("--interactive-command-navigation"))
             {

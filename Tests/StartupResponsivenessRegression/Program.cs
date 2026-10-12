@@ -207,7 +207,7 @@ internal static class Program
                 Assert(model.Items.Count == 3000 && model.FilteredItemsView!.Cast<FileSystemItem>().Single().Name == "item-00000.txt", "Deferred filter changes must not be lost.");
             });
             Audit("expensive row observers still yield to input", () => {
-                var model = Model(); var rows = Enumerable.Range(0, 100).Select(i => new FileSystemItem { Name = "slow-" + i, FullPath = Path.Combine(Root, "slow-" + i), Size = 0 }).ToArray();
+                var model = Model(); model.SearchText = "slow"; var rows = Enumerable.Range(0, 100).Select(i => new FileSystemItem { Name = "slow-" + i, FullPath = Path.Combine(Root, "slow-" + i), Size = 0 }).ToArray();
                 int sinceInput = 0, maxBeforeInput = 0, inputs = 0; bool queued = false;
                 model.Items.CollectionChanged += (_, e) => {
                     if (e.Action != NotifyCollectionChangedAction.Add) return;
@@ -232,6 +232,18 @@ internal static class Program
                     Run((Task)Invoke(typeof(ExplorerViewModel), "AppendInitialItemsAsync", model, rows, CancellationToken.None)!);
                     Assert(resets == 0 && adds == count && model.Items.Count == count + (original == null ? 0 : 1), "Snapshot publication must stay limited to eligible empty detail views: " + mode);
                     if (original != null) Assert(ReferenceEquals(model.SelectedItem, original), "Incremental publication must retain an existing selection.");
+                }
+            });
+            Audit("count boundaries choose complete or incremental initial publication", () => {
+                foreach (var scenario in new[] { (0, ViewMode.Details, false), (1, ViewMode.Details, true), (16, ViewMode.Details, true), (64, ViewMode.List, true), (65, ViewMode.List, false), (65, ViewMode.Details, true), (127, ViewMode.Details, true), (128, ViewMode.Details, true), (8192, ViewMode.Details, true) })
+                {
+                    var (count, view, snapshot) = scenario; var model = Model(); model.ViewMode = view;
+                    var rows = Enumerable.Range(0, count).Select(i => new FileSystemItem { FullPath = Path.Combine(Root, "count-" + count, i + ".txt"), Name = i + ".txt", Extension = ".txt", Size = i }).ToArray();
+                    int resets = 0, adds = 0;
+                    model.Items.CollectionChanged += (_, e) => { if (e.Action == NotifyCollectionChangedAction.Reset) resets++; if (e.Action == NotifyCollectionChangedAction.Add) adds++; };
+                    Run((Task)Invoke(typeof(ExplorerViewModel), "AppendInitialItemsAsync", model, rows, CancellationToken.None)!);
+                    Assert(model.Items.Count == count && resets == (snapshot ? 1 : 0) && adds == (snapshot ? 0 : count), $"Count {count}, view {view} must publish all items using the intended strategy.");
+                    Assert(model.StatusBarText.StartsWith(count.ToString()), "Every count strategy must publish the final count.");
                 }
             });
             Audit("reentrant navigation stops an obsolete append immediately", () => {
