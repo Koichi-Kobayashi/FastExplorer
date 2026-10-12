@@ -93,7 +93,7 @@ namespace FastExplorer.Services
         /// <summary>
         /// 指定されたパスのディレクトリとファイルの一覧を取得します。
         /// 意図：ExplorerViewModel がナビゲーション時にフォルダ内容を取得する窓口。隠しファイルは AttributesToSkip=System で表示する。
-        /// 必要性：EnumerateFileSystemInfos で列挙し、ディレクトリ優先→名前順でソートして返す。ファイルサイズは遅延取得で列挙時の I/O を削減する。
+        /// 必要性：列挙したメタデータからサイズも確定し、表示時の追加I/Oを避ける。
         /// </summary>
         /// <param name="path">取得するパス</param>
         /// <returns>ディレクトリを先に、その後ファイルを名前順でソートしたアイテムのコレクション</returns>
@@ -150,11 +150,8 @@ namespace FastExplorer.Services
                             Attributes = attributes
                         };
 
-                        // ファイルサイズは遅延取得（列挙時の同期I/Oを避ける）
-                        if (isDirectory)
-                        {
-                            item.Size = 0;
-                        }
+                        // 列挙で得たFileInfoの値をworker側で確定する。
+                        item.Size = info is FileInfo file ? file.Length : 0;
 
                         items.Add(item);
                     }

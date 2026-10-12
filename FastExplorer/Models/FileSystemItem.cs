@@ -24,6 +24,7 @@ namespace FastExplorer.Models
         private bool _isDirectory;
         private FileAttributes _attributes;
         internal bool HasCachedSize => _isSizeResolved;
+        public FileSystemItem IconItem => this;
 
         /// <summary>
         /// アイテムの名前を取得または設定します
@@ -55,6 +56,7 @@ namespace FastExplorer.Models
                 _isSizeResolved = false;
                 _cachedFormattedSize = null;
                 OnPropertyChanged(nameof(FullPath));
+                OnPropertyChanged(nameof(IconItem));
                 OnPropertyChanged(nameof(Size));
                 OnPropertyChanged(nameof(FormattedSize));
             }
@@ -106,6 +108,7 @@ namespace FastExplorer.Models
                 if (_extension == value) return;
                 _extension = value;
                 OnPropertyChanged(nameof(Extension));
+                OnPropertyChanged(nameof(IconItem));
             }
         }
 
@@ -172,6 +175,7 @@ namespace FastExplorer.Models
                 _isDirectory = value;
                 _cachedFormattedSize = null;
                 OnPropertyChanged(nameof(IsDirectory));
+                OnPropertyChanged(nameof(IconItem));
                 OnPropertyChanged(nameof(DisplayName));
                 OnPropertyChanged(nameof(FormattedSize));
             }

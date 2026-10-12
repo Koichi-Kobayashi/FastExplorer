@@ -104,7 +104,7 @@ namespace FastExplorer.ViewModels.Pages
         [ObservableProperty]
         private bool _showHiddenFiles = true;
 
-        partial void OnShowHiddenFilesChanged(bool value) => ApplyFilter();
+        partial void OnShowHiddenFilesChanged(bool value) => InvalidateItemsFilter();
 
         [RelayCommand]
         private void ToggleHiddenFiles() => ShowHiddenFiles = !ShowHiddenFiles;
@@ -423,7 +423,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         partial void OnSearchTextChanged(string value)
         {
-            ApplyFilter();
+            InvalidateItemsFilter();
         }
 
         /// <summary>
@@ -441,7 +441,7 @@ namespace FastExplorer.ViewModels.Pages
             {
                 ShowFoldersOnly = false;
             }
-            ApplyFilter();
+            InvalidateItemsFilter();
         }
 
         /// <summary>
@@ -459,7 +459,7 @@ namespace FastExplorer.ViewModels.Pages
             {
                 ShowFilesOnly = false;
             }
-            ApplyFilter();
+            InvalidateItemsFilter();
         }
 
         /// <summary>
@@ -753,34 +753,25 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         /// <param name="item">ナビゲートするアイテム</param>
         [RelayCommand]
-        private void NavigateToItem(FileSystemItem? item)
+        private async Task NavigateToItem(FileSystemItem? item)
         {
-            if (item == null)
-                return;
-
-            if (item.IsDirectory)
+            if (item == null) return;
+            var path = item.FullPath;
+            if (item.IsDirectory) { NavigateToDirectory(path); return; }
+            var recent = AddToRecentFilesAsync(path);
+            try
             {
-                NavigateToDirectory(item.FullPath);
-            }
-            else
-            {
-                // ファイルの場合は開く
-                try
+                await FileOpenWorker.RunAsync(() =>
                 {
-                    // 最近使用したファイルに追加
-                    AddToRecentFiles(item.FullPath);
-
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                     {
-                        FileName = item.FullPath,
-                        UseShellExecute = true
+                        FileName = path, UseShellExecute = true
                     });
-                }
-                catch (Exception)
-                {
-                    // エラーハンドリング
-                }
+                    return true;
+                });
             }
+            catch { }
+            await recent;
         }
 
         #endregion
@@ -1182,174 +1173,13 @@ namespace FastExplorer.ViewModels.Pages
                 return;
             }
 
-            // UIスレッドでバッチ更新（ListView表示の超高速化：バッチサイズを最適化）
-            // バッチサイズを小さくして、UIの応答性を向上（ユーザー操作を可能にする）
-            // 50件ずつ追加して、UIの応答性を最大限に保つ
-            int batchSize = 50;
-            if (dispatcher == null)
-            {
-                if (_showProgressRing)
-                {
-                    IsLoading = false;
-                }
-                _isNavigating = false;
-                return;
-            }
-
             try
             {
-                // 大量のアイテムがある場合は、一度に追加してパフォーマンスを向上
-                if (itemCount <= batchSize)
-                {
-                    // 少量の場合は一度に追加
-                    // BeginInvokeを使用して、UIスレッドをブロックしない
-                    // 優先度をBackgroundに下げて、ユーザー入力の優先度を上げる
-                    _isBulkUpdatingItems = true;
-                    var operation = dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new System.Action(() =>
-                    {
-                        if (cancellationToken.IsCancellationRequested) return;
-                        if (!cancellationToken.IsCancellationRequested)
-                        {
-                            // 追加中の ApplyFilter 連打を抑止（最後に1回だけ適用）
-                            // コレクションの容量を事前に確保してメモリ再割り当てを削減
-                            // ObservableCollectionは内部でListを使用しているため、容量を事前に確保できないが、
-                            // 個別のAdd()呼び出しを最適化（ループ展開で小さいリストを高速化）
-                            var items = Items;
-                            if (itemCount <= 8)
-                            {
-                                // 小さいリストの場合はループ展開（条件分岐を削減、8件まで拡張）
-                                if (itemCount > 0) items.Add(itemList[0]);
-                                if (itemCount > 1) items.Add(itemList[1]);
-                                if (itemCount > 2) items.Add(itemList[2]);
-                                if (itemCount > 3) items.Add(itemList[3]);
-                                if (itemCount > 4) items.Add(itemList[4]);
-                                if (itemCount > 5) items.Add(itemList[5]);
-                                if (itemCount > 6) items.Add(itemList[6]);
-                                if (itemCount > 7) items.Add(itemList[7]);
-                            }
-                            else
-                            {
-                                // 大きいリストの場合は通常のループ
-                                // プロパティアクセスをキャッシュして高速化
-                                foreach (var item in itemList)
-                                {
-                                    items.Add(item);
-                                }
-                            }
-                            
-                            // アイテム追加完了時に即座にIsLoading = falseを設定
-                            // UIスレッドで直接実行されるため、確実に動作する
-                            if (_showProgressRing)
-                            {
-                                IsLoading = false;
-                            }
-                        }
-
-                        // 最後に1回だけフィルターを適用
-                        _isBulkUpdatingItems = false;
-                        ApplyFilter();
-                        OnPropertyChanged(nameof(Items));
-                        IsLoading = false;
-                        _isNavigating = false;
-                    }));
-
-                    await operation.Task;
-                    navigationFinalized = true;
-                }
-                else
-                {
-                    // 大量の場合はバッチ更新（ListView表示の超高速化：バッチサイズを最適化）
-                    // 中間リストを作成せず、直接インデックスアクセスでメモリ割り当てを削減
-                    // itemList.Countを一度だけ取得してキャッシュ（パフォーマンス向上）
-                    _isBulkUpdatingItems = true;
-                    var totalCount = itemList.Count;
-                    System.Windows.Threading.DispatcherOperation? lastOp = null;
-                    for (int i = 0; i < totalCount; i += batchSize)
-                    {
-                        if (cancellationToken.IsCancellationRequested)
-                            break;
-
-                        var endIndex = Math.Min(i + batchSize, totalCount);
-                        // バッチの開始インデックスと終了インデックスをキャプチャ
-                        var startIdx = i;
-                        var endIdx = endIndex;
-                        
-                        // バッチサイズを事前計算（ループ内での計算を削減）
-                        var batchItemCount = endIdx - startIdx;
-                        
-                        // 最初のバッチかどうかを判定
-                        bool isFirstBatch = (i == 0);
-                        
-                        // BeginInvokeを使用して、UIスレッドをブロックしない
-                        // 優先度をBackgroundに下げて、ユーザー入力の優先度を上げる
-                        // これにより、ユーザー操作（ファイル選択など）が可能になる
-                        var operation = dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new System.Action(() =>
-                        {
-                            if (!cancellationToken.IsCancellationRequested)
-                            {
-                                // 直接インデックスアクセスでメモリ割り当てを削減
-                                // ループ展開の最適化（小さいバッチの場合は展開）
-                                // endIdxは既にMath.Minで計算されているため、endIdx <= itemList.Countが保証されている
-                                // そのため、itemList.Countのチェックは不要（条件分岐を削減して高速化）
-                                var items = Items;
-                                if (batchItemCount <= 8)
-                                {
-                                    // 小さいバッチの場合は展開（条件分岐を削減、8件まで拡張）
-                                    if (startIdx < endIdx) items.Add(itemList[startIdx]);
-                                    if (startIdx + 1 < endIdx) items.Add(itemList[startIdx + 1]);
-                                    if (startIdx + 2 < endIdx) items.Add(itemList[startIdx + 2]);
-                                    if (startIdx + 3 < endIdx) items.Add(itemList[startIdx + 3]);
-                                    if (startIdx + 4 < endIdx) items.Add(itemList[startIdx + 4]);
-                                    if (startIdx + 5 < endIdx) items.Add(itemList[startIdx + 5]);
-                                    if (startIdx + 6 < endIdx) items.Add(itemList[startIdx + 6]);
-                                    if (startIdx + 7 < endIdx) items.Add(itemList[startIdx + 7]);
-                                }
-                                else
-                                {
-                                    // 大きいバッチの場合は通常のループ
-                                    // ループ変数をキャッシュしてプロパティアクセスを削減
-                                    for (int j = startIdx; j < endIdx; j++)
-                                    {
-                                        items.Add(itemList[j]);
-                                    }
-                                }
-                                
-                                // 最初のバッチが追加されたら、即座にIsLoading = falseを設定
-                                // これにより、ユーザーはすぐにアイテムを見ることができ、プログレスリングも消える
-                                // UIスレッドで直接実行されるため、確実に動作する
-                                if (isFirstBatch)
-                                {
-                                    if (_showProgressRing)
-                                    {
-                                        IsLoading = false;
-                                    }
-                                }
-                            }
-                        }));
-                        lastOp = operation;
-                        
-                        // 追加の完了を待ち、UIキューに未処理バッチを積み上げない。
-                        // 次もBackground優先度で投入するので、その間に入力を処理できる。
-                        await operation.Task;
-                    }
-
-                    if (lastOp != null)
-                    {
-                        await lastOp.Task;
-                    }
-
-                    // 最後に1回だけフィルターを適用して完了
-                    await dispatcher.InvokeAsync(() =>
-                    {
-                        if (cancellationToken.IsCancellationRequested) return;
-                        _isBulkUpdatingItems = false;
-                        ApplyFilter();
-                        OnPropertyChanged(nameof(Items));
-                        IsLoading = false;
-                        _isNavigating = false;
-                    }, System.Windows.Threading.DispatcherPriority.Background);
-                    navigationFinalized = true;
-                }
+                await AppendInitialItemsAsync(itemList, cancellationToken);
+                if (cancellationToken.IsCancellationRequested) return;
+                IsLoading = false;
+                _isNavigating = false;
+                navigationFinalized = true;
 
                 // FileSystemWatcherを更新（UIスレッドで実行、優先度を下げて起動を高速化）
                 _ = dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new System.Action(() =>
@@ -2516,54 +2346,10 @@ namespace FastExplorer.ViewModels.Pages
         {
             try
             {
-                var fileInfo = new FileInfo(filePath);
-                var item = new FileSystemItem
-                {
-                    Name = fileInfo.Name,
-                    FullPath = fileInfo.FullName,
-                    Extension = fileInfo.Extension,
-                    Size = fileInfo.Length,
-                    LastModified = fileInfo.LastWriteTime,
-                    IsDirectory = false,
-                    Attributes = fileInfo.Attributes
-                };
-
-                // Compare canonical paths and remove any duplicates from earlier versions.
-                var filePathSpan = item.FullPath.AsSpan();
-                var filePathLength = filePathSpan.Length;
-                var recentFilesCount = _recentFiles.Count;
-                for (int i = recentFilesCount - 1; i >= 0; i--)
-                {
-                    var fullPath = _recentFiles[i].FullPath;
-                    var fullPathSpan = fullPath.AsSpan();
-                    // 長さチェックを先に行う（高速化）
-                    if (fullPathSpan.Length == filePathLength && 
-                        fullPathSpan.CompareTo(filePathSpan, StringComparison.OrdinalIgnoreCase) == 0)
-                    {
-                        _recentFiles.RemoveAt(i);
-                    }
-                }
-                // 先頭に追加
-                _recentFiles.Insert(0, item);
-                // 最大20件まで保持
-                // Countプロパティを一度だけ取得してキャッシュ（パフォーマンス向上）
-                // 注意：recentFilesCountは既に上で定義されているため、新しい変数名を使用
-                var currentRecentFilesCount = _recentFiles.Count;
-                if (currentRecentFilesCount > 20)
-                {
-                    _recentFiles.RemoveRange(20, currentRecentFilesCount - 20);
-                }
-
-                // ホームページ表示中の場合は更新
-                if (IsHomePage)
-                {
-                    RequestHomeWidgetsRefresh();
-                }
+                RecordRecentFile(ReadRecentFileMetadata(filePath), ++_recentFileSerial);
+                TrimRecentFileVersions();
             }
-            catch
-            {
-                // エラーハンドリング
-            }
+            catch { }
         }
 
         #endregion
@@ -4861,6 +4647,7 @@ namespace FastExplorer.ViewModels.Pages
             {
                 _isBulkUpdatingItems = false;
                 ApplyFilter(); // 最後に1回だけ
+                StatusBarText = Items.Count + LocalizationHelper.GetString("ItemsSuffix", "個の項目");
                 // ExplorerPageViewModel は Items の PropertyChanged でステータスバーを更新しているため、
                 // コレクション内容変更後に明示的に通知する（Items.Count が 0 のままに見えるのを防ぐ）
                 OnPropertyChanged(nameof(Items));
@@ -5348,60 +5135,27 @@ namespace FastExplorer.ViewModels.Pages
         /// <returns>作成されたショートカットのパス。失敗した場合はnull</returns>
         public async Task<string?> CreateNewShortcutAsync()
         {
-            if (IsNetworkContainer) return null;
-            if (string.IsNullOrEmpty(CurrentPath) || !Directory.Exists(CurrentPath))
-            {
-                return null;
-            }
-
+            if (IsNetworkContainer || string.IsNullOrEmpty(CurrentPath)) return null;
+            var parent = CurrentPath; int revision = _navigationUiRevision;
             try
             {
-                // ショートカットの作成先を選択するダイアログを表示
-                var allFilesFilter = LocalizationHelper.GetString("AllFiles", "All files (*.*)|*.*");
-                if (!allFilesFilter.Contains("|"))
-                {
-                    allFilesFilter = "All files (*.*)|*.*";
-                }
-
+                var filter = LocalizationHelper.GetString("AllFiles", "All files (*.*)|*.*");
+                if (!filter.Contains('|')) filter = "All files (*.*)|*.*";
                 var dialog = new Microsoft.Win32.OpenFileDialog
                 {
                     Title = LocalizationHelper.GetString("SelectShortcutTarget", "ショートカットの作成先を選択"),
-                    Filter = allFilesFilter,
-                    CheckFileExists = true
+                    Filter = filter, CheckFileExists = true
                 };
-
-                if (dialog.ShowDialog() == true)
-                {
-                    string targetPath = dialog.FileName;
-                    string shortcutName = Path.GetFileNameWithoutExtension(targetPath) + ".lnk";
-                    string shortcutPath = Path.Combine(CurrentPath, shortcutName);
-                    int counter = 1;
-
-                    // 既存のショートカット名と重複しないようにする
-                    while (File.Exists(shortcutPath))
-                    {
-                        shortcutName = $"{Path.GetFileNameWithoutExtension(targetPath)} ({counter}).lnk";
-                        shortcutPath = Path.Combine(CurrentPath, shortcutName);
-                        counter++;
-                    }
-
-                    // ショートカットを作成
-                    CreateShortcut(shortcutPath, targetPath);
-
-                    // リストを更新
-                    await Refresh();
-
-                    return shortcutPath;
-                }
-
-                return null;
+                if (dialog.ShowDialog() != true) return null;
+                var path = await CreateShortcutInFolderAsync(parent, dialog.FileName, Path.GetFileNameWithoutExtension(dialog.FileName) + ".lnk");
+                if (path == null || !CanPublishNewItem(parent, revision)) return null;
+                var refresh = Refresh(); revision = _navigationUiRevision; await refresh;
+                return CanPublishNewItem(parent, revision) ? path : null;
             }
             catch (Exception ex)
             {
-                // ログ出力は不要
-                await ShowErrorDialogAsync(
-                    LocalizationHelper.GetString("Error", "エラー"),
-                    $"{LocalizationHelper.GetString("FailedToCreateShortcut", "ショートカットの作成に失敗しました。")}\n{ex.Message}");
+                if (!_isClosed) await ShowErrorDialogAsync(LocalizationHelper.GetString("Error", "エラー"),
+                    LocalizationHelper.GetString("FailedToCreateShortcut", "ショートカットの作成に失敗しました。") + "\n" + ex.Message);
                 return null;
             }
         }
@@ -5413,19 +5167,25 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="targetPath">ショートカットのターゲットパス</param>
         public void CreateShortcut(string shortcutPath, string targetPath)
         {
-            // WScript.Shell COMオブジェクトを使用してショートカットを作成
-            var shellLinkType = Type.GetTypeFromProgID("WScript.Shell");
-            if (shellLinkType == null)
+            var type = Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException(
+                LocalizationHelper.GetString("WScriptShellCreationError", "WScript.Shell COMオブジェクトを作成できませんでした。"));
+            dynamic? shell = Activator.CreateInstance(type);
+            dynamic? shortcut = null;
+            try
             {
-                throw new InvalidOperationException(LocalizationHelper.GetString("WScriptShellCreationError", "WScript.Shell COMオブジェクトを作成できませんでした。"));
+                shortcut = shell?.CreateShortcut(shortcutPath);
+                shortcut?.TargetPath = targetPath;
+                shortcut?.Description = LocalizationHelper.GetString("ShortcutDescription", new object[] { targetPath });
+                shortcut?.WorkingDirectory = Path.GetDirectoryName(targetPath) ?? "";
+                shortcut?.Save();
             }
-
-            dynamic? shell = Activator.CreateInstance(shellLinkType);
-            dynamic? shortcut = shell?.CreateShortcut(shortcutPath);
-            shortcut?.TargetPath = targetPath;
-            shortcut?.Description = LocalizationHelper.GetString("ShortcutDescription", new object[] { targetPath });
-            shortcut?.WorkingDirectory = Path.GetDirectoryName(targetPath) ?? "";
-            shortcut?.Save();
+            finally
+            {
+                if (shortcut is object ownedShortcut && System.Runtime.InteropServices.Marshal.IsComObject(ownedShortcut))
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(ownedShortcut);
+                if (shell is object ownedShell && System.Runtime.InteropServices.Marshal.IsComObject(ownedShell))
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(ownedShell);
+            }
         }
 
         /// <summary>
@@ -5433,239 +5193,30 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         public async Task<bool> PasteShortcutAsync()
         {
-            if (string.IsNullOrEmpty(CurrentPath) || !Directory.Exists(CurrentPath))
-            {
-                return false;
-            }
-
+            if (IsNetworkContainer || string.IsNullOrEmpty(CurrentPath)) return false;
+            var parent = CurrentPath; int revision = _navigationUiRevision;
             try
             {
-                // クリップボードからデータを取得
-                var dataObject = System.Windows.Clipboard.GetDataObject();
-                if (dataObject == null)
+                // OLEデータは画面側で取得し、plainな値だけをworkerに渡す。
+                var data = System.Windows.Clipboard.GetDataObject();
+                if (data == null) return false;
+                var paths = ReadShortcutDropPaths(data);
+                var text = ReadShortcutText(data);
+                int count = await PasteShortcutDataAsync(parent, paths, text);
+                if (!CanPublishNewItem(parent, revision)) return count > 0;
+                if (count == 0)
                 {
-                    return false;
-                }
-
-                // ファイルドロップリストを取得
-                System.Collections.Specialized.StringCollection? fileList = null;
-                if (dataObject is System.Windows.DataObject dataObj)
-                {
-                    try
-                    {
-                        fileList = dataObj.GetFileDropList();
-                    }
-                    catch
-                    {
-                        // GetFileDropListが失敗した場合は、GetDataを使用
-                    }
-                }
-
-                if (fileList == null || fileList.Count == 0)
-                {
-                    if (dataObject.GetDataPresent(System.Windows.DataFormats.FileDrop))
-                    {
-                        try
-                        {
-                            var data = dataObject.GetData(System.Windows.DataFormats.FileDrop);
-                            if (data is string[] files)
-                            {
-                                fileList = new System.Collections.Specialized.StringCollection();
-                                fileList.AddRange(files);
-                            }
-                        }
-                        catch
-                        {
-                            // データ取得に失敗
-                        }
-                    }
-                }
-
-                // ファイルドロップリストからショートカットを作成
-                bool hasShortcut = false;
-                if (fileList != null && fileList.Count > 0)
-                {
-                    foreach (var sourcePathObj in fileList)
-                    {
-                        if (sourcePathObj is not string sourcePath)
-                            continue;
-
-                        if (string.IsNullOrEmpty(sourcePath))
-                            continue;
-
-                        // ファイルまたはフォルダーが存在することを確認
-                        bool isFile = File.Exists(sourcePath);
-                        bool isDirectory = Directory.Exists(sourcePath);
-                        
-                        if (!isFile && !isDirectory)
-                            continue;
-
-                        // .lnkファイルの場合は、そのままコピー
-                        if (isFile && sourcePath.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
-                        {
-                            hasShortcut = true;
-                            string fileName = Path.GetFileName(sourcePath);
-                            string destinationPath = Path.Combine(CurrentPath, fileName);
-                            int counter = 1;
-
-                            // 既存のファイル名と重複しないようにする
-                            while (File.Exists(destinationPath))
-                            {
-                                string nameWithoutExt = Path.GetFileNameWithoutExtension(fileName);
-                                string extension = Path.GetExtension(fileName);
-                                fileName = $"{nameWithoutExt} ({counter}){extension}";
-                                destinationPath = Path.Combine(CurrentPath, fileName);
-                                counter++;
-                            }
-
-                            // ファイルをコピー
-                            File.Copy(sourcePath, destinationPath, false);
-                        }
-                        else
-                        {
-                            // 通常のファイルまたはフォルダーの場合は、ショートカットを作成
-                            hasShortcut = true;
-                            
-                            // ショートカット名を決定
-                            string shortcutName = Path.GetFileName(sourcePath);
-                            if (string.IsNullOrEmpty(shortcutName))
-                            {
-                                // ドライブのルートの場合
-                                var root = Path.GetPathRoot(sourcePath);
-                                if (!string.IsNullOrEmpty(root))
-                                {
-                                    shortcutName = root.TrimEnd('\\', '/');
-                                }
-                                else
-                                {
-                                    shortcutName = isDirectory ? "フォルダー" : "ファイル";
-                                }
-                            }
-                            shortcutName += ".lnk";
-                            
-                            string shortcutPath = Path.Combine(CurrentPath, shortcutName);
-                            int counter = 1;
-
-                            // 既存のファイル名と重複しないようにする
-                            while (File.Exists(shortcutPath))
-                            {
-                                string nameWithoutExt = Path.GetFileNameWithoutExtension(shortcutName);
-                                shortcutName = $"{nameWithoutExt} ({counter}).lnk";
-                                shortcutPath = Path.Combine(CurrentPath, shortcutName);
-                                counter++;
-                            }
-
-                            // ショートカットを作成
-                            CreateShortcut(shortcutPath, sourcePath);
-                        }
-                    }
-                }
-
-                // ショートカットファイルが見つからない場合、クリップボードからテキスト（パス）を取得してショートカットを作成
-                if (!hasShortcut)
-                {
-                    // クリップボードからテキストを取得
-                    string? clipboardText = null;
-                    if (dataObject.GetDataPresent(System.Windows.DataFormats.Text))
-                    {
-                        try
-                        {
-                            clipboardText = dataObject.GetData(System.Windows.DataFormats.Text) as string;
-                        }
-                        catch
-                        {
-                            // テキスト取得に失敗
-                        }
-                    }
-
-                    // UnicodeText形式も試す
-                    if (string.IsNullOrEmpty(clipboardText) && dataObject.GetDataPresent(System.Windows.DataFormats.UnicodeText))
-                    {
-                        try
-                        {
-                            clipboardText = dataObject.GetData(System.Windows.DataFormats.UnicodeText) as string;
-                        }
-                        catch
-                        {
-                            // テキスト取得に失敗
-                        }
-                    }
-
-                    if (!string.IsNullOrEmpty(clipboardText))
-                    {
-                        // 改行や空白を削除
-                        clipboardText = clipboardText.Trim().Replace("\r\n", "\n").Replace("\n", " ").Trim();
-                        
-                        // 複数のパスが含まれている場合、最初のパスのみを使用
-                        var paths = clipboardText.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
-                        string? targetPath = null;
-                        
-                        foreach (var path in paths)
-                        {
-                            var trimmedPath = path.Trim('"', '\''); // 引用符を削除
-                            if (File.Exists(trimmedPath) || Directory.Exists(trimmedPath))
-                            {
-                                targetPath = trimmedPath;
-                                break;
-                            }
-                        }
-
-                        if (!string.IsNullOrEmpty(targetPath))
-                        {
-                            // ショートカット名を決定
-                            string shortcutName = Path.GetFileName(targetPath);
-                            if (string.IsNullOrEmpty(shortcutName))
-                            {
-                                // ドライブのルートの場合
-                                var root = Path.GetPathRoot(targetPath);
-                                if (!string.IsNullOrEmpty(root))
-                                {
-                                    shortcutName = root.TrimEnd('\\', '/');
-                                }
-                                else
-                                {
-                                    shortcutName = "ショートカット";
-                                }
-                            }
-                            shortcutName += ".lnk";
-                            
-                            string shortcutPath = Path.Combine(CurrentPath, shortcutName);
-                            int counter = 1;
-
-                            // 既存のファイル名と重複しないようにする
-                            while (File.Exists(shortcutPath))
-                            {
-                                string nameWithoutExt = Path.GetFileNameWithoutExtension(shortcutName);
-                                shortcutName = $"{nameWithoutExt} ({counter}).lnk";
-                                shortcutPath = Path.Combine(CurrentPath, shortcutName);
-                                counter++;
-                            }
-
-                            // ショートカットを作成
-                            CreateShortcut(shortcutPath, targetPath);
-                            hasShortcut = true;
-                        }
-                    }
-                }
-
-                if (!hasShortcut)
-                {
-                    await ShowErrorDialogAsync(
-                        LocalizationHelper.GetString("Error", "エラー"),
+                    await ShowErrorDialogAsync(LocalizationHelper.GetString("Error", "エラー"),
                         LocalizationHelper.GetString("NoShortcutInClipboard", "クリップボードにショートカットファイルまたは有効なパスがありません。"));
                     return false;
                 }
-
-                // リストを更新
                 await Refresh();
                 return true;
             }
             catch (Exception ex)
             {
-                // ログ出力は不要
-                await ShowErrorDialogAsync(
-                    LocalizationHelper.GetString("Error", "エラー"),
-                    $"{LocalizationHelper.GetString("FailedToPasteShortcut", "ショートカットの貼り付けに失敗しました。")}\n{ex.Message}");
+                if (!_isClosed) await ShowErrorDialogAsync(LocalizationHelper.GetString("Error", "エラー"),
+                    LocalizationHelper.GetString("FailedToPasteShortcut", "ショートカットの貼り付けに失敗しました。") + "\n" + ex.Message);
                 return false;
             }
         }
@@ -5676,78 +5227,24 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="path">ショートカットを作成するパス</param>
         public async Task<bool> PinToStartMenuAsync(string path)
         {
-            if (string.IsNullOrEmpty(path))
-            {
-                return false;
-            }
-
+            if (string.IsNullOrEmpty(path)) return false;
             try
             {
-                // スタートメニューのショートカットフォルダーのパスを取得
-                // Environment.SpecialFolder.StartMenu はユーザー用のスタートメニューを指します
-                // パス: %AppData%\Roaming\Microsoft\Windows\Start Menu\Programs\
-                string startMenuPath = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.StartMenu),
-                    "Programs");
-
-                // フォルダーの場合は、そのフォルダーへのショートカットを作成
-                if (Directory.Exists(path))
+                return await RunShortcutWorkAsync(() =>
                 {
-                    string shortcutName = Path.GetFileName(path);
-                    if (string.IsNullOrEmpty(shortcutName))
-                    {
-                        shortcutName = "Folder";
-                    }
-                    string shortcutPath = Path.Combine(startMenuPath, $"{shortcutName}.lnk");
-                    int counter = 1;
-
-                    // 既存のショートカット名と重複しないようにする
-                    while (File.Exists(shortcutPath))
-                    {
-                        shortcutPath = Path.Combine(startMenuPath, $"{shortcutName} ({counter}).lnk");
-                        counter++;
-                    }
-
-                    // ショートカットを作成
-                    CreateShortcut(shortcutPath, path);
-                }
-                // ファイルの場合は、そのファイルへのショートカットを作成
-                else if (File.Exists(path))
-                {
-                    string shortcutName = Path.GetFileNameWithoutExtension(path);
-                    if (string.IsNullOrEmpty(shortcutName))
-                    {
-                        shortcutName = "File";
-                    }
-                    string shortcutPath = Path.Combine(startMenuPath, $"{shortcutName}.lnk");
-                    int counter = 1;
-
-                    // 既存のショートカット名と重複しないようにする
-                    while (File.Exists(shortcutPath))
-                    {
-                        shortcutPath = Path.Combine(startMenuPath, $"{shortcutName} ({counter}).lnk");
-                        counter++;
-                    }
-
-                    // ショートカットを作成
-                    CreateShortcut(shortcutPath, path);
-                }
-                else
-                {
-                    await ShowErrorDialogAsync(
-                        LocalizationHelper.GetString("Error", "エラー"),
-                        LocalizationHelper.GetString("PathNotFound", "指定されたパスが見つかりません。"));
-                    return false;
-                }
-
-                return true;
+                    bool folder = Directory.Exists(path);
+                    if (!folder && !File.Exists(path)) return false;
+                    var parent = StartMenuDirectoryOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.StartMenu), "Programs");
+                    Directory.CreateDirectory(parent);
+                    string name = folder ? Path.GetFileName(path.TrimEnd('\\', '/')) : Path.GetFileNameWithoutExtension(path);
+                    CreateUniqueShortcut(parent, path, name + ".lnk");
+                    return true;
+                });
             }
             catch (Exception ex)
             {
-                // ログ出力は不要
-                await ShowErrorDialogAsync(
-                    LocalizationHelper.GetString("Error", "エラー"),
-                    $"{LocalizationHelper.GetString("FailedToPinToStart", "スタートメニューにショートカットの作成に失敗しました。")}\n{ex.Message}");
+                if (!_isClosed) await ShowErrorDialogAsync(LocalizationHelper.GetString("Error", "エラー"),
+                    LocalizationHelper.GetString("FailedToCreateShortcut", "ショートカットの作成に失敗しました。") + "\n" + ex.Message);
                 return false;
             }
         }

@@ -1,5 +1,5 @@
-using System;
-using System.Collections.Concurrent;
+﻿using System;
+using FastExplorer.Services;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows.Data;
@@ -41,8 +41,6 @@ namespace FastExplorer.Helpers.Converter
             uint sfgaoIn,
             out uint psfgaoOut);
 
-        [DllImport("shell32.dll", EntryPoint = "#727")]
-        private static extern int SHGetImageList(int iImageList, ref Guid riid, out IImageList ppv);
 
         [DllImport("user32.dll", SetLastError = true)]
         private static extern bool DestroyIcon(IntPtr hIcon);
@@ -58,7 +56,6 @@ namespace FastExplorer.Helpers.Converter
         private const int SHIL_EXTRALARGE = 0x2;  // 48
         private const int SHIL_JUMBO = 0x4;       // 256
 
-        private const int ILD_TRANSPARENT = 0x1;
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         private struct SHFILEINFO
@@ -73,23 +70,6 @@ namespace FastExplorer.Helpers.Converter
             [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 80)]
             public string szTypeName;
         }
-
-        [ComImport]
-        [Guid("46EB5926-582E-4017-9FDF-E8998DAA0950")]
-        [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-        private interface IImageList
-        {
-            [PreserveSig] int Add(IntPtr hbmImage, IntPtr hbmMask, ref int pi);
-            [PreserveSig] int ReplaceIcon(int i, IntPtr hicon, ref int pi);
-            [PreserveSig] int SetOverlayImage(int iImage, int iOverlay);
-            [PreserveSig] int Replace(int i, IntPtr hbmImage, IntPtr hbmMask);
-            [PreserveSig] int AddMasked(IntPtr hbmImage, int crMask, ref int pi);
-            [PreserveSig] int Draw(ref object pimldp);
-            [PreserveSig] int Remove(int i);
-            [PreserveSig] int GetIcon(int i, int flags, out IntPtr picon);
-        }
-
-        private static readonly ConcurrentDictionary<string, ImageSource> _cache = new(StringComparer.OrdinalIgnoreCase);
 
         public object? Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
@@ -107,11 +87,11 @@ namespace FastExplorer.Helpers.Converter
 
                 if (string.IsNullOrWhiteSpace(path))
                 {
-                    return GetCachedOrCreate($"folder:default:{requestedSize}", () => GetDefaultFolderIcon(requestedSize));
+                    return AsyncIconCache.Get($"folder:default:{requestedSize}", requestedSize, () => GetDefaultFolderIcon(requestedSize));
                 }
 
                 var cacheKey = $"path:{path}:{requestedSize}";
-                return GetCachedOrCreate(cacheKey, () => GetIconForPath(path, requestedSize) ?? GetDefaultFolderIcon(requestedSize));
+                return AsyncIconCache.Get("folder:" + cacheKey, requestedSize, () => GetIconForPath(path, requestedSize) ?? GetDefaultFolderIcon(requestedSize));
             }
             catch
             {
@@ -122,16 +102,6 @@ namespace FastExplorer.Helpers.Converter
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
             => throw new NotImplementedException();
 
-        private static ImageSource GetCachedOrCreate(string key, Func<ImageSource> factory)
-        {
-            if (_cache.TryGetValue(key, out var cached))
-                return cached;
-
-            var created = factory();
-            created.Freeze();
-            _cache.TryAdd(key, created);
-            return created;
-        }
 
         private static int ParseSize(object parameter, int fallback)
         {
@@ -158,32 +128,8 @@ namespace FastExplorer.Helpers.Converter
 
         private static ImageSource? GetIconForPath(string path, int requestedSize)
         {
-            // 1) sysiconindex を得る（可能なら実体パス/特殊フォルダーを反映）
-            var iconIndex = TryGetSysIconIndex(path);
-            if (iconIndex < 0)
-                return null;
-
-            // 2) ImageList から要求サイズに近いアイコンを取得
-            var listId = GetImageListId(requestedSize);
-            var iid = new Guid("46EB5926-582E-4017-9FDF-E8998DAA0950");
-            if (SHGetImageList(listId, ref iid, out var imageList) != 0 || imageList == null)
-                return null;
-
-            if (imageList.GetIcon(iconIndex, ILD_TRANSPARENT, out var hIcon) != 0 || hIcon == IntPtr.Zero)
-                return null;
-
-            try
-            {
-                var bs = Imaging.CreateBitmapSourceFromHIcon(
-                    hIcon,
-                    System.Windows.Int32Rect.Empty,
-                    BitmapSizeOptions.FromWidthAndHeight(requestedSize, requestedSize));
-                return bs;
-            }
-            finally
-            {
-                _ = DestroyIcon(hIcon);
-            }
+            int index = TryGetSysIconIndex(path);
+            return index < 0 ? null : ShellImageList.GetIcon(GetImageListId(requestedSize), index, requestedSize);
         }
 
         private static int TryGetSysIconIndex(string path)
@@ -233,45 +179,10 @@ namespace FastExplorer.Helpers.Converter
 
         private static ImageSource GetDefaultFolderIcon(int requestedSize)
         {
-            // フォルダー属性のみで sysiconindex を得て ImageList から取り出す
             var shfi = new SHFILEINFO();
-            _ = SHGetFileInfo(
-                "Folder",
-                FILE_ATTRIBUTE_DIRECTORY,
-                ref shfi,
-                (uint)Marshal.SizeOf<SHFILEINFO>(),
-                SHGFI_SYSICONINDEX | SHGFI_USEFILEATTRIBUTES);
-
-            var iconIndex = shfi.iIcon;
-            if (iconIndex < 0)
-            {
-                // どうしても取れない場合は空（呼び出し側で null 許容のため）
-                return BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[] { 0, 0, 0, 0 }, 4);
-            }
-
-            var listId = GetImageListId(requestedSize);
-            var iid = new Guid("46EB5926-582E-4017-9FDF-E8998DAA0950");
-            if (SHGetImageList(listId, ref iid, out var imageList) != 0 || imageList == null)
-            {
-                return BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[] { 0, 0, 0, 0 }, 4);
-            }
-
-            if (imageList.GetIcon(iconIndex, ILD_TRANSPARENT, out var hIcon) != 0 || hIcon == IntPtr.Zero)
-            {
-                return BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[] { 0, 0, 0, 0 }, 4);
-            }
-
-            try
-            {
-                return Imaging.CreateBitmapSourceFromHIcon(
-                    hIcon,
-                    System.Windows.Int32Rect.Empty,
-                    BitmapSizeOptions.FromWidthAndHeight(requestedSize, requestedSize));
-            }
-            finally
-            {
-                _ = DestroyIcon(hIcon);
-            }
+            if (SHGetFileInfo("Folder", FILE_ATTRIBUTE_DIRECTORY, ref shfi, (uint)Marshal.SizeOf<SHFILEINFO>(),
+                SHGFI_SYSICONINDEX | SHGFI_USEFILEATTRIBUTES) == IntPtr.Zero || shfi.iIcon < 0) return AsyncIconCache.Fallback(requestedSize);
+            return ShellImageList.GetIcon(GetImageListId(requestedSize), shfi.iIcon, requestedSize) ?? AsyncIconCache.Fallback(requestedSize);
         }
     }
 }

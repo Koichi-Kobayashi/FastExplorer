@@ -649,6 +649,7 @@ public partial class MainWindow : INavigationWindow
     /// <param name="e">イベント引数</param>
     protected override void OnClosed(EventArgs e)
     {
+        UiInteractionGate.SetActive(false);
         base.OnClosed(e);
 
         // Make sure that closing this window will begin the process of closing the application.
@@ -1481,6 +1482,11 @@ public partial class MainWindow : INavigationWindow
     /// </summary>
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        if (UiInteractionGate.ProcessWindowMessage(msg)) // WM_ENTERSIZEMOVE / WM_EXITSIZEMOVE
+        {
+            handled = false;
+            return IntPtr.Zero;
+        }
         // =========================
         // ① WindowChrome / WPF が必須なものは即スキップ
         // =========================

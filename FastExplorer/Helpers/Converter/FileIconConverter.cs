@@ -1,6 +1,4 @@
 ﻿using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
@@ -10,6 +8,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using FastExplorer.Models;
+using FastExplorer.Services;
 
 namespace FastExplorer.Helpers.Converter
 {
@@ -32,7 +31,7 @@ namespace FastExplorer.Helpers.Converter
         private const uint FILE_ATTRIBUTE_DIRECTORY = 0x10;
         private const uint FILE_ATTRIBUTE_NORMAL = 0x80;
 
-        [StructLayout(LayoutKind.Sequential)]
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
         private struct SHFILEINFO
         {
             public IntPtr hIcon;
@@ -43,9 +42,6 @@ namespace FastExplorer.Helpers.Converter
             [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 80)]
             public string szTypeName;
         }
-
-        // Binding / Converter が将来的に非同期化されても安全なようにスレッドセーフにしておく
-        private static readonly ConcurrentDictionary<string, ImageSource> _iconCache = new(StringComparer.OrdinalIgnoreCase);
 
         public object? Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
@@ -115,12 +111,7 @@ namespace FastExplorer.Helpers.Converter
 
         private ImageSource GetCachedOrCreate(string cacheKey, Func<ImageSource> factory)
         {
-            if (_iconCache.TryGetValue(cacheKey, out var cached))
-                return cached;
-
-            var created = factory();
-            _iconCache.TryAdd(cacheKey, created);
-            return created;
+            return AsyncIconCache.Get("file:" + cacheKey, 32, factory);
         }
 
         private ImageSource GetIconFromShell(string path, uint dwFileAttributes, bool useFileAttributes)
@@ -165,13 +156,8 @@ namespace FastExplorer.Helpers.Converter
 
         private ImageSource GetDefaultIcon()
         {
-            // デフォルトアイコンを返す（ドキュメントアイコン）
-            const string cacheKey = "ext:.default";
-            return GetCachedOrCreate(cacheKey, () =>
-                GetIconFromShell(
-                    path: ".txt",
-                    dwFileAttributes: FILE_ATTRIBUTE_NORMAL,
-                    useFileAttributes: true));
+            // worker内の失敗時に、UIに属する可変画像を参照しない。
+            return AsyncIconCache.Fallback(32);
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)

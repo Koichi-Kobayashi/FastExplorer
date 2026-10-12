@@ -60,6 +60,8 @@ internal static partial class Program
             {
                 Assert((string?)sourceGrid.Attribute("Template") == "{StaticResource FileDataGridTemplate}", "Both file grids must use the protected scroll template.");
                 var grid = new DataGrid { AutoGenerateColumns = false, CanUserAddRows = false, RowHeaderWidth = 0,
+                    EnableColumnVirtualization = bool.Parse((string?)sourceGrid.Attribute("EnableColumnVirtualization") ?? "False"),
+                    EnableRowVirtualization = bool.Parse((string?)sourceGrid.Attribute("EnableRowVirtualization") ?? "True"),
                     HeadersVisibility = DataGridHeadersVisibility.Column, UseLayoutRounding = true,
                     ItemsSource = Enumerable.Range(0, 10).Select(i => new { Name = $"Item {i}" }).ToArray() };
                 if (sourceGrid.Attribute("Template") != null)

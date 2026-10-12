@@ -26,6 +26,51 @@ public partial class ExplorerViewModel
     internal Task PendingSort { get; private set; } = Task.CompletedTask;
     internal Task PendingHomeWidgets { get; private set; } = Task.CompletedTask;
     internal Func<string, string?> RecentShortcutResolver { get; set; } = Helpers.ShellLinkResolver.TryResolveTargetPath;
+    private bool _initialAppendFilterDirty;
+
+    private void InvalidateItemsFilter()
+    {
+        if (_isBulkUpdatingItems) _initialAppendFilterDirty = true;
+        else ApplyFilter();
+    }
+
+    private async Task AppendInitialItemsAsync(IReadOnlyList<FileSystemItem> newItems, CancellationToken ct)
+    {
+        var dispatcher = _cachedDispatcher;
+        if (dispatcher == null) return;
+        int revision = _navigationUiRevision, index = 0;
+        _initialAppendFilterDirty = false;
+        _isBulkUpdatingItems = true;
+        try
+        {
+            while (index < newItems.Count)
+            {
+                await UiInteractionGate.WaitAsync(ct);
+                await dispatcher.InvokeAsync(() =>
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if (_isClosed || revision != _navigationUiRevision) throw new OperationCanceledException();
+                    if (UiInteractionGate.IsActive) return;
+                    var timer = Stopwatch.StartNew(); int end = Math.Min(index + 16, newItems.Count);
+                    do { Items.Add(newItems[index++]); } while (index < end && timer.ElapsedMilliseconds < 4);
+                    StatusBarText = Items.Count + Helpers.LocalizationHelper.GetString("ItemsSuffix", "個の項目");
+                    if (index > 0) IsLoading = false;
+                }, DispatcherPriority.Background);
+            }
+        }
+        finally
+        {
+            await dispatcher.InvokeAsync(() =>
+            {
+                if (_isClosed || revision != _navigationUiRevision) return;
+                _isBulkUpdatingItems = false;
+                // Add時にCollectionView自身がフィルターするため、変更がなければ全行を作り直さない。
+                if (_initialAppendFilterDirty) ApplyFilter();
+                StatusBarText = Items.Count + Helpers.LocalizationHelper.GetString("ItemsSuffix", "個の項目");
+                OnPropertyChanged(nameof(Items));
+            }, DispatcherPriority.Background);
+        }
+    }
 
     private void CancelPendingUiWork()
     {
@@ -116,10 +161,12 @@ public partial class ExplorerViewModel
             bool done = false;
             while (!done)
             {
+                await UiInteractionGate.WaitAsync(ct);
                 done = await dispatcher.InvokeAsync(() =>
                 {
                     ct.ThrowIfCancellationRequested();
                     if (_isClosed || revision != _itemsUpdateRevision) throw new OperationCanceledException();
+                    if (UiInteractionGate.IsActive) return false;
                     if (IsItemsViewEditing) { ScheduleRefresh(); return true; }
                     var budget = Stopwatch.StartNew(); int count = 0;
                     while (index < newItems.Count && count++ < 50 && budget.ElapsedMilliseconds < 8)
@@ -152,6 +199,7 @@ public partial class ExplorerViewModel
             {
                 if (revision != _itemsUpdateRevision) return;
                 _isBulkUpdatingItems = false; TryRefreshItemsView(); OnPropertyChanged(nameof(Items));
+                StatusBarText = Items.Count + Helpers.LocalizationHelper.GetString("ItemsSuffix", "個の項目");
             }, DispatcherPriority.Background);
         }
     }

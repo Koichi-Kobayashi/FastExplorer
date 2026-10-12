@@ -37,7 +37,7 @@ public partial class ExplorerViewModel
 
     internal void RefreshStatusBar()
     {
-        StatusBarText = Items.Count + LocalizationHelper.GetString("ItemsSuffix", "個の項目");
+        if (!_isBulkUpdatingItems) StatusBarText = Items.Count + LocalizationHelper.GetString("ItemsSuffix", "個の項目");
         var selected = SelectedItems.Count > 0 ? SelectedItems.Distinct().ToArray()
             : SelectedItem != null ? new[] { SelectedItem } : Array.Empty<FileSystemItem>();
         var observed = selected.ToHashSet();
@@ -140,7 +140,7 @@ public partial class ExplorerViewModel
                 RepairRemovedPrimarySelection(item);
             }
         }
-        StatusBarText = Items.Count + LocalizationHelper.GetString("ItemsSuffix", "個の項目");
+        if (!_isBulkUpdatingItems) StatusBarText = Items.Count + LocalizationHelper.GetString("ItemsSuffix", "個の項目");
     }
 
     private void RepairRemovedPrimarySelection(FileSystemItem removed)
