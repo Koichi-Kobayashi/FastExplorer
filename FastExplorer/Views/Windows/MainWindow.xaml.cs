@@ -55,7 +55,7 @@ public partial class MainWindow : INavigationWindow
 
     // 開閉状態
     private bool _isPaneOpenedOrClosedFromCode;
-    private bool _closeAfterHistoryRequested;
+    private bool _closeAfterFileWorkRequested;
 
     #endregion
 
@@ -464,13 +464,13 @@ public partial class MainWindow : INavigationWindow
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
         var history = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
-        if (history?.IsExecuting == true)
+        if (history?.IsExecuting == true || BackgroundFileWork.IsRunning)
         {
             e.Cancel = true;
-            if (!_closeAfterHistoryRequested)
+            if (!_closeAfterFileWorkRequested)
             {
-                _closeAfterHistoryRequested = true;
-                _ = CloseAfterHistoryAsync(history);
+                _closeAfterFileWorkRequested = true;
+                _ = CloseAfterFileWorkAsync(history);
             }
             base.OnClosing(e);
             return;
@@ -656,16 +656,17 @@ public partial class MainWindow : INavigationWindow
         Application.Current.Shutdown();
     }
 
-    private async Task CloseAfterHistoryAsync(UndoRedoService history)
+    private async Task CloseAfterFileWorkAsync(UndoRedoService? history)
     {
         try
         {
             // OnClosingが戻る前に再帰的なCloseを呼ばない。
             await Dispatcher.Yield(DispatcherPriority.Background);
-            while (history.IsExecuting) await history.CurrentOperation;
+            while (history?.IsExecuting == true || BackgroundFileWork.IsRunning)
+                await Task.WhenAll(history?.CurrentOperation ?? Task.CompletedTask, BackgroundFileWork.WaitForCompletionAsync());
             Close();
         }
-        finally { _closeAfterHistoryRequested = false; }
+        finally { _closeAfterFileWorkRequested = false; }
     }
 
     #endregion

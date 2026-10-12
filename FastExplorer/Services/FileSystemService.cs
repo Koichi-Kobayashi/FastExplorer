@@ -269,7 +269,10 @@ namespace FastExplorer.Services
         /// <param name="sourcePath">移動元のパス</param>
         /// <param name="destinationDirectory">移動先のディレクトリパス</param>
         /// <returns>移動に成功した場合はtrue、それ以外の場合はfalse</returns>
-        public async Task<bool> MoveItemAsync(string sourcePath, string destinationDirectory)
+        public Task<bool> MoveItemAsync(string sourcePath, string destinationDirectory)
+            => BackgroundFileWork.RunAsync(() => MoveItemCoreAsync(sourcePath, destinationDirectory));
+
+        private async Task<bool> MoveItemCoreAsync(string sourcePath, string destinationDirectory)
         {
             var overwriteState = new OverwriteState();
             
@@ -308,7 +311,7 @@ namespace FastExplorer.Services
                         destinationPathFull.StartsWith(sourcePathFull + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                     {
                         // エラーダイアログを表示
-                        await Application.Current.Dispatcher.InvokeAsync(async () =>
+                        await await Application.Current.Dispatcher.InvokeAsync(async () =>
                         {
                             var mainWindow = Application.Current.MainWindow;
                             if (mainWindow == null)
@@ -483,12 +486,12 @@ namespace FastExplorer.Services
         /// <param name="overwrite">既存のファイル/フォルダーを上書きするかどうか</param>
         /// <returns>コピーに成功した場合はtrue、それ以外の場合はfalse</returns>
         public Task<bool> CopyItemAsync(string sourcePath, string destinationDirectory, bool overwrite = false)
-            => CopyItemCoreAsync(sourcePath, destinationDirectory, overwrite, null);
+            => BackgroundFileWork.RunAsync(() => CopyItemCoreAsync(sourcePath, destinationDirectory, overwrite, null));
 
         internal async Task<(bool Success, CopyOperation? History)> CopyItemWithHistoryAsync(string sourcePath, string destinationDirectory, bool overwrite = false)
         {
             CopyOperation? history = null;
-            var success = await CopyItemCoreAsync(sourcePath, destinationDirectory, overwrite, operation => history = operation);
+            var success = await BackgroundFileWork.RunAsync(() => CopyItemCoreAsync(sourcePath, destinationDirectory, overwrite, operation => history = operation));
             return (success, history);
         }
 
@@ -532,7 +535,7 @@ namespace FastExplorer.Services
                         destinationPathFull.StartsWith(sourcePathFull + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                     {
                         // エラーダイアログを表示
-                        await Application.Current.Dispatcher.InvokeAsync(async () =>
+                        await await Application.Current.Dispatcher.InvokeAsync(async () =>
                         {
                             var mainWindow = Application.Current.MainWindow;
                             if (mainWindow == null)

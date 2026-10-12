@@ -9,6 +9,16 @@ namespace FastExplorer.ViewModels.Pages;
 public partial class ExplorerViewModel
 {
     private static readonly StaWorkScheduler HomeWorker = new(2);
+    private static readonly SemaphoreSlim NewItemWorker = new(1, 1);
+
+    private static Task<string?> RunNewItemWorkAsync(Func<string?> create)
+        => BackgroundFileWork.RunAsync(async () =>
+    {
+        // 同名候補の検査と作成を、別タブからの作成要求とも直列に実行する。
+        await NewItemWorker.WaitAsync().ConfigureAwait(false);
+        try { return create(); }
+        finally { NewItemWorker.Release(); }
+    });
     private CancellationTokenSource? _sortWorkCancellation, _homeWorkCancellation;
     private int _sortRevision, _itemsUpdateRevision, _homeRevision;
     private int _navigationUiRevision;

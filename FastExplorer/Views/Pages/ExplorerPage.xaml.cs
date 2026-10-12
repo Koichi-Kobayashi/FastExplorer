@@ -1361,14 +1361,15 @@ namespace FastExplorer.Views.Pages
                                 throw;
                             }
                         },
-                        showPropertiesAction: (path) =>
+                        showPropertiesAction: async (path) =>
                         {
                             try
                             {
-                                if (System.IO.Directory.Exists(path) || System.IO.File.Exists(path))
+                                if (await Task.Run(() => System.IO.Directory.Exists(path) || System.IO.File.Exists(path)))
                                 {
                                     // プロパティダイアログを表示
-                                    var propertiesDialog = new FastExplorer.Views.Windows.PropertiesDialog(path);
+                                    var propertiesDialog = await FastExplorer.Views.Windows.PropertiesDialog.CreateAsync(path);
+                                    if (!window.IsLoaded) return;
                                     propertiesDialog.Owner = window;
                                     propertiesDialog.ShowDialog();
                                 }

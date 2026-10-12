@@ -4284,15 +4284,22 @@ namespace FastExplorer.ViewModels.Pages
             if (IsHomePage || string.IsNullOrEmpty(CurrentPath))
                 return;
 
+            var parent = CurrentPath;
+            var revision = _navigationUiRevision;
+
             try
             {
                 // 新しいフォルダーを作成
-                var folderPath = _fileSystemService.CreateFolder(CurrentPath);
-                if (folderPath == null)
+                var folderPath = await RunNewItemWorkAsync(() => _fileSystemService.CreateFolder(parent));
+                if (folderPath == null || !CanPublishNewItem(parent, revision))
                     return;
 
                 // リフレッシュして新しいフォルダーを表示
-                await Refresh();
+                var refresh = Refresh();
+                revision = _navigationUiRevision;
+                await refresh;
+
+                if (!CanPublishNewItem(parent, revision)) return;
 
                 // 作成されたフォルダーを選択してリネームモードを開始するためのイベントを発火
                 // 実際のリネーム開始はExplorerPage.xaml.csで処理される
@@ -4315,15 +4322,22 @@ namespace FastExplorer.ViewModels.Pages
             if (IsHomePage || string.IsNullOrEmpty(CurrentPath))
                 return;
 
+            var parent = CurrentPath;
+            var revision = _navigationUiRevision;
+
             try
             {
                 // 新しいファイルを作成
-                var filePath = _fileSystemService.CreateFile(CurrentPath);
-                if (filePath == null)
+                var filePath = await RunNewItemWorkAsync(() => _fileSystemService.CreateFile(parent));
+                if (filePath == null || !CanPublishNewItem(parent, revision))
                     return;
 
                 // リフレッシュして新しいファイルを表示
-                await Refresh();
+                var refresh = Refresh();
+                revision = _navigationUiRevision;
+                await refresh;
+
+                if (!CanPublishNewItem(parent, revision)) return;
 
                 // 作成されたファイルを選択してリネームモードを開始するためのイベントを発火
                 // 実際のリネーム開始はExplorerPage.xaml.csで処理される
@@ -4348,6 +4362,10 @@ namespace FastExplorer.ViewModels.Pages
         {
             NewItemCreated?.Invoke(this, itemPath);
         }
+
+        private bool CanPublishNewItem(string parent, int revision)
+            => !_isClosed && revision == _navigationUiRevision && !IsHomePage &&
+                string.Equals(CurrentPath, parent, StringComparison.OrdinalIgnoreCase);
 
         #endregion
 
@@ -5175,7 +5193,7 @@ namespace FastExplorer.ViewModels.Pages
         /// 選択されたアイテムのプロパティダイアログを開きます
         /// </summary>
         [RelayCommand]
-        private void ShowProperties()
+        private async Task ShowProperties()
         {
             if (IsNetworkContainer) return;
             // 複数選択を優先、なければ単一選択を使用
@@ -5186,10 +5204,9 @@ namespace FastExplorer.ViewModels.Pages
 
             try
             {
-                var dialog = new Views.Windows.PropertiesDialog(item.FullPath)
-                {
-                    Owner = System.Windows.Application.Current?.MainWindow
-                };
+                var dialog = await Views.Windows.PropertiesDialog.CreateAsync(item.FullPath);
+                if (_isClosed) return;
+                dialog.Owner = System.Windows.Application.Current?.MainWindow;
                 dialog.ShowDialog();
             }
             catch (Exception)
@@ -5210,28 +5227,36 @@ namespace FastExplorer.ViewModels.Pages
         public async Task<string?> CreateNewFolderAsync()
         {
             if (IsNetworkContainer) return null;
-            if (string.IsNullOrEmpty(CurrentPath) || !Directory.Exists(CurrentPath))
+            if (string.IsNullOrEmpty(CurrentPath))
             {
                 return null;
             }
 
+            var parent = CurrentPath;
+            var revision = _navigationUiRevision;
             try
             {
-                // 新しいフォルダー名を生成（既存のフォルダー名と重複しないようにする）
-                string newFolderName = LocalizationHelper.GetString("NewFolder", "新しいフォルダー");
-                string newFolderPath = Path.Combine(CurrentPath, newFolderName);
-                int counter = 1;
-
-                while (Directory.Exists(newFolderPath) || File.Exists(newFolderPath))
+                var newFolderPath = await RunNewItemWorkAsync(() =>
                 {
-                    var format = LocalizationHelper.GetString("NewFolderWithNumber", "新しいフォルダー ({0})");
-                    newFolderName = string.Format(format, counter);
-                    newFolderPath = Path.Combine(CurrentPath, newFolderName);
-                    counter++;
-                }
+                    if (!Directory.Exists(parent)) return null;
+                    // 新しいフォルダー名を生成（既存のフォルダー名と重複しないようにする）
+                    string newFolderName = LocalizationHelper.GetString("NewFolder", "新しいフォルダー");
+                    string newFolderPath = Path.Combine(parent, newFolderName);
+                    int counter = 1;
 
-                // フォルダーを作成
-                Directory.CreateDirectory(newFolderPath);
+                    while (Directory.Exists(newFolderPath) || File.Exists(newFolderPath))
+                    {
+                        var format = LocalizationHelper.GetString("NewFolderWithNumber", "新しいフォルダー ({0})");
+                        newFolderName = string.Format(format, counter);
+                        newFolderPath = Path.Combine(parent, newFolderName);
+                        counter++;
+                    }
+
+                    // フォルダーを作成
+                    Directory.CreateDirectory(newFolderPath);
+                    return newFolderPath;
+                });
+                if (newFolderPath == null || !CanPublishNewItem(parent, revision)) return null;
 
                 // FileSystemWatcher が自動更新するため、ここで強制 Refresh しない（チラつき防止）
                 // 作成完了を通知して、UI側で選択/リネームを開始できるようにする
@@ -5256,42 +5281,50 @@ namespace FastExplorer.ViewModels.Pages
         public async Task<string?> CreateNewTextFileAsync()
         {
             if (IsNetworkContainer) return null;
-            if (string.IsNullOrEmpty(CurrentPath) || !Directory.Exists(CurrentPath))
+            if (string.IsNullOrEmpty(CurrentPath))
             {
                 return null;
             }
 
+            var parent = CurrentPath;
+            var revision = _navigationUiRevision;
             try
             {
-                // 新しいテキストファイル名を生成（既存のファイル名と重複しないようにする）
-                string newFileName = LocalizationHelper.GetString("NewTextDocument", "新しいテキスト ドキュメント.txt");
-                
-                // .txt拡張子が含まれていない場合は追加
-                if (!newFileName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
+                var newFilePath = await RunNewItemWorkAsync(() =>
                 {
-                    newFileName += ".txt";
-                }
-                
-                string newFilePath = Path.Combine(CurrentPath, newFileName);
-                int counter = 1;
+                    if (!Directory.Exists(parent)) return null;
+                    // 新しいテキストファイル名を生成（既存のファイル名と重複しないようにする）
+                    string newFileName = LocalizationHelper.GetString("NewTextDocument", "新しいテキスト ドキュメント.txt");
 
-                while (File.Exists(newFilePath) || Directory.Exists(newFilePath))
-                {
-                    var format = LocalizationHelper.GetString("NewTextDocumentWithNumber", "新しいテキスト ドキュメント ({0}).txt");
-                    newFileName = string.Format(format, counter);
-                    
                     // .txt拡張子が含まれていない場合は追加
                     if (!newFileName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
                     {
                         newFileName += ".txt";
                     }
-                    
-                    newFilePath = Path.Combine(CurrentPath, newFileName);
-                    counter++;
-                }
 
-                // テキストファイルを作成（空のファイル）
-                using (new FileStream(newFilePath, FileMode.CreateNew, FileAccess.Write)) { }
+                    string newFilePath = Path.Combine(parent, newFileName);
+                    int counter = 1;
+
+                    while (File.Exists(newFilePath) || Directory.Exists(newFilePath))
+                    {
+                        var format = LocalizationHelper.GetString("NewTextDocumentWithNumber", "新しいテキスト ドキュメント ({0}).txt");
+                        newFileName = string.Format(format, counter);
+
+                        // .txt拡張子が含まれていない場合は追加
+                        if (!newFileName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
+                        {
+                            newFileName += ".txt";
+                        }
+
+                        newFilePath = Path.Combine(parent, newFileName);
+                        counter++;
+                    }
+
+                    // テキストファイルを作成（空のファイル）
+                    using (new FileStream(newFilePath, FileMode.CreateNew, FileAccess.Write)) { }
+                    return newFilePath;
+                });
+                if (newFilePath == null || !CanPublishNewItem(parent, revision)) return null;
 
                 // FileSystemWatcher が自動更新するため、ここで強制 Refresh しない（チラつき防止）
                 // 作成完了を通知して、UI側で選択/リネームを開始できるようにする

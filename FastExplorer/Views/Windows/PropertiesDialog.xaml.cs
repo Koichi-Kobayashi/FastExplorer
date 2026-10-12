@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using FastExplorer.ViewModels.Windows;
+using System.Threading.Tasks;
 using Wpf.Ui.Controls;
 
 namespace FastExplorer.Views.Windows
@@ -18,10 +19,16 @@ namespace FastExplorer.Views.Windows
         /// <see cref="PropertiesDialog"/>クラスの新しいインスタンスを初期化します
         /// </summary>
         /// <param name="itemPath">アイテムのパス</param>
-        public PropertiesDialog(string itemPath)
+        public static async Task<PropertiesDialog> CreateAsync(string itemPath)
+        {
+            var model = await PropertiesDialogViewModel.LoadAsync(itemPath);
+            return new PropertiesDialog(model);
+        }
+
+        private PropertiesDialog(PropertiesDialogViewModel model)
         {
             InitializeComponent();
-            ViewModel = new PropertiesDialogViewModel(itemPath);
+            ViewModel = model;
             DataContext = this;
         }
 

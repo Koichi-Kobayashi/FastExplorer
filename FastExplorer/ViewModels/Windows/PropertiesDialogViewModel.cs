@@ -116,6 +116,10 @@ namespace FastExplorer.ViewModels.Windows
 
         #region コンストラクタ
 
+        /// <summary>ファイル情報・アクセス権の取得を画面スレッドの外で完了します。</summary>
+        public static Task<PropertiesDialogViewModel> LoadAsync(string itemPath)
+            => Task.Run(() => new PropertiesDialogViewModel(itemPath));
+
         /// <summary>
         /// <see cref="PropertiesDialogViewModel"/>クラスの新しいインスタンスを初期化します
         /// </summary>
@@ -309,46 +313,48 @@ namespace FastExplorer.ViewModels.Windows
         [RelayCommand]
         private async Task SaveAttributes()
         {
+            // 編集値は画面側で確定し、保存中の変更を別スレッドから参照しない。
+            FileAttributes requested = 0;
+            if (IsReadOnly) requested |= FileAttributes.ReadOnly;
+            if (IsHidden) requested |= FileAttributes.Hidden;
+            if (IsSystem) requested |= FileAttributes.System;
+            if (IsArchive) requested |= FileAttributes.Archive;
             try
             {
-                // Hold the selected entry against replacement while checking and updating it.
-                // Write through this handle rather than reopening the possibly reused path.
-                const uint readWriteAttributes = 0x180, shareReadWrite = 3, openExisting = 3;
-                const uint backupSemantics = 0x02000000, openReparsePoint = 0x00200000;
-                using var handle = OpenAttributeTarget(FileIdentity.NativePath(_itemPath), readWriteAttributes,
-                    shareReadWrite, IntPtr.Zero, openExisting, backupSemantics | openReparsePoint, IntPtr.Zero);
-                if (handle.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error());
-                if (_itemIdentity == null || FileIdentity.CaptureHandle(handle) != _itemIdentity ||
-                    (_hasParent && _originalLocation is not { IsCurrent: true }))
-                    throw new IOException("対象が変更されたため保存できません。プロパティを開き直してください。");
-
-                // 画面で編集できる属性だけを更新し、その他の属性は保存時の状態を保持する。
-                const FileAttributes editableAttributes = FileAttributes.ReadOnly | FileAttributes.Hidden |
-                    FileAttributes.System | FileAttributes.Archive;
-                FileAttributes attributes = File.GetAttributes(handle) & ~(editableAttributes | FileAttributes.Normal);
-                
-                if (IsReadOnly)
-                    attributes |= FileAttributes.ReadOnly;
-                if (IsHidden)
-                    attributes |= FileAttributes.Hidden;
-                if (IsSystem)
-                    attributes |= FileAttributes.System;
-                if (IsArchive)
-                    attributes |= FileAttributes.Archive;
-
-                if (attributes == 0)
-                    attributes = FileAttributes.Normal;
-                
-                File.SetAttributes(handle, attributes);
-                
+                await BackgroundFileWork.Run(() => { SaveAttributesCore(requested); return true; });
                 ErrorMessage = string.Empty;
             }
             catch (Exception ex)
             {
                 ErrorMessage = string.Format(LocalizationHelper.GetString("AttributeSaveError", "属性の保存に失敗しました: {0}"), ex.Message);
             }
-            
-            await Task.CompletedTask;
+        }
+
+        private void SaveAttributesCore(FileAttributes requested)
+        {
+            // Hold the selected entry against replacement while checking and updating it.
+            // Write through this handle rather than reopening the possibly reused path.
+            const uint readWriteAttributes = 0x180, shareReadWrite = 3, openExisting = 3;
+            const uint backupSemantics = 0x02000000, openReparsePoint = 0x00200000;
+            using var handle = OpenAttributeTarget(FileIdentity.NativePath(_itemPath), readWriteAttributes,
+                shareReadWrite, IntPtr.Zero, openExisting, backupSemantics | openReparsePoint, IntPtr.Zero);
+            if (handle.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error());
+            if (_itemIdentity == null || FileIdentity.CaptureHandle(handle) != _itemIdentity ||
+                (_hasParent && _originalLocation is not { IsCurrent: true }))
+                throw new IOException("対象が変更されたため保存できません。プロパティを開き直してください。");
+
+            // 画面で編集できる属性だけを更新し、その他の属性は保存時の状態を保持する。
+            const FileAttributes editableAttributes = FileAttributes.ReadOnly | FileAttributes.Hidden |
+                FileAttributes.System | FileAttributes.Archive;
+            FileAttributes attributes = File.GetAttributes(handle) & ~(editableAttributes | FileAttributes.Normal);
+
+            attributes |= requested;
+
+            if (attributes == 0)
+                attributes = FileAttributes.Normal;
+
+            File.SetAttributes(handle, attributes);
+
         }
 
         #endregion
