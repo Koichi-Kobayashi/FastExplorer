@@ -55,6 +55,7 @@ public partial class MainWindow : INavigationWindow
 
     // 開閉状態
     private bool _isPaneOpenedOrClosedFromCode;
+    private bool _closeAfterHistoryRequested;
 
     #endregion
 
@@ -462,6 +463,18 @@ public partial class MainWindow : INavigationWindow
     /// <param name="e">キャンセルイベント引数</param>
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
+        var history = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
+        if (history?.IsExecuting == true)
+        {
+            e.Cancel = true;
+            if (!_closeAfterHistoryRequested)
+            {
+                _closeAfterHistoryRequested = true;
+                _ = CloseAfterHistoryAsync(history);
+            }
+            base.OnClosing(e);
+            return;
+        }
         // ウィンドウサイズと位置、テーマを一度のGetSettings呼び出しで保存（最適化）
         try
         {
@@ -641,6 +654,18 @@ public partial class MainWindow : INavigationWindow
         // Make sure that closing this window will begin the process of closing the application.
         // Application.Currentは常に存在するため、nullチェックを削除して高速化
         Application.Current.Shutdown();
+    }
+
+    private async Task CloseAfterHistoryAsync(UndoRedoService history)
+    {
+        try
+        {
+            // OnClosingが戻る前に再帰的なCloseを呼ばない。
+            await Dispatcher.Yield(DispatcherPriority.Background);
+            while (history.IsExecuting) await history.CurrentOperation;
+            Close();
+        }
+        finally { _closeAfterHistoryRequested = false; }
     }
 
     #endregion
@@ -1227,7 +1252,7 @@ public partial class MainWindow : INavigationWindow
         //}
     }
 
-    private void MainWindow_KeyDown(object sender, KeyEventArgs e)
+    private async void MainWindow_KeyDown(object sender, KeyEventArgs e)
     {
         // Ctrl+Zが押された場合、Undo操作を実行
         if (e.Key == Key.Z && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
@@ -1253,7 +1278,8 @@ public partial class MainWindow : INavigationWindow
                     }
 
                     // Undo操作を実行
-                    if (undoRedoService.Undo())
+                    e.Handled = true;
+                    if (await undoRedoService.UndoAsync())
                     {
                         // 成功した場合、現在のタブをリフレッシュ
                         if (_cachedExplorerPageViewModel != null)
@@ -1327,7 +1353,8 @@ public partial class MainWindow : INavigationWindow
                     }
 
                     // Redo操作を実行
-                    if (undoRedoService.Redo())
+                    e.Handled = true;
+                    if (await undoRedoService.RedoAsync())
                     {
                         // 成功した場合、現在のタブをリフレッシュ
                         if (_cachedExplorerPageViewModel != null)

@@ -1,0 +1,181 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows.Threading;
+using FastExplorer.Models;
+using FastExplorer.Services;
+
+namespace FastExplorer.ViewModels.Pages;
+
+public partial class ExplorerViewModel
+{
+    private static readonly StaWorkScheduler HomeWorker = new(2);
+    private CancellationTokenSource? _sortWorkCancellation, _homeWorkCancellation;
+    private int _sortRevision, _itemsUpdateRevision, _homeRevision;
+    private int _navigationUiRevision;
+    private Task? _activeNavigationTask;
+    internal Task PendingSort { get; private set; } = Task.CompletedTask;
+    internal Task PendingHomeWidgets { get; private set; } = Task.CompletedTask;
+    internal Func<string, string?> RecentShortcutResolver { get; set; } = Helpers.ShellLinkResolver.TryResolveTargetPath;
+
+    private void CancelPendingUiWork()
+    {
+        _sortWorkCancellation?.Cancel(); _homeWorkCancellation?.Cancel();
+        ++_sortRevision; ++_homeRevision; ++_itemsUpdateRevision;
+        ++_navigationUiRevision;
+    }
+
+    private async Task SortItemsAsync()
+    {
+        if (_isClosed) return;
+        _sortWorkCancellation?.Cancel(); _sortWorkCancellation?.Dispose();
+        _sortWorkCancellation = new CancellationTokenSource();
+        var ct = _sortWorkCancellation.Token;
+        int revision = ++_sortRevision;
+        var dispatcher = _cachedDispatcher;
+        if (dispatcher == null) return;
+        try
+        {
+            if (_isNavigating && _activeNavigationTask is { IsCompleted: false } loading)
+                await loading.WaitAsync(ct);
+            ct.ThrowIfCancellationRequested();
+            if (dispatcher.CheckAccess()) await SortSnapshotAsync(ct, revision, dispatcher);
+            else await dispatcher.InvokeAsync(() => SortSnapshotAsync(ct, revision, dispatcher)).Task.Unwrap();
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task SortSnapshotAsync(CancellationToken ct, int revision, Dispatcher dispatcher)
+    {
+        ct.ThrowIfCancellationRequested();
+        var path = CurrentPath;
+        var original = Items.ToArray();
+        if (original.Length == 0) return;
+        if (original.Length <= 128 && (_sortColumn != "Size" || original.All(i => i.IsDirectory || i.HasCachedSize)))
+        {
+            var small = original.ToList(); SortItemList(small);
+            ReplaceItemsInPlace(small, ct); return;
+        }
+        // 比較中にUIで名前やパスが変わっても、一回の並べ替えの規則・データを固定する。
+        var entries = original.Select(item => (Original: item, SizeKnown: item.HasCachedSize, Metadata: new FileSystemItem
+        {
+            Name = item.Name, FullPath = item.FullPath, Extension = item.Extension,
+            IsDirectory = item.IsDirectory, LastModified = item.LastModified, DeletedDate = item.DeletedDate,
+            Size = item.HasCachedSize ? item.Size : 0
+        })).ToArray();
+        bool sizes = _sortColumn == "Size";
+        var comparison = CreateItemComparison();
+        await Task.Run(() =>
+        {
+            if (sizes)
+                foreach (var entry in entries)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if (entry.SizeKnown || entry.Metadata.IsDirectory) continue;
+                    try { entry.Metadata.Size = new FileInfo(entry.Metadata.FullPath).Length; }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { entry.Metadata.Size = 0; }
+                }
+            ct.ThrowIfCancellationRequested();
+            Array.Sort(entries, (x, y) => comparison(x.Metadata, y.Metadata));
+        }, ct);
+        var valid = await dispatcher.InvokeAsync(() => !_isClosed && !ct.IsCancellationRequested && revision == _sortRevision &&
+            CurrentPath == path && Items.SequenceEqual(original) && entries.All(e => e.Original.FullPath == e.Metadata.FullPath &&
+                e.Original.Name == e.Metadata.Name && e.Original.Extension == e.Metadata.Extension &&
+                e.Original.LastModified == e.Metadata.LastModified && e.Original.DeletedDate == e.Metadata.DeletedDate &&
+                e.Original.IsDirectory == e.Metadata.IsDirectory));
+        if (!valid) return;
+        await ReplaceItemsInPlaceAsync(entries.Select(e => e.Original).ToArray(), ct);
+    }
+
+    private async Task ReplaceItemsInPlaceAsync(IReadOnlyList<FileSystemItem> newItems, CancellationToken ct)
+    {
+        var dispatcher = _cachedDispatcher;
+        if (dispatcher == null) return;
+        int revision = 0, index = 0;
+        Dictionary<string, FileSystemItem> existing = null!;
+        HashSet<FileSystemItem> membership = null!;
+        await dispatcher.InvokeAsync(() =>
+        {
+            ct.ThrowIfCancellationRequested(); revision = ++_itemsUpdateRevision; _isBulkUpdatingItems = true;
+            existing = Items.GroupBy(i => i.FullPath, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() == 1)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            foreach (var duplicate in newItems.GroupBy(i => i.FullPath, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1)) existing.Remove(duplicate.Key);
+            membership = Items.ToHashSet();
+        }, DispatcherPriority.Background);
+        try
+        {
+            bool done = false;
+            while (!done)
+            {
+                done = await dispatcher.InvokeAsync(() =>
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if (_isClosed || revision != _itemsUpdateRevision) throw new OperationCanceledException();
+                    if (IsItemsViewEditing) { ScheduleRefresh(); return true; }
+                    var budget = Stopwatch.StartNew(); int count = 0;
+                    while (index < newItems.Count && count++ < 50 && budget.ElapsedMilliseconds < 8)
+                    {
+                        var next = newItems[index];
+                        if (existing.TryGetValue(next.FullPath, out var retained) && retained.IsDirectory == next.IsDirectory)
+                        {
+                            if (!ReferenceEquals(retained, next)) retained.RefreshFrom(next);
+                            next = retained;
+                        }
+                        if (index >= Items.Count || !ReferenceEquals(Items[index], next))
+                        {
+                            var oldIndex = membership.Contains(next) ? Items.IndexOf(next) : -1;
+                            if (oldIndex >= 0) Items.Move(oldIndex, index);
+                            else { Items.Insert(index, next); membership.Add(next); }
+                        }
+                        ++index;
+                    }
+                    while (index == newItems.Count && Items.Count > newItems.Count && count++ < 50 && budget.ElapsedMilliseconds < 8)
+                    {
+                        membership.Remove(Items[^1]); Items.RemoveAt(Items.Count - 1);
+                    }
+                    return index == newItems.Count && Items.Count == newItems.Count;
+                }, DispatcherPriority.Background);
+            }
+        }
+        finally
+        {
+            await dispatcher.InvokeAsync(() =>
+            {
+                if (revision != _itemsUpdateRevision) return;
+                _isBulkUpdatingItems = false; TryRefreshItemsView(); OnPropertyChanged(nameof(Items));
+            }, DispatcherPriority.Background);
+        }
+    }
+
+    private void RequestHomeWidgetsRefresh() => PendingHomeWidgets = RefreshHomeWidgetsAsync();
+    private async Task RefreshHomeWidgetsAsync()
+    {
+        _homeWorkCancellation?.Cancel(); _homeWorkCancellation?.Dispose();
+        _homeWorkCancellation = new CancellationTokenSource();
+        var ct = _homeWorkCancellation.Token; int revision = ++_homeRevision;
+        bool quick = IsQuickAccessWidgetEnabled, recent = IsRecentFilesWidgetEnabled;
+        if (!quick) { PinnedFolders.Clear(); RecentFoldersList.Clear(); }
+        if (!recent) RecentFilesList.Clear();
+        if (!quick && !recent) return;
+        var favorites = (_favoriteService?.GetFavorites() ?? []).Select(f => new FavoriteItem { Id = f.Id, Name = f.Name, Path = f.Path }).ToArray();
+        var usages = GetQuickAccessRecentFolderPathsSnapshot();
+        var history = _recentFiles.ToArray();
+        string directory = RecentItemsDirectoryOverride ?? Environment.GetFolderPath(Environment.SpecialFolder.Recent);
+        var resolver = RecentShortcutResolver; int maxCount = GetQuickAccessRecentFoldersMaxCount();
+        try
+        {
+            var data = await HomeWorker.RunAsync(() => (
+                Pinned: quick ? ReadPinnedFolders(favorites, ct) : [],
+                Folders: quick ? ReadRecentFolders(usages, maxCount, ct) : [],
+                Files: recent ? ReadRecentFiles(history, directory, resolver, ct) : []), ct);
+            await _cachedDispatcher!.InvokeAsync(() =>
+            {
+                if (_isClosed || !IsHomePage || ct.IsCancellationRequested || revision != _homeRevision) return;
+                PinnedFolders.Clear(); foreach (var favorite in data.Pinned) PinnedFolders.Add(favorite);
+                RecentFoldersList.Clear(); foreach (var favorite in data.Folders) RecentFoldersList.Add(favorite);
+                RecentFilesList.Clear(); foreach (var file in data.Files) RecentFilesList.Add(file);
+            }, DispatcherPriority.Background);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { Trace.TraceError($"ホームの読み込みに失敗: {ex}"); }
+    }
+}

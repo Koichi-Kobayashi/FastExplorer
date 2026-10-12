@@ -822,7 +822,14 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="addToHistory">履歴に追加するかどうか</param>
         /// <param name="forceRefresh">強制的にリフレッシュするかどうか</param>
         /// <param name="showProgressRing">プログレスリングを表示するかどうか</param>
-        public async Task NavigateToDirectoryAsync(string path, bool addToHistory = true, bool forceRefresh = false, bool showProgressRing = true)
+        public Task NavigateToDirectoryAsync(string path, bool addToHistory = true, bool forceRefresh = false, bool showProgressRing = true)
+        {
+            var task = NavigateToDirectoryCoreAsync(path, addToHistory, forceRefresh, showProgressRing);
+            _activeNavigationTask = task;
+            return task;
+        }
+
+        private async Task NavigateToDirectoryCoreAsync(string path, bool addToHistory, bool forceRefresh, bool showProgressRing)
         {
             if (_isClosed) return;
             bool navigationFinalized = false;
@@ -835,6 +842,7 @@ namespace FastExplorer.ViewModels.Pages
 
 
             // Establish ownership before any slow validation, so a later navigation wins.
+            CancelPendingUiWork();
             _navigationCancellationTokenSource?.Cancel();
             _navigationCancellationTokenSource?.Dispose();
             _navigationCancellationTokenSource = new CancellationTokenSource();
@@ -1124,27 +1132,40 @@ namespace FastExplorer.ViewModels.Pages
             // ちらつき対策：既存一覧がある場合は差し替えで更新する
             if (replaceInsteadOfAppend)
             {
-                await dispatcher.InvokeAsync(() =>
+                var skipReplacement = await dispatcher.InvokeAsync(() =>
                 {
                     if (cancellationToken.IsCancellationRequested)
-                        return;
+                        return true;
 
                     // 読み込み開始後に編集が始まった場合も、名前変更欄へ元の名前を書き戻さない。
                     if (forceRefresh && IsItemsViewEditing)
                     {
                         ScheduleRefresh();
-                        return;
+                        return true;
                     }
 
                     // 一覧の切替タイミングで列表示も切り替える（タグ⇔通常）
                     IsTagView = isTagPath;
                     IsRecycleBinView = isRecycleBinPath;
                     IsDownloadsView = isDownloadsPath;
-                    ReplaceItemsInPlace(itemList, cancellationToken);
-                    if (IsPreviewPaneVisible) UpdatePreview(forceReload: true);
-
-                    IsLoading = false;
+                    return false;
                 }, System.Windows.Threading.DispatcherPriority.Background);
+
+                if (skipReplacement)
+                {
+                    if (!cancellationToken.IsCancellationRequested) { IsLoading = false; _isNavigating = false; navigationFinalized = true; }
+                    return;
+                }
+
+                try
+                {
+                    if (Items.Count >= 500 || itemList.Count >= 500) await ReplaceItemsInPlaceAsync(itemList, cancellationToken);
+                    else ReplaceItemsInPlace(itemList, cancellationToken);
+                }
+                catch (OperationCanceledException) { return; }
+                if (cancellationToken.IsCancellationRequested) return;
+                if (IsPreviewPaneVisible) UpdatePreview(forceReload: true);
+                IsLoading = false;
 
                 if (cancellationToken.IsCancellationRequested) return;
                 // FileSystemWatcherを更新（UIスレッドで実行、優先度を下げて起動を高速化）
@@ -1533,6 +1554,8 @@ namespace FastExplorer.ViewModels.Pages
         public void NavigateToHome(bool addToHistory = true)
         {
             if (_isClosed) return;
+            CancelPendingUiWork();
+            var homeNavigationRevision = _navigationUiRevision;
             _navigationCancellationTokenSource?.Cancel();
             _loadingIndicatorNonce++;
             _isNavigating = false;
@@ -1582,9 +1605,8 @@ namespace FastExplorer.ViewModels.Pages
             if (IsQuickAccessWidgetEnabled)
             {
                 // ピン留めフォルダーを読み込み（同期的、軽量）
-                LoadPinnedFolders();
+                RequestHomeWidgetsRefresh();
                 // 最近使用したフォルダーを読み込み（同期的、軽量）
-                LoadRecentFolders();
             }
             else
             {
@@ -1596,7 +1618,7 @@ namespace FastExplorer.ViewModels.Pages
             if (IsRecentFilesWidgetEnabled)
             {
                 // 最近使用したファイルを読み込み（同期的、軽量）
-                LoadRecentFiles();
+                if (!IsQuickAccessWidgetEnabled) RequestHomeWidgetsRefresh();
             }
             else
             {
@@ -1608,7 +1630,7 @@ namespace FastExplorer.ViewModels.Pages
             {
                 try
                 {
-                    await LoadDrivesAsync();
+                    await LoadDrivesAsync(homeNavigationRevision);
                 }
                 catch (Exception)
                 {
@@ -1622,6 +1644,7 @@ namespace FastExplorer.ViewModels.Pages
                     {
                         dispatcher.Invoke(() =>
                         {
+                            if (_isClosed || !IsHomePage || homeNavigationRevision != _navigationUiRevision) return;
                             // ホームページではプログレスリングを表示しない
                             IsLoading = false;
                             _isNavigating = false;
@@ -1837,12 +1860,14 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void LoadPinnedFolders()
         {
-            var pinnedFolders = PinnedFolders;
-            pinnedFolders.Clear();
-            if (_favoriteService == null)
-                return;
+            PinnedFolders.Clear();
+            foreach (var item in ReadPinnedFolders(_favoriteService?.GetFavorites().ToArray() ?? [], CancellationToken.None)) PinnedFolders.Add(item);
+        }
 
-            var favorites = _favoriteService.GetFavorites();
+        private static List<FavoriteItem> ReadPinnedFolders(IReadOnlyList<FavoriteItem> favorites, CancellationToken ct)
+        {
+            var pinnedFolders = new List<FavoriteItem>();
+            if (favorites.Count == 0) return pinnedFolders;
             // 保存された表示名は、言語変更やユーザーの名前変更で変わり得る。
             var standardPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var special in new[] { Environment.SpecialFolder.Desktop, Environment.SpecialFolder.MyDocuments,
@@ -1863,11 +1888,13 @@ namespace FastExplorer.ViewModels.Pages
             
             foreach (var favorite in favorites)
             {
+                ct.ThrowIfCancellationRequested();
                 if (standardPaths.Contains(NormalizeQuickAccessPath(favorite.Path)))
                 {
                     pinnedFolders.Add(favorite);
                 }
             }
+            return pinnedFolders;
         }
 
         /// <summary>
@@ -1875,20 +1902,16 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void LoadRecentFolders()
         {
-            EnsureQuickAccessRestored();
-            LoadHomeWidgetSettingsIfNeeded();
-            var recentFoldersList = RecentFoldersList;
-            recentFoldersList.Clear();
+            RecentFoldersList.Clear();
+            if (!IsQuickAccessWidgetEnabled) return;
+            foreach (var item in ReadRecentFolders(GetQuickAccessRecentFolderPathsSnapshot(), GetQuickAccessRecentFoldersMaxCount(), CancellationToken.None)) RecentFoldersList.Add(item);
+        }
 
-            if (!IsQuickAccessWidgetEnabled)
-            {
-                return;
-            }
-
-            var maxCount = GetQuickAccessRecentFoldersMaxCount();
-
+        private static List<FavoriteItem> ReadRecentFolders(IReadOnlyList<QuickAccessFolderUsage> usages, int maxCount, CancellationToken ct)
+        {
+            var recentFoldersList = new List<FavoriteItem>();
             // 頻度（回数）降順、同率は最終アクセス降順
-            var ordered = _quickAccessFolderUsages.Values
+            var ordered = usages
                 .OrderByDescending(x => x.AccessCount)
                 .ThenByDescending(x => x.LastAccessedUtcTicks)
                 .ThenBy(x => x.Path, StringComparer.OrdinalIgnoreCase)
@@ -1898,6 +1921,7 @@ namespace FastExplorer.ViewModels.Pages
             // 表示用（存在確認はここで行う）
             foreach (var usage in ordered)
             {
+                ct.ThrowIfCancellationRequested();
                 var path = usage.Path;
                 if (string.IsNullOrEmpty(path))
                     continue;
@@ -1911,6 +1935,7 @@ namespace FastExplorer.ViewModels.Pages
                     });
                 }
             }
+            return recentFoldersList;
         }
 
         /// <summary>
@@ -1933,7 +1958,7 @@ namespace FastExplorer.ViewModels.Pages
                 // ホームページ表示中の場合は更新
                 if (IsHomePage)
                 {
-                    LoadRecentFolders();
+                    RequestHomeWidgetsRefresh();
                 }
             }
             catch
@@ -2246,16 +2271,7 @@ namespace FastExplorer.ViewModels.Pages
             // ホーム表示中なら即反映（表示/非表示に合わせてデータも更新）
             if (IsHomePage)
             {
-                if (enabled)
-                {
-                    LoadPinnedFolders();
-                    LoadRecentFolders();
-                }
-                else
-                {
-                    PinnedFolders.Clear();
-                    RecentFoldersList.Clear();
-                }
+                RequestHomeWidgetsRefresh();
             }
         }
 
@@ -2265,14 +2281,7 @@ namespace FastExplorer.ViewModels.Pages
 
             if (IsHomePage)
             {
-                if (enabled)
-                {
-                    LoadRecentFiles();
-                }
-                else
-                {
-                    RecentFilesList.Clear();
-                }
+                RequestHomeWidgetsRefresh();
             }
         }
 
@@ -2300,15 +2309,16 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// ドライブ情報を非同期で読み込みます（UIスレッドをブロックしない）
         /// </summary>
-        private async Task LoadDrivesAsync()
+        private async Task LoadDrivesAsync(int? navigationRevision = null)
         {
+            var owner = navigationRevision ?? _navigationUiRevision;
             // Dispatcherをキャッシュから使用
             var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
             if (dispatcher == null)
                 return;
 
             // UIスレッドでクリア
-            await dispatcher.InvokeAsync(() => Drives.Clear());
+            await dispatcher.InvokeAsync(() => { if (!_isClosed && IsHomePage && owner == _navigationUiRevision) Drives.Clear(); });
 
             try
             {
@@ -2319,6 +2329,7 @@ namespace FastExplorer.ViewModels.Pages
                 // バックグラウンドスレッドでドライブ情報を取得
                 foreach (var drive in drives)
                 {
+                    if (_isClosed || owner != System.Threading.Volatile.Read(ref _navigationUiRevision)) return;
                     try
                     {
                         // ドライブ情報を非同期で取得（ネットワークドライブの応答待ちでUIスレッドをブロックしない）
@@ -2377,6 +2388,7 @@ namespace FastExplorer.ViewModels.Pages
                 await dispatcher.InvokeAsync(() =>
                 {
                     var drives = Drives;
+                    if (_isClosed || !IsHomePage || owner != _navigationUiRevision) return;
                     foreach (var model in driveModels)
                     {
                         drives.Add(model);
@@ -2396,21 +2408,24 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void LoadRecentFiles()
         {
-            var recentFilesList = RecentFilesList;
-            recentFilesList.Clear();
-            if (!IsRecentFilesWidgetEnabled)
-            {
-                return;
-            }
+            RecentFilesList.Clear();
+            if (!IsRecentFilesWidgetEnabled) return;
+            foreach (var item in ReadRecentFiles(_recentFiles.ToArray(), RecentItemsDirectoryOverride ?? Environment.GetFolderPath(Environment.SpecialFolder.Recent), RecentShortcutResolver, CancellationToken.None)) RecentFilesList.Add(item);
+        }
+
+        private static List<FileSystemItem> ReadRecentFiles(IReadOnlyList<FileSystemItem> recentHistory, string recentDirectory, Func<string, string?> resolveShortcut, CancellationToken ct)
+        {
+            var recentFilesList = new List<FileSystemItem>();
             const int maxItems = 10;
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             // 1) アプリ内の最近使用（セッション内）
-            var recentFilesCount = _recentFiles.Count;
+            var recentFilesCount = recentHistory.Count;
             var validFiles = new List<FileSystemItem>(maxItems);
             for (int i = 0; i < recentFilesCount && validFiles.Count < maxItems; i++)
             {
-                var file = _recentFiles[i];
+                ct.ThrowIfCancellationRequested();
+                var file = recentHistory[i];
                 var fullPath = file.FullPath;
                 if (string.IsNullOrWhiteSpace(fullPath))
                     continue;
@@ -2435,7 +2450,7 @@ namespace FastExplorer.ViewModels.Pages
             {
                 try
                 {
-                    var recentDir = RecentItemsDirectoryOverride ?? Environment.GetFolderPath(Environment.SpecialFolder.Recent);
+                    var recentDir = recentDirectory;
                     if (!string.IsNullOrWhiteSpace(recentDir) && Directory.Exists(recentDir))
                     {
                         // .lnk の更新日時が新しい順で拾う（必要件数より多めに見て欠損を吸収）
@@ -2446,10 +2461,11 @@ namespace FastExplorer.ViewModels.Pages
 
                         foreach (var lnk in candidates)
                         {
+                            ct.ThrowIfCancellationRequested();
                             if (recentFilesList.Count >= maxItems)
                                 break;
 
-                            var targetPath = Helpers.ShellLinkResolver.TryResolveTargetPath(lnk.FullName);
+                            var targetPath = resolveShortcut(lnk.FullName);
                             if (string.IsNullOrWhiteSpace(targetPath))
                                 continue;
 
@@ -2485,6 +2501,7 @@ namespace FastExplorer.ViewModels.Pages
                     // ignore
                 }
             }
+            return recentFilesList;
         }
 
         #endregion
@@ -2540,7 +2557,7 @@ namespace FastExplorer.ViewModels.Pages
                 // ホームページ表示中の場合は更新
                 if (IsHomePage)
                 {
-                    LoadRecentFiles();
+                    RequestHomeWidgetsRefresh();
                 }
             }
             catch
@@ -2616,21 +2633,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void SortItems()
         {
-            var itemsCount = Items.Count;
-            if (itemsCount == 0)
-                return;
-
-            // 一時リストにコピーしてソート（容量を事前に確保）
-            var sortedItems = new List<FileSystemItem>(itemsCount);
-            sortedItems.AddRange(Items);
-            SortItemList(sortedItems);
-
-            // UIスレッドで更新（一括更新でパフォーマンス向上）
-            var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
-            dispatcher?.Invoke(() =>
-            {
-                ReplaceItemsInPlace(sortedItems, CancellationToken.None);
-            });
+            PendingSort = SortItemsAsync();
         }
 
         /// <summary>
@@ -3520,6 +3523,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         internal void CleanupTabResources()
         {
+            CancelPendingUiWork();
             CleanupStatusBar();
             _isClosed = true;
             _navigationCancellationTokenSource?.Cancel();
@@ -5051,14 +5055,14 @@ namespace FastExplorer.ViewModels.Pages
                 PreviewText = string.Empty;
 
                 // バックグラウンドスレッドでファイル情報を取得
-                var fileInfo = await Task.Run(() => new FileInfo(filePath), cancellationToken);
+                var fileSize = await Task.Run(() => new FileInfo(filePath).Length, cancellationToken);
                 const long maxFileSize = 10 * 1024 * 1024; // 10MB
 
-                if (fileInfo.Length > maxFileSize)
+                if (fileSize > maxFileSize)
                 {
                     if (!cancellationToken.IsCancellationRequested)
                     {
-                        PreviewText = LocalizationHelper.GetString("FileTooLargeForPreview", new object[] { fileInfo.Length / 1024 / 1024 });
+                        PreviewText = LocalizationHelper.GetString("FileTooLargeForPreview", new object[] { fileSize / 1024 / 1024 });
                     }
                     return;
                 }

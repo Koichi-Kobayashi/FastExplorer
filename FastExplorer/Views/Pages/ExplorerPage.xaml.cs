@@ -4241,7 +4241,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">キーイベント引数</param>
-        private void ListView_PreviewKeyDown(object sender, KeyEventArgs e)
+        private async void ListView_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             // 名前編集中は、TextBox側の入力（Backspace等）を優先する
             if (_isRenaming)
@@ -4522,7 +4522,7 @@ namespace FastExplorer.Views.Pages
                         if (selectedItem.IsDirectory)
                         {
                             targetTab.ViewModel.NavigateToItemCommand.Execute(selectedItem);
-                            Dispatcher.BeginInvoke(new Action(() =>
+                            _ = Dispatcher.BeginInvoke(new Action(() =>
                             {
                                 FocusFileListFirstItem(targetTab);
                             }), DispatcherPriority.Loaded);
@@ -4648,6 +4648,13 @@ namespace FastExplorer.Views.Pages
             }
 
             // Ctrl+Zが押された場合、Undo操作を実行
+            if (_undoRedoService?.IsExecuting == true && (Keyboard.Modifiers & ModifierKeys.Control) != 0 &&
+                (e.Key == Key.Z || e.Key == Key.Y) && e.OriginalSource is not TextBox &&
+                e.OriginalSource is not System.Windows.Controls.RichTextBox)
+            {
+                e.Handled = true;
+                return;
+            }
             if (e.Key == Key.Z && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
             {
                 // テキストボックスにフォーカスがある場合は処理しない
@@ -4664,7 +4671,8 @@ namespace FastExplorer.Views.Pages
                     try
                     {
                         // Undo操作を実行
-                        if (_undoRedoService.Undo())
+                        e.Handled = true;
+                        if (await _undoRedoService.UndoAsync())
                         {
                             // 成功した場合、現在のタブをリフレッシュ
                             ExplorerTab? targetTab = null;
@@ -4725,7 +4733,8 @@ namespace FastExplorer.Views.Pages
                     try
                     {
                         // Redo操作を実行
-                        if (_undoRedoService.Redo())
+                        e.Handled = true;
+                        if (await _undoRedoService.RedoAsync())
                         {
                             // 成功した場合、現在のタブをリフレッシュ
                             ExplorerTab? targetTab = null;
