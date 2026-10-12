@@ -179,28 +179,52 @@ internal static class Program
                 grid.Columns.Add(new DataGridTemplateColumn { CellTemplate = new DataTemplate { VisualTree = image }, Width = 40 });
                 using var host = new HwndSource(new HwndSourceParameters("Startup regression") { Width = 650, Height = 350, WindowStyle = unchecked((int)0x80000000) }); host.RootVisual = grid;
                 grid.Measure(new Size(650, 350)); grid.Arrange(new Rect(0, 0, 650, 350)); grid.UpdateLayout();
-                int resets = 0, inputs = 0, maxBatch = 0, before = 0; FileSystemItem? selected = null;
+                int resets = 0, inputs = 0, maxBatch = 0, before = 0, appendPasses = 0, firstBatch = 0;
+                var watch = new Stopwatch(); long firstRowMs = 0, firstLayoutMs = 0; FileSystemItem? selected = null;
                 ((INotifyCollectionChanged)model.FilteredItemsView!).CollectionChanged += (_, e) => { if (e.Action == NotifyCollectionChangedAction.Reset && selected != null) resets++; };
-                model.Items.CollectionChanged += (_, e) => { if (e.Action == NotifyCollectionChangedAction.Add && selected == null) { selected = model.Items[0]; grid.SelectedItem = selected; } };
+                model.Items.CollectionChanged += (_, e) => { if (e.Action == NotifyCollectionChangedAction.Add && selected == null) { firstRowMs = watch.ElapsedMilliseconds; selected = model.Items[0]; grid.SelectedItem = selected; } };
+                grid.LayoutUpdated += (_, _) => { if (firstLayoutMs == 0 && grid.ItemContainerGenerator.ContainerFromIndex(0) is DataGridRow) firstLayoutMs = watch.ElapsedMilliseconds; };
                 DispatcherHookEventHandler start = (_, _) => before = model.Items.Count;
-                DispatcherHookEventHandler end = (_, _) => maxBatch = Math.Max(maxBatch, model.Items.Count - before);
+                DispatcherHookEventHandler end = (_, _) => { int added = model.Items.Count - before; maxBatch = Math.Max(maxBatch, added); if (added > 0) { if (appendPasses++ == 0) firstBatch = added; } };
                 var hooks = Dispatcher.CurrentDispatcher.Hooks; hooks.OperationStarted += start; hooks.OperationCompleted += end;
                 var heartbeat = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(5) }; heartbeat.Tick += (_, _) => inputs++; heartbeat.Start();
-                var watch = Stopwatch.StartNew();
+                watch.Start();
                 try { Run(model.NavigateToDirectoryAsync(folder)); grid.UpdateLayout(); }
                 finally { heartbeat.Stop(); hooks.OperationStarted -= start; hooks.OperationCompleted -= end; }
-                Assert(model.Items.Count == 3000 && inputs > 5 && maxBatch <= 16, "Real grid loading must interleave input and limit each append.");
+                Assert(model.Items.Count == 3000 && inputs > 5 && firstBatch <= 16 && maxBatch <= 256, "Real grid loading must interleave input and limit each append.");
+                Assert(maxBatch > 16 && appendPasses < 188 && firstLayoutMs > 0 && firstLayoutMs < watch.ElapsedMilliseconds, "The first viewport must render before completion, and remaining rows must avoid fixed sixteen-row rendering passes.");
                 Assert(resets == 0 && ReferenceEquals(grid.SelectedItem, selected), "Completion must retain the selected row without resetting the entire view.");
                 Assert(model.Items.All(HasSize) && model.StatusBarText.StartsWith("3000"), "All sizes and the final item count must be ready.");
                 var document = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "ExplorerPage.source.xaml")); XNamespace ns = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
                 Assert(document.Descendants(ns + "DataGrid").All(g => (string?)g.Attribute("EnableColumnVirtualization") == "True" && (string?)g.Attribute("EnableRowVirtualization") == "True"), "Both application grids must virtualize rows and columns.");
-                Console.WriteLine($"3,000 rows: {watch.ElapsedMilliseconds} ms, input ticks: {inputs}, maximum append: {maxBatch}, final resets: {resets}.");
+                Console.WriteLine($"3,000 rows: {watch.ElapsedMilliseconds} ms, first row: {firstRowMs} ms, first layout: {firstLayoutMs} ms, input ticks: {inputs}, append passes: {appendPasses}, first append: {firstBatch}, maximum append: {maxBatch}, final resets: {resets}.");
             });
             Audit("filter edits made during append apply at completion", () => {
                 var model = Model(); bool edited = false;
                 model.Items.CollectionChanged += (_, e) => { if (!edited && e.Action == NotifyCollectionChangedAction.Add) { edited = true; model.SearchText = "item-00000"; } };
                 Run(model.NavigateToDirectoryAsync(folder));
                 Assert(model.Items.Count == 3000 && model.FilteredItemsView!.Cast<FileSystemItem>().Single().Name == "item-00000.txt", "Deferred filter changes must not be lost.");
+            });
+            Audit("expensive row observers still yield to input", () => {
+                var model = Model(); var rows = Enumerable.Range(0, 100).Select(i => new FileSystemItem { Name = "slow-" + i, FullPath = Path.Combine(Root, "slow-" + i), Size = 0 }).ToArray();
+                int sinceInput = 0, maxBeforeInput = 0, inputs = 0; bool queued = false;
+                model.Items.CollectionChanged += (_, e) => {
+                    if (e.Action != NotifyCollectionChangedAction.Add) return;
+                    Thread.Sleep(2); ++sinceInput;
+                    if (!queued) { queued = true; app.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => { maxBeforeInput = Math.Max(maxBeforeInput, sinceInput); sinceInput = 0; queued = false; ++inputs; })); }
+                };
+                Run((Task)Invoke(typeof(ExplorerViewModel), "AppendInitialItemsAsync", model, rows, CancellationToken.None)!); Pump();
+                Assert(model.Items.Count == 100 && inputs > 10 && maxBeforeInput <= 4, "A larger count limit must not prevent slow row handlers from yielding within the time budget.");
+            });
+            Audit("reentrant navigation stops an obsolete append immediately", () => {
+                var model = Model(); var target = FileAt("reentrant/new.txt"); Task? latest = null; int oldAdds = 0;
+                model.Items.CollectionChanged += (_, e) => {
+                    if (e.Action != NotifyCollectionChangedAction.Add || !((FileSystemItem)e.NewItems![0]!).FullPath.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return;
+                    ++oldAdds;
+                    latest ??= model.NavigateToDirectoryAsync(Path.GetDirectoryName(target)!);
+                };
+                Run(model.NavigateToDirectoryAsync(folder)); Assert(latest != null, "The collection observer must start a newer navigation."); Run(latest!);
+                Assert(oldAdds == 1 && model.Items.Count == 1 && model.Items[0].FullPath == target, "A canceled append must stop before adding further old rows or overwriting the latest list.");
             });
             Audit("native window movement pauses publication and latest navigation wins", () => {
                 var model = Model(); using var host = new HwndSource(new HwndSourceParameters("Movement regression") { Width = 50, Height = 50 });

@@ -51,8 +51,16 @@ public partial class ExplorerViewModel
                     ct.ThrowIfCancellationRequested();
                     if (_isClosed || revision != _navigationUiRevision) throw new OperationCanceledException();
                     if (UiInteractionGate.IsActive) return;
-                    var timer = Stopwatch.StartNew(); int end = Math.Min(index + 16, newItems.Count);
-                    do { Items.Add(newItems[index++]); } while (index < end && timer.ElapsedMilliseconds < 4);
+                    // 最初は少数で画面を描き、以後は同じ時間枠で多めに追加する。
+                    // 全件を16件ずつ描き直すと、描画待ちが積み重なって表示完了が遅れる。
+                    var timer = Stopwatch.StartNew();
+                    int end = Math.Min(index + (index == 0 ? 16 : 256), newItems.Count);
+                    do
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        if (_isClosed || revision != _navigationUiRevision) throw new OperationCanceledException();
+                        Items.Add(newItems[index++]);
+                    } while (index < end && timer.ElapsedMilliseconds < 4);
                     StatusBarText = Items.Count + Helpers.LocalizationHelper.GetString("ItemsSuffix", "個の項目");
                     if (index > 0) IsLoading = false;
                 }, DispatcherPriority.Background);
