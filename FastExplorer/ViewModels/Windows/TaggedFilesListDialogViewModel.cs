@@ -2,8 +2,8 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FastExplorer.Data;
+using FastExplorer.Services;
 using FastExplorer.Views.Windows;
-using Microsoft.Data.Sqlite;
 using Wpf.Ui.Controls;
 
 namespace FastExplorer.ViewModels.Windows
@@ -14,10 +14,13 @@ namespace FastExplorer.ViewModels.Windows
     public partial class TaggedFilesListDialogViewModel : ObservableObject
     {
         private readonly string? _filterTagKey;
+        private readonly TagDatabaseService _database;
+        private readonly TagCollectionLoader<TaggedPathItemViewModel> _loader = new();
 
-        public TaggedFilesListDialogViewModel(string? filterTagKey = null)
+        public TaggedFilesListDialogViewModel(string? filterTagKey = null, TagDatabaseService? database = null)
         {
             _filterTagKey = string.IsNullOrWhiteSpace(filterTagKey) ? null : filterTagKey;
+            _database = database ?? new();
         }
 
         #region プロパティ
@@ -35,61 +38,17 @@ namespace FastExplorer.ViewModels.Windows
         /// <summary>
         /// タグ設定済みパス一覧を読み込みます
         /// </summary>
-        public async Task LoadTaggedPathsAsync(CancellationToken cancellationToken = default)
-        {
-            try
+        public Task LoadTaggedPathsAsync(CancellationToken cancellationToken = default)
+            => _loader.LoadAsync(ct => _database.ReadAsync<ObservableCollection<TaggedPathItemViewModel>?>(async (conn, token) =>
             {
-                var dbPath = DbInitializer.GetDbPath();
-                if (!System.IO.File.Exists(dbPath))
+                var paths = _filterTagKey == null
+                    ? await TagAssignmentsRepository.GetAllTaggedPathsAsync(conn, null, token)
+                    : await TagAssignmentsRepository.GetTaggedPathsByTagKeyAsync(conn, _filterTagKey, null, token);
+                return new ObservableCollection<TaggedPathItemViewModel>(paths.Select(p => new TaggedPathItemViewModel
                 {
-                    TaggedPaths.Clear();
-                    return;
-                }
-
-                await using var conn = new SqliteConnection($"Data Source={dbPath}");
-                await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-
-                // タグ設定済みパスを取得（フィルタありの場合は該当タグのみ）
-                IReadOnlyList<TaggedPathDto> taggedPaths;
-                if (_filterTagKey is null)
-                {
-                    taggedPaths = await TagAssignmentsRepository.GetAllTaggedPathsAsync(conn, null, cancellationToken).ConfigureAwait(false);
-                }
-                else
-                {
-                    taggedPaths = await TagAssignmentsRepository.GetTaggedPathsByTagKeyAsync(conn, _filterTagKey, null, cancellationToken).ConfigureAwait(false);
-                }
-
-                // パス一覧を作成
-                var pathsList = new List<TaggedPathItemViewModel>();
-                foreach (var taggedPath in taggedPaths)
-                {
-                    pathsList.Add(new TaggedPathItemViewModel
-                    {
-                        Path = taggedPath.path,
-                        Tags = new ObservableCollection<TagDto>(taggedPath.tags)
-                    });
-                }
-
-                // UIスレッドで更新
-                System.Windows.Application.Current?.Dispatcher.Invoke(() =>
-                {
-                    TaggedPaths.Clear();
-                    foreach (var path in pathsList)
-                    {
-                        TaggedPaths.Add(path);
-                    }
-                });
-            }
-            catch (Exception)
-            {
-                // エラーが発生した場合は空のリストを設定
-                System.Windows.Application.Current?.Dispatcher.Invoke(() =>
-                {
-                    TaggedPaths.Clear();
-                });
-            }
-        }
+                    Path = p.path, Tags = new ObservableCollection<TagDto>(p.tags)
+                }));
+            }, null, ct), items => TaggedPaths = items, cancellationToken);
 
         /// <summary>
         /// パスをダブルクリックしてタグ設定画面を表示します

@@ -15,6 +15,7 @@ namespace FastExplorer.Views.Windows
         /// ViewModel
         /// </summary>
         public TagEditDialogViewModel ViewModel { get; }
+        private readonly CancellationTokenSource _loadCancellation = new();
 
         /// <summary>
         /// <see cref="TagEditDialog"/>クラスの新しいインスタンスを初期化します
@@ -29,8 +30,9 @@ namespace FastExplorer.Views.Windows
             // タグ情報を読み込み
             Loaded += async (s, e) =>
             {
-                await ViewModel.LoadTagsAsync();
+                await ViewModel.LoadTagsAsync(_loadCancellation.Token);
             };
+            Closed += (_, _) => _loadCancellation.Cancel();
         }
 
         /// <summary>
@@ -38,7 +40,8 @@ namespace FastExplorer.Views.Windows
         /// </summary>
         private async void OkButton_Click(object sender, RoutedEventArgs e)
         {
-            var success = await ViewModel.SaveTagsAsync();
+            var success = await ViewModel.SaveTagsAsync(_loadCancellation.Token);
+            if (!IsLoaded) return;
             if (success)
             {
                 DialogResult = true;

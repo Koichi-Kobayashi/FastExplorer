@@ -4,7 +4,6 @@ using FastExplorer.Data;
 using FastExplorer.Helpers;
 using FastExplorer.Helpers.Converter;
 using FastExplorer.Services;
-using Microsoft.Data.Sqlite;
 
 namespace FastExplorer.ViewModels.Windows
 {
@@ -14,6 +13,11 @@ namespace FastExplorer.ViewModels.Windows
     public partial class TagCreateDialogViewModel : ObservableObject
     {
         private bool _isUpdatingColor = false;
+        private readonly TagDatabaseService _database;
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanSubmit))]
+        private bool _isSaving;
+        public bool CanSubmit => !IsSaving;
 
         #region プロパティ
 
@@ -41,8 +45,9 @@ namespace FastExplorer.ViewModels.Windows
         [ObservableProperty]
         private int _sortOrder = 100;
 
-        public TagCreateDialogViewModel()
+        public TagCreateDialogViewModel(TagDatabaseService? database = null)
         {
+            _database = database ?? new();
             _selectedColor = System.Windows.Media.Color.FromRgb(0x3B, 0x82, 0xF6);
         }
 
@@ -80,44 +85,22 @@ namespace FastExplorer.ViewModels.Windows
         /// </summary>
         public async Task<bool> SaveAsync(CancellationToken cancellationToken = default)
         {
+            if (IsSaving || string.IsNullOrWhiteSpace(DisplayName) || string.IsNullOrWhiteSpace(Color)) return false;
+            var name = DisplayName;
+            var color = Color;
+            var order = SortOrder;
+            IsSaving = true;
             try
             {
-                if (string.IsNullOrWhiteSpace(DisplayName))
+                bool saved = await _database.WriteAsync(async (conn, ct) =>
                 {
-                    return false;
-                }
-
-                if (string.IsNullOrWhiteSpace(Color))
-                {
-                    return false;
-                }
-
-                var dbPath = DbInitializer.GetDbPath();
-                if (!System.IO.File.Exists(dbPath))
-                {
-                    return false;
-                }
-
-                await using var conn = new SqliteConnection($"Data Source={dbPath}");
-                await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-
-                await TagKeysRepository.CreateTagKeyAsync(
-                    conn,
-                    DisplayName,
-                    Color,
-                    SortOrder,
-                    null,
-                    cancellationToken).ConfigureAwait(false);
-
-                // ナビゲーション等へタグ変更を通知
-                TagChangeNotifier.NotifyTagsChanged();
-
-                return true;
+                    await TagKeysRepository.CreateTagKeyAsync(conn, name, color, order, null, ct);
+                }, cancellationToken);
+                if (saved) TagChangeNotifier.NotifyTagsChanged();
+                return saved;
             }
-            catch (Exception)
-            {
-                return false;
-            }
+            catch { return false; }
+            finally { IsSaving = false; }
         }
 
         #endregion

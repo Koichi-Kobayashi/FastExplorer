@@ -4,7 +4,6 @@ using CommunityToolkit.Mvvm.Input;
 using FastExplorer.Data;
 using FastExplorer.Services;
 using FastExplorer.Views.Windows;
-using Microsoft.Data.Sqlite;
 using Wpf.Ui.Controls;
 using MessageBox = Wpf.Ui.Controls.MessageBox;
 using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
@@ -16,6 +15,9 @@ namespace FastExplorer.ViewModels.Pages
     /// </summary>
     public partial class TagsSettingsViewModel : ObservableObject
     {
+        private readonly TagDatabaseService _database;
+        private readonly TagCollectionLoader<TagItemViewModel> _loader = new();
+        public TagsSettingsViewModel(TagDatabaseService? database = null) { _database = database ?? new(); }
         #region プロパティ
 
         /// <summary>
@@ -31,56 +33,16 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// タグ一覧を読み込みます
         /// </summary>
-        public async Task LoadTagsAsync(CancellationToken cancellationToken = default)
-        {
-            try
+        public Task LoadTagsAsync(CancellationToken cancellationToken = default)
+            => _loader.LoadAsync(ct => _database.ReadAsync<ObservableCollection<TagItemViewModel>?>(async (conn, token) =>
             {
-                var dbPath = DbInitializer.GetDbPath();
-                if (!System.IO.File.Exists(dbPath))
+                var all = await TagKeysRepository.GetAllTagKeysWithSystemAsync(conn, null, token);
+                return new ObservableCollection<TagItemViewModel>(all.Select(t => new TagItemViewModel
                 {
-                    Tags.Clear();
-                    return;
-                }
-
-                await using var conn = new SqliteConnection($"Data Source={dbPath}");
-                await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-
-                // すべてのタグキーを取得（is_systemを含む）
-                var allTagKeys = await TagKeysRepository.GetAllTagKeysWithSystemAsync(conn, null, cancellationToken).ConfigureAwait(false);
-
-                // タグ一覧を作成
-                var tagsList = new List<TagItemViewModel>();
-                foreach (var tagKey in allTagKeys)
-                {
-                    tagsList.Add(new TagItemViewModel
-                    {
-                        Key = tagKey.key,
-                        DisplayName = tagKey.displayName,
-                        Color = tagKey.color,
-                        SortOrder = tagKey.sortOrder,
-                        IsSystem = tagKey.isSystem
-                    });
-                }
-
-                // UIスレッドで更新
-                System.Windows.Application.Current?.Dispatcher.Invoke(() =>
-                {
-                    Tags.Clear();
-                    foreach (var tag in tagsList)
-                    {
-                        Tags.Add(tag);
-                    }
-                });
-            }
-            catch (Exception)
-            {
-                // エラーが発生した場合は空のリストを設定
-                System.Windows.Application.Current?.Dispatcher.Invoke(() =>
-                {
-                    Tags.Clear();
-                });
-            }
-        }
+                    Key = t.key, DisplayName = t.displayName, Color = t.color,
+                    SortOrder = t.sortOrder, IsSystem = t.isSystem
+                }));
+            }, null, ct), items => Tags = items, cancellationToken);
 
         /// <summary>
         /// タグを編集します
@@ -133,6 +95,7 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             // 確認ダイアログ
+            var key = tag.Key;
             var confirmMessageBox = new MessageBox
             {
                 Title = "確認",
@@ -148,31 +111,11 @@ namespace FastExplorer.ViewModels.Pages
 
             try
             {
-                var dbPath = DbInitializer.GetDbPath();
-                if (!System.IO.File.Exists(dbPath))
+                bool deleted = await _database.WriteAsync(async (conn, ct) =>
                 {
-                    return;
-                }
-
-                await using var conn = new SqliteConnection($"Data Source={dbPath}");
-                await conn.OpenAsync();
-
-                // パスに設定されているかチェック
-                var hasAssignments = await TagKeysRepository.CheckTagHasAssignmentsAsync(conn, tag.Key);
-                if (hasAssignments)
-                {
-                    var errorMessageBox = new MessageBox
-                    {
-                        Title = "エラー",
-                        Content = "このタグはパスに設定されているため削除できません。",
-                        PrimaryButtonText = "OK"
-                    };
-                    await errorMessageBox.ShowDialogAsync();
-                    return;
-                }
-
-                // タグを削除
-                await TagKeysRepository.DeleteTagKeyAsync(conn, tag.Key);
+                    await TagKeysRepository.DeleteTagKeyAsync(conn, key, null, ct);
+                });
+                if (!deleted) return;
 
                 // ナビゲーション等へタグ変更を通知
                 TagChangeNotifier.NotifyTagsChanged();

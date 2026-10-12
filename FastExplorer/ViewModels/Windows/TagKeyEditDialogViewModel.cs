@@ -4,7 +4,6 @@ using FastExplorer.Data;
 using FastExplorer.Helpers;
 using FastExplorer.Helpers.Converter;
 using FastExplorer.Services;
-using Microsoft.Data.Sqlite;
 
 namespace FastExplorer.ViewModels.Windows
 {
@@ -15,6 +14,11 @@ namespace FastExplorer.ViewModels.Windows
     {
         private readonly string _key;
         private bool _isUpdatingColor = false;
+        private readonly TagDatabaseService _database;
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanSubmit))]
+        private bool _isSaving;
+        public bool CanSubmit => !IsSaving;
 
         #region プロパティ
 
@@ -53,8 +57,9 @@ namespace FastExplorer.ViewModels.Windows
         /// <param name="displayName">表示名</param>
         /// <param name="color">色</param>
         /// <param name="sortOrder">表示順</param>
-        public TagKeyEditDialogViewModel(string key, string displayName, string color, int sortOrder)
+        public TagKeyEditDialogViewModel(string key, string displayName, string color, int sortOrder, TagDatabaseService? database = null)
         {
+            _database = database ?? new();
             _key = key;
             DisplayName = displayName;
             Color = color;
@@ -103,45 +108,22 @@ namespace FastExplorer.ViewModels.Windows
         /// </summary>
         public async Task<bool> SaveAsync(CancellationToken cancellationToken = default)
         {
+            if (IsSaving || string.IsNullOrWhiteSpace(DisplayName) || string.IsNullOrWhiteSpace(Color)) return false;
+            var name = DisplayName;
+            var color = Color;
+            var order = SortOrder;
+            IsSaving = true;
             try
             {
-                if (string.IsNullOrWhiteSpace(DisplayName))
+                bool saved = await _database.WriteAsync(async (conn, ct) =>
                 {
-                    return false;
-                }
-
-                if (string.IsNullOrWhiteSpace(Color))
-                {
-                    return false;
-                }
-
-                var dbPath = DbInitializer.GetDbPath();
-                if (!System.IO.File.Exists(dbPath))
-                {
-                    return false;
-                }
-
-                await using var conn = new SqliteConnection($"Data Source={dbPath}");
-                await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-
-                await TagKeysRepository.UpdateTagKeyAsync(
-                    conn,
-                    _key,
-                    DisplayName,
-                    Color,
-                    SortOrder,
-                    null,
-                    cancellationToken).ConfigureAwait(false);
-
-                // ナビゲーション等へタグ変更を通知
-                TagChangeNotifier.NotifyTagsChanged();
-
-                return true;
+                    await TagKeysRepository.UpdateTagKeyAsync(conn, _key, name, color, order, null, ct);
+                }, cancellationToken);
+                if (saved) TagChangeNotifier.NotifyTagsChanged();
+                return saved;
             }
-            catch (Exception)
-            {
-                return false;
-            }
+            catch { return false; }
+            finally { IsSaving = false; }
         }
 
         /// <summary>
@@ -149,40 +131,18 @@ namespace FastExplorer.ViewModels.Windows
         /// </summary>
         public async Task<bool> DeleteAsync(CancellationToken cancellationToken = default)
         {
+            if (IsSaving) return false;
+            IsSaving = true;
             try
             {
-                var dbPath = DbInitializer.GetDbPath();
-                if (!System.IO.File.Exists(dbPath))
+                bool deleted = await _database.WriteAsync(async (conn, ct) =>
                 {
-                    return false;
-                }
-
-                await using var conn = new SqliteConnection($"Data Source={dbPath}");
-                await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-
-                // パスに設定されているかチェック
-                var hasAssignments = await TagKeysRepository.CheckTagHasAssignmentsAsync(conn, _key, null, cancellationToken).ConfigureAwait(false);
-                if (hasAssignments)
-                {
-                    var messageBox = new Wpf.Ui.Controls.MessageBox
-                    {
-                        Title = LocalizationHelper.GetString("Error", "エラー"),
-                        Content = LocalizationHelper.GetString("TagDeleteNotAllowed", "このタグはパスに設定されているため削除できません。"),
-                        PrimaryButtonText = LocalizationHelper.GetString("OK", "OK")
-                    };
-                    await messageBox.ShowDialogAsync();
-                    return false;
-                }
-
-                // タグを削除
-                await TagKeysRepository.DeleteTagKeyAsync(conn, _key, null, cancellationToken).ConfigureAwait(false);
-
-                // ナビゲーション等へタグ変更を通知
-                TagChangeNotifier.NotifyTagsChanged();
-
-                return true;
+                    await TagKeysRepository.DeleteTagKeyAsync(conn, _key, null, ct);
+                }, cancellationToken);
+                if (deleted) TagChangeNotifier.NotifyTagsChanged();
+                return deleted;
             }
-            catch (InvalidOperationException ex)
+            catch (InvalidOperationException ex) when (!cancellationToken.IsCancellationRequested)
             {
                 var messageBox = new Wpf.Ui.Controls.MessageBox
                 {
@@ -193,10 +153,8 @@ namespace FastExplorer.ViewModels.Windows
                 await messageBox.ShowDialogAsync();
                 return false;
             }
-            catch (Exception)
-            {
-                return false;
-            }
+            catch { return false; }
+            finally { IsSaving = false; }
         }
 
         #endregion

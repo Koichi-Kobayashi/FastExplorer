@@ -2,7 +2,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FastExplorer.Data;
-using Microsoft.Data.Sqlite;
+using FastExplorer.Services;
 
 namespace FastExplorer.ViewModels.Windows
 {
@@ -12,6 +12,18 @@ namespace FastExplorer.ViewModels.Windows
     public partial class TagEditDialogViewModel : ObservableObject
     {
         private readonly string _filePath;
+        private readonly TagDatabaseService _database;
+        private readonly TagCollectionLoader<TagItemViewModel> _loader = new();
+        private int _loadRevision;
+        private bool _hasLoaded;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanSave))]
+        private bool _isLoading;
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanSave))]
+        private bool _isSaving;
+        public bool CanSave => _hasLoaded && !IsLoading && !IsSaving;
 
         #region プロパティ
 
@@ -35,9 +47,10 @@ namespace FastExplorer.ViewModels.Windows
         /// <see cref="TagEditDialogViewModel"/>クラスの新しいインスタンスを初期化します
         /// </summary>
         /// <param name="filePath">編集対象のファイルパス</param>
-        public TagEditDialogViewModel(string filePath)
+        public TagEditDialogViewModel(string filePath, TagDatabaseService? database = null)
         {
             _filePath = filePath;
+            _database = database ?? new();
             FilePathDisplay = filePath;
         }
 
@@ -50,55 +63,31 @@ namespace FastExplorer.ViewModels.Windows
         /// </summary>
         public async Task LoadTagsAsync(CancellationToken cancellationToken = default)
         {
+            if (IsSaving) return;
+            int revision = ++_loadRevision;
+            _hasLoaded = false;
+            IsLoading = true;
             try
             {
-                var dbPath = DbInitializer.GetDbPath();
-                if (!System.IO.File.Exists(dbPath))
+                bool loaded = await _loader.LoadAsync(ct => _database.ReadAsync<ObservableCollection<TagItemViewModel>?>(async (conn, token) =>
                 {
-                    Tags.Clear();
-                    return;
-                }
-
-                await using var conn = new SqliteConnection($"Data Source={dbPath}");
-                await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-
-                // すべてのタグキーを取得
-                var allTagKeys = await TagKeysRepository.GetAllTagKeysAsync(conn, null, cancellationToken).ConfigureAwait(false);
-
-                // 現在付いているタグを取得
-                var currentTags = await TagAssignmentsRepository.GetTagsForPathAsync(conn, _filePath, null, cancellationToken).ConfigureAwait(false);
-                var currentTagKeys = new HashSet<string>(currentTags.Select(t => t.key), StringComparer.OrdinalIgnoreCase);
-
-                // タグ一覧を作成
-                var tagsList = new List<TagItemViewModel>();
-                foreach (var tagKey in allTagKeys)
-                {
-                    tagsList.Add(new TagItemViewModel
+                    var all = await TagKeysRepository.GetAllTagKeysAsync(conn, null, token);
+                    var current = await TagAssignmentsRepository.GetTagsForPathAsync(conn, _filePath, null, token);
+                    var keys = current.Select(t => t.key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    return new ObservableCollection<TagItemViewModel>(all.Select(t => new TagItemViewModel
                     {
-                        Key = tagKey.key,
-                        DisplayName = tagKey.displayName,
-                        Color = tagKey.color,
-                        IsChecked = currentTagKeys.Contains(tagKey.key)
-                    });
-                }
-
-                // UIスレッドで更新
-                System.Windows.Application.Current?.Dispatcher.Invoke(() =>
-                {
-                    Tags.Clear();
-                    foreach (var tag in tagsList)
-                    {
-                        Tags.Add(tag);
-                    }
-                });
+                        Key = t.key, DisplayName = t.displayName, Color = t.color, IsChecked = keys.Contains(t.key)
+                    }));
+                }, null, ct), items => Tags = items, cancellationToken);
+                if (revision == _loadRevision) _hasLoaded = loaded;
             }
-            catch (Exception)
+            finally
             {
-                // エラーが発生した場合は空のリストを設定
-                System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+                if (revision == _loadRevision)
                 {
-                    Tags.Clear();
-                });
+                    IsLoading = false;
+                    OnPropertyChanged(nameof(CanSave));
+                }
             }
         }
 
@@ -107,53 +96,19 @@ namespace FastExplorer.ViewModels.Windows
         /// </summary>
         public async Task<bool> SaveTagsAsync(CancellationToken cancellationToken = default)
         {
+            if (!CanSave || string.IsNullOrWhiteSpace(_filePath)) return false;
+            // チェック状態はUI側で確定し、待機中の編集を保存対象に混ぜない。
+            var selected = Tags.Where(t => t.IsChecked).Select(t => t.Key).ToArray();
+            IsSaving = true;
             try
             {
-                // ファイルパスの検証
-                if (string.IsNullOrWhiteSpace(_filePath))
+                return await _database.WriteAsync(async (conn, ct) =>
                 {
-                    return false;
-                }
-
-                // ファイルが存在することを確認（念のため）
-                if (!System.IO.File.Exists(_filePath) && !System.IO.Directory.Exists(_filePath))
-                {
-                    // ファイルが存在しない場合でも、タグの設定は続行（ファイルが削除された後でもタグ情報を保持する場合がある）
-                }
-
-                var dbPath = DbInitializer.GetDbPath();
-                if (!System.IO.File.Exists(dbPath))
-                {
-                    return false;
-                }
-
-                await using var conn = new SqliteConnection($"Data Source={dbPath}");
-                await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-
-                // チェックされているタグのキーを取得
-                var selectedTagKeys = Tags
-                    .Where(t => t.IsChecked)
-                    .Select(t => t.Key)
-                    .ToList();
-
-                // ログ出力は不要
-
-                // タグを設定（データベースのtag_assignmentsテーブルのみを更新、ファイルシステムには一切影響しない）
-                var (added, removed) = await TagAssignmentsRepository.SetTagsAsync(
-                    conn,
-                    _filePath,
-                    selectedTagKeys,
-                    null,
-                    cancellationToken).ConfigureAwait(false);
-
-                // ログ出力は不要
-
-                return true;
+                    await TagAssignmentsRepository.SetTagsAsync(conn, _filePath, selected, null, ct);
+                }, cancellationToken);
             }
-            catch (Exception)
-            {
-                return false;
-            }
+            catch { return false; }
+            finally { IsSaving = false; }
         }
 
         #endregion

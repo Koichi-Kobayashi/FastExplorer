@@ -124,11 +124,13 @@
           x:Name="DeleteButton"
           Margin="0,0,8,0"
           Click="DeleteButton_Click"
+          IsEnabled="{Binding ViewModel.CanSubmit}"
           Content="{helpers:LocalizationHelperExtension Delete}" />
         <ui:Button
           x:Name="OkButton"
           Margin="0,0,8,0"
           Click="OkButton_Click"
+          IsEnabled="{Binding ViewModel.CanSubmit}"
           Content="{helpers:LocalizationHelperExtension OK}" />
         <ui:Button
           x:Name="CancelButton"

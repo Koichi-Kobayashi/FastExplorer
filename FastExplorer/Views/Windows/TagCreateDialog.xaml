@@ -124,6 +124,7 @@
           x:Name="OkButton"
           Margin="0,0,8,0"
           Click="OkButton_Click"
+          IsEnabled="{Binding ViewModel.CanSubmit}"
           Content="OK" />
         <ui:Button
           x:Name="CancelButton"

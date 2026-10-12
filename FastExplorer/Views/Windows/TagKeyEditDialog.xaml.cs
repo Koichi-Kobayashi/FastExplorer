@@ -16,6 +16,7 @@ namespace FastExplorer.Views.Windows
         /// ViewModel
         /// </summary>
         public TagKeyEditDialogViewModel ViewModel { get; }
+        private readonly CancellationTokenSource _operationCancellation = new();
 
         /// <summary>
         /// <see cref="TagKeyEditDialog"/>クラスの新しいインスタンスを初期化します
@@ -29,6 +30,7 @@ namespace FastExplorer.Views.Windows
             InitializeComponent();
             ViewModel = new TagKeyEditDialogViewModel(key, displayName, color, sortOrder);
             DataContext = this;
+            Closed += (_, _) => _operationCancellation.Cancel();
         }
 
         /// <summary>
@@ -36,7 +38,8 @@ namespace FastExplorer.Views.Windows
         /// </summary>
         private async void OkButton_Click(object sender, RoutedEventArgs e)
         {
-            var success = await ViewModel.SaveAsync();
+            var success = await ViewModel.SaveAsync(_operationCancellation.Token);
+            if (!IsLoaded) return;
             if (success)
             {
                 DialogResult = true;
@@ -60,7 +63,8 @@ namespace FastExplorer.Views.Windows
         /// </summary>
         private async void DeleteButton_Click(object sender, RoutedEventArgs e)
         {
-            var success = await ViewModel.DeleteAsync();
+            var success = await ViewModel.DeleteAsync(_operationCancellation.Token);
+            if (!IsLoaded) return;
             if (success)
             {
                 DialogResult = true;

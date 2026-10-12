@@ -43,12 +43,15 @@
       Title="{helpers:LocalizationHelperExtension EditTags}"
       Grid.Row="0" />
 
-    <ScrollViewer
-      x:Name="ContentScrollViewer"
+    <Grid
+      x:Name="ContentPanel"
       Grid.Row="1"
-      Margin="20"
-      VerticalScrollBarVisibility="Auto">
-      <StackPanel x:Name="ContentPanel">
+      Margin="20">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
         <!--  ファイルパス表示  -->
         <Grid x:Name="FilePathGrid" Margin="0,0,0,20">
           <Grid.RowDefinitions>
@@ -71,12 +74,28 @@
 
         <!--  タグ一覧  -->
         <TextBlock
+          Grid.Row="1"
           Margin="0,0,0,12"
           FontSize="13"
           FontWeight="SemiBold"
           Text="{helpers:LocalizationHelperExtension Tags}" />
-        <ItemsControl x:Name="TagsItemsControl" ItemsSource="{Binding ViewModel.Tags}">
-          <ItemsControl.ItemTemplate>
+        <ListBox
+          x:Name="TagsItemsControl"
+          Grid.Row="2"
+          Background="Transparent"
+          BorderThickness="0"
+          ScrollViewer.CanContentScroll="True"
+          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+          VirtualizingPanel.IsVirtualizing="True"
+          VirtualizingPanel.VirtualizationMode="Recycling"
+          ItemsSource="{Binding ViewModel.Tags}">
+          <ListBox.ItemContainerStyle>
+            <Style TargetType="ListBoxItem">
+              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+              <Setter Property="Padding" Value="0" />
+            </Style>
+          </ListBox.ItemContainerStyle>
+          <ListBox.ItemTemplate>
             <DataTemplate>
               <CheckBox
                 Margin="0,0,0,8"
@@ -93,10 +112,9 @@
                 </StackPanel>
               </CheckBox>
             </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </StackPanel>
-    </ScrollViewer>
+          </ListBox.ItemTemplate>
+        </ListBox>
+    </Grid>
 
     <!--  ボタン  -->
     <Border
@@ -114,6 +132,7 @@
           x:Name="OkButton"
           Margin="0,0,10,0"
           Click="OkButton_Click"
+          IsEnabled="{Binding ViewModel.CanSave}"
           Content="{helpers:LocalizationHelperExtension OK}" />
         <ui:Button
           x:Name="CancelButton"

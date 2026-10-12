@@ -15,6 +15,7 @@ namespace FastExplorer.Views.Windows
         /// ViewModel
         /// </summary>
         public TaggedFilesListDialogViewModel ViewModel { get; }
+        private readonly CancellationTokenSource _loadCancellation = new();
 
         /// <summary>
         /// <see cref="TaggedFilesListDialog"/>クラスの新しいインスタンスを初期化します
@@ -36,8 +37,9 @@ namespace FastExplorer.Views.Windows
             // タグ設定済みパス一覧を読み込み
             Loaded += async (s, e) =>
             {
-                await ViewModel.LoadTaggedPathsAsync();
+                await ViewModel.LoadTaggedPathsAsync(_loadCancellation.Token);
             };
+            Closed += (_, _) => _loadCancellation.Cancel();
         }
 
         /// <summary>

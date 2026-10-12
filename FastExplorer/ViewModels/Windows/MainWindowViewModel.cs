@@ -4,7 +4,6 @@ using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FluentIcons.Common;
-using Microsoft.Data.Sqlite;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows.Media;
@@ -25,6 +24,9 @@ public partial class MainWindowViewModel : ObservableObject
 
     private readonly FavoriteService _favoriteService;
     private readonly FileSystemService? _fileSystemService;
+    private readonly TagDatabaseService _tagDatabase;
+    private int _tagLoadRevision;
+    private bool _tagDatabaseInitialized;
     private INavigationService? _navigationService;
     
     // 型をキャッシュ（パフォーマンス向上）
@@ -79,10 +81,11 @@ public partial class MainWindowViewModel : ObservableObject
     /// </summary>
     /// <param name="favoriteService">お気に入りサービス</param>
     /// <param name="fileSystemService">ファイルシステムサービス</param>
-    public MainWindowViewModel(FavoriteService favoriteService, FileSystemService? fileSystemService = null)
+    public MainWindowViewModel(FavoriteService favoriteService, FileSystemService? fileSystemService = null, TagDatabaseService? tagDatabase = null)
     {
         _favoriteService = favoriteService;
         _fileSystemService = fileSystemService;
+        _tagDatabase = tagDatabase ?? new();
         
         // 起動時の高速化のため、基本的なメニュー構造のみ先に追加
         InitializeMenuStructure();
@@ -240,99 +243,79 @@ public partial class MainWindowViewModel : ObservableObject
     /// </summary>
     private async Task LoadTagsAsync(CancellationToken cancellationToken = default)
     {
-        if (_tagsGroup == null)
-            return;
-
+        var group = _tagsGroup;
+        var app = _cachedApplication ?? (_cachedApplication = System.Windows.Application.Current);
+        if (group == null || app == null) return;
+        int revision = Interlocked.Increment(ref _tagLoadRevision);
+        bool IsCurrent() => revision == Volatile.Read(ref _tagLoadRevision) && !cancellationToken.IsCancellationRequested && !app.Dispatcher.HasShutdownStarted;
         try
         {
-            // プレースホルダーを削除
-            var placeholder = _tagsGroup.MenuItems
-                .OfType<NavigationViewItem>()
-                .FirstOrDefault(item => item.Tag is string tag && tag == "TAGS_PLACEHOLDER");
-            if (placeholder != null)
-                _tagsGroup.MenuItems.Remove(placeholder);
-
-            // 既存のタグ項目を一旦クリア（プレースホルダー以外）
-            _tagsGroup.MenuItems.Clear();
-
-            var dbPath = DbInitializer.GetDbPath();
-            if (!System.IO.File.Exists(dbPath))
+            // 起動時のDB作成もSQLiteのロック待ちもUI側では実行しない。
+            if (!_tagDatabaseInitialized)
             {
-                // 起動直後はDB初期化がバックグラウンドのため未作成のことがある。ここで待ってから再判定
-                await DbInitializer.EnsureDatabaseAsync(cancellationToken).ConfigureAwait(false);
-                if (!System.IO.File.Exists(dbPath))
-                {
-                    _tagsGroup.MenuItems.Add(new NavigationViewItem()
-                    {
-                        Content = LocalizationHelper.GetString("NoTags", "タグなし"),
-                        IsEnabled = false,
-                        Tag = "TAGS_EMPTY"
-                    });
-                    return;
-                }
+                await _tagDatabase.EnsureAsync(cancellationToken);
+                _tagDatabaseInitialized = true;
             }
-
-            await using var conn = new SqliteConnection($"Data Source={dbPath}");
-            await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-
-            var tagKeys = await TagKeysRepository.GetAllTagKeysAsync(conn, null, cancellationToken).ConfigureAwait(false);
-
-            // UIスレッドに戻して反映（念のため）
-            var app = _cachedApplication ?? (_cachedApplication = System.Windows.Application.Current);
-            app?.Dispatcher.Invoke(() =>
+            var keys = await _tagDatabase.ReadAsync((conn, ct) => TagKeysRepository.GetAllTagKeysAsync(conn, null, ct),
+                (IReadOnlyList<TagKeyDto>)Array.Empty<TagKeyDto>(), cancellationToken);
+            int index = 0;
+            bool first = true;
+            do
             {
-                _tagsGroup.MenuItems.Clear();
-
-                if (tagKeys.Count == 0)
+                bool current = await app.Dispatcher.InvokeAsync(() =>
                 {
-                    _tagsGroup.MenuItems.Add(new NavigationViewItem()
+                    if (!IsCurrent()) return false;
+                    if (first) { group.MenuItems.Clear(); first = false; }
+                    if (keys.Count == 0)
                     {
-                        Content = LocalizationHelper.GetString("NoTags", "タグなし"),
-                        IsEnabled = false,
-                        Tag = "TAGS_EMPTY"
-                    });
-                    return;
-                }
-
-                foreach (var t in tagKeys)
-                {
-                    var tagPath = $"tag:{t.key}";
-                    var brush = CreateTagBrush(t.color);
-                    var item = new NavigationViewItem()
+                        AddEmptyTagItem(group);
+                        return true;
+                    }
+                    var timer = System.Diagnostics.Stopwatch.StartNew();
+                    int end = Math.Min(index + 32, keys.Count);
+                    do
                     {
-                        Content = t.displayName,
-                        Icon = new FluentIconElement
+                        var tag = keys[index++];
+                        var path = $"tag:{tag.key}";
+                        var item = new NavigationViewItem
                         {
-                            Icon = FluentIcons.Common.Icon.Tag,
-                            IconVariant = IconVariant.Filled,
-                            FontSize = 20,
-                            Foreground = brush
-                        },
-                        Tag = tagPath
-                    };
-
-                    // ItemInvoked が発火しない環境向けのフォールバック
-                    item.Click += (s, e) => NavigateToPathInActivePane(tagPath);
-
-                    _tagsGroup.MenuItems.Add(item);
-                }
-            });
+                            Content = tag.displayName,
+                            Icon = new FluentIconElement
+                            {
+                                Icon = FluentIcons.Common.Icon.Tag, IconVariant = IconVariant.Filled,
+                                FontSize = 20, Foreground = CreateTagBrush(tag.color)
+                            },
+                            Tag = path
+                        };
+                        item.Click += (_, _) => NavigateToPathInActivePane(path);
+                        group.MenuItems.Add(item);
+                    } while (index < end && timer.ElapsedMilliseconds < 8);
+                    return true;
+                }, DispatcherPriority.Background);
+                if (!current) return;
+            } while (index < keys.Count);
         }
-        catch (Exception)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { }
+        catch
         {
-            // 失敗時は空表示にフォールバック
-            var app = _cachedApplication ?? (_cachedApplication = System.Windows.Application.Current);
-            app?.Dispatcher.Invoke(() =>
+            _tagDatabaseInitialized = false;
+            if (app.Dispatcher.HasShutdownStarted) return;
+            await app.Dispatcher.InvokeAsync(() =>
             {
-                _tagsGroup.MenuItems.Clear();
-                _tagsGroup.MenuItems.Add(new NavigationViewItem()
-                {
-                    Content = LocalizationHelper.GetString("NoTags", "タグなし"),
-                    IsEnabled = false,
-                    Tag = "TAGS_EMPTY"
-                });
-            });
+                if (!IsCurrent()) return;
+                group.MenuItems.Clear();
+                AddEmptyTagItem(group);
+            }, DispatcherPriority.Background);
         }
+    }
+
+    private static void AddEmptyTagItem(NavigationViewItem group)
+    {
+        group.MenuItems.Add(new NavigationViewItem
+        {
+            Content = LocalizationHelper.GetString("NoTags", "タグなし"),
+            IsEnabled = false, Tag = "TAGS_EMPTY"
+        });
     }
 
     private static Brush CreateTagBrush(string? colorHex)
