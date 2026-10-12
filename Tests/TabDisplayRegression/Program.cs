@@ -47,7 +47,11 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--interactive-command-navigation"))
+            if (args.Contains("--split-startup-only"))
+            {
+                CheckActualPaneStartup(app, service, root);
+            }
+            else if (args.Contains("--interactive-command-navigation"))
             {
                 CheckLayout(app, service, "Light");
                 RunCommandNavigationWindow(app, service, root, args.Contains("--split"));

@@ -99,7 +99,7 @@ namespace FastExplorer.ViewModels.Pages
         /// 現在表示しているファイルシステムアイテムのコレクション
         /// </summary>
         [ObservableProperty]
-        private ObservableCollection<FileSystemItem> _items = new();
+        private ObservableCollection<FileSystemItem> _items = new FileSystemItemCollection();
 
         [ObservableProperty]
         private bool _showHiddenFiles = true;

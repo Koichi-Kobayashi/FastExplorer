@@ -182,7 +182,8 @@ internal static class Program
                 int resets = 0, inputs = 0, maxBatch = 0, before = 0, appendPasses = 0, firstBatch = 0;
                 var watch = new Stopwatch(); long firstRowMs = 0, firstLayoutMs = 0; FileSystemItem? selected = null;
                 ((INotifyCollectionChanged)model.FilteredItemsView!).CollectionChanged += (_, e) => { if (e.Action == NotifyCollectionChangedAction.Reset && selected != null) resets++; };
-                model.Items.CollectionChanged += (_, e) => { if (e.Action == NotifyCollectionChangedAction.Add && selected == null) { firstRowMs = watch.ElapsedMilliseconds; selected = model.Items[0]; grid.SelectedItem = selected; } };
+                int initialResets = 0;
+                model.Items.CollectionChanged += (_, e) => { if (e.Action == NotifyCollectionChangedAction.Reset && model.Items.Count != 0) initialResets++; if (model.Items.Count > 0 && selected == null) { firstRowMs = watch.ElapsedMilliseconds; selected = model.Items[0]; grid.SelectedItem = selected; } };
                 grid.LayoutUpdated += (_, _) => { if (firstLayoutMs == 0 && grid.ItemContainerGenerator.ContainerFromIndex(0) is DataGridRow) firstLayoutMs = watch.ElapsedMilliseconds; };
                 DispatcherHookEventHandler start = (_, _) => before = model.Items.Count;
                 DispatcherHookEventHandler end = (_, _) => { int added = model.Items.Count - before; maxBatch = Math.Max(maxBatch, added); if (added > 0) { if (appendPasses++ == 0) firstBatch = added; } };
@@ -191,8 +192,8 @@ internal static class Program
                 watch.Start();
                 try { Run(model.NavigateToDirectoryAsync(folder)); grid.UpdateLayout(); }
                 finally { heartbeat.Stop(); hooks.OperationStarted -= start; hooks.OperationCompleted -= end; }
-                Assert(model.Items.Count == 3000 && inputs > 5 && firstBatch <= 16 && maxBatch <= 256, "Real grid loading must interleave input and limit each append.");
-                Assert(maxBatch > 16 && appendPasses < 188 && firstLayoutMs > 0 && firstLayoutMs < watch.ElapsedMilliseconds, "The first viewport must render before completion, and remaining rows must avoid fixed sixteen-row rendering passes.");
+                Assert(model.Items.Count == 3000 && inputs > 0 && initialResets == 1, "Initial detail loading must publish the prepared snapshot once and allow input.");
+                Assert(appendPasses == 1 && firstLayoutMs > 0 && firstLayoutMs <= watch.ElapsedMilliseconds, "The initial view must avoid thousands of individual notifications and render only its viewport.");
                 Assert(resets == 0 && ReferenceEquals(grid.SelectedItem, selected), "Completion must retain the selected row without resetting the entire view.");
                 Assert(model.Items.All(HasSize) && model.StatusBarText.StartsWith("3000"), "All sizes and the final item count must be ready.");
                 var document = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "ExplorerPage.source.xaml")); XNamespace ns = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
@@ -200,7 +201,7 @@ internal static class Program
                 Console.WriteLine($"3,000 rows: {watch.ElapsedMilliseconds} ms, first row: {firstRowMs} ms, first layout: {firstLayoutMs} ms, input ticks: {inputs}, append passes: {appendPasses}, first append: {firstBatch}, maximum append: {maxBatch}, final resets: {resets}.");
             });
             Audit("filter edits made during append apply at completion", () => {
-                var model = Model(); bool edited = false;
+                var model = Model(); model.SearchText = "item"; bool edited = false;
                 model.Items.CollectionChanged += (_, e) => { if (!edited && e.Action == NotifyCollectionChangedAction.Add) { edited = true; model.SearchText = "item-00000"; } };
                 Run(model.NavigateToDirectoryAsync(folder));
                 Assert(model.Items.Count == 3000 && model.FilteredItemsView!.Cast<FileSystemItem>().Single().Name == "item-00000.txt", "Deferred filter changes must not be lost.");
@@ -216,8 +217,25 @@ internal static class Program
                 Run((Task)Invoke(typeof(ExplorerViewModel), "AppendInitialItemsAsync", model, rows, CancellationToken.None)!); Pump();
                 Assert(model.Items.Count == 100 && inputs > 10 && maxBeforeInput <= 4, "A larger count limit must not prevent slow row handlers from yielding within the time budget.");
             });
+            Audit("grouped, sorted, non-detail, large and nonempty lists retain incremental publication", () => {
+                foreach (string mode in new[] { "grouped", "view-sort", "list", "large", "nonempty" })
+                {
+                    var model = Model(); int count = mode == "large" ? 8193 : 160;
+                    var rows = Enumerable.Range(0, count).Select(i => new FileSystemItem { FullPath = Path.Combine(Root, mode, i + ".txt"), Name = i + ".txt", Extension = ".txt", Size = i }).ToArray();
+                    FileSystemItem? original = null;
+                    if (mode == "grouped") model.SetGroupBy("Type");
+                    if (mode == "view-sort") model.FilteredItemsView!.SortDescriptions.Add(new System.ComponentModel.SortDescription(nameof(FileSystemItem.Name), System.ComponentModel.ListSortDirection.Ascending));
+                    if (mode == "list") model.ViewMode = ViewMode.List;
+                    if (mode == "nonempty") { original = new FileSystemItem { FullPath = Path.Combine(Root, "original.txt"), Name = "original.txt", Size = 0 }; model.Items.Add(original); model.SelectedItem = original; }
+                    int resets = 0, adds = 0;
+                    model.Items.CollectionChanged += (_, e) => { if (e.Action == NotifyCollectionChangedAction.Reset) resets++; if (e.Action == NotifyCollectionChangedAction.Add) adds++; };
+                    Run((Task)Invoke(typeof(ExplorerViewModel), "AppendInitialItemsAsync", model, rows, CancellationToken.None)!);
+                    Assert(resets == 0 && adds == count && model.Items.Count == count + (original == null ? 0 : 1), "Snapshot publication must stay limited to eligible empty detail views: " + mode);
+                    if (original != null) Assert(ReferenceEquals(model.SelectedItem, original), "Incremental publication must retain an existing selection.");
+                }
+            });
             Audit("reentrant navigation stops an obsolete append immediately", () => {
-                var model = Model(); var target = FileAt("reentrant/new.txt"); Task? latest = null; int oldAdds = 0;
+                var model = Model(); model.SearchText = "item"; var target = FileAt("reentrant/new.txt"); Task? latest = null; int oldAdds = 0;
                 model.Items.CollectionChanged += (_, e) => {
                     if (e.Action != NotifyCollectionChangedAction.Add || !((FileSystemItem)e.NewItems![0]!).FullPath.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return;
                     ++oldAdds;

@@ -51,6 +51,21 @@ public partial class ExplorerViewModel
                     ct.ThrowIfCancellationRequested();
                     if (_isClosed || revision != _navigationUiRevision) throw new OperationCanceledException();
                     if (UiInteractionGate.IsActive) return;
+                    if (index == 0 && newItems.Count is >= 128 and <= 8192 && ViewMode == Models.ViewMode.Details &&
+                        string.IsNullOrWhiteSpace(SearchText) && FilteredItemsView is { } initialView &&
+                        initialView.GroupDescriptions?.Count == 0 && initialView.SortDescriptions.Count == 0 &&
+                        Items is FileSystemItemCollection { Count: 0 } initial)
+                    {
+                        // 仮想化された詳細表示の初回だけ、未表示の全件を一度に公開する。
+                        // CollectionViewへの数千回の通知と左右の描画待ちを避ける。
+                        initial.Initialize(newItems);
+                        index = newItems.Count;
+                        ct.ThrowIfCancellationRequested();
+                        if (_isClosed || revision != _navigationUiRevision) throw new OperationCanceledException();
+                        StatusBarText = Items.Count + Helpers.LocalizationHelper.GetString("ItemsSuffix", "個の項目");
+                        IsLoading = false;
+                        return;
+                    }
                     // 最初は少数で画面を描き、以後は同じ時間枠で多めに追加する。
                     // 全件を16件ずつ描き直すと、描画待ちが積み重なって表示完了が遅れる。
                     var timer = Stopwatch.StartNew();

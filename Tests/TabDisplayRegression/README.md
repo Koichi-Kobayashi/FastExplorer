@@ -1,5 +1,22 @@
 # Tab display and file list density regression
 
+## 実ページの起動時一覧表示
+
+```powershell
+dotnet run --no-build --no-restore --project Tests/TabDisplayRegression -- --split-startup-only --test-root C:/Users/kobayashi/source/repos/FastExplorer/Tests/TabDisplayRegression/bin/test-data
+```
+
+本物のExplorerPage・Sideタブ・詳細表示を、画面外のウィンドウで計測します。単一ペインは3,000件、分割ペインは左右それぞれ別の3,000件を読み込みます。ファイルと設定は隔離し、タグ照会は代替処理にします。表示時間、最初の行、入力タイマー、実体化された行数を記録し、左右の読み込みが各1回であることと、表示後の選択を保持することを確認します。
+
+2026-10-12の比較:
+
+| ページ | 変更前の一覧表示 | 初回通知をまとめた後 | 作成した行 |
+| --- | ---: | ---: | ---: |
+| 単一、3,000件 | 1,950ms | 707ms | 20行 |
+| 分割、左右各3,000件 | 2,771ms | 1,011ms | 左右合計38行 |
+
+ページの構築・空の初期レイアウトは別に記録します。単一ページを先に作るため、分割ページの構築では共有リソースが既に読み込まれています。この表は一覧読み込みの比較であり、プロセス起動全体や物理的なマウス移動の測定ではありません。初回の行描画には約400～500msの入力タイマー間隔も観測されており、この測定から初回描画の停止がすべて解消したとは判断できません。
+
 Build serially, then run the density checks with an explicit isolated settings directory:
 
 ```powershell
