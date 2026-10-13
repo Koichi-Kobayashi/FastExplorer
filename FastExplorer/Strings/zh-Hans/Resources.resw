@@ -958,4 +958,7 @@
   <data name="DensityCompact" xml:space="preserve"><value>紧凑</value></data>
   <data name="DensityStandard" xml:space="preserve"><value>标准</value></data>
   <data name="DensityComfortable" xml:space="preserve"><value>宽松</value></data>
+  <data name="DetailsGridLines" xml:space="preserve"><value>详细信息视图网格线</value></data>
+  <data name="ShowHorizontalGridLines" xml:space="preserve"><value>显示水平网格线</value></data>
+  <data name="ShowVerticalGridLines" xml:space="preserve"><value>显示垂直网格线</value></data>
 </root>

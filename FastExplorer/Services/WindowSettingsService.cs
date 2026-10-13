@@ -142,6 +142,17 @@ namespace FastExplorer.Services
 
         public event EventHandler? DisplayDensityChanged;
 
+        public event EventHandler? GridLinesChanged;
+
+        public void SetGridLines(bool horizontal, bool vertical)
+        {
+            if (_settings.ShowHorizontalGridLines == horizontal && _settings.ShowVerticalGridLines == vertical) return;
+            _settings.ShowHorizontalGridLines = horizontal;
+            _settings.ShowVerticalGridLines = vertical;
+            SaveSettings(_settings);
+            GridLinesChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         public void SetDisplayDensity(Models.DisplayDensity density)
         {
             if (!Enum.IsDefined(density)) density = Models.DisplayDensity.Standard;
@@ -353,6 +364,9 @@ namespace FastExplorer.Services
         public List<TabGroupSession> TabGroups { get; set; } = new();
         public List<TabGroupSession> LeftPaneTabGroups { get; set; } = new();
         public List<TabGroupSession> RightPaneTabGroups { get; set; } = new();
+
+        public bool ShowHorizontalGridLines { get; set; }
+        public bool ShowVerticalGridLines { get; set; }
 
         private Models.DisplayDensity _displayDensity = Models.DisplayDensity.Standard;
         public Models.DisplayDensity DisplayDensity

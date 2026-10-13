@@ -38,6 +38,13 @@
         <ComboBoxItem Content="{localization:LocalizationHelperExtension DensityComfortable}" Tag="{x:Static models:DisplayDensity.Comfortable}" />
       </ComboBox>
 
+      <TextBlock Margin="0,24,0,8" FontSize="16" FontWeight="Medium"
+        Text="{localization:LocalizationHelperExtension DetailsGridLines}" />
+      <CheckBox Margin="0,8,0,0" Content="{localization:LocalizationHelperExtension ShowHorizontalGridLines}"
+        IsChecked="{Binding ViewModel.ShowHorizontalGridLines, Mode=TwoWay}" />
+      <CheckBox Margin="0,8,0,0" Content="{localization:LocalizationHelperExtension ShowVerticalGridLines}"
+        IsChecked="{Binding ViewModel.ShowVerticalGridLines, Mode=TwoWay}" />
+
       <!--  テーマ  -->
       <TextBlock
         Margin="0,24,0,8"

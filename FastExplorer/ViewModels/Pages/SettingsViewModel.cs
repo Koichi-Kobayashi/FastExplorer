@@ -27,6 +27,17 @@ namespace FastExplorer.ViewModels.Pages
     /// </summary>
     public partial class SettingsViewModel : ObservableObject, INavigationAware
     {
+        public bool ShowHorizontalGridLines
+        {
+            get => _windowSettingsService.GetSettings().ShowHorizontalGridLines;
+            set => _windowSettingsService.SetGridLines(value, ShowVerticalGridLines);
+        }
+
+        public bool ShowVerticalGridLines
+        {
+            get => _windowSettingsService.GetSettings().ShowVerticalGridLines;
+            set => _windowSettingsService.SetGridLines(ShowHorizontalGridLines, value);
+        }
         public DisplayDensity DisplayDensity
         {
             get => _windowSettingsService.GetSettings().DisplayDensity;
@@ -74,6 +85,11 @@ namespace FastExplorer.ViewModels.Pages
         public SettingsViewModel(WindowSettingsService windowSettingsService)
         {
             _windowSettingsService = windowSettingsService;
+            windowSettingsService.GridLinesChanged += (_, _) =>
+            {
+                OnPropertyChanged(nameof(ShowHorizontalGridLines));
+                OnPropertyChanged(nameof(ShowVerticalGridLines));
+            };
             windowSettingsService.DisplayDensityChanged += (_, _) => OnPropertyChanged(nameof(DisplayDensity));
             windowSettingsService.TabDisplayModeChanged += (_, _) => OnPropertyChanged(nameof(TabDisplayMode));
         }

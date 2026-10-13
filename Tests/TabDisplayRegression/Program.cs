@@ -103,6 +103,7 @@ internal static partial class Program
                 }
                 CheckTabLocks(root);
                 CheckLockedNavigation(root);
+                CheckGridLineSettings(root);
                 foreach (var theme in new[] { "Light", "Dark" })
                 {
                     CheckLayout(app, service, theme);
@@ -554,6 +555,22 @@ internal static partial class Program
                         CheckListSelectionCommand(page, grid, tabModel, split && current.IsRightPane ? 2 : 0);
                         CheckCommandNavigationDoubleClick(page, grid, tabModel, split && current.IsRightPane ? 2 : 0);
                         var fileGrid = Descendants<DataGrid>(grid).Single(g => ReferenceEquals(g.DataContext, current.Owner.SelectedItem));
+                        foreach (var lines in new[] { (false, false), (true, false), (false, true), (true, true) })
+                        {
+                            service.SetGridLines(lines.Item1, lines.Item2); Pump();
+                            var expected = lines switch
+                            {
+                                (true, true) => DataGridGridLinesVisibility.All,
+                                (true, false) => DataGridGridLinesVisibility.Horizontal,
+                                (false, true) => DataGridGridLinesVisibility.Vertical,
+                                _ => DataGridGridLinesVisibility.None
+                            };
+                            Assert(fileGrid.GridLinesVisibility == expected, $"{theme}/{mode}/{split}: detail grid reacts immediately to {expected}");
+                            Assert(fileGrid.HorizontalGridLinesBrush != null && fileGrid.VerticalGridLinesBrush != null,
+                                "Standard grid lines resolve theme brushes");
+                        }
+                        service.SetGridLines(false, false);
+
                         var cellProxy = (FastExplorer.Helpers.BindingProxy)fileGrid.Resources["CellDensityProxy"];
                         Assert(ReferenceEquals(cellProxy.Data, tabModel), "Cell density proxy must resolve its own tab, independently of the page ViewModel");
                         var detachedCell = new DataGridCell { Style = fileGrid.CellStyle };

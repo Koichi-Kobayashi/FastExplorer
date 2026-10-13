@@ -479,7 +479,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="windowSettingsService">ウィンドウ設定サービス（クイックアクセス設定用）</param>
         public ExplorerViewModel(FileSystemService fileSystemService, FavoriteService? favoriteService = null, WindowSettingsService? windowSettingsService = null)
         {
-
+            InitializeGridLines(windowSettingsService);
             DirectoryPathChange.Register(this);
             _selectedItems.CollectionChanged += OnSelectedItemsCollectionChanged;
             Items.CollectionChanged += OnStatusItemsChanged;
@@ -3339,7 +3339,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         internal void CleanupTabResources()
         {
-
+            CleanupGridLines();
             NavigationRedirect = null;
             CancelPendingUiWork();
             CleanupStatusBar();

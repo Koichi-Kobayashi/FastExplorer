@@ -958,4 +958,7 @@
   <data name="DensityCompact" xml:space="preserve"><value>सघन</value></data>
   <data name="DensityStandard" xml:space="preserve"><value>मानक</value></data>
   <data name="DensityComfortable" xml:space="preserve"><value>आरामदायक</value></data>
+  <data name="DetailsGridLines" xml:space="preserve"><value>विवरण दृश्य की ग्रिड रेखाएँ</value></data>
+  <data name="ShowHorizontalGridLines" xml:space="preserve"><value>क्षैतिज ग्रिड रेखाएँ दिखाएँ</value></data>
+  <data name="ShowVerticalGridLines" xml:space="preserve"><value>ऊर्ध्वाधर ग्रिड रेखाएँ दिखाएँ</value></data>
 </root>

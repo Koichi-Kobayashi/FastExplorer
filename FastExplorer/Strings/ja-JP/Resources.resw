@@ -958,4 +958,7 @@
   <data name="DensityCompact" xml:space="preserve"><value>コンパクト</value></data>
   <data name="DensityStandard" xml:space="preserve"><value>標準</value></data>
   <data name="DensityComfortable" xml:space="preserve"><value>ゆったり</value></data>
+  <data name="DetailsGridLines" xml:space="preserve"><value>詳細表示の罫線</value></data>
+  <data name="ShowHorizontalGridLines" xml:space="preserve"><value>横罫線を表示</value></data>
+  <data name="ShowVerticalGridLines" xml:space="preserve"><value>縦罫線を表示</value></data>
 </root>
