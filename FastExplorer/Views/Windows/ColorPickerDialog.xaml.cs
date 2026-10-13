@@ -1,6 +1,7 @@
 ﻿using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using FastExplorer.Helpers;
 using Wpf.Ui.Controls;
 
 namespace FastExplorer.Views.Windows;
@@ -36,6 +37,7 @@ public partial class ColorPickerDialog : FluentWindow
     public ColorPickerDialog(Color initialColor)
     {
         InitializeComponent();
+        DialogPresentation.Initialize(this);
         DataContext = this;
         SelectedColor = initialColor;
     }

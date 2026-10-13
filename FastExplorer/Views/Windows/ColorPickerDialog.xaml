@@ -10,6 +10,8 @@
   Title="色の選択"
   Width="500"
   Height="740"
+  Background="{DynamicResource ApplicationBackgroundBrush}"
+  Foreground="{DynamicResource TextFillColorPrimaryBrush}"
   ExtendsContentIntoTitleBar="True"
   Icon="pack://application:,,,/Assets/Icon/FastExplorer.ico"
   PreviewKeyDown="FluentWindow_PreviewKeyDown"
@@ -18,7 +20,7 @@
   WindowCornerPreference="Round"
   WindowStartupLocation="CenterOwner"
   mc:Ignorable="d">
-  <Grid x:Name="RootGrid">
+  <Grid x:Name="RootGrid" Background="{DynamicResource ApplicationBackgroundBrush}">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
@@ -43,6 +45,9 @@
         x:Name="ColorPicker"
         Grid.Row="0"
         Margin="0,0,0,16"
+        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+        InputBackground="{DynamicResource ControlFillColorDefaultBrush}"
         SelectedColor="{Binding SelectedColor, Mode=TwoWay}"
         ToolTipLanguage="ja" />
 

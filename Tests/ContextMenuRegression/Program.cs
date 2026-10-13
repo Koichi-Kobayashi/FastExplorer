@@ -83,6 +83,11 @@ internal static class Program
                 app.Resources.MergedDictionaries.Clear();
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"" + theme + "\" />"));
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
+                if (args.Contains("--color-picker-only"))
+                {
+                    CheckColorPicker(theme);
+                    continue;
+                }
                 if (args.Contains("--tag-presentation-only"))
                 {
                     CheckTagPresentation(root, theme);
@@ -118,6 +123,11 @@ internal static class Program
                 Assert(!blank.Items.OfType<MenuItem>().Any(i => i.Name == "OpenWithMenuItem" && i.Visibility == Visibility.Visible), "Background must not offer application launch");
                 Assert(shellLoads == 0, "Background must not enumerate Shell on open");
                 blank.IsOpen = false;
+            }
+            if (args.Contains("--color-picker-only"))
+            {
+                Console.WriteLine($"PASS: {checks} color picker theme, input, palette and live resource checks.");
+                return;
             }
             if (args.Contains("--tag-presentation-only"))
             {
@@ -282,6 +292,95 @@ internal static class Program
         finally { timer.Stop(); }
         if (failure != null) throw failure;
         Assert(inspected && owner.IsVisible, "Esc cancels tag creation and leaves the caller open");
+    }
+
+    private static IEnumerable<DependencyObject> VisualDescendants(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            yield return child;
+            foreach (var descendant in VisualDescendants(child)) yield return descendant;
+        }
+    }
+
+    private static void CheckColorPicker(string theme)
+    {
+        owner.Activate(); Pump();
+        var initial = Color.FromArgb(255, 59, 130, 246);
+        var dialog = new FastExplorer.Views.Windows.ColorPickerDialog(initial);
+        Exception? failure = null;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            try
+            {
+                Assert(dialog.Owner == owner, "Color picker owner");
+                Assert(dialog.Foreground == Application.Current.FindResource("TextFillColorPrimaryBrush"), theme + " dialog foreground");
+                var grid = (Grid)dialog.FindName("RootGrid");
+                Assert(grid.Background == Application.Current.FindResource("ApplicationBackgroundBrush"), theme + " dialog background");
+                var picker = (Control)dialog.FindName("ColorPicker");
+                var inputs = VisualDescendants(picker).OfType<TextBox>().ToArray();
+                Assert(inputs.Length == 5, "RGB and both hex fields must exist");
+                foreach (var input in inputs)
+                {
+                    Assert(input.Foreground == picker.Foreground, theme + " input foreground");
+                    Assert(input.Background == Application.Current.FindResource("ControlFillColorDefaultBrush"), theme + " input background");
+                    Assert(input.BorderBrush == picker.BorderBrush, theme + " input border");
+                }
+                var labels = VisualDescendants(picker).OfType<TextBlock>().Where(t => new[] { "Hue", "R", "G", "B", "A" }.Contains(t.Text)).ToArray();
+                Assert(labels.Length == 5, "All color channel labels must exist");
+                foreach (var label in labels)
+                    Assert(label.Foreground == picker.Foreground, theme + " label foreground");
+                Assert(dialog.SelectedColor == initial, "Applying theme must preserve the selected color");
+                var palette = (ItemsControl)picker.Template.FindName("PART_PaletteItems", picker);
+                Assert(palette.Items.Count == 32, "All palette colors remain available");
+
+                var output = Path.Combine(Directory.GetCurrentDirectory(), ".test-results", "color-picker-" + theme + ".png");
+                var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(grid.ActualWidth),
+                    (int)Math.Ceiling(grid.ActualHeight), 96, 96, PixelFormats.Pbgra32);
+                bitmap.Render(grid);
+                var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+                using (var stream = File.Create(output)) encoder.Save(stream);
+
+                var red = inputs.First(input => !input.IsReadOnly);
+                red.Text = "120";
+                red.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
+                Pump();
+                Assert(dialog.SelectedColor == Color.FromArgb(255, 120, 130, 246), "RGB editing must update the selected color");
+                var custom = new ResourceDictionary
+                {
+                    ["ControlFillColorDefaultBrush"] = new SolidColorBrush(Color.FromRgb(30, 65, 65)),
+                    ["ControlStrokeColorDefaultBrush"] = new SolidColorBrush(Color.FromRgb(80, 130, 130)),
+                    ["TextFillColorPrimaryBrush"] = new SolidColorBrush(Color.FromRgb(210, 245, 240))
+                };
+                Application.Current.Resources.MergedDictionaries.Add(custom);
+                // Theme application shares the dictionaries already present; the
+                // application theme service updates brush resources in place.
+                dialog.Resources.MergedDictionaries.Add(custom);
+                Pump();
+                foreach (var input in inputs)
+                {
+                    Assert(input.Background == custom["ControlFillColorDefaultBrush"], "Custom input background updates live");
+                    Assert(input.Foreground == custom["TextFillColorPrimaryBrush"], "Custom input foreground updates live");
+                    Assert(input.BorderBrush == custom["ControlStrokeColorDefaultBrush"], "Custom border updates live");
+                }
+                Assert(dialog.SelectedColor == Color.FromArgb(255, 120, 130, 246), "Theme update must preserve RGB edits");
+                Assert(palette.Items.Count == 32, "Theme update must preserve palette");
+                var swatch = VisualDescendants(palette).OfType<Button>().First(button => button.Name == "PART_PaletteSwatchButton");
+                swatch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent, swatch));
+                Pump();
+                Assert(dialog.SelectedColor == Color.FromArgb(255, 245, 158, 11), "Palette selection must still update the selected color");
+            }
+            catch (Exception ex) { failure = ex; }
+            finally { dialog.Close(); }
+        };
+        timer.Start();
+        dialog.ShowDialog();
+        timer.Stop();
+        if (failure != null) throw failure;
     }
 
     private static void CheckTagPresentation(string root, string theme)
