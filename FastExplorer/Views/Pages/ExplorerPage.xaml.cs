@@ -7090,11 +7090,28 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// ListViewまたはDataGridでマウス右ボタンが押されたときに呼び出されます（トンネリングで最初に呼ばれる）。
-        /// 余白（アイテムのない領域）をクリックした場合にフラグを設定し、ListView_MouseRightButtonUpでメニューが表示されるようにします。
+        /// 列ヘッダーの右クリックを一覧本文のコンテキストメニュー処理から除外します。
         /// </summary>
+        private bool SuppressFileListHeaderContextMenu(MouseButtonEventArgs e)
+        {
+            for (var current = e.OriginalSource as DependencyObject; current != null; current = GetParentDependencyObject(current))
+            {
+                if (current is DataGridColumnHeader or DataGridColumnHeadersPresenter or GridViewColumnHeader)
+                {
+                    _clickedOnEmptyColumnArea = false;
+                    _previewMouseRightButtonDownHandled = false;
+                    e.Handled = true;
+                    return true;
+                }
+                if (current is DataGrid or ListView) break;
+            }
+            return false;
+        }
+
+        /// <summary>一覧本文の空領域クリックを記録し、右ボタン解放時のメニュー表示に引き継ぎます。</summary>
         private void ListViewOrDataGrid_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
         {
+            if (SuppressFileListHeaderContextMenu(e)) return;
             // ListViewItemまたはDataGridRow上でクリックされた場合は何もしない（子要素のハンドラーで処理される）
             if (e.OriginalSource is DependencyObject source)
             {
@@ -7434,6 +7451,7 @@ namespace FastExplorer.Views.Pages
 
         private void ListView_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
+            if (SuppressFileListHeaderContextMenu(e)) return;
             // 既にメニューを表示中の場合は、既存のメニューを閉じて新しいメニューを表示する
             // （FilesContextMenuWrapperが既存のメニューを閉じる処理を持っているため）
             if (_isShowingContextMenu && !_clickedOnEmptyColumnArea)

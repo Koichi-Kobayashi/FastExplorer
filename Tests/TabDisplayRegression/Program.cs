@@ -47,7 +47,16 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--improvements-only"))
+            if (args.Contains("--header-context-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    ConfigurePageResources(app);
+                    CheckHeaderContextMenus(service, theme);
+                }
+            }
+            else if (args.Contains("--improvements-only"))
             {
                 CheckLockedNavigation(root);
                 CheckGridLineSettings(root);
