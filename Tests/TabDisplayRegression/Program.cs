@@ -583,6 +583,19 @@ internal static partial class Program
                         tabModel.ApplyDisplayDensity(tabModel.DisplayDensity); Pump();
                         var up = Descendants<System.Windows.Controls.Button>(toolbar).Single(b => b.Name.StartsWith("UpButton"));
                         var pathBar = Descendants<OverflowBreadcrumbBar>(breadcrumb).Single();
+                        var currentCrumb = pathBar.Children.OfType<System.Windows.Controls.Button>().LastOrDefault(b => b.CommandParameter is string);
+                        if (currentCrumb != null)
+                        {
+                            currentCrumb.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump();
+                            var editor = Descendants<System.Windows.Controls.TextBox>(breadcrumb).Single(t => t.Name.StartsWith("PathTextBox"));
+                            Assert(editor.IsVisible && editor.Text == tabModel.CurrentPath && editor.SelectionLength == editor.Text.Length,
+                                "Current breadcrumb opens the owning pane's full path editor with select-all");
+                            Assert(ReferenceEquals(editor.Tag, current.Owner.SelectedItem), "Path editing captures its own tab independently of the other pane");
+                            Invoke(page, "PathTextBox_KeyDown", editor, new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice,
+                                PresentationSource.FromVisual(window)!, 0, System.Windows.Input.Key.Escape) { RoutedEvent = System.Windows.Input.Keyboard.KeyDownEvent }); Pump();
+                            Assert(!editor.IsVisible, "Escape cancels path editing");
+                        }
+
                         ClickButtonWithDiagnostics(Descendants<System.Windows.Controls.Button>(breadcrumb).Single(b => b.Name.StartsWith("HomeButton")), executeClick: false);
                         ClickButtonWithDiagnostics(up, executeClick: false);
                         Assert(ReferenceEquals(up.Command, tabModel.NavigateToParentDirectoryCommand) && ReferenceEquals(pathBar.NavigationCommand, tabModel.NavigateToPathCommand),

@@ -31,6 +31,7 @@ public sealed class OverflowBreadcrumbBar : Panel
 
     public IEnumerable? ItemsSource { get => (IEnumerable?)GetValue(ItemsSourceProperty); set => SetValue(ItemsSourceProperty, value); }
     public ICommand? NavigationCommand { get => (ICommand?)GetValue(NavigationCommandProperty); set => SetValue(NavigationCommandProperty, value); }
+    public event RoutedEventHandler? EditPathRequested;
     public Style? ItemButtonStyle { get => (Style?)GetValue(ItemButtonStyleProperty); set => SetValue(ItemButtonStyleProperty, value); }
     public double MaxItemWidth { get => (double)GetValue(MaxItemWidthProperty); set => SetValue(MaxItemWidthProperty, value); }
     public double MaxCurrentWidth { get => (double)GetValue(MaxCurrentWidthProperty); set => SetValue(MaxCurrentWidthProperty, value); }
@@ -47,6 +48,7 @@ public sealed class OverflowBreadcrumbBar : Panel
 
     public OverflowBreadcrumbBar()
     {
+        Background = System.Windows.Media.Brushes.Transparent;
         ClipToBounds = true;
         _overflow = MakeButton();
         _overflow.Content = MakeText("…");
@@ -105,7 +107,8 @@ public sealed class OverflowBreadcrumbBar : Panel
             var text = MakeText(string.Empty);
             text.SetBinding(TextBlock.TextProperty, new Binding(nameof(BreadcrumbItem.Name)) { Source = item });
             button.Content = text;
-            button.SetBinding(Button.CommandProperty, new Binding(nameof(NavigationCommand)) { Source = this });
+            if (item == _items[^1]) button.Click += (_, _) => EditPathRequested?.Invoke(this, new RoutedEventArgs());
+            else button.SetBinding(Button.CommandProperty, new Binding(nameof(NavigationCommand)) { Source = this });
             button.SetBinding(Button.CommandParameterProperty, new Binding(nameof(BreadcrumbItem.Path)) { Source = item });
             button.SetBinding(ToolTipProperty, new Binding(nameof(BreadcrumbItem.Path)) { Source = item });
             button.SetBinding(AutomationProperties.NameProperty, new Binding(nameof(BreadcrumbItem.Name)) { Source = item });
@@ -220,5 +223,18 @@ public sealed class OverflowBreadcrumbBar : Panel
     {
         foreach (var button in _buttons.Append(_overflow))
             if (button.ContextMenu != null) { button.ContextMenu.IsOpen = false; button.ContextMenu = null; }
+    }
+
+    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+    {
+        base.OnMouseLeftButtonDown(e);
+        // Only the panel's own trailing background is an edit target.
+        double right = _layout.Sum(entry => entry.Width) +
+            _separators.Take(Math.Max(0, _layout.Count - 1)).Sum(s => s.DesiredSize.Width);
+        if (ReferenceEquals(e.OriginalSource, this) && e.GetPosition(this).X >= right)
+        {
+            EditPathRequested?.Invoke(this, new RoutedEventArgs());
+            e.Handled = true;
+        }
     }
 }

@@ -1,4 +1,4 @@
-﻿<UserControl
+<UserControl
   x:Class="FastExplorer.Views.Pages.ExplorerPage"
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -950,7 +950,7 @@
                     <ui:SymbolIcon Symbol="Home24" />
                   </ui:Button.Icon>
                 </ui:Button>
-                <controls:OverflowBreadcrumbBar
+                <controls:OverflowBreadcrumbBar EditPathRequested="Breadcrumb_EditPathRequested"
                   x:Name="BreadcrumbItemsControl"
                   Grid.Column="1"
                   VerticalAlignment="Center"
@@ -2517,7 +2517,7 @@
                         <ui:SymbolIcon Symbol="Home24" />
                       </ui:Button.Icon>
                     </ui:Button>
-                    <controls:OverflowBreadcrumbBar
+                    <controls:OverflowBreadcrumbBar EditPathRequested="Breadcrumb_EditPathRequested"
                       x:Name="BreadcrumbItemsControlNormal"
                       Grid.Column="1"
                       VerticalAlignment="Center"

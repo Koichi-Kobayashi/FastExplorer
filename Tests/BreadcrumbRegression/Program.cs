@@ -152,9 +152,9 @@ internal static class Program
         var collection = new ObservableCollection<BreadcrumbItem>(ConvertPath(@"D:\Test\aaabb\Today"));
         var bar = Bar(collection); var host = Host(bar);
         bar.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent)); Layout(host, 400);
-        collection[1].Name = new string('W', 100); Layout(host, 400);
+        collection[1].Name = new string('W', 100); Layout(host, 320);
         Assert(Items(bar, "OverflowItems").Count > 0, "Changed label did not recompute overflow.");
-        collection[1].Name = "Test"; Layout(host, 400);
+        collection[1].Name = "Test"; Layout(host, 320);
         Assert(Items(bar, "OverflowItems").Count == 0, "Shortened label did not restore its breadcrumb.");
         collection.Add(new BreadcrumbItem { Name = "new-current", Path = @"D:\Test\aaabb\Today\new-current" }); Layout(host, 180);
         Assert(Items(bar, "FullItems").Count == collection.Count, "Collection update did not rebuild hierarchy."); AssertCurrent(bar);
@@ -202,6 +202,12 @@ internal static class Program
         Assert(!oldMenu.IsOpen && overflow.ContextMenu == null, "Expanded layout retained a stale overflow menu.");
         Layout(host, 110); AssertCurrent(bar);
         var current = bar.Children.OfType<Button>().Single(b => Equals(b.CommandParameter, state.Path));
+        int edits = 0;
+        bar.EditPathRequested += (_, _) => edits++;
+        string? lastNavigation = command.LastPath;
+        current.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert(edits == 1 && command.LastPath == lastNavigation && current.Command == null,
+            "Current breadcrumb requests editing without navigation");
         Assert(current.ContextMenu != null && current.ContextMenu.Items.Count == Items(bar, "OverflowItems").Count, "Tiny width lost access to hidden ancestors.");
         var fallback = current.ContextMenu!;
         Layout(host, 110);

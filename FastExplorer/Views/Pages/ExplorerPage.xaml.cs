@@ -1,4 +1,4 @@
-﻿using Chappy.Wpf.Controls.Behaviors;
+using Chappy.Wpf.Controls.Behaviors;
 using Chappy.Wpf.Controls.Util;
 using FastExplorer.Controls;
 using FastExplorer.DevTools;
@@ -2660,94 +2660,38 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">ルーティングイベント引数</param>
         private void EditPathButton_Click(object sender, RoutedEventArgs e)
         {
-            // 分割ペインモードの場合
-            if (ViewModel.IsSplitPaneEnabled)
+            if (sender is FrameworkElement element && element.Parent is Grid grid)
+                BeginPathEditing(grid);
+        }
+
+        private void Breadcrumb_EditPathRequested(object sender, RoutedEventArgs e)
+        {
+            var current = sender as DependencyObject;
+            while (current != null)
             {
-                var activeTab = ViewModel.ActivePane == 0 ? ViewModel.SelectedLeftPaneTab : ViewModel.SelectedRightPaneTab;
-                if (activeTab == null)
-                    return;
-
-                // ビジュアルツリーを走査して、該当するScrollViewerとテキストボックスを探す
-                var button = sender as System.Windows.Controls.Button;
-                if (button == null)
-                    return;
-
-                var parentGrid = button.Parent as System.Windows.Controls.Grid;
-                if (parentGrid == null)
-                    return;
-
-                // ScrollViewerとテキストボックスを探す
-                System.Windows.Controls.ScrollViewer? scrollViewer = null;
-                TextBox? pathTextBox = null;
-
-                foreach (System.Windows.UIElement child in parentGrid.Children)
+                if (current is Grid grid && grid.Children.OfType<TextBox>().Any(t => IsPathTextBox(t)))
                 {
-                    if (child is System.Windows.Controls.ScrollViewer viewer)
-                    {
-                        scrollViewer = viewer;
-                    }
-                    else if (child is TextBox textBox && textBox.Name == "PathTextBox")
-                    {
-                        pathTextBox = textBox;
-                    }
-                }
-
-                if (scrollViewer != null && pathTextBox != null)
-                {
-                    scrollViewer.Visibility = System.Windows.Visibility.Collapsed;
-                    pathTextBox.Visibility = System.Windows.Visibility.Visible;
-                    pathTextBox.Text = activeTab.ViewModel.CurrentPath;
-                    pathTextBox.SelectAll();
-                    pathTextBox.Focus();
-                }
-            }
-            else
-            {
-                // 通常モードの場合
-                if (ViewModel.SelectedTab == null)
+                    BeginPathEditing(grid);
                     return;
-
-                // ビジュアルツリーを走査して、該当するScrollViewerとテキストボックスを探す
-                var button = sender as System.Windows.Controls.Button;
-                if (button == null)
-                    return;
-
-                var parentGrid = button.Parent as System.Windows.Controls.Grid;
-                if (parentGrid == null)
-                    return;
-
-                // ScrollViewerとテキストボックスを探す
-                System.Windows.Controls.ScrollViewer? scrollViewer = null;
-                TextBox? pathTextBox = null;
-
-                foreach (System.Windows.UIElement child in parentGrid.Children)
-                {
-                    if (child is System.Windows.Controls.ScrollViewer viewer)
-                    {
-                        scrollViewer = viewer;
-                    }
-                    else if (child is TextBox textBox && textBox.Name == "PathTextBoxNormal")
-                    {
-                        pathTextBox = textBox;
-                    }
                 }
-
-                if (scrollViewer != null && pathTextBox != null)
-                {
-                    scrollViewer.Visibility = System.Windows.Visibility.Collapsed;
-                    pathTextBox.Visibility = System.Windows.Visibility.Visible;
-                    pathTextBox.Text = ViewModel.SelectedTab.ViewModel.CurrentPath;
-                    pathTextBox.SelectAll();
-                    pathTextBox.Focus();
-                }
+                current = GetParentDependencyObject(current);
             }
         }
 
-        /// <summary>
-        /// パステキストボックスでキーが押されたときに呼び出されます
-        /// </summary>
-        /// <param name="sender">イベントの送信元</param>
-        /// <param name="e">キーイベント引数</param>
+        private void BeginPathEditing(Grid grid)
+        {
+            var text = grid.Children.OfType<TextBox>().FirstOrDefault(t => IsPathTextBox(t));
+            var viewer = grid.Children.OfType<ScrollViewer>().FirstOrDefault();
+            var tab = grid.DataContext as ExplorerTab;
+            if (text == null || viewer == null || tab == null) return;
+            text.Tag = tab;
+            viewer.Visibility = Visibility.Collapsed;
+            text.Visibility = Visibility.Visible;
+            text.Text = tab.ViewModel.CurrentPath;
+            text.Focus();
+            text.SelectAll();
+        }
+
         private async void PathTextBox_KeyDown(object sender, KeyEventArgs e)
         {
             var textBox = sender as TextBox;
@@ -2758,12 +2702,12 @@ namespace FastExplorer.Views.Pages
             {
                 e.Handled = true;
 
-                ExplorerTab? targetTab = null;
-                if (ViewModel.IsSplitPaneEnabled)
+                ExplorerTab? targetTab = textBox.Tag as ExplorerTab;
+                if (targetTab == null && ViewModel.IsSplitPaneEnabled)
                 {
                     targetTab = ViewModel.ActivePane == 0 ? ViewModel.SelectedLeftPaneTab : ViewModel.SelectedRightPaneTab;
                 }
-                else
+                else if (targetTab == null)
                 {
                     targetTab = ViewModel.SelectedTab;
                 }
@@ -2802,6 +2746,7 @@ namespace FastExplorer.Views.Pages
             }
             else if (e.Key == Key.Escape)
             {
+                e.Handled = true;
                 // Escapeキーでキャンセル
                 HidePathTextBox(textBox);
             }
