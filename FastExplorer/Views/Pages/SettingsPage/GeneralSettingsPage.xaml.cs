@@ -85,6 +85,7 @@ namespace FastExplorer.Views.Pages.SettingsPage
                     CloseButtonText = LocalizationHelper.GetString("Cancel", "キャンセル"),
                     DefaultButton = ContentDialogButton.Primary
                 };
+                ContentDialogPresentation.ApplyTheme(dialog);
                 dialog.SetBinding(ContentDialog.IsPrimaryButtonEnabledProperty,
                     new Binding(nameof(picker.CanAdd)) { Source = picker });
                 if (await dialog.ShowAsync() == ContentDialogResult.Primary)

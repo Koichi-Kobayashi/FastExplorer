@@ -1,10 +1,12 @@
 <UserControl
   x:Class="FastExplorer.Views.Pages.SettingsPage.ContextCommandPicker"
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  Foreground="{DynamicResource TextFillColorPrimaryBrush}">
   <StackPanel MinWidth="360">
     <TextBlock
       Margin="0,0,0,12"
+      Foreground="{DynamicResource TextFillColorPrimaryBrush}"
       Text="登録する操作を選択してください。"
       TextWrapping="Wrap" />
     <ItemsControl ItemsSource="{Binding Candidates}">
@@ -21,7 +23,7 @@
               VerticalAlignment="Center"
               IsChecked="{Binding IsSelected, Mode=TwoWay}"
               IsEnabled="{Binding CanSelect}">
-              <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+              <TextBlock Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=CheckBox}}" Text="{Binding Label}" TextWrapping="Wrap" />
             </CheckBox>
             <TextBlock
               Grid.Column="1"

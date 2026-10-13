@@ -83,6 +83,11 @@ internal static class Program
                 app.Resources.MergedDictionaries.Clear();
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"" + theme + "\" />"));
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
+                if (args.Contains("--favorite-dialog-theme-only"))
+                {
+                    CheckFavoriteDialogTheme(settingsService, theme);
+                    continue;
+                }
                 if (args.Contains("--tag-row-layout-only"))
                 {
                     CheckTagRowLayout(root, theme);
@@ -128,6 +133,11 @@ internal static class Program
                 Assert(!blank.Items.OfType<MenuItem>().Any(i => i.Name == "OpenWithMenuItem" && i.Visibility == Visibility.Visible), "Background must not offer application launch");
                 Assert(shellLoads == 0, "Background must not enumerate Shell on open");
                 blank.IsOpen = false;
+            }
+            if (args.Contains("--favorite-dialog-theme-only"))
+            {
+                Console.WriteLine($"PASS: {checks} favorite picker dialog theme and cancellation checks.");
+                return;
             }
             if (args.Contains("--tag-row-layout-only"))
             {
@@ -302,6 +312,92 @@ internal static class Program
         finally { timer.Stop(); }
         if (failure != null) throw failure;
         Assert(inspected && owner.IsVisible, "Esc cancels tag creation and leaves the caller open");
+    }
+
+    private static void CheckFavoriteDialogTheme(WindowSettingsService service, string theme)
+    {
+        service.GetSettings().ContextMenuFavorites = new() { "BuiltIn.CopyPath" };
+        foreach (var variant in new[] { "standard", "custom" })
+        {
+            var custom = new ResourceDictionary();
+            if (variant == "custom")
+            {
+                custom["ApplicationBackgroundBrush"] = new SolidColorBrush(theme == "Light" ? Color.FromRgb(204, 234, 239) : Color.FromRgb(20, 46, 52));
+                custom["ControlFillColorDefaultBrush"] = new SolidColorBrush(theme == "Light" ? Color.FromRgb(225, 244, 247) : Color.FromRgb(30, 62, 68));
+                custom["ControlFillColorSecondaryBrush"] = new SolidColorBrush(theme == "Light" ? Color.FromRgb(210, 232, 238) : Color.FromRgb(40, 74, 80));
+                custom["ControlStrokeColorDefaultBrush"] = new SolidColorBrush(theme == "Light" ? Color.FromRgb(170, 200, 210) : Color.FromRgb(70, 100, 110));
+                Application.Current.Resources.MergedDictionaries.Add(custom);
+            }
+            var settings = new SettingsViewModel(service);
+            var originalFavorites = service.GetSettings().ContextMenuFavorites.ToArray();
+            var window = new FastExplorer.Views.Windows.SettingsWindow(settings) { Owner = owner, ShowInTaskbar = false };
+            var host = (Wpf.Ui.Controls.ContentDialogHost)window.FindName("RootContentDialog");
+            try
+            {
+                window.Show();
+                var frame = (Frame)window.FindName("SettingsContentFrame");
+                WaitUntil(() => frame.Content is FastExplorer.Views.Pages.SettingsPage.GeneralSettingsPage { IsLoaded: true }, "General settings page loads");
+                var page = (FastExplorer.Views.Pages.SettingsPage.GeneralSettingsPage)frame.Content;
+                var button = (Button)page.FindName("AddContextMenuFavoriteButton");
+                button.BringIntoView(); window.UpdateLayout();
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                WaitUntil(() => host.Content is Wpf.Ui.Controls.ContentDialog { IsLoaded: true }, "Favorite picker opens");
+                var dialog = (Wpf.Ui.Controls.ContentDialog)host.Content;
+                window.UpdateLayout(); Pump();
+                Assert(dialog.Background == Application.Current.FindResource("ControlFillColorDefaultBrush"), theme + " " + variant + " footer background");
+                Assert(dialog.Foreground == Application.Current.FindResource("TextFillColorPrimaryBrush"), "Dialog foreground");
+                Assert(dialog.BorderBrush == Application.Current.FindResource("ControlStrokeColorDefaultBrush"), "Dialog border");
+                var borders = VisualDescendants(dialog).OfType<Border>().ToArray();
+                Assert(borders.Any(border => border.Background == Application.Current.FindResource("ApplicationBackgroundBrush")), "Body overlay uses the application theme");
+                Assert(borders.Any(border => border.BorderThickness == new Thickness(0, 1, 0, 0)
+                    && border.BorderBrush == Application.Current.FindResource("ControlStrokeColorDefaultBrush")), "Footer separator uses the theme");
+                var close = (Wpf.Ui.Controls.Button)dialog.Template.FindName("CloseButton", dialog);
+                Assert(close.Background == Application.Current.FindResource("ControlFillColorDefaultBrush"), "Cancel background");
+                Assert(close.Foreground == Application.Current.FindResource("TextFillColorPrimaryBrush"), "Cancel foreground");
+                Assert(close.BorderBrush == Application.Current.FindResource("ControlStrokeColorDefaultBrush"), "Cancel border");
+                var picker = (FastExplorer.Views.Pages.SettingsPage.ContextCommandPicker)dialog.Content;
+                var boxes = VisualDescendants(picker).OfType<CheckBox>().ToArray();
+                Assert(boxes.Length > 0, "Picker renders candidates");
+                foreach (var box in boxes)
+                {
+                    Assert(((TextBlock)box.Content).Foreground == box.Foreground, "Candidate label follows checkbox foreground, including disabled state");
+                    if (!box.IsEnabled)
+                    {
+                        Assert(box.IsChecked == true, "Registered command stays checked and disabled");
+                        continue;
+                    }
+                    Assert(box.Background == Application.Current.FindResource("ControlFillColorDefaultBrush"), "Unchecked background");
+                    Assert(box.Foreground == Application.Current.FindResource("TextFillColorPrimaryBrush"), "Checkbox foreground");
+                    Assert(box.BorderBrush == Application.Current.FindResource("ControlStrokeColorDefaultBrush"), "Checkbox border");
+                    Assert(((TextBlock)box.Content).Foreground == Application.Current.FindResource("TextFillColorPrimaryBrush"), "Candidate label foreground");
+                }
+                Assert(!dialog.IsPrimaryButtonEnabled, "Add stays disabled until a new item is selected");
+                boxes.First(box => box.IsEnabled).IsChecked = true; Pump();
+                Thread.Sleep(300); Pump();
+                Assert(dialog.IsPrimaryButtonEnabled, "Selecting a command enables Add");
+                Assert(!button.IsEnabled, "Parent action remains disabled while picker is open");
+                var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(dialog.ActualWidth),
+                    (int)Math.Ceiling(dialog.ActualHeight), 96, 96, PixelFormats.Pbgra32);
+                bitmap.Render(dialog);
+                var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+                using (var stream = File.Create(Path.Combine(Directory.GetCurrentDirectory(), ".test-results", $"favorite-dialog-{theme}-{variant}.png"))) encoder.Save(stream);
+                var source = PresentationSource.FromVisual(window)!;
+                window.RaiseEvent(new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, System.Windows.Input.Key.Escape)
+                    { RoutedEvent = System.Windows.Input.Keyboard.PreviewKeyDownEvent });
+                window.RaiseEvent(new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, System.Windows.Input.Key.Escape)
+                    { RoutedEvent = System.Windows.Input.Keyboard.KeyDownEvent });
+                WaitUntil(() => host.Content == null && button.IsEnabled, "Cancel restores parent action");
+                Assert(window.IsVisible, "Escape cancels only the child dialog and keeps Settings open");
+                Assert(service.GetSettings().ContextMenuFavorites.SequenceEqual(originalFavorites), "Cancel does not save the selected command");
+            }
+            finally
+            {
+                if (host.Content is Wpf.Ui.Controls.ContentDialog dialog) dialog.Hide();
+                window.Close();
+                Application.Current.Resources.MergedDictionaries.Remove(custom);
+            }
+        }
     }
 
     private static void CheckTagRowLayout(string root, string theme)
