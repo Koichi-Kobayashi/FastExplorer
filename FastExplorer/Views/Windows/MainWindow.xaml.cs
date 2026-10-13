@@ -91,6 +91,7 @@ public partial class MainWindow : INavigationWindow
     )
     {
         InitializeComponent();
+        InitializeNavigationOverlay();
         TitleBar.WndProcInvoked += TitleBar_WndProcInvoked;
         TitleBar.LayoutUpdated += (_, _) => UpdateTitleBarCommandLayout();
         DebugKeyEventTracer.Attach(this);
@@ -505,7 +506,7 @@ public partial class MainWindow : INavigationWindow
             // ナビゲーションペインの開閉状態を保存
             if (RootNavigation != null)
             {
-                settings.IsNavigationPaneOpen = RootNavigation.IsPaneOpen;
+                settings.IsNavigationPaneOpen = !_temporaryNavigationPane && RootNavigation.IsPaneOpen;
             }
             
             // タブ情報を保存（キャッシュされたViewModelを使用して高速化）
@@ -1054,6 +1055,8 @@ public partial class MainWindow : INavigationWindow
         }
         
         var invokedItem = _cachedInvokedItemContainerProperty.GetValue(args) as NavigationViewItem;
+
+        if (invokedItem?.MenuItems.Count == 0) EndNavigationOverlay();
         
         if (invokedItem?.Tag is not string tag)
         {
@@ -1148,7 +1151,7 @@ public partial class MainWindow : INavigationWindow
     private void RootNavigation_PaneOpened(NavigationView sender, RoutedEventArgs args)
     {
         // コードから開閉した場合は、ユーザーによる開閉ではないため何もしない
-        if (_isPaneOpenedOrClosedFromCode)
+        if (_isPaneOpenedOrClosedFromCode || _navigationOverlay?.IsChanging == true)
         {
             return;
         }
@@ -1173,8 +1176,13 @@ public partial class MainWindow : INavigationWindow
     /// <param name="args">イベント引数</param>
     private void RootNavigation_PaneClosed(NavigationView sender, RoutedEventArgs args)
     {
+        if (_temporaryNavigationPane && !_isPaneOpenedOrClosedFromCode && _navigationOverlay?.IsChanging != true)
+        {
+            EndNavigationOverlay();
+            return;
+        }
         // コードから開閉した場合は、ユーザーによる開閉ではないため何もしない
-        if (_isPaneOpenedOrClosedFromCode)
+        if (_isPaneOpenedOrClosedFromCode || _navigationOverlay?.IsChanging == true)
         {
             return;
         }

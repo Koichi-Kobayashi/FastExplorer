@@ -1,0 +1,19 @@
+# 折りたたみNavigationViewの一時展開
+
+クリックされたNavigationViewItemを祖先から取得し、動的な `MenuItems.Count` で子項目の有無を判定する。名前やタグの固定一覧には依存しない。子項目を持たないHome・設定・通常項目は既存のClick/ItemInvokedを実行する。
+
+参照中のWPF-UIはLeft/LeftMinimalの通常展開で一覧を押し縮める構造で、利用できる標準Overlayモードがなかった。Fast Explorer側の `NavigationPaneOverlay` で、既存テンプレートのPaneGridをコンテンツへ重ね、元のコンパクト列幅を維持する。独自PopupやNavigationViewの再作成は行わない。CompactPaneLength、余白、列のMinWidthを使うため、通常折りたたみのアニメーション途中でも展開幅を予約しない。
+
+一時展開の状態と内部開閉中のフラグを持ち、PaneOpened/PaneClosedの通常設定保存を抑制する。アプリ終了時も一時展開は保存せず、次回は元の折りたたみ状態となる。通常の展開・折りたたみは既存ハンドラーを利用する。
+
+子項目Click/ItemInvoked、外側クリック、Escape、ページ遷移、明示的な折りたたみで一時展開を終了する。Escape時は元のフォーカスへ戻す。グループの元の展開状態を保持し、Enterによる子グループへの入口も用意した。コンテンツ幅を動かさないよう、一時展開終了時の幅アニメーションも解除する。
+
+子項目の移動先・アクティブペイン・ロックされたタブの扱いは既存ナビゲーションへ委譲する。SplitやTop/Sideのタブモデルには触れない。背景はDynamicResourceのApplicationBackgroundBrushを使用する。
+
+変更ファイル:
+
+- FastExplorer/Controls/NavigationPaneOverlay.cs
+- FastExplorer/Views/Windows/MainWindow.NavigationOverlay.cs、MainWindow.xaml.cs
+- Tests/TabDisplayRegression/NavigationOverlayChecks.cs、Program.cs
+
+WPF-UI本体の変更はない。Light/Darkで、列幅維持、子選択、外側クリック、Esc、通常展開・明示的折りたたみ、動的な子項目削除を確認した。テンプレートのPaneGrid/PART_PaneColumnに依存するため、WPF-UI更新時は再検証が必要。結果と実機未検証事項は[検証結果](検証結果.md)を参照。

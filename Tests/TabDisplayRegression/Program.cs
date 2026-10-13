@@ -106,6 +106,7 @@ internal static partial class Program
                 foreach (var theme in new[] { "Light", "Dark" })
                 {
                     CheckLayout(app, service, theme);
+                    CheckNavigationOverlay(theme);
                     CheckNavigationPaneRestore(theme);
                     CheckPage(app, service, theme);
                     CheckDisplayDensity(app, root);
