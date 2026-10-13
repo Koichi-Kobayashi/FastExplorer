@@ -83,6 +83,11 @@ internal static class Program
                 app.Resources.MergedDictionaries.Clear();
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"" + theme + "\" />"));
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
+                if (args.Contains("--tag-row-layout-only"))
+                {
+                    CheckTagRowLayout(root, theme);
+                    continue;
+                }
                 if (args.Contains("--color-picker-only"))
                 {
                     CheckColorPicker(theme);
@@ -123,6 +128,11 @@ internal static class Program
                 Assert(!blank.Items.OfType<MenuItem>().Any(i => i.Name == "OpenWithMenuItem" && i.Visibility == Visibility.Visible), "Background must not offer application launch");
                 Assert(shellLoads == 0, "Background must not enumerate Shell on open");
                 blank.IsOpen = false;
+            }
+            if (args.Contains("--tag-row-layout-only"))
+            {
+                Console.WriteLine($"PASS: {checks} tag row selection layout checks.");
+                return;
             }
             if (args.Contains("--color-picker-only"))
             {
@@ -292,6 +302,67 @@ internal static class Program
         finally { timer.Stop(); }
         if (failure != null) throw failure;
         Assert(inspected && owner.IsVisible, "Esc cancels tag creation and leaves the caller open");
+    }
+
+    private static void CheckTagRowLayout(string root, string theme)
+    {
+        var page = new FastExplorer.Views.Pages.SettingsPage.TagsSettingsPage();
+        var database = (TagDatabaseService)Activator.CreateInstance(typeof(TagDatabaseService),
+            BindingFlags.Instance | BindingFlags.NonPublic, null,
+            new object[] { Path.Combine(root, "layout-tags.db"), 1 }, null)!;
+        typeof(TagsSettingsViewModel).GetField("_database", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(page.ViewModel, database);
+        var host = new Window { Style = new Style(typeof(Window)), Width = 550, Height = 560, Content = page, ShowInTaskbar = false };
+        host.Show(); Pump();
+        var loading = page.ViewModel.LoadTagsAsync();
+        WaitUntil(() => loading.IsCompleted, "Isolated tag loading completes");
+        page.ViewModel.Tags = new(new[]
+        {
+            new TagItemViewModel { Key = "system", DisplayName = "Home", Color = "#3B82F6", SortOrder = 1, IsSystem = true },
+            new TagItemViewModel { Key = "one", DisplayName = "MVVM", Color = "#3B82F6", SortOrder = 100 },
+            new TagItemViewModel { Key = "two", DisplayName = "Hobby", Color = "#8B5CF6", SortOrder = 101 }
+        });
+        Pump();
+        var grid = (DataGrid)page.FindName("TagsDataGrid");
+        try
+        {
+            grid.UnselectAll(); Pump();
+            var rows = Enumerable.Range(0, 3).Select(index => (DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(index)).ToArray();
+            Assert(rows.All(row => row != null), "All fixture rows are realized");
+            var cells = rows.SelectMany(row => VisualDescendants(row).OfType<DataGridCell>()).ToArray();
+            Assert(cells.Length == 15, "All five columns in three rows are measured");
+            var buttons = rows.SelectMany(row => VisualDescendants(row).OfType<Button>()).ToArray();
+            Assert(buttons.Length == 6, "Edit/delete buttons in all three rows are measured");
+            var elements = cells.Select(cell => (FrameworkElement)cell.Content).Concat(buttons).ToArray();
+            Rect Bounds(FrameworkElement element) => new(element.TranslatePoint(new Point(), grid), element.RenderSize);
+            var original = elements.Select(Bounds).ToArray();
+            var columns = grid.Columns.Select(column => column.ActualWidth).ToArray();
+            foreach (var index in new[] { 0, 1, 2, 1 })
+            {
+                grid.SelectedIndex = index;
+                grid.Focus(); Pump();
+                var marker = (FrameworkElement)rows[index].Template.FindName("ActiveRectangle", rows[index]);
+                Assert(marker.IsVisible, "Selected row marker stays visible");
+                for (var i = 0; i < elements.Length; i++)
+                {
+                    var actual = Bounds(elements[i]);
+                    Assert(Math.Abs(actual.X - original[i].X) < 0.1 && Math.Abs(actual.Y - original[i].Y) < 0.1
+                        && Math.Abs(actual.Width - original[i].Width) < 0.1 && Math.Abs(actual.Height - original[i].Height) < 0.1,
+                        $"{theme}: selection shifted cell content {i}: {original[i]} -> {actual}");
+                }
+                Assert(grid.Columns.Select(column => column.ActualWidth).SequenceEqual(columns), "Selection preserves column widths");
+                owner.Activate(); Pump();
+                for (var i = 0; i < elements.Length; i++) Assert(Bounds(elements[i]) == original[i], "Unfocused selection preserves position");
+            }
+            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(page.ActualWidth),
+                (int)Math.Ceiling(page.ActualHeight), 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(page);
+            var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+            using (var stream = File.Create(Path.Combine(Directory.GetCurrentDirectory(), ".test-results", "tag-row-layout-" + theme + ".png"))) encoder.Save(stream);
+            grid.UnselectAll(); Pump();
+            for (var i = 0; i < elements.Length; i++) Assert(Bounds(elements[i]) == original[i], "Clearing selection preserves position");
+        }
+        finally { host.Close(); }
     }
 
     private static IEnumerable<DependencyObject> VisualDescendants(DependencyObject root)

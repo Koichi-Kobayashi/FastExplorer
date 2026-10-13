@@ -65,9 +65,10 @@
       CanUserReorderColumns="False"
       CanUserResizeColumns="True"
       CanUserResizeRows="False"
-      HeadersVisibility="Column"
+      HeadersVisibility="All"
       HorizontalScrollBarVisibility="Auto"
       ItemsSource="{Binding ViewModel.Tags}"
+      RowHeaderWidth="20"
       SelectionMode="Single"
       SelectionUnit="FullRow"
       VerticalScrollBarVisibility="Auto">
