@@ -20,7 +20,8 @@
   ExtendsContentIntoTitleBar="True"
   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
   Icon="pack://application:,,,/Assets/Icon/FastExplorer.ico"
-  PreviewKeyDown="FluentWindow_PreviewKeyDown"
+  Background="{DynamicResource ApplicationBackgroundBrush}"
+
   ResizeMode="CanResize"
   WindowBackdropType="Mica"
   WindowCornerPreference="Round"
@@ -31,7 +32,7 @@
     <converter:StringToBrushConverter x:Key="StringToBrushConverter" />
   </Window.Resources>
 
-  <Grid x:Name="RootGrid">
+  <Grid x:Name="RootGrid" Background="{DynamicResource ApplicationBackgroundBrush}">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
@@ -128,6 +129,9 @@
         x:Name="ButtonsPanel"
         HorizontalAlignment="Right"
         Orientation="Horizontal">
+        <ui:Button Margin="0,0,10,0" Click="CreateTag_Click"
+          IsEnabled="{Binding ViewModel.CanSave}"
+          Content="{helpers:LocalizationHelperExtension CreateNewTag}" />
         <ui:Button
           x:Name="OkButton"
           Margin="0,0,10,0"

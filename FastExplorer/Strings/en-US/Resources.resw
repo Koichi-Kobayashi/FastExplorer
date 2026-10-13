@@ -961,4 +961,5 @@
   <data name="DetailsGridLines" xml:space="preserve"><value>Details view grid lines</value></data>
   <data name="ShowHorizontalGridLines" xml:space="preserve"><value>Show horizontal grid lines</value></data>
   <data name="ShowVerticalGridLines" xml:space="preserve"><value>Show vertical grid lines</value></data>
+  <data name="CreateNewTag" xml:space="preserve"><value>Create new tag...</value></data>
 </root>

@@ -141,8 +141,7 @@ namespace FastExplorer.ViewModels.Pages
         [RelayCommand]
         private async Task CreateTagAsync()
         {
-            var dialog = new TagCreateDialog();
-            if (dialog.ShowDialog() == true)
+            if (TagCreationFlow.Create(TagCreationFlow.ActiveOwner()) != null)
             {
                 // タグ一覧を再読み込み
                 await LoadTagsAsync();

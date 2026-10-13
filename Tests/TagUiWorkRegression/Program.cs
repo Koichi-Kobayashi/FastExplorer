@@ -158,6 +158,21 @@ internal static class Program
                 } finally { TagChangeNotifier.TagsChanged -= handler; }
             });
             Audit("tag key updates and deletion release SQLite lock", () => {
+                var created = new TagCreateDialogViewModel(database) { DisplayName = "assign_created", Color = "#123456" };
+                var saved = created.SaveAsync(); Run(saved);
+                Assert(saved.Result && created.CreatedTagKey != null, "Successful creation returns the exact saved tag key");
+                var targets = new List<string> { Path.Combine(Root, "file.txt"), Path.Combine(Root, "folder") };
+                var assigned = database.AssignCreatedTagAsync(created.CreatedTagKey!, targets);
+                targets.Clear(); targets.Add(Path.Combine(Root, "wrong-target")); Run(assigned);
+                using (var connection = Connect())
+                {
+                    foreach (var target in new[] { Path.Combine(Root, "file.txt"), Path.Combine(Root, "folder") })
+                        Assert(assigned.Result && TagAssignmentsRepository.GetTagsForPathAsync(connection, target).GetAwaiter().GetResult().Any(t => t.key == created.CreatedTagKey),
+                            "File/folder multiple assignment uses the original target snapshot");
+                    Assert(TagAssignmentsRepository.GetTagsForPathAsync(connection, targets[0]).GetAwaiter().GetResult().Count == 0, "Changing selection cannot replace saved targets");
+                }
+                var failed = Database(Path.Combine(Root, "missing.db")).AssignCreatedTagAsync(created.CreatedTagKey!, targets); Run(failed);
+                Assert(!failed.Result, "Assignment failure is returned to the UI");
                 var model = new TagKeyEditDialogViewModel("created_snapshot", "updated_snapshot", "#445566", 7, database);
                 Task<bool>? save = null;
                 Locked(() => save = model.SaveAsync(), () => model.DisplayName = "late_update");

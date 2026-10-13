@@ -961,4 +961,5 @@
   <data name="DetailsGridLines" xml:space="preserve"><value>Gitternetzlinien in der Detailansicht</value></data>
   <data name="ShowHorizontalGridLines" xml:space="preserve"><value>Horizontale Gitternetzlinien anzeigen</value></data>
   <data name="ShowVerticalGridLines" xml:space="preserve"><value>Vertikale Gitternetzlinien anzeigen</value></data>
+  <data name="CreateNewTag" xml:space="preserve"><value>Neues Tag erstellen...</value></data>
 </root>

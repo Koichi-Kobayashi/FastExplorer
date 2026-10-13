@@ -26,6 +26,8 @@ namespace FastExplorer.Views.Windows
             InitializeComponent();
             ViewModel = new TagEditDialogViewModel(filePath);
             DataContext = this;
+            Wpf.Ui.Appearance.ApplicationThemeManager.Apply(this);
+            DialogEscape.Attach(this, () => CancelButton_Click(this, new RoutedEventArgs()));
             
             // タグ情報を読み込み
             Loaded += async (s, e) =>
@@ -60,6 +62,18 @@ namespace FastExplorer.Views.Windows
             }
         }
 
+        private async void CreateTag_Click(object sender, RoutedEventArgs e)
+        {
+            var checks = ViewModel.Tags.ToDictionary(t => t.Key, t => t.IsChecked);
+            var key = await TagCreationFlow.CreateAndAssignAsync(this, new[] { ViewModel.FilePathDisplay });
+            if (key == null || !IsLoaded) return;
+            await ViewModel.LoadTagsAsync(_loadCancellation.Token);
+            foreach (var tag in ViewModel.Tags)
+                if (checks.TryGetValue(tag.Key, out var value)) tag.IsChecked = value;
+            var created = ViewModel.Tags.FirstOrDefault(t => t.Key == key);
+            if (created != null) created.IsChecked = true;
+        }
+
         /// <summary>
         /// キャンセルボタンのクリックイベントハンドラー
         /// </summary>
@@ -69,17 +83,5 @@ namespace FastExplorer.Views.Windows
             Close();
         }
 
-        /// <summary>
-        /// Escapeキー押下イベントハンドラー
-        /// </summary>
-        private void FluentWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-        {
-            if (e.Key == Key.Escape)
-            {
-                DialogResult = false;
-                e.Handled = true;   // 以降に伝播させない（重要）
-                this.Close();
-            }
-        }
     }
 }

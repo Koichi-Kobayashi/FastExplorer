@@ -76,7 +76,7 @@ internal static class Program
             vm = new ExplorerViewModel(new FileSystemService(), windowSettingsService: settingsService);
             vm.Items.Clear();
             foreach (var path in new[] { xlsx, markdown, folder }) vm.Items.Add(new FileSystemItem { FullPath = path, Name = Path.GetFileName(path), IsDirectory = Directory.Exists(path) });
-            owner = new Window { Style = new Style(typeof(Window)), Width = 360, Height = 180, Content = new Grid(), ShowInTaskbar = false, WindowStyle = WindowStyle.ToolWindow };
+            owner = new Window { Style = new Style(typeof(Window)), Width = 360, Height = 180, Left = 400, Top = 250, Content = new Grid(), ShowInTaskbar = false, WindowStyle = WindowStyle.ToolWindow };
             owner.Show();
             foreach (var theme in new[] { "Light", "Dark" })
             {
@@ -92,10 +92,12 @@ internal static class Program
                 Assert(shellLoads == 0, "Opening built-ins must not enumerate Shell");
                 Assert(single.Foreground == app.FindResource("TextFillColorPrimaryBrush"), "Theme foreground must match");
                 Assert(single.ActualWidth > 0, "WPF menu must be laid out");
+                CheckCreateTagMenu(single, theme);
                 single.IsOpen = false;
 
                 var dir = Selected([folder]);
                 foreach (var id in new[] { "Open", "OpenInNewTab", "OpenInNewWindow", "OpenTerminal", "CopyPath", "Rename" }) Assert(Has(dir, "BuiltIn." + id), "Missing folder operation " + id);
+                CheckCreateTagMenu(dir, theme);
                 dir.IsOpen = false;
                 var multiple = Selected([markdown, xlsx, folder]);
                 Assert(!Has(multiple, "BuiltIn.Open") && !Has(multiple, "BuiltIn.OpenWith"), "Mixed selection must not launch applications");
@@ -113,6 +115,19 @@ internal static class Program
                 blank.IsOpen = false;
             }
             var registration = Selected([xlsx]);
+            if (args.Contains("--settings-escape-only"))
+            {
+                registration.IsOpen = false;
+                CheckSettingsEscape(settingsService);
+                Console.WriteLine($"PASS: {checks} tag creation/settings Escape checks.");
+                return;
+            }
+            if (args.Contains("--tag-create-only"))
+            {
+                registration.IsOpen = false;
+                Console.WriteLine($"PASS: {checks} context menu/tag creation checks (file/folder, Light/Dark, owner, centering and Esc cancellation).");
+                return;
+            }
             Assert(registration.Items.OfType<MenuItem>().All(item => item.ContextMenu == null), "Menu items must not expose right-click favorite registration");
             registration.IsOpen = false;
             var settingsVm = new SettingsViewModel(settingsService);
@@ -217,5 +232,80 @@ internal static class Program
             if (Path.GetDirectoryName(root) != Path.TrimEndingDirectorySeparator(Path.GetTempPath())) throw new InvalidOperationException("Unexpected test directory");
             Directory.Delete(root, true);
         }
+    }
+
+    private static void CheckCreateTagMenu(ContextMenu menu, string theme)
+    {
+        var tags = Item(menu, "BuiltIn.Tag");
+        tags.IsSubmenuOpen = true;
+        WaitUntil(() => tags.Items.OfType<MenuItem>().Any(i => Equals(i.Header, FastExplorer.Helpers.LocalizationHelper.GetString("CreateNewTag"))),
+            "Delayed tag menu includes create even with an empty tag list");
+        var create = tags.Items.OfType<MenuItem>().Last();
+        Assert(Equals(create.Header, FastExplorer.Helpers.LocalizationHelper.GetString("CreateNewTag")), "Create tag is the final tag menu entry");
+        Exception? failure = null;
+        bool inspected = false;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+        timer.Tick += (_, _) =>
+        {
+            var dialog = Application.Current.Windows.OfType<FastExplorer.Views.Windows.TagCreateDialog>().FirstOrDefault();
+            if (dialog == null) return;
+            timer.Stop();
+            try
+            {
+                Assert(dialog.Owner == owner && dialog.WindowStartupLocation == WindowStartupLocation.CenterOwner, "Context tag creation is owned and centered");
+                Assert(dialog.Foreground == Application.Current.FindResource("TextFillColorPrimaryBrush") &&
+                    ((Grid)dialog.FindName("RootGrid")).Background == Application.Current.FindResource("ApplicationBackgroundBrush"), theme + ": tag dialog resolves current theme brushes");
+                Assert(Math.Abs((dialog.Left + dialog.ActualWidth / 2) - (owner.Left + owner.ActualWidth / 2)) < 3,
+                    "Tag dialog is horizontally centered on its calling window");
+                Assert(!menu.IsOpen, "Creation keeps its targets after the context menu closes");
+                inspected = true;
+                var source = PresentationSource.FromVisual(dialog)!;
+                dialog.RaiseEvent(new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, System.Windows.Input.Key.Escape)
+                    { RoutedEvent = System.Windows.Input.Keyboard.PreviewKeyDownEvent });
+                dialog.RaiseEvent(new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, System.Windows.Input.Key.Escape)
+                    { RoutedEvent = System.Windows.Input.Keyboard.KeyDownEvent });
+            }
+            catch (Exception ex) { failure = ex; dialog.Close(); }
+        };
+        timer.Start();
+        try { Click(create); }
+        finally { timer.Stop(); }
+        if (failure != null) throw failure;
+        Assert(inspected && owner.IsVisible, "Esc cancels tag creation and leaves the caller open");
+    }
+
+    private static void CheckSettingsEscape(WindowSettingsService service)
+    {
+        var settings = new SettingsViewModel(service);
+        var window = new FastExplorer.Views.Windows.SettingsWindow(settings) { Owner = owner };
+        try
+        {
+            window.Show();
+            var frame = (Frame)window.FindName("SettingsContentFrame");
+            WaitUntil(() => frame.Content is FastExplorer.Views.Pages.SettingsPage.GeneralSettingsPage { IsLoaded: true }, "Settings page loads");
+            var page = (FastExplorer.Views.Pages.SettingsPage.GeneralSettingsPage)frame.Content;
+            var source = PresentationSource.FromVisual(window)!;
+            void Escape()
+            {
+                window.RaiseEvent(new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, System.Windows.Input.Key.Escape)
+                    { RoutedEvent = System.Windows.Input.Keyboard.PreviewKeyDownEvent });
+                window.RaiseEvent(new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, System.Windows.Input.Key.Escape)
+                    { RoutedEvent = System.Windows.Input.Keyboard.KeyDownEvent });
+            }
+            var button = (System.Windows.Controls.Button)page.FindName("AddContextMenuFavoriteButton");
+            button.BringIntoView(); window.UpdateLayout();
+            button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            var host = (Wpf.Ui.Controls.ContentDialogHost)window.FindName("RootContentDialog");
+            WaitUntil(() => host.Content is Wpf.Ui.Controls.ContentDialog, "Child picker opens");
+            Escape();
+            WaitUntil(() => host.Content == null, "Escape cancels the child ContentDialog");
+            Assert(window.IsVisible, "Child cancellation leaves Settings open");
+            settings.ShowHorizontalGridLines = true;
+            Escape();
+            Assert(!window.IsVisible && service.GetSettings().ShowHorizontalGridLines, "Escape closes Settings through existing close/save behavior");
+            var reopened = new FastExplorer.Views.Windows.SettingsWindow(settings) { Owner = owner };
+            reopened.Show(); Assert(reopened.IsVisible, "Settings can reopen after Escape"); reopened.Close();
+        }
+        finally { window.Close(); }
     }
 }

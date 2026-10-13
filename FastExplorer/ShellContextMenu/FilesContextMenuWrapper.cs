@@ -2193,7 +2193,6 @@ namespace FastExplorer.ShellContextMenu
                             Foreground = foregroundBrush,
                             IsEnabled = false
                         };
-                        return;
                     }
 
                     foreach (var t in tagKeys)
@@ -2275,6 +2274,25 @@ namespace FastExplorer.ShellContextMenu
                         tagMenuItem.Items.Add(sub);
                     }
                     tagMenuItem.Items.Remove(loading);
+
+                    tagMenuItem.Items.Add(new Separator());
+                    var create = new MenuItem
+                    {
+                        Header = LocalizationHelper.GetString("CreateNewTag"),
+                        Padding = new Thickness(8, 6, 8, 6), MinHeight = 32,
+                        Background = backgroundBrush, Foreground = foregroundBrush
+                    };
+                    // Snapshot targets while the context menu still owns the original selection.
+                    var createTargets = filePaths.Where(p => !string.IsNullOrWhiteSpace(p))
+                        .Select(p => p.Trim().Trim('"')).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                    create.Click += async (_, args) =>
+                    {
+                        args.Handled = true;
+                        onMenuItemClicked?.Invoke();
+                        wpfContextMenu.IsOpen = false;
+                        await FastExplorer.Views.Windows.TagCreationFlow.CreateAndAssignAsync(ownerWindow, createTargets);
+                    };
+                    tagMenuItem.Items.Add(create);
 
                     // Items を差し替えると Popup テンプレートが再生成されることがあるため、
                     // ここでもう一度サブメニューのスタイルを適用してテーマカラーを維持する。

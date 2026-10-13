@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
@@ -47,7 +47,19 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--split-startup-only"))
+            if (args.Contains("--improvements-only"))
+            {
+                CheckLockedNavigation(root);
+                CheckGridLineSettings(root);
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    CheckNavigationOverlay(theme);
+                    CheckDialogEscape();
+                    CheckPage(app, service, theme);
+                }
+            }
+            else if (args.Contains("--split-startup-only"))
             {
                 CheckActualPaneStartup(app, service, root, args.Contains("--pane-counts") ? new[] { 10, 50, 200, 1000 } : new[] { 3000 });
             }
@@ -108,6 +120,7 @@ internal static partial class Program
                 {
                     CheckLayout(app, service, theme);
                     CheckNavigationOverlay(theme);
+                    CheckDialogEscape();
                     CheckNavigationPaneRestore(theme);
                     CheckPage(app, service, theme);
                     CheckDisplayDensity(app, root);
@@ -570,7 +583,6 @@ internal static partial class Program
                                 "Standard grid lines resolve theme brushes");
                         }
                         service.SetGridLines(false, false);
-
                         var cellProxy = (FastExplorer.Helpers.BindingProxy)fileGrid.Resources["CellDensityProxy"];
                         Assert(ReferenceEquals(cellProxy.Data, tabModel), "Cell density proxy must resolve its own tab, independently of the page ViewModel");
                         var detachedCell = new DataGridCell { Style = fileGrid.CellStyle };
@@ -595,7 +607,6 @@ internal static partial class Program
                                 PresentationSource.FromVisual(window)!, 0, System.Windows.Input.Key.Escape) { RoutedEvent = System.Windows.Input.Keyboard.KeyDownEvent }); Pump();
                             Assert(!editor.IsVisible, "Escape cancels path editing");
                         }
-
                         ClickButtonWithDiagnostics(Descendants<System.Windows.Controls.Button>(breadcrumb).Single(b => b.Name.StartsWith("HomeButton")), executeClick: false);
                         ClickButtonWithDiagnostics(up, executeClick: false);
                         Assert(ReferenceEquals(up.Command, tabModel.NavigateToParentDirectoryCommand) && ReferenceEquals(pathBar.NavigationCommand, tabModel.NavigateToPathCommand),

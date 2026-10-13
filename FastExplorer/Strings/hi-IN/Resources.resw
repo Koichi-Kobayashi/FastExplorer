@@ -961,4 +961,5 @@
   <data name="DetailsGridLines" xml:space="preserve"><value>विवरण दृश्य की ग्रिड रेखाएँ</value></data>
   <data name="ShowHorizontalGridLines" xml:space="preserve"><value>क्षैतिज ग्रिड रेखाएँ दिखाएँ</value></data>
   <data name="ShowVerticalGridLines" xml:space="preserve"><value>ऊर्ध्वाधर ग्रिड रेखाएँ दिखाएँ</value></data>
+  <data name="CreateNewTag" xml:space="preserve"><value>नया टैग बनाएँ...</value></data>
 </root>

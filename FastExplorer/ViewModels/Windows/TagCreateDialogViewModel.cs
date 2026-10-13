@@ -18,6 +18,7 @@ namespace FastExplorer.ViewModels.Windows
         [NotifyPropertyChangedFor(nameof(CanSubmit))]
         private bool _isSaving;
         public bool CanSubmit => !IsSaving;
+        public string? CreatedTagKey { get; private set; }
 
         #region プロパティ
 
@@ -86,17 +87,22 @@ namespace FastExplorer.ViewModels.Windows
         public async Task<bool> SaveAsync(CancellationToken cancellationToken = default)
         {
             if (IsSaving || string.IsNullOrWhiteSpace(DisplayName) || string.IsNullOrWhiteSpace(Color)) return false;
-            var name = DisplayName;
+            var name = DisplayName.Trim();
             var color = Color;
             var order = SortOrder;
             IsSaving = true;
             try
             {
+                string? key = null;
                 bool saved = await _database.WriteAsync(async (conn, ct) =>
                 {
-                    await TagKeysRepository.CreateTagKeyAsync(conn, name, color, order, null, ct);
+                    key = await TagKeysRepository.CreateTagKeyAsync(conn, name, color, order, null, ct);
                 }, cancellationToken);
-                if (saved) TagChangeNotifier.NotifyTagsChanged();
+                if (saved)
+                {
+                    CreatedTagKey = key;
+                    TagChangeNotifier.NotifyTagsChanged();
+                }
                 return saved;
             }
             catch { return false; }

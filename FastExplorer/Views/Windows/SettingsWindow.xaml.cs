@@ -40,6 +40,7 @@ namespace FastExplorer.Views.Windows
             DataContext = this;
 
             InitializeComponent();
+            FastExplorer.Helpers.DialogEscape.Attach(this, Close);
             
             // ページファクトリーを事前に初期化（リフレクションを避けるため）
             InitializePageFactories();

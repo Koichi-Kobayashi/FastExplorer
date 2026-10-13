@@ -961,4 +961,5 @@
   <data name="DetailsGridLines" xml:space="preserve"><value>Quadrillage de la vue Détails</value></data>
   <data name="ShowHorizontalGridLines" xml:space="preserve"><value>Afficher les lignes horizontales</value></data>
   <data name="ShowVerticalGridLines" xml:space="preserve"><value>Afficher les lignes verticales</value></data>
+  <data name="CreateNewTag" xml:space="preserve"><value>Créer une étiquette...</value></data>
 </root>

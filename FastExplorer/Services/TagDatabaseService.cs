@@ -48,4 +48,21 @@ public sealed class TagDatabaseService
         await DbBootstrapper.EnsureDatabaseAsync(connection, "FastExplorer", "1.0.0", ct).ConfigureAwait(false);
         return true;
     });
+
+    public async Task<bool> AssignCreatedTagAsync(string key, IEnumerable<string> targets, CancellationToken ct = default)
+    {
+        var paths = targets.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        try
+        {
+            bool assigned = await WriteAsync(async (conn, token) =>
+            {
+                await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(token);
+                foreach (var path in paths) await TagAssignmentsRepository.AssignTagAsync(conn, path, key, tx, token);
+                await tx.CommitAsync(token);
+            }, ct);
+            if (assigned) TagAssignmentsChangeNotifier.NotifyTagAssignmentsChanged();
+            return assigned;
+        }
+        catch { return false; }
+    }
 }

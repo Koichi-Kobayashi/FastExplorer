@@ -961,4 +961,5 @@
   <data name="DetailsGridLines" xml:space="preserve"><value>자세히 보기 눈금선</value></data>
   <data name="ShowHorizontalGridLines" xml:space="preserve"><value>가로 눈금선 표시</value></data>
   <data name="ShowVerticalGridLines" xml:space="preserve"><value>세로 눈금선 표시</value></data>
+  <data name="CreateNewTag" xml:space="preserve"><value>새 태그 만들기...</value></data>
 </root>

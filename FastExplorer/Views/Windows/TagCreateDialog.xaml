@@ -13,7 +13,8 @@
   Height="400"
   ExtendsContentIntoTitleBar="True"
   Icon="pack://application:,,,/Assets/Icon/FastExplorer.ico"
-  PreviewKeyDown="FluentWindow_PreviewKeyDown"
+  Background="{DynamicResource ApplicationBackgroundBrush}"
+  Foreground="{DynamicResource TextFillColorPrimaryBrush}"
   ResizeMode="NoResize"
   WindowBackdropType="Mica"
   WindowCornerPreference="Round"
@@ -22,7 +23,7 @@
   <Window.Resources>
     <converter:StringToBrushConverter x:Key="ColorToBrushConverter" />
   </Window.Resources>
-  <Grid x:Name="RootGrid">
+  <Grid x:Name="RootGrid" Background="{DynamicResource ApplicationBackgroundBrush}">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />

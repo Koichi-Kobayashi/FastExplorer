@@ -21,11 +21,14 @@ namespace FastExplorer.Views.Windows
         /// <summary>
         /// <see cref="TagCreateDialog"/>クラスの新しいインスタンスを初期化します
         /// </summary>
-        public TagCreateDialog()
+        public TagCreateDialog(FastExplorer.Services.TagDatabaseService? database = null)
         {
             InitializeComponent();
-            ViewModel = new TagCreateDialogViewModel();
+            ViewModel = new TagCreateDialogViewModel(database);
             DataContext = this;
+            Owner = TagCreationFlow.ActiveOwner();
+            Wpf.Ui.Appearance.ApplicationThemeManager.Apply(this);
+            DialogEscape.Attach(this, () => CancelButton_Click(this, new RoutedEventArgs()));
             Closed += (_, _) => _operationCancellation.Cancel();
         }
 
@@ -79,17 +82,5 @@ namespace FastExplorer.Views.Windows
             }
         }
 
-        /// <summary>
-        /// キャンセルボタンのクリックイベントハンドラー
-        /// </summary>
-        private void FluentWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-        {
-            if (e.Key == Key.Escape)
-            {
-                DialogResult = false;
-                e.Handled = true;   // 以降に伝播させない（重要）
-                this.Close();
-            }
-        }
     }
 }
