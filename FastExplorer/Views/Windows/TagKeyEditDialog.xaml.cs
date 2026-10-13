@@ -1,4 +1,4 @@
-﻿using FastExplorer.Helpers;
+using FastExplorer.Helpers;
 using FastExplorer.ViewModels.Windows;
 using System.Windows;
 using System.Windows.Input;
@@ -28,6 +28,7 @@ namespace FastExplorer.Views.Windows
         public TagKeyEditDialog(string key, string displayName, string color, int sortOrder)
         {
             InitializeComponent();
+            DialogPresentation.Initialize(this);
             ViewModel = new TagKeyEditDialogViewModel(key, displayName, color, sortOrder);
             DataContext = this;
             Closed += (_, _) => _operationCancellation.Cancel();

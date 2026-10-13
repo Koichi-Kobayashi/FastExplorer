@@ -11,6 +11,8 @@
   Title="{helpers:LocalizationHelperExtension TagEditTitle}"
   Width="500"
   Height="400"
+  Background="{DynamicResource ApplicationBackgroundBrush}"
+  Foreground="{DynamicResource TextFillColorPrimaryBrush}"
   ExtendsContentIntoTitleBar="True"
   Icon="pack://application:,,,/Assets/Icon/FastExplorer.ico"
   PreviewKeyDown="FluentWindow_PreviewKeyDown"
@@ -22,7 +24,7 @@
   <Window.Resources>
     <converter:StringToBrushConverter x:Key="ColorToBrushConverter" />
   </Window.Resources>
-  <Grid x:Name="RootGrid">
+  <Grid x:Name="RootGrid" Background="{DynamicResource ApplicationBackgroundBrush}">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />

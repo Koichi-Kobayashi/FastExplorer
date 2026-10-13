@@ -1,3 +1,5 @@
+using FastExplorer.Helpers;
+using FastExplorer.Services;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -20,10 +22,11 @@ namespace FastExplorer.Views.Windows
         /// <summary>
         /// <see cref="TaggedFilesListDialog"/>クラスの新しいインスタンスを初期化します
         /// </summary>
-        public TaggedFilesListDialog(string? filterTagKey = null, string? filterDisplayName = null)
+        public TaggedFilesListDialog(string? filterTagKey = null, string? filterDisplayName = null, TagDatabaseService? database = null)
         {
             InitializeComponent();
-            ViewModel = new TaggedFilesListDialogViewModel(filterTagKey);
+            DialogPresentation.Initialize(this);
+            ViewModel = new TaggedFilesListDialogViewModel(filterTagKey, database);
             DataContext = this;
 
             // タイトルをフィルタに応じて変更

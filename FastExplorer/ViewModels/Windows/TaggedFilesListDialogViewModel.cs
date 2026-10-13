@@ -58,7 +58,7 @@ namespace FastExplorer.ViewModels.Windows
         {
             if (item == null) return;
 
-            var dialog = new TagEditDialog(item.Path);
+            var dialog = new TagEditDialog(item.Path) { Owner = TagCreationFlow.ActiveOwner() };
             if (dialog.ShowDialog() == true)
             {
                 // タグ設定済みパス一覧を再読み込み
