@@ -101,7 +101,7 @@ internal static partial class Program
         {
             Console.WriteLine("Checking command focus and double-click navigation for pane " + targetPane);
             SetField(model, "navigateToParentDirectoryCommand", new CommunityToolkit.Mvvm.Input.RelayCommand(() => parents++));
-            SetField(model, "navigateToItemCommand", new CommunityToolkit.Mvvm.Input.RelayCommand<FileSystemItem?>(_ => items++));
+            SetField(model, "navigateToItemCommand", new CommunityToolkit.Mvvm.Input.AsyncRelayCommand<FileSystemItem?>(_ => { items++; return Task.CompletedTask; }));
             Invoke(page, "CommandBarControl_FocusPaneRequested", page, targetPane);
             Assert(fileGrid.IsKeyboardFocusWithin, "Command completion must focus the visible grid in the selected pane");
             SetField(page, "_isBoxSelecting", true);

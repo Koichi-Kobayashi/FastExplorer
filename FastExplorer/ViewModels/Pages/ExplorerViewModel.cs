@@ -479,6 +479,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="windowSettingsService">ウィンドウ設定サービス（クイックアクセス設定用）</param>
         public ExplorerViewModel(FileSystemService fileSystemService, FavoriteService? favoriteService = null, WindowSettingsService? windowSettingsService = null)
         {
+
             DirectoryPathChange.Register(this);
             _selectedItems.CollectionChanged += OnSelectedItemsCollectionChanged;
             Items.CollectionChanged += OnStatusItemsChanged;
@@ -610,6 +611,16 @@ namespace FastExplorer.ViewModels.Pages
         /// <returns>ナビゲーションに成功した場合はtrue、パスが無効等で失敗した場合はfalse</returns>
         public async Task<bool> TryNavigateToPathAsync(string? path)
         {
+            var redirected = NavigationRedirect?.Invoke(NavigationPathIdentity.Normalize(path), false);
+            if (redirected != null)
+            {
+                int revision = ++_redirectRevision;
+                var destination = await redirected;
+                if (revision != _redirectRevision) return false;
+                LastNavigationDestination = destination;
+                return NavigationPathIdentity.Equals(destination.CurrentPath, path);
+            }
+            LastNavigationDestination = this;
             if (string.IsNullOrWhiteSpace(path))
             {
                 NavigateToHome();
@@ -648,6 +659,9 @@ namespace FastExplorer.ViewModels.Pages
         [RelayCommand]
         private void NavigateToParent()
         {
+            var target = _backHistory.Count > 0 ? _backHistory.Peek() :
+                NetworkBrowserService.GetParent(CurrentPath) ?? _fileSystemService.GetParentPath(CurrentPath) ?? string.Empty;
+            if (TryRedirectNavigation(target, preserveHistory: true)) return;
             // 戻る履歴がある場合は、履歴から戻る
             if (_backHistory.Count > 0)
             {
@@ -725,6 +739,8 @@ namespace FastExplorer.ViewModels.Pages
         {
             if (_forwardHistory.Count == 0)
                 return;
+
+            if (TryRedirectNavigation(_forwardHistory.Peek(), preserveHistory: true)) return;
 
             // 現在のパスを戻る履歴に追加
             PushCurrentPathToHistory(_backHistory);
@@ -815,6 +831,11 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="showProgressRing">プログレスリングを表示するかどうか</param>
         public Task NavigateToDirectoryAsync(string path, bool addToHistory = true, bool forceRefresh = false, bool showProgressRing = true)
         {
+            path = NavigationPathIdentity.Normalize(path);
+            if (NavigationPathIdentity.Equals(CurrentPath, path)) path = CurrentPath;
+            var redirected = NavigationRedirect?.Invoke(path, false);
+            if (redirected != null) return _activeNavigationTask = CompleteRedirectAsync(redirected);
+            LastNavigationDestination = this;
             var task = NavigateToDirectoryCoreAsync(path, addToHistory, forceRefresh, showProgressRing);
             _activeNavigationTask = task;
             return task;
@@ -897,6 +918,14 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             if (_isClosed || cancellationToken.IsCancellationRequested) return;
+
+            // The user may have locked this tab during asynchronous validation.
+            var redirectAfterValidation = NavigationRedirect?.Invoke(path, false);
+            if (redirectAfterValidation != null)
+            {
+                await CompleteRedirectAsync(redirectAfterValidation);
+                return;
+            }
 
             _isNavigating = true;
 
@@ -1383,6 +1412,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="addToHistory">履歴に追加するかどうか</param>
         public void NavigateToHome(bool addToHistory = true)
         {
+            if (TryRedirectNavigation(string.Empty)) return;
             if (_isClosed) return;
             CancelPendingUiWork();
             var homeNavigationRevision = _navigationUiRevision;
@@ -3309,6 +3339,8 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         internal void CleanupTabResources()
         {
+
+            NavigationRedirect = null;
             CancelPendingUiWork();
             CleanupStatusBar();
             _isClosed = true;

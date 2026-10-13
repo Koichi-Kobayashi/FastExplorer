@@ -102,6 +102,7 @@ internal static partial class Program
                     Console.WriteLine("FAIL (continuing remaining checks): " + ex.Message);
                 }
                 CheckTabLocks(root);
+                CheckLockedNavigation(root);
                 foreach (var theme in new[] { "Light", "Dark" })
                 {
                     CheckLayout(app, service, theme);

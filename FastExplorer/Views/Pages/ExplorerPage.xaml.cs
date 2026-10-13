@@ -2778,7 +2778,9 @@ namespace FastExplorer.Views.Pages
                         // 移動できた場合：パステキストボックスを非表示にして、DataGrid/ListView の先頭セルにフォーカス
                         HidePathTextBox(textBox);
                         // UI の更新が完了してからフォーカスを移動（レイアウトパス後に実行）
-                        await Dispatcher.InvokeAsync(() => FocusFileListFirstItem(targetTab), DispatcherPriority.Loaded);
+                        var actual = ViewModel.Tabs.Concat(ViewModel.LeftPaneTabs).Concat(ViewModel.RightPaneTabs)
+                            .FirstOrDefault(t => t.ViewModel == targetTab.ViewModel.LastNavigationDestination) ?? targetTab;
+                        await Dispatcher.InvokeAsync(() => FocusFileListFirstItem(actual), DispatcherPriority.Loaded);
                     }
                     else
                     {
@@ -11792,6 +11794,8 @@ namespace FastExplorer.Views.Pages
             if (targetViewModel != null)
             {
                 await targetViewModel.NavigateToDirectoryAsync(path);
+                if (!NavigationPathIdentity.Equals((targetViewModel.LastNavigationDestination ?? targetViewModel).CurrentPath, path))
+                    throw new DirectoryNotFoundException(path);
             }
         }
 

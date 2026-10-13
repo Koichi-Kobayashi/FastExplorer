@@ -889,6 +889,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="viewModel">イベントハンドラーをアタッチするViewModel</param>
         private void AttachPropertyChangedHandler(ExplorerTab tab, ExplorerViewModel viewModel)
         {
+            viewModel.NavigationRedirect = (path, preserveHistory) => RedirectLockedNavigation(tab, path, preserveHistory);
             // UpdateStatusBarデリゲートをキャッシュ（メモリ割り当てを削減）
             _cachedUpdateStatusBarAction ??= UpdateStatusBar;
 

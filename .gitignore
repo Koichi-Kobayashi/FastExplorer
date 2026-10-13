@@ -339,3 +339,6 @@ FodyWeavers.xsd
 .cursorindexingignore
 .specstory
 *.code-workspace
+
+# Isolated regression fixtures and logs
+.test-results/
