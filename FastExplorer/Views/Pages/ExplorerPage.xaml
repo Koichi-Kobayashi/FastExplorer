@@ -1532,6 +1532,7 @@
           SelectionMode="Extended"
           SelectionUnit="FullRow"
           Sorting="FileDataGrid_Sorting"
+          helpers:DetailsColumnBehavior.Enabled="True"
           Template="{StaticResource FileDataGridTemplate}"
           UseLayoutRounding="True"
           VirtualizingStackPanel.CacheLength="2,2"
@@ -1783,7 +1784,7 @@
             <!--  フルパス（ごみ箱のときに表示）  -->
             <DataGridTemplateColumn
               Width="420"
-              Header="フルパス"
+              Header="{localization:LocalizationHelperExtension FullPath}"
               IsReadOnly="True"
               SortMemberPath="FullPath">
               <DataGridTemplateColumn.Visibility>
@@ -3095,6 +3096,7 @@
               SelectionMode="Extended"
               SelectionUnit="FullRow"
               Sorting="FileDataGrid_Sorting"
+              helpers:DetailsColumnBehavior.Enabled="True"
               Template="{StaticResource FileDataGridTemplate}"
               UseLayoutRounding="True"
               VirtualizingStackPanel.CacheLength="2,2"
@@ -3326,7 +3328,7 @@
                 <!--  フルパス（ごみ箱のときに表示）  -->
                 <DataGridTemplateColumn
                   Width="420"
-                  Header="フルパス"
+                  Header="{localization:LocalizationHelperExtension FullPath}"
                   IsReadOnly="True"
                   SortMemberPath="FullPath">
                   <DataGridTemplateColumn.Visibility>

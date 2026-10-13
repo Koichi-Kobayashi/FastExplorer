@@ -962,4 +962,8 @@
   <data name="ShowHorizontalGridLines" xml:space="preserve"><value>横罫線を表示</value></data>
   <data name="ShowVerticalGridLines" xml:space="preserve"><value>縦罫線を表示</value></data>
   <data name="CreateNewTag" xml:space="preserve"><value>新しいタグを作成...</value></data>
+  <data name="FitDetailsColumn" xml:space="preserve"><value>この列の幅を自動調整</value></data>
+  <data name="FitAllDetailsColumns" xml:space="preserve"><value>すべての列幅を自動調整</value></data>
+  <data name="ResetDetailsColumns" xml:space="preserve"><value>列の設定を初期状態に戻す</value></data>
+  <data name="FullPath" xml:space="preserve"><value>フルパス</value></data>
 </root>

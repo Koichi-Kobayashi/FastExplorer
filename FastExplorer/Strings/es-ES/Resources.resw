@@ -962,4 +962,8 @@
   <data name="ShowHorizontalGridLines" xml:space="preserve"><value>Mostrar líneas horizontales</value></data>
   <data name="ShowVerticalGridLines" xml:space="preserve"><value>Mostrar líneas verticales</value></data>
   <data name="CreateNewTag" xml:space="preserve"><value>Crear etiqueta nueva...</value></data>
+  <data name="FitDetailsColumn" xml:space="preserve"><value>Ajustar el ancho de esta columna</value></data>
+  <data name="FitAllDetailsColumns" xml:space="preserve"><value>Ajustar el ancho de todas las columnas</value></data>
+  <data name="ResetDetailsColumns" xml:space="preserve"><value>Restablecer la configuración de columnas</value></data>
+  <data name="FullPath" xml:space="preserve"><value>Ruta completa</value></data>
 </root>

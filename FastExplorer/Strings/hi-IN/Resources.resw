@@ -962,4 +962,8 @@
   <data name="ShowHorizontalGridLines" xml:space="preserve"><value>क्षैतिज ग्रिड रेखाएँ दिखाएँ</value></data>
   <data name="ShowVerticalGridLines" xml:space="preserve"><value>ऊर्ध्वाधर ग्रिड रेखाएँ दिखाएँ</value></data>
   <data name="CreateNewTag" xml:space="preserve"><value>नया टैग बनाएँ...</value></data>
+  <data name="FitDetailsColumn" xml:space="preserve"><value>इस कॉलम की चौड़ाई स्वतः समायोजित करें</value></data>
+  <data name="FitAllDetailsColumns" xml:space="preserve"><value>सभी कॉलम की चौड़ाई स्वतः समायोजित करें</value></data>
+  <data name="ResetDetailsColumns" xml:space="preserve"><value>कॉलम सेटिंग रीसेट करें</value></data>
+  <data name="FullPath" xml:space="preserve"><value>पूरा पथ</value></data>
 </root>

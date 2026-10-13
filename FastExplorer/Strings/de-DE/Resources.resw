@@ -962,4 +962,8 @@
   <data name="ShowHorizontalGridLines" xml:space="preserve"><value>Horizontale Gitternetzlinien anzeigen</value></data>
   <data name="ShowVerticalGridLines" xml:space="preserve"><value>Vertikale Gitternetzlinien anzeigen</value></data>
   <data name="CreateNewTag" xml:space="preserve"><value>Neues Tag erstellen...</value></data>
+  <data name="FitDetailsColumn" xml:space="preserve"><value>Diese Spalte automatisch anpassen</value></data>
+  <data name="FitAllDetailsColumns" xml:space="preserve"><value>Alle Spalten automatisch anpassen</value></data>
+  <data name="ResetDetailsColumns" xml:space="preserve"><value>Spalteneinstellungen zurücksetzen</value></data>
+  <data name="FullPath" xml:space="preserve"><value>Vollständiger Pfad</value></data>
 </root>

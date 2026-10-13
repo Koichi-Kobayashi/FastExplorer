@@ -74,6 +74,12 @@ internal static partial class Program
                                 Assert(e.Handled, $"{theme}/{mode}/{split}: header click is suppressed for {source.GetType().Name}");
                                 Assert(!(bool)GetField(page, "_clickedOnEmptyColumnArea")! && !(bool)GetField(page, "_previewMouseRightButtonDownHandled")!, "Header clears stale empty-area flags");
                                 Assert(model.SelectedItem == selected, "Header does not clear the selected file");
+                                if (handler == "ListView_MouseRightButtonUp")
+                                {
+                                    var menu = DetailsMenu(grid);
+                                    Assert(menu != null && menu.Items.OfType<MenuItem>().Count(item => item.IsCheckable) == 8, "Header opens the column menu instead of file actions");
+                                    menu!.IsOpen = false;
+                                }
                             }
                         }
                         var bodyEvent = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Right) { RoutedEvent = UIElement.PreviewMouseRightButtonDownEvent, Source = grid };

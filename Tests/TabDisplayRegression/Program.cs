@@ -34,6 +34,9 @@ internal static partial class Program
         var root = Path.Combine(testBase, "FastExplorer-tabs-" + Guid.NewGuid());
         Directory.CreateDirectory(root);
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        if (args.Contains("--without-details-columns"))
+            EventManager.RegisterClassHandler(typeof(DataGrid), FrameworkElement.LoadedEvent,
+                new RoutedEventHandler((sender, _) => FastExplorer.Helpers.DetailsColumnBehavior.SetEnabled((DataGrid)sender, false)));
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
         // Commands also resolve SettingsViewModel through App.Services. Redirect that shared
         // service before creating any test ViewModel so it cannot persist real user preferences.
@@ -47,7 +50,17 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--header-context-only"))
+            if (args.Contains("--details-columns-only"))
+            {
+                CheckDetailsColumnPersistence(root);
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    ConfigurePageResources(app);
+                    CheckDetailsColumns(root, theme);
+                }
+            }
+            else if (args.Contains("--header-context-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })
                 {

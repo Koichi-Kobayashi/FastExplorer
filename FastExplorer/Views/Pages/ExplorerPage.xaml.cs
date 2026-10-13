@@ -7092,12 +7092,14 @@ namespace FastExplorer.Views.Pages
         /// <summary>
         /// 列ヘッダーの右クリックを一覧本文のコンテキストメニュー処理から除外します。
         /// </summary>
-        private bool SuppressFileListHeaderContextMenu(MouseButtonEventArgs e)
+        private bool SuppressFileListHeaderContextMenu(MouseButtonEventArgs e, bool showColumnMenu = false)
         {
             for (var current = e.OriginalSource as DependencyObject; current != null; current = GetParentDependencyObject(current))
             {
                 if (current is DataGridColumnHeader or DataGridColumnHeadersPresenter or GridViewColumnHeader)
                 {
+                    if (showColumnMenu && current is not GridViewColumnHeader)
+                        DetailsColumnBehavior.ShowHeaderMenu(e.OriginalSource as DependencyObject);
                     _clickedOnEmptyColumnArea = false;
                     _previewMouseRightButtonDownHandled = false;
                     e.Handled = true;
@@ -7451,7 +7453,7 @@ namespace FastExplorer.Views.Pages
 
         private void ListView_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
-            if (SuppressFileListHeaderContextMenu(e)) return;
+            if (SuppressFileListHeaderContextMenu(e, showColumnMenu: true)) return;
             // 既にメニューを表示中の場合は、既存のメニューを閉じて新しいメニューを表示する
             // （FilesContextMenuWrapperが既存のメニューを閉じる処理を持っているため）
             if (_isShowingContextMenu && !_clickedOnEmptyColumnArea)

@@ -144,6 +144,19 @@ namespace FastExplorer.Services
 
         public event EventHandler? GridLinesChanged;
 
+        public event EventHandler? DetailsColumnsChanged;
+
+        public List<Models.DetailsColumnSetting> GetDetailsColumns() => Models.DetailsColumnSetting.Normalize(_settings.DetailsColumns);
+
+        public void SetDetailsColumns(IEnumerable<Models.DetailsColumnSetting> columns)
+        {
+            var normalized = Models.DetailsColumnSetting.Normalize(columns);
+            if (_settings.DetailsColumns?.SequenceEqual(normalized) == true) return;
+            _settings.DetailsColumns = normalized;
+            SaveSettings(_settings);
+            DetailsColumnsChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         public void SetGridLines(bool horizontal, bool vertical)
         {
             if (_settings.ShowHorizontalGridLines == horizontal && _settings.ShowVerticalGridLines == vertical) return;
@@ -501,6 +514,8 @@ namespace FastExplorer.Services
         /// DataGridの行選択を1列目のみに制限するかどうか。
         /// </summary>
         public bool IsRowSelectionFirstColumnOnly { get; set; } = false;
+
+        public List<Models.DetailsColumnSetting> DetailsColumns { get; set; } = new();
 
         /// <summary>
         /// ナビゲーションメニュー（左ペイン）の開閉状態を取得または設定します。
