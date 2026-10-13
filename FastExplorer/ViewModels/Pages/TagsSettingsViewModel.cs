@@ -1,3 +1,4 @@
+using FastExplorer.Helpers;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -61,7 +62,7 @@ namespace FastExplorer.ViewModels.Pages
                     Content = "システムタグは編集できません。",
                     PrimaryButtonText = "OK"
                 };
-                await messageBox.ShowDialogAsync();
+                await messageBox.ShowCenteredAsync();
                 return;
             }
 
@@ -90,7 +91,7 @@ namespace FastExplorer.ViewModels.Pages
                     Content = "システムタグは削除できません。",
                     PrimaryButtonText = "OK"
                 };
-                await messageBox.ShowDialogAsync();
+                await messageBox.ShowCenteredAsync();
                 return;
             }
 
@@ -103,7 +104,7 @@ namespace FastExplorer.ViewModels.Pages
                 PrimaryButtonText = "削除",
                 CloseButtonText = "キャンセル"
             };
-            var result = await confirmMessageBox.ShowDialogAsync();
+            var result = await confirmMessageBox.ShowCenteredAsync();
             if (result != MessageBoxResult.Primary)
             {
                 return;
@@ -131,7 +132,7 @@ namespace FastExplorer.ViewModels.Pages
                     Content = $"タグの削除に失敗しました: {ex.Message}",
                     PrimaryButtonText = "OK"
                 };
-                await errorMessageBox.ShowDialogAsync();
+                await errorMessageBox.ShowCenteredAsync();
             }
         }
 

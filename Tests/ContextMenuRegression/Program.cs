@@ -83,6 +83,11 @@ internal static class Program
                 app.Resources.MergedDictionaries.Clear();
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"" + theme + "\" />"));
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
+                if (args.Contains("--tag-presentation-only"))
+                {
+                    CheckTagPresentation(root, theme);
+                    continue;
+                }
                 var watch = Stopwatch.StartNew();
                 var single = Selected([xlsx]); watch.Stop();
                 Console.WriteLine($"{theme}: built-in menu including WPF layout {watch.ElapsedMilliseconds} ms; Shell calls = {shellLoads}");
@@ -113,6 +118,11 @@ internal static class Program
                 Assert(!blank.Items.OfType<MenuItem>().Any(i => i.Name == "OpenWithMenuItem" && i.Visibility == Visibility.Visible), "Background must not offer application launch");
                 Assert(shellLoads == 0, "Background must not enumerate Shell on open");
                 blank.IsOpen = false;
+            }
+            if (args.Contains("--tag-presentation-only"))
+            {
+                Console.WriteLine($"PASS: {checks} tag dialog theme/owner/centering and message box checks.");
+                return;
             }
             var registration = Selected([xlsx]);
             if (args.Contains("--settings-escape-only"))
@@ -272,6 +282,69 @@ internal static class Program
         finally { timer.Stop(); }
         if (failure != null) throw failure;
         Assert(inspected && owner.IsVisible, "Esc cancels tag creation and leaves the caller open");
+    }
+
+    private static void CheckTagPresentation(string root, string theme)
+    {
+        var database = (TagDatabaseService)Activator.CreateInstance(typeof(TagDatabaseService),
+            BindingFlags.Instance | BindingFlags.NonPublic, null,
+            new object[] { Path.Combine(root, "missing-tags.db"), 1 }, null)!;
+        foreach (var kind in new[] { "list", "key" })
+        {
+            owner.Activate(); Pump();
+            Window dialog = kind == "list"
+                ? new FastExplorer.Views.Windows.TaggedFilesListDialog(database: database)
+                : new FastExplorer.Views.Windows.TagKeyEditDialog("fixture", "Fixture", "#3B82F6", 100);
+            Assert(dialog.Owner == owner, theme + " " + kind + " owner");
+            Assert(dialog.WindowStartupLocation == WindowStartupLocation.CenterOwner, kind + " startup location");
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+            Exception? failure = null;
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                try
+                {
+                    Assert(dialog.Foreground == Application.Current.FindResource("TextFillColorPrimaryBrush"), theme + " foreground");
+                    var grid = (Grid)dialog.FindName("RootGrid");
+                    Assert(grid.Background == Application.Current.FindResource("ApplicationBackgroundBrush"), theme + " background");
+                    Assert(Math.Abs(dialog.Left + dialog.ActualWidth / 2 - owner.Left - owner.ActualWidth / 2) < 3, kind + " horizontal center");
+                    Assert(Math.Abs(dialog.Top + dialog.ActualHeight / 2 - owner.Top - owner.ActualHeight / 2) < 3, kind + " vertical center");
+
+                    // Open the real delete confirmation from a nested window positioned
+                    // away from its owner. Cancel it without modifying the database.
+                    dialog.Left = owner.Left + 80;
+                    var vm = new TagsSettingsViewModel(database);
+                    var messageTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+                    messageTimer.Tick += (_, _) =>
+                    {
+                        var box = Application.Current.Windows.OfType<Wpf.Ui.Controls.MessageBox>().FirstOrDefault();
+                        if (box == null) return;
+                        messageTimer.Stop();
+                        try
+                        {
+                            Assert(box.Owner == owner, "Message owner must be the application window");
+                            Assert(box.WindowStartupLocation == WindowStartupLocation.CenterOwner, "WPF-UI CenterOwner option");
+                            Assert(Math.Abs(box.Left + box.ActualWidth / 2 - owner.Left - owner.ActualWidth / 2) < 3, "Message horizontal center after content sizing");
+                            Assert(Math.Abs(box.Top + box.ActualHeight / 2 - owner.Top - owner.ActualHeight / 2) < 3, "Message vertical center after content sizing");
+                        }
+                        catch (Exception ex) { failure = ex; }
+                        finally { box.TemplateButtonCommand.Execute(Wpf.Ui.Controls.MessageBoxButton.Close); }
+                    };
+                    messageTimer.Start();
+                    var deletion = vm.DeleteTagCommand.ExecuteAsync(new TagItemViewModel { Key = "fixture", DisplayName = "Fixture" });
+                    WaitUntil(() => deletion.IsCompleted, "Canceled deletion completes");
+                    messageTimer.Stop();
+                    deletion.GetAwaiter().GetResult();
+                    Assert(!File.Exists(Path.Combine(root, "missing-tags.db")), "Cancel must not create or write a database");
+                }
+                catch (Exception ex) { failure = ex; }
+                finally { dialog.Close(); }
+            };
+            timer.Start();
+            dialog.ShowDialog();
+            timer.Stop();
+            if (failure != null) throw failure;
+        }
     }
 
     private static void CheckSettingsEscape(WindowSettingsService service)

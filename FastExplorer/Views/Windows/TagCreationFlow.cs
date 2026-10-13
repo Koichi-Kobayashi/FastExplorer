@@ -5,8 +5,7 @@ namespace FastExplorer.Views.Windows;
 
 internal static class TagCreationFlow
 {
-    internal static Window? ActiveOwner() => Application.Current?.Windows.Cast<Window>()
-        .FirstOrDefault(w => w.IsActive) ?? Application.Current?.MainWindow;
+    internal static Window? ActiveOwner() => DialogPresentation.ActiveOwner();
 
     internal static string? Create(Window? owner, TagDatabaseService? database = null)
     {
@@ -37,7 +36,7 @@ internal static class TagCreationFlow
             Content = LocalizationHelper.GetString("TagSaveFailed"),
             PrimaryButtonText = LocalizationHelper.GetString("OK")
         };
-        await error.ShowDialogAsync();
+        await error.ShowCenteredAsync();
         return null;
     }
 }

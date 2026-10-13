@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Input;
 using FastExplorer.Helpers;
 using FastExplorer.ViewModels.Windows;
@@ -53,7 +53,7 @@ namespace FastExplorer.Views.Windows
                     Content = LocalizationHelper.GetString("TagCreateFailed", "タグの作成に失敗しました。"),
                     PrimaryButtonText = LocalizationHelper.GetString("OK", "OK")
                 };
-                await messageBox.ShowDialogAsync();
+                await messageBox.ShowCenteredAsync();
             }
         }
 

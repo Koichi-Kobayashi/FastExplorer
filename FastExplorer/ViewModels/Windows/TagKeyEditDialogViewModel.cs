@@ -150,7 +150,7 @@ namespace FastExplorer.ViewModels.Windows
                     Content = ex.Message,
                     PrimaryButtonText = LocalizationHelper.GetString("OK", "OK")
                 };
-                await messageBox.ShowDialogAsync();
+                await messageBox.ShowCenteredAsync();
                 return false;
             }
             catch { return false; }
