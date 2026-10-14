@@ -904,6 +904,8 @@ namespace FastExplorer.ViewModels.Pages
             _isNavigating = false;
             _isBulkUpdatingItems = false;
             bool isNetworkContainer = NetworkBrowserService.IsNetworkContainer(path);
+            // ホームの表示状態が後から更新されても、移動元の履歴を失わない。
+            var networkOriginPath = CurrentPath;
             // shell:で始まる特殊なパス（ごみ箱、ネットワークなど）の場合は、パス検証をスキップ
             bool isShellPath = path.StartsWith(ShellPrefix, StringComparison.OrdinalIgnoreCase);
             bool isTagPath = path.StartsWith(TagPrefix, StringComparison.OrdinalIgnoreCase);
@@ -1116,10 +1118,11 @@ namespace FastExplorer.ViewModels.Pages
             }
             // 履歴に追加する場合、現在のパスを戻る履歴に追加し、進む履歴をクリア
             // WPFUIのナビゲーション履歴管理と同様に、ホームページの状態も履歴に追加する
-            if (addToHistory && CurrentPath != path)
+            if (addToHistory && (isNetworkContainer ? networkOriginPath != path : CurrentPath != path))
             {
                 // 現在のパスを戻る履歴に追加（最適化のため共通メソッドを使用）
-                PushCurrentPathToHistory(_backHistory);
+                if (isNetworkContainer) _backHistory.Push(networkOriginPath);
+                else PushCurrentPathToHistory(_backHistory);
                 _forwardHistory.Clear();
 
                 // CanGoBackとCanGoForwardプロパティを更新（WPFUIのNavigationViewと同様）

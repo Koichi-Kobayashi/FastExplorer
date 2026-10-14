@@ -28,6 +28,18 @@ internal static partial class Program
             NetworkCategory = category
         }).ToArray();
         int loads = 0, invocations = 0;
+        void SavePreview(FrameworkElement visual, string name)
+        {
+            var preview = Environment.GetEnvironmentVariable("FASTEXPLORER_NETWORK_PREVIEW_DIR");
+            if (string.IsNullOrWhiteSpace(preview)) return;
+            Directory.CreateDirectory(preview);
+            var image = new System.Windows.Media.Imaging.RenderTargetBitmap((int)visual.ActualWidth, (int)visual.ActualHeight, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+            image.Render(visual);
+            var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
+            using var output = File.Create(Path.Combine(preview, name + "-" + theme + ".png"));
+            encoder.Save(output);
+        }
         void Configure(ExplorerTab value)
         {
             typeof(ExplorerViewModel).GetProperty("NetworkItemsLoader", hidden)!.SetValue(value.ViewModel,
@@ -73,7 +85,9 @@ internal static partial class Program
             var searchB = (Task)typeof(MainWindowViewModel).GetMethod("NavigateToPathInternal", hidden)!.Invoke(navigation, [NetworkBrowserService.RootPath])!;
             Pump();
             Assert(tab.ViewModel.IsNetworkSearchPending && second.ViewModel.IsNetworkSearchPending, "A and B retain their own pending request");
+            second.ViewModel.IsLoading = false; Pump();
             Assert(Descendants<Wpf.Ui.Controls.ProgressRing>(page).Any(ring => ring.IsVisible && ReferenceEquals(ring.DataContext, second)), "B shows progress immediately, including when starting from Home");
+            SavePreview(page, "network-loading-B");
             var backButton = Descendants<Button>(page).Single(button => button.IsVisible && ReferenceEquals(button.Command, second.ViewModel.NavigateToParentCommand));
             Assert(backButton.IsEnabled, "Back button is enabled during B's search without committed history");
             var backPeer = new System.Windows.Automation.Peers.ButtonAutomationPeer(backButton);
@@ -88,6 +102,12 @@ internal static partial class Program
                 "Mouse Back cancels only B's pending request and preserves Home");
             sharedResult.SetResult(rows); Await(searchA); Await(searchB); Await(retrySearchB); Pump();
             Assert(tab.ViewModel.IsNetworkRoot && second.ViewModel.IsHomePage && !second.ViewModel.IsNetworkRoot, "Late shared results cannot navigate canceled B");
+            // Bを取り消さずに完了させるケースも、ホームへの戻る履歴を確認する。
+            Configure(second);
+            Await(second.ViewModel.NavigateToDirectoryAsync(NetworkBrowserService.RootPath)); Pump();
+            Assert(second.ViewModel.CanGoBack, "B retains Home history after network completion");
+            second.ViewModel.NavigateToParentCommand.Execute(null); Pump();
+            Assert(second.ViewModel.IsHomePage && second.CurrentPath == string.Empty, "B returns to Home after completed discovery");
             owner.SelectedTab = tab; Pump();
             tab.ViewModel.NavigateToParentCommand.Execute(null);
             for (int wait = 0; tab.CurrentPath != root && wait < 300; wait++) { Pump(); Thread.Sleep(5); }
@@ -102,17 +122,7 @@ internal static partial class Program
                 Assert(value.ViewModel.FilteredItemsView!.Groups!.Count == 5 && list.Items.Count == 5, "Only populated categories are displayed");
                 Assert(!Descendants<DataGrid>(page).Any(grid => grid.IsVisible && ReferenceEquals(grid.DataContext, value)), "Network root hides ordinary file details without changing ViewMode");
                 Assert(Descendants<Image>(list).Any(icon => icon.Source != null && icon.Width == 48), "Network devices display Windows Shell images");
-                var preview = Environment.GetEnvironmentVariable("FASTEXPLORER_NETWORK_PREVIEW_DIR");
-                if (!string.IsNullOrWhiteSpace(preview))
-                {
-                    Directory.CreateDirectory(preview);
-                    var image = new System.Windows.Media.Imaging.RenderTargetBitmap((int)page.ActualWidth, (int)page.ActualHeight, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
-                    image.Render(page);
-                    var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
-                    encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
-                    using var output = File.Create(Path.Combine(preview, "network-" + theme + ".png"));
-                    encoder.Save(output);
-                }
+                SavePreview(page, "network");
                 Invoke(page, "FocusFileListFirstItem", value); Pump();
                 Assert(list.IsKeyboardFocusWithin, "Device navigation focuses the visible grouped list");
                 foreach (var device in rows.Where(row => row.Kind == FileSystemItemKind.NetworkDevice))

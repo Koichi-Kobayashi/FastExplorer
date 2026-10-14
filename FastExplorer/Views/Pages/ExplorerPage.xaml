@@ -2020,22 +2020,13 @@
 
         <!--  ローディング表示  -->
         <Grid
+          Panel.ZIndex="20"
           Grid.Row="2"
           Grid.Column="1"
           HorizontalAlignment="Center"
           VerticalAlignment="Center"
-          Visibility="{Binding ViewModel.IsLoading, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-          <Grid.Style>
-            <Style TargetType="Grid">
-              <Setter Property="Visibility" Value="{Binding ViewModel.IsLoading, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
-              <Style.Triggers>
-                <!--  ホーム画面の場合は非表示  -->
-                <DataTrigger Binding="{Binding ViewModel.IsHomePage}" Value="True">
-                  <Setter Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
-              </Style.Triggers>
-            </Style>
-          </Grid.Style>
+          Visibility="{Binding ViewModel.IsNavigationBusy, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+
           <StackPanel>
             <ui:ProgressRing
               Width="50"
@@ -3592,22 +3583,13 @@
 
             <!--  ローディング表示  -->
             <Grid
+              Panel.ZIndex="20"
               Grid.Row="2"
               Grid.Column="1"
               HorizontalAlignment="Center"
               VerticalAlignment="Center"
-              Visibility="{Binding ViewModel.IsLoading, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-              <Grid.Style>
-                <Style TargetType="Grid">
-                  <Setter Property="Visibility" Value="{Binding ViewModel.IsLoading, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                  <Style.Triggers>
-                    <!--  ホーム画面の場合は非表示  -->
-                    <DataTrigger Binding="{Binding ViewModel.IsHomePage}" Value="True">
-                      <Setter Property="Visibility" Value="Collapsed" />
-                    </DataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </Grid.Style>
+              Visibility="{Binding ViewModel.IsNavigationBusy, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+
               <StackPanel>
                 <ui:ProgressRing
                   Width="50"

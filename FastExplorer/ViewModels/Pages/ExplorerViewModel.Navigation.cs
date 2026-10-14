@@ -16,9 +16,15 @@ public partial class ExplorerViewModel
         get => _isNetworkSearchPending;
         private set
         {
-            if (SetProperty(ref _isNetworkSearchPending, value)) UpdateNavigationButtonsState();
+            if (SetProperty(ref _isNetworkSearchPending, value))
+            {
+                OnPropertyChanged(nameof(IsNavigationBusy));
+                UpdateNavigationButtonsState();
+            }
         }
     }
+    public bool IsNavigationBusy => IsLoading || IsNetworkSearchPending;
+    partial void OnIsLoadingChanged(bool value) => OnPropertyChanged(nameof(IsNavigationBusy));
 
     private async Task<bool> CompleteNavigationRequestAsync(Task<bool> task, int version)
     {

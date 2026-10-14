@@ -249,6 +249,17 @@ internal static class Program
         tabA.NavigateToParentCommand.Execute(null);
         await Until(() => tabA.CurrentPath == TempRoot);
         Check(tabA.CanGoForward, "Back from the completed network view records Forward history.");
+        var homeResult = new TaskCompletionSource<IReadOnlyList<FileSystemItem>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var homeSearch = Model((_, _) => homeResult.Task);
+        var homeLoad = homeSearch.NavigateToDirectoryAsync(NetworkBrowserService.RootPath);
+        homeSearch.IsLoading = false;
+        Check(homeSearch.IsNetworkSearchPending && homeSearch.IsNavigationBusy, "Network wait remains visible even if generic loading is cleared.");
+        // 選択・表示の状態が途中で変化しても、開始時の空パス（ホーム）を保持する。
+        homeSearch.IsHomePage = false;
+        homeResult.SetResult(new[] { Computer("Home origin") }); await homeLoad;
+        Check(homeSearch.CanGoBack && !homeSearch.IsNavigationBusy, "Home-origin search retains Back history independently of the later display state.");
+        homeSearch.NavigateToParentCommand.Execute(null);
+        Check(homeSearch.IsHomePage && homeSearch.CurrentPath == string.Empty, "Back returns to the original Home after network completion.");
 
         var classify = typeof(FileSystemItem).Assembly.GetType("FastExplorer.Models.NetworkDeviceCategories")!
             .GetMethod("Classify", BindingFlags.Static | BindingFlags.NonPublic)!;
