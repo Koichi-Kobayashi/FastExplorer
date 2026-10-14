@@ -19,3 +19,12 @@ Light/Darkでお気に入り一覧の選択色がテーマカラーの変更に�
 Windowsの共有ハンドラーを使う確認は、実行時に `--sharing` を指定します。「アクセスを許可する」を開いた時だけ空の背景サブメニューをフォルダー自身のメニューから補い、「アクセスを削除する」「特定のユーザー…」の表示、再表示でのセッション再利用、メニュー終了時の両セッションの解放を確認します。共有操作自体は実行しません。この確認にはWindowsの共有ハンドラーが利用できる通常のデスクトップ環境が必要です。
 
 同じオプションで従来のWindowsメニューも検証します。実際の背景HMENUへの共有子メニューの補完、背景項目の維持、共有コマンドIDの分離、初期化メッセージの転送、既存の共有子メニューの維持、HMENUの所有権を確認します。
+
+「プログラムから開く」の確認は `--open-with-only` を指定します。このPCの実際の関連付けを使い、.txt／.md／.csvと未知の拡張子の候補、推奨順、同じ表示名の別ハンドラー、遅延取得中の終了と再表示、Light／Dark、アイコン、WPFのクリックから起動処理までを検証します。日本語と空白を含むテストファイルをShellの選択データへ変換し、各候補へ渡すパスとハンドラーの同一性・STAを確認します。外部アプリの起動部分だけを差し替えるため、実アプリは起動しません。
+
+`--open-with-probe <出力JSONパス>` はNONE／RECOMMENDEDの実機候補、表示名、アイコン場所・復号結果・画素ハッシュを保存します。設定・既定アプリ・クリップボードは変更しません。旧候補取得メソッドが存在する版では旧実装も比較でき、削除後の版ではLegacyはnullになります。置き換え前の実測結果は `docs/open-with-comparison.json` に保存済みです。再調査時は別の出力パスを指定してください。
+
+```powershell
+dotnet Tests/ContextMenuRegression/bin/Debug/net10.0-windows10.0.22621.0/ContextMenuRegression.dll --open-with-only
+dotnet Tests/ContextMenuRegression/bin/Debug/net10.0-windows10.0.22621.0/ContextMenuRegression.dll --open-with-probe Tests/bin/open-with-current.json
+```

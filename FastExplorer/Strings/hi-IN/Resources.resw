@@ -976,4 +976,13 @@
   <data name="NetworkCategoryOther" xml:space="preserve"><value>अन्य उपकरण</value></data>
   <data name="NetworkCategoryMultifunction" xml:space="preserve"><value>बहुकार्यात्मक उपकरण</value></data>
   <data name="NetworkDiscoveryTimedOut" xml:space="preserve"><value>नेटवर्क खोज का समय समाप्त हो गया। रीफ़्रेश करें और फिर से प्रयास करें।</value></data>
+  <data name="OpenWithChooseAnother" xml:space="preserve">
+    <value>दूसरा ऐप चुनें...</value>
+  </data>
+  <data name="OpenWithOtherApplications" xml:space="preserve">
+    <value>अन्य ऐप्स</value>
+  </data>
+  <data name="OpenWithLoadError" xml:space="preserve">
+    <value>ऐप्स लोड नहीं हो सके</value>
+  </data>
 </root>

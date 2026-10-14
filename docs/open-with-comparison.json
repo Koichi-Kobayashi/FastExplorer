@@ -1,0 +1,1002 @@
+[
+  {
+    "Extension": ".txt",
+    "Legacy": [
+      {
+        "Name": "EmEditor.exe",
+        "ExecutablePath": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\EmEditor\\emeditor.exe"
+      },
+      {
+        "Name": "Notepad.exe",
+        "ExecutablePath": "C:\\Program Files\\WindowsApps\\Microsoft.WindowsNotepad_11.2607.14.0_x64__8wekyb3d8bbwe\\Notepad\\Notepad.exe"
+      },
+      {
+        "Name": "calibre.exe",
+        "ExecutablePath": "C:\\Program Files\\Calibre2\\calibre.exe"
+      },
+      {
+        "Name": "ebook-viewer.exe",
+        "ExecutablePath": "C:\\Program Files\\Calibre2\\ebook-viewer.exe"
+      },
+      {
+        "Name": "Cursor.exe",
+        "ExecutablePath": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\cursor\\Cursor.exe"
+      },
+      {
+        "Name": "soffice.exe",
+        "ExecutablePath": "C:\\Program Files\\LibreOffice\\program\\soffice.exe"
+      }
+    ],
+    "Shell": [
+      {
+        "Filter": "NONE",
+        "ElapsedMilliseconds": 1088,
+        "Candidates": [
+          {
+            "Id": 0,
+            "Name": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\EmEditor\\emeditor.exe",
+            "DisplayName": "EmEditor",
+            "IconPath": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\EmEditor\\emeditor.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 50,
+            "IconDecoded": true,
+            "IconPixelHash": "851C2849A83BDA869E1EBA5888A97E40E68C35C58E106830472BBF5156765EBF"
+          },
+          {
+            "Id": 1,
+            "Name": "C:\\Program Files\\WindowsApps\\Microsoft.WindowsNotepad_11.2607.14.0_x64__8wekyb3d8bbwe\\Notepad\\Notepad.exe",
+            "DisplayName": "メモ帳",
+            "IconPath": "@{Microsoft.WindowsNotepad_11.2607.14.0_x64__8wekyb3d8bbwe?ms-resource://Microsoft.WindowsNotepad/Files/Assets/NotepadAppList.png}",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 51,
+            "IconDecoded": true,
+            "IconPixelHash": "D0C5A8AC03C1075314F229423E4F3F789D9D463FE18038B5346B3382D2B88BDF"
+          },
+          {
+            "Id": 2,
+            "Name": "C:\\Program Files\\LibreOffice\\program\\soffice.exe",
+            "DisplayName": "LibreOffice",
+            "IconPath": "C:\\Program Files\\LibreOffice\\program\\soffice.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 52,
+            "IconDecoded": true,
+            "IconPixelHash": "0A649B077495220EB247D3F111736FA9ABA209CE9A58249DAB8CA2041206030E"
+          },
+          {
+            "Id": 3,
+            "Name": "C:\\Program Files\\Calibre2\\calibre.exe",
+            "DisplayName": "The main calibre program",
+            "IconPath": "C:\\Program Files\\Calibre2\\calibre.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 53,
+            "IconDecoded": true,
+            "IconPixelHash": "A53B979BF0D83B722EB0E25C11688F8576147998CD966CA3BAD1E81EE25DC72E"
+          },
+          {
+            "Id": 4,
+            "Name": "C:\\Program Files\\Calibre2\\ebook-viewer.exe",
+            "DisplayName": "The calibre e-book viewer",
+            "IconPath": "C:\\Program Files\\Calibre2\\ebook-viewer.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 54,
+            "IconDecoded": true,
+            "IconPixelHash": "E747920F49E106F85A28FCB7ACB43C8406BDBC95290E0FDFD1A514088F01B647"
+          },
+          {
+            "Id": 5,
+            "Name": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\cursor\\Cursor.exe",
+            "DisplayName": "Cursor",
+            "IconPath": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\cursor\\Cursor.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 55,
+            "IconDecoded": true,
+            "IconPixelHash": "2871A0BD7ECFB7079603B4E6F8C3CF049B6B355D176F8F741FF8234108F56552"
+          },
+          {
+            "Id": 6,
+            "Name": "C:\\Program Files\\LibreOffice\\program\\soffice.exe",
+            "DisplayName": "LibreOffice",
+            "IconPath": "C:\\Program Files\\LibreOffice\\program\\soffice.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 52,
+            "IconDecoded": true,
+            "IconPixelHash": "0A649B077495220EB247D3F111736FA9ABA209CE9A58249DAB8CA2041206030E"
+          },
+          {
+            "Id": 7,
+            "Name": "C:\\Program Files\\7-Zip\\7z.exe",
+            "DisplayName": "7-Zip Console",
+            "IconPath": "C:\\Program Files\\7-Zip\\7z.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 56,
+            "IconDecoded": true,
+            "IconPixelHash": "30F5BDE9250A08B393968E2E9BC644459A80891132737F87F2276DFC107451CC"
+          },
+          {
+            "Id": 8,
+            "Name": "C:\\Program Files\\7-Zip\\7zG.exe",
+            "DisplayName": "7-Zip GUI",
+            "IconPath": "C:\\Program Files\\7-Zip\\7zG.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 57,
+            "IconDecoded": true,
+            "IconPixelHash": "A46102CE9489C46807FD5411FE32CE7CA2BC92A6DC9291A75512A1D4954F99D1"
+          },
+          {
+            "Id": 9,
+            "Name": "C:\\Program Files\\Adobe\\Acrobat DC\\Acrobat\\Acrobat.exe",
+            "DisplayName": "Adobe Acrobat",
+            "IconPath": "C:\\Program Files\\Adobe\\Acrobat DC\\Acrobat\\Acrobat.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 58,
+            "IconDecoded": true,
+            "IconPixelHash": "33E3F20E48B9A1F097C5FAAF02DB2B36D08EF57A4C75038954944E689205D333"
+          },
+          {
+            "Id": 10,
+            "Name": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe",
+            "DisplayName": "Visual Studio Code",
+            "IconPath": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 59,
+            "IconDecoded": true,
+            "IconPixelHash": "D5968B3383230B0D8AF1A03292EB1DED78F373E7EE1969CF1C5E7C6F680C17F6"
+          },
+          {
+            "Id": 11,
+            "Name": "C:\\Users\\kobayashi\\AppData\\Local\\Figma\\app-125.9.10\\Figma.exe",
+            "DisplayName": "Figma",
+            "IconPath": "C:\\Users\\kobayashi\\AppData\\Local\\Figma\\app-125.9.10\\Figma.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 60,
+            "IconDecoded": true,
+            "IconPixelHash": "2BAB22E0894BF38A0F919F73C4E66DE8116FF92F9BEE92149842B1B48815B7BA"
+          },
+          {
+            "Id": 12,
+            "Name": "C:\\Program Files\\JetBrains\\IntelliJ IDEA Community Edition 2022.2\\bin\\idea64.exe",
+            "DisplayName": "IntelliJ IDEA Community Edition 2022.2",
+            "IconPath": "C:\\Program Files\\JetBrains\\IntelliJ IDEA Community Edition 2022.2\\bin\\idea64.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 61,
+            "IconDecoded": true,
+            "IconPixelHash": "88D5C5925E28C4695DAE73FD3E48EE345F26B43BE68B3B2525FA8BF70ED3D3E2"
+          },
+          {
+            "Id": 13,
+            "Name": "C:\\Program Files\\iTunes\\iTunes.exe",
+            "DisplayName": "iTunes",
+            "IconPath": "C:\\Program Files\\iTunes\\iTunes.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 62,
+            "IconDecoded": true,
+            "IconPixelHash": "970B7999D78E499CE0D1EC582DB50FD50442EBD6159B2DA7D624E21465BDAE6E"
+          },
+          {
+            "Id": 14,
+            "Name": "C:\\Program Files\\paint.net\\paintdotnet.exe",
+            "DisplayName": "Paint.NET",
+            "IconPath": "C:\\Program Files\\paint.net\\paintdotnet.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 63,
+            "IconDecoded": true,
+            "IconPixelHash": "D8A0C610249A04C50190489BD5A899A00C28078B5B455D40798F38A458670812"
+          },
+          {
+            "Id": 15,
+            "Name": "C:\\Program Files\\Tracker Software\\PDF Editor\\PDFXEdit.exe",
+            "DisplayName": "PDF-XChange Editor",
+            "IconPath": "C:\\Program Files\\Tracker Software\\PDF Editor\\PDFXEdit.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 64,
+            "IconDecoded": true,
+            "IconPixelHash": "48D223A152B6B5AE0C8784EBDA673DD4CE75ABA010B2FEA91066CE9ED9156503"
+          },
+          {
+            "Id": 16,
+            "Name": "C:\\Program Files\\JetBrains\\PyCharm Community Edition 2022.2\\bin\\pycharm64.exe",
+            "DisplayName": "PyCharm Community Edition 2022.2",
+            "IconPath": "C:\\Program Files\\JetBrains\\PyCharm Community Edition 2022.2\\bin\\pycharm64.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 65,
+            "IconDecoded": true,
+            "IconPixelHash": "324AA1A5A33C1168FDFC5415BB13DF6D5879ED204688CC5F62EB8DAB6B5A857D"
+          },
+          {
+            "Id": 17,
+            "Name": "C:\\Program Files (x86)\\EaseUS\\RecExperts\\bin\\RecExperts.exe",
+            "DisplayName": "EaseUS RecExperts",
+            "IconPath": "C:\\Program Files (x86)\\EaseUS\\RecExperts\\bin\\RecExperts.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 66,
+            "IconDecoded": true,
+            "IconPixelHash": "8643A885EADBFC1A33CF3BEF046C044EE2DA4FFB97FA4B5F1D01B7504041E042"
+          },
+          {
+            "Id": 18,
+            "Name": "C:\\Program Files\\JetBrains\\RubyMine 2025.2.4\\bin\\rubymine64.exe",
+            "DisplayName": "RubyMine 2025.2.4",
+            "IconPath": "C:\\Program Files\\JetBrains\\RubyMine 2025.2.4\\bin\\rubymine64.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 67,
+            "IconDecoded": true,
+            "IconPixelHash": "C5EAD60AB8EC03DAEBC4A611A74EBACAEE141AF219A0B3485F5BD7EABBB07EE3"
+          },
+          {
+            "Id": 19,
+            "Name": "C:\\Users\\kobayashi\\AppData\\Local\\Learnpulse\\Screenpresso\\Screenpresso.exe",
+            "DisplayName": "Screenpresso",
+            "IconPath": "C:\\Users\\kobayashi\\AppData\\Local\\Learnpulse\\Screenpresso\\Screenpresso.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 68,
+            "IconDecoded": true,
+            "IconPixelHash": "16A7B3813365FEEC571CD0B01595DDE0C8F22B1DF52112CB77C0072B3080E06E"
+          },
+          {
+            "Id": 20,
+            "Name": "C:\\Program Files\\UiPathPlatform\\Studio\\26.0.203-cloud.25211\\UiPath.Studio.exe",
+            "DisplayName": "UiPath Studio",
+            "IconPath": "C:\\Program Files\\UiPathPlatform\\Studio\\26.0.203-cloud.25211\\UiPath.Studio.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 69,
+            "IconDecoded": true,
+            "IconPixelHash": "B55E84A5D19ACA4907405FE1EAA0E6FD03B26CED02AAE7AA269308CA4E972A1B"
+          },
+          {
+            "Id": 21,
+            "Name": "C:\\Program Files (x86)\\Common Files\\Microsoft Shared\\MSEnv\\VSLauncher.exe",
+            "DisplayName": "Microsoft Visual Studio Version Selector",
+            "IconPath": "C:\\Program Files (x86)\\Common Files\\Microsoft Shared\\MSEnv\\VSLauncher.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 70,
+            "IconDecoded": true,
+            "IconPixelHash": "45FD346AE23418AF234E43E998C841FAA3B12736EE80AEC958D8D55297933B9C"
+          },
+          {
+            "Id": 22,
+            "Name": "C:\\Program Files\\Microsoft Office\\root\\Office16\\Winword.exe",
+            "DisplayName": "Word",
+            "IconPath": "C:\\Program Files\\Microsoft Office\\root\\Office16\\Winword.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 71,
+            "IconDecoded": true,
+            "IconPixelHash": "6317B08E13CCEFEC1BA65221F5DE224C2C53DF59FD662757AA862511BF4E1579"
+          },
+          {
+            "Id": 23,
+            "Name": "C:\\Program Files (x86)\\Windows Media Player\\wmplayer.exe",
+            "DisplayName": "Windows Media Player 従来版",
+            "IconPath": "C:\\Program Files (x86)\\Windows Media Player\\wmplayer.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 72,
+            "IconDecoded": true,
+            "IconPixelHash": "1CFBEE6F3D3112A93BED330CD60DFA88A0F8789FA453B7599D7FE6FF24E17034"
+          }
+        ]
+      },
+      {
+        "Filter": "RECOMMENDED",
+        "ElapsedMilliseconds": 257,
+        "Candidates": [
+          {
+            "Id": 0,
+            "Name": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\EmEditor\\emeditor.exe",
+            "DisplayName": "EmEditor",
+            "IconPath": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\EmEditor\\emeditor.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 50,
+            "IconDecoded": true,
+            "IconPixelHash": "851C2849A83BDA869E1EBA5888A97E40E68C35C58E106830472BBF5156765EBF"
+          },
+          {
+            "Id": 1,
+            "Name": "C:\\Program Files\\WindowsApps\\Microsoft.WindowsNotepad_11.2607.14.0_x64__8wekyb3d8bbwe\\Notepad\\Notepad.exe",
+            "DisplayName": "メモ帳",
+            "IconPath": "@{Microsoft.WindowsNotepad_11.2607.14.0_x64__8wekyb3d8bbwe?ms-resource://Microsoft.WindowsNotepad/Files/Assets/NotepadAppList.png}",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 51,
+            "IconDecoded": true,
+            "IconPixelHash": "D0C5A8AC03C1075314F229423E4F3F789D9D463FE18038B5346B3382D2B88BDF"
+          },
+          {
+            "Id": 2,
+            "Name": "C:\\Program Files\\LibreOffice\\program\\soffice.exe",
+            "DisplayName": "LibreOffice",
+            "IconPath": "C:\\Program Files\\LibreOffice\\program\\soffice.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 52,
+            "IconDecoded": true,
+            "IconPixelHash": "0A649B077495220EB247D3F111736FA9ABA209CE9A58249DAB8CA2041206030E"
+          },
+          {
+            "Id": 3,
+            "Name": "C:\\Program Files\\Calibre2\\calibre.exe",
+            "DisplayName": "The main calibre program",
+            "IconPath": "C:\\Program Files\\Calibre2\\calibre.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 53,
+            "IconDecoded": true,
+            "IconPixelHash": "A53B979BF0D83B722EB0E25C11688F8576147998CD966CA3BAD1E81EE25DC72E"
+          },
+          {
+            "Id": 4,
+            "Name": "C:\\Program Files\\Calibre2\\ebook-viewer.exe",
+            "DisplayName": "The calibre e-book viewer",
+            "IconPath": "C:\\Program Files\\Calibre2\\ebook-viewer.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 54,
+            "IconDecoded": true,
+            "IconPixelHash": "E747920F49E106F85A28FCB7ACB43C8406BDBC95290E0FDFD1A514088F01B647"
+          },
+          {
+            "Id": 5,
+            "Name": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\cursor\\Cursor.exe",
+            "DisplayName": "Cursor",
+            "IconPath": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\cursor\\Cursor.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 55,
+            "IconDecoded": true,
+            "IconPixelHash": "2871A0BD7ECFB7079603B4E6F8C3CF049B6B355D176F8F741FF8234108F56552"
+          },
+          {
+            "Id": 6,
+            "Name": "C:\\Program Files\\LibreOffice\\program\\soffice.exe",
+            "DisplayName": "LibreOffice",
+            "IconPath": "C:\\Program Files\\LibreOffice\\program\\soffice.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 52,
+            "IconDecoded": true,
+            "IconPixelHash": "0A649B077495220EB247D3F111736FA9ABA209CE9A58249DAB8CA2041206030E"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "Extension": ".md",
+    "Legacy": [
+      {
+        "Name": "Code.exe",
+        "ExecutablePath": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe"
+      },
+      {
+        "Name": "calibre.exe",
+        "ExecutablePath": "C:\\Program Files\\Calibre2\\calibre.exe"
+      },
+      {
+        "Name": "ebook-viewer.exe",
+        "ExecutablePath": "C:\\Program Files\\Calibre2\\ebook-viewer.exe"
+      },
+      {
+        "Name": "Cursor.exe",
+        "ExecutablePath": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\cursor\\Cursor.exe"
+      }
+    ],
+    "Shell": [
+      {
+        "Filter": "NONE",
+        "ElapsedMilliseconds": 436,
+        "Candidates": [
+          {
+            "Id": 0,
+            "Name": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe",
+            "DisplayName": "Visual Studio Code",
+            "IconPath": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 59,
+            "IconDecoded": true,
+            "IconPixelHash": "D5968B3383230B0D8AF1A03292EB1DED78F373E7EE1969CF1C5E7C6F680C17F6"
+          },
+          {
+            "Id": 1,
+            "Name": "C:\\Program Files\\Calibre2\\calibre.exe",
+            "DisplayName": "The main calibre program",
+            "IconPath": "C:\\Program Files\\Calibre2\\calibre.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 53,
+            "IconDecoded": true,
+            "IconPixelHash": "A53B979BF0D83B722EB0E25C11688F8576147998CD966CA3BAD1E81EE25DC72E"
+          },
+          {
+            "Id": 2,
+            "Name": "C:\\Program Files\\Calibre2\\ebook-viewer.exe",
+            "DisplayName": "The calibre e-book viewer",
+            "IconPath": "C:\\Program Files\\Calibre2\\ebook-viewer.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 54,
+            "IconDecoded": true,
+            "IconPixelHash": "E747920F49E106F85A28FCB7ACB43C8406BDBC95290E0FDFD1A514088F01B647"
+          },
+          {
+            "Id": 3,
+            "Name": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\cursor\\Cursor.exe",
+            "DisplayName": "Cursor",
+            "IconPath": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\cursor\\Cursor.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 55,
+            "IconDecoded": true,
+            "IconPixelHash": "2871A0BD7ECFB7079603B4E6F8C3CF049B6B355D176F8F741FF8234108F56552"
+          },
+          {
+            "Id": 4,
+            "Name": "C:\\Program Files\\WindowsApps\\Microsoft.WindowsNotepad_11.2607.14.0_x64__8wekyb3d8bbwe\\Notepad\\Notepad.exe",
+            "DisplayName": "メモ帳",
+            "IconPath": "@{Microsoft.WindowsNotepad_11.2607.14.0_x64__8wekyb3d8bbwe?ms-resource://Microsoft.WindowsNotepad/Files/Assets/NotepadAppList.png}",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 51,
+            "IconDecoded": true,
+            "IconPixelHash": "D0C5A8AC03C1075314F229423E4F3F789D9D463FE18038B5346B3382D2B88BDF"
+          },
+          {
+            "Id": 5,
+            "Name": "C:\\Program Files\\7-Zip\\7z.exe",
+            "DisplayName": "7-Zip Console",
+            "IconPath": "C:\\Program Files\\7-Zip\\7z.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 56,
+            "IconDecoded": true,
+            "IconPixelHash": "30F5BDE9250A08B393968E2E9BC644459A80891132737F87F2276DFC107451CC"
+          },
+          {
+            "Id": 6,
+            "Name": "C:\\Program Files\\7-Zip\\7zG.exe",
+            "DisplayName": "7-Zip GUI",
+            "IconPath": "C:\\Program Files\\7-Zip\\7zG.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 57,
+            "IconDecoded": true,
+            "IconPixelHash": "A46102CE9489C46807FD5411FE32CE7CA2BC92A6DC9291A75512A1D4954F99D1"
+          },
+          {
+            "Id": 7,
+            "Name": "C:\\Program Files\\Adobe\\Acrobat DC\\Acrobat\\Acrobat.exe",
+            "DisplayName": "Adobe Acrobat",
+            "IconPath": "C:\\Program Files\\Adobe\\Acrobat DC\\Acrobat\\Acrobat.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 58,
+            "IconDecoded": true,
+            "IconPixelHash": "33E3F20E48B9A1F097C5FAAF02DB2B36D08EF57A4C75038954944E689205D333"
+          },
+          {
+            "Id": 8,
+            "Name": "C:\\Users\\kobayashi\\AppData\\Local\\Figma\\app-125.9.10\\Figma.exe",
+            "DisplayName": "Figma",
+            "IconPath": "C:\\Users\\kobayashi\\AppData\\Local\\Figma\\app-125.9.10\\Figma.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 60,
+            "IconDecoded": true,
+            "IconPixelHash": "2BAB22E0894BF38A0F919F73C4E66DE8116FF92F9BEE92149842B1B48815B7BA"
+          },
+          {
+            "Id": 9,
+            "Name": "C:\\Program Files\\JetBrains\\IntelliJ IDEA Community Edition 2022.2\\bin\\idea64.exe",
+            "DisplayName": "IntelliJ IDEA Community Edition 2022.2",
+            "IconPath": "C:\\Program Files\\JetBrains\\IntelliJ IDEA Community Edition 2022.2\\bin\\idea64.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 61,
+            "IconDecoded": true,
+            "IconPixelHash": "88D5C5925E28C4695DAE73FD3E48EE345F26B43BE68B3B2525FA8BF70ED3D3E2"
+          },
+          {
+            "Id": 10,
+            "Name": "C:\\Program Files\\iTunes\\iTunes.exe",
+            "DisplayName": "iTunes",
+            "IconPath": "C:\\Program Files\\iTunes\\iTunes.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 62,
+            "IconDecoded": true,
+            "IconPixelHash": "970B7999D78E499CE0D1EC582DB50FD50442EBD6159B2DA7D624E21465BDAE6E"
+          },
+          {
+            "Id": 11,
+            "Name": "C:\\Program Files\\paint.net\\paintdotnet.exe",
+            "DisplayName": "Paint.NET",
+            "IconPath": "C:\\Program Files\\paint.net\\paintdotnet.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 63,
+            "IconDecoded": true,
+            "IconPixelHash": "D8A0C610249A04C50190489BD5A899A00C28078B5B455D40798F38A458670812"
+          },
+          {
+            "Id": 12,
+            "Name": "C:\\Program Files\\Tracker Software\\PDF Editor\\PDFXEdit.exe",
+            "DisplayName": "PDF-XChange Editor",
+            "IconPath": "C:\\Program Files\\Tracker Software\\PDF Editor\\PDFXEdit.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 64,
+            "IconDecoded": true,
+            "IconPixelHash": "48D223A152B6B5AE0C8784EBDA673DD4CE75ABA010B2FEA91066CE9ED9156503"
+          },
+          {
+            "Id": 13,
+            "Name": "C:\\Program Files\\JetBrains\\PyCharm Community Edition 2022.2\\bin\\pycharm64.exe",
+            "DisplayName": "PyCharm Community Edition 2022.2",
+            "IconPath": "C:\\Program Files\\JetBrains\\PyCharm Community Edition 2022.2\\bin\\pycharm64.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 65,
+            "IconDecoded": true,
+            "IconPixelHash": "324AA1A5A33C1168FDFC5415BB13DF6D5879ED204688CC5F62EB8DAB6B5A857D"
+          },
+          {
+            "Id": 14,
+            "Name": "C:\\Program Files (x86)\\EaseUS\\RecExperts\\bin\\RecExperts.exe",
+            "DisplayName": "EaseUS RecExperts",
+            "IconPath": "C:\\Program Files (x86)\\EaseUS\\RecExperts\\bin\\RecExperts.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 66,
+            "IconDecoded": true,
+            "IconPixelHash": "8643A885EADBFC1A33CF3BEF046C044EE2DA4FFB97FA4B5F1D01B7504041E042"
+          },
+          {
+            "Id": 15,
+            "Name": "C:\\Program Files\\JetBrains\\RubyMine 2025.2.4\\bin\\rubymine64.exe",
+            "DisplayName": "RubyMine 2025.2.4",
+            "IconPath": "C:\\Program Files\\JetBrains\\RubyMine 2025.2.4\\bin\\rubymine64.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 67,
+            "IconDecoded": true,
+            "IconPixelHash": "C5EAD60AB8EC03DAEBC4A611A74EBACAEE141AF219A0B3485F5BD7EABBB07EE3"
+          },
+          {
+            "Id": 16,
+            "Name": "C:\\Users\\kobayashi\\AppData\\Local\\Learnpulse\\Screenpresso\\Screenpresso.exe",
+            "DisplayName": "Screenpresso",
+            "IconPath": "C:\\Users\\kobayashi\\AppData\\Local\\Learnpulse\\Screenpresso\\Screenpresso.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 68,
+            "IconDecoded": true,
+            "IconPixelHash": "16A7B3813365FEEC571CD0B01595DDE0C8F22B1DF52112CB77C0072B3080E06E"
+          },
+          {
+            "Id": 17,
+            "Name": "C:\\Program Files\\UiPathPlatform\\Studio\\26.0.203-cloud.25211\\UiPath.Studio.exe",
+            "DisplayName": "UiPath Studio",
+            "IconPath": "C:\\Program Files\\UiPathPlatform\\Studio\\26.0.203-cloud.25211\\UiPath.Studio.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 69,
+            "IconDecoded": true,
+            "IconPixelHash": "B55E84A5D19ACA4907405FE1EAA0E6FD03B26CED02AAE7AA269308CA4E972A1B"
+          },
+          {
+            "Id": 18,
+            "Name": "C:\\Program Files (x86)\\Common Files\\Microsoft Shared\\MSEnv\\VSLauncher.exe",
+            "DisplayName": "Microsoft Visual Studio Version Selector",
+            "IconPath": "C:\\Program Files (x86)\\Common Files\\Microsoft Shared\\MSEnv\\VSLauncher.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 70,
+            "IconDecoded": true,
+            "IconPixelHash": "45FD346AE23418AF234E43E998C841FAA3B12736EE80AEC958D8D55297933B9C"
+          },
+          {
+            "Id": 19,
+            "Name": "C:\\Program Files\\Microsoft Office\\root\\Office16\\Winword.exe",
+            "DisplayName": "Word",
+            "IconPath": "C:\\Program Files\\Microsoft Office\\root\\Office16\\Winword.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 71,
+            "IconDecoded": true,
+            "IconPixelHash": "6317B08E13CCEFEC1BA65221F5DE224C2C53DF59FD662757AA862511BF4E1579"
+          },
+          {
+            "Id": 20,
+            "Name": "C:\\Program Files (x86)\\Windows Media Player\\wmplayer.exe",
+            "DisplayName": "Windows Media Player 従来版",
+            "IconPath": "C:\\Program Files (x86)\\Windows Media Player\\wmplayer.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 72,
+            "IconDecoded": true,
+            "IconPixelHash": "1CFBEE6F3D3112A93BED330CD60DFA88A0F8789FA453B7599D7FE6FF24E17034"
+          }
+        ]
+      },
+      {
+        "Filter": "RECOMMENDED",
+        "ElapsedMilliseconds": 253,
+        "Candidates": [
+          {
+            "Id": 0,
+            "Name": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe",
+            "DisplayName": "Visual Studio Code",
+            "IconPath": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 59,
+            "IconDecoded": true,
+            "IconPixelHash": "D5968B3383230B0D8AF1A03292EB1DED78F373E7EE1969CF1C5E7C6F680C17F6"
+          },
+          {
+            "Id": 1,
+            "Name": "C:\\Program Files\\Calibre2\\calibre.exe",
+            "DisplayName": "The main calibre program",
+            "IconPath": "C:\\Program Files\\Calibre2\\calibre.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 53,
+            "IconDecoded": true,
+            "IconPixelHash": "A53B979BF0D83B722EB0E25C11688F8576147998CD966CA3BAD1E81EE25DC72E"
+          },
+          {
+            "Id": 2,
+            "Name": "C:\\Program Files\\Calibre2\\ebook-viewer.exe",
+            "DisplayName": "The calibre e-book viewer",
+            "IconPath": "C:\\Program Files\\Calibre2\\ebook-viewer.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 54,
+            "IconDecoded": true,
+            "IconPixelHash": "E747920F49E106F85A28FCB7ACB43C8406BDBC95290E0FDFD1A514088F01B647"
+          },
+          {
+            "Id": 3,
+            "Name": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\cursor\\Cursor.exe",
+            "DisplayName": "Cursor",
+            "IconPath": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\cursor\\Cursor.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 55,
+            "IconDecoded": true,
+            "IconPixelHash": "2871A0BD7ECFB7079603B4E6F8C3CF049B6B355D176F8F741FF8234108F56552"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "Extension": ".csv",
+    "Legacy": [
+      {
+        "Name": "EXCEL.EXE",
+        "ExecutablePath": "C:\\Program Files\\Microsoft Office\\Root\\Office16\\EXCEL.EXE"
+      },
+      {
+        "Name": "Cursor.exe",
+        "ExecutablePath": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\cursor\\Cursor.exe"
+      },
+      {
+        "Name": "soffice.exe",
+        "ExecutablePath": "C:\\Program Files\\LibreOffice\\program\\soffice.exe"
+      }
+    ],
+    "Shell": [
+      {
+        "Filter": "NONE",
+        "ElapsedMilliseconds": 260,
+        "Candidates": [
+          {
+            "Id": 0,
+            "Name": "C:\\Program Files\\Microsoft Office\\Root\\Office16\\EXCEL.EXE",
+            "DisplayName": "Excel",
+            "IconPath": "C:\\Program Files\\Microsoft Office\\Root\\Office16\\EXCEL.EXE",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 73,
+            "IconDecoded": true,
+            "IconPixelHash": "ABE2DC1E8E9171821F894112A0C8A7CD11BF1DB12FDCC18712F6D2EBBD321113"
+          },
+          {
+            "Id": 2,
+            "Name": "C:\\Program Files\\LibreOffice\\program\\soffice.exe",
+            "DisplayName": "LibreOffice",
+            "IconPath": "C:\\Program Files\\LibreOffice\\program\\soffice.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 52,
+            "IconDecoded": true,
+            "IconPixelHash": "0A649B077495220EB247D3F111736FA9ABA209CE9A58249DAB8CA2041206030E"
+          },
+          {
+            "Id": 3,
+            "Name": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\cursor\\Cursor.exe",
+            "DisplayName": "Cursor",
+            "IconPath": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\cursor\\Cursor.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 55,
+            "IconDecoded": true,
+            "IconPixelHash": "2871A0BD7ECFB7079603B4E6F8C3CF049B6B355D176F8F741FF8234108F56552"
+          },
+          {
+            "Id": 1,
+            "Name": "ChatGPT",
+            "DisplayName": "ChatGPT",
+            "IconPath": "@{OpenAI.Codex_26.1007.9446.0_x64__2p2nqsd0c76g0?ms-resource://OpenAI.Codex/Files/assets/Square44x44Logo.png}",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 74,
+            "IconDecoded": true,
+            "IconPixelHash": "D0C5A8AC03C1075314F229423E4F3F789D9D463FE18038B5346B3382D2B88BDF"
+          },
+          {
+            "Id": 4,
+            "Name": "C:\\Program Files\\WindowsApps\\Microsoft.WindowsNotepad_11.2607.14.0_x64__8wekyb3d8bbwe\\Notepad\\Notepad.exe",
+            "DisplayName": "メモ帳",
+            "IconPath": "@{Microsoft.WindowsNotepad_11.2607.14.0_x64__8wekyb3d8bbwe?ms-resource://Microsoft.WindowsNotepad/Files/Assets/NotepadAppList.png}",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 51,
+            "IconDecoded": true,
+            "IconPixelHash": "D0C5A8AC03C1075314F229423E4F3F789D9D463FE18038B5346B3382D2B88BDF"
+          },
+          {
+            "Id": 5,
+            "Name": "C:\\Program Files\\7-Zip\\7z.exe",
+            "DisplayName": "7-Zip Console",
+            "IconPath": "C:\\Program Files\\7-Zip\\7z.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 56,
+            "IconDecoded": true,
+            "IconPixelHash": "30F5BDE9250A08B393968E2E9BC644459A80891132737F87F2276DFC107451CC"
+          },
+          {
+            "Id": 6,
+            "Name": "C:\\Program Files\\7-Zip\\7zG.exe",
+            "DisplayName": "7-Zip GUI",
+            "IconPath": "C:\\Program Files\\7-Zip\\7zG.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 57,
+            "IconDecoded": true,
+            "IconPixelHash": "A46102CE9489C46807FD5411FE32CE7CA2BC92A6DC9291A75512A1D4954F99D1"
+          },
+          {
+            "Id": 7,
+            "Name": "C:\\Program Files\\Adobe\\Acrobat DC\\Acrobat\\Acrobat.exe",
+            "DisplayName": "Adobe Acrobat",
+            "IconPath": "C:\\Program Files\\Adobe\\Acrobat DC\\Acrobat\\Acrobat.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 58,
+            "IconDecoded": true,
+            "IconPixelHash": "33E3F20E48B9A1F097C5FAAF02DB2B36D08EF57A4C75038954944E689205D333"
+          },
+          {
+            "Id": 8,
+            "Name": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe",
+            "DisplayName": "Visual Studio Code",
+            "IconPath": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 59,
+            "IconDecoded": true,
+            "IconPixelHash": "D5968B3383230B0D8AF1A03292EB1DED78F373E7EE1969CF1C5E7C6F680C17F6"
+          },
+          {
+            "Id": 9,
+            "Name": "C:\\Users\\kobayashi\\AppData\\Local\\Figma\\app-125.9.10\\Figma.exe",
+            "DisplayName": "Figma",
+            "IconPath": "C:\\Users\\kobayashi\\AppData\\Local\\Figma\\app-125.9.10\\Figma.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 60,
+            "IconDecoded": true,
+            "IconPixelHash": "2BAB22E0894BF38A0F919F73C4E66DE8116FF92F9BEE92149842B1B48815B7BA"
+          },
+          {
+            "Id": 10,
+            "Name": "C:\\Program Files\\JetBrains\\IntelliJ IDEA Community Edition 2022.2\\bin\\idea64.exe",
+            "DisplayName": "IntelliJ IDEA Community Edition 2022.2",
+            "IconPath": "C:\\Program Files\\JetBrains\\IntelliJ IDEA Community Edition 2022.2\\bin\\idea64.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 61,
+            "IconDecoded": true,
+            "IconPixelHash": "88D5C5925E28C4695DAE73FD3E48EE345F26B43BE68B3B2525FA8BF70ED3D3E2"
+          },
+          {
+            "Id": 11,
+            "Name": "C:\\Program Files\\iTunes\\iTunes.exe",
+            "DisplayName": "iTunes",
+            "IconPath": "C:\\Program Files\\iTunes\\iTunes.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 62,
+            "IconDecoded": true,
+            "IconPixelHash": "970B7999D78E499CE0D1EC582DB50FD50442EBD6159B2DA7D624E21465BDAE6E"
+          },
+          {
+            "Id": 12,
+            "Name": "C:\\Program Files\\paint.net\\paintdotnet.exe",
+            "DisplayName": "Paint.NET",
+            "IconPath": "C:\\Program Files\\paint.net\\paintdotnet.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 63,
+            "IconDecoded": true,
+            "IconPixelHash": "D8A0C610249A04C50190489BD5A899A00C28078B5B455D40798F38A458670812"
+          },
+          {
+            "Id": 13,
+            "Name": "C:\\Program Files\\Tracker Software\\PDF Editor\\PDFXEdit.exe",
+            "DisplayName": "PDF-XChange Editor",
+            "IconPath": "C:\\Program Files\\Tracker Software\\PDF Editor\\PDFXEdit.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 64,
+            "IconDecoded": true,
+            "IconPixelHash": "48D223A152B6B5AE0C8784EBDA673DD4CE75ABA010B2FEA91066CE9ED9156503"
+          },
+          {
+            "Id": 14,
+            "Name": "C:\\Program Files\\JetBrains\\PyCharm Community Edition 2022.2\\bin\\pycharm64.exe",
+            "DisplayName": "PyCharm Community Edition 2022.2",
+            "IconPath": "C:\\Program Files\\JetBrains\\PyCharm Community Edition 2022.2\\bin\\pycharm64.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 65,
+            "IconDecoded": true,
+            "IconPixelHash": "324AA1A5A33C1168FDFC5415BB13DF6D5879ED204688CC5F62EB8DAB6B5A857D"
+          },
+          {
+            "Id": 15,
+            "Name": "C:\\Program Files (x86)\\EaseUS\\RecExperts\\bin\\RecExperts.exe",
+            "DisplayName": "EaseUS RecExperts",
+            "IconPath": "C:\\Program Files (x86)\\EaseUS\\RecExperts\\bin\\RecExperts.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 66,
+            "IconDecoded": true,
+            "IconPixelHash": "8643A885EADBFC1A33CF3BEF046C044EE2DA4FFB97FA4B5F1D01B7504041E042"
+          },
+          {
+            "Id": 16,
+            "Name": "C:\\Program Files\\JetBrains\\RubyMine 2025.2.4\\bin\\rubymine64.exe",
+            "DisplayName": "RubyMine 2025.2.4",
+            "IconPath": "C:\\Program Files\\JetBrains\\RubyMine 2025.2.4\\bin\\rubymine64.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 67,
+            "IconDecoded": true,
+            "IconPixelHash": "C5EAD60AB8EC03DAEBC4A611A74EBACAEE141AF219A0B3485F5BD7EABBB07EE3"
+          },
+          {
+            "Id": 17,
+            "Name": "C:\\Users\\kobayashi\\AppData\\Local\\Learnpulse\\Screenpresso\\Screenpresso.exe",
+            "DisplayName": "Screenpresso",
+            "IconPath": "C:\\Users\\kobayashi\\AppData\\Local\\Learnpulse\\Screenpresso\\Screenpresso.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 68,
+            "IconDecoded": true,
+            "IconPixelHash": "16A7B3813365FEEC571CD0B01595DDE0C8F22B1DF52112CB77C0072B3080E06E"
+          },
+          {
+            "Id": 18,
+            "Name": "C:\\Program Files\\UiPathPlatform\\Studio\\26.0.203-cloud.25211\\UiPath.Studio.exe",
+            "DisplayName": "UiPath Studio",
+            "IconPath": "C:\\Program Files\\UiPathPlatform\\Studio\\26.0.203-cloud.25211\\UiPath.Studio.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 69,
+            "IconDecoded": true,
+            "IconPixelHash": "B55E84A5D19ACA4907405FE1EAA0E6FD03B26CED02AAE7AA269308CA4E972A1B"
+          },
+          {
+            "Id": 19,
+            "Name": "C:\\Program Files (x86)\\Common Files\\Microsoft Shared\\MSEnv\\VSLauncher.exe",
+            "DisplayName": "Microsoft Visual Studio Version Selector",
+            "IconPath": "C:\\Program Files (x86)\\Common Files\\Microsoft Shared\\MSEnv\\VSLauncher.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 70,
+            "IconDecoded": true,
+            "IconPixelHash": "45FD346AE23418AF234E43E998C841FAA3B12736EE80AEC958D8D55297933B9C"
+          },
+          {
+            "Id": 20,
+            "Name": "C:\\Program Files\\Microsoft Office\\root\\Office16\\Winword.exe",
+            "DisplayName": "Word",
+            "IconPath": "C:\\Program Files\\Microsoft Office\\root\\Office16\\Winword.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 71,
+            "IconDecoded": true,
+            "IconPixelHash": "6317B08E13CCEFEC1BA65221F5DE224C2C53DF59FD662757AA862511BF4E1579"
+          },
+          {
+            "Id": 21,
+            "Name": "C:\\Program Files (x86)\\Windows Media Player\\wmplayer.exe",
+            "DisplayName": "Windows Media Player 従来版",
+            "IconPath": "C:\\Program Files (x86)\\Windows Media Player\\wmplayer.exe",
+            "IconIndex": 0,
+            "Recommended": false,
+            "IconSystemIndex": 72,
+            "IconDecoded": true,
+            "IconPixelHash": "1CFBEE6F3D3112A93BED330CD60DFA88A0F8789FA453B7599D7FE6FF24E17034"
+          }
+        ]
+      },
+      {
+        "Filter": "RECOMMENDED",
+        "ElapsedMilliseconds": 214,
+        "Candidates": [
+          {
+            "Id": 0,
+            "Name": "C:\\Program Files\\Microsoft Office\\Root\\Office16\\EXCEL.EXE",
+            "DisplayName": "Excel",
+            "IconPath": "C:\\Program Files\\Microsoft Office\\Root\\Office16\\EXCEL.EXE",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 73,
+            "IconDecoded": true,
+            "IconPixelHash": "ABE2DC1E8E9171821F894112A0C8A7CD11BF1DB12FDCC18712F6D2EBBD321113"
+          },
+          {
+            "Id": 1,
+            "Name": "C:\\Program Files\\LibreOffice\\program\\soffice.exe",
+            "DisplayName": "LibreOffice",
+            "IconPath": "C:\\Program Files\\LibreOffice\\program\\soffice.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 52,
+            "IconDecoded": true,
+            "IconPixelHash": "0A649B077495220EB247D3F111736FA9ABA209CE9A58249DAB8CA2041206030E"
+          },
+          {
+            "Id": 2,
+            "Name": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\cursor\\Cursor.exe",
+            "DisplayName": "Cursor",
+            "IconPath": "C:\\Users\\kobayashi\\AppData\\Local\\Programs\\cursor\\Cursor.exe",
+            "IconIndex": 0,
+            "Recommended": true,
+            "IconSystemIndex": 55,
+            "IconDecoded": true,
+            "IconPixelHash": "2871A0BD7ECFB7079603B4E6F8C3CF049B6B355D176F8F741FF8234108F56552"
+          }
+        ]
+      }
+    ]
+  }
+]

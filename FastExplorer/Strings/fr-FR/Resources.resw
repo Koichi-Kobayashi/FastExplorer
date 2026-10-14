@@ -976,4 +976,13 @@
   <data name="NetworkCategoryOther" xml:space="preserve"><value>Autres appareils</value></data>
   <data name="NetworkCategoryMultifunction" xml:space="preserve"><value>Appareils multifonctions</value></data>
   <data name="NetworkDiscoveryTimedOut" xml:space="preserve"><value>La recherche réseau a expiré. Actualisez et réessayez.</value></data>
+  <data name="OpenWithChooseAnother" xml:space="preserve">
+    <value>Choisir une autre application...</value>
+  </data>
+  <data name="OpenWithOtherApplications" xml:space="preserve">
+    <value>Autres applications</value>
+  </data>
+  <data name="OpenWithLoadError" xml:space="preserve">
+    <value>Impossible de charger les applications</value>
+  </data>
 </root>

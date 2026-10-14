@@ -2696,413 +2696,127 @@ namespace FastExplorer.ShellContextMenu
             }
         }
 
-        /// <summary>
-        /// ファイルの拡張子から関連付けられたプログラムのリストを取得します
-        /// </summary>
-        private static List<(string Name, string ExecutablePath)> GetAssociatedPrograms(string filePath)
-        {
-            var programs = new List<(string Name, string ExecutablePath)>();
-
-            try
-            {
-                var extension = Path.GetExtension(filePath);
-                if (string.IsNullOrEmpty(extension))
-                    return programs;
-
-                // レジストリから関連付け情報を取得
-                // HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\<拡張子>\OpenWithList
-                var openWithListKey = Registry.CurrentUser.OpenSubKey(
-                    $@"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\{extension}\OpenWithList");
-                if (openWithListKey != null)
-                {
-                    var mruList = openWithListKey.GetValue("MRUList") as string;
-                    if (!string.IsNullOrEmpty(mruList))
-                    {
-                        foreach (var mruChar in mruList)
-                        {
-                            var programKey = openWithListKey.GetValue(mruChar.ToString()) as string;
-                            if (!string.IsNullOrEmpty(programKey))
-                            {
-                                var programInfo = GetProgramInfo(programKey);
-                                if (programInfo.HasValue && !programs.Any(p => p.ExecutablePath.Equals(programInfo.Value.ExecutablePath, StringComparison.OrdinalIgnoreCase)))
-                                {
-                                    programs.Add(programInfo.Value);
-                                }
-                            }
-                        }
-                    }
-                    openWithListKey.Dispose();
-                }
-
-                // HKEY_CLASSES_ROOT\<拡張子>\OpenWithProgids からも取得
-                using (var key = Registry.ClassesRoot.OpenSubKey(extension))
-                {
-                    if (key != null)
-                    {
-                        using (var openWithProgids = key.OpenSubKey("OpenWithProgids"))
-                        {
-                            if (openWithProgids != null)
-                            {
-                                foreach (var progIdName in openWithProgids.GetValueNames())
-                                {
-                                    using (var progIdKey = Registry.ClassesRoot.OpenSubKey(progIdName))
-                                    {
-                                        if (progIdKey != null)
-                                        {
-                                            using (var shellKey = progIdKey.OpenSubKey("shell\\open\\command"))
-                                            {
-                                                if (shellKey != null)
-                                                {
-                                                    var command = shellKey.GetValue(null) as string;
-                                                    if (!string.IsNullOrEmpty(command))
-                                                    {
-                                                        var exePath = ExtractExecutablePath(command);
-                                                        if (!string.IsNullOrEmpty(exePath) && File.Exists(exePath))
-                                                        {
-                                                            var programInfo = GetProgramInfoFromPath(exePath);
-                                                            if (programInfo.HasValue && !programs.Any(p => p.ExecutablePath.Equals(programInfo.Value.ExecutablePath, StringComparison.OrdinalIgnoreCase)))
-                                                            {
-                                                                programs.Add(programInfo.Value);
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // デフォルトの関連付けも追加
-                var defaultProgram = GetAssociatedProgramName(filePath);
-                if (!string.IsNullOrEmpty(defaultProgram))
-                {
-                    using (var key = Registry.ClassesRoot.OpenSubKey(extension))
-                    {
-                        if (key != null)
-                        {
-                            var progId = key.GetValue(null) as string;
-                            if (!string.IsNullOrEmpty(progId))
-                            {
-                                using (var progIdKey = Registry.ClassesRoot.OpenSubKey(progId))
-                                {
-                                    if (progIdKey != null)
-                                    {
-                                        using (var shellKey = progIdKey.OpenSubKey("shell\\open\\command"))
-                                        {
-                                            if (shellKey != null)
-                                            {
-                                                var command = shellKey.GetValue(null) as string;
-                                                if (!string.IsNullOrEmpty(command))
-                                                {
-                                                    var exePath = ExtractExecutablePath(command);
-                                                    if (!string.IsNullOrEmpty(exePath) && File.Exists(exePath))
-                                                    {
-                                                        var programInfo = GetProgramInfoFromPath(exePath);
-                                                        if (programInfo.HasValue && !programs.Any(p => p.ExecutablePath.Equals(programInfo.Value.ExecutablePath, StringComparison.OrdinalIgnoreCase)))
-                                                        {
-                                                            programs.Insert(0, programInfo.Value); // デフォルトを最初に追加
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _ = ex; // ログ出力は不要
-            }
-
-            return programs;
-        }
-
-        /// <summary>
-        /// プログラムキーからプログラム情報を取得します
-        /// </summary>
-        private static (string Name, string ExecutablePath)? GetProgramInfo(string programKey)
-        {
-            try
-            {
-                // プログラムキーから実行ファイルパスを取得
-                using (var key = Registry.ClassesRoot.OpenSubKey($@"Applications\{programKey}\shell\open\command"))
-                {
-                    if (key != null)
-                    {
-                        var command = key.GetValue(null) as string;
-                        if (!string.IsNullOrEmpty(command))
-                        {
-                            var exePath = ExtractExecutablePath(command);
-                            if (!string.IsNullOrEmpty(exePath) && File.Exists(exePath))
-                            {
-                                return GetProgramInfoFromPath(exePath);
-                            }
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _ = ex; // ログ出力は不要
-            }
-
-            return null;
-        }
-
-        /// <summary>
-        /// 実行ファイルパスからプログラム情報を取得します
-        /// </summary>
-        private static (string Name, string ExecutablePath)? GetProgramInfoFromPath(string exePath)
-        {
-            try
-            {
-                if (File.Exists(exePath))
-                {
-                    // まず、Windows Shell APIを使用してローカライズされた表示名を取得を試みる
-                    string? localizedName = GetLocalizedDisplayName(exePath);
-                    
-                    if (!string.IsNullOrEmpty(localizedName))
-                    {
-                        return (localizedName, exePath);
-                    }
-
-                    // Shell APIで取得できない場合は、FileVersionInfoから取得
-                    var fileInfo = FileVersionInfo.GetVersionInfo(exePath);
-                    var name = !string.IsNullOrEmpty(fileInfo.FileDescription) 
-                        ? fileInfo.FileDescription 
-                        : Path.GetFileNameWithoutExtension(exePath);
-                    return (name, exePath);
-                }
-            }
-            catch (Exception ex)
-            {
-                _ = ex; // ログ出力は不要
-            }
-
-            return null;
-        }
-
-        /// <summary>
-        /// Windows Shell APIを使用してローカライズされた表示名を取得します
-        /// </summary>
-        private static string? GetLocalizedDisplayName(string filePath)
-        {
-            try
-            {
-                // IShellItemインターフェースを使用してローカライズされた表示名を取得
-                var result = SHCreateItemFromParsingName(filePath, IntPtr.Zero, typeof(IShellItem).GUID, out var shellItem);
-                if (result == 0 && shellItem != null)
-                {
-                    var hr = shellItem.GetDisplayName(SIGDN.NORMALDISPLAY, out var ppszName);
-                    if (hr == 0 && ppszName != IntPtr.Zero)
-                    {
-                        try
-                        {
-                            var displayName = Marshal.PtrToStringUni(ppszName);
-                            Marshal.FreeCoTaskMem(ppszName);
-                            
-                            if (!string.IsNullOrEmpty(displayName) && displayName != filePath)
-                            {
-                                // 表示名が取得できた場合、ファイル名のみを返す（パス全体ではなく）
-                                // ただし、表示名がパス全体の場合は、ファイル名部分のみを返す
-                                if (displayName.Contains("\\"))
-                                {
-                                    return Path.GetFileName(displayName);
-                                }
-                                return displayName;
-                            }
-                        }
-                        catch
-                        {
-                            // メモリ解放に失敗した場合は無視
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _ = ex; // ログ出力は不要
-            }
-
-            return null;
-        }
-
-        // IShellItemインターフェースの定義
-        [ComImport]
-        [Guid("43826d1e-e718-42ee-bc55-a1e261c37bfe")]
-        [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-        private interface IShellItem
-        {
-            [PreserveSig]
-            int BindToHandler(IntPtr pbc, [MarshalAs(UnmanagedType.LPStruct)] Guid bhid, [MarshalAs(UnmanagedType.LPStruct)] Guid riid, out IntPtr ppv);
-            [PreserveSig]
-            int GetParent(out IShellItem ppsi);
-            [PreserveSig]
-            int GetDisplayName(SIGDN sigdnName, out IntPtr ppszName);
-            [PreserveSig]
-            int GetAttributes(uint sfgaoMask, out uint psfgaoAttribs);
-            [PreserveSig]
-            int Compare(IShellItem psi, uint hint, out int piOrder);
-        }
-
-        private enum SIGDN : uint
-        {
-            NORMALDISPLAY = 0x00000000,
-            PARENTRELATIVEPARSING = 0x80018001,
-            PARENTRELATIVEFORADDRESSBAR = 0x8001c001,
-            DESKTOPABSOLUTEPARSING = 0x80028000,
-            PARENTRELATIVEEDITING = 0x80031001,
-            DESKTOPABSOLUTEEDITING = 0x8004c001,
-            FILESYSPATH = 0x80058000,
-            URL = 0x80068000
-        }
-
-        [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
-        private static extern int SHCreateItemFromParsingName(
-            [MarshalAs(UnmanagedType.LPWStr)] string pszPath,
-            IntPtr pbc,
-            [MarshalAs(UnmanagedType.LPStruct)] Guid riid,
-            [MarshalAs(UnmanagedType.Interface, IidParameterIndex = 2)] out IShellItem ppv);
-
-        /// <summary>
-        /// コマンドライン文字列から実行ファイルパスを抽出します
-        /// </summary>
-        private static string? ExtractExecutablePath(string command)
-        {
-            if (string.IsNullOrEmpty(command))
-                return null;
-
-            // ダブルクォートで囲まれている場合
-            if (command.StartsWith("\"") && command.Contains("\""))
-            {
-                var endIndex = command.IndexOf('"', 1);
-                if (endIndex > 0)
-                {
-                    return command.Substring(1, endIndex - 1);
-                }
-            }
-
-            // スペースで区切られた最初の部分を取得
-            var parts = command.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length > 0)
-            {
-                return parts[0].Trim('"');
-            }
-
-            return null;
-        }
-
-        /// <summary>
-        /// 「プログラムを指定して開く」メニュー項目を作成します
-        /// </summary>
+        /// <summary>Windowsの関連付け候補はサブメニューを開いた時点で取得する。</summary>
         private static MenuItem? CreateOpenWithMenuItem(string[] filePaths, System.Windows.Media.Brush backgroundBrush, System.Windows.Media.Brush borderBrush, System.Windows.Media.Brush foregroundBrush, Window ownerWindow, Action? onMenuItemClicked, ContextMenu contextMenu)
         {
-            try
+            if (filePaths.Length != 1) return null;
+            var path = filePaths[0];
+            var root = new MenuItem
             {
-                if (filePaths == null || filePaths.Length == 0)
-                    return null;
-
-                // 最初のファイルの関連付け情報を使用
-                var firstFilePath = filePaths[0];
-                var programs = GetAssociatedPrograms(firstFilePath);
-
-                if (programs.Count == 0)
-                    return null; // プログラムが見つからない場合はメニューを表示しない
-
-                var openWithMenuItem = new MenuItem
+                Header = LocalizationHelper.GetString("OpenWith", "プログラムを指定して開く"),
+                Icon = new SymbolIcon { Symbol = SymbolRegular.Document24 },
+                Padding = new Thickness(8, 6, 8, 6), MinHeight = 32,
+                Background = backgroundBrush, Foreground = foregroundBrush
+            };
+            MenuItem Entry(string header) => new()
+            {
+                Header = header, Padding = new Thickness(8, 6, 8, 6), MinHeight = 32,
+                Background = backgroundBrush, Foreground = foregroundBrush
+            };
+            async Task ShowErrorAsync(Exception exception)
+            {
+                var message = new Wpf.Ui.Controls.MessageBox
                 {
-                    Header = LocalizationHelper.GetString("OpenWith", "プログラムを指定して開く"),
-                    Icon = new SymbolIcon { Symbol = SymbolRegular.Document24 },
-                    Padding = new Thickness(8, 6, 8, 6),
-                    MinHeight = 32,
-                    Background = backgroundBrush,
-                    Foreground = foregroundBrush
+                    Title = LocalizationHelper.GetString("Error", "エラー"),
+                    Content = LocalizationHelper.GetString("OpenWithProgramError", "プログラムでファイルを開く際にエラーが発生しました。\n{0}", exception.Message),
+                    CloseButtonText = "OK", Owner = ownerWindow
                 };
-
-                // サブメニューのスタイルを設定
-                openWithMenuItem.SubmenuOpened += (s, e) =>
+                await message.ShowCenteredAsync();
+            }
+            var choose = Entry(LocalizationHelper.GetString("OpenWithChooseAnother", "別のプログラムを選択..."));
+            choose.Click += async (_, e) =>
+            {
+                e.Handled = true;
+                // HWNDはUIスレッドで取得し、COM操作だけをSTAへ渡す。
+                var owner = new WindowInteropHelper(ownerWindow).Handle;
+                var invocation = OpenWithSession.ChooseAsync(path, owner);
+                onMenuItemClicked?.Invoke();
+                contextMenu.IsOpen = false;
+                try { await invocation; }
+                catch (Exception ex) { await ShowErrorAsync(ex); }
+            };
+            root.Items.Add(choose); // 候補がない拡張子でも選択画面は利用できる。
+            OpenWithSession? session = null;
+            CancellationTokenSource? loading = null;
+            void Reset()
+            {
+                loading?.Cancel();
+                loading?.Dispose();
+                loading = null;
+                var previous = session;
+                session = null;
+                // WPFはClick通知の直前にPopupを閉じる場合がある。現在の入力処理が
+                // 完了してから解放を予約し、ClickでのInvokeを先にSTAへ渡す。
+                if (previous != null) root.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle,
+                    new Action(() => _ = previous.DisposeAsync()));
+                root.Items.Clear();
+                root.Items.Add(choose);
+            }
+            root.SubmenuClosed += (_, e) => { if (ReferenceEquals(e.Source, root)) Reset(); };
+            contextMenu.Closed += (_, _) => Reset();
+            root.SubmenuOpened += async (_, e) =>
+            {
+                if (!ReferenceEquals(e.Source, root) || loading != null || session != null) return;
+                var request = new CancellationTokenSource();
+                loading = request;
+                var token = request.Token;
+                var status = Entry(LocalizationHelper.GetString("Loading", "読み込み中..."));
+                status.IsEnabled = false;
+                root.Items.Insert(0, status);
+                try
                 {
-                    Application.Current.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
+                    var loaded = await OpenWithSession.LoadAsync(path, token);
+                    if (token.IsCancellationRequested || !ReferenceEquals(loading, request))
                     {
-                        ApplySubmenuStyle(openWithMenuItem, backgroundBrush, borderBrush, foregroundBrush);
-                    }));
-                };
-
-                // 各プログラムをサブメニュー項目として追加
-                foreach (var (programName, executablePath) in programs)
-                {
-                    var programMenuItem = new MenuItem
+                        await loaded.DisposeAsync();
+                        return;
+                    }
+                    session = loaded;
+                    root.Items.Clear();
+                    var others = Entry(LocalizationHelper.GetString("OpenWithOtherApplications", "その他のプログラム"));
+                    foreach (var candidate in loaded.Candidates)
                     {
-                        Header = programName,
-                        Padding = new Thickness(8, 6, 8, 6),
-                        MinHeight = 32,
-                        Background = backgroundBrush,
-                        Foreground = foregroundBrush,
-                        Tag = executablePath // 実行ファイルパスを保存
-                    };
-
-                    programMenuItem.Click += (s, e) =>
-                    {
-                        e.Handled = true;
-                        onMenuItemClicked?.Invoke();
-                        contextMenu.IsOpen = false;
-
-                        try
+                        var item = Entry(candidate.DisplayName);
+                        item.Icon = new ImageIcon { Source = OpenWithSession.GetIcon(candidate), Width = 16, Height = 16 };
+                        item.Click += async (_, args) =>
                         {
-                            var exePath = (s as MenuItem)?.Tag as string;
-                            if (!string.IsNullOrEmpty(exePath))
-                            {
-                                // すべてのファイルを指定されたプログラムで開く
-                                foreach (var filePath in filePaths)
-                                {
-                                    if (File.Exists(filePath))
-                                    {
-                                        var processStartInfo = new ProcessStartInfo
-                                        {
-                                            FileName = exePath,
-                                            Arguments = $"\"{filePath}\"",
-                                            UseShellExecute = false
-                                        };
-                                        Process.Start(processStartInfo);
-                                    }
-                                }
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            _ = ex; // ログ出力は不要
-                            Application.Current!.Dispatcher.InvokeAsync(async () =>
-                            {
-                                var messageBox = new Wpf.Ui.Controls.MessageBox
-                                {
-                                    Title = LocalizationHelper.GetString("Error", "エラー"),
-                                    Content = LocalizationHelper.GetString("OpenWithProgramError", "プログラムでファイルを開く際にエラーが発生しました。\n{0}", ex.Message),
-                                    CloseButtonText = "OK",
-                                    Owner = ownerWindow
-                                };
-                                await messageBox.ShowCenteredAsync();
-                            });
-                        }
-                    };
-
-                    openWithMenuItem.Items.Add(programMenuItem);
+                            args.Handled = true;
+                            // 閉じたメニューの解放より先に、選択したハンドラーを実行する。
+                            var invocation = loaded.InvokeAsync(candidate.Id, path);
+                            onMenuItemClicked?.Invoke();
+                            contextMenu.IsOpen = false;
+                            try { await invocation; }
+                            catch (Exception ex) { await ShowErrorAsync(ex); }
+                        };
+                        if (candidate.Recommended) root.Items.Add(item);
+                        else others.Items.Add(item);
+                    }
+                    if (others.Items.Count > 0)
+                    {
+                        others.SubmenuOpened += (_, _) => ApplySubmenuStyle(others, backgroundBrush, borderBrush, foregroundBrush);
+                        root.Items.Add(others);
+                    }
+                    if (root.Items.Count > 0) root.Items.Add(new System.Windows.Controls.Separator());
+                    root.Items.Add(choose);
                 }
-
-                return openWithMenuItem;
-            }
-            catch (Exception ex)
-            {
-                _ = ex; // ログ出力は不要
-                return null;
-            }
+                catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+                catch (Exception ex)
+                {
+                    if (!token.IsCancellationRequested && ReferenceEquals(loading, request))
+                    {
+                        status.Header = LocalizationHelper.GetString("OpenWithLoadError", "候補を取得できませんでした");
+                        status.ToolTip = ex.Message;
+                    }
+                }
+                finally
+                {
+                    if (ReferenceEquals(loading, request)) { loading = null; request.Dispose(); }
+                }
+                if (root.IsSubmenuOpen)
+                    _ = root.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded,
+                        new Action(() => ApplySubmenuStyle(root, backgroundBrush, borderBrush, foregroundBrush)));
+            };
+            return root;
         }
 
         /// <summary>

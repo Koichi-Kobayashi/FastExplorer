@@ -976,4 +976,13 @@
   <data name="NetworkCategoryOther" xml:space="preserve"><value>Andere Geräte</value></data>
   <data name="NetworkCategoryMultifunction" xml:space="preserve"><value>Multifunktionsgeräte</value></data>
   <data name="NetworkDiscoveryTimedOut" xml:space="preserve"><value>Die Netzwerksuche hat das Zeitlimit überschritten. Aktualisieren Sie die Ansicht und versuchen Sie es erneut.</value></data>
+  <data name="OpenWithChooseAnother" xml:space="preserve">
+    <value>Andere App auswählen...</value>
+  </data>
+  <data name="OpenWithOtherApplications" xml:space="preserve">
+    <value>Weitere Anwendungen</value>
+  </data>
+  <data name="OpenWithLoadError" xml:space="preserve">
+    <value>Anwendungen konnten nicht geladen werden</value>
+  </data>
 </root>

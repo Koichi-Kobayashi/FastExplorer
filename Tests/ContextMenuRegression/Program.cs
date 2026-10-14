@@ -50,6 +50,7 @@ internal static class Program
     [STAThread]
     static void Main(string[] args)
     {
+        if (args.Length == 2 && args[0] == "--open-with-probe") { OpenWithProbe.Run(args[1]); return; }
         var root = Path.Combine(Path.GetTempPath(), "FastExplorer-context-" + Guid.NewGuid());
         Directory.CreateDirectory(root);
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -83,6 +84,11 @@ internal static class Program
                 app.Resources.MergedDictionaries.Clear();
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"" + theme + "\" />"));
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
+                if (args.Contains("--open-with-only"))
+                {
+                    OpenWithMenuRegression.Run(owner, root, Assert);
+                    continue;
+                }
                 if (args.Contains("--favorite-dialog-theme-only"))
                 {
                     CheckFavoriteDialogTheme(settingsService, theme);
@@ -133,6 +139,11 @@ internal static class Program
                 Assert(!blank.Items.OfType<MenuItem>().Any(i => i.Name == "OpenWithMenuItem" && i.Visibility == Visibility.Visible), "Background must not offer application launch");
                 Assert(shellLoads == 0, "Background must not enumerate Shell on open");
                 blank.IsOpen = false;
+            }
+            if (args.Contains("--open-with-only"))
+            {
+                Console.WriteLine($"PASS: {checks} Open With lifecycle, names, icons, duplicate handlers and theme checks.");
+                return;
             }
             if (args.Contains("--favorite-dialog-theme-only"))
             {

@@ -976,4 +976,13 @@
   <data name="NetworkCategoryOther" xml:space="preserve"><value>Other devices</value></data>
   <data name="NetworkCategoryMultifunction" xml:space="preserve"><value>Multifunction devices</value></data>
   <data name="NetworkDiscoveryTimedOut" xml:space="preserve"><value>Network discovery timed out. Refresh and try again.</value></data>
+  <data name="OpenWithChooseAnother" xml:space="preserve">
+    <value>Choose another app...</value>
+  </data>
+  <data name="OpenWithOtherApplications" xml:space="preserve">
+    <value>Other applications</value>
+  </data>
+  <data name="OpenWithLoadError" xml:space="preserve">
+    <value>Could not load applications</value>
+  </data>
 </root>

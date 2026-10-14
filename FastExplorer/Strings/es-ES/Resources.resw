@@ -976,4 +976,13 @@
   <data name="NetworkCategoryOther" xml:space="preserve"><value>Otros dispositivos</value></data>
   <data name="NetworkCategoryMultifunction" xml:space="preserve"><value>Dispositivos multifunción</value></data>
   <data name="NetworkDiscoveryTimedOut" xml:space="preserve"><value>Se agotó el tiempo de búsqueda de la red. Actualice e inténtelo de nuevo.</value></data>
+  <data name="OpenWithChooseAnother" xml:space="preserve">
+    <value>Elegir otra aplicación...</value>
+  </data>
+  <data name="OpenWithOtherApplications" xml:space="preserve">
+    <value>Otras aplicaciones</value>
+  </data>
+  <data name="OpenWithLoadError" xml:space="preserve">
+    <value>No se pudieron cargar las aplicaciones</value>
+  </data>
 </root>

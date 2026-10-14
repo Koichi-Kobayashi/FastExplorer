@@ -976,4 +976,13 @@
   <data name="NetworkCategoryOther" xml:space="preserve"><value>其他设备</value></data>
   <data name="NetworkCategoryMultifunction" xml:space="preserve"><value>多功能设备</value></data>
   <data name="NetworkDiscoveryTimedOut" xml:space="preserve"><value>网络搜索超时。请刷新后重试。</value></data>
+  <data name="OpenWithChooseAnother" xml:space="preserve">
+    <value>选择其他应用...</value>
+  </data>
+  <data name="OpenWithOtherApplications" xml:space="preserve">
+    <value>其他应用</value>
+  </data>
+  <data name="OpenWithLoadError" xml:space="preserve">
+    <value>无法加载应用</value>
+  </data>
 </root>
