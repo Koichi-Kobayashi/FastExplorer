@@ -79,6 +79,23 @@ internal static class Program
         var crumbs = (List<BreadcrumbItem>)new PathToBreadcrumbItemsConverter().Convert(@"\\NAS\Public\Documents", typeof(object), null!, CultureInfo.InvariantCulture);
         Check(crumbs.Count == 4 && crumbs[1].Path == @"\\NAS" && crumbs[2].Path == @"\\NAS\Public", "UNC breadcrumbs preserve navigable server/share targets.");
         Check(Computer("NAS").FormattedDate == "", "Virtual resources must not show fabricated timestamps.");
+        int virtualFileExceptions = 0;
+        EventHandler<System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs> observer = (_, e) =>
+        {
+            if (e.Exception is System.IO.FileNotFoundException) virtualFileExceptions++;
+        };
+        AppDomain.CurrentDomain.FirstChanceException += observer;
+        try
+        {
+            var device = new FileSystemItem { Name = "Device", FullPath = @"::\{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}\Provider\Microsoft.Networking.WCN\test", Kind = FileSystemItemKind.NetworkDevice };
+            Check(device.Size == 0 && device.FormattedSize == string.Empty, "Virtual devices have no filesystem size.");
+            var selection = Model((_, _) => Task.FromResult<IReadOnlyList<FileSystemItem>>(new[] { device }));
+            selection.SelectedItems.Add(device); selection.SelectedItem = device;
+            await Task.Delay(50);
+            Check(selection.StatusSizeText == string.Empty, "Device selection must not calculate or display a file size.");
+            Check(virtualFileExceptions == 0, "Virtual parsing names must never reach FileInfo.Length.");
+        }
+        finally { AppDomain.CurrentDomain.FirstChanceException -= observer; }
         var missing = System.IO.Path.Combine(TempRoot, "Missing");
         Check(!new FileSystemService().GetItems(missing).Any(), "Ordinary filesystem empty-on-error behavior is retained.");
         try { new FileSystemService().GetItems(missing, throwOnError: true); throw new InvalidOperationException("Strict filesystem load hid its error."); }

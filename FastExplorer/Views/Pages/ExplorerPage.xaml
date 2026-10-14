@@ -33,6 +33,7 @@
   UseLayoutRounding="True"
   mc:Ignorable="d">
   <UserControl.Resources>
+    <converter:NetworkDeviceSymbolConverter x:Key="NetworkDeviceSymbolConverter" />
     <converter:TabTagWidthConverter x:Key="TabTagWidthConverter" />
     <!--  各タブのViewModelを直接参照し、通常・分割ペインで同じ一行表示を使う。  -->
     <DataTemplate x:Key="PaneStatusTemplate">
@@ -302,7 +303,7 @@
     <!--  詳細表示用のListViewItemスタイル（GridViewRowPresenter使用）  -->
     <Style x:Key="FileListViewItemStyle" TargetType="ListViewItem">
       <Setter Property="Padding" Value="0" />
-      <Setter Property="MinHeight" Value="{Binding DataContext.ViewModel.ListViewItemHeight, RelativeSource={RelativeSource AncestorType=ListView}}" />
+      <Setter Property="MinHeight" Value="{Binding Path=(helpers:FileListPresentation.RowHeight), RelativeSource={RelativeSource Self}}" />
       <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
       <EventSetter Event="PreviewMouseLeftButtonDown" Handler="ListViewItem_PreviewMouseLeftButtonDown" />
       <EventSetter Event="PreviewMouseMove" Handler="ListViewItem_PreviewMouseMove" />
@@ -315,7 +316,7 @@
               x:Name="Border"
               Background="Transparent"
               BorderThickness="0">
-              <GridViewRowPresenter Margin="{Binding DataContext.ViewModel.FileItemMargin, RelativeSource={RelativeSource AncestorType=ListView}}" Content="{TemplateBinding Content}" />
+              <GridViewRowPresenter Margin="{Binding Path=(helpers:FileListPresentation.ItemMargin), RelativeSource={RelativeSource Self}}" Content="{TemplateBinding Content}" />
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
@@ -333,7 +334,7 @@
     <!--  詳細表示以外用のListViewItemスタイル（ContentPresenter使用）  -->
     <Style x:Key="FileListViewItemStyleNonDetails" TargetType="ListViewItem">
       <Setter Property="Padding" Value="0" />
-      <Setter Property="MinHeight" Value="{Binding DataContext.ViewModel.ListViewItemHeight, RelativeSource={RelativeSource AncestorType=ListView}}" />
+      <Setter Property="MinHeight" Value="{Binding Path=(helpers:FileListPresentation.RowHeight), RelativeSource={RelativeSource Self}}" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -349,7 +350,7 @@
               Background="Transparent"
               BorderThickness="0">
               <ContentPresenter
-                Margin="{Binding DataContext.ViewModel.FileItemMargin, RelativeSource={RelativeSource AncestorType=ListView}}"
+                Margin="{Binding Path=(helpers:FileListPresentation.ItemMargin), RelativeSource={RelativeSource Self}}"
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Center"
                 Content="{TemplateBinding Content}"
@@ -617,17 +618,11 @@
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <Image Width="48" Height="48" Margin="0,0,12,0" RenderOptions.BitmapScalingMode="HighQuality">
-          <Image.Source>
-            <MultiBinding Converter="{StaticResource FileIconWithSizeConverter}">
-              <Binding Path="IconItem" />
-              <Binding Source="48" />
-            </MultiBinding>
-          </Image.Source>
-        </Image>
+        <ui:SymbolIcon Width="36" Height="36" FontSize="28" Margin="0,0,12,0"
+          Symbol="{Binding NetworkCategory, Converter={StaticResource NetworkDeviceSymbolConverter}}"
+          Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding Name}"
-          Foreground="{DynamicResource TextFillColorPrimaryBrush}" TextTrimming="CharacterEllipsis"
-          FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}" />
+          Foreground="{DynamicResource TextFillColorPrimaryBrush}" TextTrimming="CharacterEllipsis" />
       </Grid>
     </DataTemplate>
 
@@ -1322,6 +1317,8 @@
 
         <!--  ファイルリスト  -->
         <ListView
+          helpers:FileListPresentation.RowHeight="{Binding ViewModel.ListViewItemHeight}"
+          helpers:FileListPresentation.ItemMargin="{Binding ViewModel.FileItemMargin}"
           FontSize="{Binding ViewModel.ListViewFontSize}"
           x:Name="FileListView"
           FocusVisualStyle="{x:Null}"
@@ -2930,6 +2927,8 @@
 
             <!--  ファイルリスト  -->
             <ListView
+          helpers:FileListPresentation.RowHeight="{Binding ViewModel.ListViewItemHeight}"
+          helpers:FileListPresentation.ItemMargin="{Binding ViewModel.FileItemMargin}"
           FontSize="{Binding ViewModel.ListViewFontSize}"
               x:Name="FileListView"
           FocusVisualStyle="{x:Null}"

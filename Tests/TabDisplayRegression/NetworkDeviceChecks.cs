@@ -1,5 +1,7 @@
 using System.IO;
 using System.Reflection;
+using System.Diagnostics;
+using System.Windows.Input;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -37,6 +39,11 @@ internal static partial class Program
         Configure(tab); tab.ViewModel.NavigateToHome(addToHistory: false); owner.SelectedTab = tab;
         var page = new ExplorerPage(owner); SetField(page, "_cachedWindowSettingsService", service);
         var window = new Window { Content = page, Width = 1200, Height = 600, Left = -10000, Top = -10000, ShowInTaskbar = false };
+        var bindingTrace = new StringWriter();
+        using var listener = new TextWriterTraceListener(bindingTrace);
+        var previousTraceLevel = PresentationTraceSources.DataBindingSource.Switch.Level;
+        PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
+        PresentationTraceSources.DataBindingSource.Listeners.Add(listener);
         try
         {
             window.Show(); Pump();
@@ -58,6 +65,18 @@ internal static partial class Program
                 Assert(list.View == null && list.ItemTemplate == page.Resources["NetworkDeviceTemplate"], theme + ": dedicated grouped device template");
                 Assert(value.ViewModel.FilteredItemsView!.Groups!.Count == 5 && list.Items.Count == 5, "Only populated categories are displayed");
                 Assert(!Descendants<DataGrid>(page).Any(grid => grid.IsVisible && ReferenceEquals(grid.DataContext, value)), "Network root hides ordinary file details without changing ViewMode");
+                Assert(Descendants<Wpf.Ui.Controls.SymbolIcon>(list).Any(icon => icon.Symbol == Wpf.Ui.Controls.SymbolRegular.PlugConnected24), "Network devices use theme-aware modern symbols");
+                var preview = Environment.GetEnvironmentVariable("FASTEXPLORER_NETWORK_PREVIEW_DIR");
+                if (!string.IsNullOrWhiteSpace(preview))
+                {
+                    Directory.CreateDirectory(preview);
+                    var image = new System.Windows.Media.Imaging.RenderTargetBitmap((int)page.ActualWidth, (int)page.ActualHeight, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                    image.Render(page);
+                    var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                    encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
+                    using var output = File.Create(Path.Combine(preview, "network-" + theme + ".png"));
+                    encoder.Save(output);
+                }
                 Invoke(page, "FocusFileListFirstItem", value); Pump();
                 Assert(list.IsKeyboardFocusWithin, "Device navigation focuses the visible grouped list");
                 foreach (var device in rows.Where(row => row.Kind == FileSystemItemKind.NetworkDevice))
@@ -66,8 +85,23 @@ internal static partial class Program
                     Await(value.ViewModel.NavigateToItemCommand.ExecuteAsync(device));
                     Assert(invocations == before + 1 && value.CurrentPath == NetworkBrowserService.RootPath, "Device invokes Windows default action without filesystem navigation: " + device.NetworkCategory);
                 }
-                Await(value.ViewModel.NavigateToDirectoryAsync(root)); Pump();
+                bool oldDevicesAtSwitch = false;
+                System.ComponentModel.PropertyChangedEventHandler observeSwitch = (_, args) =>
+                {
+                    if (args.PropertyName == nameof(ExplorerViewModel.IsNetworkRoot) && !value.ViewModel.IsNetworkRoot)
+                        oldDevicesAtSwitch |= value.ViewModel.Items.Any(item => item.IsNetworkResource);
+                };
+                value.ViewModel.PropertyChanged += observeSwitch;
+                try { Await(value.ViewModel.NavigateToDirectoryAsync(root)); Pump(); }
+                finally { value.ViewModel.PropertyChanged -= observeSwitch; }
+                Assert(!oldDevicesAtSwitch, "Old network devices must be removed before switching to file details");
                 Assert(!value.ViewModel.IsNetworkRoot && Descendants<DataGrid>(page).Any(grid => grid.IsVisible && ReferenceEquals(grid.DataContext, value)), "Ordinary Details layout restores after leaving network");
+                Await(value.ViewModel.NavigateToDirectoryAsync(NetworkBrowserService.RootPath)); Pump();
+                list = Descendants<ListView>(page).Single(l => l.IsVisible && ReferenceEquals(l.DataContext, value));
+                var back = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.XButton1) { RoutedEvent = Mouse.PreviewMouseDownEvent };
+                list.RaiseEvent(back); Pump();
+                for (int wait = 0; value.CurrentPath != root && wait < 300; wait++) { Pump(); Thread.Sleep(5); }
+                Assert(back.Handled && value.CurrentPath == root, "Mouse Back leaves the network view in its own pane");
                 Await(value.ViewModel.NavigateToDirectoryAsync(NetworkBrowserService.RootPath)); Pump();
             }
             Check(tab);
@@ -84,7 +118,12 @@ internal static partial class Program
             Models.Add(created.ViewModel);
             Assert(created.ViewModel.CurrentPath == "" && !(bool)typeof(ExplorerViewModel).GetProperty("IsNavigationPending", hidden)!.GetValue(created.ViewModel)! && loads == beforeCreation,
                 "NavigationView-created tab does not start an eager duplicate network request");
+            Assert(!bindingTrace.ToString().Contains("ListViewItemHeight", StringComparison.Ordinal), "No detached ListViewItem row-height ancestor binding errors");
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close(); Pump(); PresentationTraceSources.DataBindingSource.Listeners.Remove(listener);
+            PresentationTraceSources.DataBindingSource.Switch.Level = previousTraceLevel;
+        }
     }
 }

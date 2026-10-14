@@ -60,7 +60,7 @@ public partial class ExplorerViewModel
             _ => string.Format(CultureInfo.CurrentCulture,
                 LocalizationHelper.GetString("StatusSelectedCount", "{0}個の項目を選択"), selected.Length)
         };
-        var files = selected.Where(item => !item.IsDirectory).ToArray();
+        var files = selected.Where(item => !item.IsDirectory && !item.IsNetworkResource).ToArray();
         int revision = ++_statusSizeRevision;
         if (files.Length == 0) StatusSizeText = string.Empty;
         else if (files.All(item => item.HasCachedSize))

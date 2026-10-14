@@ -1126,6 +1126,15 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             // プロパティ変更を最適化（値が実際に変更された場合のみ通知）
+            // 表示形式が変わる前に旧一覧を取り除く。仮想機器が通常の詳細一覧へ
+            // 一時的に表示されることや、その行のファイルメタデータ取得を防ぐ。
+            if (IsNetworkRoot != NetworkBrowserService.IsRoot(path))
+            {
+                SelectedItems.Clear();
+                SelectedItem = null;
+                Items.Clear();
+                replaceInsteadOfAppend = false;
+            }
             if (CurrentPath != path)
             {
                 CurrentPath = path;

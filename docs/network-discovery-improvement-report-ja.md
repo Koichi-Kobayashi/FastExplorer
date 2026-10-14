@@ -165,3 +165,19 @@ F5とツールバーの更新は既存Refreshへ接続したまま、defaultの�
 - 取得項目ごとのUIストリーミング／カテゴリごとの独立探索。現在は完了時またはタイムアウト部分結果を適用する。
 
 未検証項目を成功とは扱っていない。
+
+## 16. 仮想機器の例外・表示切り替え・アイコンの追加修正（2026-10-15）
+
+ユーザーのWCN／SSDP機器で探索完了後に発生していたFileNotFoundExceptionは、選択項目のサイズ取得がShellの仮想パスを `FileInfo.Length` へ渡すことが原因だった。ネットワーク資源はファイルサイズを取得せず、サイズ欄とステータスのサイズ表示も空にした。通常のファイルやUNC共有内のファイルのサイズ取得は維持する。
+
+ネットワークから通常フォルダーへ戻る際は、CurrentPathを変更して詳細表示へ切り替える前に古い機器の一覧・選択を取り除く。戻り先の読み込みが失敗した場合は従来の一覧を保持し、成功後だけ切り替える。
+
+ListViewItemのMinHeightは、取り外された行からListViewの祖先を検索するバインドでエラーになっていた。高さと余白を継承可能な添付プロパティで一覧から行へ渡すように変更した。Single／Splitの両テンプレートに適用し、ネットワーク名の文字サイズも既存のフォント継承を利用する。
+
+ネットワーク一覧のアイコンは、拡大した旧式のShell画像から、既存WPF-UIのカテゴリ別シンボルへ変更した。PCはモニター、スキャナーはスキャン、プリンター・複合機はプリント、その他は接続機器のシンボルを使用する。機器名から種類を推測しない。36pxの枠内に28pxの線画を表示し、Light／Darkの中性色に追従する。
+
+追加・変更ファイル：`FileSystemItem.cs`、`ExplorerViewModel.cs`、`ExplorerViewModel.Status.cs`、`ExplorerPage.xaml`、新規 `FileListPresentation.cs`／`NetworkDeviceSymbolConverter.cs`、NetworkRegression／TabDisplayRegressionの関連テスト。
+
+回帰結果：NetworkRegression 49項目、ネットワーク画面・マウス戻る・Single／Split・Top／Side・Light／Dark 205項目、既存マウス履歴225項目、MetadataRegression 24項目が成功。アプリ・関連テストのビルドは警告・エラーとも0件。仮想パスでのサイズ取得について、FirstChanceExceptionの監視でFileNotFoundExceptionが発生しないことを確認した。実機のWCN／SSDP探索後の同条件の手動確認は未実施。
+
+`FASTEXPLORER_NETWORK_PREVIEW_DIR` に出力先を指定してTabDisplayRegressionの `--network-devices-only` を実行すると、Light／Darkの画面PNGを保存できる。機器はテスト用の模擬データで、実機への操作は実行しない。

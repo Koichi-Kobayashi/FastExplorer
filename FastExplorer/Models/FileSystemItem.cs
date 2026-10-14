@@ -75,6 +75,8 @@ namespace FastExplorer.Models
             _lastModified = source.LastModified;
             _isDirectory = source.IsDirectory;
             Kind = source.Kind;
+            NetworkCategory = source.NetworkCategory;
+            ShellParsingName = source.ShellParsingName;
             _attributes = source.Attributes;
             TagsText = source.TagsText;
             Tags = source.Tags;
@@ -122,7 +124,8 @@ namespace FastExplorer.Models
         {
             get
             {
-                if (!_isSizeResolved && !IsDirectory && !string.IsNullOrEmpty(FullPath))
+                if (IsNetworkResource) return 0;
+                if (!_isSizeResolved && !IsNetworkResource && !IsDirectory && !string.IsNullOrEmpty(FullPath))
                 {
                     try
                     {
@@ -262,6 +265,7 @@ namespace FastExplorer.Models
         {
             get
             {
+                if (IsNetworkResource) return string.Empty;
                 // キャッシュが有効な場合はキャッシュを返す（ListView表示の高速化）
                 if (_cachedFormattedSize != null && _cachedSize == Size && IsDirectory == (_cachedFormattedSize == "<DIR>"))
                 {
