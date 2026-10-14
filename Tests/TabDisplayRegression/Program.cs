@@ -50,7 +50,16 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--message-box-only"))
+            if (args.Contains("--mouse-history-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    ConfigurePageResources(app);
+                    CheckMouseHistoryNavigation(app, root, theme);
+                }
+            }
+            else if (args.Contains("--message-box-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })
                 {
@@ -182,6 +191,7 @@ internal static partial class Program
                     CheckDialogEscape();
                     CheckNavigationPaneRestore(theme);
                     CheckMessageBoxPresentation(app, theme);
+                    CheckMouseHistoryNavigation(app, root, theme);
                     CheckPage(app, service, theme);
                     CheckDisplayDensity(app, root);
                     CheckTabGroups(app, root, theme);

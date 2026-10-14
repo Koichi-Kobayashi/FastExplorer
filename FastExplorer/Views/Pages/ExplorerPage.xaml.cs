@@ -4932,20 +4932,8 @@ namespace FastExplorer.Views.Pages
             if (targetTab == null)
                 return;
 
-            // マウスのバックボタン（XButton1）が押された場合
-            if (e.ChangedButton == MouseButton.XButton1)
-            {
-                targetTab.ViewModel.NavigateToParentCommand.Execute(null);
-                e.Handled = true;
-            }
-            // マウスの進むボタン（XButton2）が押された場合
-            else if (e.ChangedButton == MouseButton.XButton2)
-            {
-                targetTab.ViewModel.NavigateForwardCommand.Execute(null);
-                e.Handled = true;
-            }
             // 左ボタンが空き領域で押された場合、ボックス選択を開始（ListViewまたはDataGrid）
-            else if (e.ChangedButton == MouseButton.Left && e.ClickCount == 1)
+            if (e.ChangedButton == MouseButton.Left && e.ClickCount == 1)
             {
                 if (listView != null)
                 {
@@ -11509,6 +11497,7 @@ namespace FastExplorer.Views.Pages
 
         private void UserControl_PreviewMouseDown(object sender, MouseButtonEventArgs e)
         {
+            if (TryHandleMouseHistoryNavigation(e)) return;
             {
                 // クリックされた要素
                 var source = e.OriginalSource as DependencyObject;
@@ -11533,6 +11522,28 @@ namespace FastExplorer.Views.Pages
                     CommitEditIfOpen(focusedGrid);
                 }
             }
+        }
+
+        private bool TryHandleMouseHistoryNavigation(MouseButtonEventArgs e)
+        {
+            if (e.Handled || e.ChangedButton is not (MouseButton.XButton1 or MouseButton.XButton2)) return false;
+            var source = e.OriginalSource as DependencyObject;
+            var element = source as FrameworkElement ?? VirtualTreeUtil.FindAncestor<FrameworkElement>(source);
+            int pane = GetPaneForElement(element);
+            if (pane != 0 && pane != 2) pane = ViewModel.ActivePane;
+            var tab = !ViewModel.IsSplitPaneEnabled ? ViewModel.SelectedTab :
+                pane == 2 ? ViewModel.SelectedRightPaneTab : ViewModel.SelectedLeftPaneTab;
+            if (tab == null) return false;
+            // Handle at the page so Home, toolbars and every list view share one route.
+            e.Handled = true;
+            if (ViewModel.IsSplitPaneEnabled) { ViewModel.ActivePane = pane; SyncCommandBarTargetPane(); }
+            if (_isRenaming) CommitRename();
+            if (e.ChangedButton == MouseButton.XButton1)
+            {
+                if (tab.ViewModel.CanGoBack) tab.ViewModel.NavigateToParentCommand.Execute(null);
+            }
+            else if (tab.ViewModel.CanGoForward) tab.ViewModel.NavigateForwardCommand.Execute(null);
+            return true;
         }
 
         private bool TryCommitRenameFromClick(DependencyObject? source, DataGridRow? clickedRow = null)
