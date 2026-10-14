@@ -50,7 +50,24 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--mouse-history-only"))
+            if (args.Contains("--navigation-overlay-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    CheckNavigationOverlay(theme);
+                }
+            }
+            else if (args.Contains("--network-devices-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    ConfigurePageResources(app);
+                    CheckNetworkDevices(app, root, theme);
+                }
+            }
+            else if (args.Contains("--mouse-history-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })
                 {
@@ -191,8 +208,10 @@ internal static partial class Program
                     CheckDialogEscape();
                     CheckNavigationPaneRestore(theme);
                     CheckMessageBoxPresentation(app, theme);
+                    ConfigurePageResources(app);
                     CheckMouseHistoryNavigation(app, root, theme);
                     CheckPage(app, service, theme);
+                    CheckNetworkDevices(app, root, theme);
                     CheckDisplayDensity(app, root);
                     CheckTabGroups(app, root, theme);
                     ConfigurePageResources(app);

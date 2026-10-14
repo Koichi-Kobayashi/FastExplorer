@@ -970,4 +970,10 @@
     <value>Manage tags...</value>
   </data>
   <data name="MoveTabToOppositePane" xml:space="preserve"><value>Move to opposite pane</value></data>
+  <data name="NetworkCategoryComputer" xml:space="preserve"><value>Computers</value></data>
+  <data name="NetworkCategoryScanner" xml:space="preserve"><value>Scanners</value></data>
+  <data name="NetworkCategoryPrinter" xml:space="preserve"><value>Printers</value></data>
+  <data name="NetworkCategoryOther" xml:space="preserve"><value>Other devices</value></data>
+  <data name="NetworkCategoryMultifunction" xml:space="preserve"><value>Multifunction devices</value></data>
+  <data name="NetworkDiscoveryTimedOut" xml:space="preserve"><value>Network discovery timed out. Refresh and try again.</value></data>
 </root>

@@ -232,9 +232,10 @@ public partial class MainWindowViewModel : ObservableObject
         {
             Content = LocalizationHelper.GetString("Network", "ネットワーク"),
             Icon = new SymbolIcon { Symbol = SymbolRegular.Globe24 },
-            Tag = "NETWORK"
+            Tag = NetworkBrowserService.RootPath
         };
-        networkItem.Click += (s, e) => NavigateToPathInActivePane("shell:NetworkPlacesFolder");
+        // Path-only items need Click on the supported WPF-UI versions (no TargetPageType).
+        networkItem.Click += (s, e) => NavigateToPathInActivePane(NetworkBrowserService.RootPath);
         MenuItems.Add(networkItem);
     }
 
@@ -552,7 +553,7 @@ public partial class MainWindowViewModel : ObservableObject
                 await app.Dispatcher.InvokeAsync(async () =>
                 {
                     await NavigateToPathInternal(pathCopy);
-                }, System.Windows.Threading.DispatcherPriority.Loaded);
+                }, System.Windows.Threading.DispatcherPriority.Loaded).Task.Unwrap();
             }
         }
     }
@@ -576,8 +577,7 @@ public partial class MainWindowViewModel : ObservableObject
             // タブが存在する場合、パスにナビゲート
             if (targetTab != null && targetTab.ViewModel != null)
             {
-                // ExplorerPageViewModel 側も Execute() を使用しているため、ここも統一する
-                targetTab.ViewModel.NavigateToPathCommand.Execute(path);
+                await targetTab.ViewModel.TryNavigateToPathAsync(path);
             }
         }
     }
@@ -657,7 +657,7 @@ public partial class MainWindowViewModel : ObservableObject
             
             // アクティブなペインに新しいタブを作成
             // CreateTabInternalを使用してタブを作成し、適切なコレクションに追加
-            var newTab = viewModel.CreateTabInternal(path);
+            var newTab = viewModel.CreateTabInternal(skipInitialNavigation: true);
             if (activePane == 0)
             {
                 viewModel.LeftPaneTabs.Add(newTab);
@@ -674,7 +674,7 @@ public partial class MainWindowViewModel : ObservableObject
         else
         {
             // 分割ペインモードが無効な場合は、通常のタブを作成
-            var newTab = viewModel.CreateTabInternal(path);
+            var newTab = viewModel.CreateTabInternal(skipInitialNavigation: true);
             viewModel.Tabs.Add(newTab);
             viewModel.SelectedTab = newTab;
             return newTab;

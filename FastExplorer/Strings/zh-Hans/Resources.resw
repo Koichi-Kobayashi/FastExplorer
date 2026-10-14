@@ -970,4 +970,10 @@
     <value>管理标签...</value>
   </data>
   <data name="MoveTabToOppositePane" xml:space="preserve"><value>移至另一侧窗格</value></data>
+  <data name="NetworkCategoryComputer" xml:space="preserve"><value>计算机</value></data>
+  <data name="NetworkCategoryScanner" xml:space="preserve"><value>扫描仪</value></data>
+  <data name="NetworkCategoryPrinter" xml:space="preserve"><value>打印机</value></data>
+  <data name="NetworkCategoryOther" xml:space="preserve"><value>其他设备</value></data>
+  <data name="NetworkCategoryMultifunction" xml:space="preserve"><value>多功能设备</value></data>
+  <data name="NetworkDiscoveryTimedOut" xml:space="preserve"><value>网络搜索超时。请刷新后重试。</value></data>
 </root>

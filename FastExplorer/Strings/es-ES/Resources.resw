@@ -970,4 +970,10 @@
     <value>Administrar etiquetas...</value>
   </data>
   <data name="MoveTabToOppositePane" xml:space="preserve"><value>Mover al panel opuesto</value></data>
+  <data name="NetworkCategoryComputer" xml:space="preserve"><value>Equipos</value></data>
+  <data name="NetworkCategoryScanner" xml:space="preserve"><value>Escáneres</value></data>
+  <data name="NetworkCategoryPrinter" xml:space="preserve"><value>Impresoras</value></data>
+  <data name="NetworkCategoryOther" xml:space="preserve"><value>Otros dispositivos</value></data>
+  <data name="NetworkCategoryMultifunction" xml:space="preserve"><value>Dispositivos multifunción</value></data>
+  <data name="NetworkDiscoveryTimedOut" xml:space="preserve"><value>Se agotó el tiempo de búsqueda de la red. Actualice e inténtelo de nuevo.</value></data>
 </root>

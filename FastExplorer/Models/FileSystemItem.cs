@@ -15,6 +15,9 @@ namespace FastExplorer.Models
     {
         public FileSystemItemKind Kind { get; set; }
         public bool IsNetworkResource => Kind != FileSystemItemKind.FileSystem;
+        public NetworkDeviceCategory NetworkCategory { get; set; }
+        public string NetworkCategoryLabel => NetworkDeviceCategories.Label(NetworkCategory);
+        public string? ShellParsingName { get; set; }
         private string _name = string.Empty;
         private string _fullPath = string.Empty;
         private string _extension = string.Empty;

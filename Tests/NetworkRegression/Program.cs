@@ -58,6 +58,18 @@ internal static class Program
     }
     private static async Task Run(string[] args)
     {
+        if (args.Contains("--native-probe-only"))
+        {
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                var actual = await NetworkBrowserService.Shared.GetItemsAsync(NetworkBrowserService.RootPath, default, true);
+                Console.WriteLine("Native Shell probe: elapsedMs=" + timer.ElapsedMilliseconds + "; count=" + actual.Count + "; " +
+                    string.Join(", ", actual.GroupBy(item => item.NetworkCategory).Select(group => group.Key + "=" + group.Count())));
+            }
+            catch (Exception ex) { Console.WriteLine("Native Shell probe unavailable: " + ex.GetType().Name + "; HRESULT=" + ex.HResult + "; elapsedMs=" + timer.ElapsedMilliseconds); }
+            return;
+        }
         Check(NetworkBrowserService.IsRoot("SHELL:NetworkPlacesFolder"), "Root matching.");
         Check(NetworkBrowserService.IsServer(@"\\NAS\"), "Server trailing slash.");
         Check(!NetworkBrowserService.IsServer(@"\\NAS\Public"), "Share must use FileSystemService.");
@@ -151,15 +163,83 @@ internal static class Program
         closing.SetResult(new[] { Computer("ClosedTab") }); await closingLoad;
         Check(closed.Items.All(i => i.Name != "ClosedTab"), "Closing a tab rejects pending network results.");
 
+        var enteredShared = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var releaseShared = new ManualResetEventSlim(); int discoveryCalls = 0;
+        var shared = Service((_, _) => { Interlocked.Increment(ref discoveryCalls); enteredShared.TrySetResult(true); releaseShared.Wait(); return new[] { Computer("Shared") }; }, TimeSpan.FromSeconds(3));
+        using var cancelledWaiter = new CancellationTokenSource();
+        var cancelledRequest = shared.GetItemsAsync(NetworkBrowserService.RootPath, cancelledWaiter.Token);
+        await enteredShared.Task;
+        var keepRequest = shared.GetItemsAsync(NetworkBrowserService.RootPath, default);
+        var refreshedRequest = shared.GetItemsAsync(NetworkBrowserService.RootPath, default, true);
+        cancelledWaiter.Cancel();
+        try { await cancelledRequest; throw new InvalidOperationException("Shared waiter cancellation was ignored."); }
+        catch (OperationCanceledException) { checks++; }
+        Check(discoveryCalls == 1 && !keepRequest.IsCompleted, "Cancelled tab and repeated F5 do not duplicate or cancel a shared discovery.");
+        releaseShared.Set(); await keepRequest; await refreshedRequest;
+        await shared.GetItemsAsync(NetworkBrowserService.RootPath, default);
+        Check(discoveryCalls == 1, "New tab uses fresh discovery cache.");
+        await shared.GetItemsAsync(NetworkBrowserService.RootPath, default, true);
+        Check(discoveryCalls == 2, "F5 bypasses completed cache.");
+        var routeResult = new TaskCompletionSource<IReadOnlyList<FileSystemItem>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int routeCalls = 0;
+        var route = Model((_, _) => { routeCalls++; return routeResult.Task; });
+        await route.NavigateToDirectoryAsync(TempRoot);
+        var clickRoute = route.NavigateToDirectoryAsync(NetworkBrowserService.RootPath);
+        var invokedRoute = route.NavigateToDirectoryAsync(NetworkBrowserService.RootPath);
+        Check(routeCalls == 1 && ReferenceEquals(clickRoute, invokedRoute), "Click and ItemInvoked share one in-flight navigation from an ordinary folder tab.");
+        routeResult.SetResult(new[] { Computer("Route") }); await clickRoute; await invokedRoute;
+
+        var classify = typeof(FileSystemItem).Assembly.GetType("FastExplorer.Models.NetworkDeviceCategories")!
+            .GetMethod("Classify", BindingFlags.Static | BindingFlags.NonPublic)!;
+        NetworkDeviceCategory Category(string id, bool server = false) => (NetworkDeviceCategory)classify.Invoke(null, new object[] { new[] { id }, server })!;
+        Check(Category("Computers.Server") == NetworkDeviceCategory.Computer && Category("Storage.NAS") == NetworkDeviceCategory.Computer, "Windows computer/NAS category IDs.");
+        Check(Category("Imaging.Scanner") == NetworkDeviceCategory.Scanner && Category("Scanners") == NetworkDeviceCategory.Scanner, "Windows scanner category IDs.");
+        Check(Category("PrintFax.Printer.Laser") == NetworkDeviceCategory.Printer && Category("Printers") == NetworkDeviceCategory.Printer, "Windows printer category IDs.");
+        Check(Category("PrintFax.MFP") == NetworkDeviceCategory.Multifunction && Category("MFP") == NetworkDeviceCategory.Multifunction, "Windows multifunction category IDs.");
+        Check(Category("NetworkInfrastructure.Router") == NetworkDeviceCategory.Other && Category("Unknown") == NetworkDeviceCategory.Other, "Unclassified devices are not guessed from names.");
+        Check(Category("Unknown", true) == NetworkDeviceCategory.Computer, "UNC server has filesystem navigation semantics.");
+        var deviceRows = Enum.GetValues<NetworkDeviceCategory>().Select((category, index) => new FileSystemItem
+        {
+            Name = "Same display name", FullPath = "shell-test-" + index, Kind = FileSystemItemKind.NetworkDevice, NetworkCategory = category
+        }).ToArray();
+        var grouped = Model((_, _) => Task.FromResult<IReadOnlyList<FileSystemItem>>(deviceRows));
+        await grouped.NavigateToDirectoryAsync(NetworkBrowserService.RootPath);
+        Check(grouped.IsNetworkRoot && grouped.IsGroupingEnabled && grouped.FilteredItemsView!.Groups!.Count == 5 && grouped.Items.Count == 5, "All five categories group independently; same names retain distinct identities.");
+        var priorRows = grouped.Items.ToArray();
+        typeof(ExplorerViewModel).GetProperty("NetworkItemsLoader", Private)!.SetValue(grouped,
+            (Func<string, CancellationToken, Task<IReadOnlyList<FileSystemItem>>>)((_, _) => Task.FromException<IReadOnlyList<FileSystemItem>>(new TimeoutException("Test timeout"))));
+        typeof(ExplorerViewModel).GetProperty("NetworkErrorNotifier", Private)!.SetValue(grouped, (Func<string, Task>)(_ => Task.CompletedTask));
+        await grouped.Refresh();
+        Check(grouped.Items.SequenceEqual(priorRows) && grouped.IsNetworkRoot, "Failed F5 preserves the last successful grouped view.");
+        typeof(ExplorerViewModel).GetProperty("NetworkItemsLoader", Private)!.SetValue(grouped,
+            (Func<string, CancellationToken, Task<IReadOnlyList<FileSystemItem>>>)((_, _) => Task.FromResult<IReadOnlyList<FileSystemItem>>(new[] { deviceRows[0] })));
+        await grouped.Refresh();
+        Check(grouped.Items.Count == 1 && grouped.FilteredItemsView!.Groups!.Count == 1, "Successful refresh removes disconnected devices and empty categories.");
+        await grouped.NavigateToDirectoryAsync(TempRoot);
+        Check(!grouped.IsNetworkRoot && !grouped.IsGroupingEnabled, "Folder navigation restores ordinary grouping.");
+
+        using var releasePartial = new ManualResetEventSlim();
+        var partialService = (NetworkBrowserService)Activator.CreateInstance(typeof(NetworkBrowserService), Private, null,
+            new object[] { (Func<string, CancellationToken, Action<FileSystemItem>, IReadOnlyList<FileSystemItem>>)((_, _, report) =>
+            { report(Computer("Partial")); releasePartial.Wait(); return new[] { Computer("Partial") }; }), TimeSpan.FromMilliseconds(200) }, null)!;
+        NetworkEnumerationTimeoutException? partialFailure = null;
+        try { await partialService.GetItemsAsync(NetworkBrowserService.RootPath, default); }
+        catch (NetworkEnumerationTimeoutException ex) { partialFailure = ex; }
+        finally { releasePartial.Set(); }
+        Check(partialFailure?.PartialItems.Count == 1, "Native timeout carries collected items without extending its budget.");
+        int timeoutNotices = 0;
+        var partialVm = Model((_, _) => Task.FromException<IReadOnlyList<FileSystemItem>>(partialFailure!));
+        typeof(ExplorerViewModel).GetProperty("NetworkErrorNotifier", Private)!.SetValue(partialVm, (Func<string, Task>)(_ => { timeoutNotices++; return Task.CompletedTask; }));
+        await partialVm.NavigateToDirectoryAsync(NetworkBrowserService.RootPath);
+        Check(partialVm.Items.Single().Name == "Partial" && timeoutNotices == 1 && !partialVm.IsLoading, "Partial results publish while retaining the timeout notice.");
+        partialVm.Items.Add(Computer("PreviouslyFound"));
+        await partialVm.Refresh();
+        Check(partialVm.Items.Count == 2 && timeoutNotices == 2, "Incomplete refresh must not infer that previously found devices disconnected.");
+
         if (args.Contains("--probe"))
         {
             var actual = await new NetworkBrowserService().GetItemsAsync(NetworkBrowserService.RootPath, default);
-            Console.WriteLine("Shell network probe: " + actual.Count + " computers; " + string.Join(", ", actual.Select(i => i.FullPath)));
-            if (actual.Count > 0)
-            {
-                var shares = await new NetworkBrowserService().GetItemsAsync(actual[0].FullPath, default);
-                Console.WriteLine("Shell share probe: " + shares.Count + " shares; " + string.Join(", ", shares.Select(i => i.FullPath)));
-            }
+            Console.WriteLine("Shell network probe: " + actual.Count + " devices; " + string.Join(", ", actual.GroupBy(i => i.NetworkCategory).Select(g => g.Key + "=" + g.Count())));
         }
     }
 }

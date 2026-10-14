@@ -970,4 +970,10 @@
     <value>Gérer les étiquettes...</value>
   </data>
   <data name="MoveTabToOppositePane" xml:space="preserve"><value>Déplacer vers le volet opposé</value></data>
+  <data name="NetworkCategoryComputer" xml:space="preserve"><value>Ordinateurs</value></data>
+  <data name="NetworkCategoryScanner" xml:space="preserve"><value>Scanners</value></data>
+  <data name="NetworkCategoryPrinter" xml:space="preserve"><value>Imprimantes</value></data>
+  <data name="NetworkCategoryOther" xml:space="preserve"><value>Autres appareils</value></data>
+  <data name="NetworkCategoryMultifunction" xml:space="preserve"><value>Appareils multifonctions</value></data>
+  <data name="NetworkDiscoveryTimedOut" xml:space="preserve"><value>La recherche réseau a expiré. Actualisez et réessayez.</value></data>
 </root>

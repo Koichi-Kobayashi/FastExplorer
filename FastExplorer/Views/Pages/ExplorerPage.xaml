@@ -611,6 +611,26 @@
     </DataTemplate>
 
     <!--  タイル表示用のDataTemplate  -->
+    <DataTemplate x:Key="NetworkDeviceTemplate" DataType="{x:Type models:FileSystemItem}">
+      <Grid Margin="8" ToolTip="{Binding Name}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Image Width="48" Height="48" Margin="0,0,12,0" RenderOptions.BitmapScalingMode="HighQuality">
+          <Image.Source>
+            <MultiBinding Converter="{StaticResource FileIconWithSizeConverter}">
+              <Binding Path="IconItem" />
+              <Binding Source="48" />
+            </MultiBinding>
+          </Image.Source>
+        </Image>
+        <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding Name}"
+          Foreground="{DynamicResource TextFillColorPrimaryBrush}" TextTrimming="CharacterEllipsis"
+          FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}" />
+      </Grid>
+    </DataTemplate>
+
     <DataTemplate x:Key="TilesViewModelTemplate" DataType="{x:Type models:FileSystemItem}">
       <Border
         Margin="4"
@@ -1475,6 +1495,14 @@
                     </Setter.Value>
                   </Setter>
                 </DataTrigger>
+
+                <DataTrigger Binding="{Binding ViewModel.IsNetworkRoot}" Value="True">
+                  <Setter Property="Visibility" Value="Visible" />
+                  <Setter Property="View" Value="{x:Null}" />
+                  <Setter Property="ItemTemplate" Value="{StaticResource NetworkDeviceTemplate}" />
+                  <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetails}" />
+                  <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></Setter.Value></Setter>
+                </DataTrigger>
               </Style.Triggers>
             </Style>
           </ListView.Style>
@@ -1567,7 +1595,9 @@
                 <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
                   <Setter Property="Visibility" Value="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
                 </DataTrigger>
-              </Style.Triggers>
+
+                <DataTrigger Binding="{Binding ViewModel.IsNetworkRoot}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                </Style.Triggers>
             </Style>
           </DataGrid.Style>
           <DataGrid.RowStyle>
@@ -3070,6 +3100,14 @@
                         </Setter.Value>
                       </Setter>
                     </DataTrigger>
+
+                    <DataTrigger Binding="{Binding ViewModel.IsNetworkRoot}" Value="True">
+                      <Setter Property="Visibility" Value="Visible" />
+                      <Setter Property="View" Value="{x:Null}" />
+                      <Setter Property="ItemTemplate" Value="{StaticResource NetworkDeviceTemplate}" />
+                      <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetailsNormal}" />
+                      <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></Setter.Value></Setter>
+                    </DataTrigger>
                   </Style.Triggers>
                 </Style>
               </ListView.Style>
@@ -3153,7 +3191,9 @@
                     <DataTrigger Binding="{Binding ViewModel.ViewMode, FallbackValue={x:Static models:ViewMode.Details}}" Value="{x:Null}">
                       <Setter Property="Visibility" Value="Collapsed" />
                     </DataTrigger>
-                  </Style.Triggers>
+
+                    <DataTrigger Binding="{Binding ViewModel.IsNetworkRoot}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                    </Style.Triggers>
                 </Style>
               </DataGrid.Style>
               <DataGrid.RowStyle>

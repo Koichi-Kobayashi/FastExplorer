@@ -970,4 +970,10 @@
     <value>टैग प्रबंधित करें...</value>
   </data>
   <data name="MoveTabToOppositePane" xml:space="preserve"><value>दूसरे पैन में ले जाएँ</value></data>
+  <data name="NetworkCategoryComputer" xml:space="preserve"><value>कंप्यूटर</value></data>
+  <data name="NetworkCategoryScanner" xml:space="preserve"><value>स्कैनर</value></data>
+  <data name="NetworkCategoryPrinter" xml:space="preserve"><value>प्रिंटर</value></data>
+  <data name="NetworkCategoryOther" xml:space="preserve"><value>अन्य उपकरण</value></data>
+  <data name="NetworkCategoryMultifunction" xml:space="preserve"><value>बहुकार्यात्मक उपकरण</value></data>
+  <data name="NetworkDiscoveryTimedOut" xml:space="preserve"><value>नेटवर्क खोज का समय समाप्त हो गया। रीफ़्रेश करें और फिर से प्रयास करें।</value></data>
 </root>

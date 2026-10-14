@@ -970,4 +970,10 @@
     <value>Tags verwalten...</value>
   </data>
   <data name="MoveTabToOppositePane" xml:space="preserve"><value>In den anderen Bereich verschieben</value></data>
+  <data name="NetworkCategoryComputer" xml:space="preserve"><value>Computer</value></data>
+  <data name="NetworkCategoryScanner" xml:space="preserve"><value>Scanner</value></data>
+  <data name="NetworkCategoryPrinter" xml:space="preserve"><value>Drucker</value></data>
+  <data name="NetworkCategoryOther" xml:space="preserve"><value>Andere Geräte</value></data>
+  <data name="NetworkCategoryMultifunction" xml:space="preserve"><value>Multifunktionsgeräte</value></data>
+  <data name="NetworkDiscoveryTimedOut" xml:space="preserve"><value>Die Netzwerksuche hat das Zeitlimit überschritten. Aktualisieren Sie die Ansicht und versuchen Sie es erneut.</value></data>
 </root>

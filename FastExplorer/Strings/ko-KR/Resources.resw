@@ -970,4 +970,10 @@
     <value>태그 관리...</value>
   </data>
   <data name="MoveTabToOppositePane" xml:space="preserve"><value>반대쪽 창으로 이동</value></data>
+  <data name="NetworkCategoryComputer" xml:space="preserve"><value>컴퓨터</value></data>
+  <data name="NetworkCategoryScanner" xml:space="preserve"><value>스캐너</value></data>
+  <data name="NetworkCategoryPrinter" xml:space="preserve"><value>프린터</value></data>
+  <data name="NetworkCategoryOther" xml:space="preserve"><value>기타 장치</value></data>
+  <data name="NetworkCategoryMultifunction" xml:space="preserve"><value>복합기</value></data>
+  <data name="NetworkDiscoveryTimedOut" xml:space="preserve"><value>네트워크 검색 시간이 초과되었습니다. 새로 고침한 후 다시 시도하세요.</value></data>
 </root>

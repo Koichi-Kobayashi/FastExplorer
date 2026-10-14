@@ -9,13 +9,19 @@ public sealed class NetworkBrowserService
 {
     public const string RootPath = "shell:NetworkPlacesFolder";
     public static readonly TimeSpan EnumerationTimeout = TimeSpan.FromSeconds(45);
+    public static NetworkBrowserService Shared { get; } = new();
     // A cancelled native call may still be running. Bound the number of outstanding STA workers.
     private static readonly SemaphoreSlim Workers = new(2);
-    private readonly Func<string, CancellationToken, IReadOnlyList<FileSystemItem>> _enumerate;
+    private readonly Func<string, CancellationToken, Action<FileSystemItem>, IReadOnlyList<FileSystemItem>> _enumerate;
     private readonly TimeSpan _timeout;
+    private readonly object _gate = new();
+    private readonly Dictionary<string, Task<IReadOnlyList<FileSystemItem>>> _pending = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (DateTime Time, IReadOnlyList<FileSystemItem> Items)> _cache = new(StringComparer.OrdinalIgnoreCase);
 
     public NetworkBrowserService() : this(Enumerate, EnumerationTimeout) { }
     internal NetworkBrowserService(Func<string, CancellationToken, IReadOnlyList<FileSystemItem>> enumerate, TimeSpan timeout)
+        : this((path, token, _) => enumerate(path, token), timeout) { }
+    internal NetworkBrowserService(Func<string, CancellationToken, Action<FileSystemItem>, IReadOnlyList<FileSystemItem>> enumerate, TimeSpan timeout)
     {
         _enumerate = enumerate;
         _timeout = timeout;
@@ -41,18 +47,51 @@ public sealed class NetworkBrowserService
         return parts.Length == 1 ? RootPath : @"\\" + string.Join("\\", parts[..^1]);
     }
 
-    public async Task<IReadOnlyList<FileSystemItem>> GetItemsAsync(string path, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<FileSystemItem>> GetItemsAsync(string path, CancellationToken cancellationToken) =>
+        GetItemsAsync(path, cancellationToken, forceRefresh: false);
+
+    public async Task<IReadOnlyList<FileSystemItem>> GetItemsAsync(string path, CancellationToken cancellationToken, bool forceRefresh)
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        path = IsRoot(path) ? RootPath : path.TrimEnd('\\');
+        Task<IReadOnlyList<FileSystemItem>> request;
+        lock (_gate)
+        {
+            if (_pending.TryGetValue(path, out var active) && !active.IsCompleted) request = active;
+            else if (!forceRefresh && _cache.TryGetValue(path, out var saved) && DateTime.UtcNow - saved.Time < TimeSpan.FromSeconds(15))
+                return saved.Items;
+            else
+            {
+                _pending[path] = request = EnumerateAsync(path);
+                _ = request.ContinueWith(t =>
+                {
+                    if (t.IsFaulted) _ = t.Exception;
+                    lock (_gate)
+                    {
+                        if (_pending.TryGetValue(path, out var current) && ReferenceEquals(current, t)) _pending.Remove(path);
+                    }
+                }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+            }
+        }
+        // A tab owns its wait, not the shared discovery. Closing it must not cancel another pane.
+        return await request.WaitAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<IReadOnlyList<FileSystemItem>> EnumerateAsync(string path)
+    {
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
+        var partial = new System.Collections.Concurrent.ConcurrentDictionary<string, FileSystemItem>(StringComparer.OrdinalIgnoreCase);
+        using var timeout = new CancellationTokenSource();
         timeout.CancelAfter(_timeout);
         try
         {
             await Workers.WaitAsync(timeout.Token).ConfigureAwait(false);
+            System.Diagnostics.Trace.WriteLine($"Network discovery: worker acquired; {elapsed.ElapsedMilliseconds} ms");
             var completion = new TaskCompletionSource<IReadOnlyList<FileSystemItem>>(TaskCreationOptions.RunContinuationsAsynchronously);
             var token = timeout.Token;
             var thread = new Thread(() =>
             {
-                try { completion.TrySetResult(_enumerate(path, token)); }
+                try { completion.TrySetResult(_enumerate(path, token, item => partial.TryAdd(item.FullPath, item))); }
                 catch (OperationCanceledException) { completion.TrySetCanceled(token); }
                 catch (System.Runtime.InteropServices.COMException ex) when (IsRoot(path) &&
                     ex.HResult is unchecked((int)0x800704C6) or unchecked((int)0x800704CF))
@@ -71,15 +110,23 @@ public sealed class NetworkBrowserService
             catch { Workers.Release(); throw; }
             // Observe faults even when the caller has already cancelled/timed out.
             _ = completion.Task.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
-            return await completion.Task.WaitAsync(token).ConfigureAwait(false);
+            var result = await completion.Task.WaitAsync(token).ConfigureAwait(false);
+            lock (_gate)
+            {
+                if (_cache.Count >= 64) _cache.Clear();
+                _cache[path] = (DateTime.UtcNow, result);
+            }
+            System.Diagnostics.Trace.WriteLine($"Network discovery: complete; {elapsed.ElapsedMilliseconds} ms; {result.Count} items");
+            return result;
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException)
         {
-            throw new TimeoutException("ネットワークの検索がタイムアウトしました。最新の情報に更新して再試行してください。");
+            System.Diagnostics.Trace.WriteLine($"Network discovery: timeout; {elapsed.ElapsedMilliseconds} ms");
+            throw new NetworkEnumerationTimeoutException(partial.Values.ToArray());
         }
     }
 
-    private static IReadOnlyList<FileSystemItem> Enumerate(string path, CancellationToken token)
+    private static IReadOnlyList<FileSystemItem> Enumerate(string path, CancellationToken token, Action<FileSystemItem> report)
     {
         token.ThrowIfCancellationRequested();
         bool root = IsRoot(path);
@@ -87,7 +134,7 @@ public sealed class NetworkBrowserService
         using var folder = root ? new ShellFolder(KNOWNFOLDERID.FOLDERID_NetworkFolder) : new ShellFolder(path.TrimEnd('\\'));
         var items = new Dictionary<string, FileSystemItem>(StringComparer.OrdinalIgnoreCase);
         // Do not enable async enumeration: it requires Shell change notifications to receive remaining results.
-        foreach (var child in folder.EnumerateChildren(FolderItemFilter.Folders))
+        foreach (var child in folder.EnumerateChildren(root ? FolderItemFilter.Folders | FolderItemFilter.NonFolders : FolderItemFilter.Folders))
         {
             using (child)
             {
@@ -95,16 +142,36 @@ public sealed class NetworkBrowserService
                 string? target;
                 try { target = child.ParsingName; }
                 catch (System.Runtime.InteropServices.COMException) { continue; }
-                if (!TryGetUncParts(target, out var parts)) continue;
-                if (root ? parts.Length != 1 : parts.Length != 2) continue;
-                target = @"\\" + string.Join("\\", parts);
-                if (!root && !string.Equals(@"\\" + parts[0], path.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)) continue;
-                items.TryAdd(target, new FileSystemItem
+                if (string.IsNullOrWhiteSpace(target)) continue;
+                bool unc = TryGetUncParts(target, out var parts);
+                if (!root && (!unc || parts.Length != 2 || !string.Equals(@"\\" + parts[0], path.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))) continue;
+                bool server = root && unc && parts.Length == 1;
+                if (unc) target = @"\\" + string.Join("\\", parts);
+                string[] categories = Array.Empty<string>();
+                if (root)
                 {
-                    Name = parts[^1], FullPath = target, IsDirectory = true,
-                    Kind = root ? FileSystemItemKind.NetworkComputer : FileSystemItemKind.NetworkShare,
-                    Attributes = System.IO.FileAttributes.Directory
-                });
+                    try
+                    {
+                        var value = child.Properties["System.Devices.CategoryIds"];
+                        categories = value is string[] values ? values : value is string text ? new[] { text } : categories;
+                        if (categories.Length == 0)
+                        {
+                            value = child.Properties[new Vanara.PInvoke.Ole32.PROPERTYKEY(new Guid("656A3BB3-ECC0-43FD-8477-4AE0404A96CD"), 0x3004)];
+                            categories = value is string[] fallback ? fallback : value is string raw ? new[] { raw } : categories;
+                        }
+                    }
+                    catch (System.Runtime.InteropServices.COMException) { }
+                }
+                var item = new FileSystemItem
+                {
+                    Name = child.Name ?? (unc ? parts[^1] : target), FullPath = target, IsDirectory = !root || server,
+                    Kind = !root ? FileSystemItemKind.NetworkShare : server ? FileSystemItemKind.NetworkComputer : FileSystemItemKind.NetworkDevice,
+                    NetworkCategory = NetworkDeviceCategories.Classify(categories, server), ShellParsingName = target,
+                    Attributes = !root || server ? System.IO.FileAttributes.Directory : 0
+                };
+                // Parsing identity includes function-specific Shell identity; names alone are not keys.
+                items.TryAdd(target, item);
+                report(item);
             }
         }
         token.ThrowIfCancellationRequested();

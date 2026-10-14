@@ -58,8 +58,6 @@ namespace FastExplorer.Helpers.Converter
 
                 if (values[0] is not FileSystemItem item)
                     return null;
-                if (item.IsNetworkResource) return NetworkResourceIcon.Get(item.Kind);
-
                 var requestedSize = 48;
                 if (values[1] is double d)
                     requestedSize = (int)Math.Round(d);
@@ -67,6 +65,7 @@ namespace FastExplorer.Helpers.Converter
                     requestedSize = i;
 
                 requestedSize = Math.Clamp(requestedSize, 16, 256);
+                if (item.IsNetworkResource) return NetworkResourceIcon.Get(item, requestedSize);
 
                 var cacheKey = BuildCacheKey(item, requestedSize);
                 var snapshot = new FileSystemItem { FullPath = item.FullPath, Extension = item.Extension, IsDirectory = item.IsDirectory };

@@ -13,7 +13,11 @@ public partial class ExplorerPage
         if (path != null)
         {
             var open = new MenuItem { Header = LocalizationHelper.GetString("Open", "開く") };
-            open.Click += async (_, _) => await vm.NavigateToDirectoryAsync(path);
+            open.Click += async (_, _) =>
+            {
+                var item = vm.Items.FirstOrDefault(item => item.FullPath == path);
+                if (item != null) await vm.NavigateToItemCommand.ExecuteAsync(item);
+            };
             menu.Items.Add(open);
             var copy = new MenuItem { Header = LocalizationHelper.GetString("CopyPath", "パスをコピー") };
             copy.Click += (_, _) =>

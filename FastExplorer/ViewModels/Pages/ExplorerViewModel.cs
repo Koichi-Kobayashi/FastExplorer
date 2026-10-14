@@ -158,6 +158,11 @@ namespace FastExplorer.ViewModels.Pages
         {
             // FileSystemWatcherを更新
             UpdateFileSystemWatcher(value);
+            OnPropertyChanged(nameof(IsNetworkRoot));
+            OnPropertyChanged(nameof(IsNetworkContainer));
+            if (IsNetworkRoot || _itemsViewSource?.View?.GroupDescriptions.OfType<PropertyGroupDescription>()
+                .Any(group => group.PropertyName == nameof(FileSystemItem.NetworkCategoryLabel)) == true)
+                UpdateGrouping();
         }
 
         public void UpdatePathsAfterRename(string oldPath, string newPath)
@@ -771,6 +776,29 @@ namespace FastExplorer.ViewModels.Pages
         {
             if (item == null) return;
             var path = item.FullPath;
+            if (item.Kind == FileSystemItemKind.NetworkDevice)
+            {
+                try
+                {
+                    if (NetworkDeviceInvokerOverride != null) await NetworkDeviceInvokerOverride(item);
+                    else await FileOpenWorker.RunAsync(() =>
+                    {
+                        using var shellItem = new Vanara.Windows.Shell.ShellItem(item.ShellParsingName ?? path);
+                        var execute = new Vanara.PInvoke.Shell32.SHELLEXECUTEINFO
+                        {
+                            cbSize = System.Runtime.InteropServices.Marshal.SizeOf<Vanara.PInvoke.Shell32.SHELLEXECUTEINFO>(),
+                            fMask = Vanara.PInvoke.Shell32.ShellExecuteMaskFlags.SEE_MASK_IDLIST,
+                            lpIDList = (IntPtr)shellItem.PIDL,
+                            nShellExecuteShow = Vanara.PInvoke.ShowWindowCommand.SW_SHOWNORMAL
+                        };
+                        if (!Vanara.PInvoke.Shell32.ShellExecuteEx(ref execute))
+                            throw new System.ComponentModel.Win32Exception(System.Runtime.InteropServices.Marshal.GetLastWin32Error());
+                        return true;
+                    });
+                }
+                catch (Exception ex) { await NetworkErrorNotifier(ex.Message); }
+                return;
+            }
             if (item.IsDirectory) { NavigateToDirectory(path); return; }
             var recent = AddToRecentFilesAsync(path);
             try
@@ -829,8 +857,13 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="showProgressRing">プログレスリングを表示するかどうか</param>
         public Task NavigateToDirectoryAsync(string path, bool addToHistory = true, bool forceRefresh = false, bool showProgressRing = true)
         {
-            ++NavigationRequestVersion;
             path = NavigationPathIdentity.Normalize(path);
+            if (!forceRefresh && NetworkBrowserService.IsNetworkContainer(path) &&
+                NavigationPathIdentity.Equals(_pendingNetworkPath, path) && _activeNavigationTask is { IsCompleted: false } &&
+                _navigationCancellationTokenSource?.IsCancellationRequested != true)
+                return _activeNavigationTask;
+            _pendingNetworkPath = NetworkBrowserService.IsNetworkContainer(path) ? path : null;
+            ++NavigationRequestVersion;
             if (NavigationPathIdentity.Equals(CurrentPath, path)) path = CurrentPath;
             var redirected = NavigationRedirect?.Invoke(path, false);
             if (redirected != null) return _activeNavigationTask = CompleteRedirectAsync(redirected);
@@ -987,7 +1020,9 @@ namespace FastExplorer.ViewModels.Pages
             {
                 if (isNetworkContainer)
                 {
-                    fileItems = await NetworkItemsLoader(path, cancellationToken);
+                    fileItems = UsesDefaultNetworkLoader
+                        ? await NetworkBrowserService.Shared.GetItemsAsync(path, cancellationToken, forceRefresh)
+                        : await NetworkItemsLoader(path, cancellationToken);
                 }
                 else if (isTagPath)
                 {
@@ -1015,6 +1050,14 @@ namespace FastExplorer.ViewModels.Pages
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 return false;
+            }
+            catch (NetworkEnumerationTimeoutException ex) when (ex.PartialItems.Count > 0 && !cancellationToken.IsCancellationRequested)
+            {
+                fileItems = NavigationPathIdentity.Equals(CurrentPath, path)
+                    ? Items.Concat(ex.PartialItems).GroupBy(item => item.FullPath, StringComparer.OrdinalIgnoreCase).Select(group => group.Last()).ToArray()
+                    : ex.PartialItems;
+                NavigationErrorReported = true;
+                await NetworkErrorNotifier(ex.Message);
             }
             catch (Exception ex) when (isNetworkContainer || NetworkBrowserService.IsUnc(path) || ex is IOException or UnauthorizedAccessException)
             {
@@ -2519,6 +2562,14 @@ namespace FastExplorer.ViewModels.Pages
 
             // 既存のグループ化をクリア
             view.GroupDescriptions.Clear();
+
+            if (IsNetworkRoot)
+            {
+                view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(FileSystemItem.NetworkCategoryLabel)));
+                IsGroupingEnabled = true;
+                OnPropertyChanged(nameof(FilteredItemsView));
+                return;
+            }
 
             // グループ化が"None"の場合は何もしない
             if (_groupBy == "None")

@@ -684,7 +684,9 @@ namespace FastExplorer.Views.Pages
             }
 
             var viewMode = targetTab.ViewModel.ViewMode;
-            var isDetailsView = viewMode == Models.ViewMode.Details;
+            var isDetailsView = viewMode == Models.ViewMode.Details && !targetTab.ViewModel.IsNetworkRoot;
+            if (targetTab.ViewModel.IsNetworkRoot)
+                listView = FindChild<ListView>(this, list => list.IsVisible && ReferenceEquals(list.DataContext, targetTab));
 
             if (isDetailsView && dataGrid != null && dataGrid.Items.Count > 0)
             {

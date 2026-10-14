@@ -970,4 +970,10 @@
     <value>タグを管理...</value>
   </data>
   <data name="MoveTabToOppositePane" xml:space="preserve"><value>反対側のペインへ移動</value></data>
+  <data name="NetworkCategoryComputer" xml:space="preserve"><value>コンピューター</value></data>
+  <data name="NetworkCategoryScanner" xml:space="preserve"><value>スキャナー</value></data>
+  <data name="NetworkCategoryPrinter" xml:space="preserve"><value>プリンター</value></data>
+  <data name="NetworkCategoryOther" xml:space="preserve"><value>その他のデバイス</value></data>
+  <data name="NetworkCategoryMultifunction" xml:space="preserve"><value>多機能デバイス</value></data>
+  <data name="NetworkDiscoveryTimedOut" xml:space="preserve"><value>ネットワークの検索がタイムアウトしました。最新の情報に更新して再試行してください。</value></data>
 </root>
