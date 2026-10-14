@@ -229,6 +229,27 @@ internal static class Program
         Check(routeCalls == 1 && ReferenceEquals(clickRoute, invokedRoute), "Click and ItemInvoked share one in-flight navigation from an ordinary folder tab.");
         routeResult.SetResult(new[] { Computer("Route") }); await clickRoute; await invokedRoute;
 
+        var sharedResult = new TaskCompletionSource<IReadOnlyList<FileSystemItem>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var tabA = Model((_, _) => sharedResult.Task);
+        var tabB = Model((_, _) => sharedResult.Task);
+        await tabA.NavigateToDirectoryAsync(TempRoot);
+        await tabB.NavigateToDirectoryAsync(TempRoot);
+        var pendingA = tabA.NavigateToDirectoryAsync(NetworkBrowserService.RootPath);
+        var pendingB = tabB.NavigateToDirectoryAsync(NetworkBrowserService.RootPath);
+        Check(tabA.IsNetworkSearchPending && tabB.IsNetworkSearchPending && tabA.IsLoading && tabB.IsLoading,
+            "Each tab immediately displays its own pending shared network search.");
+        Check(tabB.CanGoBack, "Back is available before the pending destination has created history.");
+        tabB.NavigateToParentCommand.Execute(null);
+        Check(!tabB.IsNetworkSearchPending && !tabB.IsLoading && tabB.CurrentPath == TempRoot && tabA.IsNetworkSearchPending,
+            "Back cancels only B's search and preserves its original folder while A continues.");
+        sharedResult.SetResult(new[] { Computer("Tabs") });
+        await pendingA; await pendingB;
+        Check(tabA.IsNetworkRoot && !tabA.IsNetworkSearchPending && tabA.CanGoBack && !tabB.IsNetworkRoot,
+            "Shared discovery completion cannot move a canceled tab; successful navigation retains Back history.");
+        tabA.NavigateToParentCommand.Execute(null);
+        await Until(() => tabA.CurrentPath == TempRoot);
+        Check(tabA.CanGoForward, "Back from the completed network view records Forward history.");
+
         var classify = typeof(FileSystemItem).Assembly.GetType("FastExplorer.Models.NetworkDeviceCategories")!
             .GetMethod("Classify", BindingFlags.Static | BindingFlags.NonPublic)!;
         NetworkDeviceCategory Category(string id, bool server = false) => (NetworkDeviceCategory)classify.Invoke(null, new object[] { new[] { id }, server })!;

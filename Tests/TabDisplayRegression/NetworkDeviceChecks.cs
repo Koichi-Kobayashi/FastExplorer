@@ -58,6 +58,42 @@ internal static partial class Program
             var request = (Task)typeof(MainWindowViewModel).GetMethod("NavigateToPathInternal", hidden)!.Invoke(navigation, [NetworkBrowserService.RootPath])!;
             Await(request); Pump();
             Assert(loads == 1 && tab.CurrentPath == NetworkBrowserService.RootPath, "NavigationView awaits exactly one network request");
+            // Aの探索中にBへ切り替えて同じ要求を発行し、待機表示と戻るを検証する。
+            Await(tab.ViewModel.NavigateToDirectoryAsync(root));
+            var second = (ExplorerTab)typeof(ExplorerPageViewModel).GetMethod("CreateTabInternal", hidden)!.Invoke(owner, [null, true])!;
+            Models.Add(second.ViewModel); owner.Tabs.Add(second); second.IsItemsLoaded = true;
+            second.ViewModel.NavigateToHome(addToHistory: false);
+            var sharedResult = new TaskCompletionSource<IReadOnlyList<FileSystemItem>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            foreach (var value in new[] { tab, second })
+                typeof(ExplorerViewModel).GetProperty("NetworkItemsLoader", hidden)!.SetValue(value.ViewModel,
+                    (Func<string, CancellationToken, Task<IReadOnlyList<FileSystemItem>>>)((_, _) => sharedResult.Task));
+            owner.SelectedTab = tab; Pump();
+            var searchA = (Task)typeof(MainWindowViewModel).GetMethod("NavigateToPathInternal", hidden)!.Invoke(navigation, [NetworkBrowserService.RootPath])!;
+            owner.SelectedTab = second; Pump();
+            var searchB = (Task)typeof(MainWindowViewModel).GetMethod("NavigateToPathInternal", hidden)!.Invoke(navigation, [NetworkBrowserService.RootPath])!;
+            Pump();
+            Assert(tab.ViewModel.IsNetworkSearchPending && second.ViewModel.IsNetworkSearchPending, "A and B retain their own pending request");
+            Assert(Descendants<Wpf.Ui.Controls.ProgressRing>(page).Any(ring => ring.IsVisible && ReferenceEquals(ring.DataContext, second)), "B shows progress immediately, including when starting from Home");
+            var backButton = Descendants<Button>(page).Single(button => button.IsVisible && ReferenceEquals(button.Command, second.ViewModel.NavigateToParentCommand));
+            Assert(backButton.IsEnabled, "Back button is enabled during B's search without committed history");
+            var backPeer = new System.Windows.Automation.Peers.ButtonAutomationPeer(backButton);
+            ((System.Windows.Automation.Provider.IInvokeProvider)backPeer.GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke)!).Invoke();
+            Pump();
+            Assert(!second.ViewModel.IsNetworkSearchPending && second.ViewModel.IsHomePage && tab.ViewModel.IsNetworkSearchPending, "Actual Back button cancels B only");
+            var retrySearchB = (Task)typeof(MainWindowViewModel).GetMethod("NavigateToPathInternal", hidden)!.Invoke(navigation, [NetworkBrowserService.RootPath])!;
+            Pump();
+            var backWhileSearching = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.XButton1) { RoutedEvent = Mouse.PreviewMouseDownEvent };
+            page.RaiseEvent(backWhileSearching); Pump();
+            Assert(backWhileSearching.Handled && !second.ViewModel.IsNetworkSearchPending && second.ViewModel.IsHomePage && tab.ViewModel.IsNetworkSearchPending,
+                "Mouse Back cancels only B's pending request and preserves Home");
+            sharedResult.SetResult(rows); Await(searchA); Await(searchB); Await(retrySearchB); Pump();
+            Assert(tab.ViewModel.IsNetworkRoot && second.ViewModel.IsHomePage && !second.ViewModel.IsNetworkRoot, "Late shared results cannot navigate canceled B");
+            owner.SelectedTab = tab; Pump();
+            tab.ViewModel.NavigateToParentCommand.Execute(null);
+            for (int wait = 0; tab.CurrentPath != root && wait < 300; wait++) { Pump(); Thread.Sleep(5); }
+            Assert(tab.CurrentPath == root && tab.ViewModel.CanGoForward, "Back button works after A completes network navigation");
+            owner.Tabs.Remove(second);
+            Configure(tab);
             void Check(ExplorerTab value)
             {
                 Await(value.ViewModel.NavigateToDirectoryAsync(NetworkBrowserService.RootPath)); Pump();

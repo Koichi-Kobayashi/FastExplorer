@@ -339,7 +339,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void UpdateNavigationButtonsState()
         {
-            CanGoBack = _backHistory.Count > 0;
+            CanGoBack = _backHistory.Count > 0 || IsNetworkSearchPending;
             CanGoForward = _forwardHistory.Count > 0;
         }
         
@@ -662,6 +662,9 @@ namespace FastExplorer.ViewModels.Pages
         [RelayCommand]
         private void NavigateToParent()
         {
+            // 未確定のネットワーク移動は、そのタブの待機だけを取り消す。
+            // 共有探索や元のフォルダー・履歴は変更しない。
+            if (CancelPendingNetworkSearch()) return;
             var target = _backHistory.Count > 0 ? _backHistory.Peek() :
                 NetworkBrowserService.GetParent(CurrentPath) ?? _fileSystemService.GetParentPath(CurrentPath) ?? string.Empty;
             if (TryRedirectNavigation(target, preserveHistory: true)) return;
@@ -864,13 +867,16 @@ namespace FastExplorer.ViewModels.Pages
                 return _activeNavigationTask;
             _pendingNetworkPath = NetworkBrowserService.IsNetworkContainer(path) ? path : null;
             ++NavigationRequestVersion;
+            IsNetworkSearchPending = false;
             if (NavigationPathIdentity.Equals(CurrentPath, path)) path = CurrentPath;
             var redirected = NavigationRedirect?.Invoke(path, false);
             if (redirected != null) return _activeNavigationTask = CompleteRedirectAsync(redirected);
             LastNavigationDestination = this;
+            IsNetworkSearchPending = NetworkBrowserService.IsNetworkContainer(path) && !_isClosed;
             var task = NavigateToDirectoryCoreAsync(path, addToHistory, forceRefresh, showProgressRing);
-            _activeNavigationTask = task;
-            return task;
+            var request = CompleteNavigationRequestAsync(task, NavigationRequestVersion);
+            _activeNavigationTask = request;
+            return request;
         }
 
         private async Task<bool> NavigateToDirectoryCoreAsync(string path, bool addToHistory, bool forceRefresh, bool showProgressRing)
@@ -994,7 +1000,8 @@ namespace FastExplorer.ViewModels.Pages
             // ProgressRing は短時間だと「点滅してチラつく」ので遅延表示にする
             if (showProgressRing)
             {
-                StartLoadingIndicatorDelay(cancellationToken);
+                if (isNetworkContainer) IsLoading = true;
+                else StartLoadingIndicatorDelay(cancellationToken);
             }
             
             // Dispatcherをキャッシュ（パフォーマンス向上、Task.Yieldを削除して高速化）
@@ -1479,6 +1486,7 @@ namespace FastExplorer.ViewModels.Pages
         public void NavigateToHome(bool addToHistory = true)
         {
             ++NavigationRequestVersion;
+            IsNetworkSearchPending = false;
             if (TryRedirectNavigation(string.Empty)) return;
             if (_isClosed) return;
             CancelPendingUiWork();

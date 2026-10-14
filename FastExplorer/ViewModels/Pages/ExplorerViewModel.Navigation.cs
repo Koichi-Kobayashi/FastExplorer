@@ -10,6 +10,36 @@ public partial class ExplorerViewModel
     internal bool NavigationErrorReported { get; set; }
     public ExplorerViewModel? LastNavigationDestination { get; private set; }
     private int _redirectRevision;
+    private bool _isNetworkSearchPending;
+    public bool IsNetworkSearchPending
+    {
+        get => _isNetworkSearchPending;
+        private set
+        {
+            if (SetProperty(ref _isNetworkSearchPending, value)) UpdateNavigationButtonsState();
+        }
+    }
+
+    private async Task<bool> CompleteNavigationRequestAsync(Task<bool> task, int version)
+    {
+        try { return await task; }
+        finally { if (version == NavigationRequestVersion) IsNetworkSearchPending = false; }
+    }
+
+    private bool CancelPendingNetworkSearch()
+    {
+        if (!IsNetworkSearchPending) return false;
+        ++NavigationRequestVersion;
+        _navigationCancellationTokenSource?.Cancel();
+        CancelPendingUiWork();
+        _loadingIndicatorNonce++;
+        _pendingNetworkPath = null;
+        _isNavigating = false;
+        _isBulkUpdatingItems = false;
+        IsLoading = false;
+        IsNetworkSearchPending = false;
+        return true;
+    }
 
     private bool TryRedirectNavigation(string path, bool preserveHistory = false)
     {
