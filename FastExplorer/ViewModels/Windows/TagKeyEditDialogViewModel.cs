@@ -119,7 +119,7 @@ namespace FastExplorer.ViewModels.Windows
                 {
                     await TagKeysRepository.UpdateTagKeyAsync(conn, _key, name, color, order, null, ct);
                 }, cancellationToken);
-                if (saved) TagChangeNotifier.NotifyTagsChanged();
+                if (saved) TagChangeNotifier.NotifyTagsChanged(new[] { _key });
                 return saved;
             }
             catch { return false; }
@@ -139,7 +139,7 @@ namespace FastExplorer.ViewModels.Windows
                 {
                     await TagKeysRepository.DeleteTagKeyAsync(conn, _key, null, ct);
                 }, cancellationToken);
-                if (deleted) TagChangeNotifier.NotifyTagsChanged();
+                if (deleted) TagChangeNotifier.NotifyTagsChanged(new[] { _key });
                 return deleted;
             }
             catch (InvalidOperationException ex) when (!cancellationToken.IsCancellationRequested)

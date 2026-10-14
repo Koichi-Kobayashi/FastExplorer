@@ -50,7 +50,16 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--details-columns-only"))
+            if (args.Contains("--folder-tags-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    ConfigurePageResources(app);
+                    CheckFolderTags(app, service, root, theme);
+                }
+            }
+            else if (args.Contains("--details-columns-only"))
             {
                 CheckDetailsColumnPersistence(root);
                 foreach (var theme in new[] { "Light", "Dark" })
@@ -164,6 +173,7 @@ internal static partial class Program
         {
             foreach (var model in Models)
                 typeof(ExplorerViewModel).GetMethod("CleanupTabResources", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(model, null);
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             if (Path.GetDirectoryName(root) != testBase) throw new Exception("Unexpected test path");
             Directory.Delete(root, true);
             app.Shutdown();

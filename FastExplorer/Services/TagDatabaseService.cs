@@ -60,7 +60,7 @@ public sealed class TagDatabaseService
                 foreach (var path in paths) await TagAssignmentsRepository.AssignTagAsync(conn, path, key, tx, token);
                 await tx.CommitAsync(token);
             }, ct);
-            if (assigned) TagAssignmentsChangeNotifier.NotifyTagAssignmentsChanged();
+            if (assigned) TagAssignmentsChangeNotifier.NotifyTagAssignmentsChanged(new[] { key }, paths);
             return assigned;
         }
         catch { return false; }

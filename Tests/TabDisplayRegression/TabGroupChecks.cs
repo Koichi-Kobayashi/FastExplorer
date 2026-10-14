@@ -144,7 +144,7 @@ internal static partial class Program
             strip = Descendants<SideTabStrip>(page).Single(s => s.IsVisible);
             list = (ListBox)strip.FindName("TabList");
             var item = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(values[0]);
-            Assert(item.ToolTip as string == values[0].ParentPath, theme + ": grouped tab keeps parent path tooltip");
+            Assert(item.ToolTip as string == values[0].TagToolTip, theme + ": grouped tab keeps full path and tags tooltip");
             Assert(owner.TryAssignTabToGroup(values[4], a.Id), theme + ": tab can enter a group using the shared menu operation");
             Pump();
             Assert(ReferenceEquals(vm.SelectedTab, values[0]), theme + ": membership edits retain selection");

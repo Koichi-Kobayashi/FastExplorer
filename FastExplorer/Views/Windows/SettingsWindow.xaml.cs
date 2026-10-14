@@ -34,8 +34,10 @@ namespace FastExplorer.Views.Windows
         /// <see cref="SettingsWindow"/>クラスの新しいインスタンスを初期化します
         /// </summary>
         /// <param name="viewModel">設定ページのViewModel</param>
-        public SettingsWindow(SettingsViewModel viewModel)
+        private bool _openTags;
+        public SettingsWindow(SettingsViewModel viewModel, bool openTags = false)
         {
+            _openTags = openTags;
             ViewModel = viewModel;
             DataContext = this;
 
@@ -122,8 +124,12 @@ namespace FastExplorer.Views.Windows
                 };
 
                 // デフォルトで全般ページを表示し、GeneralNavItemのIsActiveをtrueに設定
-                SetActiveNavigationItem(GeneralNavItem);
-                NavigateToPage(typeof(GeneralSettingsPage));
+                if (_openTags) ShowTagsPage();
+                else
+                {
+                    SetActiveNavigationItem(GeneralNavItem);
+                    NavigateToPage(typeof(GeneralSettingsPage));
+                }
             }
             catch (Exception)
             {
@@ -177,6 +183,13 @@ namespace FastExplorer.Views.Windows
         /// アクティブなNavigationViewItemを設定します
         /// </summary>
         /// <param name="activeItem">アクティブにするNavigationViewItem</param>
+        internal void ShowTagsPage()
+        {
+            _openTags = true;
+            SetActiveNavigationItem(TagsNavItem);
+            NavigateToPage(typeof(TagsSettingsPage));
+        }
+
         private void SetActiveNavigationItem(NavigationViewItem activeItem)
         {
             // すべてのNavigationViewItemのIsActiveをfalseに設定

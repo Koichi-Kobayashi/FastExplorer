@@ -30,7 +30,32 @@
         /// </summary>
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(ParentPath))]
+        [NotifyPropertyChangedFor(nameof(TagToolTip))]
         private string _currentPath = string.Empty;
+
+        [ObservableProperty]
+        private string _folderTagLabel = string.Empty;
+
+        private string[] _folderTagNames = Array.Empty<string>();
+        internal int TagLoadGeneration { get; set; }
+        public string TagToolTip => _folderTagNames.Length == 0 ? CurrentPath :
+            CurrentPath + "\n\n" + Helpers.LocalizationHelper.GetString("Tags", "タグ") + ":\n" + string.Join("\n", _folderTagNames);
+
+        internal void SetFolderTags(IEnumerable<string> names)
+        {
+            _folderTagNames = names.ToArray();
+            FolderTagLabel = Services.TabTagPresentation.Label(_folderTagNames);
+            OnPropertyChanged(nameof(TagToolTip));
+        }
+
+        internal void RefreshTagToolTip() => OnPropertyChanged(nameof(TagToolTip));
+
+        partial void OnCurrentPathChanged(string value)
+        {
+            ++TagLoadGeneration;
+            SetFolderTags(Array.Empty<string>());
+            Services.TabTagPresentation.RequestRefresh(this);
+        }
 
         public string ParentPath
         {

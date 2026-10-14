@@ -124,7 +124,7 @@ namespace FastExplorer.Data
                     LEFT JOIN tags t            ON t.tag_id = a.tag_id AND t.owner IS NULL
                     LEFT JOIN tag_keys k        ON k.tag_key_id = t.tag_key_id
                     WHERE k.display_name IS NOT NULL
-                    ORDER BY p.path, k.sort_order, k.display_name;
+                    ORDER BY p.path, k.sort_order, k.display_name, k.key;
                     """;
 
                 await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
@@ -199,7 +199,7 @@ namespace FastExplorer.Data
                     LEFT JOIN tags t            ON t.tag_id = a.tag_id AND t.owner IS NULL
                     LEFT JOIN tag_keys k        ON k.tag_key_id = t.tag_key_id
                     WHERE k.key IS NOT NULL
-                    ORDER BY p.path, k.sort_order, k.display_name;
+                    ORDER BY p.path, k.sort_order, k.display_name, k.key;
                     """;
 
                 await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);

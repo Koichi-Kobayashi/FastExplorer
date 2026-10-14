@@ -966,4 +966,7 @@
   <data name="FitAllDetailsColumns" xml:space="preserve"><value>すべての列幅を自動調整</value></data>
   <data name="ResetDetailsColumns" xml:space="preserve"><value>列の設定を初期状態に戻す</value></data>
   <data name="FullPath" xml:space="preserve"><value>フルパス</value></data>
+  <data name="ManageTags" xml:space="preserve">
+    <value>タグを管理...</value>
+  </data>
 </root>

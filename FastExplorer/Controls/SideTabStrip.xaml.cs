@@ -78,12 +78,19 @@ public partial class SideTabStrip : UserControl
             _restoreOperation?.Abort();
         };
         IsVisibleChanged += (_, _) => { if (IsVisible) { RestoreWidth(); QueueRestore(); } };
-        PreviewMouseDown += (_, _) => ActivatePane();
+        PreviewMouseDown += (_, e) => { if (e.ChangedButton != MouseButton.Right) ActivatePane(); };
         GotKeyboardFocus += (_, _) => ActivatePane();
         TabList.PreviewMouseRightButtonDown += (_, e) =>
         {
-            if (FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject)?.DataContext is ExplorerTab tab)
-                TabList.SetCurrentValue(ListBox.SelectedItemProperty, tab);
+            if (FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject) is { DataContext: ExplorerTab tab } row && row.ContextMenu is { } menu)
+            {
+                // Keep selection intact; the menu owns the right-clicked tab independently.
+                menu.DataContext = tab;
+                menu.Tag = tab;
+                menu.PlacementTarget = row;
+                menu.IsOpen = true;
+                e.Handled = true;
+            }
         };
     }
 

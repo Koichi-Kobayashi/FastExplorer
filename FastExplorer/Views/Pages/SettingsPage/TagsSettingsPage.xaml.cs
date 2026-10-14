@@ -25,8 +25,16 @@ namespace FastExplorer.Views.Pages.SettingsPage
             // タグ情報を読み込み
             Loaded += async (s, e) =>
             {
+                FastExplorer.Services.TagChangeNotifier.TagsChanged -= TagsChanged;
+                FastExplorer.Services.TagChangeNotifier.TagsChanged += TagsChanged;
                 await ViewModel.LoadTagsAsync();
             };
+            Unloaded += (_, _) => FastExplorer.Services.TagChangeNotifier.TagsChanged -= TagsChanged;
+        }
+
+        private async void TagsChanged(object? sender, EventArgs e)
+        {
+            await Dispatcher.InvokeAsync(() => ViewModel.LoadTagsAsync()).Task.Unwrap();
         }
     }
 }

@@ -119,7 +119,7 @@ namespace FastExplorer.ViewModels.Pages
                 if (!deleted) return;
 
                 // ナビゲーション等へタグ変更を通知
-                TagChangeNotifier.NotifyTagsChanged();
+                TagChangeNotifier.NotifyTagsChanged(new[] { key });
 
                 // タグ一覧を再読み込み
                 await LoadTagsAsync();

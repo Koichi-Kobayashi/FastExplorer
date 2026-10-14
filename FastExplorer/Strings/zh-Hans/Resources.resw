@@ -966,4 +966,7 @@
   <data name="FitAllDetailsColumns" xml:space="preserve"><value>自动调整所有列宽度</value></data>
   <data name="ResetDetailsColumns" xml:space="preserve"><value>重置列设置</value></data>
   <data name="FullPath" xml:space="preserve"><value>完整路径</value></data>
+  <data name="ManageTags" xml:space="preserve">
+    <value>管理标签...</value>
+  </data>
 </root>

@@ -2099,15 +2099,19 @@ namespace FastExplorer.ShellContextMenu
             }
         }
 
-        private static MenuItem CreateTagAssignMenuItem(
+        public static MenuItem CreateTagAssignMenuItem(
             string[] filePaths,
             System.Windows.Media.Brush backgroundBrush,
             System.Windows.Media.Brush borderBrush,
             System.Windows.Media.Brush foregroundBrush,
             Window ownerWindow,
             Action? onMenuItemClicked,
-            WpfContextMenu wpfContextMenu)
+            WpfContextMenu wpfContextMenu,
+            TagDatabaseService? tagDatabase = null)
         {
+            var targets = filePaths.Where(p => !string.IsNullOrWhiteSpace(p))
+                .Select(p => p.Trim().Trim('"')).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            var database = tagDatabase ?? new TagDatabaseService();
             var tagMenuItem = new MenuItem
             {
                 Header = LocalizationHelper.GetString("Tags", "タグ"),
@@ -2161,18 +2165,14 @@ namespace FastExplorer.ShellContextMenu
                 foreach (var previous in previousItems) tagMenuItem.Items.Remove(previous);
 
                 IReadOnlyList<TagKeyDto> tagKeys = Array.Empty<TagKeyDto>();
+                var assigned = new Dictionary<string, List<TagDto>>(StringComparer.OrdinalIgnoreCase);
                 try
                 {
-                    tagKeys = await Task.Run(async () =>
+                    tagKeys = await database.ReadAsync<IReadOnlyList<TagKeyDto>>(async (conn, ct) =>
                     {
-                        var dbPath = DbInitializer.GetDbPath();
-                        if (!File.Exists(dbPath))
-                            return (IReadOnlyList<TagKeyDto>)Array.Empty<TagKeyDto>();
-
-                        await using var conn = new SqliteConnection($"Data Source={dbPath}");
-                        await conn.OpenAsync().ConfigureAwait(false);
-                        return await TagKeysRepository.GetAllTagKeysAsync(conn).ConfigureAwait(false);
-                    }).ConfigureAwait(false);
+                        assigned = await TagLookupRepository.GetTagsByPathsAsync(conn, targets, null, ct).ConfigureAwait(false);
+                        return await TagKeysRepository.GetAllTagKeysAsync(conn, null, ct).ConfigureAwait(false);
+                    }, Array.Empty<TagKeyDto>()).ConfigureAwait(false);
                 }
                 catch
                 {
@@ -2206,6 +2206,8 @@ namespace FastExplorer.ShellContextMenu
                             Background = backgroundBrush,
                             Foreground = foregroundBrush,
                             Tag = t.key,
+                            IsCheckable = true,
+                            IsChecked = targets.Length > 0 && targets.All(path => assigned.TryGetValue(path, out var tags) && tags.Any(tag => tag.key == t.key)),
                             Icon = new FluentIconElement
                             {
                                 FontSize = 16,
@@ -2222,35 +2224,28 @@ namespace FastExplorer.ShellContextMenu
                             wpfContextMenu.IsOpen = false;
 
                             var tagKey = t.key;
-                            var paths = filePaths
-                                .Where(p => !string.IsNullOrWhiteSpace(p))
-                                .Select(p => p.Trim().Trim('"'))
-                                .Distinct(StringComparer.OrdinalIgnoreCase)
-                                .ToArray();
+                            var paths = targets;
 
                             try
                             {
-                                await Task.Run(async () =>
+                                bool saved = await database.WriteAsync(async (conn, ct) =>
                                 {
-                                    var dbPath = DbInitializer.GetDbPath();
-                                    if (!File.Exists(dbPath))
-                                        return;
-
-                                    await using var conn = new SqliteConnection($"Data Source={dbPath}");
-                                    await conn.OpenAsync().ConfigureAwait(false);
-
-                                    await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync().ConfigureAwait(false);
+                                    await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+                                    // One decision for the whole selection. MenuItem has already toggled
+                                    // IsChecked, so do not use that value to toggle assignments again.
+                                    bool allAssigned = paths.Length > 0;
+                                    foreach (var p in paths)
+                                        allAssigned &= await TagAssignmentsRepository.HasTagAsync(conn, p, tagKey, tx, ct).ConfigureAwait(false);
                                     foreach (var p in paths)
                                     {
-                                        // 既に付いているなら解除、付いていないなら付与（トグル動作）
-                                        var hasTag = await TagAssignmentsRepository.HasTagAsync(conn, p, tagKey, tx).ConfigureAwait(false);
-                                        if (hasTag)
-                                            await TagAssignmentsRepository.UnassignTagAsync(conn, p, tagKey, tx).ConfigureAwait(false);
+                                        if (allAssigned)
+                                            await TagAssignmentsRepository.UnassignTagAsync(conn, p, tagKey, tx, ct).ConfigureAwait(false);
                                         else
-                                            await TagAssignmentsRepository.AssignTagAsync(conn, p, tagKey, tx).ConfigureAwait(false);
+                                            await TagAssignmentsRepository.AssignTagAsync(conn, p, tagKey, tx, ct).ConfigureAwait(false);
                                     }
-                                    await tx.CommitAsync().ConfigureAwait(false);
+                                    await tx.CommitAsync(ct).ConfigureAwait(false);
                                 }).ConfigureAwait(false);
+                                if (!saved) return;
                             }
                             catch
                             {
@@ -2263,7 +2258,7 @@ namespace FastExplorer.ShellContextMenu
                             {
                                 Application.Current?.Dispatcher.Invoke(() =>
                                 {
-                                    TagAssignmentsChangeNotifier.NotifyTagAssignmentsChanged();
+                                    TagAssignmentsChangeNotifier.NotifyTagAssignmentsChanged(new[] { tagKey }, paths);
                                 });
                             }
                             catch
@@ -2283,8 +2278,7 @@ namespace FastExplorer.ShellContextMenu
                         Background = backgroundBrush, Foreground = foregroundBrush
                     };
                     // Snapshot targets while the context menu still owns the original selection.
-                    var createTargets = filePaths.Where(p => !string.IsNullOrWhiteSpace(p))
-                        .Select(p => p.Trim().Trim('"')).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                    var createTargets = targets;
                     create.Click += async (_, args) =>
                     {
                         args.Handled = true;
@@ -2293,6 +2287,20 @@ namespace FastExplorer.ShellContextMenu
                         await FastExplorer.Views.Windows.TagCreationFlow.CreateAndAssignAsync(ownerWindow, createTargets);
                     };
                     tagMenuItem.Items.Add(create);
+                    var manage = new MenuItem
+                    {
+                        Header = LocalizationHelper.GetString("ManageTags"),
+                        Padding = new Thickness(8, 6, 8, 6), MinHeight = 32,
+                        Background = backgroundBrush, Foreground = foregroundBrush
+                    };
+                    manage.Click += (_, args) =>
+                    {
+                        args.Handled = true;
+                        onMenuItemClicked?.Invoke();
+                        wpfContextMenu.IsOpen = false;
+                        FastExplorer.Views.Windows.TagManagementFlow.Show(ownerWindow);
+                    };
+                    tagMenuItem.Items.Add(manage);
 
                     // Items を差し替えると Popup テンプレートが再生成されることがあるため、
                     // ここでもう一度サブメニューのスタイルを適用してテーマカラーを維持する。

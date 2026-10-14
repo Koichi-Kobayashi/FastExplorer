@@ -966,4 +966,7 @@
   <data name="FitAllDetailsColumns" xml:space="preserve"><value>모든 열의 너비 자동 조정</value></data>
   <data name="ResetDetailsColumns" xml:space="preserve"><value>열 설정 초기화</value></data>
   <data name="FullPath" xml:space="preserve"><value>전체 경로</value></data>
+  <data name="ManageTags" xml:space="preserve">
+    <value>태그 관리...</value>
+  </data>
 </root>

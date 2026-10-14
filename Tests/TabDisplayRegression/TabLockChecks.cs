@@ -143,7 +143,7 @@ internal static partial class Program
                 var list=(ListBox)strip.FindName("TabList");
                 var row=(ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(tab);
                 Assert(Descendants<Button>(row).Single().Visibility==Visibility.Collapsed,"Locked Side close hidden");
-                Assert(row.ToolTip?.ToString()==tab.ParentPath,"Locked Side parent tooltip preserved");
+                Assert(row.ToolTip?.ToString()==tab.TagToolTip,"Locked Side full path and tags tooltip preserved");
                 Assert(Descendants<FrameworkElement>(row).Any(IsVisibleLockIcon),theme+": Side lock icon visible");
             }
             else Assert(Descendants<FrameworkElement>(container).Any(IsVisibleLockIcon),theme+": Top lock icon visible");

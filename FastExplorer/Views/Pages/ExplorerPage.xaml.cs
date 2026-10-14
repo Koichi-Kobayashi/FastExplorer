@@ -293,6 +293,7 @@ namespace FastExplorer.Views.Pages
             // タグ割り当て変更通知（右クリックの「タグ付与」等）で表示中のタグを更新
             TagAssignmentsChangeNotifier.TagAssignmentsChanged -= TagAssignmentsChangeNotifier_TagAssignmentsChanged;
             TagAssignmentsChangeNotifier.TagAssignmentsChanged += TagAssignmentsChangeNotifier_TagAssignmentsChanged;
+            TagChangeNotifier.TagsChanged += TagAssignmentsChangeNotifier_TagAssignmentsChanged;
 
             // 初期の選択タブのViewModelのPropertyChangedイベントを購読
             SubscribeToSelectedTabViewModel();
@@ -309,26 +310,31 @@ namespace FastExplorer.Views.Pages
 
         private void TagAssignmentsChangeNotifier_TagAssignmentsChanged(object? sender, EventArgs e)
         {
-            // 表示中のタブだけ更新（全タブ更新は重いので避ける）
-            try
+            if (!Dispatcher.CheckAccess())
             {
-                if (ViewModel.IsSplitPaneEnabled)
-                {
-                    var left = ViewModel.SelectedLeftPaneTab?.ViewModel;
-                    var right = ViewModel.SelectedRightPaneTab?.ViewModel;
-                    if (left != null) _ = left.RefreshTagsAsync();
-                    if (right != null && !ReferenceEquals(left, right)) _ = right.RefreshTagsAsync();
-                }
-                else
-                {
-                    var current = ViewModel.SelectedTab?.ViewModel;
-                    if (current != null) _ = current.RefreshTagsAsync();
-                }
+                Dispatcher.BeginInvoke(new Action(() => TagAssignmentsChangeNotifier_TagAssignmentsChanged(sender, e)));
+                return;
             }
-            catch
+            var change = e as TagChangeEventArgs ?? new TagChangeEventArgs();
+            var tabs = ViewModel.Tabs.Concat(ViewModel.LeftPaneTabs).Concat(ViewModel.RightPaneTabs).Distinct().ToArray();
+            _ = TabTagPresentation.RefreshAsync(tabs.Where(tab => change.Paths == null || change.Paths.Contains(tab.CurrentPath, StringComparer.OrdinalIgnoreCase)));
+            foreach (var tab in tabs)
             {
-                // 例外は握りつぶす（通知でUIが落ちないように）
+                var vm = tab.ViewModel;
+                if (vm == null) continue;
+                if (change.AffectsSearch(vm.CurrentPath)) _ = vm.Refresh(showProgressRing: false);
+                else if (!vm.IsTagView && (change.Paths == null || vm.Items.Any(item => change.Paths.Contains(item.FullPath, StringComparer.OrdinalIgnoreCase))))
+                    _ = vm.RefreshTagsAsync();
             }
+        }
+
+        private void TagLanguageChanged(object? sender, string language)
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                foreach (var tab in ViewModel.Tabs.Concat(ViewModel.LeftPaneTabs).Concat(ViewModel.RightPaneTabs).Distinct())
+                    tab.RefreshTagToolTip();
+            }));
         }
 
         #endregion
@@ -834,6 +840,13 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ExplorerPage_Loaded(object sender, RoutedEventArgs e)
         {
+            TagAssignmentsChangeNotifier.TagAssignmentsChanged -= TagAssignmentsChangeNotifier_TagAssignmentsChanged;
+            TagAssignmentsChangeNotifier.TagAssignmentsChanged += TagAssignmentsChangeNotifier_TagAssignmentsChanged;
+            TagChangeNotifier.TagsChanged -= TagAssignmentsChangeNotifier_TagAssignmentsChanged;
+            TagChangeNotifier.TagsChanged += TagAssignmentsChangeNotifier_TagAssignmentsChanged;
+            _ = TabTagPresentation.RefreshAsync(ViewModel.Tabs.Concat(ViewModel.LeftPaneTabs).Concat(ViewModel.RightPaneTabs));
+            LocalizationHelper.LanguageChanged -= TagLanguageChanged;
+            LocalizationHelper.LanguageChanged += TagLanguageChanged;
             CommandBarControl.DataContext = this;
             if (Window.GetWindow(this) is Windows.MainWindow mainWindow)
                 mainWindow.AttachTitleBarCommandBar(CommandBarControl);
@@ -914,6 +927,10 @@ namespace FastExplorer.Views.Pages
                 mainWindow.DetachTitleBarCommandBar(CommandBarControl);
             // 通知購読解除（リーク防止）
             TagAssignmentsChangeNotifier.TagAssignmentsChanged -= TagAssignmentsChangeNotifier_TagAssignmentsChanged;
+
+            TagChangeNotifier.TagsChanged -= TagAssignmentsChangeNotifier_TagAssignmentsChanged;
+
+            LocalizationHelper.LanguageChanged -= TagLanguageChanged;
 
             var _hostWindow = Window.GetWindow(this);
             if (_hostWindow == null) return;
@@ -3982,48 +3999,13 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            // F5キーでListViewを最新化
+            // Keyboard and toolbar both reload from the underlying folder/tag assignments.
             if (e.Key == Key.F5)
             {
-                if (ViewModel.IsSplitPaneEnabled)
-                {
-                    // 分割ペインモードの場合、左右両方のペインを並列でリフレッシュ（高速化）
-                    var leftTab = ViewModel.SelectedLeftPaneTab;
-                    var rightTab = ViewModel.SelectedRightPaneTab;
-
-                    // 両方のペインを並列でリフレッシュして、完了を待つ
-                    var tasks = new List<Task>();
-                    if (leftTab?.ViewModel != null)
-                    {
-                        tasks.Add(leftTab.ViewModel.Refresh());
-                    }
-                    if (rightTab?.ViewModel != null)
-                    {
-                        tasks.Add(rightTab.ViewModel.Refresh());
-                    }
-                    
-                    // 両方のペインの読み込みが完了するまで待つ
-                    if (tasks.Count > 0)
-                    {
-                        _ = Task.Run(async () => await Task.WhenAll(tasks));
-                    }
-
-                    e.Handled = true;
-                }
-                else
-                {
-                    //// 通常モード
-                    //var targetTab = ViewModel.SelectedTab;
-                    //if (targetTab?.ViewModel != null)
-                    //{
-                    //    // RefreshCommandを実行
-                    //    targetTab.ViewModel.RefreshCommand.Execute(null);
-                    //    e.Handled = true;
-                    //}
-                }
+                _ = RefreshActiveTabAsync();
+                e.Handled = true;
                 return;
             }
-
             // スペースキーが押された場合、2回押下を検出
             if (e.Key == Key.Space)
             {
@@ -4486,46 +4468,13 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            // F5キーでListViewを最新化
+            // Keyboard and toolbar both reload from the underlying folder/tag assignments.
             if (e.Key == Key.F5)
             {
-                if (ViewModel.IsSplitPaneEnabled)
-                {
-                    // 分割ペインモードの場合、左右両方のペインを並列でリフレッシュ（高速化）
-                    var leftTab = ViewModel.SelectedLeftPaneTab;
-                    var rightTab = ViewModel.SelectedRightPaneTab;
-
-                    // 両方のペインを並列でリフレッシュして、完了を待つ
-                    var tasks = new List<Task>();
-                    if (leftTab?.ViewModel != null)
-                    {
-                        tasks.Add(leftTab.ViewModel.Refresh());
-                    }
-                    if (rightTab?.ViewModel != null)
-                    {
-                        tasks.Add(rightTab.ViewModel.Refresh());
-                    }
-                    
-                    // 両方のペインの読み込みが完了するまで待つ
-                    if (tasks.Count > 0)
-                    {
-                        _ = Task.Run(async () => await Task.WhenAll(tasks));
-                    }
-                }
-                else
-                {
-                    //// 通常モード
-                    //var targetTab = ViewModel.SelectedTab;
-                    //if (targetTab?.ViewModel != null)
-                    //{
-                    //    // RefreshCommandを実行
-                    //    targetTab.ViewModel.RefreshCommand.Execute(null);
-                    //}
-                }
+                _ = RefreshActiveTabAsync();
                 e.Handled = true;
                 return;
             }
-
             // スペースキーが押された場合、2回押下を検出
             if (e.Key == Key.Space)
             {
@@ -8421,28 +8370,7 @@ namespace FastExplorer.Views.Pages
             // TabItemを取得してコンテキストメニューを表示
             if (sender is System.Windows.Controls.TabItem tabItem && tab != null)
             {
-                // タブを選択状態にする（右クリックしたタブを選択）
-                if (ViewModel.IsSplitPaneEnabled)
-                {
-                    var leftPaneTabs = ViewModel.LeftPaneTabs;
-                    var rightPaneTabs = ViewModel.RightPaneTabs;
-
-                    if (leftPaneTabs.Contains(tab))
-                    {
-                        ViewModel.SelectedLeftPaneTab = tab;
-                        ViewModel.ActivePane = 0;
-                    }
-                    else if (rightPaneTabs.Contains(tab))
-                    {
-                        ViewModel.SelectedRightPaneTab = tab;
-                        ViewModel.ActivePane = 2;
-                    }
-                }
-                else
-                {
-                    ViewModel.SelectedTab = tab;
-                }
-
+                // Context targets are independent of the selected tab.
                 // コンテキストメニューを表示（XAMLで設定されたコンテキストメニューを使用）
                 if (tabItem.ContextMenu != null)
                 {
@@ -8482,6 +8410,19 @@ namespace FastExplorer.Views.Pages
                 }
                 AddTabDisplayMenu(contextMenu);
                 TabGroupPresentation.AddMenu(contextMenu, tab);
+                var previousTags = contextMenu.Items.OfType<System.Windows.Controls.MenuItem>().FirstOrDefault(item => item.Name == "FolderTagsMenu");
+                if (previousTags != null) contextMenu.Items.Remove(previousTags);
+                if (tab != null && TabTagPresentation.CanTag(tab.CurrentPath))
+                {
+                    var owner = Window.GetWindow(this);
+                    if (owner != null)
+                    {
+                        var tags = FastExplorer.ShellContextMenu.FilesContextMenuWrapper.CreateTagAssignMenuItem(new[] { tab.CurrentPath },
+                            contextMenu.Background, contextMenu.BorderBrush, contextMenu.Foreground, owner, null, contextMenu, tab.ViewModel?.TagDatabase);
+                        tags.Name = "FolderTagsMenu";
+                        contextMenu.Items.Add(tags);
+                    }
+                }
             }
         }
 
@@ -11474,6 +11415,12 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">ルーティングイベント引数</param>
+        private Task RefreshActiveTabAsync() => RefreshTabAsync(ViewModel.IsSplitPaneEnabled
+            ? (ViewModel.ActivePane == 0 ? ViewModel.SelectedLeftPaneTab : ViewModel.SelectedRightPaneTab)
+            : ViewModel.SelectedTab);
+
+        private static Task RefreshTabAsync(ExplorerTab? tab) => tab?.ViewModel?.Refresh(showProgressRing: true) ?? Task.CompletedTask;
+
         private async void RefreshButton_Click(object sender, RoutedEventArgs e)
         {
             ExplorerTab? targetTab = null;
@@ -11523,7 +11470,7 @@ namespace FastExplorer.Views.Pages
 
             if (targetTab?.ViewModel != null)
             {
-                await targetTab.ViewModel.Refresh(showProgressRing: true);
+                await RefreshTabAsync(targetTab);
             }
         }
 

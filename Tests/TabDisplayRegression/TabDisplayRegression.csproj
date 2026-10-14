@@ -8,6 +8,9 @@
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../../FastExplorer/FastExplorer.csproj" /></ItemGroup>
   <ItemGroup>
+    <Resource Include="../../FastExplorer/Assets/Icon/FastExplorer.ico" Link="Assets/Icon/FastExplorer.ico" />
+  </ItemGroup>
+  <ItemGroup>
     <Reference Include="Wpf.Ui">
       <HintPath>../../../wpfui/src/Wpf.Ui/bin/Debug/net10.0-windows/Wpf.Ui.dll</HintPath>
     </Reference>

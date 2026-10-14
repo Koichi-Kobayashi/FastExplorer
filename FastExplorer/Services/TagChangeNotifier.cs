@@ -9,9 +9,9 @@ namespace FastExplorer.Services
     {
         public static event EventHandler? TagsChanged;
 
-        public static void NotifyTagsChanged()
+        public static void NotifyTagsChanged(IEnumerable<string>? keys = null)
         {
-            TagsChanged?.Invoke(null, EventArgs.Empty);
+            TagsChanged?.Invoke(null, new TagChangeEventArgs(keys));
         }
     }
 }

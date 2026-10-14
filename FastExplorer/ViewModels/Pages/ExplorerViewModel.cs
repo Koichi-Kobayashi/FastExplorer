@@ -855,6 +855,7 @@ namespace FastExplorer.ViewModels.Pages
 
             // Establish ownership before any slow validation, so a later navigation wins.
             CancelPendingUiWork();
+            ++_tagRefreshGeneration;
             _navigationCancellationTokenSource?.Cancel();
             _navigationCancellationTokenSource?.Dispose();
             _navigationCancellationTokenSource = new CancellationTokenSource();
@@ -958,7 +959,7 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             // tag: ビューに切り替えたときは、検索/フィルターで空表示になりやすいので一旦クリアする
-            if (isTagPath)
+            if (isTagPath && !forceRefresh)
             {
                 ClearSearch();
             }
@@ -1032,7 +1033,7 @@ namespace FastExplorer.ViewModels.Pages
                 else if (isTagPath)
                 {
                     // SQLiteのAsync APIも同期処理するため、DB照会と実体の確認をUIから離す。
-                    fileItems = await Task.Run(() => GetTaggedItemsAsync(path, cancellationToken), cancellationToken);
+                    fileItems = await GetTaggedItemsAsync(path, cancellationToken);
                 }
                 else
                 {
@@ -1236,7 +1237,9 @@ namespace FastExplorer.ViewModels.Pages
             }
         }
 
-        private static async Task<IReadOnlyList<FileSystemItem>> GetTaggedItemsAsync(string tagPath, CancellationToken ct)
+        internal TagDatabaseService TagDatabase { get; set; } = new();
+
+        private async Task<IReadOnlyList<FileSystemItem>> GetTaggedItemsAsync(string tagPath, CancellationToken ct)
         {
             // tag:xxx を想定
             var tagKey = tagPath.StartsWith(TagPrefix, StringComparison.OrdinalIgnoreCase)
@@ -1246,105 +1249,101 @@ namespace FastExplorer.ViewModels.Pages
             if (string.IsNullOrWhiteSpace(tagKey))
                 return Array.Empty<FileSystemItem>();
 
-            var dbPath = DbInitializer.GetDbPath();
-            if (!File.Exists(dbPath))
-                return Array.Empty<FileSystemItem>();
-
-            await using var conn = new SqliteConnection($"Data Source={dbPath}");
-            await conn.OpenAsync(ct).ConfigureAwait(false);
-
-            var paths = await TagAssignmentsRepository.GetPathsByTagKeyAsync(conn, tagKey, null, ct).ConfigureAwait(false);
-            if (paths.Count == 0)
-                return Array.Empty<FileSystemItem>();
-
-            var list = new List<FileSystemItem>(paths.Count);
-            foreach (var p in paths)
+            return await TagDatabase.ReadAsync<IReadOnlyList<FileSystemItem>>(async (conn, token) =>
             {
-                if (ct.IsCancellationRequested)
-                    break;
+                var paths = await TagAssignmentsRepository.GetPathsByTagKeyAsync(conn, tagKey, null, token).ConfigureAwait(false);
+                if (paths.Count == 0)
+                    return Array.Empty<FileSystemItem>();
 
-                try
+                var list = new List<FileSystemItem>(paths.Count);
+                foreach (var p in paths)
                 {
-                    // DBに保存されたパスは「引用符付き」「不可視文字混入」「末尾セパレータ付き」などがあり得るため、
-                    // まずは安全に正規化してから存在判定する（ここが壊れると更新日時が MinValue になり、ダブルクリックで開けない）。
-                    var rawPath = (p ?? string.Empty).Trim();
-                    rawPath = rawPath.Trim('"');
-                    rawPath = SanitizePathForFs(rawPath);
-                    rawPath = rawPath.Replace('/', '\\');
+                    if (token.IsCancellationRequested)
+                        break;
 
-                    // 末尾セパレータは Path.TrimEndingDirectorySeparator を使う（ルートは保持される）
-                    var normalizedPath = string.IsNullOrEmpty(rawPath) ? rawPath : Path.TrimEndingDirectorySeparator(rawPath);
-
-                    bool exists = false;
-                    bool isDir = false;
-                    FileAttributes attrs = 0;
-
-                    if (!string.IsNullOrEmpty(normalizedPath))
+                    try
                     {
-                        try
+                        // DBに保存されたパスは「引用符付き」「不可視文字混入」「末尾セパレータ付き」などがあり得るため、
+                        // まずは安全に正規化してから存在判定する（ここが壊れると更新日時が MinValue になり、ダブルクリックで開けない）。
+                        var rawPath = (p ?? string.Empty).Trim();
+                        rawPath = rawPath.Trim('"');
+                        rawPath = SanitizePathForFs(rawPath);
+                        rawPath = rawPath.Replace('/', '\\');
+
+                        // 末尾セパレータは Path.TrimEndingDirectorySeparator を使う（ルートは保持される）
+                        var normalizedPath = string.IsNullOrEmpty(rawPath) ? rawPath : Path.TrimEndingDirectorySeparator(rawPath);
+
+                        bool exists = false;
+                        bool isDir = false;
+                        FileAttributes attrs = 0;
+
+                        if (!string.IsNullOrEmpty(normalizedPath))
                         {
-                            attrs = File.GetAttributes(normalizedPath);
-                            exists = true;
-                            isDir = (attrs & FileAttributes.Directory) != 0;
+                            try
+                            {
+                                attrs = File.GetAttributes(normalizedPath);
+                                exists = true;
+                                isDir = (attrs & FileAttributes.Directory) != 0;
+                            }
+                            catch
+                            {
+                                exists = false;
+                            }
                         }
-                        catch
+
+                        if (!exists)
                         {
-                            exists = false;
+                            // 削除・移動中の割当は保持するが、実体の無い項目は表示しない。
+                            continue;
                         }
+
+                        // 表示名は末尾セパレータを除いたファイル名/フォルダー名
+                        var name = Path.GetFileName(normalizedPath);
+                        if (string.IsNullOrEmpty(name))
+                            name = normalizedPath;
+
+                        var item = new FileSystemItem
+                        {
+                            Name = name,
+                            FullPath = rawPath,
+                            Extension = isDir ? string.Empty : Path.GetExtension(name),
+                            Size = 0,
+                            LastModified = DateTime.MinValue,
+                            IsDirectory = isDir,
+                            Attributes = exists ? attrs : 0
+                        };
+
+                        // 実体がある場合だけ詳細を埋める
+                        if (exists && isDir)
+                        {
+                            var di = new DirectoryInfo(normalizedPath);
+                            item.FullPath = di.FullName;
+                            item.LastModified = di.LastWriteTime;
+                            item.Attributes = di.Attributes;
+                            item.IsDirectory = true;
+                            item.Extension = string.Empty;
+                        }
+                        else if (exists && !isDir)
+                        {
+                            var fi = new FileInfo(normalizedPath);
+                            item.FullPath = fi.FullName;
+                            item.LastModified = fi.LastWriteTime;
+                            item.Attributes = fi.Attributes;
+                            item.IsDirectory = false;
+                            item.Extension = fi.Extension;
+                            item.Size = fi.Length;
+                        }
+
+                        list.Add(item);
                     }
-
-                    if (!exists)
+                    catch
                     {
-                        // 削除・移動中の割当は保持するが、実体の無い項目は表示しない。
-                        continue;
+                        // 個別失敗はスキップ
                     }
-
-                    // 表示名は末尾セパレータを除いたファイル名/フォルダー名
-                    var name = Path.GetFileName(normalizedPath);
-                    if (string.IsNullOrEmpty(name))
-                        name = normalizedPath;
-
-                    var item = new FileSystemItem
-                    {
-                        Name = name,
-                        FullPath = rawPath,
-                        Extension = isDir ? string.Empty : Path.GetExtension(name),
-                        Size = 0,
-                        LastModified = DateTime.MinValue,
-                        IsDirectory = isDir,
-                        Attributes = exists ? attrs : 0
-                    };
-
-                    // 実体がある場合だけ詳細を埋める
-                    if (exists && isDir)
-                    {
-                        var di = new DirectoryInfo(normalizedPath);
-                        item.FullPath = di.FullName;
-                        item.LastModified = di.LastWriteTime;
-                        item.Attributes = di.Attributes;
-                        item.IsDirectory = true;
-                        item.Extension = string.Empty;
-                    }
-                    else if (exists && !isDir)
-                    {
-                        var fi = new FileInfo(normalizedPath);
-                        item.FullPath = fi.FullName;
-                        item.LastModified = fi.LastWriteTime;
-                        item.Attributes = fi.Attributes;
-                        item.IsDirectory = false;
-                        item.Extension = fi.Extension;
-                        item.Size = fi.Length;
-                    }
-
-                    list.Add(item);
                 }
-                catch
-                {
-                    // 個別失敗はスキップ
-                }
-            }
 
-            return list;
+                return list;
+            }, Array.Empty<FileSystemItem>(), ct).ConfigureAwait(false);
         }
 
         private static string SanitizePathForFs(string path)
@@ -1558,6 +1557,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// 現在のItemsコレクションのタグ情報を更新します
         /// </summary>
+        private int _tagRefreshGeneration;
         public async Task RefreshTagsAsync(CancellationToken cancellationToken = default)
         {
             if (_isClosed || cancellationToken.IsCancellationRequested || Items == null || Items.Count == 0)
@@ -1573,6 +1573,8 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             // ワーカーでは表示中の項目を直接変更しない。
+            int generation = ++_tagRefreshGeneration;
+            string path = CurrentPath;
             // 中断やパス変更が起きた場合は、取得したタグ情報だけを破棄できるようにする。
             var targets = Items.Select(item => (Original: item, Metadata: new FileSystemItem
             {
@@ -1587,7 +1589,7 @@ namespace FastExplorer.ViewModels.Pages
             // タグの表示だけを通知し、DataGridの選択とスクロール位置を保持する。
             await dispatcher.InvokeAsync(() =>
             {
-                if (_isClosed || cancellationToken.IsCancellationRequested) return;
+                if (_isClosed || cancellationToken.IsCancellationRequested || generation != _tagRefreshGeneration || CurrentPath != path) return;
                 var currentItems = Items.ToHashSet();
                 foreach (var (item, metadata) in targets)
                 {
@@ -1609,42 +1611,19 @@ namespace FastExplorer.ViewModels.Pages
 
             try
             {
-                var dbPath = DbInitializer.GetDbPath();
-                if (!File.Exists(dbPath))
-                    return;
-
-                await using var conn = new SqliteConnection($"Data Source={dbPath}");
-                await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
-
                 // パス一覧を取得
                 var paths = itemList.Select(item => item.FullPath).ToList();
-
-                // タグ情報を一括取得（順序保証版を使用）
-                var tagDict = await TagLookupRepository.GetTagTextByPathsOrderedAsync(
-                    conn,
-                    paths,
-                    null,
-                    cancellationToken).ConfigureAwait(false);
-
                 // バッジ用に詳細タグ情報も一括取得（path -> TagDto[]）
-                var tagsByPath = await TagLookupRepository.GetTagsByPathsAsync(
-                    conn,
-                    paths,
-                    null,
-                    cancellationToken).ConfigureAwait(false);
+                var tagsByPath = await TagDatabase.ReadAsync(
+                    (conn, ct) => TagLookupRepository.GetTagsByPathsAsync(conn, paths, null, ct),
+                    new Dictionary<string, List<TagDto>>(), cancellationToken).ConfigureAwait(false);
 
                 // 各アイテムにタグ情報を設定
                 cancellationToken.ThrowIfCancellationRequested();
                 foreach (var item in itemList)
                 {
-                    if (tagDict.TryGetValue(item.FullPath, out var tagsText))
-                    {
-                        item.TagsText = tagsText;
-                    }
-                    else
-                    {
-                        item.TagsText = string.Empty;
-                    }
+                    item.TagsText = tagsByPath.TryGetValue(item.FullPath, out var names)
+                        ? string.Join(", ", names.Select(tag => tag.displayName)) : string.Empty;
 
                     if (tagsByPath.TryGetValue(item.FullPath, out var tags) && tags is { Count: > 0 })
                     {

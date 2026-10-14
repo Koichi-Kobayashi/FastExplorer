@@ -101,7 +101,7 @@ namespace FastExplorer.ViewModels.Windows
                 if (saved)
                 {
                     CreatedTagKey = key;
-                    TagChangeNotifier.NotifyTagsChanged();
+                    TagChangeNotifier.NotifyTagsChanged(new[] { key! });
                 }
                 return saved;
             }

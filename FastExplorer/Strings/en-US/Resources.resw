@@ -966,4 +966,7 @@
   <data name="FitAllDetailsColumns" xml:space="preserve"><value>Size all columns to fit</value></data>
   <data name="ResetDetailsColumns" xml:space="preserve"><value>Reset column settings</value></data>
   <data name="FullPath" xml:space="preserve"><value>Full path</value></data>
+  <data name="ManageTags" xml:space="preserve">
+    <value>Manage tags...</value>
+  </data>
 </root>

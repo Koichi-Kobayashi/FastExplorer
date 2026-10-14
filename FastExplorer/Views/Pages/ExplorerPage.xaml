@@ -33,6 +33,7 @@
   UseLayoutRounding="True"
   mc:Ignorable="d">
   <UserControl.Resources>
+    <converter:TabTagWidthConverter x:Key="TabTagWidthConverter" />
     <!--  各タブのViewModelを直接参照し、通常・分割ペインで同じ一行表示を使う。  -->
     <DataTemplate x:Key="PaneStatusTemplate">
       <Grid Margin="12,6" ClipToBounds="True">
@@ -2267,7 +2268,7 @@
       TargetType="uiControls:TabViewItem">
       <Setter Property="Template" Value="{StaticResource TopTabItemTemplate}" />
       <Setter Property="IsClosable" Value="{Binding CanClose}" />
-      <Setter Property="ToolTip" Value="{Binding ParentPath}" />
+      <Setter Property="ToolTip" Value="{Binding TagToolTip}" />
       <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
       <Setter Property="GroupId" Value="{Binding GroupId, Mode=TwoWay}" />
       <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TabItem_PreviewMouseLeftButtonDown" />
@@ -2283,7 +2284,7 @@
       TargetType="uiControls:TabViewItem">
       <Setter Property="Template" Value="{StaticResource TopTabItemTemplate}" />
       <Setter Property="IsClosable" Value="{Binding CanClose}" />
-      <Setter Property="ToolTip" Value="{Binding ParentPath}" />
+      <Setter Property="ToolTip" Value="{Binding TagToolTip}" />
       <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
       <Setter Property="GroupId" Value="{Binding GroupId, Mode=TwoWay}" />
       <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TabItem_PreviewMouseLeftButtonDown" />
@@ -2294,7 +2295,11 @@
 
     <!--  TabControl用のItemTemplate（共通化）  -->
     <DataTemplate x:Key="TabItemHeaderTemplate" DataType="{x:Type models:ExplorerTab}">
-      <StackPanel Orientation="Horizontal" ToolTip="{Binding ParentPath}">
+      <Grid ToolTip="{Binding TagToolTip}" ClipToBounds="True">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
         <TextBlock
           VerticalAlignment="Center"
           Text="{Binding Title, Mode=OneWay}"
@@ -2302,11 +2307,25 @@
           <TextBlock.ToolTip>
             <TextBlock
               MaxWidth="500"
-              Text="{Binding ParentPath, Mode=OneWay}"
+              Text="{Binding TagToolTip, Mode=OneWay}"
               TextWrapping="Wrap" />
           </TextBlock.ToolTip>
         </TextBlock>
-      </StackPanel>
+        <TextBlock Grid.Column="1" Text="{Binding FolderTagLabel}" Margin="4,0,0,0"
+                   MaxWidth="96" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                   Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock">
+              <Setter Property="Visibility" Value="{Binding Width, RelativeSource={RelativeSource AncestorType=TabItem}, Converter={StaticResource TabTagWidthConverter}}" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding FolderTagLabel}" Value="">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+      </Grid>
     </DataTemplate>
 
     <!--  TabControl用のContentTemplate（共通化）  -->

@@ -280,8 +280,10 @@ internal static class Program
         tags.IsSubmenuOpen = true;
         WaitUntil(() => tags.Items.OfType<MenuItem>().Any(i => Equals(i.Header, FastExplorer.Helpers.LocalizationHelper.GetString("CreateNewTag"))),
             "Delayed tag menu includes create even with an empty tag list");
-        var create = tags.Items.OfType<MenuItem>().Last();
-        Assert(Equals(create.Header, FastExplorer.Helpers.LocalizationHelper.GetString("CreateNewTag")), "Create tag is the final tag menu entry");
+        var entries = tags.Items.OfType<MenuItem>().ToArray();
+        var create = entries.Single(item => Equals(item.Header, FastExplorer.Helpers.LocalizationHelper.GetString("CreateNewTag")));
+        Assert(Equals(entries[^1].Header, FastExplorer.Helpers.LocalizationHelper.GetString("ManageTags")) && ReferenceEquals(entries[^2], create),
+            "Create and manage are the final tag menu entries, in that order");
         Exception? failure = null;
         bool inspected = false;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };

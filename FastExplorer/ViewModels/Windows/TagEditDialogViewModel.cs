@@ -102,10 +102,17 @@ namespace FastExplorer.ViewModels.Windows
             IsSaving = true;
             try
             {
-                return await _database.WriteAsync(async (conn, ct) =>
+                string[] changedKeys = Array.Empty<string>();
+                bool saved = await _database.WriteAsync(async (conn, ct) =>
                 {
-                    await TagAssignmentsRepository.SetTagsAsync(conn, _filePath, selected, null, ct);
+                    await using var tx = (Microsoft.Data.Sqlite.SqliteTransaction)await conn.BeginTransactionAsync(ct);
+                    var before = await TagLookupRepository.GetTagsByPathsAsync(conn, new[] { _filePath }, tx, ct);
+                    changedKeys = selected.Concat(before.Values.SelectMany(tags => tags).Select(tag => tag.key)).Distinct().ToArray();
+                    await TagAssignmentsRepository.SetTagsAsync(conn, _filePath, selected, tx, ct);
+                    await tx.CommitAsync(ct);
                 }, cancellationToken);
+                if (saved) TagAssignmentsChangeNotifier.NotifyTagAssignmentsChanged(changedKeys, new[] { _filePath });
+                return saved;
             }
             catch { return false; }
             finally { IsSaving = false; }
