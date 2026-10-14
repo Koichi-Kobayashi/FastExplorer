@@ -37,7 +37,11 @@ public partial class ExplorerPageViewModel
             if (string.IsNullOrEmpty(path)) destination.ViewModel.NavigateToHome(addToHistory: false);
             else await destination.ViewModel.NavigateToDirectoryAsync(path, addToHistory: false);
             if (!NavigationPathIdentity.Equals(destination.ViewModel.CurrentPath, path))
+            {
+                if (_lockedNavigations.TryGetValue(source, out var failed) && failed.Version == version)
+                    source.ViewModel.NavigationErrorReported = destination.ViewModel.NavigationErrorReported;
                 return source.ViewModel;
+            }
             if (!_lockedNavigations.TryGetValue(source, out var current) || current.Version != version)
                 return source.ViewModel;
             // Single/Split may have changed while the folder was loading.

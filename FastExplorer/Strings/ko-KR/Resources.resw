@@ -969,4 +969,5 @@
   <data name="ManageTags" xml:space="preserve">
     <value>태그 관리...</value>
   </data>
+  <data name="MoveTabToOppositePane" xml:space="preserve"><value>반대쪽 창으로 이동</value></data>
 </root>

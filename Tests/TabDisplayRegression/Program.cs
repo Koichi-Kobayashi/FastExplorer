@@ -50,7 +50,25 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--folder-tags-only"))
+            if (args.Contains("--breadcrumb-edit-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    ConfigurePageResources(app);
+                    CheckBreadcrumbEditing(app, root, theme);
+                }
+            }
+            else if (args.Contains("--pane-moves-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    ConfigurePageResources(app);
+                    CheckPaneTabMoves(app, root, theme);
+                }
+            }
+            else if (args.Contains("--folder-tags-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })
                 {
@@ -131,6 +149,8 @@ internal static partial class Program
                     CheckLayout(app, service, theme);
                     ConfigurePageResources(app);
                     CheckTabGroups(app, root, theme);
+                    ConfigurePageResources(app);
+                    CheckPaneTabMoves(app, root, theme);
                     CheckClosedTabMenus(app, root, theme);
                 }
             }
@@ -156,6 +176,9 @@ internal static partial class Program
                     CheckPage(app, service, theme);
                     CheckDisplayDensity(app, root);
                     CheckTabGroups(app, root, theme);
+                    ConfigurePageResources(app);
+                    CheckPaneTabMoves(app, root, theme);
+                    CheckBreadcrumbEditing(app, root, theme);
                     CheckClosedTabMenus(app, root, theme);
                 }
                 CheckDelayedRestoration(service);

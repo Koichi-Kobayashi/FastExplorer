@@ -1491,10 +1491,12 @@ namespace FastExplorer.ViewModels.Pages
 
             // 「ホームタブ（空パス）」は、復元時などに NavigateToHome() が呼ばれないケースがあるため、
             // 最初の表示時にここでホームデータ（クイックアクセス等）を読み込む。
-            if (!tab.IsItemsLoaded && string.IsNullOrEmpty(currentPath))
+            if (!tab.IsItemsLoaded && !viewModel.IsNavigationPending && string.IsNullOrEmpty(currentPath))
             {
+                int requestVersion = viewModel.NavigationRequestVersion;
                 _ = dispatcher.InvokeAsync(() =>
                 {
+                    if (requestVersion != viewModel.NavigationRequestVersion || viewModel.IsNavigationPending || tab.IsItemsLoaded || FindTabCollection(tab) == null) return;
                     // 履歴は増やさない（タブ選択による表示切り替えのため）
                     viewModel.NavigateToHome(addToHistory: false);
                     tab.IsItemsLoaded = true;
@@ -1502,7 +1504,7 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             // タブが最初に表示される場合のみ、非同期でアイテムを読み込む
-            if (!tab.IsItemsLoaded && !string.IsNullOrEmpty(currentPath))
+            if (!tab.IsItemsLoaded && !viewModel.IsNavigationPending && !string.IsNullOrEmpty(currentPath))
             {
                 // ViewModelのCurrentPathを確実に設定（同期的に）
                 // これにより、IsHomePageが適切に更新される（NavigateToPath内で設定される）
@@ -1515,11 +1517,14 @@ namespace FastExplorer.ViewModels.Pages
                     viewModel.IsHomePage = false;
                 }
                 
+                // A newer explicit request owns this tab, even before its path is published.
+                int requestVersion = viewModel.NavigationRequestVersion;
                 // タブを表示してから、非同期でアイテムを読み込む
                 _ = dispatcher.InvokeAsync(async () =>
                 {
                     // タブが表示されるまで少し待機（UIの応答性を保つ）
                     await Task.Yield();
+                    if (requestVersion != viewModel.NavigationRequestVersion || viewModel.IsNavigationPending || tab.IsItemsLoaded || FindTabCollection(tab) == null) return;
 
                     if (viewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
                     {

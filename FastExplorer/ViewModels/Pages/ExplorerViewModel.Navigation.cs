@@ -5,6 +5,9 @@ namespace FastExplorer.ViewModels.Pages;
 public partial class ExplorerViewModel
 {
     internal Func<string, bool, Task<ExplorerViewModel>?>? NavigationRedirect { get; set; }
+    internal int NavigationRequestVersion { get; private set; }
+    internal bool IsNavigationPending => _activeNavigationTask is { IsCompleted: false };
+    internal bool NavigationErrorReported { get; set; }
     public ExplorerViewModel? LastNavigationDestination { get; private set; }
     private int _redirectRevision;
 

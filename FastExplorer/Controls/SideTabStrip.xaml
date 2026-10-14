@@ -56,6 +56,7 @@
       ItemsSource="{Binding Owner.ItemsSource, ElementName=Strip}"
       PreviewDragEnter="Tabs_DragOver"
       PreviewDragOver="Tabs_DragOver"
+      PreviewDragLeave="Tabs_DragLeave"
       PreviewDrop="Tabs_Drop"
       PreviewMouseLeftButtonDown="Tabs_MouseDown"
       PreviewMouseMove="Tabs_MouseMove"

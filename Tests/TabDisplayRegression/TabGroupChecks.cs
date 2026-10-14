@@ -114,7 +114,7 @@ internal static partial class Program
                     .Single(c => c.GetParameters().Length == 5);
                 SetField(page, "_draggedTab", dragged);
                 SetField(page, "_draggedTabItem", owner.ItemContainerGenerator.ContainerFromItem(dragged));
-                var data = new DataObject("TabGroupIntegrationTest", dragged);
+                var data = new DataObject("FastExplorer.PaneTabMove", dragged);
                 var over = (DragEventArgs)constructor.Invoke(new object[] { data, DragDropKeyStates.None, DragDropEffects.Move, owner, location });
                 over.RoutedEvent = UIElement.DragOverEvent; over.Source = target;
                 Invoke(page, "TabControl_DragOver", owner, over);
@@ -176,11 +176,11 @@ internal static partial class Program
                 var target = (TabViewItem)to.ItemContainerGenerator.ContainerFromItem(anchor);
                 var point = target.TranslatePoint(new Point(target.ActualWidth / 2, target.ActualHeight / 2), to);
                 SetField(page, "_draggedTab", values[0]); SetField(page, "_draggedTabItem", from.ItemContainerGenerator.ContainerFromItem(values[0]));
-                var data = new DataObject("TabGroupIntegrationTest", values[0]);
+                var data = new DataObject("FastExplorer.PaneTabMove", values[0]);
                 var drop = (DragEventArgs)dragConstructor.Invoke(new object[] { data, DragDropKeyStates.None, DragDropEffects.Move, to, point });
                 drop.RoutedEvent = UIElement.DropEvent; drop.Source = target;
                 Invoke(page, "TabControl_Drop", to, drop); Pump();
-                Assert(to.Items.Contains(values[0]) && values[0].GroupId == null, theme + ": existing cross-pane transfer retains the tab without a foreign group ID");
+                Assert(to.Items.Contains(values[0]) && values[0].GroupId == anchor.GroupId, theme + ": cross-pane drop uses the destination group of its anchor");
                 SetField(page, "_draggedTab", null); SetField(page, "_draggedTabItem", null);
             }
             AcrossPane(owner, right, rightTab);

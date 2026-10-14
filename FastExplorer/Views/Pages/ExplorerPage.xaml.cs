@@ -2695,80 +2695,116 @@ namespace FastExplorer.Views.Pages
             }
         }
 
+        private sealed class PathEditState
+        {
+            public bool Composing;
+            public bool Committing;
+            public int Version;
+        }
+        private readonly System.Runtime.CompilerServices.ConditionalWeakTable<TextBox, PathEditState> _pathEditStates = new();
+
+        private PathEditState GetPathEditState(TextBox text) => _pathEditStates.GetValue(text, editor =>
+        {
+            var state = new PathEditState();
+            TextCompositionManager.AddPreviewTextInputStartHandler(editor, (_, _) => state.Composing = true);
+            TextCompositionManager.AddPreviewTextInputHandler(editor, (_, _) => state.Composing = false);
+            return state;
+        });
+
         private void BeginPathEditing(Grid grid)
         {
-            var text = grid.Children.OfType<TextBox>().FirstOrDefault(t => IsPathTextBox(t));
+            var text = grid.Children.OfType<TextBox>().FirstOrDefault(IsPathTextBox);
             var viewer = grid.Children.OfType<ScrollViewer>().FirstOrDefault();
             var tab = grid.DataContext as ExplorerTab;
             if (text == null || viewer == null || tab == null) return;
-            text.Tag = tab;
+            var state = GetPathEditState(text);
+            if (state.Committing) return;
+            if (text.Visibility != Visibility.Visible)
+            {
+                ++state.Version;
+                state.Composing = false;
+                text.Tag = tab;
+                text.SetCurrentValue(TextBox.TextProperty, tab.ViewModel.CurrentPath);
+            }
             viewer.Visibility = Visibility.Collapsed;
             text.Visibility = Visibility.Visible;
-            text.Text = tab.ViewModel.CurrentPath;
             text.Focus();
             text.SelectAll();
         }
 
+        private bool TryBeginPathEditingShortcut(Key key, ModifierKeys modifiers)
+        {
+            if (!(key == Key.L && modifiers == ModifierKeys.Control || key == Key.D && modifiers == ModifierKeys.Alt)) return false;
+            var focusedEditor = FindPathTextBoxes(this).FirstOrDefault(t => t.IsKeyboardFocusWithin);
+            if (focusedEditor?.Parent is Grid editing) { BeginPathEditing(editing); return true; }
+            int pane = GetPaneForElement(Keyboard.FocusedElement as FrameworkElement);
+            if (pane != 0 && pane != 2) pane = ViewModel.ActivePane;
+            var tab = !ViewModel.IsSplitPaneEnabled ? ViewModel.SelectedTab : pane == 2 ? ViewModel.SelectedRightPaneTab : ViewModel.SelectedLeftPaneTab;
+            var text = FindPathTextBoxes(this).FirstOrDefault(t => t.IsLoaded && (t.Parent as Grid)?.DataContext == tab);
+            if (text?.Parent is not Grid grid) return false;
+            BeginPathEditing(grid);
+            return true;
+        }
+
         private async void PathTextBox_KeyDown(object sender, KeyEventArgs e)
         {
-            var textBox = sender as TextBox;
-            if (textBox == null)
+            if (sender is not TextBox textBox || e.Handled) return;
+            var state = GetPathEditState(textBox);
+            // IME's conversion Enter belongs to text composition, not path navigation.
+            if (e.Key == Key.ImeProcessed || state.Composing)
+            {
+                if (e.Key == Key.Escape) state.Composing = false;
                 return;
-
-            if (e.Key == Key.Enter)
+            }
+            if (e.Key == Key.Escape)
             {
                 e.Handled = true;
-
-                ExplorerTab? targetTab = textBox.Tag as ExplorerTab;
-                if (targetTab == null && ViewModel.IsSplitPaneEnabled)
+                HidePathTextBox(textBox);
+                return;
+            }
+            if (e.Key != Key.Enter) return;
+            e.Handled = true;
+            if (state.Committing) return;
+            var targetTab = textBox.Tag as ExplorerTab ?? (textBox.Parent as Grid)?.DataContext as ExplorerTab;
+            if (targetTab == null || !ViewModel.Tabs.Concat(ViewModel.LeftPaneTabs).Concat(ViewModel.RightPaneTabs).Contains(targetTab)) return;
+            // OneWay is intentional: typing must not change CurrentPath before successful navigation.
+            var pathToNavigate = textBox.Text;
+            int version = state.Version;
+            state.Committing = true;
+            try
+            {
+                bool success = await targetTab.ViewModel.TryNavigateToPathAsync(pathToNavigate);
+                if (version != state.Version || !textBox.IsLoaded) return;
+                if (success)
                 {
-                    targetTab = ViewModel.ActivePane == 0 ? ViewModel.SelectedLeftPaneTab : ViewModel.SelectedRightPaneTab;
+                    HidePathTextBox(textBox);
+                    var actual = ViewModel.Tabs.Concat(ViewModel.LeftPaneTabs).Concat(ViewModel.RightPaneTabs)
+                        .FirstOrDefault(t => t.ViewModel == targetTab.ViewModel.LastNavigationDestination) ?? targetTab;
+                    actual.IsItemsLoaded = true;
+                    await Dispatcher.InvokeAsync(() => FocusFileListFirstItem(actual), DispatcherPriority.Loaded);
                 }
-                else if (targetTab == null)
+                else
                 {
-                    targetTab = ViewModel.SelectedTab;
-                }
-
-                if (targetTab != null)
-                {
-                    var pathToNavigate = textBox.Text;
-                    var success = await targetTab.ViewModel.TryNavigateToPathAsync(pathToNavigate);
-
-                    if (success)
+                    if (!targetTab.ViewModel.NavigationErrorReported)
                     {
-                        // 移動できた場合：パステキストボックスを非表示にして、DataGrid/ListView の先頭セルにフォーカス
-                        HidePathTextBox(textBox);
-                        // UI の更新が完了してからフォーカスを移動（レイアウトパス後に実行）
-                        var actual = ViewModel.Tabs.Concat(ViewModel.LeftPaneTabs).Concat(ViewModel.RightPaneTabs)
-                            .FirstOrDefault(t => t.ViewModel == targetTab.ViewModel.LastNavigationDestination) ?? targetTab;
-                        await Dispatcher.InvokeAsync(() => FocusFileListFirstItem(actual), DispatcherPriority.Loaded);
-                    }
-                    else
-                    {
-                        // 移動できなかった場合：エラーメッセージを表示し、アドレスバーにフォーカスを残す
-                        var errorMessage = string.Format(
-                            LocalizationHelper.GetString("PathNotFoundError") ?? "The specified path was not found.\n{0}",
-                            pathToNavigate);
-                        var messageBox = new MessageBox
+                        var dialog = new MessageBox
                         {
                             Title = LocalizationHelper.GetString("Error") ?? "Error",
-                            Content = errorMessage,
+                            Content = string.Format(LocalizationHelper.GetString("PathNotFoundError") ?? "The specified path was not found.\n{0}", pathToNavigate),
                             PrimaryButtonText = "OK"
                         };
-                        await messageBox.ShowDialogAsync();
+                        await dialog.ShowDialogAsync();
+                    }
+                    if (version == state.Version && textBox.IsLoaded)
+                    {
+                        textBox.SetCurrentValue(TextBox.TextProperty, pathToNavigate);
                         textBox.Focus();
                         textBox.SelectAll();
                     }
                 }
             }
-            else if (e.Key == Key.Escape)
-            {
-                e.Handled = true;
-                // Escapeキーでキャンセル
-                HidePathTextBox(textBox);
-            }
+            finally { state.Committing = false; }
         }
-
         /// <summary>
         /// パステキストボックスがフォーカスを失ったときに呼び出されます
         /// </summary>
@@ -2777,7 +2813,7 @@ namespace FastExplorer.Views.Pages
         private void PathTextBox_LostFocus(object sender, RoutedEventArgs e)
         {
             var textBox = sender as TextBox;
-            if (textBox != null)
+            if (textBox != null && !GetPathEditState(textBox).Committing && !GetPathEditState(textBox).Composing)
             {
                 HidePathTextBox(textBox);
             }
@@ -2807,6 +2843,10 @@ namespace FastExplorer.Views.Pages
 
             if (scrollViewer != null)
             {
+                ++GetPathEditState(textBox).Version;
+                GetPathEditState(textBox).Composing = false;
+                if (textBox.Tag is ExplorerTab tab) textBox.SetCurrentValue(TextBox.TextProperty, tab.CurrentPath);
+                textBox.Tag = null;
                 textBox.Visibility = System.Windows.Visibility.Collapsed;
                 scrollViewer.Visibility = System.Windows.Visibility.Visible;
             }
@@ -2864,7 +2904,7 @@ namespace FastExplorer.Views.Pages
         {
             foreach (var textBox in FindPathTextBoxes(this))
             {
-                if (textBox.Visibility == System.Windows.Visibility.Visible)
+                if (textBox.Visibility == System.Windows.Visibility.Visible && !GetPathEditState(textBox).Committing)
                 {
                     HidePathTextBox(textBox);
                 }
@@ -3338,6 +3378,8 @@ namespace FastExplorer.Views.Pages
         private void ExplorerPage_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             UpdateDebugGridLinesState();
+            var shortcutKey = e.Key == Key.System ? e.SystemKey : e.Key;
+            if (!e.Handled && TryBeginPathEditingShortcut(shortcutKey, Keyboard.Modifiers)) { e.Handled = true; return; }
 
             if (e.Key == Key.W && Keyboard.Modifiers == ModifierKeys.Control)
             {
@@ -8402,6 +8444,8 @@ namespace FastExplorer.Views.Pages
                         menuItem.Tag = tab;
                         if (menuItem.Name == "ToggleTabLockMenuItem")
                             menuItem.Header = LocalizationHelper.GetString(tab?.IsLocked == true ? "UnlockTab" : "LockTab");
+                        if (menuItem.Name == "MoveTabToOppositePaneMenuItem")
+                            menuItem.IsEnabled = tab != null && (ViewModel.CanMoveTabToPane(tab, true) || ViewModel.CanMoveTabToPane(tab, false));
                         if (menuItem.Name == "MoveTabToNewWindowMenuItem")
                             menuItem.IsEnabled = tab?.CanClose == true;
                         if (menuItem.Name == "ReopenClosedTabMenuItem")
@@ -8489,6 +8533,9 @@ namespace FastExplorer.Views.Pages
                         break;
                     case "DuplicateTabToNewWindowMenuItem":
                         ViewModel.DuplicateTabToNewWindowCommand.Execute(tab);
+                        break;
+                    case "MoveTabToOppositePaneMenuItem":
+                        MoveTabToPane(tab, ViewModel.LeftPaneTabs.Contains(tab));
                         break;
                     case "MoveTabToNewWindowMenuItem":
                         ViewModel.MoveTabToNewWindowCommand.Execute(tab);
@@ -8670,12 +8717,14 @@ namespace FastExplorer.Views.Pages
                     dragSource.GiveFeedback += giveFeedbackHandler;
                 }
 
+                bool dragCancelled = false;
                 // QueryContinueDragイベントでウィンドウ外へのドロップを検出
                 System.Windows.QueryContinueDragEventHandler? queryContinueDragHandler = null;
-                if (_draggedTabItem != null && windowHandle != IntPtr.Zero)
+                if (_draggedTabItem != null)
                 {
                     queryContinueDragHandler = (s, e) =>
                     {
+                        if (e.EscapePressed || e.Action == DragAction.Cancel) dragCancelled = true;
                         // ドラッグ中にマウス位置を追跡
                         if (e.Action == DragAction.Continue || e.Action == DragAction.Drop)
                         {
@@ -8711,10 +8760,12 @@ namespace FastExplorer.Views.Pages
 
                 try
                 {
-                    var dragResult = DragDrop.DoDragDrop(dragSource, dragSource, DragDropEffects.Move);
+                    var dragData = new DataObject(dragSource);
+                    dragData.SetData(PaneTabDrop.Format, _draggedTab);
+                    var dragResult = DragDrop.DoDragDrop(dragSource, dragData, DragDropEffects.Move);
 
                     // ウィンドウ外にドロップされた場合、またはTabControl_Dropが呼ばれなかった場合
-                    if (!dropHandled && _draggedTab != null)
+                    if (!dragCancelled && !dropHandled && _draggedTab != null)
                     {
                         // ドロップ時のマウス位置を再取得して確認
                         Point? dropPosition = null;
@@ -8902,6 +8953,7 @@ namespace FastExplorer.Views.Pages
                 }
                 finally
                 {
+                    PaneTabDrop.ClearAll();
                     // Dropイベントを削除
                     foreach (var tabControl in tabControls)
                     {
@@ -9042,9 +9094,49 @@ namespace FastExplorer.Views.Pages
             return TabDropHitTest.FindNearestContainer<TabItem>(owner, e.GetPosition(owner));
         }
 
+        public bool MoveTabToPane(ExplorerTab tab, bool right, string? groupId = null,
+            bool explicitGroup = false, ExplorerTab? anchor = null, bool after = true)
+        {
+            if (!ViewModel.MoveTabToPane(tab, right, groupId, explicitGroup, anchor, after)) return false;
+            _cachedLeftListView = null;
+            _cachedRightListView = null;
+            _paneCache.Clear();
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                _paneCache.Clear();
+                UpdateListViewBackgroundColors();
+                SyncCommandBarTargetPane();
+            }), DispatcherPriority.Loaded);
+            return true;
+        }
+
+        private void TabControl_DragLeave(object sender, DragEventArgs e)
+        {
+            if (sender is FrameworkElement surface) PaneTabDrop.Clear(surface);
+        }
+
+        private bool HandleCrossPaneTabDrop(object sender, DragEventArgs e, bool apply)
+        {
+            if (e.Data.GetDataPresent(SideTabStrip.DragFormat) || e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("FileSystemItem") ||
+                e.Data.GetDataPresent(SideTabStrip.GroupDragFormat) || e.Data.GetDataPresent("FastExplorer.TopTabGroupReorder")) return false;
+            var tab = e.Data.GetData(PaneTabDrop.Format) as ExplorerTab;
+            if (sender is TabControl splitterOwner && tab != null &&
+                VirtualTreeUtil.FindAncestor<GridSplitter>(e.OriginalSource as DependencyObject) == SplitPaneGridSplitter &&
+                splitterOwner.ItemsSource is ObservableCollection<ExplorerTab> splitterTabs)
+            {
+                bool right = ReferenceEquals(splitterTabs, ViewModel.RightPaneTabs);
+                bool valid = ViewModel.CanMoveTabToPane(tab, right);
+                if (apply && valid) valid = MoveTabToPane(tab, right);
+                e.Effects = valid ? DragDropEffects.Move : DragDropEffects.None;
+                e.Handled = true;
+                return true;
+            }
+            return sender is TabControl owner && PaneTabDrop.Handle(this, owner, owner, e, tab, false, apply);
+        }
         private void TabControl_DragOver(object sender, DragEventArgs e)
         {
-            if (sender is TabControl groupOwner && TabGroupPresentation.HandleDrop(groupOwner, e, _draggedTab, false)) return;
+            if (HandleCrossPaneTabDrop(sender, e, false)) return;
+            if (sender is TabControl groupOwner && TabGroupPresentation.HandleDrop(groupOwner, e, e.Data.GetData(PaneTabDrop.Format) as ExplorerTab, false)) return;
             // Side drags belong to the nested strip, even if a prior Top gesture left state.
             if (e.Data.GetDataPresent(SideTabStrip.DragFormat)) return;
             // ファイルのドラッグ＆ドロップの場合は処理しない（ListViewで処理する）
@@ -9054,6 +9146,8 @@ namespace FastExplorer.Views.Pages
                 e.Handled = false;
                 return;
             }
+
+            if (e.Data.GetData(PaneTabDrop.Format) is not ExplorerTab dragged || !ReferenceEquals(dragged, _draggedTab)) { e.Effects = DragDropEffects.None; return; }
 
             // タブの並び替えの場合のみ処理
             if (_draggedTabItem == null)
@@ -9083,7 +9177,8 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">ドラッグイベント引数</param>
         private void TabControl_Drop(object sender, DragEventArgs e)
         {
-            if (sender is TabControl groupOwner && TabGroupPresentation.HandleDrop(groupOwner, e, _draggedTab, true)) return;
+            if (HandleCrossPaneTabDrop(sender, e, true)) return;
+            if (sender is TabControl groupOwner && TabGroupPresentation.HandleDrop(groupOwner, e, e.Data.GetData(PaneTabDrop.Format) as ExplorerTab, true)) return;
             if (e.Data.GetDataPresent(SideTabStrip.DragFormat)) return;
             try
             {
@@ -9094,6 +9189,8 @@ namespace FastExplorer.Views.Pages
                     e.Handled = false;
                     return;
                 }
+
+                if (e.Data.GetData(PaneTabDrop.Format) is not ExplorerTab dragged || !ReferenceEquals(dragged, _draggedTab)) { e.Effects = DragDropEffects.None; return; }
 
                 // 早期リターン: 必要な変数がnullの場合は処理しない
                 if (_draggedTabItem == null || _draggedTab == null || sender is not TabControl dropTabControl)
@@ -9169,75 +9266,7 @@ namespace FastExplorer.Views.Pages
                 // コレクション変更を高速化するため、UI更新を最小限に抑制
                 if (isCrossPaneMove)
                 {
-                    // ペイン間での移動: ドラッグ元から削除して、ドロップ先に追加
-                    int sourceIndex = sourceTabs.IndexOf(_draggedTab);
-                    if (sourceIndex < 0)
-                        return;
-
-                    int insertIndex = dropTabs.Count; // デフォルトは最後に追加
-
-                    // ターゲットタブが見つかった場合は、その位置に挿入
-                    if (targetTab != null)
-                    {
-                        int targetIndex = dropTabs.IndexOf(targetTab);
-                        if (targetIndex >= 0)
-                        {
-                            insertIndex = targetIndex;
-                        }
-                    }
-
-                    // コレクションの変更を実行（同期的に実行して、SelectedItemが正しく設定されるようにする）
-                    // タブを削除する前に、削除後に空になるかどうかを確認
-                    bool willBeEmpty = sourceTabs.Count == 1;
-                    
-                    // 元のペインを特定（削除前に判定）
-                    bool isLeftPane = sourceTabs == ViewModel.LeftPaneTabs;
-                    
-                    sourceTabs.RemoveAt(sourceIndex);
-                    // Group definitions belong to a pane; a transferred tab starts ungrouped.
-                    _draggedTab.GroupId = null;
-                    dropTabs.Insert(insertIndex, _draggedTab);
-
-                    // タブを移動した後、元のペインが空になった場合はホームタブを作成
-                    if (willBeEmpty && isSplitPaneEnabled)
-                    {
-                        ViewModel.CreateHomeTabForPane(isLeftPane);
-                    }
-
-                    // ペイン間でタブを移動した場合、移動先のペインをアクティブにする（SelectedItemを設定する前に実行）
-                    // これにより、背景色が正しく更新される
-                    if (isSplitPaneEnabled && dropColumn >= 0)
-                    {
-                        // ActivePaneを先に設定（背景色の更新を確実にするため）
-                        ViewModel.ActivePane = dropColumn;
-                        // ListViewのキャッシュをクリア（タブ移動後、ListViewが再構築される可能性があるため）
-                        _cachedLeftListView = null;
-                        _cachedRightListView = null;
-                        // 背景色を明示的に更新（UI構築完了後に実行、PropertyChangedイベントに依存せず確実に更新するため）
-                        Dispatcher.BeginInvoke(new System.Action(() =>
-                        {
-                            UpdateListViewBackgroundColors();
-                        }), DispatcherPriority.Normal);
-                    }
-
-                    // SelectedItemを同期的に設定（ListViewが表示されるようにする）
-                    dropTabControl.SelectedItem = _draggedTab;
-
-                    // ViewModelの選択タブも明示的に更新（タブ移動後のペイン判定を正しくするため）
-                    // dropColumnは既に取得済み（上記の処理で使用）なので再利用
-                    if (isSplitPaneEnabled && dropColumn >= 0)
-                    {
-                        // switch式を使用してパフォーマンス向上
-                        switch (dropColumn)
-                        {
-                            case 0:
-                                ViewModel.SelectedLeftPaneTab = _draggedTab;
-                                break;
-                            case 2:
-                                ViewModel.SelectedRightPaneTab = _draggedTab;
-                                break;
-                        }
-                    }
+                    if (!MoveTabToPane(_draggedTab, dropColumn == 2, anchor: targetTab, after: false)) e.Effects = DragDropEffects.None;
                 }
                 else
                 {

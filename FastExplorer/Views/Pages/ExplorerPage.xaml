@@ -980,7 +980,7 @@
               Grid.ColumnSpan="2"
               Padding="4,2"
               VerticalAlignment="Center"
-              KeyDown="PathTextBox_KeyDown"
+              PreviewKeyDown="PathTextBox_KeyDown"
               LostFocus="PathTextBox_LostFocus"
               Text="{Binding ViewModel.CurrentPath, Mode=OneWay}"
               Visibility="Collapsed" />
@@ -2162,6 +2162,10 @@
         Click="TabContextMenuItem_Click"
         Header="{localization:LocalizationHelperExtension DuplicateTabInNewWindow}" />
       <MenuItem
+        x:Name="MoveTabToOppositePaneMenuItem"
+        Click="TabContextMenuItem_Click"
+        Header="{localization:LocalizationHelperExtension MoveTabToOppositePane}" />
+      <MenuItem
         x:Name="MoveTabToNewWindowMenuItem"
         Click="TabContextMenuItem_Click"
         Header="{localization:LocalizationHelperExtension MoveTabToNewWindow}" />
@@ -2398,7 +2402,7 @@
         ItemsSource="{Binding ViewModel.LeftPaneTabs, Mode=OneWay}"
         TabGroups="{Binding ViewModel.TabGroups}" controls:TabGroupPresentation.IsEnabled="True" controls:ClosedTabMenus.IsEnabled="True"
         PreviewDragEnter="TabControl_DragOver"
-        PreviewDragOver="TabControl_DragOver"
+        PreviewDragOver="TabControl_DragOver" PreviewDragLeave="TabControl_DragLeave"
         PreviewDrop="TabControl_Drop"
         SelectedItem="{Binding ViewModel.SelectedLeftPaneTab, Mode=TwoWay}"
         TabAdding="TabControl_TabAdding"
@@ -2437,7 +2441,7 @@
         ItemsSource="{Binding ViewModel.RightPaneTabs, Mode=OneWay}"
         TabGroups="{Binding ViewModel.RightPaneTabGroups}" controls:TabGroupPresentation.IsEnabled="True" controls:ClosedTabMenus.IsEnabled="True"
         PreviewDragEnter="TabControl_DragOver"
-        PreviewDragOver="TabControl_DragOver"
+        PreviewDragOver="TabControl_DragOver" PreviewDragLeave="TabControl_DragLeave"
         PreviewDrop="TabControl_Drop"
         SelectedItem="{Binding ViewModel.SelectedRightPaneTab, Mode=TwoWay}"
         TabAdding="TabControl_TabAdding"
@@ -2461,7 +2465,7 @@
       ItemsSource="{Binding ViewModel.Tabs, Mode=OneWay}"
       TabGroups="{Binding ViewModel.TabGroups}" controls:TabGroupPresentation.IsEnabled="True" controls:ClosedTabMenus.IsEnabled="True"
       PreviewDragEnter="TabControl_DragOver"
-      PreviewDragOver="TabControl_DragOver"
+      PreviewDragOver="TabControl_DragOver" PreviewDragLeave="TabControl_DragLeave"
       PreviewDrop="TabControl_Drop"
       SelectedItem="{Binding ViewModel.SelectedTab, Mode=TwoWay}"
       TabAdding="TabControl_TabAdding"
@@ -2573,7 +2577,7 @@
                   Grid.ColumnSpan="2"
                   Padding="4,2"
                   VerticalAlignment="Center"
-                  KeyDown="PathTextBox_KeyDown"
+                  PreviewKeyDown="PathTextBox_KeyDown"
                   LostFocus="PathTextBox_LostFocus"
                   Text="{Binding ViewModel.CurrentPath, Mode=OneWay}"
                   Visibility="Collapsed" />

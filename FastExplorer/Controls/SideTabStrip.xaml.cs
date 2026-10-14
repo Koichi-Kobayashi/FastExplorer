@@ -69,6 +69,7 @@ public partial class SideTabStrip : UserControl
         };
         Unloaded += (_, _) =>
         {
+            PaneTabDrop.Clear(TabList);
             DetachGroups();
             if (_pageViewModel != null) _pageViewModel.TabLockChanged -= TabLockChanged;
             _pageViewModel = null;
@@ -269,11 +270,15 @@ public partial class SideTabStrip : UserControl
             Math.Abs(position.Y - _dragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
         var tab = _dragTab;
         _dragTab = null;
-        DragDrop.DoDragDrop(TabList, new DataObject(DragFormat, tab), DragDropEffects.Move);
+        var data = new DataObject(DragFormat, tab);
+        data.SetData(PaneTabDrop.Format, tab);
+        try { DragDrop.DoDragDrop(TabList, data, DragDropEffects.Move); }
+        finally { PaneTabDrop.ClearAll(); }
     }
 
     private void Tabs_DragOver(object sender, DragEventArgs e)
     {
+        if (HandleCrossPaneDrop(e, false)) { ScrollDuringDrag(e); return; }
         if (HandleGroupDrop(e, false)) { ScrollDuringDrag(e); return; }
         if (!e.Data.GetDataPresent(DragFormat)) return;
         e.Effects = e.Data.GetData(DragFormat) is ExplorerTab tab &&
@@ -284,6 +289,15 @@ public partial class SideTabStrip : UserControl
         e.Handled = true;
     }
 
+    private bool HandleCrossPaneDrop(DragEventArgs e, bool apply)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("FileSystemItem") ||
+            e.Data.GetDataPresent(GroupDragFormat) || e.Data.GetDataPresent("FastExplorer.TopTabGroupReorder")) return false;
+        var tab = e.Data.GetData(PaneTabDrop.Format) as ExplorerTab ?? e.Data.GetData(DragFormat) as ExplorerTab;
+        return DataContext is ExplorerPage page && PaneTabDrop.Handle(page, Owner, TabList, e, tab, true, apply);
+    }
+
+    private void Tabs_DragLeave(object sender, DragEventArgs e) => PaneTabDrop.Clear(TabList);
     private void ScrollDuringDrag(DragEventArgs e)
     {
         if (_scroll != null)
@@ -296,6 +310,8 @@ public partial class SideTabStrip : UserControl
 
     private void Tabs_Drop(object sender, DragEventArgs e)
     {
+        PaneTabDrop.Clear(TabList);
+        if (HandleCrossPaneDrop(e, true)) return;
         if (HandleGroupDrop(e, true)) return;
         if (!e.Data.GetDataPresent(DragFormat)) return;
         e.Handled = true;

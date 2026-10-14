@@ -969,4 +969,5 @@
   <data name="ManageTags" xml:space="preserve">
     <value>Administrar etiquetas...</value>
   </data>
+  <data name="MoveTabToOppositePane" xml:space="preserve"><value>Mover al panel opuesto</value></data>
 </root>

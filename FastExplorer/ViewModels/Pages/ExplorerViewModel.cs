@@ -611,6 +611,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <returns>ナビゲーションに成功した場合はtrue、パスが無効等で失敗した場合はfalse</returns>
         public async Task<bool> TryNavigateToPathAsync(string? path)
         {
+            NavigationErrorReported = false;
             var redirected = NavigationRedirect?.Invoke(NavigationPathIdentity.Normalize(path), false);
             if (redirected != null)
             {
@@ -630,23 +631,20 @@ namespace FastExplorer.ViewModels.Pages
             var trimmedPath = path.Trim();
             trimmedPath = Environment.ExpandEnvironmentVariables(trimmedPath);
 
-            if (NetworkBrowserService.IsUnc(trimmedPath))
-            {
-                await NavigateToDirectoryAsync(trimmedPath);
-                return string.Equals(CurrentPath, trimmedPath, StringComparison.OrdinalIgnoreCase);
-            }
             bool isShellPath = trimmedPath.StartsWith(ShellPrefix, StringComparison.OrdinalIgnoreCase);
             bool isTagPath = trimmedPath.StartsWith(TagPrefix, StringComparison.OrdinalIgnoreCase);
 
-            if (!isShellPath && !isTagPath)
+            if (!isShellPath && !isTagPath && !NetworkBrowserService.IsUnc(trimmedPath))
             {
                 var isValid = await Task.Run(() => _fileSystemService.IsValidPath(trimmedPath));
                 if (!isValid)
                     return false;
             }
 
-            await NavigateToDirectoryAsync(trimmedPath, addToHistory: true);
-            return true;
+            var navigation = NavigateToDirectoryAsync(trimmedPath, addToHistory: true);
+            await navigation;
+            return !NavigationErrorReported && (navigation is not Task<bool> outcome || outcome.Result) &&
+                NavigationPathIdentity.Equals((LastNavigationDestination ?? this).CurrentPath, trimmedPath);
         }
 
         #endregion
@@ -831,6 +829,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="showProgressRing">プログレスリングを表示するかどうか</param>
         public Task NavigateToDirectoryAsync(string path, bool addToHistory = true, bool forceRefresh = false, bool showProgressRing = true)
         {
+            ++NavigationRequestVersion;
             path = NavigationPathIdentity.Normalize(path);
             if (NavigationPathIdentity.Equals(CurrentPath, path)) path = CurrentPath;
             var redirected = NavigationRedirect?.Invoke(path, false);
@@ -841,15 +840,16 @@ namespace FastExplorer.ViewModels.Pages
             return task;
         }
 
-        private async Task NavigateToDirectoryCoreAsync(string path, bool addToHistory, bool forceRefresh, bool showProgressRing)
+        private async Task<bool> NavigateToDirectoryCoreAsync(string path, bool addToHistory, bool forceRefresh, bool showProgressRing)
         {
-            if (_isClosed) return;
+            NavigationErrorReported = false;
+            if (_isClosed) return false;
             bool navigationFinalized = false;
             // 既に同じパスにいる場合は、何もしない（ListViewを再構築しない）
             // ただし、forceRefreshがtrueの場合は強制的にリフレッシュ
             if (!forceRefresh && CurrentPath == path && Items.Count > 0)
             {
-                return;
+                return true;
             }
 
 
@@ -893,7 +893,7 @@ namespace FastExplorer.ViewModels.Pages
                         ? await validation.WaitAsync(NetworkBrowserService.EnumerationTimeout, cancellationToken)
                         : await validation.WaitAsync(cancellationToken);
                 }
-                catch (OperationCanceledException) { return; }
+                catch (OperationCanceledException) { return false; }
                 catch (TimeoutException)
                 {
                     if (!cancellationToken.IsCancellationRequested)
@@ -901,9 +901,10 @@ namespace FastExplorer.ViewModels.Pages
                         _loadingIndicatorNonce++;
                         IsLoading = false;
                         _isNavigating = false;
+                        NavigationErrorReported = true;
                         await NetworkErrorNotifier("ネットワークへの接続がタイムアウトしました。");
                     }
-                    return;
+                    return false;
                 }
                 if (!isValid)
                 {
@@ -912,58 +913,25 @@ namespace FastExplorer.ViewModels.Pages
                         _loadingIndicatorNonce++;
                         IsLoading = false;
                         _isNavigating = false;
+                        NavigationErrorReported = true;
                         await NetworkErrorNotifier("共有フォルダーへアクセスできません。接続状態とアクセス権を確認してください。");
                     }
-                    return;
+                    return false;
                 }
             }
 
-            if (_isClosed || cancellationToken.IsCancellationRequested) return;
+            if (_isClosed || cancellationToken.IsCancellationRequested) return false;
 
             // The user may have locked this tab during asynchronous validation.
             var redirectAfterValidation = NavigationRedirect?.Invoke(path, false);
             if (redirectAfterValidation != null)
             {
                 await CompleteRedirectAsync(redirectAfterValidation);
-                return;
+                return NavigationPathIdentity.Equals(LastNavigationDestination?.CurrentPath, path);
             }
 
             _isNavigating = true;
 
-            // 履歴に追加する場合、現在のパスを戻る履歴に追加し、進む履歴をクリア
-            // WPFUIのナビゲーション履歴管理と同様に、ホームページの状態も履歴に追加する
-            if (addToHistory && CurrentPath != path)
-            {
-                // 現在のパスを戻る履歴に追加（最適化のため共通メソッドを使用）
-                PushCurrentPathToHistory(_backHistory);
-                _forwardHistory.Clear();
-                
-                // CanGoBackとCanGoForwardプロパティを更新（WPFUIのNavigationViewと同様）
-                UpdateNavigationButtonsState();
-            }
-
-            // 最近使用したフォルダーに追加（ホームページ以外の場合）
-            if (!isTagPath && !string.IsNullOrEmpty(path) && path != CurrentPath)
-            {
-                AddToRecentFolders(path);
-            }
-
-            // プロパティ変更を最適化（値が実際に変更された場合のみ通知）
-            if (CurrentPath != path)
-            {
-                CurrentPath = path;
-            }
-            if (IsHomePage)
-            {
-                IsHomePage = false;
-            }
-
-            // tag: ビューに切り替えたときは、検索/フィルターで空表示になりやすいので一旦クリアする
-            if (isTagPath && !forceRefresh)
-            {
-                ClearSearch();
-            }
-            
             // リフレッシュ（同一パスへの forceRefresh）は「取得完了まで既存一覧を保持」して
             // 最後に差し替えることで、DataGrid が一瞬 0 件になってちらつくのを防ぐ。
             // - FileSystemWatcher: showProgressRing=false
@@ -971,15 +939,6 @@ namespace FastExplorer.ViewModels.Pages
             // 既存一覧がある場合は「空にせず」ロード完了後に差し替える（ナビゲーション時のちらつき防止）
             // ※forceRefresh（リフレッシュ）だけでなく、通常のパス移動でも適用する
             bool replaceInsteadOfAppend = Items.Count > 0;
-            if (isNetworkContainer)
-            {
-                CleanupFileSystemWatcher();
-                Items.Clear();
-                SelectedItems.Clear();
-                SelectedItem = null;
-                replaceInsteadOfAppend = false;
-            }
-
             // FullPath列（IsTagView）/ごみ箱列（IsRecycleBinView）は「一覧の差し替え」と同時に切り替えたい。
             // 既存一覧を保持している間に切り替えると、列だけ先に増減して見えてしまうため。
             if (!replaceInsteadOfAppend)
@@ -1019,7 +978,7 @@ namespace FastExplorer.ViewModels.Pages
                 }
                 _isNavigating = false;
                 navigationFinalized = true;
-                return;
+                return false;
             }
 
             // 非同期でファイル一覧を読み込み（UIスレッドをブロックしない）
@@ -1046,7 +1005,7 @@ namespace FastExplorer.ViewModels.Pages
                     else
                     {
                         // GetItemsは同期的なメソッドなので、Task.Runでラップして非同期化
-                        var load = Task.Run(() => _fileSystemService.GetItems(path, throwOnError: NetworkBrowserService.IsUnc(path)), cancellationToken);
+                        var load = Task.Run(() => _fileSystemService.GetItems(path, throwOnError: true), cancellationToken);
                         fileItems = NetworkBrowserService.IsUnc(path)
                             ? await load.WaitAsync(NetworkBrowserService.EnumerationTimeout, cancellationToken)
                             : await load;
@@ -1055,22 +1014,24 @@ namespace FastExplorer.ViewModels.Pages
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                return;
+                return false;
             }
-            catch (Exception ex) when (isNetworkContainer || NetworkBrowserService.IsUnc(path))
+            catch (Exception ex) when (isNetworkContainer || NetworkBrowserService.IsUnc(path) || ex is IOException or UnauthorizedAccessException)
             {
-                if (cancellationToken.IsCancellationRequested) return;
-                Items.Clear();
-                ApplyFilter();
+                if (cancellationToken.IsCancellationRequested) return false;
                 _loadingIndicatorNonce++;
                 IsLoading = false;
                 _isNavigating = false;
-                await NetworkErrorNotifier(ex.Message);
-                return;
+                if (isNetworkContainer || NetworkBrowserService.IsUnc(path))
+                {
+                    NavigationErrorReported = true;
+                    await NetworkErrorNotifier(ex.Message);
+                }
+                return false;
             }
 
             // キャンセルされた場合は処理を中断
-            if (cancellationToken.IsCancellationRequested) return;
+            if (cancellationToken.IsCancellationRequested) return false;
 
             // 超高速化：IEnumerableを直接Listに変換（メモリ割り当てを削減）
             // リストの容量を事前に確保（平均的なディレクトリサイズを想定、1024に増やしてメモリ再割り当てを削減）
@@ -1087,14 +1048,67 @@ namespace FastExplorer.ViewModels.Pages
                 itemList = new List<FileSystemItem>(1024);
                 foreach (var item in fileItems)
                 {
-                    if (cancellationToken.IsCancellationRequested) return;
+                    if (cancellationToken.IsCancellationRequested) return false;
                     itemList.Add(item);
                 }
             }
             var itemCount = itemList.Count;
             
             // キャンセルされた場合は処理を中断
-            if (cancellationToken.IsCancellationRequested) return;
+            if (cancellationToken.IsCancellationRequested) return false;
+
+            // Publish path/history only after the destination has been read successfully.
+            var redirectAfterLoad = NavigationRedirect?.Invoke(path, false);
+            if (redirectAfterLoad != null)
+            {
+                await CompleteRedirectAsync(redirectAfterLoad);
+                return NavigationPathIdentity.Equals(LastNavigationDestination?.CurrentPath, path);
+            }
+            // 履歴に追加する場合、現在のパスを戻る履歴に追加し、進む履歴をクリア
+            // WPFUIのナビゲーション履歴管理と同様に、ホームページの状態も履歴に追加する
+            if (addToHistory && CurrentPath != path)
+            {
+                // 現在のパスを戻る履歴に追加（最適化のため共通メソッドを使用）
+                PushCurrentPathToHistory(_backHistory);
+                _forwardHistory.Clear();
+
+                // CanGoBackとCanGoForwardプロパティを更新（WPFUIのNavigationViewと同様）
+                UpdateNavigationButtonsState();
+            }
+
+            // 最近使用したフォルダーに追加（ホームページ以外の場合）
+            if (!isTagPath && !string.IsNullOrEmpty(path) && path != CurrentPath)
+            {
+                AddToRecentFolders(path);
+            }
+
+            // プロパティ変更を最適化（値が実際に変更された場合のみ通知）
+            if (CurrentPath != path)
+            {
+                CurrentPath = path;
+            }
+            if (IsHomePage)
+            {
+                IsHomePage = false;
+            }
+
+            // tag: ビューに切り替えたときは、検索/フィルターで空表示になりやすいので一旦クリアする
+            if (isTagPath && !forceRefresh)
+            {
+                ClearSearch();
+            }
+
+            if (isNetworkContainer)
+            {
+                CleanupFileSystemWatcher();
+                Items.Clear();
+                SelectedItems.Clear();
+                SelectedItem = null;
+                replaceInsteadOfAppend = false;
+                IsTagView = false;
+                IsRecycleBinView = false;
+                IsDownloadsView = false;
+            }
 
             if (NetworkBrowserService.IsRoot(path))
             {
@@ -1143,12 +1157,12 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             // キャンセルされた場合は処理を中断
-            if (cancellationToken.IsCancellationRequested) return;
+            if (cancellationToken.IsCancellationRequested) return false;
 
             // SQLiteのAsync APIはUIスレッドを明け渡すとは限らない。
             // パスの一括投入・照会・バッジ作成を明示的にワーカーで実行する。
             if (!isNetworkContainer) await Task.Run(() => LoadTagsForItemsAsync(itemList, cancellationToken));
-            if (cancellationToken.IsCancellationRequested) return;
+            if (cancellationToken.IsCancellationRequested) return false;
 
             // ちらつき対策：既存一覧がある場合は差し替えで更新する
             if (replaceInsteadOfAppend)
@@ -1175,7 +1189,7 @@ namespace FastExplorer.ViewModels.Pages
                 if (skipReplacement)
                 {
                     if (!cancellationToken.IsCancellationRequested) { IsLoading = false; _isNavigating = false; navigationFinalized = true; }
-                    return;
+                    return navigationFinalized;
                 }
 
                 try
@@ -1183,12 +1197,12 @@ namespace FastExplorer.ViewModels.Pages
                     if (Items.Count >= 500 || itemList.Count >= 500) await ReplaceItemsInPlaceAsync(itemList, cancellationToken);
                     else ReplaceItemsInPlace(itemList, cancellationToken);
                 }
-                catch (OperationCanceledException) { return; }
-                if (cancellationToken.IsCancellationRequested) return;
+                catch (OperationCanceledException) { return false; }
+                if (cancellationToken.IsCancellationRequested) return false;
                 if (IsPreviewPaneVisible) UpdatePreview(forceReload: true);
                 IsLoading = false;
 
-                if (cancellationToken.IsCancellationRequested) return;
+                if (cancellationToken.IsCancellationRequested) return false;
                 // FileSystemWatcherを更新（UIスレッドで実行、優先度を下げて起動を高速化）
                 _ = dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new System.Action(() =>
                 {
@@ -1200,13 +1214,13 @@ namespace FastExplorer.ViewModels.Pages
 
                 _isNavigating = false;
                 navigationFinalized = true;
-                return;
+                return true;
             }
 
             try
             {
                 await AppendInitialItemsAsync(itemList, cancellationToken);
-                if (cancellationToken.IsCancellationRequested) return;
+                if (cancellationToken.IsCancellationRequested) return false;
                 IsLoading = false;
                 _isNavigating = false;
                 navigationFinalized = true;
@@ -1235,6 +1249,7 @@ namespace FastExplorer.ViewModels.Pages
                     _isBulkUpdatingItems = false;
                 }
             }
+            return navigationFinalized && !cancellationToken.IsCancellationRequested;
         }
 
         internal TagDatabaseService TagDatabase { get; set; } = new();
@@ -1411,6 +1426,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="addToHistory">履歴に追加するかどうか</param>
         public void NavigateToHome(bool addToHistory = true)
         {
+            ++NavigationRequestVersion;
             if (TryRedirectNavigation(string.Empty)) return;
             if (_isClosed) return;
             CancelPendingUiWork();

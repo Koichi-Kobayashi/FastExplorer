@@ -969,4 +969,5 @@
   <data name="ManageTags" xml:space="preserve">
     <value>管理标签...</value>
   </data>
+  <data name="MoveTabToOppositePane" xml:space="preserve"><value>移至另一侧窗格</value></data>
 </root>

@@ -140,9 +140,9 @@ internal static class Program
         var newLoad = race.NavigateToDirectoryAsync(@"\\NAS");
         await Task.Delay(200);
         older.SetResult(new[] { Computer("Old") }); await oldLoad;
-        Check(race.IsLoading && race.CurrentPath == @"\\NAS", "Cancelled load must not hide the current spinner.");
+        Check(race.IsLoading && race.CurrentPath == string.Empty, "Cancelled load keeps the current spinner; an unread destination must not replace the current path.");
         newer.SetResult(new[] { Share("NAS", "Public") }); await newLoad;
-        Check(!race.IsLoading && race.Items.Single().Kind == FileSystemItemKind.NetworkShare, "New generation owns the result.");
+        Check(!race.IsLoading && race.CurrentPath == @"\\NAS" && race.Items.Single().Kind == FileSystemItemKind.NetworkShare, "New generation owns the successful path and result.");
 
         var closing = new TaskCompletionSource<IReadOnlyList<FileSystemItem>>(TaskCreationOptions.RunContinuationsAsynchronously);
         var closed = Model((_, _) => closing.Task);

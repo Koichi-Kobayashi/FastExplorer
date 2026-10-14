@@ -197,7 +197,7 @@ internal static partial class Program
                 targetElement=(TabItem)owner.ItemContainerGenerator.ContainerFromItem(target);
                 SetField(page,"_draggedTab",dragged);
                 SetField(page,"_draggedTabItem",owner.ItemContainerGenerator.ContainerFromItem(dragged));
-                format="TabLockTest";
+                format="FastExplorer.PaneTabMove";
             }
             var location=targetElement.TranslatePoint(new Point(2,2),dropElement);
             var args=(DragEventArgs)constructor.Invoke(new object[]{new DataObject(format,dragged),System.Windows.DragDropKeyStates.None,

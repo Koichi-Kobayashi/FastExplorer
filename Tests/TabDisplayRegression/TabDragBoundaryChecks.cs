@@ -25,7 +25,7 @@ internal static partial class Program
         FrameworkElement Container(ExplorerTab tab) => mode==TabDisplayMode.Top
             ? (TabItem)owner.ItemContainerGenerator.ContainerFromItem(tab)
             : (ListBoxItem)((ListBox)surface).ItemContainerGenerator.ContainerFromItem(tab);
-        if(mode==TabDisplayMode.Top) { surface=owner; receiver=page; format="TabBoundaryTest"; }
+        if(mode==TabDisplayMode.Top) { surface=owner; receiver=page; format="FastExplorer.PaneTabMove"; }
         else
         {
             var strip=Descendants<SideTabStrip>(page).Single(s=>ReferenceEquals(s.Owner,owner));
@@ -131,7 +131,7 @@ internal static partial class Program
                     : (FrameworkElement)to.ItemContainerGenerator.ContainerFromItem(target);
                 FrameworkElement eventSurface=divider?targetRow:to;
                 var location=targetRow.TranslatePoint(divider?new Point(targetRow.ActualWidth/2,8):new Point(2,2),eventSurface);
-                var data=new DataObject("TabBoundaryTest",dragged);
+                var data=new DataObject("FastExplorer.PaneTabMove",dragged);
                 var over=(DragEventArgs)constructor.Invoke(new object[]{data,DragDropKeyStates.None,DragDropEffects.Move,eventSurface,location});
                 over.RoutedEvent=UIElement.PreviewDragEnterEvent; over.Source=targetRow; targetRow.RaiseEvent(over);
                 Assert(over.Handled && over.Effects==(allowed?DragDropEffects.Move:DragDropEffects.None),"Top cross-pane drag enter, including divider, respects lock groups");
