@@ -84,6 +84,37 @@ internal static partial class Program
                 Press(text, Key.Enter); WaitForTags(() => !Busy(text)); Pump();
                 Assert(tab.CurrentPath == destination && !text.IsVisible && ((Stack<string>)GetField(tab.ViewModel, "_backHistory")!).Count == history + 1, theme + route + ": latest input navigates once and adds history");
             }
+            void CheckTagEditingBlocked(ExplorerTab value)
+            {
+                Select(value);
+                var staleEditor = Begin(value, "ペン");
+                value.ViewModel.CurrentPath = "tag:mvvm"; value.ViewModel.IsTagView = true; Pump();
+                var rows = value.ViewModel.Items.ToArray();
+                staleEditor.SetCurrentValue(TextBox.TextProperty, "tag:mvv");
+                Press(staleEditor, Key.Enter); Pump();
+                Assert(!staleEditor.IsVisible && value.CurrentPath == "tag:mvvm", "An editor opened before a tag view cannot change its key");
+                var grid = (Grid)staleEditor.Parent;
+                var bar = Descendants<OverflowBreadcrumbBar>(grid).Single();
+                var pen = grid.Children.OfType<Button>().Single(b => b.Name.StartsWith("EditPathButton"));
+                Assert(!pen.IsEnabled, "Tag view disables the path editing pen");
+                foreach (var route in new[] { "余白", "現在名", "ペン", "Ctrl+L", "Alt+D" })
+                {
+                    if (route == "余白") bar.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.MouseDownEvent });
+                    else if (route == "現在名") bar.Children.OfType<Button>().Last(b => b.CommandParameter is string).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    else if (route == "ペン") Invoke(page, "EditPathButton_Click", pen, new RoutedEventArgs(Button.ClickEvent));
+                    else
+                    {
+                        Descendants<TabControl>(page).Single(v => v.IsVisible && ReferenceEquals(v.SelectedItem, value)).Focus(); Pump();
+                        typeof(ExplorerPage).GetMethod("TryBeginPathEditingShortcut", hidden)!.Invoke(page,
+                            route == "Ctrl+L" ? [Key.L, ModifierKeys.Control] : [Key.D, ModifierKeys.Alt]);
+                    }
+                    Pump();
+                    Assert(!staleEditor.IsVisible && value.CurrentPath == "tag:mvvm" && value.ViewModel.Items.SequenceEqual(rows), "Tag path and results remain unchanged: " + route);
+                }
+                Await(value.ViewModel.NavigateToDirectoryAsync(first)); Pump();
+                Assert(pen.IsEnabled, "Returning to a folder restores path editing");
+            }
+            CheckTagEditingBlocked(tab);
             var suppliedPath = Environment.GetEnvironmentVariable("FASTEXPLORER_BREADCRUMB_TEST_PATH");
             if (!string.IsNullOrWhiteSpace(suppliedPath))
             {
@@ -159,6 +190,7 @@ internal static partial class Program
             Await(right.ViewModel.NavigateToDirectoryAsync(first, addToHistory: false)); right.IsItemsLoaded = true; Pump();
             foreach (var source in new[] { tab, right })
             {
+                CheckTagEditingBlocked(source);
                 var opposite = source == tab ? right : tab;
                 string oppositePath = opposite.CurrentPath;
                 foreach (var route in new[] { "余白", "現在名", "ペン", "Ctrl+L", "Alt+D" })

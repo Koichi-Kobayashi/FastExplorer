@@ -964,6 +964,7 @@
             <!--  パス編集ボタン（右端固定）  -->
             <ui:Button
               x:Name="EditPathButton"
+              IsEnabled="{Binding ViewModel.IsTagView, Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}"
               Grid.Column="1"
               Margin="4,0,0,0"
               Padding="4,2"
@@ -2561,6 +2562,7 @@
                 <!--  パス編集ボタン（右端固定）  -->
                 <ui:Button
                   x:Name="EditPathButtonNormal"
+                  IsEnabled="{Binding ViewModel.IsTagView, Mode=OneWay, Converter={StaticResource InverseBooleanConverter}}"
                   Grid.Column="1"
                   Margin="4,0,0,0"
                   Padding="4,2"

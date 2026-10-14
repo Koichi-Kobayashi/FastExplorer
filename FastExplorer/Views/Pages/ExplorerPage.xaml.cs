@@ -2711,12 +2711,15 @@ namespace FastExplorer.Views.Pages
             return state;
         });
 
+        private static bool CanEditBreadcrumbPath(ExplorerTab tab) =>
+            !tab.ViewModel.IsTagView && !tab.ViewModel.CurrentPath.StartsWith("tag:", StringComparison.OrdinalIgnoreCase);
+
         private void BeginPathEditing(Grid grid)
         {
             var text = grid.Children.OfType<TextBox>().FirstOrDefault(IsPathTextBox);
             var viewer = grid.Children.OfType<ScrollViewer>().FirstOrDefault();
             var tab = grid.DataContext as ExplorerTab;
-            if (text == null || viewer == null || tab == null) return;
+            if (text == null || viewer == null || tab == null || !CanEditBreadcrumbPath(tab)) return;
             var state = GetPathEditState(text);
             if (state.Committing) return;
             if (text.Visibility != Visibility.Visible)
@@ -2767,6 +2770,7 @@ namespace FastExplorer.Views.Pages
             if (state.Committing) return;
             var targetTab = textBox.Tag as ExplorerTab ?? (textBox.Parent as Grid)?.DataContext as ExplorerTab;
             if (targetTab == null || !ViewModel.Tabs.Concat(ViewModel.LeftPaneTabs).Concat(ViewModel.RightPaneTabs).Contains(targetTab)) return;
+            if (!CanEditBreadcrumbPath(targetTab)) { HidePathTextBox(textBox); return; }
             // OneWay is intentional: typing must not change CurrentPath before successful navigation.
             var pathToNavigate = textBox.Text;
             int version = state.Version;
