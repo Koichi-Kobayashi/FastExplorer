@@ -191,3 +191,11 @@ ListViewItemのMinHeightは、取り外された行からListViewの祖先を検
 NetworkRegressionの `--native-icons-probe-only` で実機を読み取り、取得画像を `Tests/bin/network-native-icons` に保存できる。機器に対する操作や設定変更は実行しない。Windows標準エクスプローラーの実画面との並列比較は未実施。
 
 実機確認では2台を取得し、XG-100NEのルーター画像と、名前が空白の機器の本体画像を48×48pxで取得・保存・目視確認した。回帰テストはネットワーク49項目とLight／Dark・Single／Splitなどの画面205項目が成功。アプリと関連テストのビルドは警告・エラーとも0件。
+
+## 18. 右クリック・読み込み中メニューのカラーテーマ（2026-10-15）
+
+ネットワーク機器のメニューは通常のContextMenuを作成するだけで、アプリのカラーテーマを適用していなかった。また、Open WithとShell extensionsのサブメニューは、非同期取得が完了した後にPopupのBorderを塗り直していたため、読み込み中はWPF-UI既定のFlyout背景が表示されていた。
+
+共通 `ContextMenuPresentation` で、メニュー作成時に所有画面の背景・文字・枠を適用する。Popupを開く前に `FlyoutBackground`／`FlyoutBorderBrush` などのローカルリソースも設定し、読み込み前後で同じ色にする。ネットワーク機器のメニューと通常ファイルの右クリックメニュー、Open With、Shell extensionsの遅延サブメニューへ適用した。WPF-UI本体は変更していない。
+
+Light／Darkの独自パレットで、読み込みを待たせた初回Popupの実際の背景・枠とネットワークメニューを20項目検証して成功。既存Open With 664項目、右クリックメニュー・タグ作成80項目も成功した。Open Withの項目数はそのPCの現在の登録候補数に依存する。ビルドは成功し、NuGet監査情報が取得できないNU1900警告が1件ある。

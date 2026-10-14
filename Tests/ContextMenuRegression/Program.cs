@@ -89,6 +89,11 @@ internal static class Program
                     OpenWithMenuRegression.Run(owner, root, Assert);
                     continue;
                 }
+                if (args.Contains("--menu-theme-only"))
+                {
+                    ContextMenuThemeRegression.Run(owner, vm, settingsService, markdown, theme, Assert);
+                    continue;
+                }
                 if (args.Contains("--favorite-dialog-theme-only"))
                 {
                     CheckFavoriteDialogTheme(settingsService, theme);
@@ -143,6 +148,11 @@ internal static class Program
             if (args.Contains("--open-with-only"))
             {
                 Console.WriteLine($"PASS: {checks} Open With lifecycle, names, icons, duplicate handlers and theme checks.");
+                return;
+            }
+            if (args.Contains("--menu-theme-only"))
+            {
+                Console.WriteLine($"PASS: {checks} custom network and initial loading popup theme checks.");
                 return;
             }
             if (args.Contains("--favorite-dialog-theme-only"))

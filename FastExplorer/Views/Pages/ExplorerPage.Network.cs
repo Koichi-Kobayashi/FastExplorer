@@ -10,6 +10,7 @@ public partial class ExplorerPage
     private void ShowNetworkContextMenu(ExplorerViewModel vm, string? path, FrameworkElement target)
     {
         var menu = new ContextMenu { PlacementTarget = target };
+        ContextMenuPresentation.Apply(menu, target);
         if (path != null)
         {
             var open = new MenuItem { Header = LocalizationHelper.GetString("Open", "開く") };

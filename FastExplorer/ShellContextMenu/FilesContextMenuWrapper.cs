@@ -765,6 +765,7 @@ namespace FastExplorer.ShellContextMenu
             };
 
             // MenuItemのスタイルを設定（フォントサイズ14を適用）
+            ContextMenuPresentation.Apply(wpfContextMenu, ownerWindow);
             var menuItemStyle = new System.Windows.Style(typeof(MenuItem));
             menuItemStyle.Setters.Add(new System.Windows.Setter(System.Windows.Controls.Control.FontSizeProperty, 14.0));
             wpfContextMenu.Resources.Add(typeof(MenuItem), menuItemStyle);
@@ -2713,6 +2714,7 @@ namespace FastExplorer.ShellContextMenu
                 Header = header, Padding = new Thickness(8, 6, 8, 6), MinHeight = 32,
                 Background = backgroundBrush, Foreground = foregroundBrush
             };
+            ContextMenuPresentation.ApplyScope(root, backgroundBrush, borderBrush, foregroundBrush);
             async Task ShowErrorAsync(Exception exception)
             {
                 var message = new Wpf.Ui.Controls.MessageBox

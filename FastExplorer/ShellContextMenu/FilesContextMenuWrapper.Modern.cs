@@ -172,6 +172,7 @@ public partial class FilesContextMenuWrapper
 
     private static void AttachLazyShellMenu(MenuItem parent, ContextMenu menu, string[] paths, string? backgroundPath, Window owner)
     {
+        Helpers.ContextMenuPresentation.ApplyScope(parent, menu.Background, menu.BorderBrush, menu.Foreground);
         bool started = false, closed = false;
         FilesContextMenu? session = null;
         var supplementalSessions = new List<FilesContextMenu>();
