@@ -3678,7 +3678,7 @@ namespace FastExplorer.ViewModels.Pages
                                         PrimaryButtonText = LocalizationHelper.GetString("OK", "OK"),
                                         Owner = mainWindow
                                     };
-                                    await messageBox.ShowDialogAsync();
+                                    await messageBox.ShowCenteredAsync();
                                 });
                                 
                                 continue;
@@ -3910,7 +3910,7 @@ namespace FastExplorer.ViewModels.Pages
                                     CloseButtonText = LocalizationHelper.GetString("No", "いいえ"),
                                     Owner = mainWindow
                                 };
-                                var msgResult = await messageBox.ShowDialogAsync();
+                                var msgResult = await messageBox.ShowCenteredAsync();
 
                                 return msgResult == MessageBoxResult.Primary ? "Yes" : "No";
                             }, System.Windows.Threading.DispatcherPriority.Normal);
@@ -3968,7 +3968,7 @@ namespace FastExplorer.ViewModels.Pages
                                         PrimaryButtonText = LocalizationHelper.GetString("OK", "OK"),
                                         Owner = mainWindow
                                     };
-                                    await messageBox.ShowDialogAsync();
+                                    await messageBox.ShowCenteredAsync();
                                 });
                                 
                                 continue;
@@ -4279,7 +4279,7 @@ namespace FastExplorer.ViewModels.Pages
                     Owner = ownerWindow
                 };
 
-                return await messageBox.ShowDialogAsync();
+                return await messageBox.ShowCenteredAsync();
             }, System.Windows.Threading.DispatcherPriority.Normal);
 
             var result = await await resultTask;
@@ -4336,7 +4336,7 @@ namespace FastExplorer.ViewModels.Pages
                             Owner = errorOwnerWindow
                         };
 
-                        await errorMessageBox.ShowDialogAsync();
+                        await errorMessageBox.ShowCenteredAsync();
                     });
 
                     // FileSystemWatcherが自動的に更新するため、明示的なリフレッシュやイベント発行は不要
@@ -4579,7 +4579,7 @@ namespace FastExplorer.ViewModels.Pages
                     Owner = ownerWindow
                 };
 
-                await messageBox.ShowDialogAsync();
+                await messageBox.ShowCenteredAsync();
             });
         }
 
@@ -5361,7 +5361,7 @@ namespace FastExplorer.ViewModels.Pages
                     Content = message,
                     CloseButtonText = LocalizationHelper.GetString("Close")
                 };
-                await messageBox.ShowDialogAsync();
+                await messageBox.ShowCenteredAsync();
             }
         }
 

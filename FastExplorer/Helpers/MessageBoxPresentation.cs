@@ -1,5 +1,5 @@
 using System.Windows;
-using Wpf.Ui.Appearance;
+using System.Windows.Media;
 using MessageBox = Wpf.Ui.Controls.MessageBox;
 using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
 
@@ -13,8 +13,13 @@ internal static class MessageBoxPresentation
         var owner = messageBox.Owner ?? DialogPresentation.ActiveOwner();
         while (owner?.Owner is { } parent) owner = parent;
         messageBox.Owner = owner;
-        messageBox.WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        ApplicationThemeManager.Apply(messageBox);
+        messageBox.WindowStartupLocation = owner is null
+            ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
+        // Resolve the application's live resources instead of copying a theme snapshot.
+        // The stock top overlay would otherwise cover the selected application colour.
+        messageBox.SetResourceReference(Window.BackgroundProperty, "ApplicationBackgroundBrush");
+        messageBox.SetResourceReference(Window.ForegroundProperty, "TextFillColorPrimaryBrush");
+        messageBox.Resources["MessageBoxTopOverlay"] = Brushes.Transparent;
         return messageBox.ShowDialogAsync();
     }
 }

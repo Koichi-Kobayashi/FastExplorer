@@ -2793,7 +2793,7 @@ namespace FastExplorer.Views.Pages
                             Content = string.Format(LocalizationHelper.GetString("PathNotFoundError") ?? "The specified path was not found.\n{0}", pathToNavigate),
                             PrimaryButtonText = "OK"
                         };
-                        await dialog.ShowDialogAsync();
+                        await dialog.ShowCenteredAsync();
                     }
                     if (version == state.Version && textBox.IsLoaded)
                     {
@@ -10504,7 +10504,7 @@ namespace FastExplorer.Views.Pages
                 CloseButtonText = "OK",
                 Owner = Window.GetWindow(this)
             };
-            return await messageBox.ShowDialogAsync();
+            return await messageBox.ShowCenteredAsync();
         }
 
         /// <summary>
@@ -11150,7 +11150,7 @@ namespace FastExplorer.Views.Pages
                             PrimaryButtonText = LocalizationHelper.GetString("OK", "OK"),
                             Owner = messageWindow
                         };
-                        await messageBox.ShowDialogAsync();
+                        await messageBox.ShowCenteredAsync();
                     }
                     return;
                 }

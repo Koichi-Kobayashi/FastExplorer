@@ -50,7 +50,15 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--breadcrumb-edit-only"))
+            if (args.Contains("--message-box-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    CheckMessageBoxPresentation(app, theme);
+                }
+            }
+            else if (args.Contains("--breadcrumb-edit-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })
                 {
@@ -173,6 +181,7 @@ internal static partial class Program
                     CheckNavigationOverlay(theme);
                     CheckDialogEscape();
                     CheckNavigationPaneRestore(theme);
+                    CheckMessageBoxPresentation(app, theme);
                     CheckPage(app, service, theme);
                     CheckDisplayDensity(app, root);
                     CheckTabGroups(app, root, theme);

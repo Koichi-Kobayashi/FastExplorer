@@ -895,7 +895,7 @@ namespace FastExplorer.ShellContextMenu
                                         DefaultFocusedButton = Wpf.Ui.Controls.MessageBoxButton.Close,
                                         Owner = ownerWindow
                                     };
-                                    return await dialog.ShowDialogAsync() == Wpf.Ui.Controls.MessageBoxResult.Primary;
+                                    return await dialog.ShowCenteredAsync() == Wpf.Ui.Controls.MessageBoxResult.Primary;
                                 }).Task.Unwrap().GetAwaiter().GetResult())) return;
                             await Application.Current!.Dispatcher.InvokeAsync(async () =>
                             {
@@ -906,7 +906,7 @@ namespace FastExplorer.ShellContextMenu
                                     CloseButtonText = "OK",
                                     Owner = ownerWindow
                                 };
-                                await messageBox.ShowDialogAsync();
+                                await messageBox.ShowCenteredAsync();
                             });
                         }
                         catch (Exception ex)
@@ -920,7 +920,7 @@ namespace FastExplorer.ShellContextMenu
                                     CloseButtonText = "OK",
                                     Owner = ownerWindow
                                 };
-                                await messageBox.ShowDialogAsync();
+                                await messageBox.ShowCenteredAsync();
                             });
                         }
                     });
@@ -975,7 +975,7 @@ namespace FastExplorer.ShellContextMenu
                                     CloseButtonText = "OK",
                                     Owner = ownerWindow
                                 };
-                                await messageBox.ShowDialogAsync();
+                                await messageBox.ShowCenteredAsync();
                             });
                         }
                         catch (Exception ex)
@@ -989,7 +989,7 @@ namespace FastExplorer.ShellContextMenu
                                     CloseButtonText = "OK",
                                     Owner = ownerWindow
                                 };
-                                await messageBox.ShowDialogAsync();
+                                await messageBox.ShowCenteredAsync();
                             });
                         }
                     });
@@ -2682,7 +2682,7 @@ namespace FastExplorer.ShellContextMenu
                                 CloseButtonText = "OK",
                                 Owner = ownerWindow
                             };
-                            await messageBox.ShowDialogAsync();
+                            await messageBox.ShowCenteredAsync();
                         });
                     }
                 };
@@ -3088,7 +3088,7 @@ namespace FastExplorer.ShellContextMenu
                                     CloseButtonText = "OK",
                                     Owner = ownerWindow
                                 };
-                                await messageBox.ShowDialogAsync();
+                                await messageBox.ShowCenteredAsync();
                             });
                         }
                     };
@@ -3171,7 +3171,7 @@ namespace FastExplorer.ShellContextMenu
                                 CloseButtonText = "OK",
                                 Owner = ownerWindow
                             };
-                            await messageBox.ShowDialogAsync();
+                            await messageBox.ShowCenteredAsync();
                         });
                     }
                 };

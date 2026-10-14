@@ -323,7 +323,7 @@ namespace FastExplorer.Services
                                 PrimaryButtonText = LocalizationHelper.GetString("OK", "OK"),
                                 Owner = mainWindow
                             };
-                            await messageBox.ShowDialogAsync();
+                            await messageBox.ShowCenteredAsync();
                         });
                         
                         return false;
@@ -547,7 +547,7 @@ namespace FastExplorer.Services
                                 PrimaryButtonText = LocalizationHelper.GetString("OK", "OK"),
                                 Owner = mainWindow
                             };
-                            await messageBox.ShowDialogAsync();
+                            await messageBox.ShowCenteredAsync();
                         });
                         
                         return false;
@@ -1270,7 +1270,7 @@ namespace FastExplorer.Services
                 Owner = mainWindow
             };
             OverwriteConfirmation.Configure(messageBox);
-            var msgResult = await messageBox.ShowDialogAsync();
+            var msgResult = await messageBox.ShowCenteredAsync();
 
             return OverwriteConfirmation.GetDecision(msgResult);
         }

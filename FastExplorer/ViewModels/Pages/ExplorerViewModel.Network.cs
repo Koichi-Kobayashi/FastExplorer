@@ -18,6 +18,6 @@ public partial class ExplorerViewModel
             Content = message,
             CloseButtonText = LocalizationHelper.GetString("Close", "閉じる")
         };
-        await dialog.ShowDialogAsync();
+        await dialog.ShowCenteredAsync();
     }
 }

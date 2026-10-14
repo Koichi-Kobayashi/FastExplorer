@@ -124,7 +124,7 @@ namespace FastExplorer
                 messageBox.Owner = owner;
             }
 
-            var result = await messageBox.ShowDialogAsync();
+            var result = await messageBox.ShowCenteredAsync();
             if (result == Wpf.Ui.Controls.MessageBoxResult.Primary)
             {
                 return OpenStorePage();

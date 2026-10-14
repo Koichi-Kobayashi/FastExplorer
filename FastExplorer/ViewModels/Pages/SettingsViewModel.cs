@@ -919,7 +919,7 @@ namespace FastExplorer.ViewModels.Pages
                             messageBox.Owner = settingsWindow;
                         }
 
-                        var result = await messageBox.ShowDialogAsync();
+                        var result = await messageBox.ShowCenteredAsync();
                         
                         // Yesが選択された場合はアプリケーションを再起動
                         if (result == Wpf.Ui.Controls.MessageBoxResult.Primary)
@@ -2229,7 +2229,7 @@ namespace FastExplorer.ViewModels.Pages
                 messageBox.Owner = owner;
             }
 
-            await messageBox.ShowDialogAsync();
+            await messageBox.ShowCenteredAsync();
         }
 
         #endregion

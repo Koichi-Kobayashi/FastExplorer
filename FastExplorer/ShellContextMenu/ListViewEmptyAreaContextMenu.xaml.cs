@@ -1,3 +1,4 @@
+using FastExplorer.Helpers;
 using System;
 using System.IO;
 using System.Linq;
@@ -696,7 +697,7 @@ namespace FastExplorer.ShellContextMenu
                     Content = message,
                     CloseButtonText = LocalizationHelper.GetString("Close")
                 };
-                await messageBox.ShowDialogAsync();
+                await messageBox.ShowCenteredAsync();
             }
         }
 

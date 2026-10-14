@@ -20,7 +20,7 @@ public partial class ExplorerPageViewModel
             Title = LocalizationHelper.GetString("Error"), Content = message,
             CloseButtonText = LocalizationHelper.GetString("OK")
         };
-        await dialog.ShowDialogAsync();
+        await dialog.ShowCenteredAsync();
     };
 
     private ClosedTabEntry CaptureClosedTab(ObservableCollection<ExplorerTab> tabs, ExplorerTab tab, int index)
