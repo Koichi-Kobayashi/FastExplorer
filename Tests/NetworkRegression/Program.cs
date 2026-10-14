@@ -58,7 +58,7 @@ internal static class Program
     }
     private static async Task Run(string[] args)
     {
-        if (args.Contains("--native-probe-only"))
+        if (args.Contains("--native-probe-only") || args.Contains("--native-icons-probe-only"))
         {
             var timer = System.Diagnostics.Stopwatch.StartNew();
             try
@@ -66,6 +66,29 @@ internal static class Program
                 var actual = await NetworkBrowserService.Shared.GetItemsAsync(NetworkBrowserService.RootPath, default, true);
                 Console.WriteLine("Native Shell probe: elapsedMs=" + timer.ElapsedMilliseconds + "; count=" + actual.Count + "; " +
                     string.Join(", ", actual.GroupBy(item => item.NetworkCategory).Select(group => group.Key + "=" + group.Count())));
+                if (args.Contains("--native-icons-probe-only"))
+                {
+                    var output = System.IO.Path.GetFullPath("Tests/bin/network-native-icons");
+                    System.IO.Directory.CreateDirectory(output);
+                    var converter = new FileIconWithSizeConverter();
+                    for (int index = 0; index < actual.Count; index++)
+                    {
+                        var item = actual[index];
+                        System.Windows.Media.Imaging.BitmapSource? image = null;
+                        for (int wait = 0; wait < 400; wait++)
+                        {
+                            image = converter.Convert(new object[] { item, 48 }, typeof(object), null!, CultureInfo.InvariantCulture) as System.Windows.Media.Imaging.BitmapSource;
+                            if (image?.IsFrozen == true) break;
+                            await Task.Delay(25);
+                        }
+                        if (image?.IsFrozen != true) throw new TimeoutException("Shell icon did not settle.");
+                        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(image));
+                        using var file = System.IO.File.Create(System.IO.Path.Combine(output, "device-" + index + ".png"));
+                        encoder.Save(file);
+                        Console.WriteLine($"Shell image: {item.Name}; {image.PixelWidth}x{image.PixelHeight}; device-{index}.png");
+                    }
+                }
             }
             catch (Exception ex) { Console.WriteLine("Native Shell probe unavailable: " + ex.GetType().Name + "; HRESULT=" + ex.HResult + "; elapsedMs=" + timer.ElapsedMilliseconds); }
             return;

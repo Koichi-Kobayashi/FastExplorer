@@ -19,10 +19,25 @@ internal static class NetworkResourceIcon
         var identity = item.ShellParsingName;
         var kind = item.Kind;
         // Only a string crosses apartments; recreate/release the Shell item on the icon STA.
-        return AsyncIconCache.Get("network-shell:" + identity, size, () =>
+        return AsyncIconCache.Get($"network-shell-image:{size}:{identity}", size, () =>
         {
             try
             {
+                using var child = new ShellItem(identity);
+                // Shellの機器固有画像を取得する。仮想パスをファイル名として解釈しない。
+                var factory = (IShellItemImageFactory)child.IShellItem;
+                factory.GetImage(new Vanara.PInvoke.SIZE(size, size), SIIGBF.SIIGBF_ICONONLY | SIIGBF.SIIGBF_BIGGERSIZEOK, out var bitmap).ThrowIfFailed();
+                using (bitmap)
+                {
+                    var image = Imaging.CreateBitmapSourceFromHBitmap(bitmap.DangerousGetHandle(), IntPtr.Zero,
+                        System.Windows.Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+                    image.Freeze(); return image;
+                }
+            }
+            catch (Exception ex) { System.Diagnostics.Trace.WriteLine($"Network Shell image: {ex.Message}"); }
+            try
+            {
+                // ImageFactory非対応のShell実装では既存のShellアイコン取得へ戻す。
                 using var child = new ShellItem(identity);
                 using var icon = child.FileInfo?.GetIcon(ShellIconType.Large);
                 if (icon == null || icon.IsInvalid) return Get(kind);
@@ -36,7 +51,7 @@ internal static class NetworkResourceIcon
     {
         var info = new SHSTOCKICONINFO { cbSize = (uint)Marshal.SizeOf<SHSTOCKICONINFO>() };
         SHGetStockIconInfo(k == FileSystemItemKind.NetworkComputer ? SHSTOCKICONID.SIID_SERVER :
-            k == FileSystemItemKind.NetworkShare ? SHSTOCKICONID.SIID_SERVERSHARE : SHSTOCKICONID.SIID_NETWORKCONNECT,
+            k == FileSystemItemKind.NetworkShare ? SHSTOCKICONID.SIID_SERVERSHARE : SHSTOCKICONID.SIID_MYNETWORK,
             SHGSI.SHGSI_ICON | SHGSI.SHGSI_LARGEICON, ref info).ThrowIfFailed();
         try
         {

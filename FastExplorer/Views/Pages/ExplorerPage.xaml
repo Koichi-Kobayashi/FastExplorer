@@ -33,7 +33,6 @@
   UseLayoutRounding="True"
   mc:Ignorable="d">
   <UserControl.Resources>
-    <converter:NetworkDeviceSymbolConverter x:Key="NetworkDeviceSymbolConverter" />
     <converter:TabTagWidthConverter x:Key="TabTagWidthConverter" />
     <!--  各タブのViewModelを直接参照し、通常・分割ペインで同じ一行表示を使う。  -->
     <DataTemplate x:Key="PaneStatusTemplate">
@@ -618,9 +617,14 @@
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <ui:SymbolIcon Width="36" Height="36" FontSize="28" Margin="0,0,12,0"
-          Symbol="{Binding NetworkCategory, Converter={StaticResource NetworkDeviceSymbolConverter}}"
-          Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Image Width="48" Height="48" Margin="0,0,12,0" RenderOptions.BitmapScalingMode="HighQuality">
+          <Image.Source>
+            <MultiBinding Converter="{StaticResource FileIconWithSizeConverter}">
+              <Binding Path="IconItem" />
+              <Binding><Binding.Source><sys:Int32>48</sys:Int32></Binding.Source></Binding>
+            </MultiBinding>
+          </Image.Source>
+        </Image>
         <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding Name}"
           Foreground="{DynamicResource TextFillColorPrimaryBrush}" TextTrimming="CharacterEllipsis" />
       </Grid>

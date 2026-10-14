@@ -65,7 +65,7 @@ internal static partial class Program
                 Assert(list.View == null && list.ItemTemplate == page.Resources["NetworkDeviceTemplate"], theme + ": dedicated grouped device template");
                 Assert(value.ViewModel.FilteredItemsView!.Groups!.Count == 5 && list.Items.Count == 5, "Only populated categories are displayed");
                 Assert(!Descendants<DataGrid>(page).Any(grid => grid.IsVisible && ReferenceEquals(grid.DataContext, value)), "Network root hides ordinary file details without changing ViewMode");
-                Assert(Descendants<Wpf.Ui.Controls.SymbolIcon>(list).Any(icon => icon.Symbol == Wpf.Ui.Controls.SymbolRegular.PlugConnected24), "Network devices use theme-aware modern symbols");
+                Assert(Descendants<Image>(list).Any(icon => icon.Source != null && icon.Width == 48), "Network devices display Windows Shell images");
                 var preview = Environment.GetEnvironmentVariable("FASTEXPLORER_NETWORK_PREVIEW_DIR");
                 if (!string.IsNullOrWhiteSpace(preview))
                 {

@@ -181,3 +181,13 @@ ListViewItemのMinHeightは、取り外された行からListViewの祖先を検
 回帰結果：NetworkRegression 49項目、ネットワーク画面・マウス戻る・Single／Split・Top／Side・Light／Dark 205項目、既存マウス履歴225項目、MetadataRegression 24項目が成功。アプリ・関連テストのビルドは警告・エラーとも0件。仮想パスでのサイズ取得について、FirstChanceExceptionの監視でFileNotFoundExceptionが発生しないことを確認した。実機のWCN／SSDP探索後の同条件の手動確認は未実施。
 
 `FASTEXPLORER_NETWORK_PREVIEW_DIR` に出力先を指定してTabDisplayRegressionの `--network-devices-only` を実行すると、Light／Darkの画面PNGを保存できる。機器はテスト用の模擬データで、実機への操作は実行しない。
+
+## 17. Windows標準の機器アイコンへ変更（2026-10-15）
+
+ユーザー指定に従い、前節のカテゴリ別線画への置き換えは取りやめた。`NetworkDeviceSymbolConverter` を削除し、機器のShellParsingNameから [IShellItemImageFactory.GetImage](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ishellitemimagefactory-getimage) でWindowsが提供する機器アイコンを取得する。48pxを指定し、より大きい画像が取得できた場合は既存キャッシュで縮小する。以前は汎用の大アイコン取得と標準「ネットワーク接続」アイコンへのフォールバックだけを使っていた。
+
+機器固有のShell画像取得が失敗する場合だけ、既存Shellアイコン取得を試す。それも失敗した場合はWindows標準のネットワークアイコンを使用する。独自の図柄・機器名によるアイコン判定は行わない。COMとHBITMAPは背景STAで取得・解放し、UIには画像だけを渡す。サイズごとに別のキャッシュキーを使う。前節のサイズ例外・画面切り替え・バインド修正は維持する。
+
+NetworkRegressionの `--native-icons-probe-only` で実機を読み取り、取得画像を `Tests/bin/network-native-icons` に保存できる。機器に対する操作や設定変更は実行しない。Windows標準エクスプローラーの実画面との並列比較は未実施。
+
+実機確認では2台を取得し、XG-100NEのルーター画像と、名前が空白の機器の本体画像を48×48pxで取得・保存・目視確認した。回帰テストはネットワーク49項目とLight／Dark・Single／Splitなどの画面205項目が成功。アプリと関連テストのビルドは警告・エラーとも0件。
