@@ -193,6 +193,26 @@ internal static partial class Program
                 WaitForTags(() => target.FolderTagLabel == "[個人開 +2]");
                 Assert(group.Color == groupColor && group.IsExpanded, theme + " " + mode + ": tag edits preserve group color and expansion");
                 var label = Descendants<TextBlock>(row).Single(block => block.Text == target.FolderTagLabel);
+                Assert(label.FontSize == 12 && ReferenceEquals(label.Foreground, app.FindResource("TextFillColorSecondaryBrush")),
+                    theme + " " + mode + ": label uses small neutral theme text rather than the tag color");
+                var themeKeys = new[] { "AccentFillColorDefaultBrush", "TextFillColorSecondaryBrush" };
+                var localKeys = app.Resources.Keys.Cast<object>().ToHashSet();
+                var originalBrushes = themeKeys.ToDictionary(resourceKey => resourceKey, resourceKey => app.TryFindResource(resourceKey));
+                try
+                {
+                    app.Resources[themeKeys[0]] = Brushes.Orange;
+                    app.Resources[themeKeys[1]] = Brushes.Gray;
+                    Pump();
+                    Assert(ReferenceEquals(label.Foreground, Brushes.Gray) && group.Color == groupColor && group.IsExpanded,
+                        theme + " " + mode + ": accent/theme changes update neutral text without changing group color");
+                }
+                finally
+                {
+                    foreach (var resourceKey in themeKeys)
+                        if (localKeys.Contains(resourceKey)) app.Resources[resourceKey] = originalBrushes[resourceKey];
+                        else app.Resources.Remove(resourceKey);
+                    Pump();
+                }
                 if (mode == TabDisplayMode.Side)
                 {
                     var strip = Descendants<SideTabStrip>(page).Single(item => item.IsVisible);
@@ -208,6 +228,9 @@ internal static partial class Program
                     row.Width = 96; Pump(); window.UpdateLayout();
                     Assert(!label.IsVisible && row.ToolTip as string == target.TagToolTip, theme + ": narrow Top hides only label and keeps tooltip");
                     row.Width = double.NaN; Pump(); window.UpdateLayout();
+                    row.MaxWidth = 96; Pump(); window.UpdateLayout();
+                    Assert(!label.IsVisible && row.ToolTip as string == target.TagToolTip, theme + ": MaxWidth-constrained Auto Top preserves title and tooltip");
+                    row.MaxWidth = double.PositiveInfinity; Pump(); window.UpdateLayout();
                 }
                 tabMenu.IsOpen = false;
                 Pump(); window.UpdateLayout();
@@ -240,6 +263,7 @@ internal static partial class Program
             Invoke(page, "ExplorerPage_PreviewKeyDown", page, new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), 0, Key.F5) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
             WaitForTags(() => normal.ViewModel.Items.Any(item => item.FullPath == extra));
             Assert((int)GetField(normal.ViewModel, "_loadingIndicatorNonce")! > nonce, theme + ": normal-folder F5 still performs a reload");
+            CheckSplitTabTagFlows(app, service, root, theme, database, conn, owner, page, window, target, working);
             Await(TagAssignmentsRepository.UnassignTagAsync(conn, one, personal));
 
             bool refused = false;

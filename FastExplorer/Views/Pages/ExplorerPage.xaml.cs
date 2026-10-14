@@ -11641,6 +11641,12 @@ namespace FastExplorer.Views.Pages
             if (!ViewModel.IsSplitPaneEnabled)
                 return;
 
+            // The containing pane receives preview input before the Side strip can handle
+            // its context menu. Keep the active pane intact for a tab/group right-click.
+            if (e.ChangedButton == MouseButton.Right &&
+                VirtualTreeUtil.FindAncestor<Controls.SideTabStrip>(e.OriginalSource as DependencyObject) != null)
+                return;
+
             var element = sender as FrameworkElement;
             if (element == null)
                 return;

@@ -190,7 +190,7 @@
             </ScrollViewer>
             <TextBlock Grid.Column="1" Text="{Binding FolderTagLabel}" Margin="4,0,2,0"
                        MaxWidth="96" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                       Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                       FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
               <TextBlock.Style>
                 <Style TargetType="TextBlock">
                   <Setter Property="Visibility" Value="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Converter={StaticResource TabTagWidthConverter}}" />

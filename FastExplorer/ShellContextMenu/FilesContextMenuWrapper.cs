@@ -2284,7 +2284,7 @@ namespace FastExplorer.ShellContextMenu
                         args.Handled = true;
                         onMenuItemClicked?.Invoke();
                         wpfContextMenu.IsOpen = false;
-                        await FastExplorer.Views.Windows.TagCreationFlow.CreateAndAssignAsync(ownerWindow, createTargets);
+                        await FastExplorer.Views.Windows.TagCreationFlow.CreateAndAssignAsync(ownerWindow, createTargets, database);
                     };
                     tagMenuItem.Items.Add(create);
                     var manage = new MenuItem

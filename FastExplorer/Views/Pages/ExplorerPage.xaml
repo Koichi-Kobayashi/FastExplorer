@@ -2313,10 +2313,17 @@
         </TextBlock>
         <TextBlock Grid.Column="1" Text="{Binding FolderTagLabel}" Margin="4,0,0,0"
                    MaxWidth="96" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                   Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+                   FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
           <TextBlock.Style>
             <Style TargetType="TextBlock">
-              <Setter Property="Visibility" Value="{Binding Width, RelativeSource={RelativeSource AncestorType=TabItem}, Converter={StaticResource TabTagWidthConverter}}" />
+              <Setter Property="Visibility">
+                <Setter.Value>
+                  <MultiBinding Converter="{StaticResource TabTagWidthConverter}">
+                    <Binding Path="Width" RelativeSource="{RelativeSource AncestorType=TabItem}" />
+                    <Binding Path="MaxWidth" RelativeSource="{RelativeSource AncestorType=TabItem}" />
+                  </MultiBinding>
+                </Setter.Value>
+              </Setter>
               <Style.Triggers>
                 <DataTrigger Binding="{Binding FolderTagLabel}" Value="">
                   <Setter Property="Visibility" Value="Collapsed" />
