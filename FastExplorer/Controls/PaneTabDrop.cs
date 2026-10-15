@@ -95,6 +95,16 @@ internal static class PaneTabDrop
         int before = placement.Order.Take(index).Count(t => !placement.Moving.Contains(t));
         FrameworkElement? Visual(ExplorerTab tab) => entries.FirstOrDefault(e => ReferenceEquals(e.DataContext, tab));
         FrameworkElement? Header(ExplorerTab tab) => entries.FirstOrDefault(e => e.Tag is TabGroup g && g.Id == tab.GroupId);
+        // At the start of a group's locked/normal region, include the moving tab's
+        // current visual too. Excluding it shifts an unchanged first slot to the
+        // next row (or to an unrelated boundary when it is the only member).
+        if (grouped && placement.Moving is [var moving] &&
+            !placement.Order.Take(index).Any(t => t.GroupId == placement.GroupId && t.IsLocked == moving.IsLocked) &&
+            entries.FirstOrDefault(e => e.DataContext is ExplorerTab t && t.GroupId == placement.GroupId && t.IsLocked == moving.IsLocked) is { } first)
+        {
+            Show(surface, first, false, vertical, true, true);
+            return;
+        }
         FrameworkElement? target = null;
         bool after = false;
         if (before < others.Length)

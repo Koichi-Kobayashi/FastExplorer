@@ -258,7 +258,15 @@ public partial class SideTabStrip
         bool same = tab.GroupId == destination.Group?.Id;
         bool cross = !tabs.Contains(tab);
         bool toRight = ReferenceEquals(tabs, _pageViewModel?.RightPaneTabs);
-        var placement = TabDropPlacement.ForTab(tabs, tab, destination.Group?.Id, destination.Anchor, after);
+        var anchor = destination.Anchor;
+        // Returning to the source group's name means its first slot. Incoming tabs
+        // retain the existing append behavior; lock normalization still applies.
+        if (!cross && same && destination.Group != null && anchor == null)
+        {
+            anchor = tabs.FirstOrDefault(t => t.GroupId == destination.Group.Id);
+            after = false;
+        }
+        var placement = TabDropPlacement.ForTab(tabs, tab, destination.Group?.Id, anchor, after);
         bool valid = inside && (cross
             ? !(tab.IsLocked && destination.Anchor?.IsLocked == false) &&
               _pageViewModel?.CanMoveTabToPane(tab, toRight, placement.GroupId, true, placement.Anchor, placement.After) == true

@@ -21,6 +21,7 @@ internal static partial class Program
     private static void CheckSideDropFixes(Application app, WindowSettingsService service, string theme)
     {
         CheckSideGroupDragFeedback(service, theme);
+        CheckSameGroupHeaderDrop(service, theme);
         foreach (int offset in new[] { 0, 1, 3, 5 })
         {
             var locked = Enumerable.Range(0, 3).Select(_ => new ExplorerTab { IsLocked = true }).ToArray();
