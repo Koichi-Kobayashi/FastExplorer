@@ -78,7 +78,7 @@ public partial class SideTabStrip : UserControl
             if (Owner != null) Owner.LayoutUpdated -= Owner_LayoutUpdated;
             _restoreOperation?.Abort();
         };
-        IsVisibleChanged += (_, _) => { if (IsVisible) { RestoreWidth(); QueueRestore(); } };
+        IsVisibleChanged += (_, _) => { PaneTabDrop.Clear(TabList); if (IsVisible) { RestoreWidth(); QueueRestore(); } };
         PreviewMouseDown += (_, e) => { if (e.ChangedButton != MouseButton.Right) ActivatePane(); };
         GotKeyboardFocus += (_, _) => ActivatePane();
         TabList.PreviewMouseRightButtonDown += (_, e) =>
@@ -121,6 +121,7 @@ public partial class SideTabStrip : UserControl
     private static void PresentationChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var strip = (SideTabStrip)d;
+        PaneTabDrop.Clear(strip.TabList);
         strip._dragTab = null;
         strip.UpdatePresentation();
         if (strip.Mode == TabDisplayMode.Side) strip.QueueRestore();
@@ -219,6 +220,7 @@ public partial class SideTabStrip : UserControl
 
     private void ScrollChanged(object sender, ScrollChangedEventArgs e)
     {
+        PaneTabDrop.Clear(TabList);
         if (!IsVisible || _restoring || Mode != TabDisplayMode.Side) return;
         // A detached viewer can report offset zero while its replacement is being constructed.
         if (!ReferenceEquals(sender, FindChild<ScrollViewer>(TabList))) return;
@@ -278,8 +280,9 @@ public partial class SideTabStrip : UserControl
 
     private void Tabs_DragOver(object sender, DragEventArgs e)
     {
-        if (HandleCrossPaneDrop(e, false)) { ScrollDuringDrag(e); return; }
         if (HandleGroupDrop(e, false)) { ScrollDuringDrag(e); return; }
+        if (HandleCrossPaneDrop(e, false)) { ScrollDuringDrag(e); return; }
+        PaneTabDrop.Clear(TabList);
         if (!e.Data.GetDataPresent(DragFormat)) return;
         e.Effects = e.Data.GetData(DragFormat) is ExplorerTab tab &&
             Owner.ItemsSource is ObservableCollection<ExplorerTab> tabs &&
@@ -310,9 +313,30 @@ public partial class SideTabStrip : UserControl
 
     private void Tabs_Drop(object sender, DragEventArgs e)
     {
+        var selected = Owner.SelectedItem;
+        bool local = Owner.ItemsSource is ObservableCollection<ExplorerTab> tabs &&
+            (e.Data.GetData(DragFormat) is ExplorerTab tab && tabs.Contains(tab) ||
+             e.Data.GetData(GroupDragFormat) is Wpf.Ui.Controls.TabGroup group && (Owner as Wpf.Ui.Controls.TabView)?.TabGroups?.Contains(group) == true);
+        bool restoring = _restoring;
+        if (local) _restoring = true;
+        try { ApplyTabDrop(sender, e); }
+        finally
+        {
+            PaneTabDrop.Clear(TabList);
+            if (local && (selected == null || Owner.Items.Contains(selected)))
+            {
+                Owner.SetCurrentValue(TabControl.SelectedItemProperty, selected);
+                TabList.SetCurrentValue(ListBox.SelectedItemProperty, selected);
+            }
+            _restoring = restoring;
+        }
+    }
+
+    private void ApplyTabDrop(object sender, DragEventArgs e)
+    {
         PaneTabDrop.Clear(TabList);
-        if (HandleCrossPaneDrop(e, true)) return;
         if (HandleGroupDrop(e, true)) return;
+        if (HandleCrossPaneDrop(e, true)) return;
         if (!e.Data.GetDataPresent(DragFormat)) return;
         e.Handled = true;
         if (e.Data.GetData(DragFormat) is not ExplorerTab tab ||

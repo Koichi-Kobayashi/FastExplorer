@@ -42,19 +42,21 @@ internal static class PaneTabDrop
             after = anchor == null;
             anchor ??= tabs.LastOrDefault(t => t.GroupId == group?.Id);
         }
-        bool valid = inSurface && page.ViewModel.CanMoveTabToPane(tab, right, group?.Id, true, anchor);
+        var placement = TabDropPlacement.ForTab(tabs, tab, group?.Id, anchor, after);
+        bool valid = inSurface && page.ViewModel.CanMoveTabToPane(tab, right, placement.GroupId, true, placement.Anchor, placement.After);
         e.Handled = true;
         e.Effects = valid ? DragDropEffects.Move : DragDropEffects.None;
         if (apply)
         {
             Clear(surface);
-            if (valid && !page.MoveTabToPane(tab, right, group?.Id, true, anchor, after)) e.Effects = DragDropEffects.None;
+            if (valid && !page.MoveTabToPane(tab, right, placement.GroupId, true, placement.Anchor, placement.After)) e.Effects = DragDropEffects.None;
         }
-        else Show(surface, target, after, vertical, valid, group != null);
+        else if (valid) ShowPlacement(surface, placement, vertical, group != null);
+        else Clear(surface);
         return true;
     }
 
-    private static IEnumerable<FrameworkElement> Entries(DependencyObject root, bool vertical)
+    internal static IEnumerable<FrameworkElement> Entries(DependencyObject root, bool vertical)
     {
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
         {
@@ -71,36 +73,73 @@ internal static class PaneTabDrop
     {
         if (Indicators.TryGetValue(surface, out var indicator))
         {
-            AdornerLayer.GetAdornerLayer(surface)?.Remove(indicator);
+            indicator.Layer.Remove(indicator);
             Indicators.Remove(surface);
+            surface.Unloaded -= Surface_Unloaded;
         }
     }
+
+    private static void Surface_Unloaded(object sender, RoutedEventArgs e) => Clear((FrameworkElement)sender);
 
     public static void ClearAll()
     {
         foreach (var surface in Indicators.Select(pair => pair.Key).ToArray()) Clear(surface);
     }
 
+    internal static void ShowPlacement(FrameworkElement surface, TabDropPlacement placement, bool vertical, bool grouped)
+    {
+        var entries = Entries(surface, vertical).ToArray();
+        int index = Array.FindIndex(placement.Order, t => placement.Moving.Contains(t));
+        var others = placement.Order.Where(t => !placement.Moving.Contains(t)).ToArray();
+        int before = placement.Order.Take(index).Count(t => !placement.Moving.Contains(t));
+        FrameworkElement? Visual(ExplorerTab tab) => entries.FirstOrDefault(e => ReferenceEquals(e.DataContext, tab));
+        FrameworkElement? Header(ExplorerTab tab) => entries.FirstOrDefault(e => e.Tag is TabGroup g && g.Id == tab.GroupId);
+        FrameworkElement? target = null;
+        bool after = false;
+        if (before < others.Length)
+        {
+            var next = others[before];
+            target = Visual(next) ?? Header(next);
+            if (!grouped && next.GroupId != null) target = Header(next) ?? target;
+        }
+        if (target == null && before > 0)
+        {
+            var previous = others[before - 1];
+            target = Visual(previous) ?? Header(previous);
+            after = true;
+        }
+        if (grouped && (target == null || target.Tag is TabGroup))
+        {
+            target = entries.FirstOrDefault(e => e.Tag is TabGroup g && g.Id == placement.GroupId) ?? target;
+            after = true;
+        }
+        Show(surface, target, after, vertical, true, grouped);
+    }
+
     private static void Show(FrameworkElement surface, FrameworkElement? target, bool after, bool vertical, bool valid, bool grouped)
     {
         Clear(surface);
+        if (!valid) return;
         if (AdornerLayer.GetAdornerLayer(surface) is not { } layer) return;
         var bounds = target == null ? new Rect(0, 0, surface.ActualWidth, surface.ActualHeight)
             : new Rect(target.TranslatePoint(new Point(), surface), target.RenderSize);
-        var brush = surface.TryFindResource(valid ? "TextFillColorPrimaryBrush" : "TextFillColorDisabledBrush") as Brush ?? Brushes.Gray;
-        var indicator = new Feedback(surface, bounds, after, vertical, brush, grouped, valid) { IsHitTestVisible = false };
+        var brush = surface.TryFindResource("SystemAccentColorPrimaryBrush") as Brush ?? SystemColors.HighlightBrush;
+        var indicator = new Feedback(surface, bounds, after, vertical, brush, grouped, valid, layer) { IsHitTestVisible = false };
         Indicators.Add(surface, indicator);
+        surface.Unloaded += Surface_Unloaded;
         layer.Add(indicator);
     }
 
-    private sealed class Feedback(FrameworkElement surface, Rect bounds, bool after, bool vertical, Brush brush, bool grouped, bool valid) : Adorner(surface)
+    private sealed class Feedback(FrameworkElement surface, Rect bounds, bool after, bool vertical, Brush brush, bool grouped, bool valid, AdornerLayer layer) : Adorner(surface)
     {
+        internal AdornerLayer Layer => layer;
+        internal Rect Bounds => bounds;
+        internal bool After => after;
         protected override void OnRender(DrawingContext dc)
         {
             IsHitTestVisible = false;
             var pen = new Pen(brush, 2) { DashStyle = valid ? DashStyles.Solid : DashStyles.Dash };
-            if (grouped) dc.DrawRectangle(null, pen, bounds);
-            else if (vertical) { double y = after ? bounds.Bottom : bounds.Top; dc.DrawLine(pen, new Point(bounds.Left, y), new Point(bounds.Right, y)); }
+            if (vertical) { double y = after ? bounds.Bottom : bounds.Top; dc.DrawLine(pen, new Point(grouped ? Math.Max(16, bounds.Left) : 4, y), new Point(surface.ActualWidth - 4, y)); }
             else { double x = after ? bounds.Right : bounds.Left; dc.DrawLine(pen, new Point(x, bounds.Top), new Point(x, bounds.Bottom)); }
         }
     }

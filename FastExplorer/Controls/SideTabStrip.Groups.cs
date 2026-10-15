@@ -51,15 +51,16 @@ public partial class SideTabStrip
         _dragGroup = null;
     }
 
-    private void Groups_Changed(object? sender, NotifyCollectionChangedEventArgs e) => QueueGroupRefresh();
+    private void Groups_Changed(object? sender, NotifyCollectionChangedEventArgs e) { PaneTabDrop.Clear(TabList); QueueGroupRefresh(); }
 
     private void GroupTabs_Changed(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        PaneTabDrop.Clear(TabList);
         RefreshGroupTabSubscriptions();
         if ((Owner as TabView)?.TabGroups?.Any() == true) QueueGroupRefresh();
     }
 
-    private void GroupMembership_Changed(object? sender, PropertyChangedEventArgs e) => QueueGroupRefresh();
+    private void GroupMembership_Changed(object? sender, PropertyChangedEventArgs e) { PaneTabDrop.Clear(TabList); QueueGroupRefresh(); }
 
     private void RefreshGroupTabSubscriptions()
     {
@@ -91,6 +92,7 @@ public partial class SideTabStrip
     private void RefreshGroups()
     {
         if (!IsLoaded || Owner is not TabView view || Owner.ItemsSource is not IList source) return;
+        PaneTabDrop.Clear(TabList);
         var selected = Owner.SelectedItem;
         bool restoring = _restoring;
         _restoring = true;
@@ -184,7 +186,7 @@ public partial class SideTabStrip
         var group = _dragGroup;
         _dragGroup = null;
         try { DragDrop.DoDragDrop((DependencyObject)sender, new DataObject(GroupDragFormat, group), DragDropEffects.Move); }
-        finally { _groupDragFinished = true; }
+        finally { _groupDragFinished = true; PaneTabDrop.ClearAll(); }
     }
 
     private (TabGroup? Group, ExplorerTab? Anchor, bool After) GroupDropTarget(DragEventArgs e)
@@ -201,7 +203,13 @@ public partial class SideTabStrip
         }).FirstOrDefault();
         if (target == null || point.Y > target.TranslatePoint(new Point(0, target.ActualHeight), TabList).Y + 12)
             return (null, null, true);
-        if (target.Tag is TabGroup group) return (group, null, e.GetPosition(target).Y > target.ActualHeight / 2);
+        if (target.Tag is TabGroup group)
+        {
+            // The leading edge inserts outside a group, including collapsed groups.
+            if (e.GetPosition(target).Y < 4 && Owner.ItemsSource is IEnumerable<ExplorerTab> tabs)
+                return (null, tabs.FirstOrDefault(t => t.GroupId == group.Id), false);
+            return (group, null, e.GetPosition(target).Y > target.ActualHeight / 2);
+        }
         var tab = target.DataContext as ExplorerTab;
         var membership = (Owner as TabView)?.TabGroups?.FirstOrDefault(g => g.Id == tab?.GroupId);
         return (membership, tab, e.GetPosition(target).Y > target.ActualHeight / 2);
@@ -210,27 +218,57 @@ public partial class SideTabStrip
     private bool HandleGroupDrop(DragEventArgs e, bool apply)
     {
         if (Owner is not TabView view || Owner.ItemsSource is not ObservableCollection<ExplorerTab> tabs) return false;
+        if (e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("FileSystemItem")) return false;
+        var point = e.GetPosition(TabList);
+        bool inside = point.X >= 0 && point.X <= TabList.ActualWidth && point.Y >= 0 && point.Y <= TabList.ActualHeight;
+        var destination = GroupDropTarget(e);
         if (e.Data.GetData(GroupDragFormat) is TabGroup group)
         {
-            var target = GroupDropTarget(e);
-            bool allowed = apply ? view.TryMoveTabGroup(group, target.Group, target.Anchor, target.After)
-                : view.CanMoveTabGroup(group, target.Group, target.Anchor, target.After);
+            bool local = view.TabGroups?.Contains(group) == true;
+            bool right = ReferenceEquals(tabs, _pageViewModel?.RightPaneTabs);
+            var source = local ? tabs : right ? _pageViewModel?.LeftPaneTabs : _pageViewModel?.RightPaneTabs;
+            var members = source?.Where(t => t.GroupId == group.Id).ToArray() ?? [];
+            var plan = TabDropPlacement.ForGroup(tabs, members, destination.Group?.Id, destination.Anchor, destination.After);
+            bool allowed = inside && members.Length > 0 && (local
+                ? destination.Group != group && view.CanMoveTabGroup(group, null, plan.Anchor, plan.After)
+                : _pageViewModel?.CanMoveTabGroupToPane(group, right, plan.Anchor) == true);
+            if (allowed && apply)
+                allowed = local ? view.TryMoveTabGroup(group, null, plan.Anchor, plan.After)
+                    : DataContext is Views.Pages.ExplorerPage page && page.MoveTabGroupToPane(group, right, plan.Anchor, plan.After);
             e.Effects = allowed ? DragDropEffects.Move : DragDropEffects.None;
             e.Handled = true;
-            if (allowed && apply) _pageViewModel?.NormalizeTabLocks(tabs);
+            if (allowed && apply) NormalizeDropOrder(tabs);
+            if (!apply && allowed) PaneTabDrop.ShowPlacement(TabList, plan, true, false);
+            else PaneTabDrop.Clear(TabList);
             return true;
         }
-        if (view.TabGroups?.Any() != true || e.Data.GetData(DragFormat) is not ExplorerTab tab) return false;
-        var destination = GroupDropTarget(e);
+        if (e.Data.GetData(DragFormat) is not ExplorerTab tab) return false;
         bool after = destination.Group != null && destination.Anchor == null || destination.After;
         bool same = tab.GroupId == destination.Group?.Id;
-        bool valid = tabs.Contains(tab) && (!same || destination.Anchor == null || TabOrderRules.CanTarget(tab, destination.Anchor));
-        bool moved = valid && (apply ? view.TryMoveTabToGroup(tab, destination.Group?.Id, destination.Anchor, after)
-            : view.CanMoveTabToGroup(tab, destination.Group?.Id, destination.Anchor, after));
+        bool cross = !tabs.Contains(tab);
+        bool toRight = ReferenceEquals(tabs, _pageViewModel?.RightPaneTabs);
+        var placement = TabDropPlacement.ForTab(tabs, tab, destination.Group?.Id, destination.Anchor, after);
+        bool valid = inside && (cross
+            ? _pageViewModel?.CanMoveTabToPane(tab, toRight, placement.GroupId, true, placement.Anchor, placement.After) == true
+            : (!same || destination.Anchor == null || TabOrderRules.CanTarget(tab, destination.Anchor)) &&
+              (view.TabGroups == null ? true : view.CanMoveTabToGroup(tab, placement.GroupId, placement.Anchor, placement.After)));
+        bool moved = valid;
+        if (valid && apply)
+            moved = cross ? DataContext is Views.Pages.ExplorerPage page && page.MoveTabToPane(tab, toRight, placement.GroupId, true, placement.Anchor, placement.After)
+                : view.TabGroups == null ? TabOrderRules.Move(tabs, tab, Array.IndexOf(placement.Order, tab))
+                : view.TryMoveTabToGroup(tab, placement.GroupId, placement.Anchor, placement.After);
         e.Effects = moved ? DragDropEffects.Move : DragDropEffects.None;
         e.Handled = true;
-        if (moved && apply) _pageViewModel?.NormalizeTabLocks(tabs);
+        if (moved && apply) NormalizeDropOrder(tabs);
+        if (moved && !apply) PaneTabDrop.ShowPlacement(TabList, placement, true, placement.GroupId != null);
+        else PaneTabDrop.Clear(TabList);
         return true;
+    }
+
+    private void NormalizeDropOrder(ObservableCollection<ExplorerTab> tabs)
+    {
+        if (_pageViewModel != null) _pageViewModel.NormalizeTabLocks(tabs);
+        else TabOrderRules.NormalizeLocks(tabs);
     }
 }
 

@@ -50,7 +50,17 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--navigation-overlay-only"))
+            if (args.Contains("--side-drop-fixes-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    CheckSideDropFixes(app, service, theme);
+                    ConfigurePageResources(app);
+                    CheckPaneGroupDropFixes(app, root, theme);
+                }
+            }
+            else if (args.Contains("--navigation-overlay-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })
                 {
@@ -183,6 +193,8 @@ internal static partial class Program
                     CheckLayout(app, service, theme);
                     ConfigurePageResources(app);
                     CheckTabGroups(app, root, theme);
+                    CheckSideDropFixes(app, service, theme);
+                    CheckPaneGroupDropFixes(app, root, theme);
                     ConfigurePageResources(app);
                     CheckPaneTabMoves(app, root, theme);
                     CheckClosedTabMenus(app, root, theme);
@@ -214,6 +226,8 @@ internal static partial class Program
                     CheckNetworkDevices(app, root, theme);
                     CheckDisplayDensity(app, root);
                     CheckTabGroups(app, root, theme);
+                    CheckSideDropFixes(app, service, theme);
+                    CheckPaneGroupDropFixes(app, root, theme);
                     ConfigurePageResources(app);
                     CheckPaneTabMoves(app, root, theme);
                     CheckBreadcrumbEditing(app, root, theme);
@@ -519,6 +533,7 @@ internal static partial class Program
             tabs.Move(25, 1); Pump();
             Assert(list.Items[1] == tabs[1] && owner.Items[1] == tabs[1] && owner.SelectedItem == tabs[16], "Reorder shares order and selection");
             var dragged = tabs[25];
+            list.ScrollIntoView(tabs[1]); Pump();
             var targetItem = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(1);
             var selected = owner.SelectedItem;
             var constructor = typeof(DragEventArgs).GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Single(c => c.GetParameters().Length == 5);

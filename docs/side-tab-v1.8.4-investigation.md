@@ -1,0 +1,54 @@
+# v1.8.4 Sideタブの調査・修正
+
+## 調査結果と変更
+
+| 項目 | 結果 |
+| --- | --- |
+| Side / Topの共通部分 | ExplorerTab、ペインのObservableCollection、TabGroup、TabOrderRules、セッション保存を共有。TopはWPF-UI TabView、Sideは同じモデルをListCollectionViewでグループ化したListBox。 |
+| 既存インジケーター | `Controls/PaneTabDrop.cs` のFeedback Adorner。従来はペイン間のタブ単体移動でのみ使用。同一ペイン・グループ操作は表示していなかった。 |
+| 実線・点線 | 旧実装の `valid ? DashStyles.Solid : DashStyles.Dash` は移動可否。IsLockedそのものの表現ではない。ロック済みタブが拒否されると点線になっていた。描画上の区別は維持しつつ、依頼仕様に従い無効な位置ではAdornerを表示しない。 |
+| クラッシュ再現 | 既存テストと、Sideの実DragOver/Dropハンドラーによるヘッダー、グループ内、折りたたみ、ロック済み、所属解除、反復操作で未再現。報告された異常終了の例外型・スタック・発生スレッドは未取得。 |
+| イベントログ | 過去7日間・最新300件の.NET Runtimeログに、FastExplorer.exeとして記録された対象クラッシュは見つからなかった。既存のテストプロセスの例外は対象クラッシュと区別した。 |
+| クラッシュ対応の範囲 | 根本原因の特定・修正完了とはしない。既存のWPF-UI APIの所属変更・順序変更・復元を維持。選択維持とfinallyでの挿入線除去を追加。コレクション変更を意図的に拒否するテストで所属・順序の復元と、その後の再操作を検証。例外を握りつぶす修正は追加していない。 |
+| ペイン間グループ移動の原因 | Side/Topの独自ドラッグデータはTabGroupだけを運び、同一TabView専用のCanMoveTabGroup/TryMoveTabGroupを呼んでいた。別ペインの定義を所有していないため拒否される。 |
+| 移動方式 | ViewModelの既存タブ転送トランザクションをタブ配列にも対応させ、単体移動と全体移動で共有。移動元・先の定義、タブ順、所属、選択を保存し、失敗時に復元。元ペインが空なら既存のHome補充を使用。 |
+| GroupId競合 | 移動先の定義またはタブ所属とIDが競合した場合のみCloneCurrentValueした定義に新GUIDを付与し、全所属タブへ反映。同名という理由では統合しない。競合がなければ元の定義・IDを移す。 |
+| 状態保持 | ExplorerTabおよびExplorerViewModelを再生成せず、同じ参照を移動。パス、履歴、ロック、タグ、ソート等は元のインスタンスに残る。開閉状態・色・名前も保持。 |
+| ロック順序の原因 | NormalizeLocksが未所属タブを「元の未所属スロット」に戻すため、途中のグループを越えられなかった。 |
+| ロック順序の修正 | 未所属のロック済みタブを安定した先頭領域へ集め、グループ所属タブは各グループ内でロック優先。明示的な解除は既存どおり通常領域の先頭。GroupIdは変更しない。 |
+| 挿入位置計算 | TabDropPlacementがアンカー・前後・移動元除去を計算し、TabOrderRules.OrderedLocksによる補正後の予定順序を作成。DragOverとDropが同じプラン生成を使用し、APIへ補正後のアンカーを渡す。ヘッダーはグループ末尾、全体移動はグループ境界へ解決する。 |
+| WPF-UI APIの制約 | ローカル参照先のGroupMoveApi/GroupDrag/WholeGroupDrag実装を確認。グループ対応テンプレート、生成済みコンテナー、変更可能なItemsSourceが必要。グループの後方境界には最終メンバーのアンカーを渡し、FastExplorer側で全体ブロックの位置を明確化。WPF-UI本体は変更していない。 |
+| 挿入線の改善 | 同一ペイン、グループ内外、ヘッダー、折りたたみ、末尾、ペイン間の単体/全体移動で既存Adornerを再利用。アクセント色・2 DIP・非ヒットテスト。グループ所属タブと線をインデント。ヘッダー上端4 DIPはグループ外の先頭挿入。 |
+| 挿入線の解除 | Dropのfinally、DragLeave、DoDragDropのfinally、スクロール、所属/コレクション変更、グループ再構築、表示切替、Unloadedで解除。Adornerを追加した元レイヤーから除去し、破棄後の残留を防止。 |
+| メニューの原因 | タブ用メニューには、ファイル一覧の共通ContextMenuPresentationが未適用。さらにSideから開くサブメニューでUiMenuItemの暗黙スタイル継承が途切れることをWPFテストで確認。 |
+| テーマ修正 | 共通ヘルパーと既存UiContextMenu/UiMenuItemを再利用。開くたびに現在のアプリ配色を解決し、動的に追加した通常のMenuItemにも既存スタイルを接続。明示的な独自スタイル・コマンド・チェック状態を維持。テンプレート追加なし。 |
+| Topとの整合性 | 同じロック規則・転送・挿入プランを使用。Topのグループ全体移動にもペイン間転送を接続。既存のTabView API・セッション形式を維持。 |
+
+## 変更ファイル
+
+- `Directory.Build.props`（1.8.4）
+- `FastExplorer/Controls/PaneTabDrop.cs`
+- `FastExplorer/Controls/SideTabStrip.Groups.cs`
+- `FastExplorer/Controls/SideTabStrip.xaml`
+- `FastExplorer/Controls/SideTabStrip.xaml.cs`
+- `FastExplorer/Controls/TabDropPlacement.cs`
+- `FastExplorer/Controls/TabGroupMenus.cs`
+- `FastExplorer/Controls/TabGroupPresentation.cs`
+- `FastExplorer/Helpers/ContextMenuPresentation.cs`
+- `FastExplorer/Models/TabOrderRules.cs`
+- `FastExplorer/ViewModels/Pages/ExplorerPageViewModel.PaneTabs.cs`
+- `FastExplorer/Views/Pages/ExplorerPage.xaml.cs`
+- `Tests/TabDisplayRegression/Program.cs`
+- `Tests/TabDisplayRegression/SideDropFixChecks.cs`
+
+## 検証
+
+- `dotnet build Tests/TabDisplayRegression/TabDisplayRegression.csproj --no-restore -m:1`：成功、警告0・エラー0。
+- `TabDisplayRegression.dll --side-drop-fixes-only`：315件成功（Light/Dark）。選択メンバー保持の最終変更も含む。
+- `TabDisplayRegression.dll --groups-only`：1109件成功。既存のグループ作成・編集・開閉・単体D&D・Top/Side・Single/Split・セッション・ペイン移動・閉じたタブに、新しい移動/復元/テーマ検証を加えたもの。
+- ユーザー設定を一時ファイルへ切り替えて実行し、実ユーザー設定がバイト単位・更新時刻とも変更されていないことをテストで検証。
+- 実際のWPFウィンドウ/テンプレートとDragEventArgsを使用する自動検証。人が実アプリでマウス操作した実機確認は未実施。
+
+## 未検証・制約
+
+元の異常終了は未再現・原因未確定。したがってクラッシュ解消を保証しない。物理マウスによるドラッグ中のEscape、OS/DPI変更、アクセント設定画面からの変更、実ファイルを伴うD&D、全既存ショートカットを含む依頼の78操作すべてを手動確認したものではない。失敗復元は一度の変更拒否を注入して検証しており、外部ハンドラーが復元自体を継続的に拒否するケースは保証範囲外。セッションの保存形式は変更していない。

@@ -31,6 +31,7 @@ internal static class TabGroupMenus
     {
         if (!view.Items.Contains(tab)) return null;
         var menu = new ContextMenu { PlacementTarget = target };
+        menu.Opened += (_, _) => ContextMenuPresentation.Apply(menu, menu.PlacementTarget as FrameworkElement ?? target);
         var host = PresentationHost(view, target);
         Add(menu.Items, Text("TabGroupCreate", "Add to new group…"), Editable(view), item =>
         {
@@ -57,6 +58,7 @@ internal static class TabGroupMenus
     {
         if (!Owns(view, group)) return null;
         var menu = new ContextMenu { PlacementTarget = target };
+        menu.Opened += (_, _) => ContextMenuPresentation.Apply(menu, menu.PlacementTarget as FrameworkElement ?? target);
         var host = PresentationHost(view, target);
         Add(menu.Items, Text("TabGroupEdit", "Edit group name and color…"), !group.IsFrozen, item => QueueEditor(view, group, host, item));
         Add(menu.Items, Text("TabGroupUngroup", "Ungroup tabs"), Editable(view) && !group.IsFrozen, () =>

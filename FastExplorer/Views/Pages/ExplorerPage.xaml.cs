@@ -8429,6 +8429,7 @@ namespace FastExplorer.Views.Pages
         {
             if (sender is System.Windows.Controls.ContextMenu contextMenu)
             {
+                ContextMenuPresentation.Apply(contextMenu, contextMenu.PlacementTarget as FrameworkElement ?? this);
                 var tab = (contextMenu.PlacementTarget as FrameworkElement)?.DataContext as ExplorerTab ?? contextMenu.Tag as ExplorerTab;
                 // コンテキストメニューの各MenuItemにタブを保存
                 foreach (var item in contextMenu.Items)
@@ -8461,12 +8462,14 @@ namespace FastExplorer.Views.Pages
                         contextMenu.Items.Add(tags);
                     }
                 }
+                ContextMenuPresentation.ApplyItems(contextMenu);
             }
         }
 
         private void TabDisplayContextMenu_Opened(object sender, RoutedEventArgs e)
         {
             if (sender is not System.Windows.Controls.ContextMenu menu) return;
+            ContextMenuPresentation.Apply(menu, menu.PlacementTarget as FrameworkElement ?? this);
             AddTabDisplayMenu(menu);
             var reopen = menu.Items.OfType<MenuItem>().FirstOrDefault(item => item.Name == "ReopenClosedTabMenuItem");
             if (reopen == null)
@@ -8476,6 +8479,7 @@ namespace FastExplorer.Views.Pages
             }
             reopen.Header = LocalizationHelper.GetString("ReopenClosedTab");
             reopen.Command = ViewModel.ReopenClosedTabCommand;
+            ContextMenuPresentation.ApplyItems(menu);
         }
 
         private void AddTabDisplayMenu(System.Windows.Controls.ContextMenu menu)
@@ -9092,6 +9096,19 @@ namespace FastExplorer.Views.Pages
             bool explicitGroup = false, ExplorerTab? anchor = null, bool after = true)
         {
             if (!ViewModel.MoveTabToPane(tab, right, groupId, explicitGroup, anchor, after)) return false;
+            RefreshAfterPaneTabMove();
+            return true;
+        }
+
+        public bool MoveTabGroupToPane(Wpf.Ui.Controls.TabGroup group, bool right, ExplorerTab? anchor = null, bool after = true)
+        {
+            if (!ViewModel.MoveTabGroupToPane(group, right, anchor, after)) return false;
+            RefreshAfterPaneTabMove();
+            return true;
+        }
+
+        private void RefreshAfterPaneTabMove()
+        {
             _cachedLeftListView = null;
             _cachedRightListView = null;
             _paneCache.Clear();
@@ -9101,7 +9118,6 @@ namespace FastExplorer.Views.Pages
                 UpdateListViewBackgroundColors();
                 SyncCommandBarTargetPane();
             }), DispatcherPriority.Loaded);
-            return true;
         }
 
         private void TabControl_DragLeave(object sender, DragEventArgs e)

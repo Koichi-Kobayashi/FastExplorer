@@ -85,7 +85,8 @@ public static class TabGroupPresentation
         gesture.Group = null;
         gesture.Dragged = true;
         e.Handled = true;
-        DragDrop.DoDragDrop(view, new DataObject(DragFormat, group), DragDropEffects.Move);
+        try { DragDrop.DoDragDrop(view, new DataObject(DragFormat, group), DragDropEffects.Move); }
+        finally { PaneTabDrop.ClearAll(); }
     }
 
     private static void MouseUp(object sender, MouseButtonEventArgs e)
@@ -144,7 +145,21 @@ public static class TabGroupPresentation
         if (target?.Tag is TabGroup) { anchor = null; after = group == null || after; }
         bool valid = inHeader;
         if (group != null)
-            valid &= apply ? view.TryMoveTabGroup(group, targetGroup, anchor, after) : view.CanMoveTabGroup(group, targetGroup, anchor, after);
+        {
+            bool local = view.TabGroups?.Contains(group) == true;
+            var ownerPage = view.DataContext as ExplorerPage;
+            bool right = ReferenceEquals(tabs, ownerPage?.ViewModel.RightPaneTabs);
+            var source = local ? tabs : right ? ownerPage?.ViewModel.LeftPaneTabs : ownerPage?.ViewModel.RightPaneTabs;
+            var members = source?.Where(t => t.GroupId == group.Id).ToArray() ?? [];
+            var placement = TabDropPlacement.ForGroup(tabs, members, targetGroup?.Id, anchor, after);
+            valid &= members.Length > 0 && (local ? targetGroup != group && view.CanMoveTabGroup(group, null, placement.Anchor, placement.After)
+                : ownerPage?.ViewModel.CanMoveTabGroupToPane(group, right, placement.Anchor) == true);
+            if (valid && apply)
+                valid = local ? view.TryMoveTabGroup(group, null, placement.Anchor, placement.After)
+                    : ownerPage!.MoveTabGroupToPane(group, right, placement.Anchor, placement.After);
+            if (valid && !apply) PaneTabDrop.ShowPlacement(view, placement, false, false);
+            else PaneTabDrop.Clear(view);
+        }
         else
         {
             valid &= tab!.GroupId != targetGroup?.Id || anchor == null || TabOrderRules.CanTarget(tab, anchor);
