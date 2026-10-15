@@ -136,12 +136,20 @@ public partial class SideTabStrip
     private sealed class GroupNameConverter(TabView owner) : IValueConverter
     {
         private readonly Dictionary<object, SideGroupSection> _sections = new();
+        private readonly Dictionary<ExplorerTab, SideGroupSection> _memberships = new();
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
             var tab = (ExplorerTab)value;
+            // This is a non-live grouped view. WPF processes Move using the groups it
+            // already contains; reading a newly written GroupId here makes it move an
+            // item inside a destination group which does not contain that item yet.
+            // Keep the view's membership stable until RefreshGroups replaces this
+            // converter after the complete native membership/order transaction.
+            if (_memberships.TryGetValue(tab, out var membership)) return membership;
             var group = ResolveGroup(owner, tab.GroupId);
             object key = (object?)group ?? tab;
             if (!_sections.TryGetValue(key, out var section)) _sections[key] = section = new SideGroupSection(group);
+            _memberships.Add(tab, section);
             return section;
         }
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;

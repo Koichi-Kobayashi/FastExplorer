@@ -50,7 +50,15 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--tab-interactions-only"))
+            if (args.Contains("--group-drop-crash-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    CheckGroupDropMembershipMove(app, service, theme);
+                }
+            }
+            else if (args.Contains("--tab-interactions-only"))
             {
                 CheckTabLocks(root);
                 CheckLockedNavigation(root);
@@ -61,6 +69,7 @@ internal static partial class Program
                     CheckPage(app, service, theme);
                     CheckTabGroups(app, root, theme);
                     CheckSideDropFixes(app, service, theme);
+                    CheckGroupDropMembershipMove(app, service, theme);
                     CheckPaneGroupDropFixes(app, root, theme);
                     ConfigurePageResources(app);
                     CheckPaneTabMoves(app, root, theme);
@@ -80,6 +89,7 @@ internal static partial class Program
                 {
                     CheckLayout(app, service, theme);
                     CheckSideDropFixes(app, service, theme);
+                    CheckGroupDropMembershipMove(app, service, theme);
                     ConfigurePageResources(app);
                     CheckPaneGroupDropFixes(app, root, theme);
                 }
@@ -218,6 +228,7 @@ internal static partial class Program
                     ConfigurePageResources(app);
                     CheckTabGroups(app, root, theme);
                     CheckSideDropFixes(app, service, theme);
+                    CheckGroupDropMembershipMove(app, service, theme);
                     CheckPaneGroupDropFixes(app, root, theme);
                     ConfigurePageResources(app);
                     CheckPaneTabMoves(app, root, theme);
@@ -252,6 +263,7 @@ internal static partial class Program
                     CheckDisplayDensity(app, root);
                     CheckTabGroups(app, root, theme);
                     CheckSideDropFixes(app, service, theme);
+                    CheckGroupDropMembershipMove(app, service, theme);
                     CheckPaneGroupDropFixes(app, root, theme);
                     ConfigurePageResources(app);
                     CheckPaneTabMoves(app, root, theme);
