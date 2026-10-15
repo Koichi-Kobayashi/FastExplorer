@@ -1739,6 +1739,8 @@ namespace FastExplorer.Views.Pages
         {
             // プロパティ名をキャッシュ（高速化）
             var propertyName = e.PropertyName;
+            if (propertyName == nameof(ExplorerPageViewModel.TabDisplayMode) || propertyName == nameof(ExplorerPageViewModel.IsSplitPaneEnabled))
+                PaneTabDrop.ClearAll();
             if (propertyName == nameof(ExplorerPageViewModel.TabDisplayMode))
             {
                 ReleaseMouseCapture();

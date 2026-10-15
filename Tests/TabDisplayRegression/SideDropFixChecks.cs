@@ -121,6 +121,17 @@ internal static partial class Program
         try
         {
             window.Show(); Pump();
+            var feedbackOwner = Descendants<TabView>(page).Single(v => v.Name == "LeftPaneTabControl");
+            var placementType = typeof(SideTabStrip).Assembly.GetType("FastExplorer.Controls.TabDropPlacement")!;
+            var feedbackPlan = placementType.GetMethod("ForGroup", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null,
+                [vm.LeftPaneTabs, values.Take(2).ToArray(), null, values[2], false]);
+            typeof(SideTabStrip).Assembly.GetType("FastExplorer.Controls.PaneTabDrop")!
+                .GetMethod("ShowPlacement", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [feedbackOwner, feedbackPlan, false, false]);
+            Assert(AdornerLayer.GetAdornerLayer(feedbackOwner)?.GetAdorners(feedbackOwner)?.Any(a => a.GetType().Name == "Feedback") == true,
+                theme + ": Top destination feedback fixture is visible");
+            vm.ChangeTabDisplayModeCommand.Execute(TabDisplayMode.Side); Pump();
+            Assert(AdornerLayer.GetAdornerLayer(feedbackOwner)?.GetAdorners(feedbackOwner)?.Any(a => a.GetType().Name == "Feedback") != true,
+                theme + ": Top-to-Side switch clears feedback on the still-loaded owner");
             foreach (var mode in new[] { TabDisplayMode.Side, TabDisplayMode.Top })
             {
                 vm.ChangeTabDisplayModeCommand.Execute(mode); Pump();

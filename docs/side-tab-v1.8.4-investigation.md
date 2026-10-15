@@ -44,11 +44,12 @@
 ## 検証
 
 - `dotnet build Tests/TabDisplayRegression/TabDisplayRegression.csproj --no-restore -m:1`：成功、警告0・エラー0。
-- `TabDisplayRegression.dll --side-drop-fixes-only`：319件成功（Light/Dark）。選択メンバー保持とロック境界の回帰修正も含む。
+- `TabDisplayRegression.dll --side-drop-fixes-only`：323件成功（Light/Dark）。選択メンバー保持、ロック境界、表示切り替え時にロード継続するTop側Adornerの解除も含む。
 - `TabDisplayRegression.dll --groups-only`：1109件成功。既存のグループ作成・編集・開閉・単体D&D・Top/Side・Single/Split・セッション・ペイン移動・閉じたタブに、新しい移動/復元/テーマ検証を加えたもの。
 - ユーザー設定を一時ファイルへ切り替えて実行し、実ユーザー設定がバイト単位・更新時刻とも変更されていないことをテストで検証。
 - 続く総合回帰で、補正後アンカーを検証するだけでは「ロック済みタブを通常タブ上へペイン間ドロップする」既存の拒否条件が広がることを検出。補正前のターゲットの拒否判定をSide/Top双方へ戻し、無効な位置では線を出さないことを重点テストへ追加した。ヘッダーや有効なアンカーの挿入位置補正は維持する。
 - 総合テストのネットワークカテゴリ表示検証は`Only populated categories are displayed`で停止。Known Folder変更を退避してビルドした比較実行でも同じ失敗を確認した。総合テスト全体の成功とは報告しない。
+- `ContextMenuRegression.dll --menu-theme-only`：既存のファイル一覧/ネットワーク用ポップアップのテーマ20件成功。テストプロジェクトのビルドには脆弱性データの取得先へ接続できないNU1900が1件（エラー0）。アプリとTabDisplayRegressionのビルドは警告0・エラー0。
 - 実際のWPFウィンドウ/テンプレートとDragEventArgsを使用する自動検証。人が実アプリでマウス操作した実機確認は未実施。
 
 ## 未検証・制約
