@@ -113,10 +113,10 @@ namespace FastExplorer
         {
             var messageBox = new Wpf.Ui.Controls.MessageBox
             {
-                Title = LocalizationHelper.GetString("Information"),
+                Title = LocalizationHelper.GetString("UpdateAvailableTitle", "Update Available"),
                 Content = LocalizationHelper.GetString("NewVersionAvailableOpenStoreMessage"),
-                PrimaryButtonText = LocalizationHelper.GetString("Yes"),
-                CloseButtonText = LocalizationHelper.GetString("No")
+                PrimaryButtonText = LocalizationHelper.GetString("OpenMicrosoftStore", "Open Microsoft Store"),
+                CloseButtonText = LocalizationHelper.GetString("Later", "Later")
             };
 
             if (owner != null)

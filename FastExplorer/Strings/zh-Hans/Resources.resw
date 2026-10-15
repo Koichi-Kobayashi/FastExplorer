@@ -896,7 +896,8 @@
     <value>仅 Store 版本支持检查更新。</value>
   </data>
   <data name="NewVersionAvailableOpenStoreMessage" xml:space="preserve">
-    <value>有新版本可用。是否打开 Microsoft Store？</value>
+    <value>Fast Explorer 的新版本已发布。
+是否打开 Microsoft Store？</value>
   </data>
   <data name="MoveToFolder" xml:space="preserve">
     <value>移动到 {0}</value>
@@ -984,5 +985,20 @@
   </data>
   <data name="OpenWithLoadError" xml:space="preserve">
     <value>无法加载应用</value>
+  </data>
+  <data name="Confirmation" xml:space="preserve">
+    <value>确认</value>
+  </data>
+  <data name="Warning" xml:space="preserve">
+    <value>警告</value>
+  </data>
+  <data name="UpdateAvailableTitle" xml:space="preserve">
+    <value>有可用更新</value>
+  </data>
+  <data name="OpenMicrosoftStore" xml:space="preserve">
+    <value>打开 Microsoft Store</value>
+  </data>
+  <data name="Later" xml:space="preserve">
+    <value>稍后</value>
   </data>
 </root>

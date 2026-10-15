@@ -679,7 +679,7 @@ namespace FastExplorer.ShellContextMenu
                     {
                         var contentDialog = new ContentDialog(contentDialogHost)
                         {
-                            Title = title,
+                            Title = MessageBoxPresentation.ResolveTitle(title),
                             Content = message,
                             CloseButtonText = LocalizationHelper.GetString("Close", "閉じる")
                         };

@@ -10,6 +10,7 @@ internal static partial class Program
 {
     private static void CheckMessageBoxPresentation(Application app, string theme)
     {
+        CheckMessageBoxTitles();
         var originalMain = app.MainWindow;
         var root = new Window { Style = new Style(typeof(Window)), Width = 900, Height = 600, Left = -10000, Top = -10000, ShowInTaskbar = false };
         var nested = new Window { Style = new Style(typeof(Window)), Width = 300, Height = 200, Left = -9900, Top = -9900, ShowInTaskbar = false };
@@ -25,7 +26,7 @@ internal static partial class Program
                 var box = new MessageBox
                 {
                     Owner = ownerKind == "implicit" ? null : ownerKind == "nested" ? nested : root,
-                    Title = "確認", Content = "日本語・長いメッセージのテーマと位置を確認します。",
+                    Title = FastExplorer.Helpers.LocalizationHelper.GetString("Confirmation"), Content = "日本語・長いメッセージのテーマと位置を確認します。",
                     PrimaryButtonText = "はい", SecondaryButtonText = "すべて", CloseButtonText = "いいえ",
                     DefaultFocusedButton = MessageBoxButton.Close
                 };
@@ -36,6 +37,7 @@ internal static partial class Program
                     timer.Stop();
                     try
                     {
+                        Assert(box.Title == "Fast Explorer - " + FastExplorer.Helpers.LocalizationHelper.GetString("Confirmation"), "Shared presentation brands generic title");
                         Assert(box.Owner == root && box.WindowStartupLocation == WindowStartupLocation.CenterOwner, theme + ownerKind + ": root application owns the dialog");
                         Assert(Math.Abs(box.Left + box.ActualWidth / 2 - root.Left - root.ActualWidth / 2) < 3 &&
                             Math.Abs(box.Top + box.ActualHeight / 2 - root.Top - root.ActualHeight / 2) < 3, "Sized message box is centred on the application");

@@ -58,7 +58,7 @@ namespace FastExplorer.ViewModels.Pages
             {
                 var messageBox = new MessageBox
                 {
-                    Title = "エラー",
+                    Title = LocalizationHelper.GetString("Error"),
                     Content = "システムタグは編集できません。",
                     PrimaryButtonText = "OK"
                 };
@@ -87,7 +87,7 @@ namespace FastExplorer.ViewModels.Pages
             {
                 var messageBox = new MessageBox
                 {
-                    Title = "エラー",
+                    Title = LocalizationHelper.GetString("Error"),
                     Content = "システムタグは削除できません。",
                     PrimaryButtonText = "OK"
                 };
@@ -99,7 +99,7 @@ namespace FastExplorer.ViewModels.Pages
             var key = tag.Key;
             var confirmMessageBox = new MessageBox
             {
-                Title = "確認",
+                Title = LocalizationHelper.GetString("Confirmation"),
                 Content = $"タグ「{tag.DisplayName}」を削除しますか？",
                 PrimaryButtonText = "削除",
                 CloseButtonText = "キャンセル"
@@ -128,7 +128,7 @@ namespace FastExplorer.ViewModels.Pages
             {
                 var errorMessageBox = new MessageBox
                 {
-                    Title = "エラー",
+                    Title = LocalizationHelper.GetString("Error"),
                     Content = $"タグの削除に失敗しました: {ex.Message}",
                     PrimaryButtonText = "OK"
                 };

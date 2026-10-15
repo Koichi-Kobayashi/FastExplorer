@@ -896,7 +896,8 @@
     <value>ストア版以外では更新の確認ができません。</value>
   </data>
   <data name="NewVersionAvailableOpenStoreMessage" xml:space="preserve">
-    <value>最新版があります。Microsoft Storeを開きますか？</value>
+    <value>Fast Explorerの新しいバージョンが公開されています。
+Microsoft Storeを開きますか？</value>
   </data>
   <data name="MoveToFolder" xml:space="preserve">
     <value>{0} へ移動</value>
@@ -984,5 +985,20 @@
   </data>
   <data name="OpenWithLoadError" xml:space="preserve">
     <value>候補を取得できませんでした</value>
+  </data>
+  <data name="Confirmation" xml:space="preserve">
+    <value>確認</value>
+  </data>
+  <data name="Warning" xml:space="preserve">
+    <value>警告</value>
+  </data>
+  <data name="UpdateAvailableTitle" xml:space="preserve">
+    <value>更新のお知らせ</value>
+  </data>
+  <data name="OpenMicrosoftStore" xml:space="preserve">
+    <value>Microsoft Storeを開く</value>
+  </data>
+  <data name="Later" xml:space="preserve">
+    <value>後で</value>
   </data>
 </root>

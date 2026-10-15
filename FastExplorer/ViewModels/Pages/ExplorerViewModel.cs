@@ -5400,7 +5400,7 @@ namespace FastExplorer.ViewModels.Pages
                     {
                         var contentDialog = new Wpf.Ui.Controls.ContentDialog(contentDialogHost)
                         {
-                            Title = title,
+                            Title = MessageBoxPresentation.ResolveTitle(title),
                             Content = message,
                             CloseButtonText = LocalizationHelper.GetString("Close", "閉じる")
                         };

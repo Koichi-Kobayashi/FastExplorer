@@ -896,7 +896,8 @@
     <value>अपडेट जांच केवल Store संस्करण में उपलब्ध है।</value>
   </data>
   <data name="NewVersionAvailableOpenStoreMessage" xml:space="preserve">
-    <value>नया संस्करण उपलब्ध है। क्या आप Microsoft Store खोलना चाहेंगे?</value>
+    <value>Fast Explorer का नया संस्करण उपलब्ध है।
+क्या आप Microsoft Store खोलना चाहेंगे?</value>
   </data>
   <data name="MoveToFolder" xml:space="preserve">
     <value>{0} में ले जाएं</value>
@@ -984,5 +985,20 @@
   </data>
   <data name="OpenWithLoadError" xml:space="preserve">
     <value>ऐप्स लोड नहीं हो सके</value>
+  </data>
+  <data name="Confirmation" xml:space="preserve">
+    <value>पुष्टि</value>
+  </data>
+  <data name="Warning" xml:space="preserve">
+    <value>चेतावनी</value>
+  </data>
+  <data name="UpdateAvailableTitle" xml:space="preserve">
+    <value>अपडेट उपलब्ध है</value>
+  </data>
+  <data name="OpenMicrosoftStore" xml:space="preserve">
+    <value>Microsoft Store खोलें</value>
+  </data>
+  <data name="Later" xml:space="preserve">
+    <value>बाद में</value>
   </data>
 </root>

@@ -896,7 +896,8 @@
     <value>스토어 버전에서만 업데이트 확인이 가능합니다.</value>
   </data>
   <data name="NewVersionAvailableOpenStoreMessage" xml:space="preserve">
-    <value>새 버전이 있습니다. Microsoft Store를 열겠습니까?</value>
+    <value>Fast Explorer의 새 버전이 출시되었습니다.
+Microsoft Store를 여시겠습니까?</value>
   </data>
   <data name="MoveToFolder" xml:space="preserve">
     <value>{0}(으)로 이동</value>
@@ -984,5 +985,20 @@
   </data>
   <data name="OpenWithLoadError" xml:space="preserve">
     <value>앱을 불러올 수 없습니다</value>
+  </data>
+  <data name="Confirmation" xml:space="preserve">
+    <value>확인</value>
+  </data>
+  <data name="Warning" xml:space="preserve">
+    <value>경고</value>
+  </data>
+  <data name="UpdateAvailableTitle" xml:space="preserve">
+    <value>업데이트 알림</value>
+  </data>
+  <data name="OpenMicrosoftStore" xml:space="preserve">
+    <value>Microsoft Store 열기</value>
+  </data>
+  <data name="Later" xml:space="preserve">
+    <value>나중에</value>
   </data>
 </root>

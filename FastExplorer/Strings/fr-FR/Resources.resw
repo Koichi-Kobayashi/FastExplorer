@@ -896,7 +896,8 @@
     <value>La vérification des mises à jour est disponible uniquement pour la version Store.</value>
   </data>
   <data name="NewVersionAvailableOpenStoreMessage" xml:space="preserve">
-    <value>Une nouvelle version est disponible. Voulez-vous ouvrir le Microsoft Store ?</value>
+    <value>Une nouvelle version de Fast Explorer est disponible.
+Voulez-vous ouvrir le Microsoft Store ?</value>
   </data>
   <data name="MoveToFolder" xml:space="preserve">
     <value>Déplacer vers {0}</value>
@@ -984,5 +985,20 @@
   </data>
   <data name="OpenWithLoadError" xml:space="preserve">
     <value>Impossible de charger les applications</value>
+  </data>
+  <data name="Confirmation" xml:space="preserve">
+    <value>Confirmation</value>
+  </data>
+  <data name="Warning" xml:space="preserve">
+    <value>Avertissement</value>
+  </data>
+  <data name="UpdateAvailableTitle" xml:space="preserve">
+    <value>Mise à jour disponible</value>
+  </data>
+  <data name="OpenMicrosoftStore" xml:space="preserve">
+    <value>Ouvrir Microsoft Store</value>
+  </data>
+  <data name="Later" xml:space="preserve">
+    <value>Plus tard</value>
   </data>
 </root>
