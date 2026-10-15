@@ -31,6 +31,7 @@
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(ParentPath))]
         [NotifyPropertyChangedFor(nameof(TagToolTip))]
+        [NotifyPropertyChangedFor(nameof(HasTabToolTip))]
         private string _currentPath = string.Empty;
 
         [ObservableProperty]
@@ -38,6 +39,8 @@
 
         private string[] _folderTagNames = Array.Empty<string>();
         internal int TagLoadGeneration { get; set; }
+        public bool HasTabToolTip => !string.IsNullOrWhiteSpace(CurrentPath) || _folderTagNames.Length > 0;
+
         public string TagToolTip => _folderTagNames.Length == 0 ? CurrentPath :
             CurrentPath + "\n\n" + Helpers.LocalizationHelper.GetString("Tags", "タグ") + ":\n" + string.Join("\n", _folderTagNames);
 
@@ -46,6 +49,7 @@
             _folderTagNames = names.ToArray();
             FolderTagLabel = Services.TabTagPresentation.Label(_folderTagNames);
             OnPropertyChanged(nameof(TagToolTip));
+            OnPropertyChanged(nameof(HasTabToolTip));
         }
 
         internal void RefreshTagToolTip() => OnPropertyChanged(nameof(TagToolTip));

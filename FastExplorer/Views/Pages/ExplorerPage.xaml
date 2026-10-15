@@ -2296,6 +2296,7 @@
       <Setter Property="Template" Value="{StaticResource TopTabItemTemplate}" />
       <Setter Property="IsClosable" Value="{Binding CanClose}" />
       <Setter Property="ToolTip" Value="{Binding TagToolTip}" />
+      <Setter Property="ToolTipService.IsEnabled" Value="{Binding HasTabToolTip}" />
       <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
       <Setter Property="GroupId" Value="{Binding GroupId, Mode=TwoWay}" />
       <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TabItem_PreviewMouseLeftButtonDown" />
@@ -2312,6 +2313,7 @@
       <Setter Property="Template" Value="{StaticResource TopTabItemTemplate}" />
       <Setter Property="IsClosable" Value="{Binding CanClose}" />
       <Setter Property="ToolTip" Value="{Binding TagToolTip}" />
+      <Setter Property="ToolTipService.IsEnabled" Value="{Binding HasTabToolTip}" />
       <Setter Property="ContextMenu" Value="{StaticResource TabContextMenu}" />
       <Setter Property="GroupId" Value="{Binding GroupId, Mode=TwoWay}" />
       <EventSetter Event="PreviewMouseLeftButtonDown" Handler="TabItem_PreviewMouseLeftButtonDown" />
@@ -2322,7 +2324,7 @@
 
     <!--  TabControl用のItemTemplate（共通化）  -->
     <DataTemplate x:Key="TabItemHeaderTemplate" DataType="{x:Type models:ExplorerTab}">
-      <Grid ToolTip="{Binding TagToolTip}" ClipToBounds="True">
+      <Grid ToolTip="{Binding TagToolTip}" ToolTipService.IsEnabled="{Binding HasTabToolTip}" ClipToBounds="True">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
@@ -2330,6 +2332,7 @@
         <TextBlock
           VerticalAlignment="Center"
           Text="{Binding Title, Mode=OneWay}"
+          ToolTipService.IsEnabled="{Binding HasTabToolTip}"
           TextTrimming="CharacterEllipsis">
           <TextBlock.ToolTip>
             <TextBlock
