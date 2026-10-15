@@ -246,7 +246,10 @@ public partial class SideTabStrip
             e.Effects = allowed ? DragDropEffects.Move : DragDropEffects.None;
             e.Handled = true;
             if (allowed && apply) NormalizeDropOrder(tabs);
-            if (!apply && allowed) PaneTabDrop.ShowPlacement(TabList, plan, true, false);
+            // The moving block still occupies its old visual slot. For an unchanged
+            // order, resolving the next stationary row draws a misleading line below it.
+            if (!apply && allowed && (!local || !plan.Order.SequenceEqual(tabs)))
+                PaneTabDrop.ShowPlacement(TabList, plan, true, false);
             else PaneTabDrop.Clear(TabList);
             return true;
         }
