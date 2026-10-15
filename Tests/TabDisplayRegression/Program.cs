@@ -50,7 +50,31 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--side-drop-fixes-only"))
+            if (args.Contains("--tab-interactions-only"))
+            {
+                CheckTabLocks(root);
+                CheckLockedNavigation(root);
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    ConfigurePageResources(app);
+                    CheckPage(app, service, theme);
+                    CheckTabGroups(app, root, theme);
+                    CheckSideDropFixes(app, service, theme);
+                    CheckPaneGroupDropFixes(app, root, theme);
+                    ConfigurePageResources(app);
+                    CheckPaneTabMoves(app, root, theme);
+                    CheckClosedTabMenus(app, root, theme);
+                }
+                CheckDelayedRestoration(service);
+                CheckClosedTabs(root);
+                CheckWiring();
+            }
+            else if (args.Contains("--known-folder-titles-only"))
+            {
+                CheckKnownFolderTitles(app, root);
+            }
+            else if (args.Contains("--side-drop-fixes-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })
                 {
@@ -204,6 +228,7 @@ internal static partial class Program
             {
                 CheckTooltip();
                 CheckSession(service);
+                CheckKnownFolderTitles(app, root);
                 try { CheckNavigation(service, root); }
                 catch (Exception ex) when (args.Contains("--continue-on-failure"))
                 {

@@ -253,7 +253,7 @@ namespace FastExplorer.Services
 
             // 標準的なWindowsフォルダを追加
             AddDefaultFolder(LocalizationHelper.GetString("Desktop"), Environment.GetFolderPath(Environment.SpecialFolder.Desktop));
-            AddDefaultFolder(LocalizationHelper.GetString("Downloads"), Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\Downloads");
+            AddDefaultFolder(LocalizationHelper.GetString("Downloads"), KnownFolderDisplayNames.GetPath("Downloads"));
             AddDefaultFolder(LocalizationHelper.GetString("Documents"), Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
             AddDefaultFolder(LocalizationHelper.GetString("Pictures"), Environment.GetFolderPath(Environment.SpecialFolder.MyPictures));
             AddDefaultFolder(LocalizationHelper.GetString("Music"), Environment.GetFolderPath(Environment.SpecialFolder.MyMusic));

@@ -191,32 +191,8 @@ namespace FastExplorer.Helpers.Converter
         {
             try
             {
-                // 特殊フォルダーのパスをチェック
-                if (string.Equals(fullPath, Environment.GetFolderPath(Environment.SpecialFolder.Desktop), StringComparison.OrdinalIgnoreCase))
-                {
-                    return LocalizationHelper.GetString("Desktop");
-                }
-                if (string.Equals(fullPath, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"), StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(fullPath, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "\\Downloads", StringComparison.OrdinalIgnoreCase))
-                {
-                    return LocalizationHelper.GetString("Downloads");
-                }
-                if (string.Equals(fullPath, Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), StringComparison.OrdinalIgnoreCase))
-                {
-                    return LocalizationHelper.GetString("Documents");
-                }
-                if (string.Equals(fullPath, Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), StringComparison.OrdinalIgnoreCase))
-                {
-                    return LocalizationHelper.GetString("Pictures");
-                }
-                if (string.Equals(fullPath, Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), StringComparison.OrdinalIgnoreCase))
-                {
-                    return LocalizationHelper.GetString("Music");
-                }
-                if (string.Equals(fullPath, Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), StringComparison.OrdinalIgnoreCase))
-                {
-                    return LocalizationHelper.GetString("Videos");
-                }
+                if (KnownFolderDisplayNames.TryGetDisplayName(fullPath, out var knownFolderName))
+                    return knownFolderName;
                 if (string.Equals(fullPath, "shell:RecycleBinFolder", StringComparison.OrdinalIgnoreCase))
                 {
                     return LocalizationHelper.GetString("RecycleBin");

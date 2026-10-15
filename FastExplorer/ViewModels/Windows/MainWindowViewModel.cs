@@ -353,12 +353,12 @@ public partial class MainWindowViewModel : ObservableObject
         // 標準的なWindowsフォルダーを追加
         var pinnedFolders = new[]
         {
-            new { Name = LocalizationHelper.GetString("Desktop", "デスクトップ"), Path = Environment.GetFolderPath(Environment.SpecialFolder.Desktop), Icon = SymbolRegular.Desktop24 },
-            new { Name = LocalizationHelper.GetString("Downloads", "ダウンロード"), Path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"), Icon = SymbolRegular.ArrowDownload24 },
-            new { Name = LocalizationHelper.GetString("Documents", "ドキュメント"), Path = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), Icon = SymbolRegular.Document24 },
-            new { Name = LocalizationHelper.GetString("Pictures", "ピクチャ"), Path = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), Icon = SymbolRegular.Image24 },
-            new { Name = LocalizationHelper.GetString("Music", "ミュージック"), Path = Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), Icon = SymbolRegular.MusicNote124 },
-            new { Name = LocalizationHelper.GetString("Videos", "ビデオ"), Path = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), Icon = SymbolRegular.Video24 },
+            new { Name = LocalizationHelper.GetString("Desktop", "デスクトップ"), Path = KnownFolderDisplayNames.GetPath("Desktop"), Icon = SymbolRegular.Desktop24 },
+            new { Name = LocalizationHelper.GetString("Downloads", "ダウンロード"), Path = KnownFolderDisplayNames.GetPath("Downloads"), Icon = SymbolRegular.ArrowDownload24 },
+            new { Name = LocalizationHelper.GetString("Documents", "ドキュメント"), Path = KnownFolderDisplayNames.GetPath("Documents"), Icon = SymbolRegular.Document24 },
+            new { Name = LocalizationHelper.GetString("Pictures", "ピクチャ"), Path = KnownFolderDisplayNames.GetPath("Pictures"), Icon = SymbolRegular.Image24 },
+            new { Name = LocalizationHelper.GetString("Music", "ミュージック"), Path = KnownFolderDisplayNames.GetPath("Music"), Icon = SymbolRegular.MusicNote124 },
+            new { Name = LocalizationHelper.GetString("Videos", "ビデオ"), Path = KnownFolderDisplayNames.GetPath("Videos"), Icon = SymbolRegular.Video24 },
             new { Name = LocalizationHelper.GetString("RecycleBin", "ごみ箱"), Path = "shell:RecycleBinFolder", Icon = SymbolRegular.Delete24 }
         };
 
@@ -705,16 +705,8 @@ public partial class MainWindowViewModel : ObservableObject
             var favoritesSnapshot = _favoriteService.GetFavorites().ToList();
 
             // 標準フォルダーのパスリスト（重複を防ぐため）
-            var standardPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-            {
-                Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"),
-                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-                Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
-                Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),
-                Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),
-                "shell:RecycleBinFolder"
-            };
+            var standardPaths = new HashSet<string>(KnownFolderDisplayNames.Paths.Values, StringComparer.OrdinalIgnoreCase)
+            { "shell:RecycleBinFolder" };
 
             var validCustomFavorites = await Task.Run(() =>
             {

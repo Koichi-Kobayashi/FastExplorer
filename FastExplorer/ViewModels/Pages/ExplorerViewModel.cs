@@ -1787,21 +1787,8 @@ namespace FastExplorer.ViewModels.Pages
             var pinnedFolders = new List<FavoriteItem>();
             if (favorites.Count == 0) return pinnedFolders;
             // 保存された表示名は、言語変更やユーザーの名前変更で変わり得る。
-            var standardPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var special in new[] { Environment.SpecialFolder.Desktop, Environment.SpecialFolder.MyDocuments,
-                Environment.SpecialFolder.MyPictures, Environment.SpecialFolder.MyMusic, Environment.SpecialFolder.MyVideos })
-            {
-                var path = Environment.GetFolderPath(special);
-                if (!string.IsNullOrWhiteSpace(path)) standardPaths.Add(NormalizeQuickAccessPath(path));
-            }
-            var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            if (!string.IsNullOrWhiteSpace(profile)) standardPaths.Add(NormalizeQuickAccessPath(Path.Combine(profile, "Downloads")));
-            try
-            {
-                using var downloads = Microsoft.WindowsAPICodePack.Shell.KnownFolders.Downloads;
-                if (!string.IsNullOrWhiteSpace(downloads.Path)) standardPaths.Add(NormalizeQuickAccessPath(downloads.Path));
-            }
-            catch { /* 既知フォルダーの取得に失敗した場合は従来の場所を使用する。 */ }
+            var standardPaths = new HashSet<string>(KnownFolderDisplayNames.Paths.Values
+                .Where(path => !string.IsNullOrWhiteSpace(path)).Select(NormalizeQuickAccessPath), StringComparer.OrdinalIgnoreCase);
             standardPaths.Add("shell:RecycleBinFolder");
             
             foreach (var favorite in favorites)

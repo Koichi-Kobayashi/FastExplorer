@@ -1903,6 +1903,9 @@ namespace FastExplorer.ViewModels.Pages
                 return path;
             }
 
+            if (KnownFolderDisplayNames.TryGetDisplayName(path, out var knownFolderName))
+                return knownFolderName;
+
             var folderName = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
             // ルートディレクトリ（例：C:\）の場合は、パス自体を表示
             if (string.IsNullOrEmpty(folderName))
