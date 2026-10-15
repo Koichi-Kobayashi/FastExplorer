@@ -249,7 +249,8 @@ public partial class SideTabStrip
         bool toRight = ReferenceEquals(tabs, _pageViewModel?.RightPaneTabs);
         var placement = TabDropPlacement.ForTab(tabs, tab, destination.Group?.Id, destination.Anchor, after);
         bool valid = inside && (cross
-            ? _pageViewModel?.CanMoveTabToPane(tab, toRight, placement.GroupId, true, placement.Anchor, placement.After) == true
+            ? !(tab.IsLocked && destination.Anchor?.IsLocked == false) &&
+              _pageViewModel?.CanMoveTabToPane(tab, toRight, placement.GroupId, true, placement.Anchor, placement.After) == true
             : (!same || destination.Anchor == null || TabOrderRules.CanTarget(tab, destination.Anchor)) &&
               (view.TabGroups == null ? true : view.CanMoveTabToGroup(tab, placement.GroupId, placement.Anchor, placement.After)));
         bool moved = valid;

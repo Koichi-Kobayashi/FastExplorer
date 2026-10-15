@@ -124,6 +124,19 @@ internal static partial class Program
             foreach (var mode in new[] { TabDisplayMode.Side, TabDisplayMode.Top })
             {
                 vm.ChangeTabDisplayModeCommand.Execute(mode); Pump();
+                var boundaryOwner = Descendants<TabView>(page).Single(v => v.Name == "RightPaneTabControl");
+                var boundaryStrip = Descendants<SideTabStrip>(page).Single(s => ReferenceEquals(s.Owner, boundaryOwner));
+                FrameworkElement boundarySurface = mode == TabDisplayMode.Side ? (ListBox)boundaryStrip.FindName("TabList") : boundaryOwner;
+                var normalRow = mode == TabDisplayMode.Side ? ((ListBox)boundarySurface).ItemContainerGenerator.ContainerFromItem(values[3]) as FrameworkElement
+                    : boundaryOwner.ItemContainerGenerator.ContainerFromItem(values[3]) as FrameworkElement;
+                var boundaryPoint = normalRow!.TranslatePoint(new Point(2, 2), boundarySurface);
+                var boundaryConstructor = typeof(DragEventArgs).GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).Single(c => c.GetParameters().Length == 5);
+                var boundaryData = new DataObject(mode == TabDisplayMode.Side ? "FastExplorer.SideTabReorder" : "FastExplorer.PaneTabMove", values[0]);
+                var boundaryOver = (DragEventArgs)boundaryConstructor.Invoke([boundaryData, DragDropKeyStates.None, DragDropEffects.Move, boundarySurface, boundaryPoint]);
+                boundaryOver.RoutedEvent = UIElement.PreviewDragOverEvent;
+                Invoke(mode == TabDisplayMode.Side ? boundaryStrip : page, mode == TabDisplayMode.Side ? "Tabs_DragOver" : "TabControl_DragOver", boundarySurface, boundaryOver);
+                Assert(boundaryOver.Handled && boundaryOver.Effects == DragDropEffects.None && AdornerLayer.GetAdornerLayer(boundarySurface)?.GetAdorners(boundarySurface)?.Any(a => a.GetType().Name == "Feedback") != true,
+                    theme + mode + ": locked transfer over normal tab retains rejection without feedback");
                 var menuOwner = Descendants<TabView>(page).Single(v => v.Name == "LeftPaneTabControl");
                 var menuStrip = Descendants<SideTabStrip>(page).Single(s => ReferenceEquals(s.Owner, menuOwner));
                 var menuTarget = mode == TabDisplayMode.Side ? ((ListBox)menuStrip.FindName("TabList")).ItemContainerGenerator.ContainerFromItem(values[2]) as FrameworkElement

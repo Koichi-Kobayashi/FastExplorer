@@ -43,7 +43,8 @@ internal static class PaneTabDrop
             anchor ??= tabs.LastOrDefault(t => t.GroupId == group?.Id);
         }
         var placement = TabDropPlacement.ForTab(tabs, tab, group?.Id, anchor, after);
-        bool valid = inSurface && page.ViewModel.CanMoveTabToPane(tab, right, placement.GroupId, true, placement.Anchor, placement.After);
+        bool valid = inSurface && !(tab.IsLocked && anchor?.IsLocked == false) &&
+            page.ViewModel.CanMoveTabToPane(tab, right, placement.GroupId, true, placement.Anchor, placement.After);
         e.Handled = true;
         e.Effects = valid ? DragDropEffects.Move : DragDropEffects.None;
         if (apply)
