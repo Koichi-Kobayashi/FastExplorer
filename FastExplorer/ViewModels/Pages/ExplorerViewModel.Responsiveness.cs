@@ -243,21 +243,25 @@ public partial class ExplorerViewModel
         var history = _recentFiles.ToArray();
         string directory = RecentItemsDirectoryOverride ?? Environment.GetFolderPath(Environment.SpecialFolder.Recent);
         var resolver = RecentShortcutResolver; int maxCount = GetQuickAccessRecentFoldersMaxCount();
-        try
+        // 各ウィジェットは取得できたものから表示する。遅いリンク・共有フォルダーが
+        // 他のウィジェットの初回表示まで止めないよう、まとめて公開しない。
+        async Task ReadAndPublishAsync<T>(Func<List<T>> read, System.Collections.ObjectModel.ObservableCollection<T> target)
         {
-            var data = await HomeWorker.RunAsync(() => (
-                Pinned: quick ? ReadPinnedFolders(favorites, ct) : [],
-                Folders: quick ? ReadRecentFolders(usages, maxCount, ct) : [],
-                Files: recent ? ReadRecentFiles(history, directory, resolver, ct) : []), ct);
-            await _cachedDispatcher!.InvokeAsync(() =>
+            try
             {
-                if (_isClosed || !IsHomePage || ct.IsCancellationRequested || revision != _homeRevision) return;
-                PinnedFolders.Clear(); foreach (var favorite in data.Pinned) PinnedFolders.Add(favorite);
-                RecentFoldersList.Clear(); foreach (var favorite in data.Folders) RecentFoldersList.Add(favorite);
-                RecentFilesList.Clear(); foreach (var file in data.Files) RecentFilesList.Add(file);
-            }, DispatcherPriority.Background);
+                var data = await HomeWorker.RunAsync(read, ct);
+                await _cachedDispatcher!.InvokeAsync(() =>
+                {
+                    if (_isClosed || !IsHomePage || ct.IsCancellationRequested || revision != _homeRevision) return;
+                    target.Clear(); foreach (var item in data) target.Add(item);
+                }, DispatcherPriority.Background);
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) { Trace.TraceError($"ホームの読み込みに失敗: {ex}"); }
         }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { Trace.TraceError($"ホームの読み込みに失敗: {ex}"); }
+        await Task.WhenAll(
+            quick ? ReadAndPublishAsync(() => ReadPinnedFolders(favorites, ct), PinnedFolders) : Task.CompletedTask,
+            quick ? ReadAndPublishAsync(() => ReadRecentFolders(usages, maxCount, ct), RecentFoldersList) : Task.CompletedTask,
+            recent ? ReadAndPublishAsync(() => ReadRecentFiles(history, directory, resolver, ct), RecentFilesList) : Task.CompletedTask);
     }
 }

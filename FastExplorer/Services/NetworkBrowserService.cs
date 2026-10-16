@@ -57,9 +57,10 @@ public sealed class NetworkBrowserService
         Task<IReadOnlyList<FileSystemItem>> request;
         lock (_gate)
         {
-            if (_pending.TryGetValue(path, out var active) && !active.IsCompleted) request = active;
-            else if (!forceRefresh && _cache.TryGetValue(path, out var saved) && DateTime.UtcNow - saved.Time < TimeSpan.FromSeconds(15))
+            // 別タブのF5が進行中でも、有効な結果があれば通常の再表示を待たせない。
+            if (!forceRefresh && _cache.TryGetValue(path, out var saved) && DateTime.UtcNow - saved.Time < TimeSpan.FromSeconds(15))
                 return saved.Items;
+            else if (_pending.TryGetValue(path, out var active) && !active.IsCompleted) request = active;
             else
             {
                 _pending[path] = request = EnumerateAsync(path);

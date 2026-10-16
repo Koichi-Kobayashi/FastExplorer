@@ -82,6 +82,26 @@ internal static class Program
                 Run(task); Assert(movedAfterInput && model.Items.SequenceEqual(original.Reverse()), "Replacement must yield between slices and retain source objects.");
             });
             string target = Path.Combine(Root, "recent-target.txt"); File.WriteAllText(target, "content"); File.WriteAllText(Path.Combine(Root, "recent", "target.lnk"), "fixture");
+            Audit("startup quick access does not wait for slow recent shortcuts", () => {
+                var model = Model();
+                typeof(ExplorerViewModel).GetMethod("AddToRecentFolders", Private)!.Invoke(model, [Root]);
+                using var release = new ManualResetEventSlim();
+                Resolver(model, _ => { if (!release.Wait(TimeSpan.FromSeconds(5))) throw new TimeoutException(); return target; });
+                bool shownBeforeRelease = false; long firstMs = -1;
+                var watch = Stopwatch.StartNew();
+                model.RecentFoldersList.CollectionChanged += (_, _) => {
+                    if (model.RecentFoldersList.Count > 0 && firstMs < 0) { firstMs = watch.ElapsedMilliseconds; shownBeforeRelease = !release.IsSet; }
+                };
+                var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+                timer.Tick += (_, _) => { release.Set(); timer.Stop(); };
+                timer.Start();
+                try {
+                    model.NavigateToHome(); Run(Pending(model, "PendingHomeWidgets"));
+                    Console.WriteLine($"Startup quick access: first={firstMs} ms, all widgets={watch.ElapsedMilliseconds} ms (recent shortcut delayed 600 ms).");
+                    Assert(shownBeforeRelease && model.RecentFoldersList.Single().Path == Root, "Ready quick access must be visible before the recent-file provider finishes.");
+                    Assert(model.RecentFilesList.Single().FullPath == target, "Delayed recent files must still be published.");
+                } finally { release.Set(); timer.Stop(); Run(Pending(model, "PendingHomeWidgets")); }
+            });
             Audit("home shortcut work runs on a separate STA", () => {
                 var model = Model(); int worker = 0; ApartmentState apartment = ApartmentState.Unknown; bool input = false;
                 Resolver(model, _ => { worker = Environment.CurrentManagedThreadId; apartment = Thread.CurrentThread.GetApartmentState(); input = InputGate(); return target; });

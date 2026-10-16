@@ -220,6 +220,25 @@ internal static class Program
         Check(discoveryCalls == 1, "New tab uses fresh discovery cache.");
         await shared.GetItemsAsync(NetworkBrowserService.RootPath, default, true);
         Check(discoveryCalls == 2, "F5 bypasses completed cache.");
+        using var releaseRefresh = new ManualResetEventSlim();
+        int cacheCalls = 0;
+        var refreshing = Service((_, _) => {
+            if (Interlocked.Increment(ref cacheCalls) == 1) return new[] { Computer("Cached") };
+            releaseRefresh.Wait(); return new[] { Computer("Updated") };
+        }, TimeSpan.FromSeconds(3));
+        await refreshing.GetItemsAsync(NetworkBrowserService.RootPath, default);
+        var forced = refreshing.GetItemsAsync(NetworkBrowserService.RootPath, default, true);
+        try
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var cached = await refreshing.GetItemsAsync(NetworkBrowserService.RootPath, default).WaitAsync(TimeSpan.FromMilliseconds(300));
+            Check(cached.Single().Name == "Cached" && !forced.IsCompleted && cacheCalls <= 2,
+                "Another tab uses fresh cached devices immediately while F5 discovery continues.");
+            Console.WriteLine($"Cached Network reopen during refresh: {watch.ElapsedMilliseconds} ms; refresh is still pending.");
+        }
+        finally { releaseRefresh.Set(); await forced; }
+        Check((await refreshing.GetItemsAsync(NetworkBrowserService.RootPath, default)).Single().Name == "Updated",
+            "Completed refresh replaces the cached network results.");
         var routeResult = new TaskCompletionSource<IReadOnlyList<FileSystemItem>>(TaskCreationOptions.RunContinuationsAsynchronously);
         int routeCalls = 0;
         var route = Model((_, _) => { routeCalls++; return routeResult.Task; });
