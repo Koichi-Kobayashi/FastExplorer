@@ -1001,4 +1001,10 @@
   <data name="Later" xml:space="preserve">
     <value>Más tarde</value>
   </data>
+  <data name="BackgroundTabRefreshTitle" xml:space="preserve"><value>Actualización de pestañas en segundo plano</value></data>
+  <data name="BackgroundTabRefreshDescription" xml:space="preserve"><value>Mantén actualizadas las pestañas ocultas o aplaza su actualización hasta mostrarlas para reducir la carga con muchas pestañas abiertas.</value></data>
+  <data name="BackgroundTabAlwaysUpdate" xml:space="preserve"><value>Actualizar siempre</value></data>
+  <data name="BackgroundTabWhenMany" xml:space="preserve"><value>Pausar al alcanzar el límite de pestañas</value></data>
+  <data name="BackgroundTabAlwaysPause" xml:space="preserve"><value>Pausar siempre hasta mostrarlas</value></data>
+  <data name="BackgroundTabRefreshThreshold" xml:space="preserve"><value>Pausar a partir de este número de pestañas</value></data>
 </root>

@@ -1001,4 +1001,10 @@ Would you like to open Microsoft Store?</value>
   <data name="Later" xml:space="preserve">
     <value>Later</value>
   </data>
+  <data name="BackgroundTabRefreshTitle" xml:space="preserve"><value>Background tab updates</value></data>
+  <data name="BackgroundTabRefreshDescription" xml:space="preserve"><value>Keep hidden tabs up to date, or defer their updates until shown to reduce work when many tabs are open.</value></data>
+  <data name="BackgroundTabAlwaysUpdate" xml:space="preserve"><value>Always update</value></data>
+  <data name="BackgroundTabWhenMany" xml:space="preserve"><value>Pause when the tab count reaches the limit</value></data>
+  <data name="BackgroundTabAlwaysPause" xml:space="preserve"><value>Always pause until shown</value></data>
+  <data name="BackgroundTabRefreshThreshold" xml:space="preserve"><value>Pause at this many open tabs</value></data>
 </root>

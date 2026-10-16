@@ -1001,4 +1001,10 @@ Microsoft Storeを開きますか？</value>
   <data name="Later" xml:space="preserve">
     <value>後で</value>
   </data>
+  <data name="BackgroundTabRefreshTitle" xml:space="preserve"><value>非表示タブの自動更新</value></data>
+  <data name="BackgroundTabRefreshDescription" xml:space="preserve"><value>タブが少ないときは裏で最新の状態を保ち、多いときは再表示まで更新を保留して負荷を抑えられます。</value></data>
+  <data name="BackgroundTabAlwaysUpdate" xml:space="preserve"><value>常に更新する</value></data>
+  <data name="BackgroundTabWhenMany" xml:space="preserve"><value>タブが指定数以上のときに保留する</value></data>
+  <data name="BackgroundTabAlwaysPause" xml:space="preserve"><value>常に再表示まで保留する</value></data>
+  <data name="BackgroundTabRefreshThreshold" xml:space="preserve"><value>保留を始めるタブ数（以上）</value></data>
 </root>

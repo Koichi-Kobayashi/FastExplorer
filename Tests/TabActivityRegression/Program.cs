@@ -7,7 +7,7 @@ using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
 
-internal static class Program
+internal static partial class Program
 {
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
     private static readonly string Root = Path.Combine(Path.GetTempPath(), "FastExplorer-tab-activity-" + Guid.NewGuid());
@@ -101,6 +101,8 @@ internal static class Program
             CheckPaneVisibility();
             CheckTagResultAfterHiding();
             CheckHiddenHome();
+            CheckRefreshSettings();
+            CheckSettingsControls(app);
             Console.WriteLine($"PASS: {checks} tab activity checks.");
         }
         finally
@@ -114,7 +116,9 @@ internal static class Program
 
     private static void CheckPaneVisibility()
     {
-        var page = new ExplorerPageViewModel(new FileSystemService((_, _) => { }), windowSettingsService: Settings("page"));
+        var settings = Settings("page");
+        settings.SetBackgroundTabRefreshMode(BackgroundTabRefreshMode.AlwaysPause);
+        var page = new ExplorerPageViewModel(new FileSystemService((_, _) => { }), windowSettingsService: settings);
         ExplorerTab Tab(string name)
         {
             var vm = Model(name);
@@ -128,6 +132,15 @@ internal static class Program
         page.LeftPaneTabs.Add(one); page.RightPaneTabs.Add(right);
         page.SelectedLeftPaneTab = one; page.SelectedRightPaneTab = right; page.IsSplitPaneEnabled = true;
         Assert(Visible(one.ViewModel) && Visible(right.ViewModel) && !Visible(two.ViewModel), "Both split panes must remain active.");
+        settings.SetBackgroundTabRefreshThreshold(4);
+        settings.SetBackgroundTabRefreshMode(BackgroundTabRefreshMode.WhenManyTabs);
+        Assert(CanRefresh(two.ViewModel), "The same tab in Single and Left collections was counted twice.");
+        var fourth = Tab("split-policy-fourth"); page.RightPaneTabs.Add(fourth);
+        Assert(!CanRefresh(two.ViewModel) && CanRefresh(one.ViewModel) && CanRefresh(right.ViewModel),
+            "The policy must count both split panes while keeping their visible tabs updated.");
+        page.RightPaneTabs.Remove(fourth);
+        Assert(CanRefresh(two.ViewModel), "Removing a tab from the other pane did not restore the small-tab policy.");
+        settings.SetBackgroundTabRefreshMode(BackgroundTabRefreshMode.AlwaysPause);
         page.ActivePane = 2;
         Assert(Visible(one.ViewModel) && Visible(right.ViewModel), "Changing keyboard focus suspended the other visible pane.");
         int leftReads = ((CountingModel)one.ViewModel).Reads, rightReads = ((CountingModel)right.ViewModel).Reads, hiddenReads = ((CountingModel)two.ViewModel).Reads;

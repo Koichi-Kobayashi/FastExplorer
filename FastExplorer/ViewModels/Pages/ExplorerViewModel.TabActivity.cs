@@ -4,13 +4,30 @@ public partial class ExplorerViewModel
 {
     // 単独で使うViewModelは従来通り更新する。タブの所有者が表示状態を管理する。
     internal bool IsTabVisible { get; private set; } = true;
+    private bool _keepHiddenTabUpdated;
+    internal bool IsAutomaticRefreshEnabled => IsTabVisible || _keepHiddenTabUpdated;
     private bool _deferredFolderRefresh, _deferredTagRefresh, _deferredHomeRefresh;
 
     internal void SetTabVisible(bool visible)
     {
         if (_isClosed || IsTabVisible == visible) return;
+        bool wasEnabled = IsAutomaticRefreshEnabled;
         IsTabVisible = visible;
-        if (!visible)
+        UpdateAutomaticRefreshState(wasEnabled);
+    }
+
+    internal void SetKeepHiddenTabUpdated(bool enabled)
+    {
+        if (_isClosed || _keepHiddenTabUpdated == enabled) return;
+        bool wasEnabled = IsAutomaticRefreshEnabled;
+        _keepHiddenTabUpdated = enabled;
+        UpdateAutomaticRefreshState(wasEnabled);
+    }
+
+    private void UpdateAutomaticRefreshState(bool wasEnabled)
+    {
+        if (wasEnabled == IsAutomaticRefreshEnabled) return;
+        if (!IsAutomaticRefreshEnabled)
         {
             if (_refreshPending) _deferredFolderRefresh = true;
             _refreshTimer?.Stop();
@@ -39,7 +56,7 @@ public partial class ExplorerViewModel
     internal Task RequestAutomaticRefreshAsync()
     {
         if (_isClosed) return Task.CompletedTask;
-        if (!IsTabVisible)
+        if (!IsAutomaticRefreshEnabled)
         {
             _deferredFolderRefresh = true;
             return Task.CompletedTask;

@@ -1001,4 +1001,10 @@
   <data name="Later" xml:space="preserve">
     <value>बाद में</value>
   </data>
+  <data name="BackgroundTabRefreshTitle" xml:space="preserve"><value>पृष्ठभूमि टैब का स्वतः अद्यतन</value></data>
+  <data name="BackgroundTabRefreshDescription" xml:space="preserve"><value>छिपे हुए टैब को अद्यतन रखें या अधिक टैब खुले होने पर काम कम करने के लिए दोबारा दिखने तक उनका अद्यतन रोकें।</value></data>
+  <data name="BackgroundTabAlwaysUpdate" xml:space="preserve"><value>हमेशा अद्यतन करें</value></data>
+  <data name="BackgroundTabWhenMany" xml:space="preserve"><value>निर्धारित टैब संख्या पर रोकें</value></data>
+  <data name="BackgroundTabAlwaysPause" xml:space="preserve"><value>दोबारा दिखने तक हमेशा रोकें</value></data>
+  <data name="BackgroundTabRefreshThreshold" xml:space="preserve"><value>इतने खुले टैब होने पर रोकें</value></data>
 </root>

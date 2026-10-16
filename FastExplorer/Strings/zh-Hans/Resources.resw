@@ -1001,4 +1001,10 @@
   <data name="Later" xml:space="preserve">
     <value>稍后</value>
   </data>
+  <data name="BackgroundTabRefreshTitle" xml:space="preserve"><value>后台标签页自动更新</value></data>
+  <data name="BackgroundTabRefreshDescription" xml:space="preserve"><value>标签页较少时保持后台内容最新；较多时可暂停更新，直到再次显示以降低负载。</value></data>
+  <data name="BackgroundTabAlwaysUpdate" xml:space="preserve"><value>始终更新</value></data>
+  <data name="BackgroundTabWhenMany" xml:space="preserve"><value>标签页达到指定数量时暂停</value></data>
+  <data name="BackgroundTabAlwaysPause" xml:space="preserve"><value>始终暂停，直到再次显示</value></data>
+  <data name="BackgroundTabRefreshThreshold" xml:space="preserve"><value>开始暂停的标签页数量</value></data>
 </root>

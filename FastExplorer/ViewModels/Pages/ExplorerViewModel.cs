@@ -1610,7 +1610,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         public void RefreshHomePageDataOnActivated()
         {
-            if (!IsTabVisible || _isClosed) return;
+            if (!IsAutomaticRefreshEnabled || _isClosed) return;
             // ホーム表示中のみ
             if (!IsHomePage)
                 return;
@@ -1646,7 +1646,7 @@ namespace FastExplorer.ViewModels.Pages
         private int _tagRefreshGeneration;
         public async Task RefreshTagsAsync(CancellationToken cancellationToken = default)
         {
-            if (!_isClosed && !cancellationToken.IsCancellationRequested && !IsTabVisible)
+            if (!_isClosed && !cancellationToken.IsCancellationRequested && !IsAutomaticRefreshEnabled)
             {
                 _deferredTagRefresh = true;
                 return;
@@ -1681,7 +1681,7 @@ namespace FastExplorer.ViewModels.Pages
             await dispatcher.InvokeAsync(() =>
             {
                 if (_isClosed || cancellationToken.IsCancellationRequested || generation != _tagRefreshGeneration || CurrentPath != path) return;
-                if (!IsTabVisible) { _deferredTagRefresh = true; return; }
+                if (!IsAutomaticRefreshEnabled) { _deferredTagRefresh = true; return; }
                 var currentItems = Items.ToHashSet();
                 foreach (var (item, metadata) in targets)
                 {
@@ -3351,7 +3351,7 @@ namespace FastExplorer.ViewModels.Pages
             dispatcher.BeginInvoke(new System.Action(() =>
             {
                 if (_isClosed) return;
-                if (!IsTabVisible)
+                if (!IsAutomaticRefreshEnabled)
                 {
                     _deferredFolderRefresh = true;
                     _refreshPending = false;
@@ -3371,7 +3371,7 @@ namespace FastExplorer.ViewModels.Pages
                             _refreshTimer?.Stop();
                             return;
                         }
-                        if (!IsTabVisible)
+                        if (!IsAutomaticRefreshEnabled)
                         {
                             _deferredFolderRefresh = true;
                             _refreshTimer.Stop();

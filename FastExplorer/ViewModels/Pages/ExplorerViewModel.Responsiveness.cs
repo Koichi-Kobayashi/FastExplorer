@@ -230,7 +230,7 @@ public partial class ExplorerViewModel
 
     private void RequestHomeWidgetsRefresh()
     {
-        if (!IsTabVisible) { _deferredHomeRefresh = true; return; }
+        if (!IsAutomaticRefreshEnabled) { _deferredHomeRefresh = true; return; }
         PendingHomeWidgets = RefreshHomeWidgetsAsync();
     }
     private async Task RefreshHomeWidgetsAsync()
@@ -257,7 +257,7 @@ public partial class ExplorerViewModel
                 await _cachedDispatcher!.InvokeAsync(() =>
                 {
                     if (_isClosed || !IsHomePage || ct.IsCancellationRequested || revision != _homeRevision) return;
-                    if (!IsTabVisible) { _deferredHomeRefresh = true; return; }
+                    if (!IsAutomaticRefreshEnabled) { _deferredHomeRefresh = true; return; }
                     target.Clear(); foreach (var item in data) target.Add(item);
                 }, DispatcherPriority.Background);
             }

@@ -92,6 +92,12 @@ namespace FastExplorer.ViewModels.Pages
             };
             windowSettingsService.DisplayDensityChanged += (_, _) => OnPropertyChanged(nameof(DisplayDensity));
             windowSettingsService.TabDisplayModeChanged += (_, _) => OnPropertyChanged(nameof(TabDisplayMode));
+            windowSettingsService.BackgroundTabRefreshChanged += (_, _) =>
+            {
+                OnPropertyChanged(nameof(BackgroundTabRefreshMode));
+                OnPropertyChanged(nameof(BackgroundTabRefreshThreshold));
+                OnPropertyChanged(nameof(IsBackgroundTabThresholdEnabled));
+            };
         }
 
         #endregion

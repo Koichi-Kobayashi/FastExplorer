@@ -1001,4 +1001,10 @@ Voulez-vous ouvrir le Microsoft Store ?</value>
   <data name="Later" xml:space="preserve">
     <value>Plus tard</value>
   </data>
+  <data name="BackgroundTabRefreshTitle" xml:space="preserve"><value>Actualisation des onglets en arrière-plan</value></data>
+  <data name="BackgroundTabRefreshDescription" xml:space="preserve"><value>Gardez les onglets masqués à jour ou reportez leur actualisation à leur affichage pour réduire la charge lorsque de nombreux onglets sont ouverts.</value></data>
+  <data name="BackgroundTabAlwaysUpdate" xml:space="preserve"><value>Toujours actualiser</value></data>
+  <data name="BackgroundTabWhenMany" xml:space="preserve"><value>Suspendre au nombre d’onglets indiqué</value></data>
+  <data name="BackgroundTabAlwaysPause" xml:space="preserve"><value>Toujours suspendre jusqu’à l’affichage</value></data>
+  <data name="BackgroundTabRefreshThreshold" xml:space="preserve"><value>Suspendre à partir de ce nombre d’onglets</value></data>
 </root>

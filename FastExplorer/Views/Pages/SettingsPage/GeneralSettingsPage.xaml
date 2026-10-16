@@ -7,6 +7,7 @@
   xmlns:local="clr-namespace:FastExplorer.Views.Pages.SettingsPage"
   xmlns:localization="clr-namespace:FastExplorer.Helpers"
   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:models="clr-namespace:FastExplorer.Models"
   xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
   d:DataContext="{d:DesignInstance local:GeneralSettingsPage,
                                    IsDesignTimeCreatable=False}"
@@ -26,6 +27,23 @@
         FontSize="20"
         FontWeight="Medium"
         Text="{localization:LocalizationHelperExtension General}" />
+
+      <TextBlock Margin="0,24,0,8" FontSize="16" FontWeight="Medium"
+                 Text="{localization:LocalizationHelperExtension BackgroundTabRefreshTitle}" />
+      <TextBlock Margin="0,0,0,8" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                 Text="{localization:LocalizationHelperExtension BackgroundTabRefreshDescription}" />
+      <ComboBox x:Name="BackgroundTabRefreshModeComboBox" HorizontalAlignment="Left" MinWidth="280"
+                SelectedValuePath="Tag" SelectedValue="{Binding ViewModel.BackgroundTabRefreshMode, Mode=TwoWay}">
+        <ComboBoxItem Content="{localization:LocalizationHelperExtension BackgroundTabAlwaysUpdate}" Tag="{x:Static models:BackgroundTabRefreshMode.AlwaysUpdate}" />
+        <ComboBoxItem Content="{localization:LocalizationHelperExtension BackgroundTabWhenMany}" Tag="{x:Static models:BackgroundTabRefreshMode.WhenManyTabs}" />
+        <ComboBoxItem Content="{localization:LocalizationHelperExtension BackgroundTabAlwaysPause}" Tag="{x:Static models:BackgroundTabRefreshMode.AlwaysPause}" />
+      </ComboBox>
+      <StackPanel Orientation="Horizontal" Margin="0,8,0,0" IsEnabled="{Binding ViewModel.IsBackgroundTabThresholdEnabled}">
+        <TextBlock VerticalAlignment="Center" Margin="0,0,12,0"
+                   Text="{localization:LocalizationHelperExtension BackgroundTabRefreshThreshold}" />
+        <ui:NumberBox x:Name="BackgroundTabRefreshThresholdNumberBox" Width="120" Minimum="2" Maximum="100" MaxDecimalPlaces="0"
+                      Value="{Binding ViewModel.BackgroundTabRefreshThreshold, Mode=TwoWay}" />
+      </StackPanel>
 
       <!--  右クリックメニュー  -->
       <TextBlock

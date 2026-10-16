@@ -1001,4 +1001,10 @@ Microsoft Store를 여시겠습니까?</value>
   <data name="Later" xml:space="preserve">
     <value>나중에</value>
   </data>
+  <data name="BackgroundTabRefreshTitle" xml:space="preserve"><value>백그라운드 탭 자동 업데이트</value></data>
+  <data name="BackgroundTabRefreshDescription" xml:space="preserve"><value>탭이 적을 때는 숨겨진 탭을 최신 상태로 유지하고, 많을 때는 다시 표시할 때까지 업데이트를 보류하여 부하를 줄일 수 있습니다.</value></data>
+  <data name="BackgroundTabAlwaysUpdate" xml:space="preserve"><value>항상 업데이트</value></data>
+  <data name="BackgroundTabWhenMany" xml:space="preserve"><value>지정한 탭 수 이상이면 보류</value></data>
+  <data name="BackgroundTabAlwaysPause" xml:space="preserve"><value>다시 표시할 때까지 항상 보류</value></data>
+  <data name="BackgroundTabRefreshThreshold" xml:space="preserve"><value>보류를 시작할 열린 탭 수</value></data>
 </root>

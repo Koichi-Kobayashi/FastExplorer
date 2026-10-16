@@ -1001,4 +1001,10 @@ Möchten Sie den Microsoft Store öffnen?</value>
   <data name="Later" xml:space="preserve">
     <value>Später</value>
   </data>
+  <data name="BackgroundTabRefreshTitle" xml:space="preserve"><value>Aktualisierung von Hintergrund-Tabs</value></data>
+  <data name="BackgroundTabRefreshDescription" xml:space="preserve"><value>Verdeckte Tabs aktuell halten oder ihre Aktualisierung bis zur Anzeige aufschieben, um bei vielen offenen Tabs die Last zu reduzieren.</value></data>
+  <data name="BackgroundTabAlwaysUpdate" xml:space="preserve"><value>Immer aktualisieren</value></data>
+  <data name="BackgroundTabWhenMany" xml:space="preserve"><value>Ab der angegebenen Tab-Anzahl pausieren</value></data>
+  <data name="BackgroundTabAlwaysPause" xml:space="preserve"><value>Immer bis zur Anzeige pausieren</value></data>
+  <data name="BackgroundTabRefreshThreshold" xml:space="preserve"><value>Ab dieser Anzahl offener Tabs pausieren</value></data>
 </root>

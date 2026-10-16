@@ -177,6 +177,26 @@ namespace FastExplorer.Services
 
         public event EventHandler? TabDisplayModeChanged;
 
+        public event EventHandler? BackgroundTabRefreshChanged;
+
+        public void SetBackgroundTabRefreshMode(Models.BackgroundTabRefreshMode mode)
+        {
+            if (!Enum.IsDefined(mode)) mode = Models.BackgroundTabRefreshMode.WhenManyTabs;
+            if (_settings.BackgroundTabRefreshMode == mode) return;
+            _settings.BackgroundTabRefreshMode = mode;
+            SaveSettings(_settings);
+            BackgroundTabRefreshChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public void SetBackgroundTabRefreshThreshold(int count)
+        {
+            count = Math.Clamp(count, 2, 100);
+            if (_settings.BackgroundTabRefreshThreshold == count) return;
+            _settings.BackgroundTabRefreshThreshold = count;
+            SaveSettings(_settings);
+            BackgroundTabRefreshChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         public void SetTabDisplayMode(Models.TabDisplayMode mode)
         {
             if (!Enum.IsDefined(mode) || _settings.TabDisplayMode == mode) return;
@@ -389,6 +409,20 @@ namespace FastExplorer.Services
         }
 
         public Models.TabDisplayMode TabDisplayMode { get; set; } = Models.TabDisplayMode.Top;
+
+        private Models.BackgroundTabRefreshMode _backgroundTabRefreshMode = Models.BackgroundTabRefreshMode.WhenManyTabs;
+        public Models.BackgroundTabRefreshMode BackgroundTabRefreshMode
+        {
+            get => _backgroundTabRefreshMode;
+            set => _backgroundTabRefreshMode = Enum.IsDefined(value) ? value : Models.BackgroundTabRefreshMode.WhenManyTabs;
+        }
+
+        private int _backgroundTabRefreshThreshold = 5;
+        public int BackgroundTabRefreshThreshold
+        {
+            get => _backgroundTabRefreshThreshold;
+            set => _backgroundTabRefreshThreshold = Math.Clamp(value, 2, 100);
+        }
         public double LeftSideTabWidth { get; set; } = 180;
         public double RightSideTabWidth { get; set; } = 180;
         public double LeftSideTabVerticalOffset { get; set; }
