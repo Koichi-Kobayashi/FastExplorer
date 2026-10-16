@@ -42,6 +42,7 @@ internal static partial class Program
         CheckDragSourceSelection();
         CheckDropInput();
         CheckBoxSelectionStart();
+        CheckBoxSelectionCleanup();
         Console.WriteLine("PASS: 10 path cases, 4 WPF drop routing cases, drag-source preservation and drop input/effect safety.");
     }
 

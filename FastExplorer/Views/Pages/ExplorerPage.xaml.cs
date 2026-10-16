@@ -255,6 +255,8 @@ namespace FastExplorer.Views.Pages
             AddHandler(UIElement.PreviewMouseLeftButtonUpEvent,
                 (MouseButtonEventHandler)ExplorerPage_PreviewMouseLeftButtonUp_ResetDragSuppress,
                 handledEventsToo: true);
+            AddHandler(Mouse.LostMouseCaptureEvent,
+                (MouseEventHandler)ExplorerPage_LostBoxSelectionCapture, handledEventsToo: true);
 
             // CommandBarにサービスを設定
             if (_commandBarService != null)
@@ -925,6 +927,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ExplorerPage_Unloaded(object sender, RoutedEventArgs e)
         {
+            EndBoxSelection();
             if (Window.GetWindow(this) is Windows.MainWindow mainWindow)
                 mainWindow.DetachTitleBarCommandBar(CommandBarControl);
             // 通知購読解除（リーク防止）
@@ -1703,6 +1706,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void HostWindow_Deactivated(object? sender, EventArgs e)
         {
+            EndBoxSelection();
             var focusedGrid = VirtualTreeUtil.FindAncestor<DataGrid>(
                 Keyboard.FocusedElement as DependencyObject);
 
@@ -5572,7 +5576,11 @@ namespace FastExplorer.Views.Pages
             // このハンドラは「矩形選択（ボックス選択）」専用。
             // 通常のドラッグ&ドロップ開始（アイテム上のドラッグ）は ListViewItem/DataGridRow 側で処理するため、
             // ここで _isDragging を立てると DoDragDrop が起動しなくなります。
-            if (e.LeftButton != MouseButtonState.Pressed) return;
+            if (e.LeftButton != MouseButtonState.Pressed)
+            {
+                EndBoxSelection();
+                return;
+            }
 
             if (!_isBoxSelecting)
                 return;
@@ -5690,6 +5698,8 @@ namespace FastExplorer.Views.Pages
             if (e.ChangedButton == MouseButton.Left)
                 _suppressDragFromNonPrimaryColumn = false;
 
+            // リネーム抑止の早期returnでもキャプチャを残さない。
+            bool wasBoxSelecting = EndBoxSelection();
             if (_suppressDelayedRenameOnMouseUp)
             {
                 _suppressDelayedRenameOnMouseUp = false;
@@ -5701,20 +5711,8 @@ namespace FastExplorer.Views.Pages
             }
 
             // 既存：矩形選択の終了
-            if (_isBoxSelecting)
+            if (wasBoxSelecting)
             {
-                _isBoxSelecting = false;
-                if (_boxSelectListView != null)
-                {
-                    _boxSelectListView.ReleaseMouseCapture();
-                    _boxSelectListView = null;
-                }
-                if (_boxSelectDataGrid != null)
-                {
-                    _boxSelectDataGrid.ReleaseMouseCapture();
-                    _boxSelectDataGrid = null;
-                }
-
                 // ★矩形選択は「クリック」ではないので、遅延リネーム予約はしない
                 CancelDelayedRename();
                 _renameCandidate = false;
@@ -6709,7 +6707,39 @@ namespace FastExplorer.Views.Pages
         private void ExplorerPage_PreviewMouseLeftButtonUp_ResetDragSuppress(object sender, MouseButtonEventArgs e)
         {
             if (e.ChangedButton == MouseButton.Left)
+            {
                 _suppressDragFromNonPrimaryColumn = false;
+                // 子要素がMouseUpを処理済みにしても終了処理は必ず実行する。
+                EndBoxSelection();
+            }
+        }
+
+        private bool EndBoxSelection()
+        {
+            bool wasSelecting = _isBoxSelecting;
+            var listView = _boxSelectListView;
+            var dataGrid = _boxSelectDataGrid;
+            // ReleaseMouseCaptureのLostMouseCaptureで再入する前に状態を解除する。
+            _isBoxSelecting = false;
+            _boxSelectListView = null;
+            _boxSelectDataGrid = null;
+            if (listView?.IsMouseCaptured == true) listView.ReleaseMouseCapture();
+            if (dataGrid?.IsMouseCaptured == true) dataGrid.ReleaseMouseCapture();
+            if (wasSelecting)
+            {
+                CancelDelayedRename();
+                _renameCandidate = false;
+                _renameCandidateItem = null;
+                _renameCandidateGrid = null;
+            }
+            return wasSelecting;
+        }
+
+        private void ExplorerPage_LostBoxSelectionCapture(object sender, MouseEventArgs e)
+        {
+            if (ReferenceEquals(e.OriginalSource, _boxSelectListView) ||
+                ReferenceEquals(e.OriginalSource, _boxSelectDataGrid))
+                EndBoxSelection();
         }
 
         /// <summary>
