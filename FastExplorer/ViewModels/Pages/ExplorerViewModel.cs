@@ -156,6 +156,9 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         partial void OnCurrentPathChanged(string value)
         {
+            _deferredFolderRefresh = false;
+            _deferredTagRefresh = false;
+            _deferredHomeRefresh = false;
             // FileSystemWatcherを更新
             UpdateFileSystemWatcher(value);
             OnPropertyChanged(nameof(IsNetworkRoot));
@@ -829,6 +832,9 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="showProgressRing">プログレスリングを表示するかどうか</param>
         public async Task Refresh(bool showProgressRing = true)
         {
+            // 明示的な更新も保留済みの変更を取り込むため、再表示時に重ねて取得しない。
+            _deferredFolderRefresh = false;
+            _deferredTagRefresh = false;
             if (string.IsNullOrEmpty(CurrentPath))
             {
                 NavigateToHome();
@@ -1604,6 +1610,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         public void RefreshHomePageDataOnActivated()
         {
+            if (!IsTabVisible || _isClosed) return;
             // ホーム表示中のみ
             if (!IsHomePage)
                 return;
@@ -1639,6 +1646,11 @@ namespace FastExplorer.ViewModels.Pages
         private int _tagRefreshGeneration;
         public async Task RefreshTagsAsync(CancellationToken cancellationToken = default)
         {
+            if (!_isClosed && !cancellationToken.IsCancellationRequested && !IsTabVisible)
+            {
+                _deferredTagRefresh = true;
+                return;
+            }
             if (_isClosed || cancellationToken.IsCancellationRequested || Items == null || Items.Count == 0)
             {
                 return;
@@ -1669,6 +1681,7 @@ namespace FastExplorer.ViewModels.Pages
             await dispatcher.InvokeAsync(() =>
             {
                 if (_isClosed || cancellationToken.IsCancellationRequested || generation != _tagRefreshGeneration || CurrentPath != path) return;
+                if (!IsTabVisible) { _deferredTagRefresh = true; return; }
                 var currentItems = Items.ToHashSet();
                 foreach (var (item, metadata) in targets)
                 {
@@ -3338,6 +3351,12 @@ namespace FastExplorer.ViewModels.Pages
             dispatcher.BeginInvoke(new System.Action(() =>
             {
                 if (_isClosed) return;
+                if (!IsTabVisible)
+                {
+                    _deferredFolderRefresh = true;
+                    _refreshPending = false;
+                    return;
+                }
                 // タイマーが存在しない場合は作成
                 if (_refreshTimer == null)
                 {
@@ -3352,8 +3371,15 @@ namespace FastExplorer.ViewModels.Pages
                             _refreshTimer?.Stop();
                             return;
                         }
+                        if (!IsTabVisible)
+                        {
+                            _deferredFolderRefresh = true;
+                            _refreshTimer.Stop();
+                            _refreshPending = false;
+                            return;
+                        }
                         // 編集中はタイマーと保留状態を維持し、終了後にまとめて反映する。
-                        if (IsItemsViewEditing) return;
+                        if (IsItemsViewEditing || IsNavigationPending) return;
                         _refreshTimer.Stop();
                         _refreshPending = false;
                         

@@ -246,8 +246,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         partial void OnIsSplitPaneEnabledChanged(bool value)
         {
-            // ToggleSplitPaneメソッド内で直接更新するため、ここでは何もしない
-            // （無限ループを防ぐため）
+            UpdateTabActivity();
         }
 
         #endregion
@@ -268,6 +267,7 @@ namespace FastExplorer.ViewModels.Pages
             _favoriteService = favoriteService;
             _windowSettingsService = windowSettingsService;
             TrackTabGroupMemberships();
+            TrackTabActivity();
             if (windowSettingsService != null)
             {
                 windowSettingsService.DisplayDensityChanged += (_, _) =>
@@ -1496,7 +1496,7 @@ namespace FastExplorer.ViewModels.Pages
                 int requestVersion = viewModel.NavigationRequestVersion;
                 _ = dispatcher.InvokeAsync(() =>
                 {
-                    if (requestVersion != viewModel.NavigationRequestVersion || viewModel.IsNavigationPending || tab.IsItemsLoaded || FindTabCollection(tab) == null) return;
+                    if (!viewModel.IsTabVisible || requestVersion != viewModel.NavigationRequestVersion || viewModel.IsNavigationPending || tab.IsItemsLoaded || FindTabCollection(tab) == null) return;
                     // 履歴は増やさない（タブ選択による表示切り替えのため）
                     viewModel.NavigateToHome(addToHistory: false);
                     tab.IsItemsLoaded = true;
@@ -1524,7 +1524,7 @@ namespace FastExplorer.ViewModels.Pages
                 {
                     // タブが表示されるまで少し待機（UIの応答性を保つ）
                     await Task.Yield();
-                    if (requestVersion != viewModel.NavigationRequestVersion || viewModel.IsNavigationPending || tab.IsItemsLoaded || FindTabCollection(tab) == null) return;
+                    if (!viewModel.IsTabVisible || requestVersion != viewModel.NavigationRequestVersion || viewModel.IsNavigationPending || tab.IsItemsLoaded || FindTabCollection(tab) == null) return;
 
                     if (viewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
                     {
@@ -1564,6 +1564,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         partial void OnSelectedTabChanged(ExplorerTab? value)
         {
+            UpdateTabActivity();
             HandleTabSelectionChanged(value);
             UpdateViewModeSubscriptionAndNotify();
         }
@@ -1573,6 +1574,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         partial void OnSelectedLeftPaneTabChanged(ExplorerTab? value)
         {
+            UpdateTabActivity();
             HandleTabSelectionChanged(value, ActivePaneLeft);
             UpdateViewModeSubscriptionAndNotify();
         }
@@ -1582,6 +1584,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         partial void OnSelectedRightPaneTabChanged(ExplorerTab? value)
         {
+            UpdateTabActivity();
             HandleTabSelectionChanged(value, ActivePaneRight);
             UpdateViewModeSubscriptionAndNotify();
         }

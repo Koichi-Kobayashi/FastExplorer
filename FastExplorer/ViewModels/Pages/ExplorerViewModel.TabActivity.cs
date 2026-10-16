@@ -1,0 +1,49 @@
+namespace FastExplorer.ViewModels.Pages;
+
+public partial class ExplorerViewModel
+{
+    // 単独で使うViewModelは従来通り更新する。タブの所有者が表示状態を管理する。
+    internal bool IsTabVisible { get; private set; } = true;
+    private bool _deferredFolderRefresh, _deferredTagRefresh, _deferredHomeRefresh;
+
+    internal void SetTabVisible(bool visible)
+    {
+        if (_isClosed || IsTabVisible == visible) return;
+        IsTabVisible = visible;
+        if (!visible)
+        {
+            if (_refreshPending) _deferredFolderRefresh = true;
+            _refreshTimer?.Stop();
+            _refreshPending = false;
+            return;
+        }
+
+        if (_deferredFolderRefresh)
+        {
+            _deferredFolderRefresh = false;
+            _deferredTagRefresh = false; // 一覧の再取得でタグも更新する。
+            ScheduleRefresh();
+        }
+        else if (_deferredTagRefresh)
+        {
+            _deferredTagRefresh = false;
+            _ = RefreshTagsAsync();
+        }
+        if (_deferredHomeRefresh)
+        {
+            _deferredHomeRefresh = false;
+            if (IsHomePage) RequestHomeWidgetsRefresh();
+        }
+    }
+
+    internal Task RequestAutomaticRefreshAsync()
+    {
+        if (_isClosed) return Task.CompletedTask;
+        if (!IsTabVisible)
+        {
+            _deferredFolderRefresh = true;
+            return Task.CompletedTask;
+        }
+        return Refresh(showProgressRing: false);
+    }
+}

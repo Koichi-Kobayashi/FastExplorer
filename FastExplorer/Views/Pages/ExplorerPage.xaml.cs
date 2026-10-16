@@ -324,7 +324,7 @@ namespace FastExplorer.Views.Pages
             {
                 var vm = tab.ViewModel;
                 if (vm == null) continue;
-                if (change.AffectsSearch(vm.CurrentPath)) _ = vm.Refresh(showProgressRing: false);
+                if (change.AffectsSearch(vm.CurrentPath)) _ = vm.RequestAutomaticRefreshAsync();
                 else if (!vm.IsTagView && (change.Paths == null || vm.Items.Any(item => change.Paths.Contains(item.FullPath, StringComparer.OrdinalIgnoreCase))))
                     _ = vm.RefreshTagsAsync();
             }

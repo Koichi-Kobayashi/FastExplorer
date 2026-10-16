@@ -228,7 +228,11 @@ public partial class ExplorerViewModel
         }
     }
 
-    private void RequestHomeWidgetsRefresh() => PendingHomeWidgets = RefreshHomeWidgetsAsync();
+    private void RequestHomeWidgetsRefresh()
+    {
+        if (!IsTabVisible) { _deferredHomeRefresh = true; return; }
+        PendingHomeWidgets = RefreshHomeWidgetsAsync();
+    }
     private async Task RefreshHomeWidgetsAsync()
     {
         _homeWorkCancellation?.Cancel(); _homeWorkCancellation?.Dispose();
@@ -253,6 +257,7 @@ public partial class ExplorerViewModel
                 await _cachedDispatcher!.InvokeAsync(() =>
                 {
                     if (_isClosed || !IsHomePage || ct.IsCancellationRequested || revision != _homeRevision) return;
+                    if (!IsTabVisible) { _deferredHomeRefresh = true; return; }
                     target.Clear(); foreach (var item in data) target.Add(item);
                 }, DispatcherPriority.Background);
             }
