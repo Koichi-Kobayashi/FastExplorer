@@ -5339,45 +5339,15 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         public async Task<bool> OpenTerminalAsync()
         {
-            if (string.IsNullOrEmpty(CurrentPath) || !Directory.Exists(CurrentPath))
-            {
-                return false;
-            }
-
+            var path = CurrentPath;
             try
             {
-                // PowerShellを優先的に使用
-                var powershellPath = FastExplorer.Helpers.PowerShellPathHelper.GetPowerShellPath();
-                if (!string.IsNullOrEmpty(powershellPath))
-                {
-                    var processStartInfo = new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = powershellPath,
-                        WorkingDirectory = CurrentPath,
-                        UseShellExecute = true
-                    };
-                    System.Diagnostics.Process.Start(processStartInfo);
-                }
-                else
-                {
-                    // PowerShellが見つからない場合はコマンドプロンプトを使用
-                    var cmdPath = Environment.GetEnvironmentVariable("COMSPEC") ?? "cmd.exe";
-                    var processStartInfo = new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = cmdPath,
-                        Arguments = $"/K cd /d \"{CurrentPath}\"",
-                        WorkingDirectory = CurrentPath,
-                        UseShellExecute = true
-                    };
-                    System.Diagnostics.Process.Start(processStartInfo);
-                }
-
-                return true;
+                return await TerminalLauncher.OpenAsync(path);
             }
             catch (Exception ex)
             {
                 // ログ出力は不要
-                await ShowErrorDialogAsync(
+                if (!_isClosed) await ShowErrorDialogAsync(
                     LocalizationHelper.GetString("Error", "エラー"),
                     $"{LocalizationHelper.GetString("OpenTerminalError", "ターミナルを開く際にエラーが発生しました。")}\n{ex.Message}");
                 return false;

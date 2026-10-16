@@ -1288,40 +1288,10 @@ namespace FastExplorer.ShellContextMenu
             else
             {
                 // フォールバック: 既存のロジック（互換性のため）
-                if (string.IsNullOrEmpty(_currentPath) || !Directory.Exists(_currentPath))
-                {
-                    return;
-                }
-
+                var path = _currentPath;
                 try
                 {
-                    // PowerShellを優先的に使用
-                        var powershellPath = FastExplorer.Helpers.PowerShellPathHelper.GetPowerShellPath();
-                    if (!string.IsNullOrEmpty(powershellPath))
-                    {
-                        var processStartInfo = new System.Diagnostics.ProcessStartInfo
-                        {
-                            FileName = powershellPath,
-                            WorkingDirectory = _currentPath,
-                            UseShellExecute = true
-                        };
-                        System.Diagnostics.Process.Start(processStartInfo);
-                    }
-                    else
-                    {
-                        // PowerShellが見つからない場合はコマンドプロンプトを使用
-                        var cmdPath = Environment.GetEnvironmentVariable("COMSPEC") ?? "cmd.exe";
-                        var processStartInfo = new System.Diagnostics.ProcessStartInfo
-                        {
-                            FileName = cmdPath,
-                            Arguments = $"/K cd /d \"{_currentPath}\"",
-                            WorkingDirectory = _currentPath,
-                            UseShellExecute = true
-                        };
-                        System.Diagnostics.Process.Start(processStartInfo);
-                    }
-
-                    this.IsOpen = false;
+                    if (await FastExplorer.Services.TerminalLauncher.OpenAsync(path)) this.IsOpen = false;
                 }
                 catch (Exception ex)
                 {

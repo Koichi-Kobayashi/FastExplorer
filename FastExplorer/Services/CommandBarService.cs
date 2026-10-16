@@ -20,6 +20,7 @@ namespace FastExplorer.Services
 
         private readonly Dictionary<string, CommandDefinition> _commands = new(StringComparer.OrdinalIgnoreCase);
         private readonly FileSystemService _fileSystemService;
+        private static readonly StaWorkScheduler ExternalCommandWorker = new(2);
         internal Action? BeforeFileOperation { get; set; }
         internal Action<ProcessStartInfo>? ProcessLauncherOverride { get; set; }
 
@@ -1057,19 +1058,19 @@ namespace FastExplorer.Services
 
                     // 外部連携系
                     case "cmd":
-                        return ExecuteCmd(context);
+                        return await RunExternalCommandAsync(context, ExecuteCmd);
 
                     case "powershell":
-                        return ExecutePowerShell(context);
+                        return await RunExternalCommandAsync(context, ExecutePowerShell);
 
                     case "terminal":
-                        return ExecuteTerminal(context);
+                        return await RunExternalCommandAsync(context, ExecuteTerminal);
 
                     case "code":
-                        return ExecuteVSCode(context);
+                        return await RunExternalCommandAsync(context, ExecuteVSCode);
 
                     case "explorer":
-                        return ExecuteExplorer(context);
+                        return await RunExternalCommandAsync(context, ExecuteExplorer);
 
                     // 選択・タブ操作系
                     case "select":
@@ -1411,6 +1412,18 @@ namespace FastExplorer.Services
         #endregion
 
         #region コマンド実装 - 外部連携
+
+        private static Task<CommandResult> RunExternalCommandAsync(CommandExecutionContext context,
+            Func<CommandExecutionContext, CommandResult> execute)
+        {
+            // 待機中に入力やペインが変わっても、起動先は実行要求時の値を使う。
+            var request = new CommandExecutionContext
+            {
+                CurrentPath = context.CurrentPath,
+                Arguments = new List<string>(context.Arguments)
+            };
+            return ExternalCommandWorker.RunAsync(() => execute(request));
+        }
 
         private static string GetExternalWorkingDirectory(CommandExecutionContext context)
         {

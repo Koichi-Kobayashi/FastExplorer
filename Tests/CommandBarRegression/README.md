@@ -6,6 +6,10 @@ Windows / .NET 10 SDK とアプリの参照DLLが必要です。
 dotnet run --project Tests/CommandBarRegression/CommandBarRegression.csproj
 ```
 
+外部アプリ起動時の停止だけを確認する場合は `-- --external-launch-only` を指定します。
+cmd／PowerShell／Terminal／VS Code／Explorerの起動処理を遅延させ、その間もDispatcherの入力を処理でき、Shell起動はSTA、完了通知はUIスレッドへ戻ることを確認します。
+実行中に要求元のパス・引数が変わっても起動先を維持することと、右クリックメニュー用の共通ターミナル処理で存在確認・PATH検索・起動のすべてがUIを占有しないことも検証します。プロセス起動は代替処理を使い、外部アプリや実際の共有フォルダーにはアクセスしません。
+
 実際のCommandBarとCommandBarServiceをLight/Darkで使い、非同期コピー中の入力変更、
 同じ文字列の消去・再入力、入力クリア、成功時の通常クリア、失敗時の入力保持、
 完了イベントからの入力変更を検証します。

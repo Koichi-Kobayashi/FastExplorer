@@ -2841,7 +2841,7 @@ namespace FastExplorer.ShellContextMenu
                     Foreground = foregroundBrush
                 };
 
-                openTerminalMenuItem.Click += (s, e) =>
+                openTerminalMenuItem.Click += async (s, e) =>
                 {
                     e.Handled = true;
                     onMenuItemClicked?.Invoke();
@@ -2849,36 +2849,12 @@ namespace FastExplorer.ShellContextMenu
 
                     try
                     {
-                        // PowerShellを優先的に使用
-                        var powershellPath = FastExplorer.Helpers.PowerShellPathHelper.GetPowerShellPath();
-                        if (!string.IsNullOrEmpty(powershellPath))
-                        {
-                            var processStartInfo = new ProcessStartInfo
-                            {
-                                FileName = powershellPath,
-                                WorkingDirectory = directoryPath,
-                                UseShellExecute = true
-                            };
-                            Process.Start(processStartInfo);
-                        }
-                        else
-                        {
-                            // PowerShellが見つからない場合はコマンドプロンプトを使用
-                            var cmdPath = Environment.GetEnvironmentVariable("COMSPEC") ?? "cmd.exe";
-                            var processStartInfo = new ProcessStartInfo
-                            {
-                                FileName = cmdPath,
-                                Arguments = $"/K cd /d \"{directoryPath}\"",
-                                WorkingDirectory = directoryPath,
-                                UseShellExecute = true
-                            };
-                            Process.Start(processStartInfo);
-                        }
+                        await FastExplorer.Services.TerminalLauncher.OpenAsync(directoryPath);
                     }
                     catch (Exception ex)
                     {
                         _ = ex; // ログ出力は不要
-                        Application.Current.Dispatcher.InvokeAsync(async () =>
+                        await Application.Current.Dispatcher.InvokeAsync(async () =>
                         {
                             var messageBox = new Wpf.Ui.Controls.MessageBox
                             {
@@ -2888,7 +2864,7 @@ namespace FastExplorer.ShellContextMenu
                                 Owner = ownerWindow
                             };
                             await messageBox.ShowCenteredAsync();
-                        });
+                        }).Task.Unwrap();
                     }
                 };
 

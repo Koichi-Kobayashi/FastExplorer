@@ -21,6 +21,12 @@ internal static partial class Program
         Directory.CreateDirectory(root);
         try
         {
+            CheckExternalLaunchResponsiveness();
+            if (args.Contains("--external-launch-only"))
+            {
+                Console.WriteLine($"PASS: {checks} external launch checks.");
+                return;
+            }
             File.WriteAllBytes(Path.Combine(root, "source.bin"), new byte[16 * 1024 * 1024]);
             foreach (var theme in new[] { "Light", "Dark" })
             {
