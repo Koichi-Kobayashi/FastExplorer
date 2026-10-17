@@ -43,7 +43,7 @@
       <Grid.Background>
         <ImageBrush
           x:Name="BackgroundImageBrush"
-          Opacity="1.0"
+          Opacity="0.0"
           Stretch="Uniform" />
       </Grid.Background>
     </Grid>

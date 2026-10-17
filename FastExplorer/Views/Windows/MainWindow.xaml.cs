@@ -56,6 +56,7 @@ public partial class MainWindow : INavigationWindow
     // 開閉状態
     private bool _isPaneOpenedOrClosedFromCode;
     private bool _closeAfterFileWorkRequested;
+    private int _backgroundImageRevision;
 
     #endregion
 
@@ -1618,6 +1619,7 @@ public partial class MainWindow : INavigationWindow
     /// </summary>
     private async Task LoadBackgroundImageAsync()
     {
+        var revision = ++_backgroundImageRevision;
         var settings = _windowSettingsService.GetSettings();
         if (!string.IsNullOrEmpty(settings.BackgroundImagePath))
         {
@@ -1635,6 +1637,10 @@ public partial class MainWindow : INavigationWindow
 
             await Dispatcher.InvokeAsync(() =>
             {
+                // 読み込み中に変更・解除された背景を古い設定で上書きしない。
+                if (revision != _backgroundImageRevision)
+                    return;
+
                 ApplyBackgroundImageCore(bitmap, opacity, stretch, vAlign, hAlign);
             }, DispatcherPriority.Background);
         }
@@ -1678,6 +1684,7 @@ public partial class MainWindow : INavigationWindow
         BackgroundImageAlignment verticalAlignment,
         BackgroundImageAlignment horizontalAlignment)
     {
+        ++_backgroundImageRevision;
         var backgroundImageBrush = BackgroundImageBrush;
         var backgroundImageOverlayBrush = BackgroundImageOverlayBrush;
         
@@ -1784,9 +1791,10 @@ public partial class MainWindow : INavigationWindow
         // TileModeを計算
         var tileMode = stretch == BackgroundImageStretch.Tile ? TileMode.Tile : TileMode.None;
 
-        // 最下層の背景画像を設定（完全な不透明度で表示）
+        // 両レイヤーに不透明度を反映し、0では背景画像を完全に隠す。
+        opacity = double.IsFinite(opacity) ? Math.Clamp(opacity, 0.0, 1.0) : 1.0;
+        backgroundImageBrush.Opacity = opacity;
         backgroundImageBrush.ImageSource = bitmap;
-        backgroundImageBrush.Opacity = 1.0;
         backgroundImageBrush.Stretch = stretchValue;
         backgroundImageBrush.AlignmentX = alignmentX;
         backgroundImageBrush.AlignmentY = alignmentY;
@@ -1855,8 +1863,8 @@ public partial class MainWindow : INavigationWindow
         }
 
         // 最上層のオーバーレイ画像を設定（アルファブレンド透過用）
-        backgroundImageOverlayBrush.ImageSource = bitmap;
         backgroundImageOverlayBrush.Opacity = opacity;
+        backgroundImageOverlayBrush.ImageSource = bitmap;
         backgroundImageOverlayBrush.Stretch = stretchValue;
         backgroundImageOverlayBrush.AlignmentX = alignmentX;
         backgroundImageOverlayBrush.AlignmentY = alignmentY;

@@ -50,7 +50,15 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--group-drop-crash-only"))
+            if (args.Contains("--background-image-only"))
+            {
+                app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(
+                    "<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"Light\" />"));
+                app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(
+                    "<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
+                CheckBackgroundImage(root);
+            }
+            else if (args.Contains("--group-drop-crash-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })
                 {

@@ -309,7 +309,8 @@ namespace FastExplorer.ViewModels.Pages
                     }
                     finally
                     {
-                        _isLoadingSettings = false;
+                        // 外側の設定復元が終わるまでは保存を抑止する。
+                        _isLoadingSettings = true;
                     }
                     
                     // 日付形式の設定を読み込む
@@ -346,11 +347,11 @@ namespace FastExplorer.ViewModels.Pages
                     }
                     
                     var newOpacity = settings.BackgroundImageOpacity;
-                    if (newOpacity <= 0)
+                    if (!double.IsFinite(newOpacity) || newOpacity < 0 || newOpacity > 1)
                     {
                         newOpacity = 1.0; // デフォルト値
                     }
-                    if (Math.Abs(BackgroundImageOpacity - newOpacity) > 0.001)
+                    if (BackgroundImageOpacity != newOpacity)
                     {
                         BackgroundImageOpacity = newOpacity;
                     }
@@ -1559,9 +1560,9 @@ namespace FastExplorer.ViewModels.Pages
             try
             {
                 BackgroundImagePath = settings.BackgroundImagePath;
-                // 不透明度を読み込む（0以下の場合はデフォルト値1.0を使用）
+                // 0（完全に透明）も保存された有効な設定として復元する。
                 var opacity = settings.BackgroundImageOpacity;
-                if (opacity <= 0)
+                if (!double.IsFinite(opacity) || opacity < 0 || opacity > 1)
                 {
                     opacity = 1.0;
                 }
