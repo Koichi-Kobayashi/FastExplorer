@@ -29,7 +29,10 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
     <NoWarn>1701;1702;$(NoWarn);NU1510</NoWarn>
     <WarningsAsErrors>$(WarningsAsErrors)</WarningsAsErrors>
-    <!-- 公開時は ReadyToRun で事前コンパイルし、起動時の JIT 負荷を軽減 -->
+  </PropertyGroup>
+
+  <!-- MSIXのRelease|x64等にも適用する。事前コンパイルはRIDを指定したpublish時に実行される。 -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
 
