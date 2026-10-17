@@ -7039,6 +7039,7 @@ namespace FastExplorer.Views.Pages
             // 実際のコンテンツ要素の場合（直接クリック）
             if (originalSource is TextBlock ||
                 originalSource is Image ||
+                originalSource is FastExplorer.Controls.ShellIconImage ||
                 originalSource is StackPanel ||
                 originalSource is Grid ||
                 originalSource is TextBox)
@@ -7082,6 +7083,7 @@ namespace FastExplorer.Views.Pages
                     // 実際のコンテンツ要素が見つかった場合は列コンテンツ
                     if (current is TextBlock ||
                         current is Image ||
+                        current is FastExplorer.Controls.ShellIconImage ||
                         current is StackPanel ||
                         current is Grid ||
                         current is TextBox)

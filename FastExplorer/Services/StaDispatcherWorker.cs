@@ -1,18 +1,31 @@
 using System.Windows.Threading;
+using System.Runtime.InteropServices;
 
 namespace FastExplorer.Services;
 
 /// <summary>同じSTAとメッセージループでシェル処理を順番に実行する。</summary>
 internal sealed class StaDispatcherWorker
 {
+    [DllImport("ole32.dll")] private static extern int OleInitialize(IntPtr reserved);
+    [DllImport("ole32.dll")] private static extern void OleUninitialize();
     private readonly TaskCompletionSource<Dispatcher> _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     internal StaDispatcherWorker()
     {
         var thread = new Thread(() =>
         {
-            _ready.TrySetResult(Dispatcher.CurrentDispatcher);
-            Dispatcher.Run();
+            int initialized = OleInitialize(IntPtr.Zero);
+            if (initialized < 0)
+            {
+                _ready.TrySetException(Marshal.GetExceptionForHR(initialized) ?? new COMException("Shell COM initialization failed", initialized));
+                return;
+            }
+            try
+            {
+                _ready.TrySetResult(Dispatcher.CurrentDispatcher);
+                Dispatcher.Run();
+            }
+            finally { OleUninitialize(); }
         }) { IsBackground = true, Name = "FastExplorer shell icon worker" };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();

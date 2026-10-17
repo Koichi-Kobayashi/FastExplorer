@@ -519,14 +519,14 @@
         VerticalAlignment="Center"
         Orientation="Horizontal"
         UseLayoutRounding="True">
-        <Image
+        <controls:ShellIconImage Item="{Binding IconItem}"
           Width="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=ListView}}"
           Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=ListView}}"
           Margin="0,0,12,0"
           VerticalAlignment="Center"
           Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
           RenderOptions.BitmapScalingMode="HighQuality"
-          Source="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+          FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
         <Grid>
           <TextBlock
             x:Name="FileNameTextBlock"
@@ -593,14 +593,14 @@
         Margin="8,4"
         VerticalAlignment="Center"
         Orientation="Horizontal">
-        <Image
+        <controls:ShellIconImage Item="{Binding IconItem}"
           Width="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=ListView}}"
           Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=ListView}}"
           Margin="0,0,8,0"
           VerticalAlignment="Center"
           Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
           RenderOptions.BitmapScalingMode="HighQuality"
-          Source="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+          FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
         <TextBlock
           VerticalAlignment="Center"
           FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
@@ -617,14 +617,14 @@
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <Image Width="48" Height="48" Margin="0,0,12,0" RenderOptions.BitmapScalingMode="HighQuality">
-          <Image.Source>
+        <controls:ShellIconImage Item="{Binding IconItem}" Width="48" Height="48" Margin="0,0,12,0" RenderOptions.BitmapScalingMode="HighQuality">
+          <controls:ShellIconImage.FallbackSource>
             <MultiBinding Converter="{StaticResource FileIconWithSizeConverter}">
               <Binding Path="IconItem" />
               <Binding><Binding.Source><sys:Int32>48</sys:Int32></Binding.Source></Binding>
             </MultiBinding>
-          </Image.Source>
-        </Image>
+          </controls:ShellIconImage.FallbackSource>
+        </controls:ShellIconImage>
         <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding Name}"
           Foreground="{DynamicResource TextFillColorPrimaryBrush}" TextTrimming="CharacterEllipsis" />
       </Grid>
@@ -643,7 +643,7 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
-          <Image
+          <controls:ShellIconImage Item="{Binding IconItem}"
             Grid.Column="0"
             Width="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
             Height="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
@@ -651,7 +651,7 @@
             VerticalAlignment="Center"
             Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
             RenderOptions.BitmapScalingMode="HighQuality"
-            Source="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+            FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
           <StackPanel Grid.Column="1" VerticalAlignment="Center">
             <TextBlock
               FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
@@ -687,7 +687,7 @@
         BorderThickness="1"
         CornerRadius="4">
         <StackPanel HorizontalAlignment="Center">
-          <Image
+          <controls:ShellIconImage Item="{Binding IconItem}"
             Width="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
             Height="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
             HorizontalAlignment="Center"
@@ -695,13 +695,13 @@
             RenderOptions.BitmapScalingMode="HighQuality"
             SnapsToDevicePixels="True"
             UseLayoutRounding="True">
-            <Image.Source>
+            <controls:ShellIconImage.FallbackSource>
               <MultiBinding Converter="{StaticResource FileIconWithSizeConverter}">
                 <Binding Path="IconItem" />
                 <Binding Path="DataContext.ViewModel.IconSize" RelativeSource="{RelativeSource AncestorType=ListView}" />
               </MultiBinding>
-            </Image.Source>
-          </Image>
+            </controls:ShellIconImage.FallbackSource>
+          </controls:ShellIconImage>
           <TextBlock
             Width="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, Converter={StaticResource IconSizeToItemWidthConverter}}"
             Margin="0,4,0,0"
@@ -730,7 +730,7 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
           </Grid.ColumnDefinitions>
-          <Image
+          <controls:ShellIconImage Item="{Binding IconItem}"
             Grid.Column="0"
             Width="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=128}"
             Height="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=128}"
@@ -740,13 +740,13 @@
             RenderOptions.BitmapScalingMode="HighQuality"
             SnapsToDevicePixels="True"
             UseLayoutRounding="True">
-            <Image.Source>
+            <controls:ShellIconImage.FallbackSource>
               <MultiBinding Converter="{StaticResource FileIconWithSizeConverter}">
                 <Binding Path="IconItem" />
                 <Binding Path="DataContext.ViewModel.IconSize" RelativeSource="{RelativeSource AncestorType=ListView}" />
               </MultiBinding>
-            </Image.Source>
-          </Image>
+            </controls:ShellIconImage.FallbackSource>
+          </controls:ShellIconImage>
           <StackPanel Grid.Column="1" VerticalAlignment="Center">
             <TextBlock
               FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
@@ -884,7 +884,7 @@
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <Image
+          <controls:ShellIconImage Item="{Binding IconItem}"
             Grid.Column="0"
             Width="20"
             Height="20"
@@ -892,7 +892,7 @@
             VerticalAlignment="Center"
             Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
             RenderOptions.BitmapScalingMode="HighQuality"
-            Source="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+            FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
           <StackPanel Grid.Column="1" VerticalAlignment="Center">
             <TextBlock Text="{Binding Name, Mode=OneWay}" />
             <TextBlock
@@ -1757,14 +1757,14 @@
                     VerticalAlignment="Center"
                     Orientation="Horizontal"
                     UseLayoutRounding="True">
-                    <Image
+                    <controls:ShellIconImage Item="{Binding IconItem}"
                       Width="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                       Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                       Margin="4,0,12,0"
                       VerticalAlignment="Center"
                       Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
                       RenderOptions.BitmapScalingMode="HighQuality"
-                      Source="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                      FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                     <Border Style="{StaticResource DebugGridLineBorder}">
                       <TextBlock
                         VerticalAlignment="Center"
@@ -1784,14 +1784,14 @@
                     VerticalAlignment="Center"
                     Orientation="Horizontal"
                     UseLayoutRounding="True">
-                    <Image
+                    <controls:ShellIconImage Item="{Binding IconItem}"
                       Width="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                       Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                       Margin="4,0,12,0"
                       VerticalAlignment="Center"
                       Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
                       RenderOptions.BitmapScalingMode="HighQuality"
-                      Source="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                      FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                     <TextBox
                       x:Name="FileNameTextBox"
                       MinHeight="0"
@@ -3340,14 +3340,14 @@
                         VerticalAlignment="Center"
                         Orientation="Horizontal"
                         UseLayoutRounding="True">
-                        <Image
+                        <controls:ShellIconImage Item="{Binding IconItem}"
                           Width="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                           Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                           Margin="4,0,12,0"
                           VerticalAlignment="Center"
                           Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
                           RenderOptions.BitmapScalingMode="HighQuality"
-                          Source="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                          FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                         <TextBlock
                           VerticalAlignment="Center"
                           FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
@@ -3365,14 +3365,14 @@
                         VerticalAlignment="Center"
                         Orientation="Horizontal"
                         UseLayoutRounding="True">
-                        <Image
+                        <controls:ShellIconImage Item="{Binding IconItem}"
                           Width="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                           Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                           Margin="4,0,12,0"
                           VerticalAlignment="Center"
                           Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
                           RenderOptions.BitmapScalingMode="HighQuality"
-                          Source="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                          FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                         <TextBox
                           x:Name="FileNameTextBox"
                           MinHeight="0"

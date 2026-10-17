@@ -64,7 +64,7 @@ internal static partial class Program
                         Assert(simpleRow != null && Math.Abs(simpleRow.ActualHeight - sizes.Item1) < 1, "Simple row matches base density height");
                         var text = Descendants<TextBlock>(row).First(t => t.Text == "Density item 0");
                         Assert(Math.Abs(text.FontSize - sizes.Item2) < .001, "Name font binding");
-                        Assert(Descendants<Image>(row).Any(i => Math.Abs(i.Width - sizes.Item3) < .001), "Name icon binding");
+                        Assert(Descendants<FastExplorer.Controls.ShellIconImage>(row).Any(i => Math.Abs(i.Width - sizes.Item3) < .001), "Name icon binding");
                         var tags = Descendants<TextBlock>(row).Where(t => t.Text.StartsWith("Tag ")).ToArray();
                         Assert(tags.Length == 8 && tags.All(t => Math.Abs(t.FontSize - sizes.Item2) < .001), "All wrapped tags use density font");
                         Assert(row.ActualHeight > row.MinHeight && tags.All(t => t.ActualHeight >= t.DesiredSize.Height - 1), "Wrapped tags grow row without vertical clipping");
@@ -130,9 +130,9 @@ internal static partial class Program
             var restarted = Tab("Restarted", restored);
             Assert(restarted.ViewModel.DisplayDensity == DisplayDensity.Compact && restarted.ViewModel.TemporaryZoom == 1 && restarted.ViewModel.ListViewFontSize == 10.5, "Restart restores base only");
             var settingsVm = new SettingsViewModel(service);
-            var appearance = new FastExplorer.Views.Pages.SettingsPage.AppearanceSettingsPage(settingsVm);
-            appearance.Measure(new Size(800, 600)); appearance.Arrange(new Rect(0, 0, 800, 600)); appearance.UpdateLayout();
-            var selector = Descendants<ComboBox>(appearance).Single(c => c.Items.OfType<ComboBoxItem>().Any(i => i.Tag is DisplayDensity));
+            var fileListSettings = new FastExplorer.Views.Pages.SettingsPage.FileListSettingsPage(settingsVm);
+            fileListSettings.Measure(new Size(800, 600)); fileListSettings.Arrange(new Rect(0, 0, 800, 600)); fileListSettings.UpdateLayout();
+            var selector = Descendants<ComboBox>(fileListSettings).Single(c => c.Items.OfType<ComboBoxItem>().Any(i => i.Tag is DisplayDensity));
             selector.SelectedValue = DisplayDensity.Comfortable; Pump();
             Assert(tab.ViewModel.ListViewFontSize == 14 && service.GetSettings().DisplayDensity == DisplayDensity.Comfortable, "Appearance changes density immediately");
             foreach (var lang in new[] { "ja-JP", "en-US", "de-DE", "es-ES", "fr-FR", "ko-KR", "zh-Hans", "hi-IN" })

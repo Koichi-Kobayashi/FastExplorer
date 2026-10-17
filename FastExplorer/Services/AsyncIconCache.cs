@@ -61,11 +61,7 @@ internal static class AsyncIconCache
             return await Worker.RunAsync(() =>
             {
                 if (decode() is not BitmapSource image) return Placeholder(size);
-                if (image.PixelWidth != size || image.PixelHeight != size)
-                    image = new TransformedBitmap(image, new ScaleTransform((double)size / image.PixelWidth, (double)size / image.PixelHeight));
-                if (image.Format != PixelFormats.Pbgra32) image = new FormatConvertedBitmap(image, PixelFormats.Pbgra32, null, 0);
-                image.Freeze();
-                return image;
+                return Normalize(image, size);
             }).ConfigureAwait(false);
         }
         catch { return Placeholder(size); }
@@ -112,6 +108,15 @@ internal static class AsyncIconCache
 
     internal static Task WaitForIdleAsync() => Task.WhenAll(Entries.Values.Where(e => e.Image.IsValueCreated).Select(e => e.Image.Value));
     internal static BitmapSource Fallback(int size) => Placeholder(size);
+
+    internal static BitmapSource Normalize(BitmapSource image, int size)
+    {
+        if (image.PixelWidth != size || image.PixelHeight != size)
+            image = new TransformedBitmap(image, new ScaleTransform((double)size / image.PixelWidth, (double)size / image.PixelHeight));
+        if (image.Format != PixelFormats.Pbgra32) image = new FormatConvertedBitmap(image, PixelFormats.Pbgra32, null, 0);
+        image.Freeze();
+        return image;
+    }
 
     private static void TrimCache()
     {

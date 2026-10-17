@@ -14,8 +14,9 @@ internal static class ShellImageList
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]
     private delegate int GetIconCall(IntPtr self, int index, int flags, out IntPtr icon);
 
-    internal static BitmapSource? GetIcon(int list, int index, int size)
+    internal static BitmapSource? GetIcon(int list, int index, int size, int overlaySlot = 0)
     {
+        if (index < 0 || overlaySlot is < 0 or > 15) return null;
         var iid = new Guid("46EB5926-582E-4017-9FDF-E8998DAA0950");
         IntPtr imageList = IntPtr.Zero, icon = IntPtr.Zero;
         try
@@ -25,7 +26,9 @@ internal static class ShellImageList
             // RCWを共有せず、取得したインターフェイス参照だけをこの呼び出しで所有する。
             var vtable = Marshal.ReadIntPtr(imageList);
             var call = Marshal.GetDelegateForFunctionPointer<GetIconCall>(Marshal.ReadIntPtr(vtable, 10 * IntPtr.Size));
-            if (call(imageList, index, 1 /* ILD_TRANSPARENT */, out icon) < 0 || icon == IntPtr.Zero) return null;
+            // Shell supplied slot, not an image index. Never modify the shared image list.
+            int flags = 1 /* ILD_TRANSPARENT */ | (overlaySlot << 8 /* INDEXTOOVERLAYMASK */);
+            if (call(imageList, index, flags, out icon) < 0 || icon == IntPtr.Zero) return null;
             var image = Imaging.CreateBitmapSourceFromHIcon(icon, Int32Rect.Empty, BitmapSizeOptions.FromWidthAndHeight(size, size));
             image.Freeze(); return image;
         }

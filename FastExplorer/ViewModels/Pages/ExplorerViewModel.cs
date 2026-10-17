@@ -832,6 +832,9 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="showProgressRing">プログレスリングを表示するかどうか</param>
         public async Task Refresh(bool showProgressRing = true)
         {
+            // Rebind currently displayed composites as well as invalidating path-specific Shell state.
+            // The ordinary extension icon cache remains shared across tabs and refreshes.
+            ShellOverlayCache.Shared.InvalidateFolder(CurrentPath);
             // 明示的な更新も保留済みの変更を取り込むため、再表示時に重ねて取得しない。
             _deferredFolderRefresh = false;
             _deferredTagRefresh = false;
