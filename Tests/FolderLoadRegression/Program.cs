@@ -12,12 +12,13 @@ using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
 using Microsoft.Data.Sqlite;
 
-internal static class Program
+internal static partial class Program
 {
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
     private static readonly string Root = Path.Combine(Path.GetTempPath(), "FastExplorer-loading-" + Guid.NewGuid());
     private static int checks;
     private static void Assert(bool value, string message) { checks++; if (!value) throw new InvalidOperationException(message); }
+    private static Task InitialTags(ExplorerViewModel model) => (Task)typeof(ExplorerViewModel).GetProperty("PendingInitialTags", Private)!.GetValue(model)!;
     private static void Run(Task task)
     {
         var timeout = Stopwatch.StartNew();
@@ -38,8 +39,9 @@ internal static class Program
         var settings = (WindowSettingsService)Activator.CreateInstance(typeof(WindowSettingsService), Private, null,
             [Path.Combine(Root, "settings.json"), null], null)!;
         var model = new ProbeModel(settings, Dispatcher.CurrentDispatcher);
-        int failures = 0;
+        int failures = 0, audits = 0;
         void Audit(string name, Action action) {
+            audits++;
             try { action(); Console.WriteLine("PASS " + name); }
             catch (Exception ex) { failures++; Console.WriteLine("FAIL " + name + ": " + ex.Message); }
         }
@@ -55,11 +57,33 @@ internal static class Program
             host.RootVisual = grid; grid.Measure(new Size(650, 350)); grid.Arrange(new Rect(0, 0, 650, 350)); grid.UpdateLayout();
             Audit("startup metadata yields to input", () => {
                 model.ResetProbe(); var timer = Stopwatch.StartNew();
+                long firstRows = -1;
+                FileSystemItem? firstSelection = null;
+                int lateResets = 0;
+                ((System.Collections.Specialized.INotifyCollectionChanged)model.FilteredItemsView!).CollectionChanged += (_, e) => {
+                    if (firstSelection != null && e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset) lateResets++;
+                };
+                void ObserveRows(object? sender, EventArgs e) {
+                    if (firstRows < 0 && grid.ItemContainerGenerator.ContainerFromIndex(0) is DataGridRow row) {
+                        firstRows = timer.ElapsedMilliseconds;
+                        firstSelection = (FileSystemItem)row.Item; grid.SelectedItem = firstSelection;
+                    }
+                }
+                grid.LayoutUpdated += ObserveRows;
+                model.MetadataDelay = 1000;
                 Run(model.NavigateToDirectoryAsync(folder));
+                long navigationReady = timer.ElapsedMilliseconds;
+                Assert(!InitialTags(model).IsCompleted, "Navigation must be available before slow initial tags finish.");
+                Run(InitialTags(model));
+                grid.UpdateLayout(); grid.LayoutUpdated -= ObserveRows; model.MetadataDelay = 0;
                 Assert(model.WorkerThread != Environment.CurrentManagedThreadId, "Tag loading still runs on the UI thread.");
                 Assert(model.InputDuringMetadata, "Input could not run while metadata was loading.");
                 Assert(model.Items.Count == 3000 && model.Items.Select(i => i.Name).SequenceEqual(model.Items.Select(i => i.Name).Order(StringComparer.OrdinalIgnoreCase)), "Loading must retain all files and their order.");
-                Console.WriteLine($"Initial load: {timer.ElapsedMilliseconds} ms for 3,000 files; metadata thread {model.WorkerThread}, UI thread {Environment.CurrentManagedThreadId}; SQLite lookup completed synchronously: {model.SqliteCompletedSynchronously}.");
+                Console.WriteLine($"3,000 files: navigation ready {navigationReady} ms, including metadata {timer.ElapsedMilliseconds} ms; metadata thread {model.WorkerThread}, UI thread {Environment.CurrentManagedThreadId}; SQLite lookup completed synchronously: {model.SqliteCompletedSynchronously}.");
+                Console.WriteLine($"FIRST ROW with 1,000 ms metadata delay: {firstRows} ms; metadata finished at {model.MetadataFinished} ms after navigation started.");
+                Assert(firstRows >= 0 && firstRows < model.MetadataDelayStarted + 1000, "Initial rows must render before slow tag metadata completes.");
+                Assert(model.Items[0].TagsText == "Home", "Initial tags must eventually appear on the existing rows.");
+                Assert(firstSelection != null && ReferenceEquals(grid.SelectedItem, firstSelection) && lateResets == 0, "Late tags must preserve the first visible selection without resetting the list.");
             });
             Audit("tag refresh yields to input and keeps selection", () => {
                 grid.SelectedItem = model.Items[5]; var selected = grid.SelectedItem;
@@ -91,7 +115,9 @@ internal static class Program
                 int loads = model.LoadCount; Run(model.RefreshTagsAsync(new CancellationToken(true)));
                 Assert(model.LoadCount == loads, "Cancelled refresh must not queue extra database work.");
             });
-            Console.WriteLine($"{5 - failures}/5 checks passed; {checks} assertions; {failures} failures.");
+            CheckLateInitialTags(Audit, settings);
+            CheckPrefetch(Audit, settings);
+            Console.WriteLine($"{audits - failures}/{audits} checks passed; {checks} assertions; {failures} failures.");
             return failures == 0 ? 0 : 1;
         } finally {
             typeof(ExplorerViewModel).GetMethod("CleanupTabResources", Private)!.Invoke(model, null);
@@ -102,11 +128,14 @@ internal static class Program
     private sealed class ProbeModel(WindowSettingsService settings, Dispatcher dispatcher) : ExplorerViewModel(new FileSystemService((_, _) => { }), windowSettingsService: settings)
     {
         public int WorkerThread, LoadCount;
+        public int MetadataDelay;
+        public long MetadataDelayStarted, MetadataFinished;
+        private readonly Stopwatch lifetime = Stopwatch.StartNew();
         public bool InputDuringMetadata;
         public bool SqliteCompletedSynchronously;
         public bool IgnoreCancellation;
         public Action? OnInput;
-        public void ResetProbe() { WorkerThread = 0; InputDuringMetadata = false; }
+        public void ResetProbe() { WorkerThread = 0; InputDuringMetadata = false; lifetime.Restart(); }
         protected override Task LoadTagsForItemsAsync(List<FileSystemItem> items, CancellationToken ct)
         {
             WorkerThread = Environment.CurrentManagedThreadId; Interlocked.Increment(ref LoadCount);
@@ -116,6 +145,8 @@ internal static class Program
             InputDuringMetadata = gate.Wait(TimeSpan.FromSeconds(1));
             if (!input.Task.IsCompleted) input.Abort();
             if (!IgnoreCancellation && ct.IsCancellationRequested) return Task.CompletedTask;
+            MetadataDelayStarted = lifetime.ElapsedMilliseconds;
+            if (MetadataDelay > 0) Thread.Sleep(MetadataDelay);
             var sqlToken = IgnoreCancellation ? CancellationToken.None : ct;
             using var db = new SqliteConnection("Data Source=:memory:"); db.Open();
             var type = typeof(DbInitializer).Assembly.GetType("FastExplorer.Data.DbBootstrapper")!;
@@ -126,6 +157,7 @@ internal static class Program
             var tags = lookup.GetAwaiter().GetResult();
             if (!IgnoreCancellation && ct.IsCancellationRequested) return Task.CompletedTask;
             foreach (var item in items) item.TagsText = IgnoreCancellation ? "cancelled" : tags[item.FullPath];
+            MetadataFinished = lifetime.ElapsedMilliseconds;
             return Task.CompletedTask;
         }
     }

@@ -25,8 +25,36 @@ public partial class ExplorerViewModel
     private Task? _activeNavigationTask;
     internal Task PendingSort { get; private set; } = Task.CompletedTask;
     internal Task PendingHomeWidgets { get; private set; } = Task.CompletedTask;
+    internal Task PendingInitialTags { get; private set; } = Task.CompletedTask;
     internal Func<string, string?> RecentShortcutResolver { get; set; } = Helpers.ShellLinkResolver.TryResolveTargetPath;
     private bool _initialAppendFilterDirty;
+
+    private async Task<IEnumerable<FileSystemItem>> LoadDirectoryItemsAsync(string path, CancellationToken ct)
+    {
+        if (StartupDirectoryPrefetch.Shared.TryTake(path, out var prefetch))
+        {
+            StartupDirectoryPrefetch.Snapshot? snapshot;
+            try { snapshot = await prefetch!.WaitAsync(ct); }
+            catch (OperationCanceledException)
+            {
+                _ = prefetch!.ContinueWith(task => task.Result?.Dispose(), TaskScheduler.Default);
+                throw;
+            }
+            var items = snapshot?.TakeItemsIfUnchanged();
+            if (items != null) return items;
+        }
+        return await Task.Run(() => _fileSystemService.GetItems(path, throwOnError: true), ct);
+    }
+
+    private async Task RefreshInitialTagsAsync(CancellationToken ct)
+    {
+        try { await RefreshTagsAsync(ct); }
+        catch (OperationCanceledException) { }
+        catch (Exception)
+        {
+            // 終了中のDispatcher等で失敗しても、公開済みの一覧は利用できる。
+        }
+    }
 
     private void InvalidateItemsFilter()
     {

@@ -38,7 +38,7 @@ internal static partial class Program
     {
         var path = Path.Combine(Root, name); Directory.CreateDirectory(path); File.WriteAllText(Path.Combine(path, "one.txt"), "one");
         var vm = new CountingModel(Settings(name)); Models.Add(vm);
-        Run(vm.NavigateToDirectoryAsync(path)); Run(Task.Delay(50));
+        Run(vm.NavigateToDirectoryAsync(path)); Run((Task)typeof(ExplorerViewModel).GetProperty("PendingInitialTags", Private)!.GetValue(vm)!);
         // 監視通知は明示的に送る。OSの通知のまとめ方にテスト結果を依存させない。
         Call(vm, "CleanupFileSystemWatcher");
         return vm;
@@ -160,7 +160,7 @@ internal static partial class Program
         Run(Task.Delay(150));
         Assert(((CountingModel)one.ViewModel).Reads == leftReads && !one.IsItemsLoaded, "A queued initial load ran after its tab became hidden.");
         page.SelectedTab = one;
-        Until(() => one.IsItemsLoaded);
+        Until(() => one.IsItemsLoaded && ((CountingModel)one.ViewModel).Reads > leftReads);
         Assert(((CountingModel)one.ViewModel).Reads == leftReads + 1, "Reselecting a skipped initial load must still enumerate exactly once.");
     }
 

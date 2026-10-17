@@ -210,6 +210,9 @@ namespace FastExplorer
                 }
             }
 
+            // ウィンドウやページの生成と、表示予定のファイル列挙を並行する。
+            StartupDirectoryPrefetch.Shared.Prepare(startupSettings, _startupPath, _isSingleTabMode);
+
             // 言語・テーマを適用
 
             // 設定から言語を読み込んで初期化
@@ -1135,6 +1138,7 @@ namespace FastExplorer
         /// <param name="e">終了イベント引数</param>
         private async void OnExit(object sender, ExitEventArgs e)
         {
+            StartupDirectoryPrefetch.Shared.Clear();
             // 終了時に現在のテーマを保存
             SaveCurrentTheme();
 

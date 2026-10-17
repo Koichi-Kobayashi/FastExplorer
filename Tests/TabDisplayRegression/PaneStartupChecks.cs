@@ -68,6 +68,12 @@ internal static partial class Program
             else { pageModel.Tabs.Add(left); pageModel.SelectedTab = left; }
 
             var preparation = Stopwatch.StartNew();
+            var prefetchType = typeof(FileSystemService).Assembly.GetType("FastExplorer.Services.StartupDirectoryPrefetch")!;
+            var prefetchFlags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var prefetch = prefetchType.GetProperty("Shared", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!.GetValue(null)!;
+            prefetchType.GetMethod("Prepare", prefetchFlags)!.Invoke(prefetch, [new WindowSettings {
+                IsSplitPaneEnabled = split, TabPaths = [leftPath], LeftPaneTabPaths = [leftPath], RightPaneTabPaths = [rightPath]
+            }, null, false]);
             var page = new FastExplorer.Views.Pages.ExplorerPage(pageModel);
             SetField(page, "_cachedWindowSettingsService", service);
             var window = new Window { Content = page, Width = 1200, Height = 600, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
@@ -98,7 +104,12 @@ internal static partial class Program
                     : new[] { leftModel.NavigateToDirectoryAsync(leftPath) });
                 try { StartupPumpUntil(() => navigation.IsCompleted); navigation.GetAwaiter().GetResult(); page.UpdateLayout(); }
                 finally { timer.Stop(); }
+                var tagProperty = typeof(ExplorerViewModel).GetProperty("PendingInitialTags", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                var tags = Task.WhenAll((Task)tagProperty.GetValue(leftModel)!, (Task)tagProperty.GetValue(rightModel)!);
+                StartupPumpUntil(() => tags.IsCompleted); tags.GetAwaiter().GetResult();
                 Assert(leftModel.Items.Count == count && (!split || rightModel.Items.Count == count), "Each visible pane must load all of its own files.");
+                Assert(!(bool)prefetchType.GetMethod("TryTake", prefetchFlags)!.Invoke(prefetch, new object?[] { leftPath, null })! &&
+                    (!split || !(bool)prefetchType.GetMethod("TryTake", prefetchFlags)!.Invoke(prefetch, new object?[] { rightPath, null })!), "Both actual panes must consume their startup prefetch.");
                 Assert(leftModel.MetadataLoads == 1 && (!split || rightModel.MetadataLoads == 1), "Each pane must load metadata once.");
                 Assert(inputs > 0 && firstLeft >= 0 && (!split || firstRight >= 0), "Both actual panes must display rows while input continues.");
                 Assert(resets == 0 && selectedLeft != null && grids.Any(g => ReferenceEquals(g.SelectedItem, selectedLeft)) && (!split || selectedRight != null && grids.Any(g => ReferenceEquals(g.SelectedItem, selectedRight))), "Initial selection must survive the remaining append.");
@@ -106,7 +117,7 @@ internal static partial class Program
                 Assert(realized < 200, "Actual page must realize only visible rows in both panes.");
                 Console.WriteLine($"ACTUAL {(split ? "Split" : "Single")} {count} per pane: setup {preparation.ElapsedMilliseconds - watch.ElapsedMilliseconds} ms; complete {watch.ElapsedMilliseconds} ms; first left {firstLeft} ms; first right {firstRight} ms; input ticks {inputs}; maximum input gap {maxInputGap} ms; realized rows {realized}.");
             }
-            finally { window.Close(); }
+            finally { window.Close(); prefetchType.GetMethod("Clear", prefetchFlags)!.Invoke(prefetch, null); }
         }
     }
 }

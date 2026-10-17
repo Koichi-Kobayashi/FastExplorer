@@ -260,9 +260,11 @@ internal static class Program
                 var model = Model(); using var host = new HwndSource(new HwndSourceParameters("Movement regression") { Width = 50, Height = 50 });
                 host.AddHook((IntPtr h, int message, IntPtr w, IntPtr l, ref bool handled) => { Invoke(Gate, "ProcessWindowMessage", null, message); return IntPtr.Zero; });
                 SendMessage(host.Handle, 0x231, IntPtr.Zero, IntPtr.Zero);
-                var first = model.NavigateToDirectoryAsync(folder); Until(() => Volatile.Read(ref model.Loads) > 0); Pump();
-                Assert(!first.IsCompleted && model.Items.Count == 0, "Metadata may load during movement, but rows must wait.");
-                var newPath = FileAt("latest/new.txt"); var latest = model.NavigateToDirectoryAsync(Path.GetDirectoryName(newPath)!); Until(() => Volatile.Read(ref model.Loads) > 1);
+                var first = model.NavigateToDirectoryAsync(folder);
+                Until(() => (bool)typeof(ExplorerViewModel).GetField("_isBulkUpdatingItems", Private)!.GetValue(model)!); Pump();
+                Assert(!first.IsCompleted && model.Items.Count == 0 && model.Loads == 0, "Rows must wait during movement; initial tags follow row publication.");
+                var newPath = FileAt("latest/new.txt"); var latest = model.NavigateToDirectoryAsync(Path.GetDirectoryName(newPath)!);
+                Until(() => model.CurrentPath == Path.GetDirectoryName(newPath) && (bool)typeof(ExplorerViewModel).GetField("_isBulkUpdatingItems", Private)!.GetValue(model)!);
                 SendMessage(host.Handle, 0x232, IntPtr.Zero, IntPtr.Zero); Run(Task.WhenAll(first, latest));
                 Assert(model.Items.Count == 1 && model.Items[0].FullPath == newPath, $"Movement must publish latest only: count {model.Items.Count}, path {model.CurrentPath}, rows {string.Join(",", model.Items.Take(3).Select(i => i.FullPath))}.");
             });

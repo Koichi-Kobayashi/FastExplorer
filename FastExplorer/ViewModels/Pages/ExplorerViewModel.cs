@@ -1055,7 +1055,7 @@ namespace FastExplorer.ViewModels.Pages
                     else
                     {
                         // GetItemsは同期的なメソッドなので、Task.Runでラップして非同期化
-                        var load = Task.Run(() => _fileSystemService.GetItems(path, throwOnError: true), cancellationToken);
+                        var load = LoadDirectoryItemsAsync(path, cancellationToken);
                         fileItems = NetworkBrowserService.IsUnc(path)
                             ? await load.WaitAsync(NetworkBrowserService.EnumerationTimeout, cancellationToken)
                             : await load;
@@ -1227,9 +1227,11 @@ namespace FastExplorer.ViewModels.Pages
             // キャンセルされた場合は処理を中断
             if (cancellationToken.IsCancellationRequested) return false;
 
-            // SQLiteのAsync APIはUIスレッドを明け渡すとは限らない。
-            // パスの一括投入・照会・バッジ作成を明示的にワーカーで実行する。
-            if (!isNetworkContainer) await Task.Run(() => LoadTagsForItemsAsync(itemList, cancellationToken));
+            // 初回の通常フォルダーは一覧を先に公開する。DB初期化やタグ照会が
+            // 遅くても名前・サイズ・日時の表示と選択を待たせない。
+            bool deferInitialTags = !replaceInsteadOfAppend && !isNetworkContainer && !isShellPath && !isTagPath;
+            // 既存一覧の更新は従来どおり、タグを含めて差し替える。
+            if (!isNetworkContainer && !deferInitialTags) await Task.Run(() => LoadTagsForItemsAsync(itemList, cancellationToken));
             if (cancellationToken.IsCancellationRequested) return false;
 
             // ちらつき対策：既存一覧がある場合は差し替えで更新する
@@ -1301,6 +1303,8 @@ namespace FastExplorer.ViewModels.Pages
                         UpdateFileSystemWatcher(path);
                     }
                 }));
+                if (deferInitialTags)
+                    PendingInitialTags = RefreshInitialTagsAsync(cancellationToken);
             }
             catch (Exception)
             {
