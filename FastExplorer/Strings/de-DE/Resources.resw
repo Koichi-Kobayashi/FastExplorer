@@ -1012,4 +1012,9 @@ Möchten Sie den Microsoft Store öffnen?</value>
   <data name="KeepRunningInBackgroundDescription" xml:space="preserve"><value>Fenster und Tabs bleiben für den nächsten Start bereit und belegen weiterhin Arbeitsspeicher. Über das Symbol im Infobereich können Sie die Anwendung vollständig beenden.</value></data>
   <data name="ResidentShowWindow" xml:space="preserve"><value>Fenster öffnen</value></data>
   <data name="ResidentExit" xml:space="preserve"><value>Vollständig beenden</value></data>
+  <data name="FileListAndTabs" xml:space="preserve"><value>Dateien und Tabs</value></data>
+  <data name="FavoriteCommands" xml:space="preserve"><value>Häufige Aktionen</value></data>
+  <data name="ShowOnHome" xml:space="preserve"><value>Auf der Startseite anzeigen</value></data>
+  <data name="ContextMenuOptions" xml:space="preserve"><value>Menüoptionen</value></data>
+  <data name="ContextMenuSettingsDescription" xml:space="preserve"><value>Legen Sie die Optionen beim Rechtsklick auf Dateien oder Ordner fest.</value></data>
 </root>

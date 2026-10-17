@@ -1012,4 +1012,9 @@ Microsoft Store를 여시겠습니까?</value>
   <data name="KeepRunningInBackgroundDescription" xml:space="preserve"><value>창과 탭을 유지하여 다음 실행을 빠르게 합니다. 대기 중에도 메모리를 사용합니다. 알림 영역 아이콘에서 완전히 종료할 수 있습니다.</value></data>
   <data name="ResidentShowWindow" xml:space="preserve"><value>창 열기</value></data>
   <data name="ResidentExit" xml:space="preserve"><value>완전히 종료</value></data>
+  <data name="FileListAndTabs" xml:space="preserve"><value>파일 및 탭</value></data>
+  <data name="FavoriteCommands" xml:space="preserve"><value>자주 사용하는 작업</value></data>
+  <data name="ShowOnHome" xml:space="preserve"><value>홈에 표시</value></data>
+  <data name="ContextMenuOptions" xml:space="preserve"><value>메뉴 표시</value></data>
+  <data name="ContextMenuSettingsDescription" xml:space="preserve"><value>파일이나 폴더를 마우스 오른쪽 버튼으로 클릭할 때 표시할 메뉴를 설정합니다.</value></data>
 </root>

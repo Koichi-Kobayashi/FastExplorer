@@ -1012,4 +1012,9 @@
   <data name="KeepRunningInBackgroundDescription" xml:space="preserve"><value>अगली बार तेज़ी से खोलने के लिए विंडो और टैब बनाए रखें। प्रतीक्षा के दौरान मेमोरी का उपयोग जारी रहता है। सूचना क्षेत्र के आइकन से पूरी तरह बंद कर सकते हैं।</value></data>
   <data name="ResidentShowWindow" xml:space="preserve"><value>विंडो खोलें</value></data>
   <data name="ResidentExit" xml:space="preserve"><value>पूरी तरह बंद करें</value></data>
+  <data name="FileListAndTabs" xml:space="preserve"><value>फ़ाइलें और टैब</value></data>
+  <data name="FavoriteCommands" xml:space="preserve"><value>पसंदीदा कार्रवाइयाँ</value></data>
+  <data name="ShowOnHome" xml:space="preserve"><value>होम पर दिखाएँ</value></data>
+  <data name="ContextMenuOptions" xml:space="preserve"><value>मेन्यू के विकल्प</value></data>
+  <data name="ContextMenuSettingsDescription" xml:space="preserve"><value>फ़ाइलों या फ़ोल्डरों पर राइट-क्लिक करने पर दिखने वाले विकल्प चुनें।</value></data>
 </root>

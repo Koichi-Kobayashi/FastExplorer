@@ -94,9 +94,10 @@ internal static partial class Program
                 app.Resources.MergedDictionaries.Clear();
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"" + theme + "\" />"));
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
+                app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/FastExplorer;component/Resources/ControlAnimationStyles.xaml") });
                 var service = Settings("controls-" + theme);
                 var model = new SettingsViewModel(service);
-                var page = new GeneralSettingsPage(model);
+                var page = new FileListSettingsPage(model);
                 page.Background = theme == "Light" ? System.Windows.Media.Brushes.White :
                     new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(32, 32, 32));
                 var window = new Window { Content = page, Width = 790, Height = 760, Left = -10000, Top = -10000,

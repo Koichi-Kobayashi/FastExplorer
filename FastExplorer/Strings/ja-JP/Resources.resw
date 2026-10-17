@@ -1012,4 +1012,9 @@ Microsoft Storeを開きますか？</value>
   <data name="KeepRunningInBackgroundDescription" xml:space="preserve"><value>ウィンドウとタブを保持して、次回の起動を速くします。待機中もメモリを使用します。通知領域のアイコンから完全に終了できます。</value></data>
   <data name="ResidentShowWindow" xml:space="preserve"><value>ウィンドウを開く</value></data>
   <data name="ResidentExit" xml:space="preserve"><value>完全に終了</value></data>
+  <data name="FileListAndTabs" xml:space="preserve"><value>一覧とタブ</value></data>
+  <data name="FavoriteCommands" xml:space="preserve"><value>よく使う操作</value></data>
+  <data name="ShowOnHome" xml:space="preserve"><value>ホームに表示する</value></data>
+  <data name="ContextMenuOptions" xml:space="preserve"><value>メニューの表示</value></data>
+  <data name="ContextMenuSettingsDescription" xml:space="preserve"><value>ファイルやフォルダーを右クリックしたときのメニューを設定します。</value></data>
 </root>

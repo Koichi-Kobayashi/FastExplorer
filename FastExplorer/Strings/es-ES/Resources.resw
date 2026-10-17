@@ -1012,4 +1012,9 @@
   <data name="KeepRunningInBackgroundDescription" xml:space="preserve"><value>Conserva la ventana y las pestañas para abrir más rápido la próxima vez. Sigue usando memoria mientras espera. Puedes salir por completo desde el icono del área de notificación.</value></data>
   <data name="ResidentShowWindow" xml:space="preserve"><value>Abrir ventana</value></data>
   <data name="ResidentExit" xml:space="preserve"><value>Salir por completo</value></data>
+  <data name="FileListAndTabs" xml:space="preserve"><value>Archivos y pestañas</value></data>
+  <data name="FavoriteCommands" xml:space="preserve"><value>Acciones favoritas</value></data>
+  <data name="ShowOnHome" xml:space="preserve"><value>Mostrar en Inicio</value></data>
+  <data name="ContextMenuOptions" xml:space="preserve"><value>Opciones del menú</value></data>
+  <data name="ContextMenuSettingsDescription" xml:space="preserve"><value>Configura las opciones al hacer clic derecho en archivos o carpetas.</value></data>
 </root>

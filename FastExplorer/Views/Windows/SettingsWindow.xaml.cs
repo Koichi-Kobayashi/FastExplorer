@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Windows.Controls;
 using FastExplorer.ViewModels.Pages;
 using FastExplorer.Views.Pages.SettingsPage;
@@ -23,7 +22,9 @@ namespace FastExplorer.Views.Windows
             { "General", typeof(GeneralSettingsPage) },
             { "Appearance", typeof(AppearanceSettingsPage) },
             { "Tags", typeof(TagsSettingsPage) },
-            { "Other", typeof(OtherSettingsPage) },
+            { "FileList", typeof(FileListSettingsPage) },
+            { "Home", typeof(HomeSettingsPage) },
+            { "ContextMenu", typeof(ContextMenuSettingsPage) },
             { "About", typeof(AboutSettingsPage) }
         };
         
@@ -68,7 +69,9 @@ namespace FastExplorer.Views.Windows
             _pageFactories[typeof(GeneralSettingsPage)] = () => new GeneralSettingsPage(ViewModel);
             _pageFactories[typeof(AppearanceSettingsPage)] = () => new AppearanceSettingsPage(ViewModel);
             _pageFactories[typeof(TagsSettingsPage)] = () => new TagsSettingsPage();
-            _pageFactories[typeof(OtherSettingsPage)] = () => new OtherSettingsPage(ViewModel);
+            _pageFactories[typeof(FileListSettingsPage)] = () => new FileListSettingsPage(ViewModel);
+            _pageFactories[typeof(HomeSettingsPage)] = () => new HomeSettingsPage(ViewModel);
+            _pageFactories[typeof(ContextMenuSettingsPage)] = () => new ContextMenuSettingsPage(ViewModel);
             _pageFactories[typeof(AboutSettingsPage)] = () => new AboutSettingsPage(ViewModel);
         }
 
@@ -95,34 +98,6 @@ namespace FastExplorer.Views.Windows
                 // システムテーマの監視を設定
                 SystemThemeWatcher.Watch(this);
                 
-                // NavigationViewItemにクリックイベントを追加（フォールバック）
-                // これにより、NavigationViewのItemInvokedイベントが発生しない場合でもページを切り替えられる
-                GeneralNavItem.PreviewMouseLeftButtonDown += (s, args) =>
-                {
-                    SetActiveNavigationItem(GeneralNavItem);
-                    NavigateToPage(typeof(GeneralSettingsPage));
-                };
-                AppearanceNavItem.PreviewMouseLeftButtonDown += (s, args) =>
-                {
-                    SetActiveNavigationItem(AppearanceNavItem);
-                    NavigateToPage(typeof(AppearanceSettingsPage));
-                };
-                TagsNavItem.PreviewMouseLeftButtonDown += (s, args) =>
-                {
-                    SetActiveNavigationItem(TagsNavItem);
-                    NavigateToPage(typeof(TagsSettingsPage));
-                };
-                OtherNavItem.PreviewMouseLeftButtonDown += (s, args) =>
-                {
-                    SetActiveNavigationItem(OtherNavItem);
-                    NavigateToPage(typeof(OtherSettingsPage));
-                };
-                AboutNavItem.PreviewMouseLeftButtonDown += (s, args) =>
-                {
-                    SetActiveNavigationItem(AboutNavItem);
-                    NavigateToPage(typeof(AboutSettingsPage));
-                };
-
                 // デフォルトで全般ページを表示し、GeneralNavItemのIsActiveをtrueに設定
                 if (_openTags) ShowTagsPage();
                 else
@@ -190,6 +165,14 @@ namespace FastExplorer.Views.Windows
             NavigateToPage(typeof(TagsSettingsPage));
         }
 
+        private void SettingsNavigationItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is NavigationViewItem item && item.Tag is string tag && _tagToPageTypeMap.TryGetValue(tag, out var pageType))
+            {
+                SetActiveNavigationItem(item);
+                NavigateToPage(pageType);
+            }
+        }
         private void SetActiveNavigationItem(NavigationViewItem activeItem)
         {
             // すべてのNavigationViewItemのIsActiveをfalseに設定

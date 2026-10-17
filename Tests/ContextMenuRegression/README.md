@@ -1,5 +1,7 @@
 # ContextMenu regression
 
+`--settings-layout-only` は設定の分類と通常のClickイベントによるページ移動を確認します。移動した日付・ホーム設定の保存、ページ再表示時の値、各項目の共通区切り、アニメーション警告の有無をLight／Darkで検証します。`FASTEXPLORER_SETTINGS_PREVIEW_DIR` を指定すると各ページのPNGを保存します。タグ一覧の実DBはこのモードでは開きません。
+
 Windows上でWPFメニューを実際に開いて検証します。設定保存用のファイル移動権限が必要です。Clipboard出力はテスト用の出力先へ置き換えるため、他のアプリのClipboardを変更しません。設定は専用のGUID付き一時フォルダーへ保存し、ユーザー設定の保存先を変更しません。
 
 ```powershell

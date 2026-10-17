@@ -62,7 +62,7 @@ internal static class ContextCommandPickerRegression
         }
     }
 
-    private static void CheckFavoriteColors(GeneralSettingsPage page, SettingsViewModel settings, Action<bool, string> assert)
+    private static void CheckFavoriteColors(ContextMenuSettingsPage page, SettingsViewModel settings, Action<bool, string> assert)
     {
         var app = Application.Current;
         const string selectionBrushKey = "SubtleFillColorSecondaryBrush";
@@ -77,7 +77,12 @@ internal static class ContextCommandPickerRegression
             settings.ContextMenuFavorites.Add("BuiltIn.CopyPath");
             settings.ContextMenuFavorites.Add("BuiltIn.Copy");
             list.SelectedIndex = 0;
-            Wait(() => list.ItemContainerGenerator.ContainerFromIndex(1) is ListBoxItem);
+            list.BringIntoView(); page.UpdateLayout(); list.UpdateLayout();
+            try { Wait(() => list.ItemContainerGenerator.ContainerFromIndex(1) is ListBoxItem); }
+            catch (InvalidOperationException ex)
+            {
+                throw new InvalidOperationException($"Favorite list did not render: settings={settings.ContextMenuFavorites.Count}, items={list.Items.Count}, loaded={page.IsLoaded}, visible={page.IsVisible}, list size={list.ActualWidth}x{list.ActualHeight}, attached={Window.GetWindow(page) != null}", ex);
+            }
             var selected = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(0);
             var other = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(1);
             var border = (Border)selected.Template.FindName("FavoriteBorder", selected);
@@ -95,7 +100,7 @@ internal static class ContextCommandPickerRegression
                 var brush = new SolidColorBrush(color);
                 app.Resources[selectionBrushKey] = brush;
                 Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
-                assert(ReferenceEquals(border.Background, brush), "Favorite selection follows live theme color changes");
+                assert(ReferenceEquals(border.Background, brush), $"Favorite selection follows live theme color changes: actual={border.Background}, expected={brush}, selected={selected.IsSelected}, selectedIndex={list.SelectedIndex}, items={list.Items.Count}, sameContainer={ReferenceEquals(list.ItemContainerGenerator.ContainerFromIndex(0), selected)}, lookup={ReferenceEquals(border.FindResource(selectionBrushKey), brush)}, loaded={page.IsLoaded}");
                 assert(!ReferenceEquals(otherBorder.Background, brush), "Theme selection does not color unselected favorites");
                 assert(ReferenceEquals(selected.Foreground, app.FindResource("TextFillColorPrimaryBrush")), "Favorite text follows the theme text color");
                 list.Focus(); Keyboard.ClearFocus();
@@ -128,8 +133,9 @@ internal static class ContextCommandPickerRegression
         var settingsWindow = new SettingsWindow(settings) { Owner = owner, ShowInTaskbar = false };
         settingsWindow.Show();
         var frame = (Frame)settingsWindow.FindName("SettingsContentFrame");
-        Wait(() => frame.Content is GeneralSettingsPage);
-        var page = (GeneralSettingsPage)frame.Content;
+        ((ButtonBase)settingsWindow.FindName("ContextMenuNavItem")).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        Wait(() => frame.Content is ContextMenuSettingsPage { IsLoaded: true });
+        var page = (ContextMenuSettingsPage)frame.Content;
         var host = settingsWindow.FindName("RootContentDialog") as ContentDialogHost;
         assert(host != null, "Actual SettingsWindow must provide its own dialog host");
         var grid = (Grid)settingsWindow.FindName("RootGrid");

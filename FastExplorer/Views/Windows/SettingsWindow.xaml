@@ -10,7 +10,9 @@
   xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
   Title="{helpers:LocalizationHelperExtension Settings}"
   Width="800"
-  Height="600"
+  Height="680"
+  MinWidth="760"
+  MinHeight="520"
   d:DataContext="{d:DesignInstance local:SettingsWindow,
                                    IsDesignTimeCreatable=False}"
   ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
@@ -62,7 +64,7 @@
         PaneDisplayMode="Left">
         <ui:NavigationView.MenuItems>
           <ui:NavigationViewItem
-            x:Name="GeneralNavItem"
+            x:Name="GeneralNavItem" Click="SettingsNavigationItem_Click"
             Content="{helpers:LocalizationHelperExtension General}"
             IsActive="True"
             Tag="General">
@@ -71,15 +73,24 @@
             </ui:NavigationViewItem.Icon>
           </ui:NavigationViewItem>
           <ui:NavigationViewItem
-            x:Name="AppearanceNavItem"
+            x:Name="AppearanceNavItem" Click="SettingsNavigationItem_Click"
             Content="{helpers:LocalizationHelperExtension Appearance}"
             Tag="Appearance">
             <ui:NavigationViewItem.Icon>
               <ui:SymbolIcon Symbol="PaintBrush24" />
             </ui:NavigationViewItem.Icon>
           </ui:NavigationViewItem>
+          <ui:NavigationViewItem x:Name="FileListNavItem" Content="{helpers:LocalizationHelperExtension FileListAndTabs}" Tag="FileList" Click="SettingsNavigationItem_Click">
+            <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Document24" /></ui:NavigationViewItem.Icon>
+          </ui:NavigationViewItem>
+          <ui:NavigationViewItem x:Name="HomeNavItem" Content="{helpers:LocalizationHelperExtension Home}" Tag="Home" Click="SettingsNavigationItem_Click">
+            <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Home24" /></ui:NavigationViewItem.Icon>
+          </ui:NavigationViewItem>
+          <ui:NavigationViewItem x:Name="ContextMenuNavItem" Content="{helpers:LocalizationHelperExtension ContextMenu}" Tag="ContextMenu" Click="SettingsNavigationItem_Click">
+            <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="MoreHorizontal24" /></ui:NavigationViewItem.Icon>
+          </ui:NavigationViewItem>
           <ui:NavigationViewItem
-            x:Name="TagsNavItem"
+            x:Name="TagsNavItem" Click="SettingsNavigationItem_Click"
             Content="{helpers:LocalizationHelperExtension Tags}"
             Tag="Tags">
             <ui:NavigationViewItem.Icon>
@@ -87,15 +98,7 @@
             </ui:NavigationViewItem.Icon>
           </ui:NavigationViewItem>
           <ui:NavigationViewItem
-            x:Name="OtherNavItem"
-            Content="{helpers:LocalizationHelperExtension Other}"
-            Tag="Other">
-            <ui:NavigationViewItem.Icon>
-              <ui:SymbolIcon Symbol="Settings24" />
-            </ui:NavigationViewItem.Icon>
-          </ui:NavigationViewItem>
-          <ui:NavigationViewItem
-            x:Name="AboutNavItem"
+            x:Name="AboutNavItem" Click="SettingsNavigationItem_Click"
             Content="{helpers:LocalizationHelperExtension AboutApplication}"
             Tag="About">
             <ui:NavigationViewItem.Icon>

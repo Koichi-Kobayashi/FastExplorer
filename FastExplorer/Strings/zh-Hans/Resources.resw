@@ -1012,4 +1012,9 @@
   <data name="KeepRunningInBackgroundDescription" xml:space="preserve"><value>保留窗口和标签页，以加快下次启动。等待期间仍会占用内存。可通过通知区域图标完全退出。</value></data>
   <data name="ResidentShowWindow" xml:space="preserve"><value>打开窗口</value></data>
   <data name="ResidentExit" xml:space="preserve"><value>完全退出</value></data>
+  <data name="FileListAndTabs" xml:space="preserve"><value>文件与选项卡</value></data>
+  <data name="FavoriteCommands" xml:space="preserve"><value>常用操作</value></data>
+  <data name="ShowOnHome" xml:space="preserve"><value>在主页显示</value></data>
+  <data name="ContextMenuOptions" xml:space="preserve"><value>菜单显示</value></data>
+  <data name="ContextMenuSettingsDescription" xml:space="preserve"><value>设置右键单击文件或文件夹时显示的菜单。</value></data>
 </root>

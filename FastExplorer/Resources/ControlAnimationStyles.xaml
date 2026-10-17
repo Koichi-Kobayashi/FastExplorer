@@ -1,0 +1,8 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+  <!-- WPF-UIの見た目と切り替えアニメーションを維持し、未開始Storyboardへの操作を除く。 -->
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="ToggleSwitchStyle.xaml" />
+    <ResourceDictionary Source="CheckBoxStyle.xaml" />
+    <ResourceDictionary Source="RadioButtonStyle.xaml" />
+  </ResourceDictionary.MergedDictionaries>
+</ResourceDictionary>

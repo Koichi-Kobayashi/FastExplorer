@@ -176,6 +176,13 @@ internal static class Program
                 return;
             }
             var registration = Selected([xlsx]);
+            if (args.Contains("--settings-layout-only"))
+            {
+                registration.IsOpen = false;
+                SettingsLayoutRegression.Run(settingsService, owner!, Assert);
+                Console.WriteLine($"PASS: {checks} settings layout assertions.");
+                return;
+            }
             if (args.Contains("--settings-escape-only"))
             {
                 registration.IsOpen = false;
@@ -359,8 +366,9 @@ internal static class Program
             {
                 window.Show();
                 var frame = (Frame)window.FindName("SettingsContentFrame");
-                WaitUntil(() => frame.Content is FastExplorer.Views.Pages.SettingsPage.GeneralSettingsPage { IsLoaded: true }, "General settings page loads");
-                var page = (FastExplorer.Views.Pages.SettingsPage.GeneralSettingsPage)frame.Content;
+                ((System.Windows.Controls.Primitives.ButtonBase)window.FindName("ContextMenuNavItem")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                WaitUntil(() => frame.Content is FastExplorer.Views.Pages.SettingsPage.ContextMenuSettingsPage { IsLoaded: true }, "Context menu settings page loads");
+                var page = (FastExplorer.Views.Pages.SettingsPage.ContextMenuSettingsPage)frame.Content;
                 var button = (Button)page.FindName("AddContextMenuFavoriteButton");
                 button.BringIntoView(); window.UpdateLayout();
                 button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -644,8 +652,9 @@ internal static class Program
         {
             window.Show();
             var frame = (Frame)window.FindName("SettingsContentFrame");
-            WaitUntil(() => frame.Content is FastExplorer.Views.Pages.SettingsPage.GeneralSettingsPage { IsLoaded: true }, "Settings page loads");
-            var page = (FastExplorer.Views.Pages.SettingsPage.GeneralSettingsPage)frame.Content;
+            ((System.Windows.Controls.Primitives.ButtonBase)window.FindName("ContextMenuNavItem")).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            WaitUntil(() => frame.Content is FastExplorer.Views.Pages.SettingsPage.ContextMenuSettingsPage { IsLoaded: true }, "Settings page loads");
+            var page = (FastExplorer.Views.Pages.SettingsPage.ContextMenuSettingsPage)frame.Content;
             var source = PresentationSource.FromVisual(window)!;
             void Escape()
             {

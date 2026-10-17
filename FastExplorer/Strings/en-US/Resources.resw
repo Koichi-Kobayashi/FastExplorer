@@ -1012,4 +1012,9 @@ Would you like to open Microsoft Store?</value>
   <data name="KeepRunningInBackgroundDescription" xml:space="preserve"><value>Keep the window and tabs ready for a faster next launch. Memory remains in use while waiting. Use the notification area icon to exit completely.</value></data>
   <data name="ResidentShowWindow" xml:space="preserve"><value>Open window</value></data>
   <data name="ResidentExit" xml:space="preserve"><value>Exit completely</value></data>
+  <data name="FileListAndTabs" xml:space="preserve"><value>Files and tabs</value></data>
+  <data name="FavoriteCommands" xml:space="preserve"><value>Favorite commands</value></data>
+  <data name="ShowOnHome" xml:space="preserve"><value>Show on Home</value></data>
+  <data name="ContextMenuOptions" xml:space="preserve"><value>Menu options</value></data>
+  <data name="ContextMenuSettingsDescription" xml:space="preserve"><value>Choose the options shown when you right-click files or folders.</value></data>
 </root>

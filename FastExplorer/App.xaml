@@ -11,7 +11,7 @@
       <ResourceDictionary.MergedDictionaries>
         <ui:ThemesDictionary Theme="Light" />
         <ui:ControlsDictionary />
-        <ResourceDictionary Source="Resources/ToggleSwitchStyle.xaml" />
+        <ResourceDictionary Source="Resources/ControlAnimationStyles.xaml" />
         <ResourceDictionary Source="Controls/FileDataGridTemplate.xaml" />
         <!--  ダークモード用のリソースディクショナリーはコードビハインドで動的に追加されます  -->
       </ResourceDictionary.MergedDictionaries>

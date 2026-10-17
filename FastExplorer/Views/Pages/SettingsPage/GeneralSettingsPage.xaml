@@ -9,8 +9,7 @@
   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
   xmlns:models="clr-namespace:FastExplorer.Models"
   xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-  d:DataContext="{d:DesignInstance local:GeneralSettingsPage,
-                                   IsDesignTimeCreatable=False}"
+  d:DataContext="{d:DesignInstance local:GeneralSettingsPage, IsDesignTimeCreatable=False}"
   d:DesignHeight="450"
   d:DesignWidth="800"
   ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
@@ -18,297 +17,55 @@
   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
   mc:Ignorable="d">
   <UserControl.Resources>
-    <local:ContextCommandLabelConverter x:Key="ContextCommandLabelConverter" />
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary
+          Source="/FastExplorer;component/Resources/SettingsPageStyles.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
   </UserControl.Resources>
-  <ScrollViewer x:Name="RootScrollViewer" VerticalScrollBarVisibility="Auto">
-    <StackPanel x:Name="RootPanel" Margin="24,24,24,24">
+  <ScrollViewer
+    x:Name="RootScrollViewer"
+    VerticalScrollBarVisibility="Auto"
+    HorizontalContentAlignment="Stretch">
+    <StackPanel
+      x:Name="RootPanel"
+      Margin="24">
       <TextBlock
         x:Name="PageTitleTextBlock"
         FontSize="20"
         FontWeight="Medium"
         Text="{localization:LocalizationHelperExtension General}" />
-
-      <TextBlock Margin="0,24,0,8" FontSize="16" FontWeight="Medium"
-                 Text="{localization:LocalizationHelperExtension KeepRunningInBackgroundTitle}" />
-      <ui:ToggleSwitch x:Name="KeepRunningInBackgroundToggle" Margin="0,0,0,8"
-                       Content="{localization:LocalizationHelperExtension KeepRunningInBackground}"
-                       IsChecked="{Binding ViewModel.KeepRunningInBackground, Mode=TwoWay}" />
-      <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                 Text="{localization:LocalizationHelperExtension KeepRunningInBackgroundDescription}" />
-
-      <TextBlock Margin="0,24,0,8" FontSize="16" FontWeight="Medium"
-                 Text="{localization:LocalizationHelperExtension BackgroundTabRefreshTitle}" />
-      <TextBlock Margin="0,0,0,8" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                 Text="{localization:LocalizationHelperExtension BackgroundTabRefreshDescription}" />
-      <ComboBox x:Name="BackgroundTabRefreshModeComboBox" HorizontalAlignment="Left" MinWidth="280"
-                SelectedValuePath="Tag" SelectedValue="{Binding ViewModel.BackgroundTabRefreshMode, Mode=TwoWay}">
-        <ComboBoxItem Content="{localization:LocalizationHelperExtension BackgroundTabAlwaysUpdate}" Tag="{x:Static models:BackgroundTabRefreshMode.AlwaysUpdate}" />
-        <ComboBoxItem Content="{localization:LocalizationHelperExtension BackgroundTabWhenMany}" Tag="{x:Static models:BackgroundTabRefreshMode.WhenManyTabs}" />
-        <ComboBoxItem Content="{localization:LocalizationHelperExtension BackgroundTabAlwaysPause}" Tag="{x:Static models:BackgroundTabRefreshMode.AlwaysPause}" />
-      </ComboBox>
-      <StackPanel Orientation="Horizontal" Margin="0,8,0,0" IsEnabled="{Binding ViewModel.IsBackgroundTabThresholdEnabled}">
-        <TextBlock VerticalAlignment="Center" Margin="0,0,12,0"
-                   Text="{localization:LocalizationHelperExtension BackgroundTabRefreshThreshold}" />
-        <ui:NumberBox x:Name="BackgroundTabRefreshThresholdNumberBox" Width="120" Minimum="2" Maximum="100" MaxDecimalPlaces="0"
-                      Value="{Binding ViewModel.BackgroundTabRefreshThreshold, Mode=TwoWay}" />
-      </StackPanel>
-
-      <!--  右クリックメニュー  -->
-      <TextBlock
-        x:Name="ContextMenuSectionTitleTextBlock"
-        Margin="0,24,0,8"
-        FontSize="16"
-        FontWeight="Medium"
-        Text="{localization:LocalizationHelperExtension ContextMenu}" />
-      <ComboBox
-        x:Name="ContextMenuTypeComboBox"
-        Width="300"
-        Margin="0,8,0,0"
-        HorizontalAlignment="Left"
-        SelectionChanged="ContextMenuTypeComboBox_SelectionChanged"
-        Visibility="Collapsed">
-        <ComboBoxItem Content="{localization:LocalizationHelperExtension Key=ContextMenuTypeOSStandard}" />
-        <ComboBoxItem Content="{localization:LocalizationHelperExtension Key=ContextMenuTypeCustom}" />
-      </ComboBox>
-
-      <TextBlock
-        Margin="0,8,0,8"
-        Text="Fast Explorer のメニューを使用します。Shell extensions はサブメニューを開いた時に読み込みます。"
-        TextWrapping="Wrap" />
-      <ui:ToggleSwitch
-        Margin="0,8,0,12"
-        Content="従来のWindowsメニューを表示する項目を追加"
-        IsChecked="{Binding ViewModel.ShowLegacyContextMenu, Mode=TwoWay}" />
-      <TextBlock FontWeight="Medium" Text="よく使う操作" />
-      <TextBlock
-        Margin="0,4,0,8"
-        Text="追加からよく使う操作を登録できます。上下ボタンで表示順を変更できます。"
-        TextWrapping="Wrap" />
-      <Border
-        x:Name="ContextMenuFavoritesBorder"
-        Padding="4"
-        Background="{DynamicResource ControlFillColorDefaultBrush}"
-        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-        BorderThickness="1"
-        CornerRadius="4">
-        <ListBox
-          x:Name="ContextMenuFavoritesListBox"
-          MinHeight="80"
-          MaxHeight="240"
-          ItemsSource="{Binding ViewModel.ContextMenuFavorites}"
-          SelectedItem="{Binding ViewModel.SelectedContextMenuFavorite, Mode=TwoWay}">
-          <ListBox.ItemContainerStyle>
-            <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
-              <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-              <Setter Property="Template">
-                <Setter.Value>
-                  <ControlTemplate TargetType="ListBoxItem">
-                    <Border
-                      x:Name="FavoriteBorder"
-                      Background="Transparent"
-                      CornerRadius="4">
-                      <Grid>
-                        <Border
-                          x:Name="SelectionIndicator"
-                          Width="3"
-                          Height="20"
-                          Margin="3,0,0,0"
-                          HorizontalAlignment="Left"
-                          VerticalAlignment="Center"
-                          Background="{DynamicResource TextFillColorPrimaryBrush}"
-                          CornerRadius="1.5"
-                          Visibility="Collapsed" />
-                        <ContentPresenter
-                          Margin="{TemplateBinding Padding}"
-                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-                      </Grid>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                      <Trigger Property="IsMouseOver" Value="True">
-                        <Setter TargetName="FavoriteBorder" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
-                      </Trigger>
-                      <Trigger Property="IsSelected" Value="True">
-                        <Setter TargetName="FavoriteBorder" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
-                        <Setter TargetName="SelectionIndicator" Property="Visibility" Value="Visible" />
-                      </Trigger>
-                    </ControlTemplate.Triggers>
-                  </ControlTemplate>
-                </Setter.Value>
-              </Setter>
-            </Style>
-          </ListBox.ItemContainerStyle>
-          <ListBox.ItemTemplate>
-            <DataTemplate>
-              <TextBlock Text="{Binding Converter={StaticResource ContextCommandLabelConverter}}" />
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
-      </Border>
-      <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
-        <ui:Button
-          x:Name="AddContextMenuFavoriteButton"
-          Margin="0,0,8,0"
-          Click="AddContextMenuFavorite_Click"
-          Content="追加" />
-        <ui:Button
-          Margin="0,0,8,0"
-          Command="{Binding ViewModel.MoveContextMenuFavoriteUpCommand}"
-          Content="上へ" />
-        <ui:Button
-          Margin="0,0,8,0"
-          Command="{Binding ViewModel.MoveContextMenuFavoriteDownCommand}"
-          Content="下へ" />
-        <ui:Button Command="{Binding ViewModel.RemoveContextMenuFavoriteCommand}" Content="削除" />
-      </StackPanel>
-      <!--  言語設定  -->
-      <TextBlock
-        x:Name="LanguageSectionTitleTextBlock"
-        Margin="0,24,0,8"
-        FontSize="16"
-        FontWeight="Medium"
-        Text="{localization:LocalizationHelperExtension Language}" />
-      <ComboBox
-        x:Name="LanguageComboBox"
-        Width="200"
-        Margin="0,8,0,0"
-        HorizontalAlignment="Left"
-        DisplayMemberPath="Name"
-        ItemsSource="{Binding ViewModel.AvailableLanguages, Mode=OneWay}"
-        SelectedItem="{Binding ViewModel.SelectedLanguage, Mode=TwoWay}"
-        SelectedValuePath="Code" />
-
-      <!--  日付の形式  -->
-      <TextBlock
-        x:Name="DateFormatSectionTitleTextBlock"
-        Margin="0,24,0,8"
-        FontSize="16"
-        FontWeight="Medium"
-        Text="{localization:LocalizationHelperExtension DateFormat}" />
-      <TextBlock
-        x:Name="DateFormatExampleTextBlock"
-        Margin="0,0,0,8"
-        FontSize="12"
-        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-        Text="" />
-      <ComboBox
-        x:Name="DateFormatComboBox"
-        Width="200"
-        Margin="0,0,0,0"
-        HorizontalAlignment="Left"
-        SelectionChanged="DateFormatComboBox_SelectionChanged">
-        <ComboBoxItem Content="{localization:LocalizationHelperExtension App}" />
-        <ComboBoxItem Content="{localization:LocalizationHelperExtension System}" />
-        <ComboBoxItem Content="{localization:LocalizationHelperExtension Universal}" />
-      </ComboBox>
-
-      <!--  コマンドバー  -->
-      <TextBlock
-        Margin="0,24,0,8"
-        FontSize="16"
-        FontWeight="Medium"
-        Text="{localization:LocalizationHelperExtension CommandBar}" />
-      <Grid Margin="0,8,0,0">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
-        <TextBlock VerticalAlignment="Center" Text="{localization:LocalizationHelperExtension ShowCommandBar}" />
-        <ui:ToggleSwitch
-          Grid.Column="1"
-          HorizontalAlignment="Right"
-          IsChecked="{Binding ViewModel.IsCommandBarVisible, Mode=TwoWay}" />
-      </Grid>
-
-      <!--  ウィジェット  -->
-      <ui:CardExpander Margin="0,24,0,8">
-        <ui:CardExpander.Header>
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <ui:TextBlock
-              Grid.Row="0"
-              Grid.Column="0"
-              FontSize="16"
-              FontTypography="Body"
-              Text="{localization:LocalizationHelperExtension Widgets}" />
-          </Grid>
-        </ui:CardExpander.Header>
-        <StackPanel Margin="0,0,0,0">
-          <Grid Margin="0">
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <!--  クイックアクセス  -->
-            <TextBlock
-              x:Name="QuickAccessSectionTitleTextBlock"
-              Margin="0,0,0,0"
-              FontSize="16"
-              Text="{localization:LocalizationHelperExtension QuickAccess}" />
-            <ui:ToggleSwitch
-              Grid.Column="1"
-              HorizontalAlignment="Right"
-              IsChecked="{Binding ViewModel.IsQuickAccessWidgetEnabled, Mode=TwoWay}" />
-            <TextBlock
-              x:Name="QuickAccessRecentFoldersMaxCountLabelTextBlock"
-              Grid.Row="1"
-              Margin="0,8,0,8"
-              VerticalAlignment="Center"
-              FontSize="12"
-              Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-              Text="{localization:LocalizationHelperExtension QuickAccessRecentFoldersMaxCountLabel}" />
-            <ui:NumberBox
-              x:Name="QuickAccessRecentFoldersMaxCountNumberBox"
-              Grid.Row="1"
-              Grid.Column="1"
-              Width="120"
-              Margin="0,8,0,8"
-              HorizontalAlignment="Left"
-              Maximum="10"
-              Minimum="1"
-              Value="{Binding ViewModel.QuickAccessRecentFoldersMaxCount, Mode=TwoWay}" />
-
-            <!--  ネットワークドライブ  -->
-            <TextBlock
-              Grid.Row="2"
-              VerticalAlignment="Center"
-              Text="{localization:LocalizationHelperExtension NetworkPlaces}" />
-            <ui:ToggleSwitch
-              Grid.Row="2"
-              Grid.Column="1"
-              HorizontalAlignment="Right"
-              IsChecked="{Binding ViewModel.IsNetworkPlacesWidgetEnabled, Mode=TwoWay}" />
-
-            <!--  最近使用したファイル  -->
-            <TextBlock
-              Grid.Row="3"
-              Margin="0,8,0,8"
-              VerticalAlignment="Center"
-              Text="{localization:LocalizationHelperExtension RecentFiles}" />
-            <ui:ToggleSwitch
-              Grid.Row="3"
-              Grid.Column="1"
-              HorizontalAlignment="Right"
-              IsChecked="{Binding ViewModel.IsRecentFilesWidgetEnabled, Mode=TwoWay}" />
-          </Grid>
+      <HeaderedContentControl
+        Style="{StaticResource SettingsSectionStyle}"
+        Header="{localization:LocalizationHelperExtension KeepRunningInBackgroundTitle}">
+        <StackPanel>
+          <ui:ToggleSwitch
+            x:Name="KeepRunningInBackgroundToggle"
+            Margin="0"
+            Content="{localization:LocalizationHelperExtension KeepRunningInBackground}"
+            IsChecked="{Binding ViewModel.KeepRunningInBackground, Mode=TwoWay}" />
+          <TextBlock
+            TextWrapping="Wrap"
+            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+            Text="{localization:LocalizationHelperExtension KeepRunningInBackgroundDescription}" />
         </StackPanel>
-      </ui:CardExpander>
+      </HeaderedContentControl>
+      <HeaderedContentControl
+        Style="{StaticResource SettingsSectionStyle}"
+        Header="{localization:LocalizationHelperExtension Language}">
+        <StackPanel>
+          <ComboBox
+            x:Name="LanguageComboBox"
+            Width="200"
+            Margin="0"
+            HorizontalAlignment="Left"
+            DisplayMemberPath="Name"
+            ItemsSource="{Binding ViewModel.AvailableLanguages, Mode=OneWay}"
+            SelectedItem="{Binding ViewModel.SelectedLanguage, Mode=TwoWay}"
+            SelectedValuePath="Code" />
+        </StackPanel>
+      </HeaderedContentControl>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

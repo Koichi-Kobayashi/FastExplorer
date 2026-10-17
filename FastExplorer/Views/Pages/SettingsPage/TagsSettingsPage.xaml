@@ -10,8 +10,7 @@
   xmlns:localization="clr-namespace:FastExplorer.Helpers"
   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
   xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-  d:DataContext="{d:DesignInstance local:TagsSettingsPage,
-                                   IsDesignTimeCreatable=False}"
+  d:DataContext="{d:DesignInstance local:TagsSettingsPage,                                    IsDesignTimeCreatable=False}"
   d:DesignHeight="450"
   d:DesignWidth="800"
   ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
@@ -19,46 +18,55 @@
   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
   mc:Ignorable="d">
   <UserControl.Resources>
-    <converter:StringToBrushConverter x:Key="ColorToBrushConverter" />
-    <converter:InverseBooleanConverter x:Key="InverseBooleanConverter" />
+    <converter:StringToBrushConverter
+      x:Key="ColorToBrushConverter" />
+    <converter:InverseBooleanConverter
+      x:Key="InverseBooleanConverter" />
   </UserControl.Resources>
-  <Grid x:Name="RootGrid" Margin="24">
+  <Grid
+    x:Name="RootGrid"
+    Margin="24">
     <Grid.RowDefinitions>
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="Auto" />
-      <RowDefinition Height="*" />
+      <RowDefinition
+        Height="Auto" />
+      <RowDefinition
+        Height="Auto" />
+      <RowDefinition
+        Height="*" />
     </Grid.RowDefinitions>
-
     <TextBlock
       x:Name="PageTitleTextBlock"
       Grid.Row="0"
       FontSize="20"
       FontWeight="Medium"
       Text="タグ" />
-
     <!--  タグ作成ボタン  -->
-    <ui:Button
-      x:Name="CreateTagButton"
-      Grid.Row="1"
-      Margin="0,24,0,16"
-      HorizontalAlignment="Left"
-      Command="{Binding ViewModel.CreateTagCommand}"
-      Content="タグ作成" />
-
     <!--  タグ設定済みファイル一覧ボタン  -->
-    <ui:Button
-      x:Name="ShowTaggedFilesButton"
-      Grid.Row="2"
-      Margin="0,0,0,16"
-      HorizontalAlignment="Left"
-      Command="{Binding ViewModel.ShowTaggedFilesCommand}"
-      Content="タグ設定済みファイル一覧" />
-
     <!--  タグ一覧  -->
+    <Border
+      Grid.Row="1"
+      BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+      BorderThickness="0,1,0,0"
+      Margin="0,20,0,16"
+      Padding="0,16,0,0">
+      <WrapPanel>
+        <ui:Button
+          x:Name="CreateTagButton"
+          Margin="0,0,12,8"
+          HorizontalAlignment="Left"
+          Command="{Binding ViewModel.CreateTagCommand}"
+          Content="タグ作成" />
+        <ui:Button
+          x:Name="ShowTaggedFilesButton"
+          Margin="0,0,12,8"
+          HorizontalAlignment="Left"
+          Command="{Binding ViewModel.ShowTaggedFilesCommand}"
+          Content="タグ設定済みファイル一覧" />
+      </WrapPanel>
+    </Border>
     <DataGrid
       x:Name="TagsDataGrid"
-      Grid.Row="3"
+      Grid.Row="2"
       AutoGenerateColumns="False"
       CanUserAddRows="False"
       CanUserDeleteRows="False"
@@ -91,7 +99,6 @@
             </DataTemplate>
           </DataGridTemplateColumn.CellTemplate>
         </DataGridTemplateColumn>
-
         <!--  タグ名  -->
         <DataGridTextColumn
           x:Name="TagNameColumn"
@@ -99,7 +106,6 @@
           Binding="{Binding DisplayName}"
           Header="タグ名"
           IsReadOnly="True" />
-
         <!--  表示順  -->
         <DataGridTextColumn
           x:Name="SortOrderColumn"
@@ -107,7 +113,6 @@
           Binding="{Binding SortOrder}"
           Header="表示順"
           IsReadOnly="True" />
-
         <!--  編集ボタン  -->
         <DataGridTemplateColumn
           x:Name="EditColumn"
@@ -124,7 +129,6 @@
             </DataTemplate>
           </DataGridTemplateColumn.CellTemplate>
         </DataGridTemplateColumn>
-
         <!--  削除ボタン  -->
         <DataGridTemplateColumn
           x:Name="DeleteColumn"
@@ -143,6 +147,5 @@
         </DataGridTemplateColumn>
       </DataGrid.Columns>
     </DataGrid>
-
   </Grid>
 </UserControl>

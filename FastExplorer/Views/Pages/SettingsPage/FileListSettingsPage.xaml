@@ -1,0 +1,182 @@
+<UserControl
+  x:Class="FastExplorer.Views.Pages.SettingsPage.FileListSettingsPage"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+  xmlns:helpers="clr-namespace:FastExplorer.Helpers"
+  xmlns:local="clr-namespace:FastExplorer.Views.Pages.SettingsPage"
+  xmlns:localization="clr-namespace:FastExplorer.Helpers"
+  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+  xmlns:models="clr-namespace:FastExplorer.Models"
+  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+  d:DataContext="{d:DesignInstance local:FileListSettingsPage, IsDesignTimeCreatable=False}"
+  d:DesignHeight="450"
+  d:DesignWidth="800"
+  ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
+  ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+  Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+  mc:Ignorable="d">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary
+          Source="/FastExplorer;component/Resources/SettingsPageStyles.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <ScrollViewer
+    x:Name="RootScrollViewer"
+    VerticalScrollBarVisibility="Auto"
+    HorizontalContentAlignment="Stretch">
+    <StackPanel
+      x:Name="RootPanel"
+      Margin="24">
+      <TextBlock
+        x:Name="PageTitleTextBlock"
+        FontSize="20"
+        FontWeight="Medium"
+        Text="{localization:LocalizationHelperExtension FileListAndTabs}" />
+      <HeaderedContentControl
+        Style="{StaticResource SettingsSectionStyle}"
+        Header="{localization:LocalizationHelperExtension FileListDisplayDensity}">
+        <StackPanel>
+          <ComboBox
+            SelectedValue="{Binding ViewModel.DisplayDensity, Mode=TwoWay}"
+            SelectedValuePath="Tag">
+            <ComboBoxItem
+              Content="{localization:LocalizationHelperExtension DensityCompact}"
+              Tag="{x:Static models:DisplayDensity.Compact}" />
+            <ComboBoxItem
+              Content="{localization:LocalizationHelperExtension DensityStandard}"
+              Tag="{x:Static models:DisplayDensity.Standard}" />
+            <ComboBoxItem
+              Content="{localization:LocalizationHelperExtension DensityComfortable}"
+              Tag="{x:Static models:DisplayDensity.Comfortable}" />
+          </ComboBox>
+        </StackPanel>
+      </HeaderedContentControl>
+      <HeaderedContentControl
+        Style="{StaticResource SettingsSectionStyle}"
+        Header="{localization:LocalizationHelperExtension DetailsGridLines}">
+        <StackPanel>
+          <CheckBox
+            Margin="0"
+            Content="{localization:LocalizationHelperExtension ShowHorizontalGridLines}"
+            IsChecked="{Binding ViewModel.ShowHorizontalGridLines, Mode=TwoWay}" />
+          <CheckBox
+            Margin="0,8,0,0"
+            Content="{localization:LocalizationHelperExtension ShowVerticalGridLines}"
+            IsChecked="{Binding ViewModel.ShowVerticalGridLines, Mode=TwoWay}" />
+        </StackPanel>
+      </HeaderedContentControl>
+      <HeaderedContentControl
+        Style="{StaticResource SettingsSectionStyle}"
+        Header="{localization:LocalizationHelperExtension DateFormat}">
+        <StackPanel>
+          <TextBlock
+            x:Name="DateFormatExampleTextBlock"
+            Margin="0"
+            FontSize="12"
+            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+            Text="" />
+          <ComboBox
+            x:Name="DateFormatComboBox"
+            Width="200"
+            Margin="0,0,0,0"
+            HorizontalAlignment="Left"
+            SelectionChanged="DateFormatComboBox_SelectionChanged">
+            <ComboBoxItem
+              Content="{localization:LocalizationHelperExtension App}" />
+            <ComboBoxItem
+              Content="{localization:LocalizationHelperExtension System}" />
+            <ComboBoxItem
+              Content="{localization:LocalizationHelperExtension Universal}" />
+          </ComboBox>
+        </StackPanel>
+      </HeaderedContentControl>
+      <HeaderedContentControl
+        Style="{StaticResource SettingsSectionStyle}"
+        Header="{localization:LocalizationHelperExtension TabDisplay}">
+        <StackPanel>
+          <ComboBox
+            SelectedValue="{Binding ViewModel.TabDisplayMode, Mode=TwoWay}"
+            SelectedValuePath="Tag">
+            <ComboBoxItem
+              Content="{localization:LocalizationHelperExtension TopTabs}"
+              Tag="{x:Static models:TabDisplayMode.Top}" />
+            <ComboBoxItem
+              Content="{localization:LocalizationHelperExtension SideTabs}"
+              Tag="{x:Static models:TabDisplayMode.Side}" />
+          </ComboBox>
+        </StackPanel>
+      </HeaderedContentControl>
+      <HeaderedContentControl
+        Style="{StaticResource SettingsSectionStyle}"
+        Header="{localization:LocalizationHelperExtension BackgroundTabRefreshTitle}">
+        <StackPanel>
+          <TextBlock
+            Margin="0"
+            TextWrapping="Wrap"
+            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+            Text="{localization:LocalizationHelperExtension BackgroundTabRefreshDescription}" />
+          <ComboBox
+            x:Name="BackgroundTabRefreshModeComboBox"
+            HorizontalAlignment="Left"
+            MinWidth="280"
+            SelectedValuePath="Tag"
+            SelectedValue="{Binding ViewModel.BackgroundTabRefreshMode, Mode=TwoWay}">
+            <ComboBoxItem
+              Content="{localization:LocalizationHelperExtension BackgroundTabAlwaysUpdate}"
+              Tag="{x:Static models:BackgroundTabRefreshMode.AlwaysUpdate}" />
+            <ComboBoxItem
+              Content="{localization:LocalizationHelperExtension BackgroundTabWhenMany}"
+              Tag="{x:Static models:BackgroundTabRefreshMode.WhenManyTabs}" />
+            <ComboBoxItem
+              Content="{localization:LocalizationHelperExtension BackgroundTabAlwaysPause}"
+              Tag="{x:Static models:BackgroundTabRefreshMode.AlwaysPause}" />
+          </ComboBox>
+          <StackPanel
+            Orientation="Horizontal"
+            Margin="0,8,0,0"
+            IsEnabled="{Binding ViewModel.IsBackgroundTabThresholdEnabled}">
+            <TextBlock
+              VerticalAlignment="Center"
+              Margin="0,0,12,0"
+              Text="{localization:LocalizationHelperExtension BackgroundTabRefreshThreshold}" />
+            <ui:NumberBox
+              x:Name="BackgroundTabRefreshThresholdNumberBox"
+              Width="120"
+              Minimum="2"
+              Maximum="100"
+              MaxDecimalPlaces="0"
+              Value="{Binding ViewModel.BackgroundTabRefreshThreshold, Mode=TwoWay}" />
+          </StackPanel>
+        </StackPanel>
+      </HeaderedContentControl>
+      <HeaderedContentControl
+        Style="{StaticResource SettingsSectionStyle}"
+        Header="{localization:LocalizationHelperExtension Operation}">
+        <StackPanel>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition
+                Width="*" />
+              <ColumnDefinition
+                Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock
+              x:Name="RowSelectionFirstColumnTextBlock"
+              VerticalAlignment="Center"
+              Text="{localization:LocalizationHelperExtension FileFolderSelectionFirstColumn}" />
+            <!--  1列目選択モードは常にオン（固定）  -->
+            <ui:ToggleSwitch
+              Grid.Column="1"
+              HorizontalAlignment="Right"
+              IsChecked="{Binding ViewModel.IsRowSelectionFirstColumnOnly, Mode=TwoWay}"
+              IsEnabled="False" />
+          </Grid>
+        </StackPanel>
+      </HeaderedContentControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
