@@ -13,6 +13,7 @@ public partial class ExplorerViewModel
         if (_isClosed || IsTabVisible == visible) return;
         bool wasEnabled = IsAutomaticRefreshEnabled;
         IsTabVisible = visible;
+        _cloudStatus?.SetActive(visible);
         UpdateAutomaticRefreshState(wasEnabled);
     }
 

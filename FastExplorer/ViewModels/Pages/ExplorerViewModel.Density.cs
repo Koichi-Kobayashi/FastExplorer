@@ -20,6 +20,7 @@ public partial class ExplorerViewModel
     public double ListViewFontSize => Math.Clamp(DensitySizes.Font * _temporaryZoom, 8, 24);
     public double ListViewItemHeight => DensitySizes.Height * _temporaryZoom;
     public double DetailsIconSize => Math.Clamp(DensitySizes.Icon * _temporaryZoom, 12, 40);
+    public double CloudStatusIconSize => Math.Max(1, Math.Min(16 * _temporaryZoom, ListViewItemHeight - 2 * DensitySizes.Padding * _temporaryZoom));
     public Thickness FileCellPadding => new(0, DensitySizes.Padding * _temporaryZoom, 0, DensitySizes.Padding * _temporaryZoom);
     public Thickness FileItemMargin => new(8, DensitySizes.Padding * _temporaryZoom, 8, DensitySizes.Padding * _temporaryZoom);
 
@@ -45,6 +46,7 @@ public partial class ExplorerViewModel
         OnPropertyChanged(nameof(ListViewFontSize));
         OnPropertyChanged(nameof(ListViewItemHeight));
         OnPropertyChanged(nameof(DetailsIconSize));
+        OnPropertyChanged(nameof(CloudStatusIconSize));
         OnPropertyChanged(nameof(FileCellPadding));
         OnPropertyChanged(nameof(FileItemMargin));
     }

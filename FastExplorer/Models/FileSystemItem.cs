@@ -28,6 +28,12 @@ namespace FastExplorer.Models
         private FileAttributes _attributes;
         internal bool HasCachedSize => _isSizeResolved;
         public FileSystemItem IconItem => this;
+        private CloudStatusResult? _cloudStatus;
+        public CloudStatusResult? CloudStatus
+        {
+            get => _cloudStatus;
+            internal set { if (_cloudStatus == value) return; _cloudStatus = value; OnPropertyChanged(nameof(CloudStatus)); }
+        }
 
         /// <summary>
         /// アイテムの名前を取得または設定します
@@ -56,6 +62,7 @@ namespace FastExplorer.Models
             {
                 if (_fullPath == value) return;
                 _fullPath = value;
+                CloudStatus = null;
                 _isSizeResolved = false;
                 _cachedFormattedSize = null;
                 OnPropertyChanged(nameof(FullPath));
@@ -67,6 +74,7 @@ namespace FastExplorer.Models
 
         internal void RefreshFrom(FileSystemItem source)
         {
+            _cloudStatus = null;
             _name = source._name;
             _fullPath = source._fullPath;
             _size = source._size;

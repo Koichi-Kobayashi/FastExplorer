@@ -1017,4 +1017,18 @@ Would you like to open Microsoft Store?</value>
   <data name="ShowOnHome" xml:space="preserve"><value>Show on Home</value></data>
   <data name="ContextMenuOptions" xml:space="preserve"><value>Menu options</value></data>
   <data name="ContextMenuSettingsDescription" xml:space="preserve"><value>Choose the options shown when you right-click files or folders.</value></data>
+  <data name="CloudStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="CloudStatusNone" xml:space="preserve"><value>No status</value></data>
+  <data name="CloudStatusOnlineOnly" xml:space="preserve"><value>Online-only</value></data>
+  <data name="CloudStatusAvailableLocally" xml:space="preserve"><value>Locally available</value></data>
+  <data name="CloudStatusAlwaysAvailable" xml:space="preserve"><value>Always available on this device</value></data>
+  <data name="CloudStatusPendingUpload" xml:space="preserve"><value>Pending upload</value></data>
+  <data name="CloudStatusPendingDownload" xml:space="preserve"><value>Pending download</value></data>
+  <data name="CloudStatusSyncing" xml:space="preserve"><value>Syncing</value></data>
+  <data name="CloudStatusSyncError" xml:space="preserve"><value>Sync error</value></data>
+  <data name="CloudStatusWarning" xml:space="preserve"><value>Warning</value></data>
+  <data name="CloudStatusExcluded" xml:space="preserve"><value>Excluded from sync</value></data>
+  <data name="CloudStatusPending" xml:space="preserve"><value>Sync pending</value></data>
+  <data name="CloudStatusUnknown" xml:space="preserve"><value>Unknown status</value></data>
+  <data name="CloudStatusUnavailable" xml:space="preserve"><value>Status unavailable</value></data>
 </root>

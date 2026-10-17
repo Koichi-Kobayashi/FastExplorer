@@ -156,6 +156,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         partial void OnCurrentPathChanged(string value)
         {
+            CloudPathChanged();
             _deferredFolderRefresh = false;
             _deferredTagRefresh = false;
             _deferredHomeRefresh = false;
@@ -835,6 +836,7 @@ namespace FastExplorer.ViewModels.Pages
             // Rebind currently displayed composites as well as invalidating path-specific Shell state.
             // The ordinary extension icon cache remains shared across tabs and refreshes.
             ShellOverlayCache.Shared.InvalidateFolder(CurrentPath);
+            _cloudStatus?.Refresh(force: showProgressRing);
             // 明示的な更新も保留済みの変更を取り込むため、再表示時に重ねて取得しない。
             _deferredFolderRefresh = false;
             _deferredTagRefresh = false;
@@ -3249,6 +3251,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void OnFileSystemChanged(object sender, FileSystemEventArgs e)
         {
+            CloudStatusCache.Shared.Invalidate(e.FullPath);
             // FileSystemWatcherは既にCurrentPathを監視しているので、
             // イベントが発生したということは、そのディレクトリ内で何かが変更されたということ
             // パスの比較は不要（FileSystemWatcherが監視しているディレクトリ内の変更のみが通知される）
@@ -3266,6 +3269,8 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void OnFileSystemRenamed(object sender, RenamedEventArgs e)
         {
+            CloudStatusCache.Shared.Invalidate(e.OldFullPath);
+            CloudStatusCache.Shared.Invalidate(e.FullPath);
             // リネーム編集中もDB更新は必要。一覧の更新だけを末尾で抑制する。
             // FileSystemWatcherは既にCurrentPathを監視しているので、
             // イベントが発生したということは、そのディレクトリ内で何かが変更されたということ
@@ -3430,6 +3435,7 @@ namespace FastExplorer.ViewModels.Pages
             CancelPendingUiWork();
             CleanupStatusBar();
             _isClosed = true;
+            _cloudStatus?.Dispose();
             _navigationCancellationTokenSource?.Cancel();
             _navigationCancellationTokenSource?.Dispose();
             _navigationCancellationTokenSource = null;

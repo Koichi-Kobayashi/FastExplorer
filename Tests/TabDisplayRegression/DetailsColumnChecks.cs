@@ -44,8 +44,8 @@ internal static partial class Program
             new DetailsColumnSetting { Id = "Size", Width = 333, DisplayIndex = 0 },
             new DetailsColumnSetting { Id = "unknown", Width = 55, DisplayIndex = 2 }
         });
-        Assert(malformed.Count == 8 && malformed[0].Id == "Name" && malformed[0].IsVisible && malformed[0].Width == 350, "Invalid, duplicate and unknown columns are normalized and name is mandatory");
-        Assert(malformed.Select(column => column.DisplayIndex).SequenceEqual(Enumerable.Range(0, 8)), "Normalized indices are unique");
+        Assert(malformed.Count == DetailsColumnSetting.Defaults().Count && malformed[0].Id == "Name" && malformed[0].IsVisible && malformed[0].Width == 350, "Invalid, duplicate and unknown columns are normalized and name is mandatory");
+        Assert(malformed.Select(column => column.DisplayIndex).SequenceEqual(Enumerable.Range(0, DetailsColumnSetting.Defaults().Count)), "Normalized indices are unique");
         var changes = 0; service.DetailsColumnsChanged += (_, _) => changes++;
         var saved = service.GetDetailsColumns().Select(column => column.Id == "Size" ? column with { IsVisible = false, Width = 177 } : column).ToList();
         service.SetDetailsColumns(saved); service.SetDetailsColumns(saved);
@@ -124,7 +124,7 @@ internal static partial class Program
                         using var stream = File.Create(Path.Combine(Directory.GetCurrentDirectory(), ".test-results", "detail-column-menu-" + theme + ".png"));
                         encoder.Save(stream);
                     }
-                    Assert(menu.Items.OfType<MenuItem>().Count(item => item.IsCheckable) == 8, "Only existing columns are enumerated");
+                    Assert(menu.Items.OfType<MenuItem>().Count(item => item.IsCheckable) == DetailsColumnSetting.Defaults().Count, "All detail columns are enumerated");
                     Assert(DetailsItem(menu, "DetailsColumn.Name").IsChecked && !DetailsItem(menu, "DetailsColumn.Name").IsEnabled, "Name menu entry is checked and disabled");
                     Assert(!DetailsItem(menu, "DetailsColumn.FullPath").IsChecked && !DetailsItem(menu, "DetailsColumn.FullPath").IsEnabled, "Context-only full path stays unavailable in normal folders");
                     var toggle = DetailsItem(menu, "DetailsColumn.Size");

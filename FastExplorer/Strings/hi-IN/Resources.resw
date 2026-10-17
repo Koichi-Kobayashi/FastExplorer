@@ -1017,4 +1017,18 @@
   <data name="ShowOnHome" xml:space="preserve"><value>होम पर दिखाएँ</value></data>
   <data name="ContextMenuOptions" xml:space="preserve"><value>मेन्यू के विकल्प</value></data>
   <data name="ContextMenuSettingsDescription" xml:space="preserve"><value>फ़ाइलों या फ़ोल्डरों पर राइट-क्लिक करने पर दिखने वाले विकल्प चुनें।</value></data>
+  <data name="CloudStatus" xml:space="preserve"><value>स्थिति</value></data>
+  <data name="CloudStatusNone" xml:space="preserve"><value>कोई स्थिति नहीं</value></data>
+  <data name="CloudStatusOnlineOnly" xml:space="preserve"><value>केवल ऑनलाइन</value></data>
+  <data name="CloudStatusAvailableLocally" xml:space="preserve"><value>स्थानीय रूप से उपलब्ध</value></data>
+  <data name="CloudStatusAlwaysAvailable" xml:space="preserve"><value>इस डिवाइस पर हमेशा उपलब्ध</value></data>
+  <data name="CloudStatusPendingUpload" xml:space="preserve"><value>अपलोड लंबित</value></data>
+  <data name="CloudStatusPendingDownload" xml:space="preserve"><value>डाउनलोड लंबित</value></data>
+  <data name="CloudStatusSyncing" xml:space="preserve"><value>सिंक हो रहा है</value></data>
+  <data name="CloudStatusSyncError" xml:space="preserve"><value>सिंक त्रुटि</value></data>
+  <data name="CloudStatusWarning" xml:space="preserve"><value>चेतावनी</value></data>
+  <data name="CloudStatusExcluded" xml:space="preserve"><value>सिंक से बाहर</value></data>
+  <data name="CloudStatusPending" xml:space="preserve"><value>सिंक लंबित</value></data>
+  <data name="CloudStatusUnknown" xml:space="preserve"><value>स्थिति अज्ञात</value></data>
+  <data name="CloudStatusUnavailable" xml:space="preserve"><value>स्थिति उपलब्ध नहीं</value></data>
 </root>

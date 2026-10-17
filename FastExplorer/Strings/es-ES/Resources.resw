@@ -1017,4 +1017,18 @@
   <data name="ShowOnHome" xml:space="preserve"><value>Mostrar en Inicio</value></data>
   <data name="ContextMenuOptions" xml:space="preserve"><value>Opciones del menú</value></data>
   <data name="ContextMenuSettingsDescription" xml:space="preserve"><value>Configura las opciones al hacer clic derecho en archivos o carpetas.</value></data>
+  <data name="CloudStatus" xml:space="preserve"><value>Estado</value></data>
+  <data name="CloudStatusNone" xml:space="preserve"><value>Sin estado</value></data>
+  <data name="CloudStatusOnlineOnly" xml:space="preserve"><value>Solo en línea</value></data>
+  <data name="CloudStatusAvailableLocally" xml:space="preserve"><value>Disponible localmente</value></data>
+  <data name="CloudStatusAlwaysAvailable" xml:space="preserve"><value>Siempre disponible en este dispositivo</value></data>
+  <data name="CloudStatusPendingUpload" xml:space="preserve"><value>Carga pendiente</value></data>
+  <data name="CloudStatusPendingDownload" xml:space="preserve"><value>Descarga pendiente</value></data>
+  <data name="CloudStatusSyncing" xml:space="preserve"><value>Sincronizando</value></data>
+  <data name="CloudStatusSyncError" xml:space="preserve"><value>Error de sincronización</value></data>
+  <data name="CloudStatusWarning" xml:space="preserve"><value>Advertencia</value></data>
+  <data name="CloudStatusExcluded" xml:space="preserve"><value>Excluido de la sincronización</value></data>
+  <data name="CloudStatusPending" xml:space="preserve"><value>Sincronización pendiente</value></data>
+  <data name="CloudStatusUnknown" xml:space="preserve"><value>Estado desconocido</value></data>
+  <data name="CloudStatusUnavailable" xml:space="preserve"><value>Estado no disponible</value></data>
 </root>

@@ -1,6 +1,8 @@
 ﻿using System.Windows;
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ShellOverlayRegression")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CloudStatusRegression")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("TabDisplayRegression")]
 
 [assembly: ThemeInfo(
     ResourceDictionaryLocation.None, //where theme specific resource dictionaries are located

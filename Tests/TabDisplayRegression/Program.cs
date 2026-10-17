@@ -163,6 +163,7 @@ internal static partial class Program
                     CheckLayout(app, service, theme);
                     ConfigurePageResources(app);
                     CheckDetailsColumns(root, theme);
+                    CheckCloudStatusColumns(root, theme);
                 }
             }
             else if (args.Contains("--header-context-only"))
@@ -803,10 +804,10 @@ internal static partial class Program
             Assert(strips.Count(s => s.IsVisible) == 2 && vm.TabDisplayMode == TabDisplayMode.Side, "Actual Side Single to Split stays Side");
             left = strips.Single(s => s.Owner.Name == "LeftPaneTabControl");
             var settingsVm = new SettingsViewModel(service);
-            var appearance = new FastExplorer.Views.Pages.SettingsPage.AppearanceSettingsPage(settingsVm);
+            var appearance = new FastExplorer.Views.Pages.SettingsPage.FileListSettingsPage(settingsVm);
             appearance.Measure(new Size(800, 600)); appearance.Arrange(new Rect(0, 0, 800, 600)); appearance.UpdateLayout(); Pump();
             var selector = Descendants<ComboBox>(appearance).Single(c => c.Items.OfType<ComboBoxItem>().Any(i => i.Tag is TabDisplayMode));
-            Assert(selector.SelectedValue is TabDisplayMode.Side, "Opening Appearance preserves the saved Side mode");
+            Assert(selector.SelectedValue is TabDisplayMode.Side, "Opening File List settings preserves the saved Side mode");
             Invoke(page, "TabDisplayContextMenu_Opened", left.ContextMenu, new RoutedEventArgs());
             var currentModes = left.ContextMenu.Items.OfType<MenuItem>().Single(i => i.Name == "TabDisplayModeMenu").Items.OfType<MenuItem>().ToArray();
             selector.SelectedValue = TabDisplayMode.Top; Pump();
@@ -859,7 +860,7 @@ internal static partial class Program
             Await(settingsVm.OnNavigatedFromAsync());
             CheckSynchronized(TabDisplayMode.Top);
             var reopenedSettings = new SettingsViewModel(service);
-            var reopenedAppearance = new FastExplorer.Views.Pages.SettingsPage.AppearanceSettingsPage(reopenedSettings);
+            var reopenedAppearance = new FastExplorer.Views.Pages.SettingsPage.FileListSettingsPage(reopenedSettings);
             reopenedAppearance.Measure(new Size(800, 600)); reopenedAppearance.Arrange(new Rect(0, 0, 800, 600)); reopenedAppearance.UpdateLayout(); Pump();
             var reopenedSelector = Descendants<ComboBox>(reopenedAppearance).Single(c => c.Items.OfType<ComboBoxItem>().Any(i => i.Tag is TabDisplayMode));
             Assert(reopenedSelector.SelectedValue is TabDisplayMode.Top, "Reopened Appearance reads the latest menu choice");

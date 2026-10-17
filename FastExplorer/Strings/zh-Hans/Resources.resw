@@ -1017,4 +1017,18 @@
   <data name="ShowOnHome" xml:space="preserve"><value>在主页显示</value></data>
   <data name="ContextMenuOptions" xml:space="preserve"><value>菜单显示</value></data>
   <data name="ContextMenuSettingsDescription" xml:space="preserve"><value>设置右键单击文件或文件夹时显示的菜单。</value></data>
+  <data name="CloudStatus" xml:space="preserve"><value>状态</value></data>
+  <data name="CloudStatusNone" xml:space="preserve"><value>无状态</value></data>
+  <data name="CloudStatusOnlineOnly" xml:space="preserve"><value>仅联机</value></data>
+  <data name="CloudStatusAvailableLocally" xml:space="preserve"><value>本地可用</value></data>
+  <data name="CloudStatusAlwaysAvailable" xml:space="preserve"><value>始终在此设备上可用</value></data>
+  <data name="CloudStatusPendingUpload" xml:space="preserve"><value>等待上传</value></data>
+  <data name="CloudStatusPendingDownload" xml:space="preserve"><value>等待下载</value></data>
+  <data name="CloudStatusSyncing" xml:space="preserve"><value>正在同步</value></data>
+  <data name="CloudStatusSyncError" xml:space="preserve"><value>同步错误</value></data>
+  <data name="CloudStatusWarning" xml:space="preserve"><value>警告</value></data>
+  <data name="CloudStatusExcluded" xml:space="preserve"><value>已排除同步</value></data>
+  <data name="CloudStatusPending" xml:space="preserve"><value>等待同步</value></data>
+  <data name="CloudStatusUnknown" xml:space="preserve"><value>状态未知</value></data>
+  <data name="CloudStatusUnavailable" xml:space="preserve"><value>无法获取状态</value></data>
 </root>

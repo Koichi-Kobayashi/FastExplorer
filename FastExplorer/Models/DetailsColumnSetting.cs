@@ -9,7 +9,7 @@ public sealed record DetailsColumnSetting
 
     public static List<DetailsColumnSetting> Defaults() => new[]
     {
-        ("Name", 350d), ("FullPath", 420d), ("OriginalPath", 420d), ("DeletedDate", 160d),
+        ("Name", 350d), ("CloudStatus", 56d), ("FullPath", 420d), ("OriginalPath", 420d), ("DeletedDate", 160d),
         ("Size", 100d), ("Extension", 90d), ("LastModified", 200d), ("TagsText", 150d)
     }.Select((column, index) => new DetailsColumnSetting { Id = column.Item1, Width = column.Item2, DisplayIndex = index }).ToList();
 
@@ -27,6 +27,12 @@ public sealed record DetailsColumnSetting
                 DisplayIndex = Math.Max(0, saved.DisplayIndex)
             };
         }).OrderBy(column => column.Id == "Name" ? -1 : column.DisplayIndex).ToList();
+        // Insert a new column without reordering the user's existing columns or duplicating indices.
+        if (!incoming.ContainsKey("CloudStatus"))
+        {
+            var cloud = columns.Single(column => column.Id == "CloudStatus");
+            columns.Remove(cloud); columns.Insert(1, cloud);
+        }
         return columns.Select((column, index) => column with { DisplayIndex = index }).ToList();
     }
 }

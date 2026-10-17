@@ -1814,6 +1814,23 @@
                 </DataTemplate>
               </DataGridTemplateColumn.CellEditingTemplate>
             </DataGridTemplateColumn>
+                <DataGridTemplateColumn Width="56" MinWidth="40"
+                  Header="{localization:LocalizationHelperExtension CloudStatus}"
+                  IsReadOnly="True" CanUserSort="False" SortMemberPath="CloudStatus">
+                  <DataGridTemplateColumn.Visibility>
+                    <Binding Path="Data.CloudStatus.IsEligible" Source="{StaticResource CellDensityProxy}"
+                      Converter="{StaticResource BooleanToVisibilityConverter}" FallbackValue="Collapsed" />
+                  </DataGridTemplateColumn.Visibility>
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <controls:CloudStatusImage Item="{Binding IconItem}"
+                        Session="{Binding DataContext.ViewModel.CloudStatus, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                        Width="{Binding DataContext.ViewModel.CloudStatusIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                        Height="{Binding DataContext.ViewModel.CloudStatusIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                        HorizontalAlignment="Center" VerticalAlignment="Center" UseLayoutRounding="True" />
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
             <!--  フルパス（ごみ箱のときに表示）  -->
             <DataGridTemplateColumn
               Width="420"
@@ -3393,6 +3410,23 @@
                       </StackPanel>
                     </DataTemplate>
                   </DataGridTemplateColumn.CellEditingTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTemplateColumn Width="56" MinWidth="40"
+                  Header="{localization:LocalizationHelperExtension CloudStatus}"
+                  IsReadOnly="True" CanUserSort="False" SortMemberPath="CloudStatus">
+                  <DataGridTemplateColumn.Visibility>
+                    <Binding Path="Data.CloudStatus.IsEligible" Source="{StaticResource CellDensityProxy}"
+                      Converter="{StaticResource BooleanToVisibilityConverter}" FallbackValue="Collapsed" />
+                  </DataGridTemplateColumn.Visibility>
+                  <DataGridTemplateColumn.CellTemplate>
+                    <DataTemplate>
+                      <controls:CloudStatusImage Item="{Binding IconItem}"
+                        Session="{Binding DataContext.ViewModel.CloudStatus, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                        Width="{Binding DataContext.ViewModel.CloudStatusIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                        Height="{Binding DataContext.ViewModel.CloudStatusIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                        HorizontalAlignment="Center" VerticalAlignment="Center" UseLayoutRounding="True" />
+                    </DataTemplate>
+                  </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
                 <!--  フルパス（ごみ箱のときに表示）  -->
                 <DataGridTemplateColumn

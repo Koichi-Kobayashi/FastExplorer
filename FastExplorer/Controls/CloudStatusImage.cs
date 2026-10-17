@@ -1,0 +1,227 @@
+using System.ComponentModel;
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using FastExplorer.Helpers;
+using FastExplorer.Models;
+using FastExplorer.Services;
+
+namespace FastExplorer.Controls;
+
+/// <summary>A fixed-size status surface; requests originate only from intersecting realized cells.</summary>
+public sealed class CloudStatusImage : FrameworkElement
+{
+    public static readonly DependencyProperty ItemProperty = DependencyProperty.Register(nameof(Item), typeof(FileSystemItem), typeof(CloudStatusImage), new PropertyMetadata(null, BindingChanged));
+    public static readonly DependencyProperty SessionProperty = DependencyProperty.Register(nameof(Session), typeof(CloudStatusSession), typeof(CloudStatusImage), new PropertyMetadata(null, BindingChanged));
+    public static readonly DependencyProperty NeutralBrushProperty = DependencyProperty.Register(nameof(NeutralBrush), typeof(Brush), typeof(CloudStatusImage), new FrameworkPropertyMetadata(Brushes.Gray, FrameworkPropertyMetadataOptions.AffectsRender, ThemeChanged));
+    public FileSystemItem? Item { get => (FileSystemItem?)GetValue(ItemProperty); set => SetValue(ItemProperty, value); }
+    public CloudStatusSession? Session { get => (CloudStatusSession?)GetValue(SessionProperty); set => SetValue(SessionProperty, value); }
+    public Brush NeutralBrush { get => (Brush)GetValue(NeutralBrushProperty); set => SetValue(NeutralBrushProperty, value); }
+    private readonly CloudStatusCache _cache;
+    private Viewport? _viewport;
+    private FileSystemItem? _observedItem;
+    private CloudStatusSession? _observedSession;
+    private CancellationTokenSource? _request;
+    private ImageSource? _image;
+    private CloudStatusResult? _status;
+    private long _revision, _version;
+    private bool _inViewport, _deferred;
+    internal CloudStatusResult? DisplayedStatus => _status;
+    internal ImageSource? DisplayedImage => _image;
+    public CloudStatusImage() : this(CloudStatusCache.Shared) { }
+    internal CloudStatusImage(CloudStatusCache cache)
+    {
+        _cache = cache;
+        SetResourceReference(NeutralBrushProperty, "TextFillColorSecondaryBrush");
+        Loaded += (_, _) => Attach();
+        Unloaded += (_, _) => { _viewport?.Remove(this); _viewport = null; Observe(false); Reset(); };
+        IsVisibleChanged += (_, _) => { if (!IsVisible) Reset(); _viewport?.Dirty(); };
+        SizeChanged += (_, _) => { Reset(); _viewport?.Dirty(); };
+    }
+    protected override Size MeasureOverride(Size availableSize) => new(double.IsNaN(Width) ? 16 : Width, double.IsNaN(Height) ? 16 : Height);
+    private static void BindingChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
+    { var view = (CloudStatusImage)sender; view.Observe(view.IsLoaded); view.Reset(); view._viewport?.Dirty(); }
+    private static void ThemeChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
+    { var view = (CloudStatusImage)sender; view.Reset(); view._viewport?.Dirty(); }
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    { base.OnDpiChanged(oldDpi, newDpi); Reset(); _viewport?.Dirty(); }
+    private void Attach()
+    {
+        Observe(true);
+        FrameworkElement host = this;
+        for (DependencyObject? parent = VisualTreeHelper.GetParent(this); parent != null; parent = VisualTreeHelper.GetParent(parent))
+        { if (parent is FrameworkElement element) host = element; if (parent is ScrollContentPresenter) break; }
+        _viewport = Viewport.For(host); _viewport.Add(this);
+    }
+    private void Observe(bool loaded)
+    {
+        if (_observedItem != null) _observedItem.PropertyChanged -= ItemUpdated;
+        if (_observedSession != null) _observedSession.PropertyChanged -= SessionUpdated;
+        if (_observedItem != null || _observedSession != null) LocalizationHelper.LanguageChanged -= LanguageChanged;
+        _observedItem = loaded ? Item : null; _observedSession = loaded ? Session : null;
+        if (_observedItem != null) _observedItem.PropertyChanged += ItemUpdated;
+        if (_observedSession != null) _observedSession.PropertyChanged += SessionUpdated;
+        if (_observedItem != null || _observedSession != null) LocalizationHelper.LanguageChanged += LanguageChanged;
+    }
+    private void ItemUpdated(object? sender, PropertyChangedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName is nameof(FileSystemItem.FullPath) or nameof(FileSystemItem.IconItem))
+        { Reset(); _viewport?.Dirty(); }
+    }
+    private void SessionUpdated(object? sender, PropertyChangedEventArgs e) { Reset(); _viewport?.Dirty(); }
+    private void LanguageChanged(object? sender, string language) => UpdateTooltip();
+    private void UpdateTooltip() => ToolTip = _status == null ? null : LocalizationHelper.GetString(_status.TooltipKey);
+    private void Reset()
+    {
+        _revision++; _version = 0; _deferred = false;
+        _request?.Cancel(); _request = null;
+        _status = null; _image = null; ToolTip = null; InvalidateVisual();
+    }
+    internal void UpdateViewport(bool visible)
+    {
+        if (!visible || !IsLoaded || !IsVisible || Session is not { IsEligible: true, IsActive: true } session)
+        { if (_inViewport || _request != null) Reset(); _inViewport = false; return; }
+        _inViewport = true;
+        if (_request != null || _deferred || Item is not { IsNetworkResource: false } item ||
+            !session.Accepts(item.FullPath, session.Generation) || (_status != null && _cache.IsCurrent(item.FullPath, _version))) return;
+        var ct = CancellationTokenSource.CreateLinkedTokenSource(session.Token);
+        ct.CancelAfter(TimeSpan.FromSeconds(10)); _request = ct;
+        _ = FetchAsync(item, item.FullPath, session, session.Generation, _revision, ct);
+    }
+    private async Task FetchAsync(FileSystemItem item, string path, CloudStatusSession session, long generation, long revision, CancellationTokenSource cancellation)
+    {
+        try
+        {
+            var result = await _cache.GetAsync(path, cancellation.Token);
+            if (!Accepts()) return;
+            if (result is not { } found) { _deferred = true; return; }
+            if (!_cache.IsCurrent(path, found.Version)) { _deferred = true; return; }
+            _version = found.Version; _status = found.Status with { Generation = generation };
+            item.CloudStatus = _status; UpdateTooltip(); InvalidateVisual();
+            var dpi = VisualTreeHelper.GetDpi(this);
+            int pixels = Math.Clamp((int)Math.Ceiling(Math.Max(ActualWidth * dpi.DpiScaleX, ActualHeight * dpi.DpiScaleY)), 12, 64);
+            var image = await CloudStatusImages.Shared.GetAsync(_status.State, pixels, (int)Math.Round(dpi.PixelsPerInchX), NeutralBrush.ToString()).WaitAsync(cancellation.Token);
+            if (Accepts() && _cache.IsCurrent(path, found.Version)) { _image = image; InvalidateVisual(); }
+        }
+        catch (OperationCanceledException)
+        {
+            // Invalidation can cancel shared queued work without cancelling this particular row.
+            if (Accepts()) { _deferred = false; _viewport?.Dirty(); }
+        }
+        catch (Exception ex)
+        {
+            if (Accepts()) { _status = CloudStatusResult.FromShell(path, ex.HResult, 0, 0) with { Generation = generation }; item.CloudStatus = _status; UpdateTooltip(); InvalidateVisual(); }
+        }
+        finally { if (ReferenceEquals(_request, cancellation)) _request = null; cancellation.Dispose(); }
+        bool Accepts() => !cancellation.IsCancellationRequested && revision == _revision && IsLoaded && IsVisible &&
+            ReferenceEquals(Item, item) && item.FullPath == path && ReferenceEquals(Session, session) && session.Accepts(path, generation);
+    }
+    protected override void OnRender(DrawingContext dc)
+    {
+        base.OnRender(dc);
+        // Transparent surface keeps neutral/empty status tooltips hit-testable.
+        dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
+        if (_status == null || _status.State == CloudItemState.None) return;
+        if (_image != null) { dc.DrawImage(_image, new Rect(RenderSize)); return; }
+        double size = Math.Min(ActualWidth, ActualHeight);
+        if (size <= 0) return;
+        dc.PushTransform(new TranslateTransform((ActualWidth - size) / 2, (ActualHeight - size) / 2));
+        dc.PushTransform(new ScaleTransform(size / 16, size / 16));
+        DrawFallback(dc, _status.State, NeutralBrush);
+        dc.Pop(); dc.Pop();
+    }
+    internal static void DrawFallback(DrawingContext dc, CloudItemState state, Brush neutral)
+    {
+        Brush color = state switch
+        {
+            CloudItemState.AvailableLocally or CloudItemState.AlwaysAvailable => Brushes.ForestGreen,
+            CloudItemState.OnlineOnly or CloudItemState.Syncing => Brushes.DodgerBlue,
+            CloudItemState.SyncError => Brushes.IndianRed, CloudItemState.Warning => Brushes.DarkOrange, _ => neutral
+        };
+        var pen = new Pen(color, 1.3);
+        if (state == CloudItemState.OnlineOnly)
+            dc.DrawGeometry(null, pen, Geometry.Parse("M4,12 C0,12 0,7 3,7 C3,2 10,2 11,6 C16,5 17,12 12,12 Z"));
+        else if (state is CloudItemState.AvailableLocally or CloudItemState.AlwaysAvailable)
+        {
+            dc.DrawEllipse(state == CloudItemState.AlwaysAvailable ? color : null, pen, new(8, 8), 6, 6);
+            dc.DrawGeometry(null, new Pen(state == CloudItemState.AlwaysAvailable ? Brushes.White : color, 1.5), Geometry.Parse("M4,8 L7,11 L12,5"));
+        }
+        else if (state == CloudItemState.Syncing)
+            dc.DrawGeometry(null, pen, Geometry.Parse("M3,7 A5,5 0 0 1 12,4 L12,1 M12,4 L9,4 M13,9 A5,5 0 0 1 4,12 L4,15 M4,12 L7,12"));
+        else
+        {
+            dc.DrawEllipse(null, pen, new(8, 8), 6, 6);
+            if (state is CloudItemState.Pending or CloudItemState.PendingUpload or CloudItemState.PendingDownload)
+                dc.DrawGeometry(null, pen, Geometry.Parse("M8,4 L8,8 L11,10"));
+            else if (state == CloudItemState.SyncError) dc.DrawGeometry(null, pen, Geometry.Parse("M5,5 L11,11 M11,5 L5,11"));
+            else if (state == CloudItemState.Excluded) dc.DrawLine(pen, new(4, 8), new(12, 8));
+            else dc.DrawText(new FormattedText(state == CloudItemState.Warning ? "!" : "?", CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight, new Typeface("Segoe UI"), 12, color, 1), new(5, 0));
+        }
+    }
+
+    private sealed class Viewport
+    {
+        private static readonly ConditionalWeakTable<FrameworkElement, Viewport> Instances = new();
+        private readonly FrameworkElement _host;
+        private readonly HashSet<CloudStatusImage> _views = new();
+        private readonly Dictionary<CloudStatusCache, int> _caches = new();
+        private bool _queued;
+        internal static Viewport For(FrameworkElement host) => Instances.GetValue(host, h => new(h));
+        private Viewport(FrameworkElement host) => _host = host;
+        internal void Add(CloudStatusImage view)
+        {
+            if (!_views.Add(view)) return;
+            if (_views.Count == 1) { _host.LayoutUpdated += Layout; _host.IsVisibleChanged += Visibility; }
+            if (!_caches.TryGetValue(view._cache, out int count))
+            { view._cache.Invalidated += Invalidated; view._cache.CapacityAvailable += Capacity; }
+            _caches[view._cache] = count + 1; Dirty();
+        }
+        internal void Remove(CloudStatusImage view)
+        {
+            if (!_views.Remove(view)) return;
+            int count = _caches[view._cache];
+            if (count == 1) { view._cache.Invalidated -= Invalidated; view._cache.CapacityAvailable -= Capacity; _caches.Remove(view._cache); }
+            else _caches[view._cache] = count - 1;
+            if (_views.Count == 0) { _host.LayoutUpdated -= Layout; _host.IsVisibleChanged -= Visibility; }
+        }
+        private void Layout(object? sender, EventArgs e) => Dirty();
+        private void Visibility(object sender, DependencyPropertyChangedEventArgs e) => Dirty();
+        internal void Dirty()
+        {
+            if (_queued || _views.Count == 0 || _host.Dispatcher.HasShutdownStarted) return;
+            _queued = true;
+            _host.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() =>
+            {
+                _queued = false;
+                foreach (var view in _views.ToArray())
+                {
+                    bool visible = false;
+                    if (_host.IsVisible && view.IsVisible && view.ActualWidth > 0 && view.ActualHeight > 0)
+                        try { visible = view.TransformToAncestor(_host).TransformBounds(new Rect(view.RenderSize)).IntersectsWith(new Rect(_host.RenderSize)); }
+                        catch (InvalidOperationException) { }
+                    view.UpdateViewport(visible);
+                }
+            }));
+        }
+        private void Capacity()
+        {
+            if (_host.Dispatcher.HasShutdownStarted) return;
+            _host.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() =>
+            { foreach (var view in _views.Where(v => v._deferred).ToArray()) view._deferred = false; Dirty(); }));
+        }
+        private void Invalidated(string? path, bool folder)
+        {
+            if (_host.Dispatcher.HasShutdownStarted) return;
+            _host.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() =>
+            {
+                foreach (var view in _views)
+                    if (view.Item is { } item && (path == null || (folder ? ShellOverlayCache.IsWithin(item.FullPath, path) : item.FullPath.Equals(path, StringComparison.OrdinalIgnoreCase))))
+                        view.Reset();
+                Dirty();
+            }));
+        }
+    }
+}

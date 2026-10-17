@@ -1017,4 +1017,18 @@ Microsoft Storeを開きますか？</value>
   <data name="ShowOnHome" xml:space="preserve"><value>ホームに表示する</value></data>
   <data name="ContextMenuOptions" xml:space="preserve"><value>メニューの表示</value></data>
   <data name="ContextMenuSettingsDescription" xml:space="preserve"><value>ファイルやフォルダーを右クリックしたときのメニューを設定します。</value></data>
+  <data name="CloudStatus" xml:space="preserve"><value>状態</value></data>
+  <data name="CloudStatusNone" xml:space="preserve"><value>状態なし</value></data>
+  <data name="CloudStatusOnlineOnly" xml:space="preserve"><value>オンライン専用</value></data>
+  <data name="CloudStatusAvailableLocally" xml:space="preserve"><value>ローカルで利用可能</value></data>
+  <data name="CloudStatusAlwaysAvailable" xml:space="preserve"><value>常にこのデバイスに保持</value></data>
+  <data name="CloudStatusPendingUpload" xml:space="preserve"><value>アップロード待ち</value></data>
+  <data name="CloudStatusPendingDownload" xml:space="preserve"><value>ダウンロード待ち</value></data>
+  <data name="CloudStatusSyncing" xml:space="preserve"><value>同期中</value></data>
+  <data name="CloudStatusSyncError" xml:space="preserve"><value>同期エラー</value></data>
+  <data name="CloudStatusWarning" xml:space="preserve"><value>警告</value></data>
+  <data name="CloudStatusExcluded" xml:space="preserve"><value>同期対象外</value></data>
+  <data name="CloudStatusPending" xml:space="preserve"><value>同期待ち</value></data>
+  <data name="CloudStatusUnknown" xml:space="preserve"><value>状態不明</value></data>
+  <data name="CloudStatusUnavailable" xml:space="preserve"><value>状態取得不可</value></data>
 </root>
