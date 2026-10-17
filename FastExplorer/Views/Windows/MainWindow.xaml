@@ -4,6 +4,7 @@
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
   xmlns:local="clr-namespace:FastExplorer.Views.Windows"
+  xmlns:controls="clr-namespace:FastExplorer.Controls"
   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
   xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
   Title="{Binding ViewModel.ApplicationTitle, Mode=OneWay}"
@@ -47,7 +48,7 @@
       </Grid.Background>
     </Grid>
 
-    <ui:NavigationView
+    <controls:StartupNavigationView
       x:Name="RootNavigation"
       Grid.Row="1"
       Padding="0"
@@ -56,12 +57,9 @@
       IsBackButtonVisible="Collapsed"
       IsGridSplitterEnabled="True"
       IsPaneToggleVisible="True"
-      ItemInvoked="RootNavigation_ItemInvoked"
       MenuItemsSource="{Binding ViewModel.MenuItems, Mode=OneWay}"
       OpenPaneLength="250"
-      PaneClosed="RootNavigation_PaneClosed"
-      PaneDisplayMode="Left"
-      PaneOpened="RootNavigation_PaneOpened">
+      PaneDisplayMode="Left">
       <ui:NavigationView.ContentOverlay>
         <Grid x:Name="RootNavigationContentOverlayGrid">
           <ui:SnackbarPresenter x:Name="SnackbarPresenter" />
@@ -73,7 +71,7 @@
           <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
         </Style>
       </ui:NavigationView.Resources>
-    </ui:NavigationView>
+    </controls:StartupNavigationView>
 
     <ui:ContentDialogHost
       x:Name="RootContentDialog"

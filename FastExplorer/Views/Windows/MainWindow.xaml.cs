@@ -91,6 +91,11 @@ public partial class MainWindow : INavigationWindow
     )
     {
         InitializeComponent();
+        // Connect inherited routed events with their WPF-UI delegate type;
+        // XAML resolves events on the local subclass as RoutedEventHandler.
+        RootNavigation.ItemInvoked += RootNavigation_ItemInvoked;
+        RootNavigation.PaneClosed += RootNavigation_PaneClosed;
+        RootNavigation.PaneOpened += RootNavigation_PaneOpened;
         InitializeNavigationOverlay();
         TitleBar.WndProcInvoked += TitleBar_WndProcInvoked;
         TitleBar.LayoutUpdated += (_, _) => UpdateTitleBarCommandLayout();
@@ -101,6 +106,26 @@ public partial class MainWindow : INavigationWindow
         _windowSettingsService = windowSettingsService;
         _navigationService = navigationService;
         _snackbarService = snackbarService;
+
+        // 初回のテンプレート適用・描画より前に、保存された開閉状態を復元する。
+        var navSettings = _windowSettingsService.GetSettings();
+        _isPaneOpenedOrClosedFromCode = true;
+        try
+        {
+            RootNavigation.IsPaneOpen = navSettings.IsNavigationPaneOpen;
+            if (navSettings.IsNavigationPaneOpen)
+            {
+                ViewModel.ExpandAllGroups();
+            }
+            else
+            {
+                ViewModel.CollapseAllGroups();
+            }
+        }
+        finally
+        {
+            _isPaneOpenedOrClosedFromCode = false;
+        }
 
         // SnackbarServiceにPresenterを設定
         _snackbarService.SetSnackbarPresenter(SnackbarPresenter);
@@ -118,26 +143,6 @@ public partial class MainWindow : INavigationWindow
             {
                 SetPageService(navigationViewPageProvider);
                 navigationService.SetNavigationControl(nav);
-
-                // 保存されたナビゲーションペインの開閉状態を復元
-                var navSettings = _windowSettingsService.GetSettings();
-                _isPaneOpenedOrClosedFromCode = true;
-                try
-                {
-                    nav.IsPaneOpen = navSettings.IsNavigationPaneOpen;
-                    if (navSettings.IsNavigationPaneOpen)
-                    {
-                        ViewModel.ExpandAllGroups();
-                    }
-                    else
-                    {
-                        ViewModel.CollapseAllGroups();
-                    }
-                }
-                finally
-                {
-                    _isPaneOpenedOrClosedFromCode = false;
-                }
             }
             
             // ViewModelにNavigationServiceを設定

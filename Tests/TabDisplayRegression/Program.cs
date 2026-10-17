@@ -292,8 +292,8 @@ internal static partial class Program
                 typeof(ExplorerViewModel).GetMethod("CleanupTabResources", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(model, null);
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             if (Path.GetDirectoryName(root) != testBase) throw new Exception("Unexpected test path");
-            Directory.Delete(root, true);
             app.Shutdown();
+            Directory.Delete(root, true);
         }
     }
 

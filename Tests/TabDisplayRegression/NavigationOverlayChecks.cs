@@ -5,12 +5,16 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 using FastExplorer.Models;
+using FastExplorer.Services;
 using Wpf.Ui.Controls;
 
 internal static partial class Program
 {
     private static void CheckNavigationOverlay(string theme)
     {
+        CheckMainWindowXamlStartup(theme);
+        CheckNavigationStartup(theme, false);
+        CheckNavigationStartup(theme, true);
         var navigation = new NavigationView { PaneDisplayMode = NavigationViewPaneDisplayMode.Left, IsPaneOpen = false,
             OpenPaneLength = 250, IsGridSplitterEnabled = true };
         var group = new NavigationViewItem { Content = "Group", IsExpanded = false };
@@ -53,5 +57,68 @@ internal static partial class Program
         }
         finally { window.Close(); }
 
+    }
+
+    private static void CheckMainWindowXamlStartup(string theme)
+    {
+        var vm = (FastExplorer.ViewModels.Windows.MainWindowViewModel)
+            System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(
+                typeof(FastExplorer.ViewModels.Windows.MainWindowViewModel));
+        SetField(vm, "_menuItems", new System.Collections.ObjectModel.ObservableCollection<object>());
+        SetField(vm, "_footerMenuItems", new System.Collections.ObjectModel.ObservableCollection<object>());
+        var settings = (WindowSettingsService)FastExplorer.App.Services.GetService(typeof(WindowSettingsService))!;
+        foreach (var isOpen in new[] { false, true })
+        {
+            settings.GetSettings().IsNavigationPaneOpen = isOpen;
+            // Run the production constructor and compiled MainWindow BAML. The
+            // control-only tests cannot detect XAML event-delegate failures.
+            var window = new FastExplorer.Views.Windows.MainWindow(vm, null!, null!,
+                new Wpf.Ui.SnackbarService(), settings);
+            // Keep close-time session persistence on this test's isolated service.
+            SetField(window, "_cachedExplorerPageViewModel",
+                new FastExplorer.ViewModels.Pages.ExplorerPageViewModel(new FileSystemService(), windowSettingsService: settings));
+            var navigation = (Wpf.Ui.Controls.NavigationView)window.FindName("RootNavigation");
+            Assert(navigation != null && navigation.IsPaneOpen == isOpen,
+                $"{theme}: MainWindow BAML loads and restores pane state before Show (open={isOpen})");
+            navigation!.IsPaneOpen = !isOpen;
+            Assert(settings.GetSettings().IsNavigationPaneOpen == !isOpen,
+                $"{theme}: MainWindow pane events remain connected after XAML loading");
+            // MainWindow.OnClosed shuts down the application. Keep these unshown
+            // windows alive until the test application's final shutdown.
+        }
+    }
+
+    private static void CheckNavigationStartup(string theme, bool isOpen)
+    {
+        var navigation = new FastExplorer.Controls.StartupNavigationView
+        {
+            PaneDisplayMode = NavigationViewPaneDisplayMode.Left,
+            IsPaneOpen = isOpen, OpenPaneLength = 250, IsGridSplitterEnabled = true
+        };
+        var window = new Window { Style = new Style(typeof(Window)), Content = navigation,
+            Width = 800, Height = 600, Left = -10000, Top = -10000,
+            ShowActivated = false, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            var pane = (FrameworkElement)navigation.Template.FindName("PaneGrid", navigation);
+            var expected = isOpen ? 250 : navigation.CompactPaneLength;
+            Assert(Math.Abs(pane.ActualWidth - expected) < 0.1,
+                $"{theme}: first layout uses restored pane width (open={isOpen}, width={pane.ActualWidth})");
+            Await(Task.Delay(50)); Pump(); window.UpdateLayout();
+            Assert(Math.Abs(pane.ActualWidth - expected) < 0.1,
+                $"{theme}: startup pane stays at restored width during the animation interval");
+            navigation.IsPaneOpen = !isOpen;
+            Await(Task.Delay(30)); Pump();
+            var root = (FrameworkElement)pane.Parent;
+            var state = System.Windows.VisualStateManager.GetVisualStateGroups(root)
+                .Cast<VisualStateGroup>().Single(g => g.Name == "PaneStates").CurrentState!;
+            Assert(state.Storyboard!.GetCurrentState(root) == System.Windows.Media.Animation.ClockState.Active,
+                $"{theme}: user pane toggle still animates after startup");
+            Await(Task.Delay(200)); Pump(); window.UpdateLayout();
+            Assert(Math.Abs(pane.ActualWidth - (isOpen ? navigation.CompactPaneLength : 250)) < 0.1,
+                $"{theme}: user pane toggle reaches its final width");
+        }
+        finally { window.Close(); }
     }
 }
