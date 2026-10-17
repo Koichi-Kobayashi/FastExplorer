@@ -10,6 +10,7 @@ internal static partial class Program
 {
     private static void CheckMessageBoxPresentation(Application app, string theme)
     {
+        CheckContentDialogPresentation(app, theme);
         CheckMessageBoxTitles();
         var originalMain = app.MainWindow;
         var root = new Window { Style = new Style(typeof(Window)), Width = 900, Height = 600, Left = -10000, Top = -10000, ShowInTaskbar = false };
@@ -68,6 +69,39 @@ internal static partial class Program
             app.Resources["ApplicationBackgroundBrush"] = background;
             app.Resources["TextFillColorPrimaryBrush"] = foreground;
             nested.Close(); root.Close(); app.MainWindow = originalMain;
+        }
+    }
+
+    private static void CheckContentDialogPresentation(Application app, string theme)
+    {
+        var host = new Wpf.Ui.Controls.ContentDialogHost();
+        var window = new Window { Content = host, Width = 800, Height = 600, Left = -10000, Top = -10000, ShowInTaskbar = false };
+        var background = app.Resources["ApplicationBackgroundBrush"];
+        var foreground = app.Resources["TextFillColorPrimaryBrush"];
+        var dialog = new Wpf.Ui.Controls.ContentDialog(host) { Title = "Fast Explorer - エラー", Content = "フォルダーの作成に失敗しました。", CloseButtonText = "閉じる" };
+        var show = typeof(FastExplorer.App).Assembly.GetType("FastExplorer.Helpers.ContentDialogPresentation")!
+            .GetMethod("ShowThemedAsync", BindingFlags.Static | BindingFlags.NonPublic)!;
+        try
+        {
+            window.Show(); Pump();
+            var shown = (Task<Wpf.Ui.Controls.ContentDialogResult>)show.Invoke(null, [dialog])!;
+            Pump();
+            Assert(ReferenceEquals(dialog.Background, app.FindResource("ApplicationBackgroundBrush")), theme + ": error ContentDialog uses application background");
+            Assert(ReferenceEquals(dialog.Resources["ContentDialogTopOverlay"], Brushes.Transparent), "Error dialog overlay leaves theme colour visible");
+            var custom = new SolidColorBrush(Color.FromRgb(180, 215, 230));
+            var text = new SolidColorBrush(Colors.DarkSlateGray);
+            app.Resources["ApplicationBackgroundBrush"] = custom;
+            app.Resources["TextFillColorPrimaryBrush"] = text;
+            Pump();
+            Assert(ReferenceEquals(dialog.Background, custom) && ReferenceEquals(dialog.Foreground, text), "Open error ContentDialog follows live colour changes");
+            dialog.Hide(); Await(shown);
+            Console.WriteLine("PASS content dialog " + theme);
+        }
+        finally
+        {
+            dialog.Hide(); window.Close();
+            app.Resources["ApplicationBackgroundBrush"] = background;
+            app.Resources["TextFillColorPrimaryBrush"] = foreground;
         }
     }
 }

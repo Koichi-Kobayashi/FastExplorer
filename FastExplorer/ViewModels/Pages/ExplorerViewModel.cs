@@ -5414,7 +5414,7 @@ namespace FastExplorer.ViewModels.Pages
                             CloseButtonText = LocalizationHelper.GetString("Close", "閉じる")
                         };
 
-                        await contentDialog.ShowAsync();
+                        await contentDialog.ShowThemedAsync();
                         return;
                     }
                 }

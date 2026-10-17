@@ -397,13 +397,7 @@ namespace FastExplorer.ShellContextMenu
                                         sharingMenu.InvokeCommand(hwnd, cmd);
                                     else
                                     {
-                                        var verbId = (cmd - idCmdFirst).ToString();
-                                        contextMenu.InvokeCommand(
-                                            hwnd,
-                                            verbId,
-                                            null,
-                                            null,
-                                            ContextMenuLibrary.CMIC.CMIC_MASK_UNICODE | ContextMenuLibrary.CMIC.CMIC_MASK_PTINVOKE);
+                                        InvokeBackgroundCommand(contextMenu, hwnd, cmd - idCmdFirst, folderPath);
                                     }
                                 }
                             }
@@ -458,6 +452,15 @@ namespace FastExplorer.ShellContextMenu
                         ShellContextMenuService.Win32.CoTaskMemFree(pidl);
                     }
                 }
+        }
+
+        internal static int InvokeBackgroundCommand(ContextMenuLibrary.ContextMenu contextMenu, IntPtr hwnd, uint command, string folderPath)
+        {
+            // Shell New handlers need the filesystem location. Without it, known folders
+            // can fall back to a localized Shell name (e.g. ピクチャ instead of Pictures).
+            return contextMenu.InvokeCommand(hwnd, command.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                directory: folderPath,
+                uFlags: ContextMenuLibrary.CMIC.CMIC_MASK_UNICODE | ContextMenuLibrary.CMIC.CMIC_MASK_PTINVOKE);
         }
 
         /// <summary>

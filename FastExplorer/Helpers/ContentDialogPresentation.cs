@@ -1,3 +1,4 @@
+using System.Windows.Controls;
 using System.Windows.Media;
 using Wpf.Ui.Controls;
 
@@ -5,6 +6,16 @@ namespace FastExplorer.Helpers;
 
 internal static class ContentDialogPresentation
 {
+    internal static Task<ContentDialogResult> ShowThemedAsync(this ContentDialog dialog)
+    {
+        ApplyTheme(dialog);
+        dialog.SetResourceReference(Control.BackgroundProperty, "ApplicationBackgroundBrush");
+        dialog.SetResourceReference(Control.ForegroundProperty, "TextFillColorPrimaryBrush");
+        // Keep the selected application colour visible behind the error text.
+        dialog.Resources["ContentDialogTopOverlay"] = Brushes.Transparent;
+        return dialog.ShowAsync();
+    }
+
     internal static void ApplyTheme(ContentDialog dialog)
     {
         // Settings are blocked while this modal picker is open. Resolve the

@@ -260,6 +260,8 @@ namespace ContextMenuLibrary
 
             if (!string.IsNullOrEmpty(directory))
             {
+                // Some Shell extensions still read the ANSI member of the base structure.
+                cmdInfo.lpDirectory = directory;
                 cmdInfo.lpDirectoryW = directory;
                 cmdInfo.fMask |= CMIC.CMIC_MASK_UNICODE;
             }

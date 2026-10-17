@@ -51,6 +51,7 @@ internal static class Program
     static void Main(string[] args)
     {
         if (args.Length == 2 && args[0] == "--open-with-probe") { OpenWithProbe.Run(args[1]); return; }
+        BackgroundCreationPathRegression.Run(Assert);
         var root = Path.Combine(Path.GetTempPath(), "FastExplorer-context-" + Guid.NewGuid());
         Directory.CreateDirectory(root);
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };

@@ -684,7 +684,7 @@ namespace FastExplorer.ShellContextMenu
                             CloseButtonText = LocalizationHelper.GetString("Close", "閉じる")
                         };
 
-                        await contentDialog.ShowAsync();
+                        await contentDialog.ShowThemedAsync();
                         return;
                     }
                 }
