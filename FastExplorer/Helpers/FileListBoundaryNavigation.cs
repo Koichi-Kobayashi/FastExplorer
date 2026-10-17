@@ -12,6 +12,19 @@ internal static class FileListBoundaryNavigation
     private sealed class SelectionState { internal object? Anchor; internal bool Updating; }
     private static readonly ConditionalWeakTable<ItemsControl, SelectionState> States = new();
 
+    internal static bool HandleFocusedList(DependencyObject scope, Key key, ModifierKeys modifiers)
+    {
+        if (key is not (Key.Home or Key.End)) return false;
+        ItemsControl? list = null;
+        for (DependencyObject? element = Keyboard.FocusedElement as DependencyObject; element != null;
+             element = element is Visual ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element))
+        {
+            if (element == scope) return list != null && Handle(list, key, modifiers);
+            if (list == null && element is ListView or DataGrid) list = (ItemsControl)element;
+        }
+        return false;
+    }
+
     internal static bool Handle(ItemsControl control, Key key, ModifierKeys modifiers)
     {
         if (key is not (Key.Home or Key.End) || (modifiers & ModifierKeys.Alt) != 0 || !control.IsKeyboardFocusWithin)

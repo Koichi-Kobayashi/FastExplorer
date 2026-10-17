@@ -50,7 +50,16 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--background-image-only"))
+            if (args.Contains("--pane-boundary-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    ConfigurePageResources(app);
+                    CheckPaneBoundaryClicks(service, theme);
+                }
+            }
+            else if (args.Contains("--background-image-only"))
             {
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(
                     "<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"Light\" />"));

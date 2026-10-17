@@ -249,7 +249,7 @@ namespace FastExplorer.Views.Pages
 
             // 2列目クリック時にDataGridより先に_draggedItemsをクリア（トンネリングでExplorerPageが先に届く）
             AddHandler(UIElement.PreviewMouseLeftButtonDownEvent,
-                (MouseButtonEventHandler)ExplorerPage_PreviewMouseLeftButtonDown_ClearDragStateOnSecondColumn,
+                (MouseButtonEventHandler)ExplorerPage_PreviewMouseLeftButtonDown_PrepareFileListInput,
                 handledEventsToo: true);
             // MouseUpで_suppressDragFromNonPrimaryColumnを確実にリセット
             AddHandler(UIElement.PreviewMouseLeftButtonUpEvent,
@@ -3392,6 +3392,15 @@ namespace FastExplorer.Views.Pages
             UpdateDebugGridLinesState();
             var shortcutKey = e.Key == Key.System ? e.SystemKey : e.Key;
             if (!e.Handled && TryBeginPathEditingShortcut(shortcutKey, Keyboard.Modifiers)) { e.Handled = true; return; }
+
+            // Handle boundary navigation before the containing pane tabs can move focus.
+            // After a background click the list itself, rather than an item, owns focus.
+            if (!e.Handled && !_isRenaming &&
+                FileListBoundaryNavigation.HandleFocusedList(this, shortcutKey, Keyboard.Modifiers))
+            {
+                e.Handled = true;
+                return;
+            }
 
             if (e.Key == Key.W && Keyboard.Modifiers == ModifierKeys.Control)
             {
@@ -6680,16 +6689,25 @@ namespace FastExplorer.Views.Pages
         }
         
         /// <summary>
-        /// 2列目クリック時にフラグを立て、ドラッグを抑止する。
+        /// 一覧へフォーカスを移し、2列目クリック時はドラッグを抑止する。
         /// ExplorerPageはDataGridの親のためトンネリングで先に届く。
         /// handledEventsToo:true で登録しているため、他でHandledされていても必ず実行される。
         /// </summary>
-        private void ExplorerPage_PreviewMouseLeftButtonDown_ClearDragStateOnSecondColumn(object sender, MouseButtonEventArgs e)
+        private void ExplorerPage_PreviewMouseLeftButtonDown_PrepareFileListInput(object sender, MouseButtonEventArgs e)
         {
+            var source = e.OriginalSource as DependencyObject;
+            // The grid's box-selection handler can consume the button event before
+            // even its PreviewMouseDown handler runs. Focus at the page ancestor.
+            if (!_isShowingContextMenu && e.ClickCount == 1 && !BoxSelectionHitTest.IsInteractiveSource(source))
+            {
+                ItemsControl? fileList = VirtualTreeUtil.FindAncestor<DataGrid>(source);
+                fileList ??= VirtualTreeUtil.FindAncestor<ListView>(source);
+                fileList?.Focus();
+            }
+
             if (!ViewModel.IsRowSelectionFirstColumnOnly)
                 return;
 
-            var source = e.OriginalSource as DependencyObject;
             var dataGrid = VirtualTreeUtil.FindAncestor<DataGrid>(source);
             if (dataGrid == null)
                 return;
