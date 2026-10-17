@@ -68,6 +68,22 @@ internal sealed class StartupDirectoryPrefetch
         }
     }
 
+    internal bool TryTakeReady(string path, int maximumCount, out IReadOnlyList<FileSystemItem>? items)
+    {
+        lock (_gate)
+        {
+            items = null;
+            var key = LocalPathKey(path);
+            if (key == null || !_pending.TryGetValue(key, out var load) || !load.IsCompletedSuccessfully) return false;
+            var snapshot = load.Result;
+            // 大量の項目は通常の段階的反映へ渡す。UIでは待機・列挙・ソートを行わない。
+            if (snapshot?.Items.Count > maximumCount) return false;
+            _pending.Remove(key);
+            items = snapshot?.TakeItemsIfUnchanged();
+            return items != null;
+        }
+    }
+
     internal void Clear()
     {
         lock (_gate)
@@ -85,8 +101,9 @@ internal sealed class StartupDirectoryPrefetch
     internal sealed class Snapshot : IDisposable
     {
         private readonly FileSystemWatcher _watcher;
+        private readonly FileSystemWatcher? _parentWatcher;
         private int _changed;
-        internal IReadOnlyList<FileSystemItem> Items { private get; set; } = Array.Empty<FileSystemItem>();
+        internal IReadOnlyList<FileSystemItem> Items { get; set; } = Array.Empty<FileSystemItem>();
 
         internal Snapshot(string path)
         {
@@ -100,7 +117,28 @@ internal sealed class StartupDirectoryPrefetch
             _watcher.Deleted += Changed;
             _watcher.Renamed += Changed;
             _watcher.Error += (_, _) => Interlocked.Exchange(ref _changed, 1);
-            _watcher.EnableRaisingEvents = true;
+            try
+            {
+                var parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(path));
+                if (!string.IsNullOrEmpty(parent))
+                {
+                    // 対象フォルダー自身の削除・改名・同じパスへの置換も検出する。
+                    _parentWatcher = new FileSystemWatcher(parent) { NotifyFilter = NotifyFilters.DirectoryName };
+                    void TargetChanged(object sender, FileSystemEventArgs args)
+                    {
+                        if (string.Equals(args.FullPath, path, StringComparison.OrdinalIgnoreCase) ||
+                            args is RenamedEventArgs renamed && string.Equals(renamed.OldFullPath, path, StringComparison.OrdinalIgnoreCase))
+                            Interlocked.Exchange(ref _changed, 1);
+                    }
+                    _parentWatcher.Created += TargetChanged;
+                    _parentWatcher.Deleted += TargetChanged;
+                    _parentWatcher.Renamed += TargetChanged;
+                    _parentWatcher.Error += (_, _) => Interlocked.Exchange(ref _changed, 1);
+                    _parentWatcher.EnableRaisingEvents = true;
+                }
+                _watcher.EnableRaisingEvents = true;
+            }
+            catch { Dispose(); throw; }
         }
 
         private void Changed(object sender, FileSystemEventArgs args) => Interlocked.Exchange(ref _changed, 1);
@@ -110,7 +148,7 @@ internal sealed class StartupDirectoryPrefetch
             Dispose();
             return Volatile.Read(ref _changed) == 0 ? Items : null;
         }
-        public void Dispose() => _watcher.Dispose();
+        public void Dispose() { _watcher.Dispose(); _parentWatcher?.Dispose(); }
     }
 
     private static string? SelectedPath(List<string>? paths, int index)

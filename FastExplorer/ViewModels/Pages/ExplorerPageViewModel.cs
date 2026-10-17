@@ -482,23 +482,16 @@ namespace FastExplorer.ViewModels.Pages
 
                 SubscribeToSettingsViewModel();
 
-                // UIスレッドに処理を戻して、ウィンドウが表示されるようにする
-                await Task.Yield();
-
-                // 設定を読み込む（設定の読み込みだけを非同期化）
-                var settings = await Task.Run(() =>
+                // 設定は読み込み済みのメモリ上の値。タブ復元の途中で描画へ
+                // 明け渡すと、空のページのレイアウトと描き直しが発生する。
+                WindowSettings? settings;
+                try
                 {
-                    try
-                    {
-                        var windowSettingsService = _windowSettingsService ??
-                            (_cachedWindowSettingsService ??= App.Services.GetService(WindowSettingsServiceType) as WindowSettingsService);
-                        return windowSettingsService?.GetSettings();
-                    }
-                    catch
-                    {
-                        return null;
-                    }
-                });
+                    var service = _windowSettingsService ??
+                        (_cachedWindowSettingsService ??= App.Services.GetService(WindowSettingsServiceType) as WindowSettingsService);
+                    settings = service?.GetSettings();
+                }
+                catch { settings = null; }
 
                 if (settings != null)
                 {
@@ -520,22 +513,15 @@ namespace FastExplorer.ViewModels.Pages
                     }
                 }
 
-                // UIスレッドに処理を戻す
-                await Task.Yield();
-
                 if (IsSplitPaneEnabled)
                 {
                     // 起動時の初期化中フラグを設定（ActivePaneの自動変更を抑制）
-                    // RestoreTabsAsync()の前に設定することで、タブ復元時のActivePane変更を抑制
+                    // タブ復元時のActivePane変更を抑制
                     _isInitializing = true;
 
                     if (LeftPaneTabs.Count == 0 && RightPaneTabs.Count == 0)
                     {
-                        // 保存されたタブ情報を復元（設定の読み込みだけを非同期化、タブの追加はUIスレッドで実行）
-                        await RestoreTabsAsync();
-
-                        // UIスレッドに処理を戻す
-                        await Task.Yield();
+                        RestoreTabs();
 
                         // タブが復元されなかった場合は新しいタブを作成
                         // Countプロパティを再取得（RestoreTabs後）
@@ -548,9 +534,6 @@ namespace FastExplorer.ViewModels.Pages
                             CreateNewRightPaneTab();
                         }
                     }
-
-                    // UIスレッドに処理を戻して、タブが表示されるようにする
-                    await Task.Yield();
 
                     // 選択タブが設定されていない場合は、最初のタブを選択
                     InitializeSelectedTabsForSplitPane();
@@ -727,11 +710,7 @@ namespace FastExplorer.ViewModels.Pages
         {
             if (Tabs.Count == 0)
             {
-                // 保存されたタブ情報を復元（設定の読み込みだけを非同期化、タブの追加はUIスレッドで実行）
-                await RestoreTabsAsync();
-
-                // UIスレッドに処理を戻す
-                await Task.Yield();
+                RestoreTabs();
 
                 // タブが復元されなかった場合は新しいタブを作成
                 if (Tabs.Count == 0)
@@ -739,9 +718,6 @@ namespace FastExplorer.ViewModels.Pages
                     CreateNewTab();
                 }
             }
-
-            // UIスレッドに処理を戻して、タブが表示されるようにする
-            await Task.Yield();
 
             // コマンドライン引数で指定されたパスがある場合は、選択されているタブに移動（非同期）
             await NavigateToStartupPathIfExistsAsync(startupPath, SelectedTab);
@@ -1489,6 +1465,11 @@ namespace FastExplorer.ViewModels.Pages
                 viewModel.CurrentPath = string.Empty;
             }
 
+            // 起動中に取得済みなら、空の一覧を描く前に復元したタブへ渡す。
+            if (!tab.IsItemsLoaded && !viewModel.IsNavigationPending && FindTabCollection(tab) != null && !string.IsNullOrEmpty(currentPath) &&
+                viewModel.TryDisplayStartupItems(currentPath))
+                tab.IsItemsLoaded = true;
+
             // 「ホームタブ（空パス）」は、復元時などに NavigateToHome() が呼ばれないケースがあるため、
             // 最初の表示時にここでホームデータ（クイックアクセス等）を読み込む。
             if (!tab.IsItemsLoaded && !viewModel.IsNavigationPending && string.IsNullOrEmpty(currentPath))
@@ -1713,49 +1694,6 @@ namespace FastExplorer.ViewModels.Pages
                 {
                     IsSplitPaneEnabled = false;
                 }
-            }
-        }
-
-        /// <summary>
-        /// 保存されたタブ情報を復元します（非同期版）
-        /// </summary>
-        private async Task RestoreTabsAsync()
-        {
-            try
-            {
-                // 設定の読み込みだけを非同期化
-                var settings = await Task.Run(() =>
-                {
-                    var windowSettingsService = _windowSettingsService ??
-                        (_cachedWindowSettingsService ??= App.Services.GetService(WindowSettingsServiceType) as WindowSettingsService);
-                    return windowSettingsService?.GetSettings();
-                });
-
-                if (settings == null)
-                    return;
-
-                RestoreTabGroups(settings);
-                // UIスレッドでタブを復元（ObservableCollectionへの追加はUIスレッドで実行する必要がある）
-                if (IsSplitPaneEnabled)
-                {
-                    // 分割ペインの場合は左右のペインのタブを復元
-                    RestorePaneTabs(settings.LeftPaneTabPaths, LeftPaneTabs, (tab) => SelectedLeftPaneTab = tab, settings.SelectedLeftPaneTabIndex, settings.LeftPaneTabLocks, settings.LeftPaneTabGroupIds);
-                    RestorePaneTabs(settings.RightPaneTabPaths, RightPaneTabs, (tab) => SelectedRightPaneTab = tab, settings.SelectedRightPaneTabIndex, settings.RightPaneTabLocks, settings.RightPaneTabGroupIds);
-                }
-                else
-                {
-                    // 通常モードの場合は従来通り
-                    RestorePaneTabs(settings.RightPaneTabPaths, RightPaneTabs, (tab) => SelectedRightPaneTab = tab, settings.SelectedRightPaneTabIndex, settings.RightPaneTabLocks, settings.RightPaneTabGroupIds);
-                    var tabPaths = settings.TabPaths;
-                    if (tabPaths == null || tabPaths.Count == 0)
-                        return;
-
-                    RestorePaneTabs(tabPaths, Tabs, (tab) => SelectedTab = tab, settings.SelectedTabIndex, settings.TabLocks, settings.TabGroupIds);
-                }
-            }
-            catch
-            {
-                // エラーハンドリング：復元に失敗した場合は新しいタブを作成
             }
         }
 

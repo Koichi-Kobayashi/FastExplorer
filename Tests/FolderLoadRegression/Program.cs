@@ -117,6 +117,7 @@ internal static partial class Program
             });
             CheckLateInitialTags(Audit, settings);
             CheckPrefetch(Audit, settings);
+            CheckReadyStartup(Audit, settings);
             Console.WriteLine($"{audits - failures}/{audits} checks passed; {checks} assertions; {failures} failures.");
             return failures == 0 ? 0 : 1;
         } finally {
