@@ -22,6 +22,7 @@ namespace FastExplorer.Services
 
         // Shell32 COM定数
         private const int CSIDL_BITBUCKET = 0x000a; // ゴミ箱
+        internal Func<object?>? ShellFactoryOverride { get; set; }
         private sealed record RecycleCandidate(int Score, DateTime? DateDeleted, object Item, string? PhysicalPath, FileIdentity? Identity);
 
         /// <summary>
@@ -75,21 +76,20 @@ namespace FastExplorer.Services
             try
             {
                 // Shell32 COMを使用してゴミ箱から復元
-                Type? shellType = Type.GetTypeFromProgID("Shell.Application");
-                if (shellType == null)
-                    return false;
-
-                shell = Activator.CreateInstance(shellType);
+                if (ShellFactoryOverride is { } factory) shell = factory();
+                else
+                {
+                    Type? shellType = Type.GetTypeFromProgID("Shell.Application");
+                    if (shellType == null) return false;
+                    shell = Activator.CreateInstance(shellType);
+                }
                 if (shell == null)
                     return false;
-
-                // dynamicにキャストして使用
-                dynamic dynamicShell = shell;
 
                 // ゴミ箱フォルダーを取得
                 try
                 {
-                    recycleBin = dynamicShell.NameSpace(CSIDL_BITBUCKET);
+                    recycleBin = TryInvokeMember(shell, "NameSpace", BindingFlags.InvokeMethod, new object[] { CSIDL_BITBUCKET });
                 }
                 catch
                 {
@@ -120,6 +120,16 @@ namespace FastExplorer.Services
                     var physicalPath = candidate.PhysicalPath;
                     if (string.IsNullOrWhiteSpace(physicalPath) || candidate.Identity is not { } expected || !expected.Matches(physicalPath))
                         return false;
+                    // Windowsの正規の復元動詞は表示言語に依存しない。
+                    try
+                    {
+                        return InvokeAndVerifyRecycleRestoration(expected, physicalPath, originalPath, () =>
+                            dynamicItem.GetType().InvokeMember("InvokeVerb", BindingFlags.InvokeMethod, null, dynamicItem, new object[] { "undelete" }));
+                    }
+                    catch
+                    {
+                        // 動詞の呼び出し自体が失敗した環境では表示名から探す。
+                    }
                     // まず Verbs() から復元コマンドを探して実行（ローカライズに強い）
                     try
                     {
@@ -203,13 +213,13 @@ namespace FastExplorer.Services
                     var identity = string.IsNullOrWhiteSpace(physicalPath) ? null : FileIdentity.Capture(physicalPath);
 
                     // できるだけ多くの情報を取得してスコアリング
-                    var originalLocation = SafeToString(TryGetExtendedProperty(dynamicItem, "System.Recycle.OriginalLocation"));
-                    var dateDeleted = TryToDateTime(TryGetExtendedProperty(dynamicItem, "System.Recycle.DateDeleted"));
+                    var originalLocation = SafeToString(TryGetExtendedProperty(dynamicItem, "System.Recycle.DeletedFrom"));
+                    var dateDeleted = ToLocalDeletionTime(TryGetExtendedProperty(dynamicItem, "System.Recycle.DateDeleted"));
 
                     // ゴミ箱内の表示名（環境によっては $Rxxxx になり得るため、プロパティも試す）
                     var itemName =
-                        SafeToString(TryGetProperty(dynamicItem, "Name")) ??
                         SafeToString(TryGetExtendedProperty(dynamicItem, "System.ItemNameDisplay")) ??
+                        SafeToString(TryGetProperty(dynamicItem, "Name")) ??
                         SafeToString(TryGetExtendedProperty(dynamicItem, "System.ItemNameDisplayWithoutExtension"));
 
                     var score = GetRecycleBinMatchScore(
@@ -413,12 +423,12 @@ namespace FastExplorer.Services
                     var physicalPath = SafeToString(TryGetProperty(dynamicItem, "Path"));
                     var identity = string.IsNullOrWhiteSpace(physicalPath) ? null : FileIdentity.Capture(physicalPath);
 
-                    var originalLocation = SafeToString(TryGetExtendedProperty(dynamicItem, "System.Recycle.OriginalLocation"));
-                    var dateDeleted = TryToDateTime(TryGetExtendedProperty(dynamicItem, "System.Recycle.DateDeleted"));
+                    var originalLocation = SafeToString(TryGetExtendedProperty(dynamicItem, "System.Recycle.DeletedFrom"));
+                    var dateDeleted = ToLocalDeletionTime(TryGetExtendedProperty(dynamicItem, "System.Recycle.DateDeleted"));
 
                     var itemName =
-                        SafeToString(TryGetProperty(dynamicItem, "Name")) ??
                         SafeToString(TryGetExtendedProperty(dynamicItem, "System.ItemNameDisplay")) ??
+                        SafeToString(TryGetProperty(dynamicItem, "Name")) ??
                         SafeToString(TryGetExtendedProperty(dynamicItem, "System.ItemNameDisplayWithoutExtension"));
 
                     var score = GetRecycleBinMatchScore(
@@ -536,11 +546,11 @@ namespace FastExplorer.Services
                     if (itemObj == null)
                         continue;
 
-                    var originalLocation = SafeToString(TryGetExtendedProperty(itemObj, "System.Recycle.OriginalLocation"));
-                    var dateDeleted = TryToDateTime(TryGetExtendedProperty(itemObj, "System.Recycle.DateDeleted"));
+                    var originalLocation = SafeToString(TryGetExtendedProperty(itemObj, "System.Recycle.DeletedFrom"));
+                    var dateDeleted = ToLocalDeletionTime(TryGetExtendedProperty(itemObj, "System.Recycle.DateDeleted"));
                     var itemName =
-                        SafeToString(TryGetProperty(itemObj, "Name")) ??
                         SafeToString(TryGetExtendedProperty(itemObj, "System.ItemNameDisplay")) ??
+                        SafeToString(TryGetProperty(itemObj, "Name")) ??
                         SafeToString(TryGetExtendedProperty(itemObj, "System.ItemNameDisplayWithoutExtension"));
 
                     entries.Add(new RecycleBinEntry(itemObj, originalLocation, itemName, dateDeleted));
@@ -972,16 +982,16 @@ namespace FastExplorer.Services
                     // 取得失敗時は空のまま
                 }
 
-                var originalLocationFallback = SafeToString(TryGetExtendedProperty(itemObj, "System.Recycle.OriginalLocation"));
+                var originalLocationFallback = SafeToString(TryGetExtendedProperty(itemObj, "System.Recycle.DeletedFrom"));
                 if (!string.IsNullOrWhiteSpace(originalLocationFallback))
                 {
                     originalLocation = originalLocationFallback;
                 }
 
-                var dateDeleted = TryToDateTime(TryGetExtendedProperty(itemObj, "System.Recycle.DateDeleted"));
+                var dateDeleted = ToLocalDeletionTime(TryGetExtendedProperty(itemObj, "System.Recycle.DateDeleted"));
                 var itemName =
-                    SafeToString(TryGetProperty(itemObj, "Name")) ??
                     SafeToString(TryGetExtendedProperty(itemObj, "System.ItemNameDisplay")) ??
+                    SafeToString(TryGetProperty(itemObj, "Name")) ??
                     SafeToString(TryGetExtendedProperty(itemObj, "System.ItemNameDisplayWithoutExtension"));
 
                 entries.Add(new RecycleBinEntry(itemObj, originalLocation, itemName, dateDeleted)
@@ -1110,12 +1120,15 @@ namespace FastExplorer.Services
             try { return value?.ToString(); } catch { return null; }
         }
 
-        private static DateTime? TryToDateTime(object? value)
+        internal static DateTime? ToLocalDeletionTime(object? value)
         {
             try
             {
                 if (value == null) return null;
-                return Convert.ToDateTime(value);
+                var date = Convert.ToDateTime(value);
+                // ShellのVT_FILETIMEはUTC。COMはKind=UnspecifiedのDateTimeで返すため、
+                // 履歴のDateTime.Nowやごみ箱画面の日時と同じローカル時刻へそろえる。
+                return date.Kind == DateTimeKind.Local ? date : DateTime.SpecifyKind(date, DateTimeKind.Utc).ToLocalTime();
             }
             catch
             {

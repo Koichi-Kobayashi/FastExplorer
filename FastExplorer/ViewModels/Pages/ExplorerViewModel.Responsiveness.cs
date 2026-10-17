@@ -193,13 +193,55 @@ public partial class ExplorerViewModel
         await ReplaceItemsInPlaceAsync(entries.Select(e => e.Original).ToArray(), ct);
     }
 
+    private async Task PublishNavigationItemsAsync(IReadOnlyList<FileSystemItem> newItems, CancellationToken ct)
+    {
+        var dispatcher = _cachedDispatcher;
+        if (dispatcher == null) return;
+        int revision = _navigationUiRevision;
+        bool published = false;
+        while (!published)
+        {
+            await UiInteractionGate.WaitAsync(ct);
+            published = await dispatcher.InvokeAsync(() =>
+            {
+                ct.ThrowIfCancellationRequested();
+                if (_isClosed || revision != _navigationUiRevision) throw new OperationCanceledException();
+                if (UiInteractionGate.IsActive) return false;
+                // 別フォルダーへの移動では旧一覧の編集を終了してから切り替える。
+                if (FilteredItemsView is System.ComponentModel.IEditableCollectionView editable)
+                {
+                    if (editable.IsAddingNew) editable.CancelNew();
+                    if (editable.IsEditingItem)
+                    {
+                        if (editable.CanCancelEdit) editable.CancelEdit();
+                        else editable.CommitEdit();
+                    }
+                }
+                ct.ThrowIfCancellationRequested();
+                if (_isClosed || revision != _navigationUiRevision) throw new OperationCanceledException();
+                _isBulkUpdatingItems = true;
+                try { ((FileSystemItemCollection)Items).ReplaceSnapshot(newItems); }
+                finally
+                {
+                    if (revision == _navigationUiRevision) _isBulkUpdatingItems = false;
+                }
+                ct.ThrowIfCancellationRequested();
+                if (_isClosed || revision != _navigationUiRevision) throw new OperationCanceledException();
+                StatusBarText = Items.Count + Helpers.LocalizationHelper.GetString("ItemsSuffix", "個の項目");
+                OnPropertyChanged(nameof(Items));
+                return true;
+            }, DispatcherPriority.Background);
+        }
+    }
+
     private async Task ReplaceItemsInPlaceAsync(IReadOnlyList<FileSystemItem> newItems, CancellationToken ct)
     {
         var dispatcher = _cachedDispatcher;
         if (dispatcher == null) return;
-        int revision = 0, index = 0;
+        int revision = 0, index = 0, removalIndex = -1;
         Dictionary<string, FileSystemItem> existing = null!;
         HashSet<FileSystemItem> membership = null!;
+        HashSet<FileSystemItem> retainedItems = null!;
         await dispatcher.InvokeAsync(() =>
         {
             ct.ThrowIfCancellationRequested(); revision = ++_itemsUpdateRevision; _isBulkUpdatingItems = true;
@@ -207,6 +249,10 @@ public partial class ExplorerViewModel
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
             foreach (var duplicate in newItems.GroupBy(i => i.FullPath, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1)) existing.Remove(duplicate.Key);
             membership = Items.ToHashSet();
+            retainedItems = new HashSet<FileSystemItem>(newItems.Select(next =>
+                existing.TryGetValue(next.FullPath, out var retained) && retained.IsDirectory == next.IsDirectory
+                    ? retained : next), ReferenceEqualityComparer.Instance);
+            removalIndex = Items.Count - 1;
         }, DispatcherPriority.Background);
         try
         {
@@ -221,6 +267,19 @@ public partial class ExplorerViewModel
                     if (UiInteractionGate.IsActive) return false;
                     if (IsItemsViewEditing) { ScheduleRefresh(); return true; }
                     var budget = Stopwatch.StartNew(); int count = 0;
+                    // 並べ替えより先に消えた行を除去し、削除対象が末尾へ押し出されるのを防ぐ。
+                    // 大量削除も通常の更新と同じ時間枠に収め、入力を処理できるようにする。
+                    while (removalIndex >= 0 && count < 50 && budget.ElapsedMilliseconds < 8)
+                    {
+                        var item = Items[removalIndex];
+                        if (!retainedItems.Contains(item))
+                        {
+                            membership.Remove(item); Items.RemoveAt(removalIndex);
+                            ++count;
+                        }
+                        --removalIndex;
+                    }
+                    if (removalIndex >= 0) return false;
                     while (index < newItems.Count && count++ < 50 && budget.ElapsedMilliseconds < 8)
                     {
                         var next = newItems[index];

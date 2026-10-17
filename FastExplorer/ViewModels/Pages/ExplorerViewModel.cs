@@ -917,6 +917,8 @@ namespace FastExplorer.ViewModels.Pages
             bool isNetworkContainer = NetworkBrowserService.IsNetworkContainer(path);
             // ホームの表示状態が後から更新されても、移動元の履歴を失わない。
             var networkOriginPath = CurrentPath;
+            bool publishNavigationSnapshot = !NavigationPathIdentity.Equals(CurrentPath, path) &&
+                !isNetworkContainer && Items is FileSystemItemCollection;
             // shell:で始まる特殊なパス（ごみ箱、ネットワークなど）の場合は、パス検証をスキップ
             bool isShellPath = path.StartsWith(ShellPrefix, StringComparison.OrdinalIgnoreCase);
             bool isTagPath = path.StartsWith(TagPrefix, StringComparison.OrdinalIgnoreCase);
@@ -1004,7 +1006,7 @@ namespace FastExplorer.ViewModels.Pages
             // IsLoadingとItems.Clear()を直接設定（UIスレッドで実行されることを前提）
             _showProgressRing = showProgressRing;
             // 既存一覧がある場合はロード中も表示を維持し、完了後に差し替える
-            if (!replaceInsteadOfAppend)
+            if (!replaceInsteadOfAppend && !publishNavigationSnapshot)
             {
                 Items.Clear();
                 OnPropertyChanged(nameof(Items));
@@ -1240,7 +1242,7 @@ namespace FastExplorer.ViewModels.Pages
             if (cancellationToken.IsCancellationRequested) return false;
 
             // ちらつき対策：既存一覧がある場合は差し替えで更新する
-            if (replaceInsteadOfAppend)
+            if (replaceInsteadOfAppend || publishNavigationSnapshot)
             {
                 var skipReplacement = await dispatcher.InvokeAsync(() =>
                 {
@@ -1269,7 +1271,8 @@ namespace FastExplorer.ViewModels.Pages
 
                 try
                 {
-                    if (Items.Count >= 500 || itemList.Count >= 500) await ReplaceItemsInPlaceAsync(itemList, cancellationToken);
+                    if (publishNavigationSnapshot) await PublishNavigationItemsAsync(itemList, cancellationToken);
+                    else if (Items.Count >= 500 || itemList.Count >= 500) await ReplaceItemsInPlaceAsync(itemList, cancellationToken);
                     else ReplaceItemsInPlace(itemList, cancellationToken);
                 }
                 catch (OperationCanceledException) { return false; }
@@ -1289,6 +1292,8 @@ namespace FastExplorer.ViewModels.Pages
 
                 _isNavigating = false;
                 navigationFinalized = true;
+                if (deferInitialTags)
+                    PendingInitialTags = RefreshInitialTagsAsync(cancellationToken);
                 return true;
             }
 
@@ -2994,12 +2999,13 @@ namespace FastExplorer.ViewModels.Pages
 
                     dynamic item = itemObj;
 
-                    string name = SafeToString(item.Name) ?? string.Empty;
-                    string originalPath = SafeToString(TryGetExtendedProperty(item, "System.Recycle.OriginalLocation"))
+                    string name = SafeToString(TryGetExtendedProperty(item, "System.ItemNameDisplay"))
+                        ?? SafeToString(item.Name) ?? string.Empty;
+                    string originalPath = SafeToString(TryGetExtendedProperty(item, "System.Recycle.DeletedFrom"))
                         ?? SafeToString(dynamicRecycleBin.GetDetailsOf(item, 1))
                         ?? string.Empty;
                     string deletedDateText = SafeToString(dynamicRecycleBin.GetDetailsOf(item, 2)) ?? string.Empty;
-                    DateTime deletedDate = TryToDateTimeFromObject(TryGetExtendedProperty(item, "System.Recycle.DateDeleted"))
+                    DateTime deletedDate = RecycleBinService.ToLocalDeletionTime(TryGetExtendedProperty(item, "System.Recycle.DateDeleted"))
                         ?? TryToDateTime(deletedDateText)
                         ?? DateTime.MinValue;
 
@@ -4752,6 +4758,15 @@ namespace FastExplorer.ViewModels.Pages
                     .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
                 foreach (var duplicates in newItems.GroupBy(item => item.FullPath, StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1))
                     existing.Remove(duplicates.Key);
+                // 消えた行を先に除去する。残る行を先に Move すると、削除対象が
+                // 末尾まで1行ずつ押し出され、選択・フォーカスもその行を追ってしまう。
+                var retainedItems = new HashSet<FileSystemItem>(newItems.Select(next =>
+                    existing.TryGetValue(next.FullPath, out var retained) && retained.IsDirectory == next.IsDirectory
+                        ? retained : next), ReferenceEqualityComparer.Instance);
+                for (int i = items.Count - 1; i >= 0; i--)
+                {
+                    if (!retainedItems.Contains(items[i])) items.RemoveAt(i);
+                }
                 for (int i = 0; i < newItems.Count; i++)
                 {
                     var next = newItems[i];

@@ -342,3 +342,4 @@ FodyWeavers.xsd
 
 # Isolated regression fixtures and logs
 .test-results/
+outputs/

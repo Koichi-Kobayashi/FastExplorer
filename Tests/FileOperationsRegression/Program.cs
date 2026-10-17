@@ -13,7 +13,7 @@ internal static partial class Program
 {
     private static int assertions;
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
         var root = Path.Combine(Path.GetTempPath(), "FastExplorer-regression-" + Guid.NewGuid());
         Directory.CreateDirectory(root);
@@ -30,6 +30,13 @@ internal static partial class Program
         typeof(WindowSettingsService).GetField("_preserveUnreadSettings", fields)!.SetValue(sharedSettings, false);
         try
         {
+            CheckRecycleUndoShell(root);
+            if (args.Contains("--real-recycle-undo")) CheckRealRecycleUndo(root);
+            if (args.Contains("--recycle-undo-only") || args.Contains("--real-recycle-undo"))
+            {
+                Console.WriteLine($"PASS: {assertions} recycle Undo/Redo assertions.");
+                return;
+            }
             CheckRecycleGenerationSafety(root);
             CheckRecycleRetrySafety(root);
             CheckQueuedOperationSafety(root);
