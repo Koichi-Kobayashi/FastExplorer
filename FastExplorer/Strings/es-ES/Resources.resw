@@ -1007,4 +1007,9 @@
   <data name="BackgroundTabWhenMany" xml:space="preserve"><value>Pausar al alcanzar el límite de pestañas</value></data>
   <data name="BackgroundTabAlwaysPause" xml:space="preserve"><value>Pausar siempre hasta mostrarlas</value></data>
   <data name="BackgroundTabRefreshThreshold" xml:space="preserve"><value>Pausar a partir de este número de pestañas</value></data>
+  <data name="KeepRunningInBackgroundTitle" xml:space="preserve"><value>Reapertura rápida</value></data>
+  <data name="KeepRunningInBackground" xml:space="preserve"><value>Seguir en segundo plano después de cerrar</value></data>
+  <data name="KeepRunningInBackgroundDescription" xml:space="preserve"><value>Conserva la ventana y las pestañas para abrir más rápido la próxima vez. Sigue usando memoria mientras espera. Puedes salir por completo desde el icono del área de notificación.</value></data>
+  <data name="ResidentShowWindow" xml:space="preserve"><value>Abrir ventana</value></data>
+  <data name="ResidentExit" xml:space="preserve"><value>Salir por completo</value></data>
 </root>

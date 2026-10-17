@@ -1007,4 +1007,9 @@ Voulez-vous ouvrir le Microsoft Store ?</value>
   <data name="BackgroundTabWhenMany" xml:space="preserve"><value>Suspendre au nombre d’onglets indiqué</value></data>
   <data name="BackgroundTabAlwaysPause" xml:space="preserve"><value>Toujours suspendre jusqu’à l’affichage</value></data>
   <data name="BackgroundTabRefreshThreshold" xml:space="preserve"><value>Suspendre à partir de ce nombre d’onglets</value></data>
+  <data name="KeepRunningInBackgroundTitle" xml:space="preserve"><value>Réouverture rapide</value></data>
+  <data name="KeepRunningInBackground" xml:space="preserve"><value>Rester en arrière-plan après la fermeture</value></data>
+  <data name="KeepRunningInBackgroundDescription" xml:space="preserve"><value>Conserve la fenêtre et les onglets pour accélérer la prochaine ouverture. La mémoire reste utilisée. Quittez complètement depuis l’icône de la zone de notification.</value></data>
+  <data name="ResidentShowWindow" xml:space="preserve"><value>Ouvrir la fenêtre</value></data>
+  <data name="ResidentExit" xml:space="preserve"><value>Quitter complètement</value></data>
 </root>

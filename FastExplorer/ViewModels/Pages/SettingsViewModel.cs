@@ -91,6 +91,7 @@ namespace FastExplorer.ViewModels.Pages
                 OnPropertyChanged(nameof(ShowVerticalGridLines));
             };
             windowSettingsService.DisplayDensityChanged += (_, _) => OnPropertyChanged(nameof(DisplayDensity));
+            windowSettingsService.KeepRunningInBackgroundChanged += (_, _) => OnPropertyChanged(nameof(KeepRunningInBackground));
             windowSettingsService.TabDisplayModeChanged += (_, _) => OnPropertyChanged(nameof(TabDisplayMode));
             windowSettingsService.BackgroundTabRefreshChanged += (_, _) =>
             {
@@ -2489,6 +2490,7 @@ namespace FastExplorer.ViewModels.Pages
                 if (!string.IsNullOrEmpty(exePath) && System.IO.File.Exists(exePath))
                 {
                     // 新しいプロセスを起動してから現在のプロセスを終了
+                    (Application.Current as App)?.PrepareForExit();
                     System.Diagnostics.Process.Start(exePath);
                     Application.Current.Shutdown();
                 }

@@ -1007,4 +1007,9 @@ Möchten Sie den Microsoft Store öffnen?</value>
   <data name="BackgroundTabWhenMany" xml:space="preserve"><value>Ab der angegebenen Tab-Anzahl pausieren</value></data>
   <data name="BackgroundTabAlwaysPause" xml:space="preserve"><value>Immer bis zur Anzeige pausieren</value></data>
   <data name="BackgroundTabRefreshThreshold" xml:space="preserve"><value>Ab dieser Anzahl offener Tabs pausieren</value></data>
+  <data name="KeepRunningInBackgroundTitle" xml:space="preserve"><value>Schnelles Wiederöffnen</value></data>
+  <data name="KeepRunningInBackground" xml:space="preserve"><value>Nach dem Schließen im Hintergrund weiterlaufen</value></data>
+  <data name="KeepRunningInBackgroundDescription" xml:space="preserve"><value>Fenster und Tabs bleiben für den nächsten Start bereit und belegen weiterhin Arbeitsspeicher. Über das Symbol im Infobereich können Sie die Anwendung vollständig beenden.</value></data>
+  <data name="ResidentShowWindow" xml:space="preserve"><value>Fenster öffnen</value></data>
+  <data name="ResidentExit" xml:space="preserve"><value>Vollständig beenden</value></data>
 </root>

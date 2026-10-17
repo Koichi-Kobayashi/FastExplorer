@@ -1007,4 +1007,9 @@
   <data name="BackgroundTabWhenMany" xml:space="preserve"><value>标签页达到指定数量时暂停</value></data>
   <data name="BackgroundTabAlwaysPause" xml:space="preserve"><value>始终暂停，直到再次显示</value></data>
   <data name="BackgroundTabRefreshThreshold" xml:space="preserve"><value>开始暂停的标签页数量</value></data>
+  <data name="KeepRunningInBackgroundTitle" xml:space="preserve"><value>快速重新打开</value></data>
+  <data name="KeepRunningInBackground" xml:space="preserve"><value>关闭窗口后继续在后台运行</value></data>
+  <data name="KeepRunningInBackgroundDescription" xml:space="preserve"><value>保留窗口和标签页，以加快下次启动。等待期间仍会占用内存。可通过通知区域图标完全退出。</value></data>
+  <data name="ResidentShowWindow" xml:space="preserve"><value>打开窗口</value></data>
+  <data name="ResidentExit" xml:space="preserve"><value>完全退出</value></data>
 </root>

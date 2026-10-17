@@ -1007,4 +1007,9 @@ Microsoft Storeを開きますか？</value>
   <data name="BackgroundTabWhenMany" xml:space="preserve"><value>タブが指定数以上のときに保留する</value></data>
   <data name="BackgroundTabAlwaysPause" xml:space="preserve"><value>常に再表示まで保留する</value></data>
   <data name="BackgroundTabRefreshThreshold" xml:space="preserve"><value>保留を始めるタブ数（以上）</value></data>
+  <data name="KeepRunningInBackgroundTitle" xml:space="preserve"><value>高速な再起動</value></data>
+  <data name="KeepRunningInBackground" xml:space="preserve"><value>閉じた後もバックグラウンドで待機する</value></data>
+  <data name="KeepRunningInBackgroundDescription" xml:space="preserve"><value>ウィンドウとタブを保持して、次回の起動を速くします。待機中もメモリを使用します。通知領域のアイコンから完全に終了できます。</value></data>
+  <data name="ResidentShowWindow" xml:space="preserve"><value>ウィンドウを開く</value></data>
+  <data name="ResidentExit" xml:space="preserve"><value>完全に終了</value></data>
 </root>

@@ -29,6 +29,14 @@
         Text="{localization:LocalizationHelperExtension General}" />
 
       <TextBlock Margin="0,24,0,8" FontSize="16" FontWeight="Medium"
+                 Text="{localization:LocalizationHelperExtension KeepRunningInBackgroundTitle}" />
+      <ui:ToggleSwitch x:Name="KeepRunningInBackgroundToggle" Margin="0,0,0,8"
+                       Content="{localization:LocalizationHelperExtension KeepRunningInBackground}"
+                       IsChecked="{Binding ViewModel.KeepRunningInBackground, Mode=TwoWay}" />
+      <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                 Text="{localization:LocalizationHelperExtension KeepRunningInBackgroundDescription}" />
+
+      <TextBlock Margin="0,24,0,8" FontSize="16" FontWeight="Medium"
                  Text="{localization:LocalizationHelperExtension BackgroundTabRefreshTitle}" />
       <TextBlock Margin="0,0,0,8" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                  Text="{localization:LocalizationHelperExtension BackgroundTabRefreshDescription}" />

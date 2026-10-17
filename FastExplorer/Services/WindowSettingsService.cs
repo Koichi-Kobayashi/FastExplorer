@@ -178,6 +178,15 @@ namespace FastExplorer.Services
         public event EventHandler? TabDisplayModeChanged;
 
         public event EventHandler? BackgroundTabRefreshChanged;
+        public event EventHandler? KeepRunningInBackgroundChanged;
+
+        public void SetKeepRunningInBackground(bool enabled)
+        {
+            if (_settings.KeepRunningInBackground == enabled) return;
+            _settings.KeepRunningInBackground = enabled;
+            SaveSettings(_settings);
+            KeepRunningInBackgroundChanged?.Invoke(this, EventArgs.Empty);
+        }
 
         public void SetBackgroundTabRefreshMode(Models.BackgroundTabRefreshMode mode)
         {
@@ -409,6 +418,7 @@ namespace FastExplorer.Services
         }
 
         public Models.TabDisplayMode TabDisplayMode { get; set; } = Models.TabDisplayMode.Top;
+        public bool KeepRunningInBackground { get; set; }
 
         private Models.BackgroundTabRefreshMode _backgroundTabRefreshMode = Models.BackgroundTabRefreshMode.WhenManyTabs;
         public Models.BackgroundTabRefreshMode BackgroundTabRefreshMode

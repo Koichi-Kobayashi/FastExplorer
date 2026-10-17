@@ -1007,4 +1007,9 @@
   <data name="BackgroundTabWhenMany" xml:space="preserve"><value>निर्धारित टैब संख्या पर रोकें</value></data>
   <data name="BackgroundTabAlwaysPause" xml:space="preserve"><value>दोबारा दिखने तक हमेशा रोकें</value></data>
   <data name="BackgroundTabRefreshThreshold" xml:space="preserve"><value>इतने खुले टैब होने पर रोकें</value></data>
+  <data name="KeepRunningInBackgroundTitle" xml:space="preserve"><value>तेज़ी से दोबारा खोलें</value></data>
+  <data name="KeepRunningInBackground" xml:space="preserve"><value>बंद करने के बाद भी पृष्ठभूमि में चलते रहें</value></data>
+  <data name="KeepRunningInBackgroundDescription" xml:space="preserve"><value>अगली बार तेज़ी से खोलने के लिए विंडो और टैब बनाए रखें। प्रतीक्षा के दौरान मेमोरी का उपयोग जारी रहता है। सूचना क्षेत्र के आइकन से पूरी तरह बंद कर सकते हैं।</value></data>
+  <data name="ResidentShowWindow" xml:space="preserve"><value>विंडो खोलें</value></data>
+  <data name="ResidentExit" xml:space="preserve"><value>पूरी तरह बंद करें</value></data>
 </root>

@@ -6,6 +6,21 @@ public partial class ExplorerPageViewModel
 {
     private readonly HashSet<ExplorerViewModel> _visibleTabModels = new();
     private readonly HashSet<ExplorerViewModel> _managedTabModels = new();
+    private bool _isWindowSuspended;
+
+    internal void SetWindowSuspended(bool suspended)
+    {
+        if (_isWindowSuspended == suspended) return;
+        _isWindowSuspended = suspended;
+        UpdateTabActivity();
+        UpdateBackgroundTabRefreshPolicy();
+    }
+
+    internal async Task OpenResidentPathAsync(string path)
+    {
+        var target = GetActiveViewModel() ?? SelectedLeftPaneTab?.ViewModel ?? SelectedRightPaneTab?.ViewModel;
+        if (target != null) await target.TryNavigateToPathAsync(path);
+    }
 
     private void TrackTabActivity()
     {
@@ -28,8 +43,8 @@ public partial class ExplorerPageViewModel
         var models = tabs.Select(tab => tab.ViewModel).ToHashSet();
         var settings = _windowSettingsService?.GetSettings();
         var mode = settings?.BackgroundTabRefreshMode ?? BackgroundTabRefreshMode.WhenManyTabs;
-        bool keepUpdated = mode == BackgroundTabRefreshMode.AlwaysUpdate ||
-            mode == BackgroundTabRefreshMode.WhenManyTabs && tabs.Length < (settings?.BackgroundTabRefreshThreshold ?? 5);
+        bool keepUpdated = !_isWindowSuspended && (mode == BackgroundTabRefreshMode.AlwaysUpdate ||
+            mode == BackgroundTabRefreshMode.WhenManyTabs && tabs.Length < (settings?.BackgroundTabRefreshThreshold ?? 5));
 
         foreach (var model in _managedTabModels.Except(models)) model.SetKeepHiddenTabUpdated(false);
         foreach (var model in models) model.SetKeepHiddenTabUpdated(keepUpdated);
@@ -44,12 +59,15 @@ public partial class ExplorerPageViewModel
         {
             if (tab != null && tabs.Contains(tab)) visible.Add(tab.ViewModel);
         }
-        if (IsSplitPaneEnabled)
+        if (!_isWindowSuspended)
         {
-            Add(SelectedLeftPaneTab, LeftPaneTabs);
-            Add(SelectedRightPaneTab, RightPaneTabs);
+            if (IsSplitPaneEnabled)
+            {
+                Add(SelectedLeftPaneTab, LeftPaneTabs);
+                Add(SelectedRightPaneTab, RightPaneTabs);
+            }
+            else Add(SelectedTab, Tabs);
         }
-        else Add(SelectedTab, Tabs);
 
         foreach (var model in _visibleTabModels.Except(visible)) model.SetTabVisible(false);
         // 表示状態を書き換えるのは、今回と直前の表示対象だけにする。

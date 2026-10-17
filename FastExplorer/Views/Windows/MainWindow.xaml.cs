@@ -642,6 +642,8 @@ public partial class MainWindow : INavigationWindow
         }
         
         base.OnClosing(e);
+        if (!e.Cancel && (Application.Current as App)?.Resident?.TryHide() == true)
+            e.Cancel = true;
     }
 
     /// <summary>
@@ -650,6 +652,7 @@ public partial class MainWindow : INavigationWindow
     /// <param name="e">イベント引数</param>
     protected override void OnClosed(EventArgs e)
     {
+        (Application.Current as App)?.PrepareForExit();
         UiInteractionGate.SetActive(false);
         base.OnClosed(e);
 

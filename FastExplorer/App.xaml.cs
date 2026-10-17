@@ -225,6 +225,7 @@ namespace FastExplorer
 
             // ウィンドウを表示
             await _host.StartAsync();
+            InitializeResident();
 
             // 言語リソース（.resw）をバックグラウンドで読み込み（起動直後のブロックを避ける）
             _ = Dispatcher.InvokeAsync(() => LocalizationHelper.EnsureLanguageLoaded(), DispatcherPriority.Background);
@@ -1138,6 +1139,7 @@ namespace FastExplorer
         /// <param name="e">終了イベント引数</param>
         private async void OnExit(object sender, ExitEventArgs e)
         {
+            Resident?.Dispose();
             StartupDirectoryPrefetch.Shared.Clear();
             // 終了時に現在のテーマを保存
             SaveCurrentTheme();
@@ -1217,6 +1219,7 @@ namespace FastExplorer
                 if (!string.IsNullOrEmpty(exePath) && File.Exists(exePath))
                 {
                     // 新しいプロセスを起動してから現在のプロセスを終了
+                    PrepareForExit();
                     Process.Start(exePath);
                     Shutdown();
                 }
