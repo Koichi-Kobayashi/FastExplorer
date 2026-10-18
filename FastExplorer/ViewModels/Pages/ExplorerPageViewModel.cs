@@ -1076,13 +1076,16 @@ namespace FastExplorer.ViewModels.Pages
             tabs.RemoveAt(removedIndex);
             RecordClosedTab(closedTab);
             if (selected == removedTab)
-            {
-                var next = string.IsNullOrEmpty(removedTab.GroupId) ? null
-                    : tabs.Skip(removedIndex).FirstOrDefault(t => t.GroupId == removedTab.GroupId)
-                        ?? tabs.Take(removedIndex).LastOrDefault(t => t.GroupId == removedTab.GroupId);
-                setSelectedTab(next ?? tabs.ElementAtOrDefault(removedIndex) ?? tabs.LastOrDefault());
-            }
+                setSelectedTab(FindTabAfterRemoval(tabs, removedIndex, removedTab.GroupId));
             else if (selected != null && tabs.Contains(selected)) setSelectedTab(selected);
+        }
+
+        private static ExplorerTab? FindTabAfterRemoval(IList<ExplorerTab> tabs, int removedIndex, string? groupId)
+        {
+            var next = string.IsNullOrEmpty(groupId) ? null
+                : tabs.Skip(removedIndex).FirstOrDefault(t => t.GroupId == groupId)
+                    ?? tabs.Take(removedIndex).LastOrDefault(t => t.GroupId == groupId);
+            return next ?? tabs.ElementAtOrDefault(removedIndex) ?? tabs.LastOrDefault();
         }
 
         /// <summary>

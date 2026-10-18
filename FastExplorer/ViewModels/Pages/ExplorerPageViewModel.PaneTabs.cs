@@ -60,6 +60,13 @@ public partial class ExplorerPageViewModel
         var group = movingGroup == null ? groups.FirstOrDefault(g => g.Id == membership) : null;
         var wasExpanded = group?.IsExpanded;
         var sourceSnapshot = source.ToArray();
+        // 移動中はバインド先の選択とGroupIdが変わるため、閉じる場合と同じ選択先を先に決める。
+        var remaining = sourceSnapshot.Except(moving).ToArray();
+        var sourceFallback = selectedSource == null ? remaining.FirstOrDefault()
+            : remaining.Contains(selectedSource) ? selectedSource
+            : FindTabAfterRemoval(remaining,
+                sourceSnapshot.TakeWhile(item => item != selectedSource).Count(item => !moving.Contains(item)),
+                selectedSource.GroupId);
         var destinationSnapshot = destination.ToArray();
         var oldGroups = moving.Select(t => t.GroupId).ToArray();
         var left = SelectedLeftPaneTab;
@@ -87,7 +94,7 @@ public partial class ExplorerPageViewModel
             }
             TabOrderRules.NormalizeLocks(destination);
             if (source.Count == 0) CreateHomeTabForPane(right);
-            var fallback = source.Contains(right ? left! : rightSelection!) ? (right ? left : rightSelection) : source.FirstOrDefault();
+            var fallback = sourceFallback ?? source.FirstOrDefault();
             // Collection bindings can select transient neighbors. Do not queue pane activation for those.
             if (right) { SelectedLeftPaneTab = fallback; SelectedRightPaneTab = tab; }
             else { SelectedRightPaneTab = fallback; SelectedLeftPaneTab = tab; }

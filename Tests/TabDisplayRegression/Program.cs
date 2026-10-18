@@ -55,7 +55,11 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--window-tab-transfer-only"))
+            if (args.Contains("--pane-selection-only"))
+            {
+                CheckPaneSelectionAfterMove(root);
+            }
+            else if (args.Contains("--window-tab-transfer-only"))
             {
                 CheckLayout(app, service, "Light");
                 ConfigurePageResources(app);

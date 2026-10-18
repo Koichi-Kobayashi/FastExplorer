@@ -21,6 +21,7 @@ internal static partial class Program
 {
     private static void CheckPaneTabMoves(Application app, string root, string theme)
     {
+        CheckPaneSelectionAfterMove(root);
         var service = FakeService(Path.Combine(root, "pane-moves-" + theme + ".json"));
         service.GetSettings().IsSplitPaneEnabled = true;
         var vm = new ExplorerPageViewModel(new FileSystemService(), windowSettingsService: service) { IsSplitPaneEnabled = true };
