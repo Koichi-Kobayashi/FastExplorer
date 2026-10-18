@@ -1,0 +1,89 @@
+<UserControl x:Class="FastExplorer.Views.Pages.SettingsPage.GuideSettingsPage"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:localization="clr-namespace:FastExplorer.Helpers"
+  Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/FastExplorer;component/Resources/SettingsPageStyles.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <DockPanel Margin="24">
+    <TextBlock DockPanel.Dock="Top" FontSize="20" FontWeight="Medium" Margin="0,0,0,16"
+      Text="{localization:LocalizationHelperExtension GuideTitle}" />
+    <TabControl>
+      <TabItem Header="{localization:LocalizationHelperExtension GuideFeatures}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,0,12,24">
+          <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="{localization:LocalizationHelperExtension GuideSortTitle}">
+            <TextBlock Text="{localization:LocalizationHelperExtension GuideSortBody}" TextWrapping="Wrap" />
+          </HeaderedContentControl>
+          <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="{localization:LocalizationHelperExtension GuideFilesTitle}">
+            <TextBlock Text="{localization:LocalizationHelperExtension GuideFilesBody}" TextWrapping="Wrap" />
+          </HeaderedContentControl>
+          <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="{localization:LocalizationHelperExtension GuideTabsTitle}">
+            <TextBlock Text="{localization:LocalizationHelperExtension GuideTabsBody}" TextWrapping="Wrap" />
+          </HeaderedContentControl>
+          <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="{localization:LocalizationHelperExtension GuideNavigationTitle}">
+            <TextBlock Text="{localization:LocalizationHelperExtension GuideNavigationBody}" TextWrapping="Wrap" />
+          </HeaderedContentControl>
+          <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="{localization:LocalizationHelperExtension GuideTagsTitle}">
+            <TextBlock Text="{localization:LocalizationHelperExtension GuideTagsBody}" TextWrapping="Wrap" />
+          </HeaderedContentControl>
+          <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="{localization:LocalizationHelperExtension GuideKeysTitle}">
+            <TextBlock Text="{localization:LocalizationHelperExtension GuideKeysBody}" TextWrapping="Wrap" />
+          </HeaderedContentControl>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+      <TabItem Header="{localization:LocalizationHelperExtension GuideHistory}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Margin="0,16,12,24">
+            <TextBlock Text="{localization:LocalizationHelperExtension GuideHistoryNote}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="{localization:LocalizationHelperExtension GuideUnreleased}">
+              <TextBlock Text="{localization:LocalizationHelperExtension GuideUnreleasedBody}" TextWrapping="Wrap" />
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="1.8.6 · 2026-10-18">
+              <TextBlock Text="{localization:LocalizationHelperExtension Guide186Body}" TextWrapping="Wrap" />
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="1.8.5 · 2026-10-18">
+              <TextBlock Text="{localization:LocalizationHelperExtension Guide185Body}" TextWrapping="Wrap" />
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="1.8.4 · 2026-10-15">
+              <TextBlock Text="{localization:LocalizationHelperExtension Guide184Body}" TextWrapping="Wrap" />
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="1.8.3 · 2026-10-15">
+              <TextBlock Text="{localization:LocalizationHelperExtension Guide183Body}" TextWrapping="Wrap" />
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="1.8.2 · 2026-10-13">
+              <TextBlock Text="{localization:LocalizationHelperExtension Guide182Body}" TextWrapping="Wrap" />
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="1.8.1 · 2026-10-13">
+              <TextBlock Text="{localization:LocalizationHelperExtension Guide181Body}" TextWrapping="Wrap" />
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="1.8.0 · 2026-10-11">
+              <TextBlock Text="{localization:LocalizationHelperExtension Guide180Body}" TextWrapping="Wrap" />
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="1.7.0 · 2026-10-11">
+              <TextBlock Text="{localization:LocalizationHelperExtension Guide170Body}" TextWrapping="Wrap" />
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="1.6.0 · 2026-10-08">
+              <TextBlock Text="{localization:LocalizationHelperExtension Guide160Body}" TextWrapping="Wrap" />
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="1.5.0 · 2026-10-07">
+              <TextBlock Text="{localization:LocalizationHelperExtension Guide150Body}" TextWrapping="Wrap" />
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="1.4.9 · 2026-10-06">
+              <TextBlock Text="{localization:LocalizationHelperExtension Guide149Body}" TextWrapping="Wrap" />
+            </HeaderedContentControl>
+            <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="1.4.8 · 2026-10-04">
+              <TextBlock Text="{localization:LocalizationHelperExtension Guide148Body}" TextWrapping="Wrap" />
+            </HeaderedContentControl>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</UserControl>

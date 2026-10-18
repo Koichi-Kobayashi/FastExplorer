@@ -97,6 +97,9 @@
               <ui:SymbolIcon Symbol="Tag24" />
             </ui:NavigationViewItem.Icon>
           </ui:NavigationViewItem>
+          <ui:NavigationViewItem Content="{helpers:LocalizationHelperExtension GuideTitle}" Tag="Guide" Click="SettingsNavigationItem_Click">
+            <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Document24" /></ui:NavigationViewItem.Icon>
+          </ui:NavigationViewItem>
           <ui:NavigationViewItem
             x:Name="AboutNavItem" Click="SettingsNavigationItem_Click"
             Content="{helpers:LocalizationHelperExtension AboutApplication}"

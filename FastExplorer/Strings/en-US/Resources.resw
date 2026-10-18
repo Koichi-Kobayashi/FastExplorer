@@ -1031,4 +1031,88 @@ Would you like to open Microsoft Store?</value>
   <data name="CloudStatusPending" xml:space="preserve"><value>Sync pending</value></data>
   <data name="CloudStatusUnknown" xml:space="preserve"><value>Unknown status</value></data>
   <data name="CloudStatusUnavailable" xml:space="preserve"><value>Status unavailable</value></data>
+  <data name="GuideTitle" xml:space="preserve"><value>Features and release history</value></data>
+  <data name="GuideFeatures" xml:space="preserve"><value>Features</value></data>
+  <data name="GuideHistory" xml:space="preserve"><value>Release history</value></data>
+  <data name="GuideSortTitle" xml:space="preserve"><value>Space twice: file sorting</value></data>
+  <data name="GuideSortBody" xml:space="preserve"><value>Select an item in the file list and press Space twice within 500 ms. Choose a destination folder to move the item. This shortcut is inactive while entering text.</value></data>
+  <data name="GuideFilesTitle" xml:space="preserve"><value>File operations</value></data>
+  <data name="GuideFilesBody" xml:space="preserve"><value>Copy, cut, paste, move, rename, delete, create files and folders, compress and extract archives, view properties, undo and redo.</value></data>
+  <data name="GuideTabsTitle" xml:space="preserve"><value>Tabs and split panes</value></data>
+  <data name="GuideTabsBody" xml:space="preserve"><value>Multiple tabs, two panes, moving and reordering tabs, groups and colors, locked tabs, reopening closed tabs, and top or side tab layouts.</value></data>
+  <data name="GuideNavigationTitle" xml:space="preserve"><value>Navigation, search and display</value></data>
+  <data name="GuideNavigationBody" xml:space="preserve"><value>Home, quick access, recent files, network discovery, breadcrumbs and path entry, back and forward, search and filters, sorting, icon and details views, saved column settings, and OneDrive sync status.</value></data>
+  <data name="GuideTagsTitle" xml:space="preserve"><value>Tags and customization</value></data>
+  <data name="GuideTagsBody" xml:space="preserve"><value>Create, edit, assign and search tags; customize common context menu actions; use the command bar; change themes, colors, backgrounds, density, date formats and language; optionally keep the app in the background for faster reopening.</value></data>
+  <data name="GuideKeysTitle" xml:space="preserve"><value>Common keyboard shortcuts</value></data>
+  <data name="GuideKeysBody" xml:space="preserve"><value>Space twice: sort an item
+Ctrl+T: new tab / Ctrl+W: close tab / Ctrl+Shift+T: reopen closed tab
+Ctrl+L or Alt+D: enter a path / F5: refresh / F2: rename
+Ctrl+C, X, V: copy, cut, paste / Ctrl+Z, Y: undo, redo
+/: command bar (enter help to list commands)</value></data>
+  <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide186Body" xml:space="preserve"><value>• Fixed file list transitions and undo from the Recycle Bin.
+• Fixed Ctrl+Home / End targeting the correct list after clicking empty space in a split pane.</value></data>
+  <data name="Guide185Body" xml:space="preserve"><value>• Added OneDrive sync status and Shell overlays and reduced refresh flicker.
+• Added optional tray residency and forwarded launch requests for fast reopening. Improved prefetch, deferred tags and initial rendering and enabled ReadyToRun for Release publishing.
+• Added background-tab refresh policies and a tab-count threshold; reduced initial Home and network reopening waits.
+• Reorganized settings by purpose with section dividers; fixed toggle and navigation animation warnings.
+• Fixed UI stalls while launching external apps or terminals, stuck interaction after rectangle selection, creation in special folders and background opacity persistence and startup rendering.</value></data>
+  <data name="Guide184Body" xml:space="preserve"><value>• Improved side tab insertion, group moves and membership detection, including cross-pane dragging around locked tabs.
+• Made drops onto the same group name insert at the start; fixed offset, unnecessary and lingering drop indicators.
+• Localized known-folder tab names, suppressed empty Home tooltips and improved menu themes, app names in message boxes and update notifications.</value></data>
+  <data name="Guide183Body" xml:space="preserve"><value>• Added tag menus and tab tag indicators; fixed tag search refresh and split-pane context menus.
+• Improved cross-pane tab moves and breadcrumb path entry; prevented editing virtual tag-search paths and centered themed message boxes on the app.
+• Reduced duplicate network discovery, categorized devices and used Windows icons. Fixed discovery progress, size queries, view switching and back history.
+• Enabled mouse back and forward on Home; improved Open with suggestions, application names and icons.</value></data>
+  <data name="InstallUpdateMessage" xml:space="preserve"><value>Download and install the new version now? FastExplorer may close during installation. Any file operations in progress will finish first.</value></data>
+  <data name="InstallUpdateNow" xml:space="preserve"><value>Update now</value></data>
+  <data name="InstallUpdateFailedMessage" xml:space="preserve"><value>The update could not be installed. Try again later or update through Microsoft Store. Opening Store will exit FastExplorer completely.</value></data>
+  <data name="Guide148Body" xml:space="preserve"><value>• Fixed copy, move, paste and drag-and-drop handling, failure cleanup and undo history. Improved overwrite protection, attribute preservation and tag transfer during moves.
+• Protected existing files when ZIP compression or extraction fails; improved empty folders and duplicate names; added extraction CRC validation.
+• Kept Recycle Bin items visible when restore or permanent deletion fails.
+• Improved rename input, selection during tag updates and preview synchronization; reloaded file lists after watcher recovery.
+• Fixed command completion, watcher cleanup when closing tabs or leaving split view, list binding warnings and Store update check exceptions.</value></data>
+  <data name="Guide149Body" xml:space="preserve"><value>• Preserved the current location in collapsed breadcrumbs and displayed the selected path and size in each pane status bar.
+• Preserved remaining multiple selections, input edited during command execution and newly selected panes.
+• Protected existing and concurrently edited data during copy, move, file creation and ZIP extraction; scoped overwrite-all decisions to each operation.
+• Prevented unintended operations after links, parent folders or targets are replaced, and corrected Recycle Bin result checks.
+• Removed the Cursor version from settings and standardized encoding and line endings.</value></data>
+  <data name="Guide150Body" xml:space="preserve"><value>• Added top and side tab layouts with saved state; fixed side tab placement, scrolling, themes and navigation restoration.
+• Verified selection and drag target preservation when files are added.
+• Protected history, queued commands and Recycle Bin retries or restores from acting on replaced targets, changed parents or unintended objects after folder merges.</value></data>
+  <data name="Guide160Body" xml:space="preserve"><value>• Added persistent tab locks for top and side layouts, including double-click toggling; unified close buttons and lock indicators.
+• Made Home / End select the first or last visible item; preserved folder-first ordering and stable ties across all sort columns and directions.
+• Improved context and background menus and sharing submenus; fixed header-width binding errors while scrolling horizontally.</value></data>
+  <data name="Guide170Body" xml:space="preserve"><value>• Added reopening closed tabs and a tab history menu.
+• Added side tab groups and group color bars; improved startup display, group edit popups, copied tab positions and selection after closing tabs.
+• Added asynchronous browsing of network computers and shares; fixed personal and business OneDrive folder detection.
+• Moved common-action registration to an add dialog in settings and improved list backgrounds and selection styling.
+• Migrated tabs to TabView; fixed drag flicker, cross-pane moves, boundary cursors and rectangle-selection initiation.</value></data>
+  <data name="Guide180Body" xml:space="preserve"><value>• Added file list display density and temporary per-tab zoom.
+• Integrated command input into the title bar; fixed pane navigation, focus and tab titles.
+• Fixed command parsing, paths and completion, suggestion dismissal and mouse selection, repeated execution, refresh aliases and selection. Improved completion for spaces and unfinished quotes.
+• Made the entire side tab group header toggle expansion; fixed rectangle selection from size and type columns and clearing selection.</value></data>
+  <data name="Guide181Body" xml:space="preserve"><value>• Batched initial and split-pane file list updates and reduced startup render waits and Shell-related UI stalls.
+• Reduced UI blocking from large-list tags, SQLite, sorting, Home loading, copy and move, file creation, properties, undo and redo.
+• Fixed navigation, favorites, PowerShell launching, metadata, dates, colors, breadcrumbs, tag persistence, startup settings, history, previews, attributes, retries and logging.
+• Correctly handled literal apostrophes in direct navigation paths.</value></data>
+  <data name="Guide182Body" xml:space="preserve"><value>• Added a details column header menu and saved column settings; saved horizontal and vertical grid lines independently with immediate application.
+• Kept locked tab paths and history fixed, opening destinations in a new tab in the same pane.
+• Added temporary expansion of collapsed navigation children while preserving list width; enabled path editing from the current breadcrumb or its right-hand space.
+• Unified tag creation and automatic assignment; themed tag, color and common-action dialogs. Fixed centering, Escape priority, tag row alignment and column-header context menus.</value></data>
+  <data name="ResidentTabCount" xml:space="preserve"><value>{0} tabs</value></data>
+  <data name="ResidentSplitPane" xml:space="preserve"><value>Split panes</value></data>
+  <data name="ResidentExitThisWindow" xml:space="preserve"><value>Exit this window completely</value></data>
+  <data name="WindowIdentityBorderTitle" xml:space="preserve"><value>Window identification</value></data>
+  <data name="ShowWindowBorder" xml:space="preserve"><value>Show colored borders when multiple windows are open</value></data>
+  <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>Borders appear only when there are two or more windows, including windows in the tray. Each window gets a different identification color, also used by its tray icon badge and preview border.</value></data>
+  <data name="GuideUnreleased" xml:space="preserve"><value>Unreleased</value></data>
+  <data name="GuideUnreleasedBody" xml:space="preserve"><value>• Added features and release history, including the double-Space sorting shortcut and history based on Git tags since October 4, in all eight supported languages.
+• Enabled downloading and installing Store updates within the app. Updates wait for file operations and no longer leave the app running in the tray when it needs to exit.
+• Saved and restored the settings window size, position and maximized state.
+• Fixed COM exceptions when moving tabs between windows. Duplicating a tab into a new window now opens only the selected tab.
+• Added window color badges, location, tab count and a snapshot taken before hiding to the tray. Each tray icon restores or completely exits its own window.
+• Show identification borders only with multiple windows, using distinct colors. Start and exit changes use notifications, with a recovery check every 30 seconds.
+• Tray menus reuse prepared images and descriptions without recapturing or recomputing them when opened.</value></data>
 </root>

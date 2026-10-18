@@ -1031,4 +1031,88 @@
   <data name="CloudStatusPending" xml:space="preserve"><value>等待同步</value></data>
   <data name="CloudStatusUnknown" xml:space="preserve"><value>状态未知</value></data>
   <data name="CloudStatusUnavailable" xml:space="preserve"><value>无法获取状态</value></data>
+  <data name="GuideTitle" xml:space="preserve"><value>功能与版本历史</value></data>
+  <data name="GuideFeatures" xml:space="preserve"><value>功能</value></data>
+  <data name="GuideHistory" xml:space="preserve"><value>版本历史</value></data>
+  <data name="GuideSortTitle" xml:space="preserve"><value>连按两次空格键：文件归类</value></data>
+  <data name="GuideSortBody" xml:space="preserve"><value>在文件列表中选中项目，并在 500 毫秒内连按两次空格键。选择目标文件夹即可移动该项目。输入文本时，此快捷键不会生效。</value></data>
+  <data name="GuideFilesTitle" xml:space="preserve"><value>文件操作</value></data>
+  <data name="GuideFilesBody" xml:space="preserve"><value>复制、剪切、粘贴、移动、重命名、删除、创建文件和文件夹、压缩和解压缩、查看属性、撤销和重做。</value></data>
+  <data name="GuideTabsTitle" xml:space="preserve"><value>标签页与分栏</value></data>
+  <data name="GuideTabsBody" xml:space="preserve"><value>多个标签页、双栏视图、移动和重新排列标签页、分组和颜色、锁定标签页、重新打开已关闭的标签页，以及顶部或侧边标签页布局。</value></data>
+  <data name="GuideNavigationTitle" xml:space="preserve"><value>导航、搜索与显示</value></data>
+  <data name="GuideNavigationBody" xml:space="preserve"><value>主页、快速访问、最近使用的文件、网络发现、面包屑导航和路径输入、后退和前进、搜索和筛选、排序、图标和详细信息视图、保存列设置，以及 OneDrive 同步状态。</value></data>
+  <data name="GuideTagsTitle" xml:space="preserve"><value>标记与自定义</value></data>
+  <data name="GuideTagsBody" xml:space="preserve"><value>创建、编辑、分配和搜索标记；自定义右键菜单常用操作；使用命令栏；更改主题、颜色、背景、显示密度、日期格式和语言；可选后台常驻，以便更快重新打开应用。</value></data>
+  <data name="GuideKeysTitle" xml:space="preserve"><value>常用键盘快捷键</value></data>
+  <data name="GuideKeysBody" xml:space="preserve"><value>连按两次空格键：归类项目
+Ctrl+T：新建标签页 / Ctrl+W：关闭标签页 / Ctrl+Shift+T：重新打开已关闭的标签页
+Ctrl+L 或 Alt+D：输入路径 / F5：刷新 / F2：重命名
+Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
+/：命令栏（输入 help 查看命令列表）</value></data>
+  <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
+  <data name="Guide186Body" xml:space="preserve"><value>• 修复文件列表切换及回收站操作的撤销功能。
+• 修复在分栏空白处单击后，Ctrl+Home / End 未作用于正确列表的问题。</value></data>
+  <data name="Guide185Body" xml:space="preserve"><value>• 添加 OneDrive 同步状态和 Shell 叠加图标，减少刷新闪烁。
+• 添加可选托盘常驻和启动请求转发，以便快速重新打开。改进预取、标记延迟加载和初始渲染，并在 Release 发布时启用 ReadyToRun。
+• 添加后台标签页刷新策略和标签页数量阈值，缩短主页首次加载和重新打开网络位置的等待时间。
+• 按用途重新整理设置并添加分区分隔线，修复开关和导航动画警告。
+• 修复启动外部应用或终端时界面停顿、框选后无法操作、特殊文件夹内创建，以及背景不透明度保存和启动时渲染的问题。</value></data>
+  <data name="Guide184Body" xml:space="preserve"><value>• 改进侧边标签页插入、分组移动和归属判断，包括在锁定标签页附近跨栏拖动。
+• 拖放到相同分组名称时插入到开头；修复偏移、多余或残留的放置指示器。
+• 本地化已知文件夹的标签页名称，隐藏主页空工具提示，并改进菜单主题、消息框中的应用名称和更新通知。</value></data>
+  <data name="Guide183Body" xml:space="preserve"><value>• 添加标记菜单和标签页标记指示，修复标记搜索刷新和分栏右键菜单。
+• 改进跨栏移动标签页和面包屑路径输入，禁止编辑虚拟标记搜索路径，并将带主题的消息框居中于应用窗口。
+• 减少重复网络发现，对设备分类并使用 Windows 图标。修复发现进度、大小查询、视图切换和后退历史。
+• 支持在主页使用鼠标后退和前进，改进“打开方式”建议、应用名称和图标。</value></data>
+  <data name="InstallUpdateMessage" xml:space="preserve"><value>现在下载并安装新版本吗？安装期间 FastExplorer 可能会关闭。正在进行的文件操作会先完成。</value></data>
+  <data name="InstallUpdateNow" xml:space="preserve"><value>立即更新</value></data>
+  <data name="InstallUpdateFailedMessage" xml:space="preserve"><value>无法安装更新。请稍后重试，或通过 Microsoft Store 更新。打开 Store 将完全退出 FastExplorer。</value></data>
+  <data name="Guide148Body" xml:space="preserve"><value>• 修复复制、移动、粘贴和拖放处理、失败清理及撤销历史。改进覆盖保护、属性保留和移动时的标记传递。
+• 在 ZIP 压缩或解压失败时保护已有文件；改进空文件夹和重名处理，并添加解压 CRC 校验。
+• 恢复或永久删除失败时，回收站项目保持可见。
+• 改进重命名输入、标记更新时的选择和预览同步；文件监视恢复后重新加载文件列表。
+• 修复命令补全、关闭标签页或退出分栏视图时的文件监视清理、列表绑定警告和 Store 更新检查异常。</value></data>
+  <data name="Guide149Body" xml:space="preserve"><value>• 在折叠的面包屑导航中保留当前位置，并在每栏状态栏显示所选路径和大小。
+• 保留其余多选项目、命令执行期间编辑的输入和新选中的栏。
+• 在复制、移动、创建文件和 ZIP 解压时保护现有数据及被同时编辑的数据；将“全部覆盖”决定限定于本次操作。
+• 防止在链接、父文件夹或目标被替换后执行意外操作，并修正回收站结果检查。
+• 从设置中移除 Cursor 版本，统一编码和换行符。</value></data>
+  <data name="Guide150Body" xml:space="preserve"><value>• 添加可保存状态的顶部和侧边标签页布局；修复侧边标签页位置、滚动、主题和导航恢复。
+• 验证添加文件时保留选择和拖动目标的行为。
+• 防止历史记录、排队命令以及回收站重试或恢复作用于已替换的目标、已更改的父文件夹，或文件夹合并后的非预期对象。</value></data>
+  <data name="Guide160Body" xml:space="preserve"><value>• 添加顶部和侧边标签页的持久锁定，支持双击切换；统一关闭按钮和锁定指示。
+• Home / End 选择首个或末个可见项目；在所有排序列和方向中保持文件夹优先及相同值项目的稳定顺序。
+• 改进右键菜单、空白处菜单和共享子菜单；修复水平滚动时的表头宽度绑定错误。</value></data>
+  <data name="Guide170Body" xml:space="preserve"><value>• 添加重新打开已关闭标签页的功能和标签页历史菜单。
+• 添加侧边标签页分组和分组色条；改进启动显示、分组编辑弹窗、复制标签页的位置和关闭标签页后的选择。
+• 添加网络计算机和共享的异步浏览；修复个人版和企业版 OneDrive 文件夹检测。
+• 将常用操作注册移至设置的添加对话框，并改进列表背景和选择样式。
+• 将标签页迁移至 TabView；修复拖动闪烁、跨栏移动、边界光标和框选启动。</value></data>
+  <data name="Guide180Body" xml:space="preserve"><value>• 添加文件列表显示密度和每个标签页的临时缩放。
+• 将命令输入整合到标题栏，修复栏导航、焦点和标签页标题。
+• 修复命令解析、路径及补全、建议关闭和鼠标选择、重复执行、刷新别名及选择行为。改进空格和未闭合引号的补全。
+• 支持单击整个侧边分组标题展开或折叠；修复从大小及类型列开始框选和清除选择。</value></data>
+  <data name="Guide181Body" xml:space="preserve"><value>• 批量处理初始及分栏文件列表更新，减少启动渲染等待和 Shell 相关界面停顿。
+• 减少大型列表标记、SQLite、排序、主页加载、复制和移动、创建文件、属性、撤销和重做导致的界面阻塞。
+• 修复导航、收藏夹、PowerShell 启动、元数据、日期、颜色、面包屑导航、标记保存、启动设置、历史记录、预览、属性、重试和日志。
+• 正确处理直接导航路径中的字面单引号。</value></data>
+  <data name="Guide182Body" xml:space="preserve"><value>• 添加详细信息列的表头菜单和列设置保存；分别保存水平和垂直网格线设置并立即应用。
+• 固定锁定标签页的路径和历史，在同一栏的新标签页中打开目标。
+• 添加临时展开已折叠导航子项的功能，同时保持列表宽度；支持从当前面包屑或其右侧空白处编辑路径。
+• 统一标记创建和自动分配，为标记、颜色和常用操作对话框应用主题。修复居中、Escape 优先级、标记行对齐和列表头右键菜单。</value></data>
+  <data name="ResidentTabCount" xml:space="preserve"><value>{0} 个标签页</value></data>
+  <data name="ResidentSplitPane" xml:space="preserve"><value>分栏视图</value></data>
+  <data name="ResidentExitThisWindow" xml:space="preserve"><value>完全退出此窗口</value></data>
+  <data name="WindowIdentityBorderTitle" xml:space="preserve"><value>窗口识别</value></data>
+  <data name="ShowWindowBorder" xml:space="preserve"><value>打开多个窗口时显示彩色边框</value></data>
+  <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>仅在有两个或更多窗口时显示边框，包括托盘中的窗口。每个窗口分配不同的识别颜色，托盘图标徽章和预览边框也使用相同颜色。</value></data>
+  <data name="GuideUnreleased" xml:space="preserve"><value>未发布</value></data>
+  <data name="GuideUnreleasedBody" xml:space="preserve"><value>• 添加八种语言的功能列表和版本历史，包括连按两次空格键归类的说明，以及基于 10 月 4 日之后 Git 标签的版本记录。
+• 支持在应用内下载并安装 Store 更新。等待文件操作完成，并修复更新需要退出时应用仍驻留托盘的问题。
+• 保存并恢复设置窗口的大小、位置及最大化状态。
+• 修复窗口间移动标签页时的 COM 异常。复制到新窗口时仅打开选中的标签页。
+• 托盘中添加窗口专属颜色标记、位置、标签页数量和隐藏前的截图。各图标可单独恢复或完全退出对应窗口。
+• 仅在有多个窗口时显示不同颜色的识别边框。启动和退出通过通知更新，每 30 秒执行一次补充检查。
+• 打开托盘菜单时直接使用准备好的图片和说明，不再重新截图或获取说明。</value></data>
 </root>

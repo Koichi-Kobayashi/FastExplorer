@@ -8810,9 +8810,13 @@ namespace FastExplorer.Views.Pages
 
                 try
                 {
-                    var dragData = new DataObject(dragSource);
-                    dragData.SetData(PaneTabDrop.Format, _draggedTab);
-                    var dragResult = DragDrop.DoDragDrop(dragSource, dragData, DragDropEffects.Move);
+                    using var drag = new TabDragData(_draggedTab!, PaneTabDrop.Format);
+                    var dragResult = DragDrop.DoDragDrop(dragSource, drag.Data, DragDropEffects.Move);
+                    if (drag.WasTransferred)
+                    {
+                        ViewModel.CompleteTabTransfer(_draggedTab!);
+                        dropHandled = true;
+                    }
 
                     // ウィンドウ外にドロップされた場合、またはTabControl_Dropが呼ばれなかった場合
                     if (!dragCancelled && !dropHandled && _draggedTab != null)
@@ -9181,7 +9185,7 @@ namespace FastExplorer.Views.Pages
         {
             if (e.Data.GetDataPresent(SideTabStrip.DragFormat) || e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("FileSystemItem") ||
                 e.Data.GetDataPresent(SideTabStrip.GroupDragFormat) || e.Data.GetDataPresent("FastExplorer.TopTabGroupReorder")) return false;
-            var tab = e.Data.GetData(PaneTabDrop.Format) as ExplorerTab;
+            var tab = TabDragData.GetData(e.Data, PaneTabDrop.Format) as ExplorerTab;
             if (sender is TabControl splitterOwner && tab != null &&
                 VirtualTreeUtil.FindAncestor<GridSplitter>(e.OriginalSource as DependencyObject) == SplitPaneGridSplitter &&
                 splitterOwner.ItemsSource is ObservableCollection<ExplorerTab> splitterTabs)
@@ -9197,8 +9201,9 @@ namespace FastExplorer.Views.Pages
         }
         private void TabControl_DragOver(object sender, DragEventArgs e)
         {
+            if (HandleWindowTabDrop(sender, e, false)) return;
             if (HandleCrossPaneTabDrop(sender, e, false)) return;
-            if (sender is TabControl groupOwner && TabGroupPresentation.HandleDrop(groupOwner, e, e.Data.GetData(PaneTabDrop.Format) as ExplorerTab, false)) return;
+            if (sender is TabControl groupOwner && TabGroupPresentation.HandleDrop(groupOwner, e, TabDragData.GetData(e.Data, PaneTabDrop.Format) as ExplorerTab, false)) return;
             // Side drags belong to the nested strip, even if a prior Top gesture left state.
             if (e.Data.GetDataPresent(SideTabStrip.DragFormat)) return;
             // ファイルのドラッグ＆ドロップの場合は処理しない（ListViewで処理する）
@@ -9209,7 +9214,7 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            if (e.Data.GetData(PaneTabDrop.Format) is not ExplorerTab dragged || !ReferenceEquals(dragged, _draggedTab)) { e.Effects = DragDropEffects.None; return; }
+            if (TabDragData.GetData(e.Data, PaneTabDrop.Format) is not ExplorerTab dragged || !ReferenceEquals(dragged, _draggedTab)) { e.Effects = DragDropEffects.None; return; }
 
             // タブの並び替えの場合のみ処理
             if (_draggedTabItem == null)
@@ -9239,8 +9244,9 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">ドラッグイベント引数</param>
         private void TabControl_Drop(object sender, DragEventArgs e)
         {
+            if (HandleWindowTabDrop(sender, e, true)) return;
             if (HandleCrossPaneTabDrop(sender, e, true)) return;
-            if (sender is TabControl groupOwner && TabGroupPresentation.HandleDrop(groupOwner, e, e.Data.GetData(PaneTabDrop.Format) as ExplorerTab, true)) return;
+            if (sender is TabControl groupOwner && TabGroupPresentation.HandleDrop(groupOwner, e, TabDragData.GetData(e.Data, PaneTabDrop.Format) as ExplorerTab, true)) return;
             if (e.Data.GetDataPresent(SideTabStrip.DragFormat)) return;
             try
             {
@@ -9252,7 +9258,7 @@ namespace FastExplorer.Views.Pages
                     return;
                 }
 
-                if (e.Data.GetData(PaneTabDrop.Format) is not ExplorerTab dragged || !ReferenceEquals(dragged, _draggedTab)) { e.Effects = DragDropEffects.None; return; }
+                if (TabDragData.GetData(e.Data, PaneTabDrop.Format) is not ExplorerTab dragged || !ReferenceEquals(dragged, _draggedTab)) { e.Effects = DragDropEffects.None; return; }
 
                 // 早期リターン: 必要な変数がnullの場合は処理しない
                 if (_draggedTabItem == null || _draggedTab == null || sender is not TabControl dropTabControl)

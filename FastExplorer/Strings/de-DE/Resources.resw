@@ -1031,4 +1031,88 @@ Möchten Sie den Microsoft Store öffnen?</value>
   <data name="CloudStatusPending" xml:space="preserve"><value>Synchronisierung ausstehend</value></data>
   <data name="CloudStatusUnknown" xml:space="preserve"><value>Unbekannter Status</value></data>
   <data name="CloudStatusUnavailable" xml:space="preserve"><value>Status nicht verfügbar</value></data>
+  <data name="GuideTitle" xml:space="preserve"><value>Funktionen und Versionsverlauf</value></data>
+  <data name="GuideFeatures" xml:space="preserve"><value>Funktionen</value></data>
+  <data name="GuideHistory" xml:space="preserve"><value>Versionsverlauf</value></data>
+  <data name="GuideSortTitle" xml:space="preserve"><value>Zweimal Leertaste: Dateien einsortieren</value></data>
+  <data name="GuideSortBody" xml:space="preserve"><value>Wählen Sie einen Eintrag in der Dateiliste aus und drücken Sie innerhalb von 500 ms zweimal die Leertaste. Wählen Sie einen Zielordner, um den Eintrag dorthin zu verschieben. Während der Texteingabe ist dieses Tastenkürzel inaktiv.</value></data>
+  <data name="GuideFilesTitle" xml:space="preserve"><value>Dateiaktionen</value></data>
+  <data name="GuideFilesBody" xml:space="preserve"><value>Kopieren, Ausschneiden, Einfügen, Verschieben, Umbenennen, Löschen, Dateien und Ordner erstellen, Archive komprimieren und entpacken, Eigenschaften anzeigen sowie Aktionen rückgängig machen und wiederholen.</value></data>
+  <data name="GuideTabsTitle" xml:space="preserve"><value>Registerkarten und geteilte Ansicht</value></data>
+  <data name="GuideTabsBody" xml:space="preserve"><value>Mehrere Registerkarten, zwei Bereiche, Registerkarten verschieben und neu anordnen, Gruppen und Farben, gesperrte Registerkarten, geschlossene Registerkarten wieder öffnen und Registerkarten oben oder seitlich anzeigen.</value></data>
+  <data name="GuideNavigationTitle" xml:space="preserve"><value>Navigation, Suche und Anzeige</value></data>
+  <data name="GuideNavigationBody" xml:space="preserve"><value>Startseite, Schnellzugriff, zuletzt verwendete Dateien, Netzwerkerkennung, Navigationspfad und Pfadeingabe, Vor- und Zurücknavigation, Suche und Filter, Sortierung, Symbol- und Detailansicht, gespeicherte Spalteneinstellungen und OneDrive-Synchronisierungsstatus.</value></data>
+  <data name="GuideTagsTitle" xml:space="preserve"><value>Tags und Anpassung</value></data>
+  <data name="GuideTagsBody" xml:space="preserve"><value>Tags erstellen, bearbeiten, zuweisen und suchen; häufige Kontextmenüaktionen anpassen; die Befehlsleiste verwenden; Designs, Farben, Hintergründe, Anzeigedichte, Datumsformate und Sprache ändern; die App optional für schnelleres Wiederöffnen im Hintergrund behalten.</value></data>
+  <data name="GuideKeysTitle" xml:space="preserve"><value>Häufige Tastenkürzel</value></data>
+  <data name="GuideKeysBody" xml:space="preserve"><value>Zweimal Leertaste: Eintrag einsortieren
+Ctrl+T: neue Registerkarte / Ctrl+W: Registerkarte schließen / Ctrl+Shift+T: geschlossene Registerkarte wieder öffnen
+Ctrl+L oder Alt+D: Pfad eingeben / F5: aktualisieren / F2: umbenennen
+Ctrl+C, X, V: kopieren, ausschneiden, einfügen / Ctrl+Z, Y: rückgängig machen, wiederholen
+/: Befehlsleiste (help eingeben, um Befehle aufzulisten)</value></data>
+  <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide186Body" xml:space="preserve"><value>• Übergänge in der Dateiliste und das Rückgängigmachen von Aktionen im Papierkorb korrigiert.
+• Ctrl+Home / End steuert nach einem Klick auf eine freie Fläche in der geteilten Ansicht wieder die richtige Liste an.</value></data>
+  <data name="Guide185Body" xml:space="preserve"><value>• OneDrive-Synchronisierungsstatus und Shell-Overlays ergänzt und Flackern beim Aktualisieren reduziert.
+• Optionalen Infobereichbetrieb und Weiterleitung von Startanforderungen für schnelles Wiederöffnen ergänzt. Vorabladen, verzögertes Laden von Tags und erstes Rendern verbessert; ReadyToRun für Release-Veröffentlichungen aktiviert.
+• Aktualisierungsregeln für Hintergrundregisterkarten und einen Grenzwert für deren Anzahl ergänzt; Wartezeiten beim ersten Laden der Startseite und beim erneuten Öffnen von Netzwerkorten verkürzt.
+• Einstellungen nach Zweck mit Abschnittstrennern neu geordnet; Warnungen bei Umschaltern und Navigationsanimationen behoben.
+• UI-Blockaden beim Start externer Apps oder Terminals, blockierte Bedienung nach Rechteckauswahl, Erstellung in speziellen Ordnern sowie Speicherung und Startdarstellung der Hintergrunddeckkraft korrigiert.</value></data>
+  <data name="Guide184Body" xml:space="preserve"><value>• Einfügen seitlicher Registerkarten, Verschieben von Gruppen und Erkennung der Gruppenzugehörigkeit verbessert, einschließlich bereichsübergreifendem Ziehen neben gesperrten Registerkarten.
+• Ablegen auf demselben Gruppennamen fügt am Anfang ein; versetzte, unnötige und verbleibende Ablageindikatoren korrigiert.
+• Registerkartennamen bekannter Ordner lokalisiert, leere Tooltips der Startseite unterdrückt und Menüdesigns, App-Namen in Meldungsfenstern sowie Updatebenachrichtigungen verbessert.</value></data>
+  <data name="Guide183Body" xml:space="preserve"><value>• Tag-Menüs und Tag-Indikatoren auf Registerkarten ergänzt; Aktualisierung der Tag-Suche und Kontextmenüs der geteilten Ansicht korrigiert.
+• Bereichsübergreifendes Verschieben von Registerkarten und Pfadeingabe im Navigationspfad verbessert; Bearbeitung virtueller Tag-Suchpfade verhindert und gestaltete Meldungsfenster über der App zentriert.
+• Doppelte Netzwerkerkennung reduziert, Geräte kategorisiert und Windows-Symbole verwendet. Fortschrittsanzeige der Erkennung, Größenabfragen, Ansichtswechsel und Zurückverlauf korrigiert.
+• Vor- und Zurücknavigation per Maus auf der Startseite aktiviert; Vorschläge für „Öffnen mit“, Anwendungsnamen und Symbole verbessert.</value></data>
+  <data name="InstallUpdateMessage" xml:space="preserve"><value>Die neue Version jetzt herunterladen und installieren? FastExplorer wird während der Installation möglicherweise geschlossen. Laufende Dateiaktionen werden vorher abgeschlossen.</value></data>
+  <data name="InstallUpdateNow" xml:space="preserve"><value>Jetzt aktualisieren</value></data>
+  <data name="InstallUpdateFailedMessage" xml:space="preserve"><value>Das Update konnte nicht installiert werden. Versuchen Sie es später erneut oder aktualisieren Sie über den Microsoft Store. Beim Öffnen des Stores wird FastExplorer vollständig beendet.</value></data>
+  <data name="Guide148Body" xml:space="preserve"><value>• Kopieren, Verschieben, Einfügen und Ziehen und Ablegen, Bereinigung bei Fehlern und Rückgängig-Verlauf korrigiert. Überschreibschutz, Erhalt von Attributen und Übertragung von Tags beim Verschieben verbessert.
+• Bestehende Dateien bei fehlgeschlagener ZIP-Komprimierung oder -Extraktion geschützt; Behandlung leerer Ordner und doppelter Namen verbessert; CRC-Prüfung beim Entpacken ergänzt.
+• Papierkorbeinträge bleiben sichtbar, wenn Wiederherstellung oder endgültiges Löschen fehlschlägt.
+• Umbenennungseingabe, Auswahl bei Tag-Aktualisierungen und Synchronisierung der Vorschau verbessert; Dateilisten nach Wiederherstellung der Dateiüberwachung neu geladen.
+• Befehlsvervollständigung, Freigabe der Dateiüberwachung beim Schließen von Registerkarten oder Verlassen der geteilten Ansicht, Listenbindungswarnungen und Ausnahmen bei Store-Updateprüfungen korrigiert.</value></data>
+  <data name="Guide149Body" xml:space="preserve"><value>• Aktuellen Ort in eingeklappten Navigationspfaden beibehalten; ausgewählten Pfad und Größe in der Statusleiste jedes Bereichs angezeigt.
+• Verbleibende Mehrfachauswahl, während der Befehlsausführung bearbeitete Eingaben und neu ausgewählte Bereiche beibehalten.
+• Bestehende und gleichzeitig bearbeitete Daten beim Kopieren, Verschieben, Erstellen von Dateien und Entpacken von ZIP-Archiven geschützt; „Alle überschreiben“ auf die jeweilige Aktion beschränkt.
+• Unbeabsichtigte Aktionen nach Austausch von Verknüpfungen, übergeordneten Ordnern oder Zielen verhindert und Ergebnisprüfung für Papierkorbaktionen korrigiert.
+• Cursor-Version aus den Einstellungen entfernt sowie Zeichenkodierung und Zeilenenden vereinheitlicht.</value></data>
+  <data name="Guide150Body" xml:space="preserve"><value>• Obere und seitliche Registerkartenlayouts mit gespeichertem Zustand ergänzt; Platzierung, Scrollen, Designs und Wiederherstellung der Navigation seitlicher Registerkarten korrigiert.
+• Erhalt der Auswahl und des Ziehziels beim Hinzufügen von Dateien überprüft.
+• Verlauf, eingereihte Befehle und Papierkorb-Wiederholungen oder -Wiederherstellungen davor geschützt, auf ersetzte Ziele, geänderte übergeordnete Ordner oder unbeabsichtigte Objekte nach Ordnerzusammenführungen zuzugreifen.</value></data>
+  <data name="Guide160Body" xml:space="preserve"><value>• Dauerhafte Registerkartensperren für obere und seitliche Layouts einschließlich Umschalten per Doppelklick ergänzt; Schließen-Schaltflächen und Sperrindikatoren vereinheitlicht.
+• Home / End wählt den ersten oder letzten sichtbaren Eintrag; Ordner bleiben bei allen Sortierspalten und -richtungen oben, Gleichstände behalten eine stabile Reihenfolge.
+• Kontext- und Hintergrundmenüs sowie Freigabe-Untermenüs verbessert; Bindungsfehler bei Kopfzeilenbreiten während horizontalem Scrollen behoben.</value></data>
+  <data name="Guide170Body" xml:space="preserve"><value>• Wiederöffnen geschlossener Registerkarten und ein Registerkartenverlaufsmenü ergänzt.
+• Seitliche Registerkartengruppen und Gruppenfarbbalken ergänzt; Startdarstellung, Gruppenbearbeitungs-Popups, Positionen kopierter Registerkarten und Auswahl nach dem Schließen verbessert.
+• Asynchrones Durchsuchen von Netzwerkcomputern und Freigaben ergänzt; Erkennung privater und geschäftlicher OneDrive-Ordner korrigiert.
+• Registrierung häufiger Aktionen in einen Hinzufügen-Dialog in den Einstellungen verschoben; Listenhintergründe und Auswahldarstellung verbessert.
+• Registerkarten auf TabView umgestellt; Ziehflackern, bereichsübergreifende Verschiebungen, Grenzcursor und Beginn der Rechteckauswahl korrigiert.</value></data>
+  <data name="Guide180Body" xml:space="preserve"><value>• Anzeigedichte der Dateiliste und vorübergehenden Zoom pro Registerkarte ergänzt.
+• Befehlseingabe in die Titelleiste integriert; Bereichsnavigation, Fokus und Registerkartentitel korrigiert.
+• Befehlsanalyse, Pfade und Vervollständigung, Schließen von Vorschlägen und Mausauswahl, wiederholte Ausführung, Aktualisierungsaliase und Auswahl korrigiert. Vervollständigung bei Leerzeichen und unvollständigen Anführungszeichen verbessert.
+• Gesamte Kopfzeile seitlicher Registerkartengruppen schaltet das Aufklappen um; Rechteckauswahl ab Größen- und Typspalten sowie Aufheben der Auswahl korrigiert.</value></data>
+  <data name="Guide181Body" xml:space="preserve"><value>• Anfängliche Dateilistenaktualisierungen und Aktualisierungen der geteilten Ansicht gebündelt; Wartezeiten beim Startrendern und Shell-bedingte UI-Blockaden reduziert.
+• UI-Blockaden durch Tags in großen Listen, SQLite, Sortierung, Laden der Startseite, Kopieren und Verschieben, Dateierstellung, Eigenschaften, Rückgängig und Wiederholen reduziert.
+• Navigation, Favoriten, PowerShell-Start, Metadaten, Datumsangaben, Farben, Navigationspfade, Tag-Speicherung, Starteinstellungen, Verlauf, Vorschauen, Attribute, Wiederholungsversuche und Protokollierung korrigiert.
+• Apostrophe in direkt eingegebenen Navigationspfaden korrekt behandelt.</value></data>
+  <data name="Guide182Body" xml:space="preserve"><value>• Kopfzeilenmenü der Detailspalten und gespeicherte Spalteneinstellungen ergänzt; horizontale und vertikale Rasterlinien unabhängig gespeichert und sofort angewendet.
+• Pfade und Verlauf gesperrter Registerkarten bleiben unverändert; Ziele werden in einer neuen Registerkarte desselben Bereichs geöffnet.
+• Vorübergehendes Aufklappen eingeklappter Navigationsuntereinträge bei unveränderter Listenbreite ergänzt; Pfadbearbeitung über den aktuellen Navigationspfad oder den freien Platz rechts daneben aktiviert.
+• Tag-Erstellung und automatische Zuweisung vereinheitlicht; Tag-, Farb- und Aktionsdialoge an das Design angepasst. Zentrierung, Escape-Priorität, Ausrichtung von Tag-Zeilen und Spaltenkopf-Kontextmenüs korrigiert.</value></data>
+  <data name="ResidentTabCount" xml:space="preserve"><value>{0} Registerkarten</value></data>
+  <data name="ResidentSplitPane" xml:space="preserve"><value>Geteilte Ansicht</value></data>
+  <data name="ResidentExitThisWindow" xml:space="preserve"><value>Dieses Fenster vollständig beenden</value></data>
+  <data name="WindowIdentityBorderTitle" xml:space="preserve"><value>Fenstererkennung</value></data>
+  <data name="ShowWindowBorder" xml:space="preserve"><value>Farbige Rahmen bei mehreren geöffneten Fenstern anzeigen</value></data>
+  <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>Rahmen erscheinen nur bei mindestens zwei Fenstern, einschließlich Fenstern im Infobereich. Jedes Fenster erhält eine andere Erkennungsfarbe, die auch für die Markierung seines Infobereichsymbols und seinen Vorschaurahmen verwendet wird.</value></data>
+  <data name="GuideUnreleased" xml:space="preserve"><value>Unveröffentlicht</value></data>
+  <data name="GuideUnreleasedBody" xml:space="preserve"><value>• Funktionsübersicht und Versionsverlauf in allen acht Sprachen ergänzt, einschließlich des Einsortierens per zweimaliger Leertaste und des Verlaufs anhand der Git-Tags seit dem 4. Oktober.
+• Store-Updates können in der App heruntergeladen und installiert werden. Laufende Dateiaktionen werden abgewartet; die App bleibt bei erforderlichem Beenden nicht mehr im Infobereich aktiv.
+• Größe, Position und maximierten Zustand des Einstellungsfensters gespeichert und wiederhergestellt.
+• COM-Ausnahmen beim Verschieben von Registerkarten zwischen Fenstern behoben. Beim Duplizieren in ein neues Fenster wird nur die ausgewählte Registerkarte geöffnet.
+• Farbmarkierungen, Ort, Registerkartenanzahl und ein vor dem Ausblenden aufgenommenes Bild im Infobereich ergänzt. Jedes Symbol öffnet oder beendet nur sein zugehöriges Fenster.
+• Erkennungsrahmen erscheinen nur bei mehreren Fenstern in unterschiedlichen Farben. Start und Ende werden per Benachrichtigung aktualisiert; eine ergänzende Prüfung erfolgt alle 30 Sekunden.
+• Infobereichmenüs verwenden vorbereitete Bilder und Beschreibungen, ohne sie beim Öffnen erneut zu erzeugen.</value></data>
 </root>

@@ -9,6 +9,15 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        if (args is ["--identity-client", var scope])
+        {
+            using var registry = new WindowIdentityRegistry(scope);
+            using var lease = registry.Register() ?? throw new InvalidOperationException("No identity slot available.");
+            Console.WriteLine(lease.Slot);
+            Console.Out.Flush();
+            Console.ReadLine();
+            return 0;
+        }
         if (args is ["--client", var target, var payload])
         {
             var watch = Stopwatch.StartNew();

@@ -8,6 +8,7 @@ namespace FastExplorer.Services;
 internal interface IResidentTray : IDisposable
 {
     bool IsRegistered { get; }
+    void RefreshPreview() { }
 }
 
 /// <summary>閉じる操作を待機に切り替え、同じウィンドウを再利用する。</summary>
@@ -21,26 +22,27 @@ internal sealed class ResidentWindowService : IDisposable
     private ResidentActivation? _activation;
     private IResidentTray? _tray;
     private HwndSource? _source;
-    private bool _exitRequested, _disposed;
+    private bool _exitRequested, _disposed, _updating;
     internal bool IsResident { get; private set; }
     private static readonly uint TaskbarCreated = RegisterWindowMessage("TaskbarCreated");
 
     internal ResidentWindowService(Window window, WindowSettingsService settings, Action<bool> suspend, Action<string> navigate,
-        Func<Window, Action, Action, IResidentTray>? createTray = null)
+        Func<Window, Action, Action, IResidentTray>? createTray = null, Func<ResidentTraySummary>? describeWindow = null)
     {
         _window = window; _settings = settings; _suspend = suspend; _navigate = navigate;
-        _createTray = createTray ?? ((parent, restore, exit) => new WpfUiResidentTray(parent, restore, exit));
+        _createTray = createTray ?? ((parent, restore, exit) => new WpfUiResidentTray(parent, restore, exit, describeWindow));
         settings.KeepRunningInBackgroundChanged += SettingChanged;
         window.Closed += WindowClosed;
     }
 
     internal bool TryHide()
     {
-        if (_disposed || _exitRequested || !_settings.GetSettings().KeepRunningInBackground) return false;
+        if (_disposed || _exitRequested || _updating || !_settings.GetSettings().KeepRunningInBackground) return false;
         try
         {
             _tray ??= _createTray(_window, () => Restore(), RequestExit);
             if (!_tray.IsRegistered) { ReleaseResources(); return false; }
+            _tray.RefreshPreview();
             _activation ??= new ResidentActivation(ActivateAsync);
             if (_activation.Completion.IsCompleted) { ReleaseResources(); return false; }
             if (_source == null && PresentationSource.FromVisual(_window) is HwndSource source)
@@ -66,14 +68,14 @@ internal sealed class ResidentWindowService : IDisposable
     private Task<bool> ActivateAsync(string? path, CancellationToken ct)
         => _window.Dispatcher.InvokeAsync(() =>
         {
-            if (ct.IsCancellationRequested || _exitRequested || _disposed || !IsResident || !_settings.GetSettings().KeepRunningInBackground) return false;
+            if (ct.IsCancellationRequested || _exitRequested || _disposed || _updating || !IsResident || !_settings.GetSettings().KeepRunningInBackground) return false;
             Restore(path);
             return true;
         }, DispatcherPriority.Normal, ct).Task;
 
     internal void Restore(string? path = null)
     {
-        if (_disposed) return;
+        if (_disposed || _updating) return;
         _activation?.SetAvailable(false);
         IsResident = false;
         _window.Show();
@@ -87,6 +89,13 @@ internal sealed class ResidentWindowService : IDisposable
     {
         _exitRequested = true;
         _activation?.SetAvailable(false);
+    }
+
+    internal void SetUpdating(bool updating)
+    {
+        if (_disposed) return;
+        _updating = updating;
+        _activation?.SetAvailable(!updating && !_exitRequested && IsResident);
     }
 
     internal void RequestExit()
@@ -107,6 +116,17 @@ internal sealed class ResidentWindowService : IDisposable
 
     private IntPtr WindowMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        // 非表示のウィンドウへ届くWM_CLOSEは、更新プログラム等からの終了要求。
+        // 通常の閉じるボタンと同じように再び隠すと、exeの置き換えを妨げる。
+        // メッセージはWPFへ渡し、MainWindowの保存・ファイル処理完了待ちを通す。
+        if (message == 0x0010 && IsResident)
+            PrepareForExit();
+
+        // QUERYENDSESSIONではまだ更新やログオフが取り消される可能性がある。
+        // 確定通知だけで常駐を解除し、WPFの通常の終了処理へ渡す。
+        if (message == 0x0016 && wParam != IntPtr.Zero)
+            PrepareForExit();
+
         if (TaskbarCreated != 0 && message == TaskbarCreated && _tray != null)
             _ = _window.Dispatcher.InvokeAsync(() =>
             {

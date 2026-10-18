@@ -28,6 +28,11 @@ internal static partial class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args is ["--tab-transfer-child", var payload])
+        {
+            CheckTransferChild(payload);
+            return;
+        }
         _commandNavigationOnly = args.Contains("--command-navigation-only");
         var testRootArg = Array.IndexOf(args, "--test-root");
         var testBase = testRootArg >= 0 ? Path.GetFullPath(args[testRootArg + 1]) : Path.TrimEndingDirectorySeparator(Path.GetTempPath());
@@ -50,7 +55,13 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--pane-boundary-only"))
+            if (args.Contains("--window-tab-transfer-only"))
+            {
+                CheckLayout(app, service, "Light");
+                ConfigurePageResources(app);
+                CheckWindowTabTransfer(root, service);
+            }
+            else if (args.Contains("--pane-boundary-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })
                 {

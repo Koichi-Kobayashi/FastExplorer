@@ -27,6 +27,11 @@ namespace FastExplorer.ViewModels.Pages
     /// </summary>
     public partial class SettingsViewModel : ObservableObject, INavigationAware
     {
+        public bool ShowWindowBorder
+        {
+            get => _windowSettingsService.GetSettings().ShowWindowBorder;
+            set => _windowSettingsService.SetShowWindowBorder(value);
+        }
         public bool ShowHorizontalGridLines
         {
             get => _windowSettingsService.GetSettings().ShowHorizontalGridLines;
@@ -56,6 +61,7 @@ namespace FastExplorer.ViewModels.Pages
         private bool _isLoadingSettings = false; // 設定を読み込み中かどうか
         private bool _isNavigatingFrom = false; // ナビゲーション離脱処理中かどうか
         private readonly WindowSettingsService _windowSettingsService;
+        internal WindowSettingsService WindowSettingsService => _windowSettingsService;
         
         // 型をキャッシュ（パフォーマンス向上）
         private static readonly Type ExplorerPageViewModelType = typeof(ExplorerPageViewModel);
@@ -85,6 +91,7 @@ namespace FastExplorer.ViewModels.Pages
         public SettingsViewModel(WindowSettingsService windowSettingsService)
         {
             _windowSettingsService = windowSettingsService;
+            windowSettingsService.WindowBorderChanged += (_, _) => OnPropertyChanged(nameof(ShowWindowBorder));
             windowSettingsService.GridLinesChanged += (_, _) =>
             {
                 OnPropertyChanged(nameof(ShowHorizontalGridLines));

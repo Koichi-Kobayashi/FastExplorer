@@ -666,7 +666,9 @@ namespace FastExplorer.ViewModels.Pages
             if (!string.IsNullOrEmpty(startupPath))
             {
                 // パス検証を非同期で実行（ネットワークドライブなどの場合にUIをブロックしないようにする）
-                var pathExists = await Task.Run(() => System.IO.Directory.Exists(startupPath));
+                var pathExists = startupPath.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) ||
+                    startupPath.StartsWith("tag:", StringComparison.OrdinalIgnoreCase) ||
+                    await Task.Run(() => System.IO.Directory.Exists(startupPath));
                 if (pathExists)
                 {
                     // 初期ナビゲーションをスキップしてタブを作成（UIをブロックしない）
@@ -2371,11 +2373,9 @@ namespace FastExplorer.ViewModels.Pages
                 if (string.IsNullOrEmpty(exePath))
                     return;
 
-                // コマンドライン引数を構築
-                var arguments = BuildPathArgument(pathToOpen);
-
-                // 新しいプロセスを起動
-                StartNewProcess(exePath, arguments);
+                var info = CreateSingleTabStartInfo(exePath, pathToOpen);
+                if (NewWindowLauncherOverride is { } launch) launch(info);
+                else System.Diagnostics.Process.Start(info);
             }
             catch (System.ComponentModel.Win32Exception)
             {

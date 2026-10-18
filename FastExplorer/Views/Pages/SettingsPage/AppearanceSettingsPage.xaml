@@ -61,6 +61,14 @@
             IsChecked="{Binding ViewModel.CurrentTheme, Converter={StaticResource EnumToBooleanConverter}, ConverterParameter=Dark, Mode=OneWay}" />
         </StackPanel>
       </HeaderedContentControl>
+      <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="{localization:LocalizationHelperExtension WindowIdentityBorderTitle}">
+        <StackPanel>
+          <ui:ToggleSwitch x:Name="ShowWindowBorderToggle" IsChecked="{Binding ViewModel.ShowWindowBorder, Mode=TwoWay}"
+            Content="{localization:LocalizationHelperExtension ShowWindowBorder}" />
+          <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+            Text="{localization:LocalizationHelperExtension WindowIdentityBorderDescription}" />
+        </StackPanel>
+      </HeaderedContentControl>
       <HeaderedContentControl
         Style="{StaticResource SettingsSectionStyle}"
         Header="{localization:LocalizationHelperExtension ThemeColor}">

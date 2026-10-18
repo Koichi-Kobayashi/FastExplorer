@@ -67,3 +67,15 @@ Run the existing complete suite by omitting `--density-only`. Physical DPI at 10
 今回のコマンド後の操作・ペイン外周枠だけを検証するには `--command-navigation-only` を指定します。Light/Dark、Single/Split × Top/Sideで実ページのコマンド後フォーカス、選択ありの余白ダブルクリック、項目上のダブルクリック、ペイン外周FocusVisualStyleを確認します。
 
 `--interactive-command-navigation` は一時フォルダーと隔離設定で実マウス操作用の画面を開きます。`--split` を併用するとSplit＋Sideで右ペインに `r cd` を入力済みの状態になります。入力欄をクリックしてEnterを押し、移動先の余白をダブルクリックして確認します。画面を閉じると終了します。
+
+## ウィンドウ間のタブ転送
+
+```powershell
+dotnet run --no-build --no-restore --project Tests/TabDisplayRegression -- --window-tab-transfer-only --test-root Tests/TabDisplayRegression/bin/test-data
+```
+
+- OLEへ公開するデータにUI・ViewModelを含めず、同じプロセス内のタブとグループは一時トークンで参照します。
+- 実際のCOM IDataObject.GetDataで全形式をTYMED_HGLOBALへ書き出し、COMだけを公開する受け取り側からUnicodeの転送情報を読み戻します。DV_E_TYMEDの再発を検証します。
+- 別のテストプロセスで日本語・空白を含むパスを読み、名前付きイベントで受領を通知します。クリップボードは使用しません。
+- 実ページの上部・サイドタブのDragOver／Drop処理で、追加後の受領通知、ロック中の拒否、通知先不在時の取り消し、最後の元タブ移動後のホーム維持を確認します。
+- 「新しいウィンドウにタブを複製」の実コマンドを起動処理の代替へ接続し、選択パス・ホーム・特殊フォルダー・タグ検索と--single-tabを検証します。通常のアプリ起動と区別し、実ユーザーの設定は変更しません。

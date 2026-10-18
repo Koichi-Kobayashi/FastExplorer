@@ -5,6 +5,9 @@ using System.Windows;
 using Windows.Services.Store;
 using Microsoft.Extensions.Logging;
 using FastExplorer.Helpers;
+using FastExplorer.Services;
+using FastExplorer.ViewModels.Pages;
+using System.Windows.Interop;
 
 namespace FastExplorer
 {
@@ -25,7 +28,7 @@ namespace FastExplorer
 
             try
             {
-                var context = StoreContext.GetDefault();
+                var context = CreateStoreContext(Application.Current?.MainWindow);
                 var updates = await context.GetAppAndOptionalStorePackageUpdatesAsync();
                 if (updates == null || updates.Count == 0)
                 {
@@ -104,33 +107,106 @@ namespace FastExplorer
             }
         }
 
-        /// <summary>
-        /// 更新がある場合に確認ダイアログを表示し、ユーザーが「はい」を選んだらストアを開きます
-        /// </summary>
-        /// <param name="owner">ダイアログのオーナーウィンドウ（nullの場合はオーナーなし）</param>
-        /// <returns>ストアを開いた場合はtrue</returns>
+        private static StoreContext CreateStoreContext(Window? owner)
+        {
+            var context = StoreContext.GetDefault();
+            if (owner != null)
+                WinRT.Interop.InitializeWithWindow.Initialize(context, new WindowInteropHelper(owner).EnsureHandle());
+            return context;
+        }
+
+        private static bool _updatePromptActive;
+
+        /// <summary>Storeアプリを開かず、Windowsの更新APIでダウンロードと適用を要求する。</summary>
+        /// <returns>更新が完了した場合はtrue。適用時はOSによってプロセスが終了する場合があります。</returns>
         public static async Task<bool> ShowUpdateAvailableDialogAsync(Window? owner = null)
         {
-            var messageBox = new Wpf.Ui.Controls.MessageBox
+            if (_updatePromptActive || !IsPackaged()) return false;
+            _updatePromptActive = true;
+            try
             {
-                Title = LocalizationHelper.GetString("UpdateAvailableTitle", "Update Available"),
-                Content = LocalizationHelper.GetString("NewVersionAvailableOpenStoreMessage"),
-                PrimaryButtonText = LocalizationHelper.GetString("OpenMicrosoftStore", "Open Microsoft Store"),
-                CloseButtonText = LocalizationHelper.GetString("Later", "Later")
-            };
+                var messageBox = new Wpf.Ui.Controls.MessageBox
+                {
+                    Title = LocalizationHelper.GetString("UpdateAvailableTitle", "Update Available"),
+                    Content = LocalizationHelper.GetString("InstallUpdateMessage"),
+                    PrimaryButtonText = LocalizationHelper.GetString("InstallUpdateNow"),
+                    CloseButtonText = LocalizationHelper.GetString("Later", "Later"),
+                    Owner = owner
+                };
+                if (await messageBox.ShowCenteredAsync() != Wpf.Ui.Controls.MessageBoxResult.Primary)
+                    return false;
 
-            if (owner != null)
-            {
-                messageBox.Owner = owner;
+                var state = await InstallUpdatesAsync(owner);
+                if (state == StorePackageUpdateState.Completed) return true;
+                if (state == StorePackageUpdateState.Canceled) return false;
+
+                var errorBox = new Wpf.Ui.Controls.MessageBox
+                {
+                    Title = LocalizationHelper.GetString("UpdateAvailableTitle", "Update Available"),
+                    Content = LocalizationHelper.GetString("InstallUpdateFailedMessage"),
+                    PrimaryButtonText = LocalizationHelper.GetString("OpenMicrosoftStore", "Open Microsoft Store"),
+                    CloseButtonText = LocalizationHelper.GetString("Later", "Later"),
+                    Owner = owner
+                };
+                if (await errorBox.ShowCenteredAsync() == Wpf.Ui.Controls.MessageBoxResult.Primary && OpenStorePage())
+                {
+                    (Application.Current as App)?.PrepareForExit();
+                    Application.Current?.MainWindow?.Close();
+                }
+                return false;
             }
+            finally { _updatePromptActive = false; }
+        }
 
-            var result = await messageBox.ShowCenteredAsync();
-            if (result == Wpf.Ui.Controls.MessageBoxResult.Primary)
+        private static async Task<StorePackageUpdateState> InstallUpdatesAsync(Window? owner)
+        {
+            var app = Application.Current;
+            var resident = (app as App)?.Resident;
+            var windows = app?.Windows.Cast<Window>().Select(window => (Window: window, Enabled: window.IsEnabled)).ToArray()
+                ?? Array.Empty<(Window Window, bool Enabled)>();
+            try
             {
-                return OpenStorePage();
-            }
+                // 適用中の再常駐・再表示・新しいファイル操作を防ぐ。失敗・キャンセルなら復元する。
+                resident?.SetUpdating(true);
+                foreach (var item in windows) item.Window.IsEnabled = false;
+                var history = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
+                while (history?.IsExecuting == true || BackgroundFileWork.IsRunning)
+                    await Task.WhenAll(history?.CurrentOperation ?? Task.CompletedTask, BackgroundFileWork.WaitForCompletionAsync());
 
-            return false;
+                var context = CreateStoreContext(owner ?? app?.MainWindow);
+                var updates = await context.GetAppAndOptionalStorePackageUpdatesAsync();
+                if (updates.Count == 0) return StorePackageUpdateState.Completed;
+
+                // インストールでプロセスが終了する前に、現在のタブを保存する。
+                var settings = App.Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
+                var page = App.Services.GetService(typeof(ExplorerPageViewModel)) as ExplorerPageViewModel;
+                if (settings != null && page != null)
+                {
+                    var value = settings.GetSettings();
+                    page.SaveTabSession(value);
+                    settings.SaveSettings(value);
+                }
+
+                var result = context.CanSilentlyDownloadStorePackageUpdates
+                    ? await context.TrySilentDownloadAndInstallStorePackageUpdatesAsync(updates)
+                    : await context.RequestDownloadAndInstallStorePackageUpdatesAsync(updates);
+                return result.OverallState;
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    (App.Services.GetService(typeof(ILoggerFactory)) as ILoggerFactory)?
+                        .CreateLogger("FastExplorer.StoreAutoUpdater").LogError(ex, "Installing Store updates failed.");
+                }
+                catch { /* 診断失敗でもUIと常駐状態を復元する。 */ }
+                return StorePackageUpdateState.OtherError;
+            }
+            finally
+            {
+                resident?.SetUpdating(false);
+                foreach (var item in windows) item.Window.IsEnabled = item.Enabled;
+            }
         }
     }
 }

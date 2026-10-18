@@ -76,6 +76,15 @@ namespace FastExplorer.Services
     /// </summary>
     public class WindowSettingsService
     {
+        public event EventHandler? WindowBorderChanged;
+
+        public void SetShowWindowBorder(bool enabled)
+        {
+            if (_settings.ShowWindowBorder == enabled) return;
+            _settings.ShowWindowBorder = enabled;
+            SaveSettings();
+            WindowBorderChanged?.Invoke(this, EventArgs.Empty);
+        }
         #region フィールド
 
         private readonly string _settingsFilePath;
@@ -367,6 +376,11 @@ namespace FastExplorer.Services
         /// ウィンドウの状態（最大化など）を取得または設定します
         /// </summary>
         public WindowState State { get; set; } = WindowState.Normal;
+
+        /// <summary>設定画面専用の位置と通常サイズ。未保存の場合は親ウィンドウの中央へ表示する。</summary>
+        public SavedWindowPlacement? SettingsWindowPlacement { get; set; }
+
+        public bool ShowWindowBorder { get; set; } = true;
 
         /// <summary>
         /// アプリケーションのテーマを取得または設定します（"System"（規定）、"Light"、または"Dark"）

@@ -1,3 +1,4 @@
+using FastExplorer.Services;
 using System.Collections;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
@@ -193,7 +194,8 @@ public partial class SideTabStrip
             Math.Abs(point.Y - _groupDragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
         var group = _dragGroup;
         _dragGroup = null;
-        try { DragDrop.DoDragDrop((DependencyObject)sender, new DataObject(GroupDragFormat, group), DragDropEffects.Move); }
+        using var drag = new TabDragData(group, GroupDragFormat);
+        try { DragDrop.DoDragDrop((DependencyObject)sender, drag.Data, DragDropEffects.Move); }
         finally { _groupDragFinished = true; PaneTabDrop.ClearAll(); }
     }
 
@@ -230,7 +232,7 @@ public partial class SideTabStrip
         var point = e.GetPosition(TabList);
         bool inside = point.X >= 0 && point.X <= TabList.ActualWidth && point.Y >= 0 && point.Y <= TabList.ActualHeight;
         var destination = GroupDropTarget(e);
-        if (e.Data.GetData(GroupDragFormat) is TabGroup group)
+        if (TabDragData.GetData(e.Data, GroupDragFormat) is TabGroup group)
         {
             bool local = view.TabGroups?.Contains(group) == true;
             bool right = ReferenceEquals(tabs, _pageViewModel?.RightPaneTabs);
@@ -253,7 +255,7 @@ public partial class SideTabStrip
             else PaneTabDrop.Clear(TabList);
             return true;
         }
-        if (e.Data.GetData(DragFormat) is not ExplorerTab tab) return false;
+        if (TabDragData.GetData(e.Data, DragFormat) is not ExplorerTab tab) return false;
         bool after = destination.Group != null && destination.Anchor == null || destination.After;
         bool same = tab.GroupId == destination.Group?.Id;
         bool cross = !tabs.Contains(tab);

@@ -272,9 +272,12 @@ public partial class SideTabStrip : UserControl
             Math.Abs(position.Y - _dragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
         var tab = _dragTab;
         _dragTab = null;
-        var data = new DataObject(DragFormat, tab);
-        data.SetData(PaneTabDrop.Format, tab);
-        try { DragDrop.DoDragDrop(TabList, data, DragDropEffects.Move); }
+        using var drag = new TabDragData(tab, DragFormat, PaneTabDrop.Format);
+        try
+        {
+            DragDrop.DoDragDrop(TabList, drag.Data, DragDropEffects.Move);
+            if (drag.WasTransferred) _pageViewModel?.CompleteTabTransfer(tab);
+        }
         finally { PaneTabDrop.ClearAll(); }
     }
 
@@ -284,7 +287,7 @@ public partial class SideTabStrip : UserControl
         if (HandleCrossPaneDrop(e, false)) { ScrollDuringDrag(e); return; }
         PaneTabDrop.Clear(TabList);
         if (!e.Data.GetDataPresent(DragFormat)) return;
-        e.Effects = e.Data.GetData(DragFormat) is ExplorerTab tab &&
+        e.Effects = TabDragData.GetData(e.Data, DragFormat) is ExplorerTab tab &&
             Owner.ItemsSource is ObservableCollection<ExplorerTab> tabs &&
             TabOrderRules.CanMove(tabs, tab, GetDropIndex(e, tab, tabs))
             ? DragDropEffects.Move : DragDropEffects.None;
@@ -296,7 +299,7 @@ public partial class SideTabStrip : UserControl
     {
         if (e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("FileSystemItem") ||
             e.Data.GetDataPresent(GroupDragFormat) || e.Data.GetDataPresent("FastExplorer.TopTabGroupReorder")) return false;
-        var tab = e.Data.GetData(PaneTabDrop.Format) as ExplorerTab ?? e.Data.GetData(DragFormat) as ExplorerTab;
+        var tab = TabDragData.GetData(e.Data, PaneTabDrop.Format) as ExplorerTab ?? TabDragData.GetData(e.Data, DragFormat) as ExplorerTab;
         return DataContext is ExplorerPage page && PaneTabDrop.Handle(page, Owner, TabList, e, tab, true, apply);
     }
 
@@ -315,8 +318,8 @@ public partial class SideTabStrip : UserControl
     {
         var selected = Owner.SelectedItem;
         bool local = Owner.ItemsSource is ObservableCollection<ExplorerTab> tabs &&
-            (e.Data.GetData(DragFormat) is ExplorerTab tab && tabs.Contains(tab) ||
-             e.Data.GetData(GroupDragFormat) is Wpf.Ui.Controls.TabGroup group && (Owner as Wpf.Ui.Controls.TabView)?.TabGroups?.Contains(group) == true);
+            (TabDragData.GetData(e.Data, DragFormat) is ExplorerTab tab && tabs.Contains(tab) ||
+             TabDragData.GetData(e.Data, GroupDragFormat) is Wpf.Ui.Controls.TabGroup group && (Owner as Wpf.Ui.Controls.TabView)?.TabGroups?.Contains(group) == true);
         bool restoring = _restoring;
         if (local) _restoring = true;
         try { ApplyTabDrop(sender, e); }
@@ -339,7 +342,7 @@ public partial class SideTabStrip : UserControl
         if (HandleCrossPaneDrop(e, true)) return;
         if (!e.Data.GetDataPresent(DragFormat)) return;
         e.Handled = true;
-        if (e.Data.GetData(DragFormat) is not ExplorerTab tab ||
+        if (TabDragData.GetData(e.Data, DragFormat) is not ExplorerTab tab ||
             Owner.ItemsSource is not ObservableCollection<ExplorerTab> tabs || !tabs.Contains(tab)) return;
         int target = GetDropIndex(e, tab, tabs);
         var selected = Owner.SelectedItem;

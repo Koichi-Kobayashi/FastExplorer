@@ -15,7 +15,8 @@ public partial class App
         if (MainWindow is not MainWindow window) return;
         var settings = (WindowSettingsService)Services.GetService(typeof(WindowSettingsService))!;
         var page = (ExplorerPageViewModel)Services.GetService(typeof(ExplorerPageViewModel))!;
-        Resident = new ResidentWindowService(window, settings, page.SetWindowSuspended, path => NavigateResident(window, page, path));
+        Resident = new ResidentWindowService(window, settings, page.SetWindowSuspended, path => NavigateResident(window, page, path),
+            describeWindow: () => ResidentTraySummary.From(page));
     }
 
     private static async void NavigateResident(MainWindow window, ExplorerPageViewModel page, string path)
@@ -29,9 +30,4 @@ public partial class App
     }
 
     internal void PrepareForExit() => Resident?.PrepareForExit();
-    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
-    {
-        PrepareForExit();
-        base.OnSessionEnding(e);
-    }
 }

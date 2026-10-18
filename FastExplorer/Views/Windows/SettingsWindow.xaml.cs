@@ -25,6 +25,7 @@ namespace FastExplorer.Views.Windows
             { "FileList", typeof(FileListSettingsPage) },
             { "Home", typeof(HomeSettingsPage) },
             { "ContextMenu", typeof(ContextMenuSettingsPage) },
+            { "Guide", typeof(GuideSettingsPage) },
             { "About", typeof(AboutSettingsPage) }
         };
         
@@ -43,6 +44,7 @@ namespace FastExplorer.Views.Windows
             DataContext = this;
 
             InitializeComponent();
+            FastExplorer.Services.SettingsWindowPlacement.Attach(this, viewModel.WindowSettingsService);
             FastExplorer.Helpers.DialogEscape.Attach(this, Close);
             
             // ページファクトリーを事前に初期化（リフレクションを避けるため）
@@ -72,6 +74,7 @@ namespace FastExplorer.Views.Windows
             _pageFactories[typeof(FileListSettingsPage)] = () => new FileListSettingsPage(ViewModel);
             _pageFactories[typeof(HomeSettingsPage)] = () => new HomeSettingsPage(ViewModel);
             _pageFactories[typeof(ContextMenuSettingsPage)] = () => new ContextMenuSettingsPage(ViewModel);
+            _pageFactories[typeof(GuideSettingsPage)] = () => new GuideSettingsPage();
             _pageFactories[typeof(AboutSettingsPage)] = () => new AboutSettingsPage(ViewModel);
         }
 

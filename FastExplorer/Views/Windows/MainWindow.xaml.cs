@@ -92,6 +92,7 @@ public partial class MainWindow : INavigationWindow
     )
     {
         InitializeComponent();
+        WindowIdentity.Attach(this, RootGrid, windowSettingsService);
         // Connect inherited routed events with their WPF-UI delegate type;
         // XAML resolves events on the local subclass as RoutedEventHandler.
         RootNavigation.ItemInvoked += RootNavigation_ItemInvoked;

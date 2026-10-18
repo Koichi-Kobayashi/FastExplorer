@@ -1,3 +1,4 @@
+using FastExplorer.Services;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -85,7 +86,8 @@ public static class TabGroupPresentation
         gesture.Group = null;
         gesture.Dragged = true;
         e.Handled = true;
-        try { DragDrop.DoDragDrop(view, new DataObject(DragFormat, group), DragDropEffects.Move); }
+        using var drag = new TabDragData(group, DragFormat);
+        try { DragDrop.DoDragDrop(view, drag.Data, DragDropEffects.Move); }
         finally { PaneTabDrop.ClearAll(); }
     }
 
@@ -125,7 +127,7 @@ public static class TabGroupPresentation
     internal static bool HandleDrop(TabControl control, DragEventArgs e, ExplorerTab? tab, bool apply)
     {
         if (control is not TabView view || view.ItemsSource is not ObservableCollection<ExplorerTab> tabs) return false;
-        var group = e.Data.GetData(DragFormat) as TabGroup;
+        var group = TabDragData.GetData(e.Data, DragFormat) as TabGroup;
         if (group == null && (tab == null || view.TabGroups?.Any() != true || !tabs.Contains(tab))) return false;
         // Side gestures are handled by the nested strip.
         if (e.Data.GetDataPresent(SideTabStrip.DragFormat) || e.Data.GetDataPresent(SideTabStrip.GroupDragFormat)) return false;

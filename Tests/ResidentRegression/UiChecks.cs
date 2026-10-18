@@ -59,6 +59,8 @@ internal static class UiChecks
         try
         {
             Case("settings switches load and reload without animation warnings", () => checks += SettingsAnimationChecks.Run(app));
+            Case("settings window placement persists independently and recovers safely", () => checks += SettingsPlacementChecks.Run(Root));
+            Case("tray thumbnails and matching borders identify each window independently", () => checks += ResidentTrayIdentityChecks.Run(app, Root));
             Case("opt-in persists and General toggle updates immediately", () => {
                 var service = Settings("option"); var vm = new SettingsViewModel(service);
                 Assert(!vm.KeepRunningInBackground && !JsonSerializer.Deserialize<WindowSettings>("{}")!.KeepRunningInBackground, "Older settings must keep normal close behavior by default.");
@@ -158,6 +160,63 @@ internal static class UiChecks
                     Assert(closed && tray.Disposed, "Explicit exit or session shutdown must close even when residency is enabled.");
                 }
             });
+            Case("canceled update restores resident activation and normal close", () => {
+                var settings = Settings("update-cancel"); settings.SetKeepRunningInBackground(true);
+                using var host = new Host(new TextBlock()); var tray = new FakeTray();
+                using var service = new ResidentWindowService(host.Window, settings, _ => { }, _ => { }, (_, _, _) => tray);
+                host.Window.Closing += (_, e) => { if (service.TryHide()) e.Cancel = true; };
+                host.Window.Show(); host.Window.Close();
+                service.SetUpdating(true);
+                Assert(!service.TryHide(), "Installation must not enter residency.");
+                service.Restore();
+                Assert(!host.Window.IsVisible, "Tray activation must not interrupt installation.");
+                var blocked = ResidentActivation.TryForwardAsync([], [Environment.ProcessId]); Await(blocked);
+                Assert(!blocked.Result, "Installation must block new process activation.");
+                // A canceled native session notification must not turn cancellation into permanent exit.
+                SendMessage(new System.Windows.Interop.WindowInteropHelper(host.Window).Handle, 0x0016, IntPtr.Zero, new IntPtr(1));
+                service.SetUpdating(false);
+                var reopened = ResidentActivation.TryForwardAsync([], [Environment.ProcessId]); Await(reopened);
+                Assert(reopened.Result && host.Window.IsVisible, "Canceled updates must restore resident activation.");
+                host.Window.Close();
+                Assert(service.IsResident && !tray.Disposed, "Normal close after update cancellation must still enter residency.");
+                service.RequestExit();
+            });
+            Case("installation close of a visible window does not hide", () => {
+                var settings = Settings("update-visible"); settings.SetKeepRunningInBackground(true);
+                using var host = new Host(new TextBlock());
+                using var service = new ResidentWindowService(host.Window, settings, _ => { }, _ => { }, (_, _, _) => new FakeTray());
+                host.Window.Closing += (_, e) => { if (service.TryHide()) e.Cancel = true; };
+                bool closed = false; host.Window.Closed += (_, _) => closed = true;
+                host.Window.Show(); service.SetUpdating(true);
+                SendMessage(new System.Windows.Interop.WindowInteropHelper(host.Window).Handle, 0x0010, IntPtr.Zero, IntPtr.Zero);
+                Assert(closed && !service.IsResident, "Installation must close a visible window instead of creating a tray resident.");
+            });
+            Case("update close of a hidden window exits after pending work", () => {
+                foreach (bool busyInitially in new[] { false, true })
+                {
+                    var settings = Settings("update-close-" + busyInitially); settings.SetKeepRunningInBackground(true);
+                    using var host = new Host(new TextBlock()); var tray = new FakeTray();
+                    using var service = new ResidentWindowService(host.Window, settings, _ => { }, _ => { }, (_, _, _) => tray);
+                    bool busy = false, closed = false;
+                    host.Window.Closing += (_, e) => {
+                        if (busy) e.Cancel = true;
+                        else if (service.TryHide()) e.Cancel = true;
+                    };
+                    host.Window.Closed += (_, _) => closed = true;
+                    host.Window.Show(); host.Window.Close();
+                    Assert(service.IsResident && !closed, "A normal visible close must still hide.");
+                    busy = busyInitially;
+                    SendMessage(new System.Windows.Interop.WindowInteropHelper(host.Window).Handle, 0x0010, IntPtr.Zero, IntPtr.Zero);
+                    if (busy)
+                    {
+                        Assert(!closed && !service.TryHide(), "An update close must allow file work to finish without entering residency again.");
+                        var request = ResidentActivation.TryForwardAsync([], [Environment.ProcessId]); Await(request);
+                        Assert(!request.Result, "A process waiting to exit for an update must reject new activation.");
+                        busy = false; host.Window.Close();
+                    }
+                    Assert(closed && tray.Disposed && !service.IsResident, "The update close must dispose the tray and release the window.");
+                }
+            });
             Case("explorer restart recreates the tray and retains IPC", () => {
                 var settings = Settings("taskbar"); settings.SetKeepRunningInBackground(true);
                 using var host = new Host(new TextBlock()); var trays = new List<FakeTray>();
@@ -179,10 +238,10 @@ internal static class UiChecks
                 var icon = tray.GetType().GetField("_icon", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(tray)!;
                 Assert(icon.GetType().Assembly.GetName().Name == "Wpf.Ui.Tray", "Tray rendering must use WPF-UI.");
                 var menu = (ContextMenu)icon.GetType().GetProperty("Menu")!.GetValue(icon)!;
-                ((MenuItem)menu.Items[0]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                ((MenuItem)tray.GetType().GetField("_open", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(tray)!).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 Assert(host.Window.IsVisible && !service.IsResident, "The tray Open command must restore the existing window.");
                 bool closed = false; host.Window.Closed += (_, _) => closed = true;
-                ((MenuItem)menu.Items[2]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                ((MenuItem)tray.GetType().GetField("_exit", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(tray)!).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 Assert(closed, "The tray Exit command must fully close.");
             });
             Console.WriteLine($"{cases - failures}/{cases} cases; {checks} assertions; {failures} failures.");
