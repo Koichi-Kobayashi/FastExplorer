@@ -283,11 +283,7 @@ namespace FastExplorer.Services
                 if (string.IsNullOrEmpty(Path.GetFileName(sourcePath)))
                     return false;
 
-                // 移動先のディレクトリが存在しない場合は作成
-                if (!Directory.Exists(destinationDirectory))
-                {
-                    Directory.CreateDirectory(destinationDirectory);
-                }
+                if (!File.Exists(sourcePath) && !Directory.Exists(sourcePath)) return false;
 
                 // 移動先のパスを構築
                 var fileName = Path.GetFileName(sourcePath);
@@ -329,6 +325,9 @@ namespace FastExplorer.Services
                         return false;
                     }
                 }
+
+                // 検証に失敗した操作で、移動先だけを作成しない。
+                Directory.CreateDirectory(destinationDirectory);
 
                 // ファイルまたはディレクトリを移動
                 if (File.Exists(sourcePath))
@@ -506,11 +505,7 @@ namespace FastExplorer.Services
                 if (string.IsNullOrEmpty(Path.GetFileName(sourcePath)))
                     return false;
 
-                // コピー先のディレクトリが存在しない場合は作成
-                if (!Directory.Exists(destinationDirectory))
-                {
-                    Directory.CreateDirectory(destinationDirectory);
-                }
+                if (!File.Exists(sourcePath) && !Directory.Exists(sourcePath)) return false;
 
                 // コピー先のパスを構築
                 var fileName = Path.GetFileName(sourcePath);
@@ -553,6 +548,9 @@ namespace FastExplorer.Services
                         return false;
                     }
                 }
+
+                // 検証に失敗した操作で、コピー先だけを作成しない。
+                Directory.CreateDirectory(destinationDirectory);
 
                 // ファイルまたはディレクトリをコピー
                 if (File.Exists(sourcePath))

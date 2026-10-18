@@ -112,7 +112,7 @@ internal sealed class CloudStatusCache
     internal static int Lifetime(CloudStatusResult result) => result.Outcome != CloudStatusOutcome.Success ? 5000 :
         result.State is CloudItemState.PendingUpload or CloudItemState.PendingDownload or CloudItemState.Syncing or CloudItemState.Pending ? 2000 : 30000;
     internal bool IsCurrent(string path, long version)
-    { lock (_gate) return _entries.TryGetValue(path, out var entry) && entry.Version == version; }
+    { lock (_gate) return _entries.TryGetValue(path, out var entry) && entry.Version == version && entry.Expires > _clock(); }
     internal void Invalidate(string? path, bool folder = false)
     {
         lock (_gate)

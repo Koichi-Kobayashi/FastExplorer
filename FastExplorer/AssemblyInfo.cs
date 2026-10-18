@@ -4,6 +4,7 @@
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CloudStatusRegression")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("TabDisplayRegression")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("BugFixRegression")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("MoreBugFixRegression")]
 
 [assembly: ThemeInfo(
     ResourceDictionaryLocation.None, //where theme specific resource dictionaries are located

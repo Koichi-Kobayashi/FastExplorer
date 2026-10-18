@@ -257,6 +257,14 @@ namespace FastExplorer.Services
         {
             if (_preserveUnreadSettings)
                 throw new IOException("Unread window settings could not be backed up; refusing to overwrite the original.");
+            var identity = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
+                Path.GetFullPath(_settingsFilePath).ToUpperInvariant()));
+            using var gate = new Mutex(false, @"Local\FastExplorer.SettingsWrite." + Convert.ToHexString(identity));
+            bool entered;
+            try { entered = gate.WaitOne(TimeSpan.FromSeconds(2)); }
+            catch (AbandonedMutexException) { entered = true; }
+            if (!entered) throw new IOException("Window settings are being saved by another window.");
+            var tempPath = _settingsFilePath + ".tmp." + Guid.NewGuid().ToString("N");
             try
             {
                 var options = new JsonSerializerOptions
@@ -265,13 +273,15 @@ namespace FastExplorer.Services
                     NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
                 };
                 var json = JsonSerializer.Serialize(_settings, options);
-                var tempPath = _settingsFilePath + ".tmp";
                 File.WriteAllText(tempPath, json);
                 File.Move(tempPath, _settingsFilePath, overwrite: true);
             }
-            catch (Exception)
+            finally
             {
-                throw;
+                try { File.Delete(tempPath); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+                gate.ReleaseMutex();
             }
         }
 
@@ -283,10 +293,6 @@ namespace FastExplorer.Services
         {
             try
             {
-                // 前回の保存が途中終了した場合に残った一時ファイルを削除
-                var tempPath = _settingsFilePath + ".tmp";
-                try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { /* 削除できなくても続行 */ }
-
                 if (!File.Exists(_settingsFilePath))
                 {
                     _settings = new WindowSettings();

@@ -17,6 +17,7 @@ internal static class TagPathIdentity
         PreparedConnections.GetValue(conn, static connection =>
         {
             connection.CreateCollation("WINDOWS_PATH", StringComparer.OrdinalIgnoreCase.Compare);
+            connection.CreateCollation("ORDINAL_NOCASE", StringComparer.OrdinalIgnoreCase.Compare);
             return new object();
         });
     }

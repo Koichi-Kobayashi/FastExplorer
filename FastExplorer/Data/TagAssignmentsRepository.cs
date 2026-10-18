@@ -43,7 +43,7 @@ namespace FastExplorer.Data
                   CURRENT_TIMESTAMP
                 FROM tags t
                 JOIN tag_keys k ON k.tag_key_id = t.tag_key_id
-                WHERE k.key = $tagKey
+                WHERE k.key = $tagKey COLLATE ORDINAL_NOCASE
                   AND t.owner IS NULL
                   AND NOT EXISTS (
                     SELECT 1 FROM tag_assignments a
@@ -88,7 +88,7 @@ namespace FastExplorer.Data
                     SELECT t.tag_id
                     FROM tags t
                     JOIN tag_keys k ON k.tag_key_id = t.tag_key_id
-                    WHERE k.key = $tagKey
+                    WHERE k.key = $tagKey COLLATE ORDINAL_NOCASE
                       AND t.owner IS NULL
                     LIMIT 1
                   );
@@ -172,7 +172,7 @@ namespace FastExplorer.Data
                 JOIN tags t     ON t.tag_id = a.tag_id
                 JOIN tag_keys k ON k.tag_key_id = t.tag_key_id
                 WHERE a.path = $path COLLATE WINDOWS_PATH
-                  AND k.key = $tagKey
+                  AND k.key = $tagKey COLLATE ORDINAL_NOCASE
                   AND t.owner IS NULL
                 LIMIT 1;
                 """;
@@ -457,13 +457,12 @@ namespace FastExplorer.Data
             CancellationToken ct = default)
         {
             if (conn is null) throw new ArgumentNullException(nameof(conn));
-            if (conn.State != System.Data.ConnectionState.Open)
-                await conn.OpenAsync(ct).ConfigureAwait(false);
+            await TagPathIdentity.PrepareAsync(conn, ct).ConfigureAwait(false);
 
             await using var cmd = conn.CreateCommand();
             cmd.Transaction = tx;
             cmd.CommandText = """
-                SELECT DISTINCT a.path
+                SELECT DISTINCT a.path COLLATE WINDOWS_PATH
                 FROM tag_assignments a
                 JOIN tags t ON t.tag_id = a.tag_id
                 WHERE t.owner IS NULL
@@ -501,17 +500,16 @@ namespace FastExplorer.Data
         {
             if (conn is null) throw new ArgumentNullException(nameof(conn));
             if (string.IsNullOrWhiteSpace(tagKey)) throw new ArgumentException("tagKey is required.", nameof(tagKey));
-            if (conn.State != System.Data.ConnectionState.Open)
-                await conn.OpenAsync(ct).ConfigureAwait(false);
+            await TagPathIdentity.PrepareAsync(conn, ct).ConfigureAwait(false);
 
             await using var cmd = conn.CreateCommand();
             cmd.Transaction = tx;
             cmd.CommandText = """
-                SELECT DISTINCT a.path
+                SELECT DISTINCT a.path COLLATE WINDOWS_PATH
                 FROM tag_assignments a
                 JOIN tags t ON t.tag_id = a.tag_id AND t.owner IS NULL
                 JOIN tag_keys k ON k.tag_key_id = t.tag_key_id
-                WHERE k.key = $tagKey
+                WHERE k.key = $tagKey COLLATE ORDINAL_NOCASE
                 ORDER BY a.path;
                 """;
             cmd.Parameters.AddWithValue("$tagKey", tagKey);
@@ -547,17 +545,16 @@ namespace FastExplorer.Data
         {
             if (conn is null) throw new ArgumentNullException(nameof(conn));
             if (string.IsNullOrWhiteSpace(tagKey)) throw new ArgumentException("tagKey is required.", nameof(tagKey));
-            if (conn.State != System.Data.ConnectionState.Open)
-                await conn.OpenAsync(ct).ConfigureAwait(false);
+            await TagPathIdentity.PrepareAsync(conn, ct).ConfigureAwait(false);
 
             await using var cmd = conn.CreateCommand();
             cmd.Transaction = tx;
             cmd.CommandText = """
-                SELECT DISTINCT a.path
+                SELECT DISTINCT a.path COLLATE WINDOWS_PATH
                 FROM tag_assignments a
                 JOIN tags t ON t.tag_id = a.tag_id AND t.owner IS NULL
                 JOIN tag_keys k ON k.tag_key_id = t.tag_key_id
-                WHERE k.key = $tagKey
+                WHERE k.key = $tagKey COLLATE ORDINAL_NOCASE
                 ORDER BY a.path;
                 """;
             cmd.Parameters.AddWithValue("$tagKey", tagKey);

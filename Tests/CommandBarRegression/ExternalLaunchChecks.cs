@@ -44,7 +44,7 @@ internal static partial class Program
             Assert(task.IsCompleted && task.GetAwaiter().GetResult().Success, command + ": launch failed.");
             Assert(launchThread != ui && inputReplied, command + ": slow process launch blocked UI input.");
             Assert(apartment == ApartmentState.STA, command + ": Shell execution must retain STA compatibility.");
-            Assert(launches == 1 && launched!.UseShellExecute, command + ": process launch changed.");
+            Assert(launches == 1 && launched!.UseShellExecute == (command != "cmd"), command + ": process launch mode changed.");
             Assert(completionThread == ui, command + ": completion must return to the UI thread.");
             if (command is "cmd" or "powershell")
                 Assert(launched!.WorkingDirectory == root, command + ": working directory changed.");
@@ -91,10 +91,12 @@ internal static partial class Program
                 info => { Delay(); launched = info; });
             Wait(() => task.IsCompleted);
             Assert(task.GetAwaiter().GetResult() && responsive, "Terminal validation, PATH lookup and process launch must all release UI input.");
-            Assert(launched!.WorkingDirectory == path && launched.UseShellExecute, "Terminal must retain the original Unicode/UNC working directory.");
+            Assert(powerShell ? launched!.WorkingDirectory == path && launched.UseShellExecute
+                : !launched!.UseShellExecute && launched.Environment.Values.Contains(path),
+                "PowerShell retains its working directory; cmd receives the literal UNC path for pushd.");
             Assert(powerShell ? launched.FileName == "test-pwsh.exe" && launched.Arguments.Length == 0
-                : launched.FileName == (Environment.GetEnvironmentVariable("COMSPEC") ?? "cmd.exe") && launched.Arguments == $"/K cd /d \"{path}\"",
-                "PowerShell preference and cmd fallback must remain unchanged.");
+                : launched.FileName == (Environment.GetEnvironmentVariable("COMSPEC") ?? "cmd.exe") && launched.Arguments.Contains("pushd"),
+                "PowerShell preference and UNC-capable cmd fallback must be retained.");
         }
         Assert(stages == 6, "Both terminal launch routes must exercise all three blocking stages.");
         var missing = Launch("missing", _ => false, () => throw new Exception("must not resolve"), _ => throw new Exception("must not launch"));

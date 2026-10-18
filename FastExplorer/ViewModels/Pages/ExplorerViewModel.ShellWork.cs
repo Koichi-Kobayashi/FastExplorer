@@ -106,16 +106,24 @@ public partial class ExplorerViewModel
                 CreateUniqueShortcut(parent, path, name, copy); ++count;
             }
             if (count != 0 || string.IsNullOrWhiteSpace(text)) return count;
+            // A whole path (including spaces) wins over tokenization. Otherwise process
+            // all copied paths, rather than returning after the first matching token.
             var whole = text.Trim().Trim('"', '\'');
-            var candidates = new[] { whole }.Concat(Regex.Matches(text, "\\\"([^\\\"]+)\\\"|'([^']+)'|\\S+")
-                .Select(match => match.Value.Trim('"', '\'')));
-            foreach (var target in candidates)
+            IEnumerable<string> candidates = File.Exists(whole) || Directory.Exists(whole) ? [whole] :
+                text.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).SelectMany(line =>
+                {
+                    var target = line.Trim().Trim('"', '\'');
+                    return File.Exists(target) || Directory.Exists(target) ? new[] { target } :
+                        Regex.Matches(line, "\\\"([^\\\"]+)\\\"|'([^']+)'|\\S+")
+                            .Select(match => match.Value.Trim('"', '\''));
+                });
+            foreach (var target in candidates.Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 if (!File.Exists(target) && !Directory.Exists(target)) continue;
                 CreateUniqueShortcut(parent, target, Path.GetFileName(target.TrimEnd('\\', '/')) + ".lnk");
-                return 1;
+                ++count;
             }
-            return 0;
+            return count;
         });
 
     private static string[] ReadShortcutDropPaths(System.Windows.IDataObject data)

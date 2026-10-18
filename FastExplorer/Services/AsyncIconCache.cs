@@ -10,7 +10,7 @@ namespace FastExplorer.Services;
 internal static class AsyncIconCache
 {
     private static readonly StaDispatcherWorker Worker = new();
-    private static readonly ConcurrentDictionary<string, Entry> Entries = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, Entry> Entries = new(StringComparer.Ordinal);
     private static readonly ConcurrentDictionary<int, BitmapSource> Placeholders = new();
     private static readonly ConcurrentQueue<string> Order = new();
     private static long _reservedBytes;

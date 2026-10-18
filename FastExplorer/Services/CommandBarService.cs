@@ -1237,9 +1237,11 @@ namespace FastExplorer.Services
             }
 
             var oldName = context.Arguments[0];
-            var newName = context.Arguments[1];
+            var newName = Environment.ExpandEnvironmentVariables(context.Arguments[1]);
             var oldPath = ResolveFileSystemPath(oldName, context.CurrentPath);
-            var newPath = ResolveFileSystemPath(newName, context.CurrentPath);
+            var renameParent = !Path.IsPathRooted(newName) && Path.GetFileName(newName) == newName
+                ? Path.GetDirectoryName(oldPath)! : context.CurrentPath;
+            var newPath = ResolveFileSystemPath(newName, renameParent);
             var selected = TransferSource.Capture([oldPath]).Single();
             var destinationLocation = FileLocation.CaptureExistingParents(newPath);
             bool directory = Directory.Exists(oldPath);
@@ -1434,12 +1436,7 @@ namespace FastExplorer.Services
 
         private CommandResult ExecuteCmd(CommandExecutionContext context)
         {
-            StartProcess(new ProcessStartInfo
-            {
-                FileName = "cmd.exe",
-                WorkingDirectory = GetExternalWorkingDirectory(context),
-                UseShellExecute = true
-            });
+            StartProcess(TerminalLauncher.CreateCmdStartInfo(GetExternalWorkingDirectory(context)));
             return CommandResult.Ok("コマンドプロンプトを開きました");
         }
 

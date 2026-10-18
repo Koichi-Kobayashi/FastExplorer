@@ -4944,12 +4944,17 @@ namespace FastExplorer.ViewModels.Pages
                 var bitmap = await Task.Run(() =>
                 {
                     cancellationToken.ThrowIfCancellationRequested();
+                    using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                    var metadata = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
+                    int width = metadata.PixelWidth, height = metadata.PixelHeight;
+                    stream.Position = 0;
                     var bmp = new BitmapImage();
                     bmp.BeginInit();
                     bmp.CacheOption = BitmapCacheOption.OnLoad;
-                    bmp.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
-                    bmp.UriSource = new Uri(filePath);
-                    bmp.DecodePixelWidth = 800; // プレビューサイズを制限してメモリ使用量を削減
+                    bmp.StreamSource = stream;
+                    // Bound the longer edge without stretching or enlarging small images.
+                    if (width >= height) bmp.DecodePixelWidth = Math.Min(width, 800);
+                    else bmp.DecodePixelHeight = Math.Min(height, 800);
                     bmp.EndInit();
                     bmp.Freeze();
                     return bmp;
@@ -4969,8 +4974,9 @@ namespace FastExplorer.ViewModels.Pages
             {
                 // キャンセルされた場合は何もしない
             }
-            catch
+            catch (Exception ex)
             {
+                System.Diagnostics.Trace.TraceWarning($"Image preview failed: {ex}");
                 // 画像の読み込みに失敗した場合はプレビューをクリア
                 if (!cancellationToken.IsCancellationRequested)
                 {

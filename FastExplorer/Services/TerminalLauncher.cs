@@ -18,15 +18,31 @@ internal static class TerminalLauncher
         {
             if (string.IsNullOrEmpty(path) || !exists(path)) return false;
             var powerShell = resolvePowerShell();
-            start(new ProcessStartInfo
+            start(string.IsNullOrEmpty(powerShell) ? CreateCmdStartInfo(path) : new ProcessStartInfo
             {
-                FileName = string.IsNullOrEmpty(powerShell)
-                    ? Environment.GetEnvironmentVariable("COMSPEC") ?? "cmd.exe" : powerShell,
-                Arguments = string.IsNullOrEmpty(powerShell) ? $"/K cd /d \"{path}\"" : string.Empty,
+                FileName = powerShell,
                 WorkingDirectory = path,
                 UseShellExecute = true
             });
             return true;
         });
+    }
+
+    internal static ProcessStartInfo CreateCmdStartInfo(string path)
+    {
+        const string variable = "FASTEXPLORER_START_DIRECTORY";
+        var executable = Environment.GetEnvironmentVariable("COMSPEC");
+        var info = new ProcessStartInfo
+        {
+            FileName = string.IsNullOrWhiteSpace(executable) ? "cmd.exe" : executable,
+            // cmd cannot retain a UNC working directory; pushd maps it for this session.
+            // Expanding one variable preserves literal percent characters in its value.
+            Arguments = $"/D /V:OFF /K pushd \"%{variable}%\"",
+            WorkingDirectory = NetworkBrowserService.IsUnc(path)
+                ? Environment.GetFolderPath(Environment.SpecialFolder.System) : path,
+            UseShellExecute = false
+        };
+        info.Environment[variable] = path;
+        return info;
     }
 }
