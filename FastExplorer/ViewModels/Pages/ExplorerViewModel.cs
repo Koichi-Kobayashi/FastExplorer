@@ -3974,10 +3974,7 @@ namespace FastExplorer.ViewModels.Pages
                                         if (!uiDispatcher.CheckAccess() || contentDialogHost.Parent == null)
                                             throw new InvalidOperationException();
 
-                                        var dialogService = new Wpf.Ui.ContentDialogService();
-                                        dialogService.SetDialogHost(contentDialogHost);
-
-                                        var dialog = new Wpf.Ui.Controls.ContentDialog
+                                        var dialog = new Wpf.Ui.Controls.ContentDialog(contentDialogHost)
                                         {
                                             Title = LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
                                             Content = new System.Windows.Controls.TextBlock
@@ -3991,7 +3988,7 @@ namespace FastExplorer.ViewModels.Pages
                                         };
 
                                         OverwriteConfirmation.Configure(dialog);
-                                        var dialogResult = await dialogService.ShowAsync(dialog, System.Threading.CancellationToken.None);
+                                        var dialogResult = await dialog.ShowThemedAsync();
 
                                         return OverwriteConfirmation.GetDecision(dialogResult);
                                     }

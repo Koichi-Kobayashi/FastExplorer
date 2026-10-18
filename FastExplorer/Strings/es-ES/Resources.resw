@@ -1108,7 +1108,8 @@ Ctrl+C, X, V: copiar, cortar, pegar / Ctrl+Z, Y: deshacer, rehacer
   <data name="ShowWindowBorder" xml:space="preserve"><value>Mostrar bordes de color cuando haya varias ventanas abiertas</value></data>
   <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>Los bordes aparecen solo cuando hay dos o más ventanas, incluidas las de la bandeja. Cada ventana recibe un color de identificación distinto, también usado en la insignia de su icono de bandeja y en el borde de su vista previa.</value></data>
   <data name="GuideUnreleased" xml:space="preserve"><value>Sin publicar</value></data>
-  <data name="GuideUnreleasedBody" xml:space="preserve"><value>• Guarda y restaura el ancho de las columnas de Detalles por carpeta. Los paneles divididos y las pestañas mantienen anchos independientes; los anchos compartidos anteriores se conservan como valores iniciales para carpetas nuevas.
+  <data name="GuideUnreleasedBody" xml:space="preserve"><value>• Aplica el tema de color al diálogo de clasificación de archivos y permite cancelar con Esc. Mejora el tema de los diálogos de propiedades, confirmación de sobrescritura y etiquetas.
+• Guarda y restaura el ancho de las columnas de Detalles por carpeta. Los paneles divididos y las pestañas mantienen anchos independientes; los anchos compartidos anteriores se conservan como valores iniciales para carpetas nuevas.
 • Añadidas funciones e historial de versiones en los ocho idiomas, con el atajo de dos pulsaciones de Espacio para clasificar y el historial basado en etiquetas de Git desde el 4 de octubre.
 • Las actualizaciones de la Store se pueden descargar e instalar en la aplicación. Se espera a que terminen las operaciones con archivos y la aplicación ya no queda en la bandeja cuando debe cerrarse para actualizar.
 • Guardados y restaurados el tamaño, la posición y el estado maximizado de la ventana de ajustes.

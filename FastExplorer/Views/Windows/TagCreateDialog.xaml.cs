@@ -26,8 +26,7 @@ namespace FastExplorer.Views.Windows
             InitializeComponent();
             ViewModel = new TagCreateDialogViewModel(database);
             DataContext = this;
-            Owner = TagCreationFlow.ActiveOwner();
-            Wpf.Ui.Appearance.ApplicationThemeManager.Apply(this);
+            DialogPresentation.Initialize(this);
             DialogEscape.Attach(this, () => CancelButton_Click(this, new RoutedEventArgs()));
             Closed += (_, _) => _operationCancellation.Cancel();
         }

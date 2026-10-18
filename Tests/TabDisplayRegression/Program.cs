@@ -148,6 +148,16 @@ internal static partial class Program
                     CheckMouseHistoryNavigation(app, root, theme);
                 }
             }
+            else if (args.Contains("--file-sort-dialog-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    CheckFileSortDialog(app, root, theme);
+                    CheckDialogEscape();
+                    CheckMessageBoxPresentation(app, theme);
+                }
+            }
             else if (args.Contains("--message-box-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })

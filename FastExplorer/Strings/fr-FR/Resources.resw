@@ -1108,7 +1108,8 @@ Ctrl+C, X, V : copier, couper, coller / Ctrl+Z, Y : annuler, rétablir
   <data name="ShowWindowBorder" xml:space="preserve"><value>Afficher des bordures colorées lorsque plusieurs fenêtres sont ouvertes</value></data>
   <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>Les bordures apparaissent uniquement à partir de deux fenêtres, y compris celles dans la zone de notification. Chaque fenêtre reçoit une couleur distincte, également utilisée pour le badge de son icône de notification et la bordure de son aperçu.</value></data>
   <data name="GuideUnreleased" xml:space="preserve"><value>Non publié</value></data>
-  <data name="GuideUnreleasedBody" xml:space="preserve"><value>• Enregistrement et restauration de la largeur des colonnes de la vue Détails par dossier. Les volets et les onglets gardent des largeurs indépendantes ; les anciennes largeurs communes restent les valeurs initiales des nouveaux dossiers.
+  <data name="GuideUnreleasedBody" xml:space="preserve"><value>• Application du thème de couleur à la boîte de classement des fichiers et annulation avec Échap. Amélioration du thème des propriétés, des confirmations de remplacement et des boîtes de tags.
+• Enregistrement et restauration de la largeur des colonnes de la vue Détails par dossier. Les volets et les onglets gardent des largeurs indépendantes ; les anciennes largeurs communes restent les valeurs initiales des nouveaux dossiers.
 • Ajout des fonctionnalités et de l’historique dans les huit langues, avec le classement par double appui sur Espace et les versions issues des étiquettes Git depuis le 4 octobre.
 • Téléchargement et installation des mises à jour du Store dans l’application. Les opérations sur les fichiers se terminent d’abord et l’application ne reste plus dans la zone de notification lorsqu’elle doit se fermer pour la mise à jour.
 • Mémorisation et restauration de la taille, de la position et de l’état agrandi de la fenêtre des paramètres.

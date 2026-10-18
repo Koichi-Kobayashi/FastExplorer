@@ -30,6 +30,8 @@ namespace FastExplorer.Views.Windows
             InitializeComponent();
             ViewModel = model;
             DataContext = this;
+            FastExplorer.Helpers.DialogPresentation.Initialize(this);
+            FastExplorer.Helpers.DialogEscape.Attach(this, Close);
         }
 
         /// <summary>

@@ -1108,7 +1108,8 @@ Ctrl+C・X・V：コピー・切り取り・貼り付け / Ctrl+Z・Y：元に�
   <data name="ShowWindowBorder" xml:space="preserve"><value>複数のウィンドウがあるときに色付きの枠線を表示する</value></data>
   <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>トレイに格納中のものを含め、ウィンドウが2つ以上あるときだけ枠線を表示します。ウィンドウごとに異なる識別色を割り当て、トレイアイコンの目印とプレビューの枠線にも同じ色を使います。</value></data>
   <data name="GuideUnreleased" xml:space="preserve"><value>未リリース</value></data>
-  <data name="GuideUnreleasedBody" xml:space="preserve"><value>• 詳細表示の列幅をフォルダーごとに保存・復元。分割ペインや別タブの幅を独立させ、従来の共通列幅は初期値として維持。
+  <data name="GuideUnreleasedBody" xml:space="preserve"><value>• ファイル仕分けダイアログにカラーテーマを反映し、Escキーでのキャンセルに対応。プロパティ・上書き確認・タグ関連ダイアログのテーマ適用も改善。
+• 詳細表示の列幅をフォルダーごとに保存・復元。分割ペインや別タブの幅を独立させ、従来の共通列幅は初期値として維持。
 • 機能一覧とバージョン履歴を追加。Spaceの2回押しによる振り分けを案内し、10月4日以降のGitタグに基づく履歴を8言語で表示。
 • アプリ内でStore更新をダウンロード・インストール可能に。ファイル操作の完了を待ち、トレイ常駐による更新時の終了妨害を修正。
 • 設定ウィンドウのサイズ・位置・最大化状態を保存・復元。

@@ -26,7 +26,7 @@ namespace FastExplorer.Views.Windows
             InitializeComponent();
             ViewModel = new TagEditDialogViewModel(filePath);
             DataContext = this;
-            Wpf.Ui.Appearance.ApplicationThemeManager.Apply(this);
+            DialogPresentation.Initialize(this);
             DialogEscape.Attach(this, () => CancelButton_Click(this, new RoutedEventArgs()));
             
             // タグ情報を読み込み

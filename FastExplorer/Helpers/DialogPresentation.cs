@@ -1,5 +1,4 @@
 using System.Windows;
-using Wpf.Ui.Appearance;
 
 namespace FastExplorer.Helpers;
 
@@ -12,7 +11,18 @@ internal static class DialogPresentation
     {
         dialog.Owner = ActiveOwner();
         dialog.WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        ApplicationThemeManager.Apply(dialog);
+        // WPF resolves application resources for windows automatically. Copying
+        // them here would shadow subsequent colour/theme changes with a snapshot.
+        ApplyColours();
+        // FluentWindow's native backdrop initialization can replace Background
+        // with the library default after the constructor has finished.
+        dialog.SourceInitialized += (_, _) => ApplyColours();
+
+        void ApplyColours()
+        {
+            dialog.SetResourceReference(Window.BackgroundProperty, "ApplicationBackgroundBrush");
+            dialog.SetResourceReference(Window.ForegroundProperty, "TextFillColorPrimaryBrush");
+        }
     }
 
 }
