@@ -52,6 +52,10 @@ internal static partial class Program
                     Assert(grid.Columns.Single(c => c.SortMemberPath == "CloudStatus").Visibility ==
                         (ReferenceEquals(tab, cloud) ? Visibility.Visible : Visibility.Collapsed), "Split independently binds current tab " + mode + "/" + theme);
                 }
+                var cloudGrid = grids.Single(g => ReferenceEquals(g.DataContext, cloud));
+                var cloudFolder = cloud.ViewModel.CurrentPath;
+                DragColumn(cloudGrid, "CloudStatus", 87);
+                Assert(ColumnWidth(grids.Single(g => ReferenceEquals(g.DataContext, normal)), "CloudStatus") == 56, "Cloud width edit does not affect the ordinary pane");
                 service.SetDetailsColumns(service.GetDetailsColumns().Select(c => c.Id == "CloudStatus" ? c with { IsVisible = false, Width = 87 } : c)); Pump();
                 Assert(grids.All(g => g.Columns.Single(c => c.SortMemberPath == "CloudStatus").Visibility == Visibility.Collapsed), "User hide overrides OneDrive context");
                 service.SetDetailsColumns(DetailsColumnSetting.Defaults()); Pump();
@@ -59,6 +63,8 @@ internal static partial class Program
                 Assert(grids.All(g => g.Columns.Single(c => c.SortMemberPath == "CloudStatus").Visibility == Visibility.Collapsed), "Similar path is not OneDrive");
                 cloud.ViewModel.CurrentPath = @"C:\CloudFixture\Documents"; Pump();
                 Assert(grids.Single(g => ReferenceEquals(g.DataContext, cloud)).Columns.Single(c => c.SortMemberPath == "CloudStatus").Visibility == Visibility.Visible, "Child path restores eligibility");
+                cloud.ViewModel.CurrentPath = cloudFolder;
+                SettleColumns(() => ColumnWidth(cloudGrid, "CloudStatus") == 87, "Returning restores the saved cloud width after hiding it");
             }
         }
         finally { window.Close(); cloud.ViewModel.CleanupTabResources(); normal.ViewModel.CleanupTabResources(); service.SetDetailsColumns(DetailsColumnSetting.Defaults()); }

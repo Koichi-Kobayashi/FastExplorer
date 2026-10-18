@@ -1108,7 +1108,8 @@ Ctrl+C, X, V: kopieren, ausschneiden, einfügen / Ctrl+Z, Y: rückgängig machen
   <data name="ShowWindowBorder" xml:space="preserve"><value>Farbige Rahmen bei mehreren geöffneten Fenstern anzeigen</value></data>
   <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>Rahmen erscheinen nur bei mindestens zwei Fenstern, einschließlich Fenstern im Infobereich. Jedes Fenster erhält eine andere Erkennungsfarbe, die auch für die Markierung seines Infobereichsymbols und seinen Vorschaurahmen verwendet wird.</value></data>
   <data name="GuideUnreleased" xml:space="preserve"><value>Unveröffentlicht</value></data>
-  <data name="GuideUnreleasedBody" xml:space="preserve"><value>• Funktionsübersicht und Versionsverlauf in allen acht Sprachen ergänzt, einschließlich des Einsortierens per zweimaliger Leertaste und des Verlaufs anhand der Git-Tags seit dem 4. Oktober.
+  <data name="GuideUnreleasedBody" xml:space="preserve"><value>• Spaltenbreiten der Detailansicht pro Ordner speichern und wiederherstellen. Geteilte Bereiche und Tabs behalten unabhängige Breiten; bisherige gemeinsame Breiten dienen als Ausgangswerte für neue Ordner.
+• Funktionsübersicht und Versionsverlauf in allen acht Sprachen ergänzt, einschließlich des Einsortierens per zweimaliger Leertaste und des Verlaufs anhand der Git-Tags seit dem 4. Oktober.
 • Store-Updates können in der App heruntergeladen und installiert werden. Laufende Dateiaktionen werden abgewartet; die App bleibt bei erforderlichem Beenden nicht mehr im Infobereich aktiv.
 • Größe, Position und maximierten Zustand des Einstellungsfensters gespeichert und wiederhergestellt.
 • COM-Ausnahmen beim Verschieben von Registerkarten zwischen Fenstern behoben. Beim Duplizieren in ein neues Fenster wird nur die ausgewählte Registerkarte geöffnet.

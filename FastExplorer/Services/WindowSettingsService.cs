@@ -88,6 +88,10 @@ namespace FastExplorer.Services
         #region フィールド
 
         private readonly string _settingsFilePath;
+        private FolderColumnWidthStore? _folderColumnWidths;
+        internal FolderColumnWidthStore FolderColumnWidths => _folderColumnWidths ??= new(
+            Path.Combine(Path.GetDirectoryName(_settingsFilePath)!, "folder_column_widths.db"));
+        internal Task FlushFolderColumnWidthsAsync() => _folderColumnWidths?.FlushAsync() ?? Task.CompletedTask;
         private WindowSettings _settings = new();
         private bool _hasPersistedWindowSettings;
         private bool _preserveUnreadSettings;

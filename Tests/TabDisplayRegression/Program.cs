@@ -183,13 +183,25 @@ internal static partial class Program
                     CheckFolderTags(app, service, root, theme);
                 }
             }
-            else if (args.Contains("--details-columns-only"))
+            else if (args.Contains("--folder-column-widths-only"))
             {
-                CheckDetailsColumnPersistence(root);
+                CheckFolderWidthStore(root);
                 foreach (var theme in new[] { "Light", "Dark" })
                 {
                     CheckLayout(app, service, theme);
                     ConfigurePageResources(app);
+                    CheckFolderWidthViews(root, theme);
+                }
+            }
+            else if (args.Contains("--details-columns-only"))
+            {
+                CheckDetailsColumnPersistence(root);
+                CheckFolderWidthStore(root);
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    ConfigurePageResources(app);
+                    CheckFolderWidthViews(root, theme);
                     CheckDetailsColumns(root, theme);
                     CheckCloudStatusColumns(root, theme);
                 }

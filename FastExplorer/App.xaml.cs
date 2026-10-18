@@ -1139,6 +1139,9 @@ namespace FastExplorer
         /// <param name="e">終了イベント引数</param>
         private async void OnExit(object sender, ExitEventArgs e)
         {
+            // Exit handlers cannot rely on an async continuation after WPF shuts down.
+            (Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService)?
+                .FlushFolderColumnWidthsAsync().GetAwaiter().GetResult();
             Resident?.Dispose();
             StartupDirectoryPrefetch.Shared.Clear();
             // 終了時に現在のテーマを保存

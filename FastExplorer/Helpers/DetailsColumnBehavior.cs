@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -11,9 +12,18 @@ using FastExplorer.Services;
 
 namespace FastExplorer.Helpers;
 
-/// <summary>Shared detail-column presentation; sorting remains owned by each tab.</summary>
+/// <summary>Shared visibility/order; widths belong to the current tab and folder.</summary>
 public static class DetailsColumnBehavior
 {
+    private sealed class WidthSession
+    {
+        internal string? Path;
+        internal bool Initialized;
+        internal Dictionary<string, double> Widths = new();
+        internal HashSet<string> Edited = new();
+        internal Task<Dictionary<string, double>>? Loading;
+    }
+    private static readonly ConditionalWeakTable<object, WidthSession> Sessions = new();
     public static readonly DependencyProperty EnabledProperty = DependencyProperty.RegisterAttached(
         "Enabled", typeof(bool), typeof(DetailsColumnBehavior), new PropertyMetadata(false, EnabledChanged));
     public static void SetEnabled(DependencyObject target, bool value) => target.SetValue(EnabledProperty, value);
@@ -86,7 +96,13 @@ public static class DetailsColumnBehavior
         private readonly Dictionary<DataGridColumn, (Eligibility Probe, BindingBase? Binding, Visibility Default)> _eligibility = new();
         private readonly DispatcherTimer _save;
         private readonly DependencyPropertyDescriptor _width = DependencyPropertyDescriptor.FromProperty(DataGridColumn.WidthProperty, typeof(DataGridColumn));
-        private bool _applying, _disposed, _fitting, _orderQueued;
+        private bool _applying, _disposed, _fitting, _orderQueued, _orderDirty;
+        private ViewModels.Pages.ExplorerViewModel? _model;
+        private WidthSession _session = new();
+        private DataGridColumn? _resizeColumn;
+        private DataGridColumn[] _fitTargets = [];
+        private double _resizeStart;
+        private int _generation;
         internal ContextMenu? Menu;
 
         internal State(DataGrid grid, WindowSettingsService service)
@@ -105,14 +121,107 @@ public static class DetailsColumnBehavior
                 probe.Updated = Apply;
                 BindingOperations.ClearBinding(column, DataGridColumn.VisibilityProperty);
             }
-            Apply();
+            ChangeContext();
             foreach (var column in grid.Columns) _width.AddValueChanged(column, WidthChanged);
             grid.ColumnDisplayIndexChanged += OrderChanged;
             grid.ColumnReordering += Reordering;
             grid.DataContextChanged += ContextChanged;
+            grid.AddHandler(Thumb.DragStartedEvent, new DragStartedEventHandler(ResizeStarted), true);
+            grid.AddHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler(ResizeCompleted), true);
+            grid.AddHandler(UIElement.PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(HeaderClick), true);
             service.DetailsColumnsChanged += SharedChanged;
         }
-        private void ContextChanged(object sender, DependencyPropertyChangedEventArgs e) => Apply();
+        private void ContextChanged(object sender, DependencyPropertyChangedEventArgs e) => ChangeContext();
+        private void ChangeContext()
+        {
+            FinishResize();
+            FinishFit();
+            Capture();
+            if (_model != null) _model.PropertyChanged -= ModelChanged;
+            _model = (_grid.DataContext as ExplorerTab)?.ViewModel ?? _grid.DataContext as ViewModels.Pages.ExplorerViewModel;
+            if (_model != null) _model.PropertyChanged += ModelChanged;
+            _session = Sessions.GetValue((object?)_model ?? _grid, _ => new WidthSession());
+            RestoreFolder();
+        }
+        private void ModelChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == "CurrentPath") { FinishResize(); FinishFit(); Capture(); RestoreFolder(); }
+        }
+        private async void RestoreFolder()
+        {
+            var generation = ++_generation;
+            _fitting = false;
+            var path = FolderColumnWidthStore.FolderKey(_model?.CurrentPath);
+            if (!_session.Initialized || _session.Path != path)
+            {
+                _session.Path = path; _session.Initialized = true;
+                _session.Widths = _service.GetDetailsColumns().ToDictionary(c => c.Id, c => c.Width);
+                _session.Edited.Clear();
+                _session.Loading = path != null ? _service.FolderColumnWidths.ReadAsync(path) : null;
+            }
+            Apply();
+            if (_session.Loading != null)
+            {
+                var widths = await _session.Loading;
+                if (_disposed || generation != _generation) return;
+                foreach (var width in widths)
+                    if (!_session.Edited.Contains(width.Key)) _session.Widths[width.Key] = width.Value;
+                _session.Loading = null;
+            }
+            Apply();
+        }
+        private static DataGridColumnHeader? Header(object? source)
+        {
+            for (var node = source as DependencyObject; node != null; node = node is Visual ? VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node))
+                if (node is DataGridColumnHeader header) return header;
+            return null;
+        }
+        private void ResizeStarted(object sender, DragStartedEventArgs e)
+        {
+            if (e.OriginalSource is not Thumb thumb || Header(thumb) is not { } header) return;
+            // WPF's left gripper resizes the previous visible column.
+            _resizeColumn = thumb.Name == "PART_LeftHeaderGripper"
+                ? _grid.Columns.Where(c => c.Visibility == Visibility.Visible && c.DisplayIndex < header.Column.DisplayIndex).MaxBy(c => c.DisplayIndex)
+                : header.Column;
+            _resizeStart = _resizeColumn?.ActualWidth ?? 0;
+        }
+        private void ResizeCompleted(object sender, DragCompletedEventArgs e) => FinishResize();
+        private void FinishResize()
+        {
+            if (_resizeColumn is not { } column) return;
+            _resizeColumn = null;
+            if (Math.Abs(column.ActualWidth - _resizeStart) > .1) RecordWidth(column, true);
+        }
+        private void HeaderClick(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ClickCount != 2 || e.OriginalSource is not DependencyObject source) return;
+            // Convert WPF gripper double-click into the existing explicit fit action.
+            for (var node = source; node != null && node is not DataGridColumnHeader; node = node is Visual ? VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node))
+                if (node is Thumb thumb && Header(thumb) is { } header)
+                {
+                    var column = thumb.Name == "PART_LeftHeaderGripper"
+                        ? _grid.Columns.Where(c => c.Visibility == Visibility.Visible && c.DisplayIndex < header.Column.DisplayIndex).MaxBy(c => c.DisplayIndex)
+                        : header.Column;
+                    if (column != null) { e.Handled = true; Fit(new[] { column }); }
+                    return;
+                }
+        }
+        private void RecordWidth(DataGridColumn column, bool freeze = false)
+        {
+            if (_disposed || column.Visibility != Visibility.Visible) return;
+            var width = column.Width.IsAbsolute ? column.Width.Value : column.ActualWidth;
+            if (!FolderColumnWidthStore.Valid(width)) return;
+            width = Clamp(column, width);
+            _session.Widths[column.SortMemberPath] = width;
+            _session.Edited.Add(column.SortMemberPath);
+            if (_session.Path != null) _service.FolderColumnWidths.Set(_session.Path, column.SortMemberPath, width);
+            if (freeze)
+            {
+                _applying = true;
+                try { column.Width = new DataGridLength(width); }
+                finally { _applying = false; }
+            }
+        }
         private void SharedChanged(object? sender, EventArgs e)
         {
             _save.Stop();
@@ -136,7 +245,7 @@ public static class DetailsColumnBehavior
                     if (column.CanUserReorder != reorder) column.CanUserReorder = reorder;
                     var index = Math.Min(setting.DisplayIndex, _grid.Columns.Count - 1);
                     if (column.DisplayIndex != index) column.DisplayIndex = index;
-                    var width = Clamp(column, setting.Width);
+                    var width = Clamp(column, _session.Widths.GetValueOrDefault(setting.Id, setting.Width));
                     // A pixel length also contains WPF's measured desired/display
                     // widths. Recreating an equivalent length would invalidate them.
                     if (!column.Width.IsAbsolute || Math.Abs(column.Width.Value - width) > .01)
@@ -176,29 +285,30 @@ public static class DetailsColumnBehavior
                     if (name != null) name.DisplayIndex = 0;
                 }
                 finally { _applying = false; }
+                _orderDirty = true;
                 QueueSave();
             }));
         }
         private void WidthChanged(object? sender, EventArgs e)
         {
-            if (_applying || _fitting || _disposed || sender is not DataGridColumn column) return;
-            var saved = _service.GetDetailsColumns().FirstOrDefault(setting => setting.Id == column.SortMemberPath);
-            if (saved != null && column.Width.IsAbsolute && Math.Abs(column.Width.Value - Clamp(column, saved.Width)) < .1) return;
-            QueueSave();
+            if (_applying || _fitting || _disposed || sender is not DataGridColumn column || column != _resizeColumn) return;
+            RecordWidth(column);
         }
         private void QueueSave() { _save.Stop(); _save.Start(); }
         private void SaveTick(object? sender, EventArgs e) { _save.Stop(); Capture(); }
         private void Capture()
         {
             if (_disposed || _applying) return;
+            if (!_orderDirty) { _ = _service.FlushFolderColumnWidthsAsync(); return; }
+            _orderDirty = false;
             var saved = _service.GetDetailsColumns();
             _service.SetDetailsColumns(saved.Select(setting =>
             {
                 var column = _grid.Columns.FirstOrDefault(column => column.SortMemberPath == setting.Id);
                 if (column == null) return setting;
-                var width = column.Width.IsAbsolute ? column.Width.Value : column.ActualWidth;
-                return setting with { Width = double.IsFinite(width) && width > 0 ? Clamp(column, width) : setting.Width, DisplayIndex = column.DisplayIndex };
+                return setting with { DisplayIndex = column.DisplayIndex };
             }));
+            _ = _service.FlushFolderColumnWidthsAsync();
         }
         internal void OpenMenu(DataGridColumnHeader? header)
         {
@@ -240,7 +350,23 @@ public static class DetailsColumnBehavior
             ActionItem("FitDetailsColumn", () => Fit(new[] { target! }), target != null && target.Visibility == Visibility.Visible);
             ActionItem("FitAllDetailsColumns", () => Fit(_grid.Columns.Where(column => column.Visibility == Visibility.Visible).ToArray()));
             menu.Items.Add(new Separator());
-            ActionItem("ResetDetailsColumns", () => { _save.Stop(); _service.SetDetailsColumns(DetailsColumnSetting.Defaults()); Apply(); });
+            ActionItem("ResetDetailsColumns", () =>
+            {
+                _save.Stop();
+                var defaults = DetailsColumnSetting.Defaults().ToDictionary(c => c.Id);
+                _service.SetDetailsColumns(_service.GetDetailsColumns().Select(c => c with
+                {
+                    IsVisible = defaults[c.Id].IsVisible, DisplayIndex = defaults[c.Id].DisplayIndex
+                }));
+                foreach (var column in _grid.Columns)
+                {
+                    var width = defaults[column.SortMemberPath].Width;
+                    _session.Widths[column.SortMemberPath] = width;
+                    _session.Edited.Add(column.SortMemberPath);
+                    if (_session.Path != null) _service.FolderColumnWidths.Set(_session.Path, column.SortMemberPath, Clamp(column, width));
+                }
+                Apply();
+            });
             Menu = menu;
             menu.Closed += (_, _) => { if (Menu == menu) Menu = null; };
             menu.IsOpen = true;
@@ -250,16 +376,29 @@ public static class DetailsColumnBehavior
             var targets = columns.Where(column => column.Visibility == Visibility.Visible).ToArray();
             if (_disposed || targets.Length == 0) return;
             Capture(); _save.Stop(); _fitting = true;
+            _fitTargets = targets;
+            var generation = _generation;
             foreach (var column in targets) column.Width = DataGridLength.Auto;
             _grid.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
             {
-                _fitting = false;
-                if (!_disposed) Capture();
+                if (_disposed || generation != _generation) return;
+                FinishFit();
             }));
+        }
+        private void FinishFit()
+        {
+            if (!_fitting) return;
+            _grid.UpdateLayout();
+            _fitting = false;
+            foreach (var column in _fitTargets) RecordWidth(column, true);
+            _fitTargets = [];
         }
         public void Dispose()
         {
             if (_disposed) return;
+            FinishResize();
+            FinishFit();
+            ++_generation;
             // Flush user changes before a tab unloads; restore the contextual bindings.
             if (_save.IsEnabled || _fitting) { _save.Stop(); Capture(); }
             _disposed = true; _save.Stop();
@@ -268,6 +407,11 @@ public static class DetailsColumnBehavior
             _grid.ColumnDisplayIndexChanged -= OrderChanged;
             _grid.ColumnReordering -= Reordering;
             _grid.DataContextChanged -= ContextChanged;
+            if (_model != null) _model.PropertyChanged -= ModelChanged;
+            _grid.RemoveHandler(Thumb.DragStartedEvent, new DragStartedEventHandler(ResizeStarted));
+            _grid.RemoveHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler(ResizeCompleted));
+            _grid.RemoveHandler(UIElement.PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(HeaderClick));
+            _ = _service.FlushFolderColumnWidthsAsync();
             foreach (var column in _grid.Columns)
             {
                 _width.RemoveValueChanged(column, WidthChanged);

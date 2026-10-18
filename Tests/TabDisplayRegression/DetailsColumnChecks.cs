@@ -139,9 +139,10 @@ internal static partial class Program
                     Assert(grids.All(target => Column(target, "Size").Visibility == Visibility.Visible), "Redisplay restores every pane");
                     Assert(!menu.IsOpen, "Redisplay closes the menu");
                     menu.IsOpen = false;
-                    size.Width = 173;
-                    SettleColumns(() => service.GetDetailsColumns().Single(column => column.Id == "Size").Width == 173, "Dragged width is saved");
-                    Assert(grids.All(target => Column(target, "Size").Width.Value == 173), "Dragged width synchronizes");
+                    var otherWidths = grids.Skip(1).Select(target => ColumnWidth(target, "Size")).ToArray();
+                    DragColumn(grid, "Size", 173);
+                    Assert(ColumnWidth(grid, "Size") == 173, "Dragged width is kept locally");
+                    Assert(grids.Skip(1).Select(target => ColumnWidth(target, "Size")).SequenceEqual(otherWidths), "Dragged width leaves other panes unchanged");
                     var modified = Column(grid, "LastModified"); modified.DisplayIndex = 1;
                     SettleColumns(() => service.GetDetailsColumns().Single(column => column.Id == "LastModified").DisplayIndex == 1, "Dragged order is saved");
                     Assert(grids.All(target => Column(target, "LastModified").DisplayIndex == 1), "Order synchronizes");
@@ -149,12 +150,12 @@ internal static partial class Program
                     SettleColumns(() => name.DisplayIndex == 0, "Other columns cannot displace name");
                     menu = Open("Size");
                     toggle = DetailsItem(menu, "DetailsColumn.Size"); ClickDetails(menu, toggle.Uid); Pump();
-                    Assert(service.GetDetailsColumns().Single(column => column.Id == "Size").Width == 173, "Hidden width is retained");
+                    Assert(size.Width.Value == 173 && service.GetDetailsColumns().Single(column => column.Id == "Size").Width == 100, "Hidden local width is retained without changing legacy defaults");
                     menu = Open("Name"); toggle = DetailsItem(menu, "DetailsColumn.Size"); ClickDetails(menu, toggle.Uid); Pump();
                     Assert(size.Width.Value == 173 && modified.DisplayIndex == 1, "Redisplay retains width/order");
                     menu = Open("Size"); ClickDetails(menu, "FitDetailsColumn"); Pump();
                     Assert(!menu.IsOpen, "Single-column fit closes the menu");
-                    Assert(size.Width.IsAbsolute && size.Width.Value != 173 && service.GetDetailsColumns().Single(column => column.Id == "Size").Width == size.Width.Value, "Fit uses the captured header column and saves its measured pixel width");
+                    Assert(size.Width.IsAbsolute && size.Width.Value != 173 && service.GetDetailsColumns().Single(column => column.Id == "Size").Width == 100, "Fit uses the captured header column and preserves legacy width");
                     Assert(size.Width.Value >= size.MinWidth && size.Width.Value <= size.MaxWidth, "Auto-fit respects column constraints");
                     Assert(name.Width.Value == 350, "Single-column fit does not infer its target from the sort column");
                     menu = Open("Name");
@@ -163,12 +164,12 @@ internal static partial class Program
                     menu = Open("Name"); ClickDetails(menu, "FitAllDetailsColumns"); Pump();
                     Assert(!menu.IsOpen, "Fit-all closes the menu");
                     Assert(Column(grid, "TagsText").Width.Value == hiddenWidth, "Fit-all skips hidden columns");
-                    Assert(grids.All(target => Column(target, "Name").Width.Value == name.Width.Value), "Fit-all synchronizes name width");
+                    Assert(name.Width.IsAbsolute, "Fit-all freezes the local measured width");
                     Assert(Descendants<DataGridRow>(grid).Count() < 1000, "Auto-fit preserves row virtualization");
                     menu = Open("Name"); ClickDetails(menu, "ResetDetailsColumns"); Pump();
                     Assert(!menu.IsOpen, "Reset closes the menu");
                     Assert(service.GetDetailsColumns().SequenceEqual(DetailsColumnSetting.Defaults()), "Reset persists defaults");
-                    Assert(grids.All(target => target.Columns.All(column => column.Width.Value == DetailsColumnSetting.Defaults().Single(saved => saved.Id == column.SortMemberPath).Width)), "Reset synchronizes widths");
+                    Assert(grid.Columns.All(column => column.Width.Value == DetailsColumnSetting.Defaults().Single(saved => saved.Id == column.SortMemberPath).Width), "Reset restores current view widths");
                     Assert(Equals(GetField(model, "_sortColumn"), sort.Item1) && Equals(GetField(model, "_sortAscending"), sort.Item2), "Column changes preserve tab sorting");
                     Assert(model.FilteredItemsView!.Cast<FileSystemItem>().SequenceEqual(itemOrder), "Column changes preserve the file/folder order");
                     service.SetDetailsColumns(service.GetDetailsColumns().Select(column => column with { IsVisible = column.Id == "Name" })); Pump();
@@ -189,7 +190,7 @@ internal static partial class Program
             vm.SelectedTab = hidden; hidden.ViewModel.IsHomePage = false; hidden.ViewModel.ViewMode = ViewMode.Details; Pump();
             var hiddenGrid = Descendants<DataGrid>(page).First(grid => grid.IsVisible && ReferenceEquals(grid.DataContext, hidden));
             Assert(hiddenGrid.Columns.Single(column => column.SortMemberPath == "Size").Visibility == Visibility.Collapsed
-                && hiddenGrid.Columns.Single(column => column.SortMemberPath == "Size").Width.Value == 185, "Previously hidden tab receives current settings when shown");
+                && hiddenGrid.Columns.Single(column => column.SortMemberPath == "Size").Width.Value > 0, "Previously hidden tab receives shared visibility while retaining its local width");
         }
         finally { window.Close(); service.SetDetailsColumns(DetailsColumnSetting.Defaults()); }
     }
