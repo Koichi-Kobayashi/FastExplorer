@@ -1121,7 +1121,7 @@ namespace FastExplorer.Services
 
         private async Task<CommandResult> ExecuteNavigateAsync(CommandExecutionContext context)
         {
-            var path = Environment.ExpandEnvironmentVariables(context.Arguments.FirstOrDefault() ?? string.Empty);
+            var path = NavigationPathIdentity.ExpandNavigationVariables(context.Arguments.FirstOrDefault() ?? string.Empty);
             if (IsVirtualNavigationPath(path))
             {
                 await RequestNavigationAsync(path, context.TargetPane);
@@ -1518,7 +1518,7 @@ namespace FastExplorer.Services
 
         private CommandResult ExecuteNewTab(CommandExecutionContext context)
         {
-            var path = Environment.ExpandEnvironmentVariables(context.Arguments.FirstOrDefault() ?? context.CurrentPath);
+            var path = NavigationPathIdentity.ExpandNavigationVariables(context.Arguments.FirstOrDefault() ?? context.CurrentPath);
             bool virtualPath = IsVirtualNavigationPath(path);
             if (!string.IsNullOrEmpty(path) && !virtualPath)
             {

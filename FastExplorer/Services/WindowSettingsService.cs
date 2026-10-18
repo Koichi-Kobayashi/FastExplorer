@@ -441,7 +441,12 @@ namespace FastExplorer.Services
             set => _displayDensity = Enum.IsDefined(value) ? value : Models.DisplayDensity.Standard;
         }
 
-        public Models.TabDisplayMode TabDisplayMode { get; set; } = Models.TabDisplayMode.Top;
+        private Models.TabDisplayMode _tabDisplayMode = Models.TabDisplayMode.Top;
+        public Models.TabDisplayMode TabDisplayMode
+        {
+            get => _tabDisplayMode;
+            set => _tabDisplayMode = Enum.IsDefined(value) ? value : Models.TabDisplayMode.Top;
+        }
         public bool KeepRunningInBackground { get; set; }
 
         private Models.BackgroundTabRefreshMode _backgroundTabRefreshMode = Models.BackgroundTabRefreshMode.WhenManyTabs;

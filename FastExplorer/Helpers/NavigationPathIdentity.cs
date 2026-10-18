@@ -4,10 +4,14 @@ namespace FastExplorer.Helpers;
 
 internal static class NavigationPathIdentity
 {
+    internal static string ExpandNavigationVariables(string path) =>
+        path.StartsWith("tag:", StringComparison.OrdinalIgnoreCase) || path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase)
+            ? path : Environment.ExpandEnvironmentVariables(path);
+
     internal static string Normalize(string? path)
     {
         if (string.IsNullOrWhiteSpace(path)) return string.Empty;
-        path = Environment.ExpandEnvironmentVariables(path.Trim());
+        path = ExpandNavigationVariables(path.Trim());
         if (path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) ||
             path.StartsWith("tag:", StringComparison.OrdinalIgnoreCase)) return path;
         try { return Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)); }

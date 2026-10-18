@@ -1056,7 +1056,7 @@ namespace FastExplorer.Services
                 else
                 {
                     // フォルダー名が無効な文字を含んでいる場合はエラー
-                    if (folderName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+                    if (!IsValidNewItemName(folderName))
                         return null;
                 }
 
@@ -1110,7 +1110,7 @@ namespace FastExplorer.Services
                 else
                 {
                     // ファイル名が無効な文字を含んでいる場合はエラー
-                    if (fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+                    if (!IsValidNewItemName(fileName))
                         return null;
                 }
 
@@ -1137,11 +1137,21 @@ namespace FastExplorer.Services
         }
 
         /// <summary>
-        /// 一意なフォルダー名を生成します
+        /// Win32で別名へ正規化される名前や予約デバイス名を拒否します。
         /// </summary>
-        /// <param name="parentDirectory">親ディレクトリのパス</param>
-        /// <param name="baseName">ベース名</param>
-        /// <returns>一意なフォルダー名</returns>
+        private static bool IsValidNewItemName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name) || name[^1] is '.' or ' ' ||
+                name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return false;
+            // Win32 device names remain reserved when followed by an extension.
+            var stem = name.Split('.')[0].TrimEnd(' ');
+            if (stem.Equals("CON", StringComparison.OrdinalIgnoreCase) || stem.Equals("PRN", StringComparison.OrdinalIgnoreCase) ||
+                stem.Equals("AUX", StringComparison.OrdinalIgnoreCase) || stem.Equals("NUL", StringComparison.OrdinalIgnoreCase)) return false;
+            return !(stem.Length == 4 && (stem.StartsWith("COM", StringComparison.OrdinalIgnoreCase) ||
+                stem.StartsWith("LPT", StringComparison.OrdinalIgnoreCase)) && (stem[3] is >= '1' and <= '9' or '¹' or '²' or '³'));
+        }
+
+        /// <summary>一意なフォルダー名を生成します。</summary>
         private string GetUniqueFolderName(string parentDirectory, string baseName)
         {
             var folderName = baseName;

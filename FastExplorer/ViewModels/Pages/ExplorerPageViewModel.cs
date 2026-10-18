@@ -2350,8 +2350,9 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="sourcePaths">コピー/移動元のパスのリスト</param>
         /// <param name="destinationPath">コピー/移動先のパス</param>
         /// <param name="isCopy">trueなら全項目をコピー。falseなら各項目のドライブに応じて移動またはコピー。</param>
+        /// <param name="forceMove">Shift等で明示された移動。isCopyがtrueの場合はコピーを優先する。</param>
         /// <returns>成功した場合はtrue、それ以外の場合はfalse</returns>
-        public async Task<bool> DropItemsAsync(List<string> sourcePaths, string destinationPath, bool isCopy)
+        public async Task<bool> DropItemsAsync(List<string> sourcePaths, string destinationPath, bool isCopy, bool forceMove = false)
         {
             if (sourcePaths == null || sourcePaths.Count == 0 || string.IsNullOrEmpty(destinationPath))
                 return false;
@@ -2361,11 +2362,15 @@ namespace FastExplorer.ViewModels.Pages
                 return false;
 
             var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
-            return await DropItemsCoreAsync(sourcePaths, destinationPath, isCopy, fileSystemService, undoRedoService);
+            return await DropItemsWithIntentCoreAsync(sourcePaths, destinationPath, isCopy, fileSystemService, undoRedoService, forceMove);
         }
 
-        internal static async Task<bool> DropItemsCoreAsync(List<string> sourcePaths, string destinationPath,
-            bool forceCopy, FileSystemService fileSystemService, UndoRedoService? undoRedoService)
+        internal static Task<bool> DropItemsCoreAsync(List<string> sourcePaths, string destinationPath,
+            bool forceCopy, FileSystemService fileSystemService, UndoRedoService? undoRedoService) =>
+            DropItemsWithIntentCoreAsync(sourcePaths, destinationPath, forceCopy, fileSystemService, undoRedoService, false);
+
+        internal static async Task<bool> DropItemsWithIntentCoreAsync(List<string> sourcePaths, string destinationPath,
+            bool forceCopy, FileSystemService fileSystemService, UndoRedoService? undoRedoService, bool forceMove = false)
         {
             bool anySuccess = false;
             var failedPaths = new List<string>();
@@ -2390,7 +2395,7 @@ namespace FastExplorer.ViewModels.Pages
                     var targetPath = System.IO.Path.Combine(destinationPath, System.IO.Path.GetFileName(sourcePath));
                     bool destinationExisted = File.Exists(targetPath) || Directory.Exists(targetPath);
                     bool isDirectory = Directory.Exists(sourcePath);
-                    bool isCopy = ShouldCopyDrop(sourcePath, destinationPath, forceCopy);
+                    bool isCopy = ShouldCopyDropWithIntent(sourcePath, destinationPath, forceCopy, forceMove);
                     var moveHistory = !isCopy && undoRedoService != null && !destinationExisted
                         ? MoveOperation.FromPending(sourcePath, targetPath, isDirectory, fileSystemService) : null;
                     bool success;
@@ -2447,7 +2452,10 @@ namespace FastExplorer.ViewModels.Pages
         }
 
         internal static bool ShouldCopyDrop(string sourcePath, string destinationPath, bool forceCopy = false)
-            => forceCopy || IsDifferentDrive(sourcePath, destinationPath);
+            => ShouldCopyDropWithIntent(sourcePath, destinationPath, forceCopy, false);
+
+        internal static bool ShouldCopyDropWithIntent(string sourcePath, string destinationPath, bool forceCopy, bool forceMove)
+            => forceCopy || (!forceMove && IsDifferentDrive(sourcePath, destinationPath));
 
         internal static bool IsNoOpDrop(string sourcePath, string destinationPath)
         {

@@ -604,7 +604,7 @@ namespace FastExplorer.ViewModels.Pages
             var trimmedPath = path.Trim();
 
             // 環境変数（%AppData% など）を展開
-            trimmedPath = Environment.ExpandEnvironmentVariables(trimmedPath);
+            trimmedPath = NavigationPathIdentity.ExpandNavigationVariables(trimmedPath);
 
             // shell:で始まる特殊なパス（ごみ箱、ネットワークなど）の処理
             // アプリケーション内で処理するため、NavigateToDirectoryに渡す
@@ -638,7 +638,7 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             var trimmedPath = path.Trim();
-            trimmedPath = Environment.ExpandEnvironmentVariables(trimmedPath);
+            trimmedPath = NavigationPathIdentity.ExpandNavigationVariables(trimmedPath);
 
             bool isShellPath = trimmedPath.StartsWith(ShellPrefix, StringComparison.OrdinalIgnoreCase);
             bool isTagPath = trimmedPath.StartsWith(TagPrefix, StringComparison.OrdinalIgnoreCase);
@@ -663,59 +663,40 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// 親ディレクトリにナビゲートします
         /// </summary>
-        [RelayCommand]
-        private void NavigateToParent()
+        [RelayCommand(AllowConcurrentExecutions = true)]
+        private async Task NavigateToParent()
         {
-            // 未確定のネットワーク移動は、そのタブの待機だけを取り消す。
-            // 共有探索や元のフォルダー・履歴は変更しない。
+            // Cancel a pending search without changing the committed folder or its history.
             if (CancelPendingNetworkSearch()) return;
             var target = _backHistory.Count > 0 ? _backHistory.Peek() :
                 NetworkBrowserService.GetParent(CurrentPath) ?? _fileSystemService.GetParentPath(CurrentPath) ?? string.Empty;
             if (TryRedirectNavigation(target, preserveHistory: true)) return;
-            // 戻る履歴がある場合は、履歴から戻る
-            if (_backHistory.Count > 0)
+            if (_backHistory.Count == 0 && string.IsNullOrEmpty(CurrentPath)) return;
+            await NavigateHistoryAsync(target, _backHistory, _forwardHistory);
+        }
+
+        private async Task NavigateHistoryAsync(string target, Stack<string> source, Stack<string> destination)
+        {
+            var origin = CurrentPath;
+            bool recordOrigin = !string.IsNullOrEmpty(origin) || IsHomePage;
+            var sourceSnapshot = source.ToArray();
+            var destinationSnapshot = destination.ToArray();
+            Task navigation;
+            if (string.IsNullOrEmpty(target))
             {
-                // 現在のパスを進む履歴に追加
-                PushCurrentPathToHistory(_forwardHistory);
-
-                var previousPath = _backHistory.Pop();
-                
-                // CanGoBackとCanGoForwardプロパティを更新（WPFUIのNavigationViewと同様）
-                UpdateNavigationButtonsState();
-                
-                if (string.IsNullOrEmpty(previousPath))
-                {
-                    NavigateToHome(addToHistory: false);
-                }
-                else
-                {
-                    NavigateToDirectory(previousPath, addToHistory: false);
-                }
-                return;
+                NavigateToHome(addToHistory: false);
+                navigation = Task.CompletedTask;
             }
-
-            // 履歴がない場合は、親ディレクトリに移動
-            if (string.IsNullOrEmpty(CurrentPath))
-            {
-                NavigateToHome();
-                return;
-            }
-
-            // 現在のパスを進む履歴に追加（最適化のため共通メソッドを使用）
-            PushCurrentPathToHistory(_forwardHistory);
-            
-            // CanGoForwardプロパティを更新（WPFUIのNavigationViewと同様）
+            else navigation = NavigateToDirectoryAsync(target, addToHistory: false);
+            int version = NavigationRequestVersion;
+            await navigation;
+            if (navigation is Task<bool> outcome && !outcome.Result) return;
+            // A later navigation owns the stacks; do not overwrite it when this wait ends.
+            if (_isClosed || version != NavigationRequestVersion || !NavigationPathIdentity.Equals(CurrentPath, target) ||
+                !source.SequenceEqual(sourceSnapshot) || !destination.SequenceEqual(destinationSnapshot)) return;
+            if (source.Count > 0) source.Pop();
+            if (recordOrigin) destination.Push(origin);
             UpdateNavigationButtonsState();
-
-            var parentPath = NetworkBrowserService.GetParent(CurrentPath) ?? _fileSystemService.GetParentPath(CurrentPath);
-            if (!string.IsNullOrEmpty(parentPath))
-            {
-                NavigateToDirectory(parentPath, addToHistory: false);
-            }
-            else
-            {
-                NavigateToDrives(addToHistory: false);
-            }
         }
 
         /// <summary>
@@ -744,30 +725,13 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// 進む履歴の次のパスにナビゲートします
         /// </summary>
-        [RelayCommand]
-        private void NavigateForward()
+        [RelayCommand(AllowConcurrentExecutions = true)]
+        private async Task NavigateForward()
         {
-            if (_forwardHistory.Count == 0)
-                return;
-
-            if (TryRedirectNavigation(_forwardHistory.Peek(), preserveHistory: true)) return;
-
-            // 現在のパスを戻る履歴に追加
-            PushCurrentPathToHistory(_backHistory);
-
-            var nextPath = _forwardHistory.Pop();
-            
-            // CanGoBackとCanGoForwardプロパティを更新（WPFUIのNavigationViewと同様）
-            UpdateNavigationButtonsState();
-            
-            if (string.IsNullOrEmpty(nextPath))
-            {
-                NavigateToHome(addToHistory: false);
-            }
-            else
-            {
-                NavigateToDirectory(nextPath, addToHistory: false);
-            }
+            if (_forwardHistory.Count == 0) return;
+            var target = _forwardHistory.Peek();
+            if (TryRedirectNavigation(target, preserveHistory: true)) return;
+            await NavigateHistoryAsync(target, _forwardHistory, _backHistory);
         }
 
         #endregion
@@ -1446,43 +1410,10 @@ namespace FastExplorer.ViewModels.Pages
 
         private static string SanitizePathForFs(string path)
         {
-            if (string.IsNullOrEmpty(path))
-                return string.Empty;
-
-            // よく混入する不可視文字/制御文字を除去する（ファイル存在判定やProcess.Startを壊す）
-            bool needsCleanup = false;
-            for (int i = 0; i < path.Length; i++)
-            {
-                var c = path[i];
-                if (char.IsControl(c) ||
-                    c == '\u200B' || c == '\u200C' || c == '\u200D' || c == '\uFEFF' ||
-                    c == '\u200E' || c == '\u200F' ||
-                    (c >= '\u202A' && c <= '\u202E') ||
-                    (c >= '\u2066' && c <= '\u2069'))
-                {
-                    needsCleanup = true;
-                    break;
-                }
-            }
-
-            if (!needsCleanup)
-                return path;
-
-            var sb = new System.Text.StringBuilder(path.Length);
-            for (int i = 0; i < path.Length; i++)
-            {
-                var c = path[i];
-                if (char.IsControl(c) ||
-                    c == '\u200B' || c == '\u200C' || c == '\u200D' || c == '\uFEFF' ||
-                    c == '\u200E' || c == '\u200F' ||
-                    (c >= '\u202A' && c <= '\u202E') ||
-                    (c >= '\u2066' && c <= '\u2069'))
-                {
-                    continue;
-                }
-                sb.Append(c);
-            }
-            return sb.ToString();
+            // Format characters (including emoji joiners) are valid filename characters.
+            // Only remove C0 control characters, which Win32 file names cannot contain.
+            if (!path.Any(c => c < ' ')) return path;
+            return new string(path.Where(c => c >= ' ').ToArray());
         }
 
         /// <summary>
@@ -2401,6 +2332,7 @@ namespace FastExplorer.ViewModels.Pages
                             var targetPath = resolveShortcut(lnk.FullName);
                             if (string.IsNullOrWhiteSpace(targetPath))
                                 continue;
+                            targetPath = Environment.ExpandEnvironmentVariables(targetPath);
 
                             if (!File.Exists(targetPath))
                                 continue;
@@ -2562,6 +2494,9 @@ namespace FastExplorer.ViewModels.Pages
                     "Extension" => string.Compare(x.Extension, y.Extension, StringComparison.OrdinalIgnoreCase),
                     "LastModified" => x.LastModified.CompareTo(y.LastModified),
                     "DeletedDate" => x.DeletedDate.CompareTo(y.DeletedDate),
+                    "FullPath" => string.Compare(x.FullPath, y.FullPath, StringComparison.OrdinalIgnoreCase),
+                    "OriginalPath" => string.Compare(x.OriginalPath, y.OriginalPath, StringComparison.OrdinalIgnoreCase),
+                    "TagsText" => string.Compare(x.TagsText, y.TagsText, StringComparison.OrdinalIgnoreCase),
                     _ => string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase)
                 };
                 if (result == 0) result = string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
@@ -5669,8 +5604,11 @@ namespace FastExplorer.ViewModels.Pages
                 }
 
                 var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
-                await ExplorerPageViewModel.DropItemsCoreAsync(sourcePaths, destinationPath,
-                    forceCopy: false, fileSystemService, undoRedoService);
+                var modifiers = System.Windows.Input.Keyboard.Modifiers;
+                bool forceCopy = modifiers.HasFlag(System.Windows.Input.ModifierKeys.Control);
+                bool forceMove = !forceCopy && modifiers.HasFlag(System.Windows.Input.ModifierKeys.Shift);
+                await ExplorerPageViewModel.DropItemsWithIntentCoreAsync(sourcePaths, destinationPath,
+                    forceCopy, fileSystemService, undoRedoService, forceMove);
 
                 // リスト更新は FileSystemWatcher 側のスロットリング更新に任せる。
                 // ここで明示的に Refresh() すると Watcher 更新と二重になり、ペインがちらつく原因になる。
