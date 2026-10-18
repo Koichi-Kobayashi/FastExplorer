@@ -1120,4 +1120,12 @@ Ctrl+C, X, V: kopieren, ausschneiden, einfügen / Ctrl+Z, Y: rückgängig machen
   <data name="FutureDateGroup" xml:space="preserve">
     <value>Zukünftig</value>
   </data>
+  <data name="Guide188Body" xml:space="preserve"><value>• Stabilität und Bedienung bei Farben, Datum, Dateiaktionen, Anzeige und gespeicherten Einstellungen verbessert.
+• Farbeingaben und Transparenz, UTC und regionale Datumsformate, Datumsgruppen und Sortierung nach Erstellungsdatum korrigiert.
+• Unicode und Groß-/Kleinschreibung bei Tags, Spaltensortierung, Zurück/Vorwärts-Verlauf, UNC- und virtuelle Pfade sowie Shell-Befehle korrigiert.
+• Speichern von Einstellungen und Spaltenbreiten, abgelehnte Übertragungen, Dateinamenprüfung, Einfügen von Verknüpfungen und Bildvorschaugrenzen verbessert.
+• Gruppierung und Sprachwechsel, Cache-Trennung, Verschieben von Tabs in neue Fenster, erneutes Öffnen aus dem Hintergrund und Ansichtswechsel korrigiert.
+• Rechtsklick wählt ein bisher nicht ausgewähltes Element vor dem Öffnen des Menüs aus. Bei ausgewählten Elementen bleibt die Mehrfachauswahl erhalten. Trennlinien in Einstellungen sind mit Farbthemen deutlicher.
+• Nach einem Tab-Wechsel zwischen Bereichen wird im Quellbereich wie beim Schließen ein benachbarter Tab derselben Gruppe bevorzugt. Einfügemarkierungen am Gruppenende korrigiert.
+• Wiederholte Zustandsaktualisierungen beim Bereichswechsel reduziert. Sortierordner werden erst bei Verwendung als Ziel erstellt, nicht beim Öffnen des Dialogs.</value></data>
 </root>

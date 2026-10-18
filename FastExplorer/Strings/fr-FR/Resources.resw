@@ -1120,4 +1120,12 @@ Ctrl+C, X, V : copier, couper, coller / Ctrl+Z, Y : annuler, rétablir
   <data name="FutureDateGroup" xml:space="preserve">
     <value>À venir</value>
   </data>
+  <data name="Guide188Body" xml:space="preserve"><value>• Amélioration de la stabilité et de l’utilisation des couleurs, dates, fichiers, affichage et réglages enregistrés.
+• Correction de la synchronisation et transparence des couleurs, des dates UTC et régionales, des groupes de dates et du tri par date de création.
+• Correction d’Unicode et de la casse des tags, du tri des colonnes, de l’historique Précédent/Suivant, des chemins UNC et virtuels et des commandes système.
+• Amélioration de l’enregistrement des réglages et largeurs de colonnes, des transferts refusés, des noms de fichiers, du collage de raccourcis et des limites d’aperçu.
+• Correction des groupes et changements de langue, de l’isolation du cache, du déplacement d’onglets vers une nouvelle fenêtre, de la réouverture en arrière-plan et des modes d’affichage.
+• Le clic droit sélectionne un élément non sélectionné avant d’ouvrir son menu ; la sélection multiple est conservée sur un élément sélectionné. Les séparateurs des réglages sont plus visibles avec les thèmes colorés.
+• Après le déplacement d’un onglet entre volets, le volet source sélectionne un voisin avec la même priorité de groupe qu’à la fermeture. Correction du repère en fin de groupe.
+• Réduction des mises à jour répétées lors du déplacement entre volets. Les dossiers de classement sont créés à leur utilisation, pas à l’ouverture du dialogue.</value></data>
 </root>

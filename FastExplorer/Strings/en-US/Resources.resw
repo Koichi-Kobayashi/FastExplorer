@@ -1120,4 +1120,12 @@ Ctrl+C, X, V: copy, cut, paste / Ctrl+Z, Y: undo, redo
   <data name="FutureDateGroup" xml:space="preserve">
     <value>Future</value>
   </data>
+  <data name="Guide188Body" xml:space="preserve"><value>• Improved stability and usability across colors, dates, file operations, display and saved settings.
+• Corrected color input synchronization and transparency, UTC and regional date formats, date grouping and creation-date sorting.
+• Fixed Unicode and case handling in tags, column sorting, Back/Forward history, UNC and virtual paths, and shell commands.
+• Improved settings and column-width saves, rejected transfers, file-name validation, shortcut pasting and image preview limits.
+• Fixed list grouping and language changes, cache isolation, moving tabs to new windows, resident reopening and view-mode switching.
+• Right-clicking an unselected item now selects it before opening its menu; existing multi-selection is preserved when clicking a selected item. Settings dividers are clearer with color themes.
+• After a tab moves between panes, the source pane selects a neighboring tab using the same group-aware rule as closing a tab. Corrected group-end drop indicators.
+• Reduced repeated state updates during pane moves. Sorting destination folders are created only when used, rather than when opening the dialog.</value></data>
 </root>

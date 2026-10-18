@@ -1120,4 +1120,12 @@ Ctrl+C, X, V: copiar, cortar, pegar / Ctrl+Z, Y: deshacer, rehacer
   <data name="FutureDateGroup" xml:space="preserve">
     <value>Futuro</value>
   </data>
+  <data name="Guide188Body" xml:space="preserve"><value>• Mejorada la estabilidad y facilidad de uso de colores, fechas, archivos, visualización y ajustes guardados.
+• Corregidas la sincronización y transparencia del color, las fechas UTC y regionales, los grupos de fechas y el orden por fecha de creación.
+• Corregidos Unicode y mayúsculas en etiquetas, orden de columnas, historial Atrás/Adelante, rutas UNC y virtuales y comandos del sistema.
+• Mejorados el guardado de ajustes y anchos de columna, las transferencias rechazadas, los nombres de archivo, el pegado de accesos directos y los límites de vista previa.
+• Corregidos los grupos y cambios de idioma, el aislamiento de caché, el traslado de pestañas a ventanas nuevas, la reapertura desde segundo plano y los modos de vista.
+• El clic derecho selecciona un elemento no seleccionado antes de abrir su menú; mantiene la selección múltiple al pulsar un elemento seleccionado. Las líneas de Ajustes se ven mejor con temas de color.
+• Al mover una pestaña entre paneles, el panel de origen selecciona una vecina con la misma prioridad de grupo que al cerrarla. Corregido el indicador al final del grupo.
+• Reducidas las actualizaciones repetidas al mover pestañas entre paneles. Las carpetas de clasificación se crean al usarlas, no al abrir el diálogo.</value></data>
 </root>
