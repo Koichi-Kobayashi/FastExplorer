@@ -27,6 +27,7 @@ public partial class ExplorerPageViewModel
         foreach (var tabs in new[] { Tabs, LeftPaneTabs, RightPaneTabs })
             tabs.CollectionChanged += (_, e) =>
             {
+                if (_isTransferringPaneTabs) return;
                 if (e.NewItems != null)
                     foreach (ExplorerTab tab in e.NewItems)
                         if (!_visibleTabModels.Contains(tab.ViewModel)) tab.ViewModel.SetTabVisible(false);
@@ -39,6 +40,7 @@ public partial class ExplorerPageViewModel
 
     private void UpdateBackgroundTabRefreshPolicy()
     {
+        if (_isTransferringPaneTabs) return;
         var tabs = Tabs.Concat(LeftPaneTabs).Concat(RightPaneTabs).Distinct().ToArray();
         var models = tabs.Select(tab => tab.ViewModel).ToHashSet();
         var settings = _windowSettingsService?.GetSettings();
@@ -52,8 +54,9 @@ public partial class ExplorerPageViewModel
         _managedTabModels.UnionWith(models);
     }
 
-    private void UpdateTabActivity()
+    private void UpdateTabActivity(bool initializeNewTabs = false)
     {
+        if (_isTransferringPaneTabs) return;
         var visible = new HashSet<ExplorerViewModel>();
         void Add(ExplorerTab? tab, IEnumerable<ExplorerTab> tabs)
         {
@@ -69,6 +72,9 @@ public partial class ExplorerPageViewModel
             else Add(SelectedTab, Tabs);
         }
 
+        if (initializeNewTabs)
+            foreach (var model in Tabs.Concat(LeftPaneTabs).Concat(RightPaneTabs).Select(tab => tab.ViewModel)
+                .Distinct().Except(_managedTabModels).Except(visible)) model.SetTabVisible(false);
         foreach (var model in _visibleTabModels.Except(visible)) model.SetTabVisible(false);
         // 表示状態を書き換えるのは、今回と直前の表示対象だけにする。
         foreach (var model in visible) model.SetTabVisible(true);

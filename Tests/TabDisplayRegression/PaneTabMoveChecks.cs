@@ -171,6 +171,7 @@ internal static partial class Program
             Assert(!vm.MoveTabToPane(moving, true, anchor: foreign), theme + ": foreign anchor rejected");
             var rightBefore = vm.RightPaneTabs.ToArray();
             var selectedBefore = vm.SelectedLeftPaneTab;
+            long cloudGenerationBefore = originalViewModel.CloudStatus.Generation;
             bool failOnce = true;
             NotifyCollectionChangedEventHandler failure = (_, e) => { if (failOnce && e.Action == NotifyCollectionChangedAction.Add) { failOnce = false; throw new InvalidOperationException("Injected insertion failure"); } };
             vm.RightPaneTabs.CollectionChanged += failure;
@@ -178,6 +179,8 @@ internal static partial class Program
             finally { vm.RightPaneTabs.CollectionChanged -= failure; }
             Pump();
             Assert(vm.LeftPaneTabs.SequenceEqual(before) && vm.RightPaneTabs.SequenceEqual(rightBefore) && vm.SelectedLeftPaneTab == selectedBefore && !((bool)GetField(originalViewModel, "_isClosed")!), theme + ": failed transfer rolls back order and selection without closing model");
+            Assert(originalViewModel.CloudStatus.Generation == cloudGenerationBefore,
+                theme + ": 失敗した移動の復元でもクラウド取得を停止・再開しない");
             vm.LeftPaneTabs.Remove(left);
             Assert(page.MoveTabToPane(moving, true), theme + ": last source tab can move"); Pump();
             Assert(vm.LeftPaneTabs.Count == 1 && vm.LeftPaneTabs[0] != moving && vm.LeftPaneTabs[0].ViewModel.IsHomePage && vm.SelectedRightPaneTab == moving && vm.ActivePane == 2, theme + ": empty source receives Home and destination stays active");

@@ -6,6 +6,8 @@ namespace FastExplorer.ViewModels.Pages;
 
 public partial class ExplorerPageViewModel
 {
+    private bool _isTransferringPaneTabs;
+
     public bool CanMoveTabToPane(ExplorerTab? tab, bool right, string? groupId = null,
         bool explicitGroup = false, ExplorerTab? anchor = null, bool after = true) =>
         IsSplitPaneEnabled && tab != null &&
@@ -73,7 +75,9 @@ public partial class ExplorerPageViewModel
         var rightSelection = SelectedRightPaneTab;
         var oldPane = ActivePane;
         var initializing = _isInitializing;
+        var transferring = _isTransferringPaneTabs;
         _isInitializing = true;
+        _isTransferringPaneTabs = true;
         try
         {
             int index = anchor == null ? destination.Count : destination.IndexOf(anchor) + (after ? 1 : 0);
@@ -99,8 +103,6 @@ public partial class ExplorerPageViewModel
             if (right) { SelectedLeftPaneTab = fallback; SelectedRightPaneTab = tab; }
             else { SelectedRightPaneTab = fallback; SelectedLeftPaneTab = tab; }
             if (group != null) group.IsExpanded = true;
-            HandleTabSelectionChanged(tab);
-            UpdateViewModeSubscriptionAndNotify();
             ActivePane = right ? 2 : 0;
             if (TabSettingsService is { } service) SaveTabSession(service.GetSettings());
             return true;
@@ -123,7 +125,21 @@ public partial class ExplorerPageViewModel
             ActivePane = oldPane;
             return false;
         }
-        finally { _isInitializing = initializing; }
+        finally
+        {
+            _isInitializing = initializing;
+            _isTransferringPaneTabs = transferring;
+            if (!transferring)
+            {
+                // 中間状態で非表示化・自動更新の停止再開・初回読み込みを繰り返さない。
+                // 失敗して元へ戻した場合も、確定した左右の選択を一度ずつ反映する。
+                UpdateTabActivity(initializeNewTabs: true);
+                UpdateBackgroundTabRefreshPolicy();
+                HandleTabSelectionChanged(SelectedLeftPaneTab);
+                HandleTabSelectionChanged(SelectedRightPaneTab);
+                UpdateViewModeSubscriptionAndNotify();
+            }
+        }
     }
 
     private static void RestorePane(ObservableCollection<ExplorerTab> tabs, ExplorerTab[] snapshot)

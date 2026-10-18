@@ -200,6 +200,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void UpdateViewModeSubscriptionAndNotify()
         {
+            if (_isTransferringPaneTabs) return;
             var active = GetActiveViewModel();
             if (active == _activeViewModelForViewMode)
                 return;
@@ -233,6 +234,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         partial void OnActivePaneChanged(int value)
         {
+            if (_isTransferringPaneTabs) return;
             // ActivePaneが変更されたとき、ステータスバーを更新
             if (IsSplitPaneEnabled)
             {
@@ -1420,6 +1422,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="activePaneToSet">設定するアクティブペイン（0=左ペイン、2=右ペイン、null=設定しない）</param>
         private void HandleTabSelectionChanged(ExplorerTab? tab, int? activePaneToSet = null)
         {
+            if (_isTransferringPaneTabs) return;
             var dispatcher = _cachedDispatcher ?? (_cachedDispatcher = System.Windows.Application.Current?.Dispatcher);
             if (dispatcher == null)
                 return;
