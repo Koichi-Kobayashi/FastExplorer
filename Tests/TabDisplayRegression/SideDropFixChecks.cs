@@ -22,6 +22,7 @@ internal static partial class Program
     {
         CheckSideGroupDragFeedback(service, theme);
         CheckSameGroupHeaderDrop(service, theme);
+        CheckGroupTailDropFeedback(service, theme);
         foreach (int offset in new[] { 0, 1, 3, 5 })
         {
             var locked = Enumerable.Range(0, 3).Select(_ => new ExplorerTab { IsLocked = true }).ToArray();

@@ -107,6 +107,17 @@ internal static class PaneTabDrop
         }
         FrameworkElement? target = null;
         bool after = false;
+        // グループ末尾は次のグループ外タブの上端ではなく、末尾メンバーの下端に描く。
+        // ドラッグ中のタブが間に残っていると、次のタブ基準では一行分ずれてしまう。
+        if (grouped && placement.GroupId != null &&
+            (before == others.Length || others[before].GroupId != placement.GroupId))
+        {
+            var previous = others.Take(before).LastOrDefault(tab => tab.GroupId == placement.GroupId);
+            target = previous == null ? null : Visual(previous) ?? Header(previous);
+            target ??= entries.FirstOrDefault(entry => entry.Tag is TabGroup group && group.Id == placement.GroupId);
+            Show(surface, target, true, vertical, true, true);
+            return;
+        }
         if (before < others.Length)
         {
             var next = others[before];
