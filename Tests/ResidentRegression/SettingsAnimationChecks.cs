@@ -27,7 +27,9 @@ internal static class SettingsAnimationChecks
                 var window = new Window { Content = root, Width = 300, Height = 100, Left = -15000, Top = -15000, ShowActivated = false, ShowInTaskbar = false };
                 try
                 {
-                    window.Show(); Settle();
+                    window.Show(); Settle(1);
+                    CheckPosition(toggle, initial == true, "The first frame must show the saved state without an entrance animation.");
+                    Settle();
                     Check(listener.Warnings.Count == 0, "Initial " + initial + ": " + string.Join("; ", listener.Warnings));
                     Check(toggle.IsChecked == initial, "Loading must not change the bound setting.");
                     foreach (bool state in new[] { true, false, true, false })
@@ -37,8 +39,14 @@ internal static class SettingsAnimationChecks
                         Check(knob.Opacity == 1 && Math.Abs(((TranslateTransform)knob.RenderTransform).X - (state ? 9 : -9)) < 0.01,
                             "The switch must finish its animation in the requested position.");
                     }
-                    root.Children.Clear(); Settle(); root.Children.Add(toggle); Settle();
-                    Check(listener.Warnings.Count == 0, "Reloading an off switch must not seek an unstarted storyboard.");
+                    foreach (bool state in new[] { false, true })
+                    {
+                        toggle.IsChecked = state; Settle();
+                        root.Children.Clear(); Settle(); root.Children.Add(toggle); Settle(1);
+                        CheckPosition(toggle, state, "Reloading must immediately restore the current switch position.");
+                        Settle();
+                        Check(listener.Warnings.Count == 0, "Reloading must not control unstarted storyboards.");
+                    }
                 }
                 finally { window.Close(); }
             }
@@ -70,6 +78,17 @@ internal static class SettingsAnimationChecks
         }
         finally { source.Listeners.Remove(listener); source.Switch.Level = previous; }
 
+        void CheckPosition(ToggleButton toggle, bool state, string message)
+        {
+            foreach (string name in new[] { "ToggleRectangle", "ActiveToggleRectangle", "ToggleEllipse", "ActiveToggleEllipse" })
+            {
+                var shape = (Shape)toggle.Template.FindName(name, toggle);
+                Check(Math.Abs(shape.Opacity - (name.StartsWith("Active") == state ? 1 : 0)) < 0.01, message + " " + name);
+                if (name.EndsWith("Ellipse"))
+                    Check(Math.Abs(((TranslateTransform)shape.RenderTransform).X - (state ? 9 : -9)) < 0.01, message + " Knob position.");
+            }
+        }
+
         void Check(bool valid, string message) { checks++; if (!valid) throw new InvalidOperationException(message); }
     }
 
@@ -83,10 +102,10 @@ internal static class SettingsAnimationChecks
         if (!VisualStateManager.GoToState((Control)control, state, true)) throw new InvalidOperationException("Missing radio button state " + state);
     }
 
-    private static void Settle()
+    private static void Settle(int milliseconds = 300)
     {
         var frame = new DispatcherFrame();
-        var timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(300) };
+        var timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(milliseconds) };
         timer.Tick += (_, _) => { timer.Stop(); frame.Continue = false; };
         timer.Start(); Dispatcher.PushFrame(frame);
     }
