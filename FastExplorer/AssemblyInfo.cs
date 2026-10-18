@@ -7,6 +7,7 @@
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("MoreBugFixRegression")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ThirdBugFixRegression")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("FourthBugFixRegression")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("FifthBugFixRegression")]
 
 [assembly: ThemeInfo(
     ResourceDictionaryLocation.None, //where theme specific resource dictionaries are located

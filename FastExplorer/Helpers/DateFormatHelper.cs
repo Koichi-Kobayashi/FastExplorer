@@ -146,12 +146,12 @@ namespace FastExplorer.Helpers
             if (string.IsNullOrEmpty(year) && string.IsNullOrEmpty(month) && string.IsNullOrEmpty(day))
             {
                 // 英語形式: yyyy/MM/dd
-                return dateTime.ToString("yyyy/MM/dd");
+                return dateTime.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture);
             }
             else
             {
                 // 日本語・中国語形式: yyyy年MM月dd日
-                return $"{dateTime:yyyy}{year}{dateTime:MM}{month}{dateTime:dd}{day}";
+                return string.Create(CultureInfo.InvariantCulture, $"{dateTime:yyyy}{year}{dateTime:MM}{month}{dateTime:dd}{day}");
             }
         }
     }

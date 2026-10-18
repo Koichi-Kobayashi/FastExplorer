@@ -146,6 +146,7 @@ namespace FastExplorer.Services
                             FullPath = fullPath,
                             Extension = extension,
                             LastModified = lastModified,
+                            DateCreated = info.CreationTime,
                             IsDirectory = isDirectory,
                             Attributes = attributes
                         };
@@ -900,7 +901,7 @@ namespace FastExplorer.Services
             try
             {
                 // 新しい名前が無効な文字を含んでいる場合はエラー
-                if (newName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+                if (!IsValidNewItemName(newName))
                     return false;
 
                 // 親ディレクトリのパスを取得

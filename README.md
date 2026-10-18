@@ -1,6 +1,19 @@
 # FastExplorer
 高速に動作するエクスプローラー
 
+## 開発時のログ
+
+ビルド・回帰テスト・調査コマンドのログは、リポジトリ直下の `logs/` に保存します。
+このフォルダーはGitの管理対象外です。画面へ出力しながら保存するには、次の共通スクリプトを使います。
+
+```powershell
+./scripts/Invoke-LoggedCommand.ps1 -Name build -Command @('dotnet', 'build', 'FastExplorer/FastExplorer.csproj', '-m:1', '-p:UseSharedCompilation=false')
+```
+
+ログには日時と固有IDが付き、以前の結果を上書きしません。コマンドの終了コードも引き継ぎます。
+スクリプトは呼び出し元の作業フォルダーでコマンドを実行します。
+アプリ本体のエラーログは `%LOCALAPPDATA%\FastExplorer\logs` に保存します。
+
 ## 設定の分類
 
 | 分類 | 設定項目 |

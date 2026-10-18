@@ -21,7 +21,7 @@ public partial class ExplorerViewModel
     {
         var file = new FileInfo(path);
         return new FileSystemItem { Name = file.Name, FullPath = file.FullName, Extension = file.Extension,
-            Size = file.Length, LastModified = file.LastWriteTime, Attributes = file.Attributes };
+            Size = file.Length, LastModified = file.LastWriteTime, DateCreated = file.CreationTime, Attributes = file.Attributes };
     }
 
     public async Task AddToRecentFilesAsync(string filePath)

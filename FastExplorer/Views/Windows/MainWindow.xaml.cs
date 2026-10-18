@@ -45,10 +45,6 @@ public partial class MainWindow : INavigationWindow
     // 文字列定数（パフォーマンス向上）
     private const string HomeTag = "HOME";
     
-    // 画面サイズをキャッシュ（パフォーマンス向上）
-    private static double? _cachedScreenWidth;
-    private static double? _cachedScreenHeight;
-    
     // 型をキャッシュ（パフォーマンス向上）
     private static readonly Type ExplorerPageType = typeof(Views.Pages.ExplorerPage);
     private static readonly Type ExplorerPageViewModelType = typeof(ViewModels.Pages.ExplorerPageViewModel);
@@ -737,64 +733,18 @@ public partial class MainWindow : INavigationWindow
     /// </summary>
     private void RestoreWindowSettings()
     {
-        // 最小サイズを設定（保存された値が小さすぎる場合に備えて）
         const double minWidth = 800;
         const double minHeight = 600;
         MinWidth = minWidth;
         MinHeight = minHeight;
-
-        // 設定ファイルの読み込みに失敗した場合は、ウィンドウサイズ・位置を復元しない
         if (!_windowSettingsService.HasPersistedWindowSettings)
         {
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             return;
         }
-
-        var settings = _windowSettingsService.GetSettings();
-
-        // ウィンドウサイズを復元
-        var width = settings.Width;
-        var height = settings.Height;
-        if (width >= minWidth && height >= minHeight)
-        {
-            Width = width;
-            Height = height;
-        }
-
-        // ウィンドウ位置を復元（有効な値の場合のみ）
-        var left = settings.Left;
-        var top = settings.Top;
-        
-        // 早期リターンで不要な処理をスキップ（高速化）
-        if (double.IsNaN(left) || double.IsNaN(top))
-        {
-            WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            return;
-        }
-        
-        // 画面の範囲内にあることを確認（キャッシュを使用）
-        if (!_cachedScreenWidth.HasValue || !_cachedScreenHeight.HasValue)
-        {
-            _cachedScreenWidth = SystemParameters.PrimaryScreenWidth;
-            _cachedScreenHeight = SystemParameters.PrimaryScreenHeight;
-        }
-        
-        var screenWidth = _cachedScreenWidth.Value;
-        var screenHeight = _cachedScreenHeight.Value;
-        
-        if (left >= 0 && left < screenWidth && top >= 0 && top < screenHeight)
-        {
-            Left = left;
-            Top = top;
-            WindowStartupLocation = WindowStartupLocation.Manual;
-        }
-        else
-        {
-            WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        }
-
-        // ウィンドウ状態を復元（起動時は復元しない）
-        // ShowWindow()でNormalに設定されるため、ここでは復元しない
+        MainWindowPlacement.Apply(this, _windowSettingsService.GetSettings(),
+            new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
+                SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight), minWidth, minHeight);
     }
 
 

@@ -21,7 +21,7 @@ namespace FastExplorer.Helpers.Converter
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            throw new NotImplementedException();
+            return value is true && parameter is ViewMode mode && Enum.IsDefined(mode) ? mode : Binding.DoNothing;
         }
     }
 }

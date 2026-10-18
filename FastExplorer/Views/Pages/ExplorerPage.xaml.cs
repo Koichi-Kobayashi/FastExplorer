@@ -11821,11 +11821,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private static bool MatchWildcard(string text, string pattern)
         {
-            // 簡易ワイルドカードマッチング（*と?をサポート）
-            var regexPattern = "^" + System.Text.RegularExpressions.Regex.Escape(pattern)
-                .Replace("\\*", ".*")
-                .Replace("\\?", ".") + "$";
-            return System.Text.RegularExpressions.Regex.IsMatch(text, regexPattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            return System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(pattern, text, ignoreCase: true);
         }
 
         #endregion

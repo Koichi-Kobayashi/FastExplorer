@@ -25,6 +25,8 @@ namespace FastExplorer.ViewModels.Pages
     {
         private readonly FavoriteService? _favoriteService;
         private readonly FileSystemService _fileSystemService;
+        private readonly string _desktopPath;
+        private readonly string _documentsPath;
 
         /// <summary>
         /// 仕分け候補フォルダーのコレクション
@@ -44,9 +46,16 @@ namespace FastExplorer.ViewModels.Pages
         public string? SourceFilePath { get; set; }
 
         public FileSortDialogViewModel(FileSystemService fileSystemService, FavoriteService? favoriteService = null)
+            : this(fileSystemService, favoriteService, Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)) { }
+
+        internal FileSortDialogViewModel(FileSystemService fileSystemService, FavoriteService? favoriteService,
+            string desktopPath, string documentsPath)
         {
             _fileSystemService = fileSystemService;
             _favoriteService = favoriteService;
+            _desktopPath = desktopPath;
+            _documentsPath = documentsPath;
             LoadSortFolders();
         }
 
@@ -79,7 +88,7 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             // ドキュメントフォルダー
-            var documentsPath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            var documentsPath = _documentsPath;
             if (Directory.Exists(documentsPath))
             {
                 SortFolders.Add(new SortFolderItem
@@ -90,75 +99,20 @@ namespace FastExplorer.ViewModels.Pages
                 });
             }
 
-            // デスクトップの「今日だけ」フォルダー
-            var desktopPath = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+            // Show the destination as a candidate; MoveItemAsync creates it only after selection.
+            if (string.IsNullOrWhiteSpace(_desktopPath)) return;
             var todayOnlyText = LocalizationHelper.GetString("TodayOnly", "今日だけ");
-            // アプリの言語設定からカルチャーを導き出して日付フォーマットを取得
-            try
+            CultureInfo culture;
+            try { culture = CultureInfo.GetCultureInfo(LocalizationHelper.CurrentLanguageCode); }
+            catch (CultureNotFoundException) { culture = CultureInfo.CurrentCulture; }
+            var date = DateTime.Now.ToString(culture.DateTimeFormat.ShortDatePattern, culture).Replace('/', '-');
+            var name = $"{todayOnlyText} ({date})";
+            SortFolders.Add(new SortFolderItem
             {
-                var languageCode = LocalizationHelper.CurrentLanguageCode;
-                var culture = new CultureInfo(languageCode);
-                var dateFormat = culture.DateTimeFormat.ShortDatePattern;
-                var dateString = DateTime.Now.ToString(dateFormat, culture);
-                // 日付の/を-に置き換えてフォルダー名を作成
-                var todayFolderName = $"{todayOnlyText} ({dateString.Replace('/', '-')})";
-                var todayFolderPath = Path.Combine(desktopPath, todayFolderName);
-                
-                // フォルダーが存在しない場合は作成
-                if (!Directory.Exists(todayFolderPath))
-                {
-                    try
-                    {
-                        Directory.CreateDirectory(todayFolderPath);
-                    }
-                    catch
-                    {
-                        // フォルダー作成に失敗した場合はスキップ
-                    }
-                }
-
-                if (Directory.Exists(todayFolderPath))
-                {
-                    SortFolders.Add(new SortFolderItem
-                    {
-                        Name = todayFolderName,
-                        Path = todayFolderPath,
-                        Category = todayOnlyText
-                    });
-                }
-            }
-            catch
-            {
-                // カルチャーの作成に失敗した場合は、デフォルトのカルチャーを使用
-                var dateFormat = CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern;
-                var dateString = DateTime.Now.ToString(dateFormat);
-                // 日付の/を-に置き換えてフォルダー名を作成
-                var todayFolderName = $"{todayOnlyText} ({dateString.Replace('/', '-')})";
-                var todayFolderPath = Path.Combine(desktopPath, todayFolderName);
-                
-                // フォルダーが存在しない場合は作成
-                if (!Directory.Exists(todayFolderPath))
-                {
-                    try
-                    {
-                        Directory.CreateDirectory(todayFolderPath);
-                    }
-                    catch
-                    {
-                        // フォルダー作成に失敗した場合はスキップ
-                    }
-                }
-
-                if (Directory.Exists(todayFolderPath))
-                {
-                    SortFolders.Add(new SortFolderItem
-                    {
-                        Name = todayFolderName,
-                        Path = todayFolderPath,
-                        Category = todayOnlyText
-                    });
-                }
-            }
+                Name = name,
+                Path = Path.Combine(_desktopPath, name),
+                Category = todayOnlyText
+            });
         }
 
         /// <summary>

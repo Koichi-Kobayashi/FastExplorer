@@ -1381,6 +1381,7 @@ namespace FastExplorer.ViewModels.Pages
                             var di = new DirectoryInfo(normalizedPath);
                             item.FullPath = di.FullName;
                             item.LastModified = di.LastWriteTime;
+                            item.DateCreated = di.CreationTime;
                             item.Attributes = di.Attributes;
                             item.IsDirectory = true;
                             item.Extension = string.Empty;
@@ -1390,6 +1391,7 @@ namespace FastExplorer.ViewModels.Pages
                             var fi = new FileInfo(normalizedPath);
                             item.FullPath = fi.FullName;
                             item.LastModified = fi.LastWriteTime;
+                            item.DateCreated = fi.CreationTime;
                             item.Attributes = fi.Attributes;
                             item.IsDirectory = false;
                             item.Extension = fi.Extension;
@@ -2350,6 +2352,7 @@ namespace FastExplorer.ViewModels.Pages
                                     Extension = fi.Extension,
                                     Size = fi.Length,
                                     LastModified = fi.LastWriteTime,
+                                    DateCreated = fi.CreationTime,
                                     IsDirectory = false,
                                     Attributes = fi.Attributes
                                 });
@@ -2429,7 +2432,6 @@ namespace FastExplorer.ViewModels.Pages
             {
                 "Type" => "Extension",
                 "DateModified" => "LastModified",
-                "DateCreated" => "LastModified", // DateCreatedプロパティがないため、LastModifiedを使用
                 "DeletedDate" => "DeletedDate",
                 _ => columnName
             };
@@ -2493,6 +2495,7 @@ namespace FastExplorer.ViewModels.Pages
                     "Size" => x.Size.CompareTo(y.Size),
                     "Extension" => string.Compare(x.Extension, y.Extension, StringComparison.OrdinalIgnoreCase),
                     "LastModified" => x.LastModified.CompareTo(y.LastModified),
+                    "DateCreated" => x.DateCreated.CompareTo(y.DateCreated),
                     "DeletedDate" => x.DeletedDate.CompareTo(y.DeletedDate),
                     "FullPath" => string.Compare(x.FullPath, y.FullPath, StringComparison.OrdinalIgnoreCase),
                     "OriginalPath" => string.Compare(x.OriginalPath, y.OriginalPath, StringComparison.OrdinalIgnoreCase),
@@ -2655,7 +2658,7 @@ namespace FastExplorer.ViewModels.Pages
                     var thisMonth = new DateTime(now.Year, now.Month, 1);
                     var thisYear = new DateTime(now.Year, 1, 1);
 
-                    var dateModifiedDate = dateModified.Date;
+                    var dateModifiedDate = (dateModified.Kind == DateTimeKind.Utc ? dateModified.ToLocalTime() : dateModified).Date;
 
                     if (dateModifiedDate > today)
                         return LocalizationHelper.GetString("FutureDateGroup");
@@ -2856,6 +2859,7 @@ namespace FastExplorer.ViewModels.Pages
                                                 Extension = isDirectory ? string.Empty : extension,
                                                 Size = size,
                                                 LastModified = lastModified,
+                                                DateCreated = TryToDateTimeFromObject(TryGetExtendedProperty(item, "System.DateCreated")) ?? DateTime.MinValue,
                                                 IsDirectory = isDirectory,
                                                 Attributes = FileAttributes.Normal
                                             });
@@ -2982,6 +2986,7 @@ namespace FastExplorer.ViewModels.Pages
                         Extension = extension,
                         Size = size,
                         LastModified = deletedDate,
+                        DateCreated = TryToDateTimeFromObject(TryGetExtendedProperty(item, "System.DateCreated")) ?? DateTime.MinValue,
                         IsDirectory = isDirectory,
                         Attributes = FileAttributes.Normal,
                         OriginalPath = originalPath,

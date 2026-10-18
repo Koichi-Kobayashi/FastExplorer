@@ -91,7 +91,12 @@ internal sealed class ResidentActivation : IDisposable
                 await pipe.ReadExactlyAsync(payload, timeout.Token).ConfigureAwait(false);
                 bool valid = count >= 2 && payload[0] == 1 && (payload[1] == 1 || payload[1] == 0 && count == 2);
                 string? path = valid && payload[1] == 1 ? new UTF8Encoding(false, true).GetString(payload, 2, count - 2) : null;
-                bool accepted = valid && await _activate(path, timeout.Token).ConfigureAwait(false);
+                bool accepted = false;
+                if (valid)
+                {
+                    try { accepted = await _activate(path, timeout.Token).WaitAsync(timeout.Token).ConfigureAwait(false); }
+                    catch (Exception ex) { Trace.WriteLine($"Resident activation failed: {ex}"); }
+                }
                 await pipe.WriteAsync(new byte[] { accepted ? (byte)1 : (byte)0 }, timeout.Token).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is IOException or OperationCanceledException or DecoderFallbackException)

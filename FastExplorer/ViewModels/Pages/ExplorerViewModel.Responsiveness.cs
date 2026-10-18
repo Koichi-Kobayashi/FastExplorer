@@ -167,6 +167,7 @@ public partial class ExplorerViewModel
         {
             Name = item.Name, FullPath = item.FullPath, Extension = item.Extension,
             IsDirectory = item.IsDirectory, LastModified = item.LastModified, DeletedDate = item.DeletedDate,
+            DateCreated = item.DateCreated,
             OriginalPath = item.OriginalPath, TagsText = item.TagsText,
             Size = item.HasCachedSize ? item.Size : 0
         })).ToArray();
@@ -189,6 +190,7 @@ public partial class ExplorerViewModel
             CurrentPath == path && Items.SequenceEqual(original) && entries.All(e => e.Original.FullPath == e.Metadata.FullPath &&
                 e.Original.Name == e.Metadata.Name && e.Original.Extension == e.Metadata.Extension &&
                 e.Original.LastModified == e.Metadata.LastModified && e.Original.DeletedDate == e.Metadata.DeletedDate &&
+                e.Original.DateCreated == e.Metadata.DateCreated &&
                 e.Original.OriginalPath == e.Metadata.OriginalPath && e.Original.TagsText == e.Metadata.TagsText &&
                 e.Original.IsDirectory == e.Metadata.IsDirectory));
         if (!valid) return;

@@ -24,6 +24,7 @@ namespace FastExplorer.Models
         private long _size;
         private bool _isSizeResolved;
         private DateTime _lastModified;
+        private DateTime _dateCreated;
         private bool _isDirectory;
         private FileAttributes _attributes;
         internal bool HasCachedSize => _isSizeResolved;
@@ -81,6 +82,7 @@ namespace FastExplorer.Models
             _isSizeResolved = source._isSizeResolved;
             _extension = source._extension;
             _lastModified = source.LastModified;
+            _dateCreated = source.DateCreated;
             _isDirectory = source.IsDirectory;
             Kind = source.Kind;
             NetworkCategory = source.NetworkCategory;
@@ -178,8 +180,20 @@ namespace FastExplorer.Models
         }
 
         /// <summary>
-        /// ディレクトリかどうかを示す値を取得または設定します
+        /// 作成日時。並べ替え時に表示スレッドからファイルへ再アクセスしない。
         /// </summary>
+        public DateTime DateCreated
+        {
+            get => _dateCreated;
+            set
+            {
+                if (_dateCreated == value) return;
+                _dateCreated = value;
+                OnPropertyChanged(nameof(DateCreated));
+            }
+        }
+
+        /// <summary>ディレクトリかどうかを示す値を取得または設定します。</summary>
         public bool IsDirectory
         {
             get => _isDirectory;
