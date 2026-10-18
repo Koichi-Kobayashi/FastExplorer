@@ -6,7 +6,8 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="HeaderedContentControl">
-          <Border BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
+          <Border BorderBrush="{DynamicResource TextFillColorSecondaryBrush}" BorderThickness="0,1,0,0" Padding="0,16,0,0"
+                  SnapsToDevicePixels="True" UseLayoutRounding="True">
             <StackPanel>
               <ContentPresenter ContentSource="Header" TextElement.FontSize="16" TextElement.FontWeight="Medium" />
               <ContentPresenter Margin="0,12,0,0" ContentSource="Content" />

@@ -7231,6 +7231,8 @@ namespace FastExplorer.Views.Pages
                 ? tab
                 : (ViewModel.IsSplitPaneEnabled ? GetActiveTab() : ViewModel.SelectedTab);
 
+            SelectItemForContextMenu(listView?.SelectedItems, fileItem, targetTab);
+
             _isShowingContextMenu = true;
             _previewMouseRightButtonDownHandled = true;
             e.Handled = true;
@@ -7449,8 +7451,30 @@ namespace FastExplorer.Views.Pages
                 }
             }
 
+            if (dataGridRow.DataContext is FileSystemItem item)
+                SelectItemForContextMenu(dataGrid?.SelectedItems, item, targetTab);
             ShowFileContextMenu(filePath, window, screenPoint, dataGridRow, targetTab);
             return true;
+        }
+
+        private void SelectItemForContextMenu(System.Collections.IList? selectedItems, FileSystemItem item, ExplorerTab? targetTab)
+        {
+            if (selectedItems == null) return;
+
+            // Previewイベントで標準の選択処理を止めるため、メニューを開く前に選択を確定する。
+            // 選択済みの項目への右クリックでは、複数選択をそのまま操作対象にする。
+            bool replaceSelection = !selectedItems.Contains(item);
+            if (replaceSelection)
+            {
+                selectedItems.Clear();
+                selectedItems.Add(item);
+            }
+            if (targetTab?.ViewModel != null)
+            {
+                UpdateViewModelSelectedItems(targetTab, selectedItems);
+                if (replaceSelection)
+                    targetTab.ViewModel.SelectedItem = item;
+            }
         }
 
         /// <summary>

@@ -80,11 +80,22 @@ internal static class Program
             foreach (var path in new[] { xlsx, markdown, folder }) vm.Items.Add(new FileSystemItem { FullPath = path, Name = Path.GetFileName(path), IsDirectory = Directory.Exists(path) });
             owner = new Window { Style = new Style(typeof(Window)), Width = 360, Height = 180, Left = 400, Top = 250, Content = new Grid(), ShowInTaskbar = false, WindowStyle = WindowStyle.ToolWindow };
             owner.Show();
+            if (args.Contains("--settings-layout-only"))
+            {
+                SettingsLayoutRegression.Run(settingsService, owner, Assert);
+                Console.WriteLine($"PASS: {checks} settings layout assertions.");
+                return;
+            }
             foreach (var theme in new[] { "Light", "Dark" })
             {
                 app.Resources.MergedDictionaries.Clear();
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"" + theme + "\" />"));
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
+                if (args.Length == 0 || args.Contains("--right-click-selection-only"))
+                {
+                    RightClickSelectionRegression.Run(owner, vm, settingsService, Assert, () => clipboardText);
+                    if (args.Contains("--right-click-selection-only")) continue;
+                }
                 if (args.Contains("--open-with-only"))
                 {
                     OpenWithMenuRegression.Run(owner, root, Assert);
@@ -146,6 +157,11 @@ internal static class Program
                 Assert(shellLoads == 0, "Background must not enumerate Shell on open");
                 blank.IsOpen = false;
             }
+            if (args.Contains("--right-click-selection-only"))
+            {
+                Console.WriteLine($"PASS: {checks} 右クリック時の選択・メニュー対象の確認。");
+                return;
+            }
             if (args.Contains("--open-with-only"))
             {
                 Console.WriteLine($"PASS: {checks} Open With lifecycle, names, icons, duplicate handlers and theme checks.");
@@ -177,13 +193,6 @@ internal static class Program
                 return;
             }
             var registration = Selected([xlsx]);
-            if (args.Contains("--settings-layout-only"))
-            {
-                registration.IsOpen = false;
-                SettingsLayoutRegression.Run(settingsService, owner!, Assert);
-                Console.WriteLine($"PASS: {checks} settings layout assertions.");
-                return;
-            }
             if (args.Contains("--settings-escape-only"))
             {
                 registration.IsOpen = false;
