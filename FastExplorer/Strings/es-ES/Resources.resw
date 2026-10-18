@@ -1117,4 +1117,7 @@ Ctrl+C, X, V: copiar, cortar, pegar / Ctrl+Z, Y: deshacer, rehacer
 • Añadidos distintivos de color, ubicación, número de pestañas y una captura anterior a ocultarse en la bandeja. Cada icono permite abrir o cerrar por completo su propia ventana.
 • Los bordes de identificación solo aparecen con varias ventanas, con colores distintos. El inicio y cierre se reflejan mediante notificaciones, con una comprobación de respaldo cada 30 segundos.
 • Los menús de la bandeja usan imágenes y descripciones preparadas, sin volver a capturarlas o calcularlas al abrirse.</value></data>
+  <data name="FutureDateGroup" xml:space="preserve">
+    <value>Futuro</value>
+  </data>
 </root>

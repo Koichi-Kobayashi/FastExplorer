@@ -1117,4 +1117,7 @@ Ctrl+C, X, V: kopieren, ausschneiden, einfügen / Ctrl+Z, Y: rückgängig machen
 • Farbmarkierungen, Ort, Registerkartenanzahl und ein vor dem Ausblenden aufgenommenes Bild im Infobereich ergänzt. Jedes Symbol öffnet oder beendet nur sein zugehöriges Fenster.
 • Erkennungsrahmen erscheinen nur bei mehreren Fenstern in unterschiedlichen Farben. Start und Ende werden per Benachrichtigung aktualisiert; eine ergänzende Prüfung erfolgt alle 30 Sekunden.
 • Infobereichmenüs verwenden vorbereitete Bilder und Beschreibungen, ohne sie beim Öffnen erneut zu erzeugen.</value></data>
+  <data name="FutureDateGroup" xml:space="preserve">
+    <value>Zukünftig</value>
+  </data>
 </root>

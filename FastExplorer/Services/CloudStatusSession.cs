@@ -44,8 +44,12 @@ public sealed class CloudStatusSession : INotifyPropertyChanged, IDisposable
     public void Refresh(bool force = true)
     {
         if (_disposed) return;
-        if (force) CloudStatusNative.ResetBackoff();
-        _cache.Invalidate(Path, folder: true); Renew();
+        if (!string.IsNullOrEmpty(Path))
+        {
+            if (force) CloudStatusNative.ResetBackoff();
+            _cache.Invalidate(Path, folder: true);
+        }
+        Renew();
     }
     private void Renew()
     {

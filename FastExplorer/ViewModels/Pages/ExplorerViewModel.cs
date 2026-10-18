@@ -835,7 +835,8 @@ namespace FastExplorer.ViewModels.Pages
         {
             // Rebind currently displayed composites as well as invalidating path-specific Shell state.
             // The ordinary extension icon cache remains shared across tabs and refreshes.
-            ShellOverlayCache.Shared.InvalidateFolder(CurrentPath);
+            if (!string.IsNullOrEmpty(CurrentPath))
+                ShellOverlayCache.Shared.InvalidateFolder(CurrentPath);
             _cloudStatus?.Refresh(force: showProgressRing);
             // 明示的な更新も保留済みの変更を取り込むため、再表示時に重ねて取得しない。
             _deferredFolderRefresh = false;
@@ -2619,7 +2620,7 @@ namespace FastExplorer.ViewModels.Pages
             PropertyGroupDescription? groupDescription = _groupBy switch
             {
                 "Name" => new PropertyGroupDescription("Name", new NameGroupConverter()),
-                "Type" => new PropertyGroupDescription("Extension", new TypeGroupConverter()),
+                "Type" => new PropertyGroupDescription(null, new TypeGroupConverter()),
                 "DateModified" => new PropertyGroupDescription("LastModified", new DateModifiedGroupConverter()),
                 _ => null
             };
@@ -2662,9 +2663,10 @@ namespace FastExplorer.ViewModels.Pages
                 if (value is string name && !string.IsNullOrEmpty(name))
                 {
                     // 最初の文字でグループ化（大文字小文字を区別しない）
-                    char firstChar = char.ToUpperInvariant(name[0]);
-                    string result = char.IsLetter(firstChar) ? firstChar.ToString() :
-                                    char.IsDigit(firstChar) ? "0-9" : "#";
+                    System.Text.Rune.TryGetRuneAt(name, 0, out var firstRune);
+                    var firstChar = System.Text.Rune.ToUpperInvariant(firstRune);
+                    string result = System.Text.Rune.IsLetter(firstChar) ? firstChar.ToString() :
+                                    System.Text.Rune.IsDigit(firstChar) ? "0-9" : "#";
                     return result;
                 }
                 return "?";
@@ -2683,13 +2685,15 @@ namespace FastExplorer.ViewModels.Pages
         {
             public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
             {
-                if (value is string extension)
+                if (value is FileSystemItem item)
                 {
-                    if (string.IsNullOrEmpty(extension))
+                    if (item.IsDirectory)
                         return LocalizationHelper.GetString("Folder");
+                    if (string.IsNullOrEmpty(item.Extension))
+                        return LocalizationHelper.GetString("File");
                     
                     // 拡張子を大文字にして返す（例: .txt -> .TXT）
-                    return extension.ToUpperInvariant();
+                    return item.Extension.ToUpperInvariant();
                 }
                 return LocalizationHelper.GetString("Folder");
             }
@@ -2718,7 +2722,9 @@ namespace FastExplorer.ViewModels.Pages
 
                     var dateModifiedDate = dateModified.Date;
 
-                    if (dateModifiedDate == today)
+                    if (dateModifiedDate > today)
+                        return LocalizationHelper.GetString("FutureDateGroup");
+                    else if (dateModifiedDate == today)
                         return LocalizationHelper.GetString("Today");
                     else if (dateModifiedDate == yesterday)
                         return LocalizationHelper.GetString("Yesterday");

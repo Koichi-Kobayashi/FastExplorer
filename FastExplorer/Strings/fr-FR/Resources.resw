@@ -1117,4 +1117,7 @@ Ctrl+C, X, V : copier, couper, coller / Ctrl+Z, Y : annuler, rétablir
 • Ajout de repères colorés, de l’emplacement, du nombre d’onglets et d’une capture avant masquage dans la zone de notification. Chaque icône rouvre ou ferme complètement sa propre fenêtre.
 • Les bordures d’identification n’apparaissent qu’avec plusieurs fenêtres, avec des couleurs distinctes. Les ouvertures et fermetures sont signalées par notification, avec une vérification de secours toutes les 30 secondes.
 • Les menus de notification réutilisent les images et descriptions préparées, sans nouvelle capture ni nouveau calcul à l’ouverture.</value></data>
+  <data name="FutureDateGroup" xml:space="preserve">
+    <value>À venir</value>
+  </data>
 </root>

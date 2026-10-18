@@ -43,10 +43,14 @@ public partial class ExplorerPageViewModel
         var tabs = FindTabCollection(tab);
         if (tabs == null) return;
         int index = tabs.IndexOf(tab);
+        var selected = tabs == Tabs ? SelectedTab : tabs == RightPaneTabs ? SelectedRightPaneTab : SelectedLeftPaneTab;
+        var activePane = ActivePane;
         CleanupTab(tab);
         tabs.Remove(tab);
         if (tabs.Count == 0) tabs.Add(CreateTabInternal());
-        SelectTransferredTab(tabs, tabs[Math.Min(index, tabs.Count - 1)]);
+        var retainSelection = selected != null && tabs.Contains(selected);
+        SelectTransferredTab(tabs, retainSelection ? selected! : tabs[Math.Min(index, tabs.Count - 1)]);
+        if (retainSelection) ActivePane = activePane;
     }
 
     internal void CompleteTabTransfer(ExplorerTab tab)

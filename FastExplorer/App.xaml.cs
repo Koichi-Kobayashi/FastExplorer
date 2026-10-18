@@ -174,16 +174,9 @@ namespace FastExplorer
                             if (arg == "--position" && i + 1 < e.Args.Length)
                             {
                                 var positionArg = e.Args[i + 1];
-                                if (!string.IsNullOrEmpty(positionArg))
+                                if (FastExplorer.Services.WindowLaunchPosition.TryParse(positionArg, out var position))
                                 {
-                                    // 位置を解析（例: "100,200"）
-                                    var parts = positionArg.Split(',');
-                                    if (parts.Length == 2 &&
-                                        double.TryParse(parts[0], out double x) &&
-                                        double.TryParse(parts[1], out double y))
-                                    {
-                                        _windowPosition = new System.Windows.Point(x, y);
-                                    }
+                                    _windowPosition = position;
                                 }
                                 i++; // 次の引数も処理済み
                             }

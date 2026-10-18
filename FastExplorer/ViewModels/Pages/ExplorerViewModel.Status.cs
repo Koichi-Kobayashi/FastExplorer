@@ -122,7 +122,11 @@ public partial class ExplorerViewModel
         else RefreshStatusBar();
     }
 
-    private void OnStatusLanguageChanged(object? sender, string language) => RefreshStatusBar();
+    private void OnStatusLanguageChanged(object? sender, string language)
+    {
+        RefreshStatusBar();
+        if (_groupBy != "None" || IsNetworkRoot) UpdateGrouping();
+    }
 
     private void OnStatusItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {

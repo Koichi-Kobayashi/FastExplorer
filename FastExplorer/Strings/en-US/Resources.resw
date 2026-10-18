@@ -1117,4 +1117,7 @@ Ctrl+C, X, V: copy, cut, paste / Ctrl+Z, Y: undo, redo
 • Added window color badges, location, tab count and a snapshot taken before hiding to the tray. Each tray icon restores or completely exits its own window.
 • Show identification borders only with multiple windows, using distinct colors. Start and exit changes use notifications, with a recovery check every 30 seconds.
 • Tray menus reuse prepared images and descriptions without recapturing or recomputing them when opened.</value></data>
+  <data name="FutureDateGroup" xml:space="preserve">
+    <value>Future</value>
+  </data>
 </root>
