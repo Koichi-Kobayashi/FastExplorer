@@ -1,4 +1,4 @@
-# タグ画面のUI応答性の回帰確認
+# タグ画面のDB処理・キャンセル・要求の競合とUI応答性の回帰テスト
 
 `dotnet run --project Tests/TagUiWorkRegression/TagUiWorkRegression.csproj`
 

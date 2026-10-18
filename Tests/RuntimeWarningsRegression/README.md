@@ -1,4 +1,4 @@
-# 実行時警告の回帰確認
+# WPFのバインドや一覧操作に伴う実行時警告の回帰テスト
 
 Windows / .NET 10 SDK で、リポジトリのルートから実行します。
 FastExplorer と同じ Chappy / Wpf.Ui の DLL が必要です。

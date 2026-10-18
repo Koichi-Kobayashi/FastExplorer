@@ -1,4 +1,4 @@
-# タグ保存・起動設定の回帰確認
+# タグDBの整合性・設定保存と読み込み・破損データの保全の回帰テスト
 
 前回までの修正とは別に、以下の10件を再現して修正しています。
 
@@ -34,7 +34,7 @@ dotnet run --no-build --no-restore --project Tests/PersistenceRegression
 
 - `FileOperationsRegression`: 1,061項目（実ユーザー設定の内容・更新時刻の保持を含む）
 - `TabDisplayRegression --groups-only`: 655項目
-- `AdditionalBugRegression`: 10件・55項目
+- `PathFavoritesShellRegression`: 10件・55項目
 - `MetadataRegression`: 10件・24項目
 
 ファイル操作テストは、明示的に設定サービスを渡さない場合のDI経由の保存先も一時領域へ隔離しました。

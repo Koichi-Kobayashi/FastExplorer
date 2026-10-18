@@ -72,31 +72,31 @@ internal static class Program
         string language = LocalizationHelper.CurrentLanguageCode;
         var audits = new (string Name, Action Check)[]
         {
-            ("01 extensionless files are not folders", () => {
+            ("01 拡張子のないファイルをフォルダーに分類しない", () => {
                 var model = Model();
                 model.Items.Add(new FileSystemItem { Name = "README", FullPath = @"C:\fixture\README", Size = 1 });
                 model.Items.Add(new FileSystemItem { Name = "Folder", FullPath = @"C:\fixture\Folder", IsDirectory = true });
                 model.SetGroupBy("Type");
                 Assert(Groups(model).Length == 2 && Groups(model).Contains(LocalizationHelper.GetString("File")), "Type grouping must separate extensionless files from folders.");
             }),
-            ("02 language changes refresh group headings", () => {
+            ("02 言語変更時にグループ見出しを更新する", () => {
                 LocalizationHelper.CurrentLanguageCode = "ja-JP";
                 var model = Model(); model.Items.Add(new FileSystemItem { Name = "Folder", IsDirectory = true }); model.SetGroupBy("Type");
                 var before = Groups(model).Single();
                 LocalizationHelper.CurrentLanguageCode = "en-US"; Pump();
                 Assert(Groups(model).Single() == LocalizationHelper.GetString("Folder") && Groups(model).Single() != before, "Existing group headings must follow the new application language.");
             }),
-            ("03 non-BMP names group by Unicode character", () => {
+            ("03 補助平面のUnicode文字を一文字としてグループ化する", () => {
                 var model = Model(); model.Items.Add(new FileSystemItem { Name = "𠮷田.txt", Size = 1 });
                 model.Items.Add(new FileSystemItem { Name = "𝟜.txt", Size = 1 }); model.SetGroupBy("Name");
                 Assert(Groups(model).Contains("𠮷") && Groups(model).Contains("0-9"), "Supplementary letters and digits must not be classified as punctuation.");
             }),
-            ("04 future dates are not this week", () => {
+            ("04 未来の日時を今週に分類しない", () => {
                 var model = Model(); model.Items.Add(new FileSystemItem { Name = "future.txt", LastModified = DateTime.Today.AddYears(2), Size = 1 });
                 model.SetGroupBy("DateModified");
                 Assert(Groups(model).Single() == LocalizationHelper.GetString("FutureDateGroup"), "A timestamp years ahead must not be grouped under This Week.");
             }),
-            ("05 home refresh leaves unrelated caches intact", () => {
+            ("05 ホーム更新で無関係なキャッシュを無効化しない", () => {
                 const string path = @"C:\cloud\file.txt";
                 var cache = new CloudStatusCache(p => CloudStatusResult.FromShell(p, 0, 19, 1));
                 var result = Run(cache.GetAsync(path, default))!.Value;
@@ -111,7 +111,7 @@ internal static class Program
                     Assert(invalidations == 0, "Home refresh must not globally invalidate other tabs' Shell overlays.");
                 } finally { ShellOverlayCache.Shared.Invalidated -= Invalidated; }
             }),
-            ("06 move-to-window acts on the requested tab", () => {
+            ("06 指定したタブを新しいウィンドウへ移す", () => {
                 string a = Path.Combine(Root, "a"), b = Path.Combine(Root, "b"); Directory.CreateDirectory(a); Directory.CreateDirectory(b);
                 var (page, first, second) = Page(a, b); ProcessStartInfo? info = null;
                 page.NewWindowLauncherOverride = launched => info = launched;
@@ -119,18 +119,18 @@ internal static class Program
                 Assert(info != null && Arguments(info).Contains(b) && page.Tabs.Contains(first) && !page.Tabs.Contains(second), "Moving a background tab must not remove or open the active neighbor.");
                 Assert(page.SelectedTab == first, "Moving a background tab must preserve the selected tab.");
             }),
-            ("07 moving Home preserves Home", () => {
+            ("07 ホームのタブを移してもホームを保つ", () => {
                 var (page, home, _) = Page("", Root); ProcessStartInfo? info = null;
                 page.NewWindowLauncherOverride = launched => info = launched; page.MoveTabToNewWindow(home, null);
                 Assert(info != null && Arguments(info).SequenceEqual(["--single-tab"]), "A moved Home tab must remain Home instead of opening the user-profile directory.");
             }),
-            ("08 launch failure preserves source tab", () => {
+            ("08 ウィンドウ起動の失敗時に元のタブを保持する", () => {
                 var (page, first, second) = Page(Root, Root); bool launched = false;
                 page.NewWindowLauncherOverride = _ => { launched = true; throw new System.ComponentModel.Win32Exception("injected launch failure"); };
                 page.MoveTabToNewWindow(first, null);
                 Assert(launched && page.Tabs.Contains(first) && page.Tabs.Contains(second) && page.SelectedTab == first, "Failed launch must preserve the source tab, selection and view model.");
             }),
-            ("09 window position uses unambiguous numbers", () => {
+            ("09 地域設定に依存しない数値でウィンドウ位置を渡す", () => {
                 var previous = CultureInfo.CurrentCulture;
                 try {
                     CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
@@ -144,7 +144,7 @@ internal static class Program
                         Assert(!WindowLaunchPosition.TryParse(invalid, out _), "Invalid coordinates must not reach WPF window placement: " + invalid);
                 } finally { CultureInfo.CurrentCulture = previous; }
             }),
-            ("10 move-to-window retains virtual navigation paths", () => {
+            ("10 タブ移動で仮想フォルダーのパスを保持する", () => {
                 const string path = "shell:RecycleBinFolder";
                 var (page, first, _) = Page(path, Root); ProcessStartInfo? info = null;
                 page.NewWindowLauncherOverride = launched => info = launched; page.MoveTabToNewWindow(first, null);

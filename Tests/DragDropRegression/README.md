@@ -1,4 +1,4 @@
-# ドラッグ＆ドロップ回帰確認
+# ドラッグ＆ドロップ・複数選択・イベント処理の回帰テスト
 
 Windows / .NET 10 SDK で、FastExplorer リポジトリのルートから実行します。
 FastExplorer と同じ Release の Chappy DLL を先に更新してください。

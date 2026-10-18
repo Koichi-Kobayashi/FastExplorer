@@ -1,4 +1,4 @@
-# ファイル操作のUI応答性の回帰確認
+# コピー・移動・新規作成などのファイル操作中のUI応答性の回帰テスト
 
 `dotnet run --project Tests/FileIoResponsivenessRegression/FileIoResponsivenessRegression.csproj`
 

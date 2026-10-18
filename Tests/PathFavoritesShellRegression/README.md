@@ -1,4 +1,4 @@
-# 追加10件の不具合監査（2026-10-12）
+# パス補完・仮想フォルダー移動・お気に入り保存・外部シェル起動の回帰テスト
 
 前回のアポストロフィを含む直接パス入力の修正とは別の10件。
 監査テストを先に作成し、修正前の動作で全10ケースが失敗することを確認した。
@@ -20,9 +20,9 @@
 Windows / .NET 10 SDKとアプリ参照DLLが必要。
 
 ```powershell
-dotnet restore Tests/AdditionalBugRegression --ignore-failed-sources -p:NuGetAudit=false
-dotnet build Tests/AdditionalBugRegression --no-restore --disable-build-servers -m:1
-dotnet run --no-build --no-restore --project Tests/AdditionalBugRegression
+dotnet restore Tests/PathFavoritesShellRegression --ignore-failed-sources -p:NuGetAudit=false
+dotnet build Tests/PathFavoritesShellRegression --no-restore --disable-build-servers -m:1
+dotnet run --no-build --no-restore --project Tests/PathFavoritesShellRegression
 ```
 
 監査はGUID付きの専用Tempディレクトリで行い、最後に削除する。
@@ -37,10 +37,25 @@ PowerShell探索はダミーの実行ファイルで探索順を検証する。
 
 ## 検証結果
 
-- AdditionalBugRegression: 10件・55項目すべて成功。
+- PathFavoritesShellRegression: 10件・55項目すべて成功。
 - CommandBarRegression: Light/Dark、実ファイル操作を含む732項目が成功。
 - NetworkRegression: 28項目が成功。
 - 上記3プロジェクトとアプリのビルド: 警告0・エラー0（キャッシュした依存関係を使用、NuGetAuditは無効）。
 
 CommandBarRegressionの初回実行は既存の引用符付きcd候補Popupが開いていることを確認する箇所で停止した。
 同じビルドの再実行ではそのケースを含む全732項目が成功した。
+
+## テスト項目
+
+| 番号 | 確認する動作 |
+| --- | --- |
+| 01 | スラッシュ区切りの直接パスを開く |
+| 02 | ドライブ相対パスを補完する |
+| 03 | 仮想フォルダーとネットワークコンテナーへ移動する |
+| 04 | UNCパスの親へ移動する |
+| 05 | 外部アプリへ対象パスを渡す |
+| 06 | 同じ場所を示すお気に入りを重複登録しない |
+| 07 | 空のお気に入り名を補完する |
+| 08 | 不正な保存済みお気に入りを処理する |
+| 09 | 破損したお気に入りデータを保全する |
+| 10 | PATH上のPowerShell 7を優先する |

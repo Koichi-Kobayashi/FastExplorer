@@ -21,12 +21,12 @@
 
 ## 検証
 
-FourthBugFixRegressionは修正前に10件すべて失敗、修正後に10件・50アサーション成功した。
+SortingTagHistoryRegressionは修正前に10件すべて失敗、修正後に10件・50アサーション成功した。
 設定・タグDB・ファイルを隔離し、ユーザーのデータは変更していない。
 物理的なShiftドラッグと、実際の別ボリュームをまたぐ転送は未実施。
 
 - 本体を含むビルド：警告0、エラー0。
-- 以前の30件：BugFixRegressionは4,498、MoreBugFixRegressionは27、ThirdBugFixRegressionは19アサーション成功。
+- 以前の30件：ColorDateNavigationRegressionは4,498、StorageTransferPreviewRegressionは27、GroupingTabTransferRegressionは19アサーション成功。
 - FileOperationsRegression：1,113アサーション成功。リポジトリ内の一時領域を指定し、ジャンクション作成が可能な環境で実行した。
 - FileIoResponsivenessRegression：11件・34アサーション成功。
 - NetworkRegression：59チェック成功。移動待機中の戻るキャンセルも含む。

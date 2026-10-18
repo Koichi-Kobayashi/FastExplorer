@@ -1,4 +1,4 @@
-# Network regression
+# ネットワーク探索・UNC移動・キャッシュ・タイムアウトとキャンセルの回帰テスト
 
 Run from the repository root:
 

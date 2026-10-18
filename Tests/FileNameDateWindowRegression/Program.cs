@@ -66,7 +66,7 @@ internal static class Program
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
         var culture = CultureInfo.CurrentCulture; var language = LocalizationHelper.CurrentLanguageCode;
         var audits = new (string Name, Action Check)[] {
-            ("01 rename rejects names normalized to different paths", () => {
+            ("01 名前変更で別パスに正規化される名前を拒否する", () => {
                 var directory = Path.Combine(Root, "rename"); Directory.CreateDirectory(directory);
                 foreach (bool folder in new[] { false, true }) {
                     var source = Path.Combine(directory, folder ? "source-folder" : "source-file.txt");
@@ -77,14 +77,14 @@ internal static class Program
                     Assert(service.RenameItem(source, folder ? "valid-folder" : "valid-file.txt") && movedTags == 1, "Valid renaming must remain supported.");
                 }
             }),
-            ("02 application dates use a stable calendar", () => {
+            ("02 アプリの日時表示に安定した暦を使う", () => {
                 try {
                     LocalizationHelper.CurrentLanguageCode = "ja-JP"; CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("th-TH");
                     Assert(DateFormatHelper.FormatDate(new DateTime(2020, 2, 3), DateFormatType.App) == "2020年02月03日",
                         "Japanese application dates must not use a Buddhist year from the OS culture.");
                 } finally { CultureInfo.CurrentCulture = culture; LocalizationHelper.CurrentLanguageCode = language; }
             }),
-            ("03 UTC and local instants share date groups", () => {
+            ("03 同じ瞬間のUTC日時とローカル日時を同じグループにする", () => {
                 var local = DateTime.SpecifyKind(DateTime.Today, DateTimeKind.Local); var model = Model();
                 model.Items.Add(new FileSystemItem { Name = "utc.txt", LastModified = local.ToUniversalTime(), Size = 1 });
                 model.Items.Add(new FileSystemItem { Name = "local.txt", LastModified = local, Size = 1 }); model.SetGroupBy("DateModified");
@@ -92,7 +92,7 @@ internal static class Program
                 Assert(groups.Length == 1 && (string)groups[0].Name == LocalizationHelper.GetString("Today"),
                     "UTC midnight offsets must not split the same local day into Today and Yesterday.");
             }),
-            ("04 created-date sorting uses creation timestamps", () => {
+            ("04 作成日時の列を実際の作成日時で並べ替える", () => {
                 foreach (int count in new[] { 2, 160 }) {
                     var directory = Path.Combine(Root, "created-" + count); Directory.CreateDirectory(directory);
                     for (int i = 0; i < count; i++) {
@@ -108,14 +108,14 @@ internal static class Program
                     Assert(model.Items.First().Name == $"file-{count - 1:D3}.txt", "Created-date descending order must work too.");
                 }
             }),
-            ("05 invalid saved dimensions cannot crash restoration", () => {
+            ("05 不正な保存済みサイズでもウィンドウを復元する", () => {
                 var window = Window();
                 try {
                     MainWindowPlacement.Apply(window, new WindowSettings { Width = double.PositiveInfinity, Height = 800 }, new Rect(0, 0, 1920, 1080), 800, 600);
                     Assert(double.IsFinite(window.Width) && window.Width >= 800 && window.Height == 800, "A corrupt width must not prevent a valid height from restoring.");
                 } finally { window.Close(); }
             }),
-            ("06 restored positions include negative monitor coordinates", () => {
+            ("06 負のモニター座標へウィンドウを復元する", () => {
                 var window = Window();
                 try {
                     MainWindowPlacement.Apply(window, new WindowSettings { Left = -900, Top = 50, Width = 900, Height = 650 },
@@ -124,8 +124,8 @@ internal static class Program
                         "A valid saved position on a monitor left of the primary display must be retained.");
                 } finally { window.Close(); }
             }),
-            ("07 resident activation survives a failed callback", () => CheckResidentActivation(typeof(ResidentActivation))),
-            ("08 opening the sorting dialog does not create folders", () => {
+            ("07 常駐の再表示失敗後も次の要求を受け付ける", () => CheckResidentActivation(typeof(ResidentActivation))),
+            ("08 仕分けダイアログを開くだけではフォルダーを作らない", () => {
                 var desktop = Path.Combine(Root, "desktop"); Directory.CreateDirectory(desktop);
                 var model = new FileSortDialogViewModel(new FileSystemService((_, _) => { }), null, desktop, Path.Combine(Root, "no-documents"));
                 Assert(!Directory.EnumerateFileSystemEntries(desktop).Any(), "Opening and canceling the dialog must leave the desktop unchanged.");
@@ -134,7 +134,7 @@ internal static class Program
                 Run(model.MoveToSelectedFolderCommand.ExecuteAsync(null));
                 Assert(!File.Exists(source) && File.ReadAllText(Path.Combine(today.Path, "sort-me.txt")) == "data", "Choosing Today must still create its destination and move the file.");
             }),
-            ("09 selection wildcard casing is culture-independent", () => {
+            ("09 ワイルドカード選択で地域依存の大小文字判定を避ける", () => {
                 try {
                     CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
                     var match = typeof(ExplorerPage).GetMethod("MatchWildcard", BindingFlags.NonPublic | BindingFlags.Static)!;
@@ -142,7 +142,7 @@ internal static class Program
                     Assert((bool)match.Invoke(null, ["file.txt", "f?le.*"])! && !(bool)match.Invoke(null, ["file.txt", "*.png"])!, "Wildcard matching must retain ? and non-match behavior.");
                 } finally { CultureInfo.CurrentCulture = culture; }
             }),
-            ("10 view-mode radio bindings support reverse updates", () => {
+            ("10 表示モードのラジオボタンから値を更新する", () => {
                 var converter = new ViewModeToBooleanConverter();
                 Assert((ViewMode)converter.ConvertBack(true, typeof(ViewMode), ViewMode.List, CultureInfo.InvariantCulture) == ViewMode.List,
                     "A checked view-mode indicator must update its bound mode without throwing.");
@@ -161,7 +161,7 @@ internal static class Program
         {
             var context = new System.Runtime.Loader.AssemblyLoadContext("resident-baseline", isCollectible: true);
             var assembly = context.LoadFromAssemblyPath(Path.GetFullPath(assemblyPath));
-            audits = [("07 resident activation against saved baseline", () => CheckResidentActivation(assembly.GetType("FastExplorer.Services.ResidentActivation")!))];
+            audits = [("07 保存済みDLLで常駐の再表示失敗後の再試行を確認する", () => CheckResidentActivation(assembly.GetType("FastExplorer.Services.ResidentActivation")!))];
         }
         int failures = 0;
         try {

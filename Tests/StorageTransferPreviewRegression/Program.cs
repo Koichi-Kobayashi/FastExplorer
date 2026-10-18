@@ -60,7 +60,7 @@ internal static class Program
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
         var audits = new (string Name, Action Check)[]
         {
-            ("01 settings writers do not share a staging file", () => {
+            ("01 設定の同時保存で一時ファイルを共有しない", () => {
                 var service = Settings("shared");
                 var staging = Path.Combine(Root, "shared.json.tmp");
                 using (var otherWriter = new FileStream(staging, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
@@ -74,7 +74,7 @@ internal static class Program
                     Task.Run(() => { for (int i = 0; i < 20; i++) other.SaveSettings(other.GetSettings()); })));
                 Assert(!Directory.EnumerateFiles(Root, "shared.json.tmp*").Any(), "Writers must clean up their own staging files.");
             }),
-            ("02 tagged paths deduplicate Windows path casing", () => {
+            ("02 タグ付きパスの大文字・小文字による重複を防ぐ", () => {
                 using var db = Database();
                 Run(TagAssignmentsRepository.AssignTagAsync(db, @"C:\Fixture\Report.txt", "home"));
                 Run(TagAssignmentsRepository.AssignTagAsync(db, @"c:\fixture\REPORT.TXT", "work"));
@@ -86,7 +86,7 @@ internal static class Program
                 Assert(Run(TagAssignmentsRepository.GetPathsByTagKeyAsync(db, "home")).Count == 1, "Legacy duplicate spellings must not duplicate tag-search paths.");
                 Assert(Run(TagAssignmentsRepository.GetTaggedPathsByTagKeyAsync(db, "home")).Count == 1, "Filtered tagged-path dialogs must also deduplicate.");
             }),
-            ("03 tag search and assignment accept key casing", () => {
+            ("03 タグ検索と割り当てでキーの大文字・小文字を区別しない", () => {
                 using var db = Database(); const string path = @"C:\Fixture\tag.txt";
                 Run(TagAssignmentsRepository.AssignTagAsync(db, path, "home"));
                 Assert(Run(TagAssignmentsRepository.GetPathsByTagKeyAsync(db, "HOME")).Count == 1, "Typing tag:HOME must find the same items as tag:home.");
@@ -96,7 +96,7 @@ internal static class Program
                 Run(TagAssignmentsRepository.UnassignTagAsync(db, path, key.ToUpperInvariant()));
                 Assert(!Run(TagAssignmentsRepository.HasTagAsync(db, path, key)), "Unassignment must resolve the same key identity.");
             }),
-            ("04 rejected transfers leave no created destination", () => {
+            ("04 拒否された転送で移動先を作成しない", () => {
                 var service = new FileSystemService((_, _) => { });
                 var source = Path.Combine(Root, "source"); Directory.CreateDirectory(source);
                 var nested = Path.Combine(source, "should-not-exist");
@@ -106,14 +106,14 @@ internal static class Program
                 Assert(!Run(service.CopyItemAsync(absent, destination)) && !Directory.Exists(destination), "A missing source must not create a destination.");
                 Assert(!Run(service.MoveItemAsync(absent, destination)) && !Directory.Exists(destination), "A missing move source must not create a destination.");
             }),
-            ("05 ren keeps a nested file in its parent", () => {
+            ("05 名前変更後も入れ子のファイルを元の親に保つ", () => {
                 var source = FileFixture("nested/old.txt");
                 var service = new CommandBarService(new FileSystemService((_, _) => { }));
                 var result = Run(service.ExecuteCommandAsync(service.ParseInput("ren nested/old.txt new.txt", 0, Root, false)));
                 Assert(result.Success && File.Exists(Path.Combine(Path.GetDirectoryName(source)!, "new.txt")) && !File.Exists(Path.Combine(Root, "new.txt")),
                     "A basename rename must not silently move a nested source into the pane's current folder.");
             }),
-            ("06 cmd fallback supports UNC and literal percent paths", () => {
+            ("06 cmd起動でUNCとパーセント記号を含むパスを扱う", () => {
                 const string path = @"\\server\share\100%TEMP%";
                 ProcessStartInfo? info = null;
                 Assert(Run(TerminalLauncher.OpenAsync(path, _ => true, () => null, start => info = start)), "Fallback must start.");
@@ -127,7 +127,7 @@ internal static class Program
                 var output = Run(process.StandardOutput.ReadToEndAsync()).Trim(); process.WaitForExit();
                 Assert(process.ExitCode == 0 && output.Equals(local, StringComparison.OrdinalIgnoreCase), "A real hidden cmd must enter the exact local path containing percent and exclamation characters.");
             }),
-            ("07 text shortcut paste processes every path", () => {
+            ("07 テキストからのショートカット貼り付けで全パスを処理する", () => {
                 string first = FileFixture("first target.txt"), second = FileFixture("second target.txt");
                 var parent = Path.Combine(Root, "shortcuts"); Directory.CreateDirectory(parent);
                 var model = Model();
@@ -140,7 +140,7 @@ internal static class Program
                 Assert(Run(model.PasteShortcutDataAsync(unquotedParent, [], first + Environment.NewLine + second)) == 2,
                     "Unquoted paths containing spaces must be kept whole, without creating shortcuts for their prefixes.");
             }),
-            ("08 path-specific icon cache preserves case", () => {
+            ("08 パス別アイコンキャッシュで大文字・小文字を保持する", () => {
                 var prefix = "case-test:" + Guid.NewGuid() + ":";
                 int decodes = 0;
                 ImageSource Decode(byte red) { decodes++; return Image(16, 16, red); }
@@ -150,7 +150,7 @@ internal static class Program
                 var pixels = new byte[16 * 16 * 4]; result.CopyPixels(pixels, 16 * 4, 0);
                 Assert(decodes == 2 && pixels[2] == 200, "Distinct files in a case-sensitive directory must not share a path-specific icon.");
             }),
-            ("09 expired cloud status is no longer current", () => {
+            ("09 期限切れのクラウド状態を最新として扱わない", () => {
                 long clock = 0; int reads = 0; const string path = @"C:\Cloud\fixture.txt";
                 var cache = new CloudStatusCache(p => { reads++; return CloudStatusResult.FromShell(p, 0, 19, 1); }, () => clock);
                 var first = Run(cache.GetAsync(path, default))!.Value;
@@ -159,7 +159,7 @@ internal static class Program
                 var next = Run(cache.GetAsync(path, default))!.Value;
                 Assert(reads == 2 && next.Version != first.Version, "Expired states must be queried again.");
             }),
-            ("10 image preview bounds both dimensions", () => {
+            ("10 画像プレビューの幅と高さを制限する", () => {
                 var path = Path.Combine(Root, "portrait.png");
                 var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(Image(256, 1024, 200)));
                 using (var stream = File.Create(path)) encoder.Save(stream);

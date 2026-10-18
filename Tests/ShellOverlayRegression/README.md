@@ -1,4 +1,4 @@
-# Shellオーバーレイ回帰テスト
+# Windows Shellのオーバーレイアイコン・キャッシュ・変更通知の回帰テスト
 
 Windows / .NET 10 SDKで実行します。
 

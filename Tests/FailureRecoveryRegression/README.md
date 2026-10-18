@@ -1,4 +1,4 @@
-# 例外処理・表示・タグ移動の回帰確認
+# 例外からの復旧・エラーログ・言語変更・タグ移動の回帰テスト
 
 追加調査で次の10件を再現しました。修正前は10件すべての確認が失敗し、修正後は10件・70項目の確認が成功しました。
 
@@ -27,4 +27,4 @@ dotnet run --no-build --no-restore --project Tests/FailureRecoveryRegression
 
 タグ移動では、大小文字だけの名前変更、移動先の別タグ保持、挿入失敗時の元の付与の復元、呼び出し元のトランザクションによるロールバックも確認します。
 
-既存のFileOperationsRegression（1,061項目）、TabDisplayRegressionの `--groups-only`（655項目）、ExplorerStateRegression（49項目）、PersistenceRegression（46項目）、MetadataRegression（24項目）、AdditionalBugRegression（55項目）も成功しました。本テストと合わせて7スイート・1,960項目です。本体と関連テストのビルドは警告・エラーとも0件でした。
+既存のFileOperationsRegression（1,061項目）、TabDisplayRegressionの `--groups-only`（655項目）、ExplorerStateRegression（49項目）、PersistenceRegression（46項目）、MetadataRegression（24項目）、PathFavoritesShellRegression（55項目）も成功しました。本テストと合わせて7スイート・1,960項目です。本体と関連テストのビルドは警告・エラーとも0件でした。

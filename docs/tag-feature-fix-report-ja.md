@@ -91,7 +91,7 @@ SQLiteと設定ファイルは一時領域のfixtureを使い、ユーザーの�
 | StatusBarRegression | 181チェック、成功 |
 | MetadataRegression | 10 audits／24 assertions、成功 |
 | BreadcrumbRegression | 306チェック、成功 |
-| AdditionalBugRegression | 10 audits／55 assertions、成功 |
+| PathFavoritesShellRegression | 10 audits／55 assertions、成功 |
 | FailureRecoveryRegression | 10 audits／70 assertions、成功 |
 | FileIoResponsivenessRegression | 11 audits／34 assertions、成功 |
 | FileOperationsRegression | 1,061 assertions、成功。一時fixture内のジャンクション作成はサンドボックス制約を外して再実行した |

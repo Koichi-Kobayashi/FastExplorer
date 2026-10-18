@@ -1,4 +1,4 @@
-# 履歴・プレビュー・属性保存の回帰確認
+# 最近使った項目・クイックアクセス・プレビュー・属性の更新の回帰テスト
 
 追加調査で次の10件を再現し、修正前は10件すべて失敗、修正後は10件・49項目の確認が成功しました。
 
@@ -27,4 +27,4 @@ dotnet run --no-build --no-restore --project Tests/ExplorerStateRegression
 
 翻訳移行時は、変更前の復号結果と変更後のXML値を全8言語・2,504項目で比較し、表示の一致を確認しました。
 
-既存のFileOperationsRegression（1,061項目）、TabDisplayRegressionの `--groups-only`（655項目）、PersistenceRegression（46項目）、MetadataRegression（24項目）、AdditionalBugRegression（55項目）も成功しました。本テストと合わせて6スイート・1,890項目です。全ビルドは警告・エラーとも0件でした。
+既存のFileOperationsRegression（1,061項目）、TabDisplayRegressionの `--groups-only`（655項目）、PersistenceRegression（46項目）、MetadataRegression（24項目）、PathFavoritesShellRegression（55項目）も成功しました。本テストと合わせて6スイート・1,890項目です。全ビルドは警告・エラーとも0件でした。

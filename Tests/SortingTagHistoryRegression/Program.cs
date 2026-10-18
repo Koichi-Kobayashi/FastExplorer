@@ -71,10 +71,10 @@ internal static class Program
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
         var audits = new (string Name, Action Check)[] {
-            ("01 full-path header sorting", () => CheckColumn("FullPath")),
-            ("02 original-location header sorting", () => CheckColumn("OriginalPath")),
-            ("03 tag header sorting", () => CheckColumn("TagsText")),
-            ("04 tagged Unicode filenames remain exact", () => {
+            ("01 フルパス列の見出しで並べ替える", () => CheckColumn("FullPath")),
+            ("02 元の場所列の見出しで並べ替える", () => CheckColumn("OriginalPath")),
+            ("03 タグ列の見出しで並べ替える", () => CheckColumn("TagsText")),
+            ("04 タグ付きUnicodeファイル名を正確に保持する", () => {
                 var model = Model(); var file = Path.Combine(Root, "👩‍💻-\u200Ereport.txt"); File.WriteAllText(file, "original");
                 File.WriteAllText(Path.Combine(Root, "👩💻-report.txt"), "different file"); Assign(model, file);
                 var method = typeof(ExplorerViewModel).GetMethod("GetTaggedItemsAsync", Private)!;
@@ -82,7 +82,7 @@ internal static class Program
                 Assert(result.Count == 1 && result[0].FullPath == file && result[0].Size == 8,
                     "Format characters inside legal filenames must not resolve a different file.");
             }),
-            ("05 tag keys keep literal environment syntax", () => {
+            ("05 環境変数形式の文字列を含むタグキーを保持する", () => {
                 const string variable = "FASTEXPLORER_FOURTH_TAG"; var previous = Environment.GetEnvironmentVariable(variable);
                 try {
                     Environment.SetEnvironmentVariable(variable, "wrong-tag"); var model = Model(); Run(model.TagDatabase.EnsureAsync());
@@ -103,7 +103,7 @@ internal static class Program
                         "New-tab commands must preserve literal tag identifiers.");
                 } finally { Environment.SetEnvironmentVariable(variable, previous); }
             }),
-            ("06 failed Back navigation preserves history", () => {
+            ("06 戻る・進むの失敗時に移動履歴を保持する", () => {
                 var model = Model(); var first = Path.Combine(Root, "history-a"); var second = Path.Combine(Root, "history-b");
                 Directory.CreateDirectory(first); Directory.CreateDirectory(second);
                 Assert(Run(model.TryNavigateToPathAsync(first)) && Run(model.TryNavigateToPathAsync(second)), "Fixture folders must open.");
@@ -125,7 +125,7 @@ internal static class Program
                 Run(((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)model.NavigateForwardCommand).ExecuteAsync(null));
                 Assert(model.CurrentPath == second && back.Peek() == first && forward.Count == 0, "Forward retry must commit only after successful navigation.");
             }),
-            ("07 Shift drop requests a move across volumes", () => {
+            ("07 Shiftドロップで別ドライブへの移動を指定する", () => {
                 var both = DragDropEffects.Copy | DragDropEffects.Move;
                 Assert(FileDropInput.GetEffect(@"C:\source.txt", @"D:\target", DragDropKeyStates.ShiftKey, both) == DragDropEffects.Move,
                     "Shift must override the cross-volume copy default.");
@@ -135,14 +135,14 @@ internal static class Program
                     "An explicitly requested unsupported move must be rejected.");
                 Assert(!ExplorerPageViewModel.ShouldCopyDropWithIntent(@"C:\source.txt", @"D:\target", false, true), "The execution route must honor explicit move intent too.");
             }),
-            ("08 invalid saved tab mode retains visible tabs", () => {
+            ("08 不正な保存済みタブ表示から復旧する", () => {
                 var raw = JsonSerializer.Deserialize<WindowSettings>("{\"TabDisplayMode\":999}")!;
                 var service = Settings(raw); var page = new ExplorerPageViewModel(new FileSystemService((_, _) => { }), windowSettingsService: service);
                 Assert(page.IsTopTabDisplayMode && !page.IsSideTabDisplayMode, "Invalid persisted mode must fall back to visible top tabs.");
                 service.SetTabDisplayMode(TabDisplayMode.Side);
                 Assert(page.IsSideTabDisplayMode, "A valid mode change must still work.");
             }),
-            ("09 new item names do not silently lose trailing characters", () => {
+            ("09 新規作成で末尾文字が失われる名前を拒否する", () => {
                 var directory = Path.Combine(Root, "names"); Directory.CreateDirectory(directory);
                 var service = new FileSystemService((_, _) => { });
                 foreach (var name in new[] { "trailing. ", "trailing.", ".", "..", "CON", "LPT1.txt" }) {
@@ -152,7 +152,7 @@ internal static class Program
                 Assert(!Directory.EnumerateFileSystemEntries(directory).Any(), "Rejected names must not leave differently named items.");
                 Assert(service.CreateFolder(directory, "valid.folder") != null && service.CreateFile(directory, "valid file.txt") != null, "Valid names remain supported.");
             }),
-            ("10 recent shortcuts expand environment targets", () => {
+            ("10 最近使ったショートカットの環境変数を展開する", () => {
                 const string variable = "FASTEXPLORER_FOURTH_RECENT"; var previous = Environment.GetEnvironmentVariable(variable);
                 try {
                     Environment.SetEnvironmentVariable(variable, Root); var target = Path.Combine(Root, "recent-target.txt"); File.WriteAllText(target, "data");

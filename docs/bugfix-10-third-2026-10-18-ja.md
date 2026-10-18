@@ -20,10 +20,10 @@
 
 ## 検証
 
-- ThirdBugFixRegression：修正前は10件すべて失敗。修正後は10件・19アサーション成功。
+- GroupingTabTransferRegression：修正前は10件すべて失敗。修正後は10件・19アサーション成功。
 - 本体を含むビルド：警告0、エラー0。
-- BugFixRegression：10件・4,498アサーション成功。
-- MoreBugFixRegression：10件・27アサーション成功。
+- ColorDateNavigationRegression：10件・4,498アサーション成功。
+- StorageTransferPreviewRegression：10件・27アサーション成功。
 - CloudStatusRegression：337チェック成功。
 - NetworkRegression：59チェック成功。
 - TabDisplayRegressionのwindow-tab-transfer-only：80チェック成功。別プロセスでの受領通知、上部・サイドのドロップ、ロック、転送失敗の取り消し、最後のタブ転送を含む。

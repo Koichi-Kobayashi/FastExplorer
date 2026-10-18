@@ -1,4 +1,4 @@
-# 常駐からの高速再表示
+# 常駐・プロセス間通信・再表示・終了と設定の復元の回帰テスト
 
 ```powershell
 dotnet restore Tests/ResidentRegression --ignore-failed-sources -p:NuGetAudit=false

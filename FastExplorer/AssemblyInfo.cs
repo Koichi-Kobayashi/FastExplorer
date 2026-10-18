@@ -3,11 +3,11 @@
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ShellOverlayRegression")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CloudStatusRegression")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("TabDisplayRegression")]
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("BugFixRegression")]
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("MoreBugFixRegression")]
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ThirdBugFixRegression")]
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("FourthBugFixRegression")]
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("FifthBugFixRegression")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ColorDateNavigationRegression")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("StorageTransferPreviewRegression")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("GroupingTabTransferRegression")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("SortingTagHistoryRegression")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("FileNameDateWindowRegression")]
 
 [assembly: ThemeInfo(
     ResourceDictionaryLocation.None, //where theme specific resource dictionaries are located

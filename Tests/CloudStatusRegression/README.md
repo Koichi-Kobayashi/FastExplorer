@@ -1,4 +1,4 @@
-# Cloud status regression
+# クラウド同期状態の表示・キャッシュ・アイコン更新の回帰テスト
 
 リポジトリのルートから実行します。テスト用設定・画像・性能結果は `.test-results/cloud-status` に保存し、実際の OneDrive ファイルの内容や同期状態は変更しません。
 

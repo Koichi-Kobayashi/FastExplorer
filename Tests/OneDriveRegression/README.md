@@ -1,4 +1,4 @@
-# OneDrive detection regression checks
+# OneDriveアカウントと保存先の検出・重複排除・アクセス失敗の回帰テスト
 
 Run on Windows with the .NET 10 SDK:
 

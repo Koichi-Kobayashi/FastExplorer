@@ -19,16 +19,16 @@ internal static class Program
         Directory.CreateDirectory(Root);
         var audits = new (string Name, Action Check)[]
         {
-            ("01 forward-slash direct path", CheckForwardSlashPath),
-            ("02 drive-relative completion", CheckDriveRelativeCompletion),
-            ("03 virtual and network-container navigation", CheckVirtualNavigation),
-            ("04 UNC parent navigation", CheckNetworkParent),
-            ("05 external application target paths", CheckExternalTargets),
-            ("06 equivalent favorite paths", CheckEquivalentFavorites),
-            ("07 empty favorite labels", CheckFavoriteLabels),
-            ("08 invalid saved favorite entries", CheckInvalidFavorites),
-            ("09 corrupt favorites preservation", CheckCorruptFavorites),
-            ("10 PowerShell 7 PATH preference", CheckPowerShellPreference)
+            ("01 スラッシュ区切りの直接パスを開く", CheckForwardSlashPath),
+            ("02 ドライブ相対パスを補完する", CheckDriveRelativeCompletion),
+            ("03 仮想フォルダーとネットワークコンテナーへ移動する", CheckVirtualNavigation),
+            ("04 UNCパスの親へ移動する", CheckNetworkParent),
+            ("05 外部アプリへ対象パスを渡す", CheckExternalTargets),
+            ("06 同じ場所を示すお気に入りを重複登録しない", CheckEquivalentFavorites),
+            ("07 空のお気に入り名を補完する", CheckFavoriteLabels),
+            ("08 不正な保存済みお気に入りを処理する", CheckInvalidFavorites),
+            ("09 破損したお気に入りデータを保全する", CheckCorruptFavorites),
+            ("10 PATH上のPowerShell 7を優先する", CheckPowerShellPreference)
         };
         int failures = 0;
         try

@@ -1,10 +1,10 @@
-# 4回目の追加不具合10件の回帰確認
+# 列の並べ替え・タグの識別・移動履歴・ドロップと新規作成の回帰テスト
 
 Windows / .NET 10 SDK と、本体が参照するローカルDLLが必要です。
 
 ```powershell
-dotnet build Tests/FourthBugFixRegression/FourthBugFixRegression.csproj -m:1 -nr:false -p:UseSharedCompilation=false
-dotnet Tests/FourthBugFixRegression/bin/Debug/net10.0-windows10.0.22621.0/FourthBugFixRegression.dll
+dotnet build Tests/SortingTagHistoryRegression/SortingTagHistoryRegression.csproj -m:1 -nr:false -p:UseSharedCompilation=false
+dotnet Tests/SortingTagHistoryRegression/bin/Debug/net10.0-windows10.0.22621.0/SortingTagHistoryRegression.dll
 ```
 
 修正前のコードで10件すべて失敗することを確認した。修正後は10件・50アサーション成功。
@@ -21,3 +21,18 @@ dotnet Tests/FourthBugFixRegression/bin/Debug/net10.0-windows10.0.22621.0/Fourth
 設定、SQLite、ファイルはbin内の固有フォルダーへ隔離し、終了時に削除する。
 最近使ったファイルはリンク解決関数を差し替え、実ユーザーの履歴は参照・変更しない。
 ドロップのドライブ差はパスの判定で検証し、実際の別ドライブへのファイル転送は行わない。
+
+## テスト項目
+
+| 番号 | 確認する動作 |
+| --- | --- |
+| 01 | フルパス列の見出しで並べ替える |
+| 02 | 元の場所列の見出しで並べ替える |
+| 03 | タグ列の見出しで並べ替える |
+| 04 | タグ付きUnicodeファイル名を正確に保持する |
+| 05 | 環境変数形式の文字列を含むタグキーを保持する |
+| 06 | 戻る・進むの失敗時に移動履歴を保持する |
+| 07 | Shiftドロップで別ドライブへの移動を指定する |
+| 08 | 不正な保存済みタブ表示から復旧する |
+| 09 | 新規作成で末尾文字が失われる名前を拒否する |
+| 10 | 最近使ったショートカットの環境変数を展開する |

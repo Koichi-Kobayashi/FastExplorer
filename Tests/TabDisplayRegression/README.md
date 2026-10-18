@@ -1,4 +1,4 @@
-# Tab display and file list density regression
+# タブ表示・分割ペイン・グループ・復元・一覧の列と表示密度の回帰テスト
 
 ## 実ページの起動時一覧表示
 

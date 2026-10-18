@@ -21,7 +21,7 @@ internal static class Program
     {
         var audits = new (string Name, Action Check)[]
         {
-            ("01 color picker synchronization", () => {
+            ("01 色選択のRGB・16進数入力を同期する", () => {
                 var model = new ColorPickerDialogViewModel();
                 var expected = Color.FromRgb(18, 52, 86);
                 model.SelectedColor = expected;
@@ -31,12 +31,12 @@ internal static class Program
                 model.Red = 12;
                 Assert(model.HexColor == "#0C4321", "RGB edits must update hex text.");
             }),
-            ("02 transparent color serialization", () => {
+            ("02 色の保存時に透明度を保持する", () => {
                 var color = Color.FromArgb(64, 18, 52, 86);
                 Assert(color.ToHex() == "#40123456", "Serializing tag colors must preserve opacity.");
                 Assert(Colors.Red.ToHex() == "#FF0000", "Opaque colors retain the existing six-digit format.");
             }),
-            ("03 HSV round-trip precision", () => {
+            ("03 HSV変換を往復しても色を保持する", () => {
                 for (int r = 0; r < 256; r += 17)
                     for (int g = 0; g < 256; g += 13)
                         for (int b = 0; b < 256; b += 19) {
@@ -46,12 +46,12 @@ internal static class Program
                                 $"Opening and accepting HSV must preserve {color}.");
                         }
             }),
-            ("04 UTC timestamps display in local time", () => {
+            ("04 UTC日時をローカル時刻で表示する", () => {
                 var utc = new DateTime(2020, 2, 3, 4, 5, 6, DateTimeKind.Utc);
                 Assert(DateFormatHelper.FormatDate(utc, DateFormatType.System) ==
                     DateFormatHelper.FormatDate(utc.ToLocalTime(), DateFormatType.System), "UTC and local representations of the same instant must display identically.");
             }),
-            ("05 universal date format calendar", () => {
+            ("05 共通日時形式に西暦を使う", () => {
                 var previous = CultureInfo.CurrentCulture;
                 try {
                     CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("th-TH");
@@ -59,7 +59,7 @@ internal static class Program
                         "2020-02-03 04:05:06", "Universal dates must use the Gregorian calendar regardless of OS culture.");
                 } finally { CultureInfo.CurrentCulture = previous; }
             }),
-            ("06 newtab expands virtual path variables", () => {
+            ("06 新規タブで環境変数を含む仮想パスを開く", () => {
                 const string variable = "FASTEXPLORER_BUGFIX_TARGET";
                 var previous = Environment.GetEnvironmentVariable(variable);
                 try {
@@ -70,12 +70,12 @@ internal static class Program
                     Assert(result.Success && opened == NetworkBrowserService.RootPath, "newtab must expand variables before recognizing virtual paths, as cd does.");
                 } finally { Environment.SetEnvironmentVariable(variable, previous); }
             }),
-            ("07 forward-slash UNC navigation", () => {
+            ("07 スラッシュ区切りのUNCパスを認識する", () => {
                 Assert(NetworkBrowserService.IsServer("//server/"), "Windows alternate separators must identify server containers.");
                 Assert(NetworkBrowserService.GetParent("//server/share/folder") == @"\\server\share", "UNC parents must be canonical paths.");
                 Assert(!NetworkBrowserService.IsServer("//?/C:/"), "Device paths must not become network servers.");
             }),
-            ("08 network cache item isolation", () => {
+            ("08 ネットワークキャッシュの項目をタブ間で分離する", () => {
                 int calls = 0;
                 var service = new NetworkBrowserService((_, _) => {
                     calls++;
@@ -87,7 +87,7 @@ internal static class Program
                 Assert(second[0].Name == "Original" && !ReferenceEquals(first[0], second[0]) && calls == 1,
                     "Mutating a tab's items must not mutate the shared discovery cache or other tabs.");
             }),
-            ("09 column widths automatically retry failed saves", () => {
+            ("09 失敗した列幅の保存を自動再試行する", () => {
                 var root = Path.Combine(Path.GetTempPath(), "FastExplorer-width-retry-" + Guid.NewGuid());
                 Directory.CreateDirectory(root);
                 var parent = Path.Combine(root, "blocked");
@@ -108,7 +108,7 @@ internal static class Program
                     Directory.Delete(root, true);
                 }
             }),
-            ("10 failed tag reload preserves displayed data", () => {
+            ("10 タグ再読み込みの失敗時に表示を保持する", () => {
                 var loader = new TagCollectionLoader<string>();
                 ObservableCollection<string> displayed = new() { "Existing tag" };
                 int publications = 0;

@@ -17,8 +17,8 @@
 
 ## 検証
 
-- 新設のMoreBugFixRegression：修正前は10件すべて失敗、修正後は10件・27アサーション成功。
-- 前回のBugFixRegression：10件・4,498アサーション成功。
+- 新設のStorageTransferPreviewRegression：修正前は10件すべて失敗、修正後は10件・27アサーション成功。
+- 前回のColorDateNavigationRegression：10件・4,498アサーション成功。
 - PersistenceRegression：10件・46アサーション成功。
 - FileOperationsRegression：1,113アサーション成功。
 - FileIoResponsivenessRegression：11件・34アサーション成功。

@@ -1,10 +1,10 @@
-# 3回目の追加不具合10件の回帰確認
+# 種類・名前・日時のグループ表示と別ウィンドウへのタブ移動の回帰テスト
 
 Windows / .NET 10 SDK と、本体プロジェクトが参照するローカルDLLが必要です。
 
 ```powershell
-dotnet build Tests/ThirdBugFixRegression/ThirdBugFixRegression.csproj -m:1 -nr:false -p:UseSharedCompilation=false
-dotnet Tests/ThirdBugFixRegression/bin/Debug/net10.0-windows10.0.22621.0/ThirdBugFixRegression.dll
+dotnet build Tests/GroupingTabTransferRegression/GroupingTabTransferRegression.csproj -m:1 -nr:false -p:UseSharedCompilation=false
+dotnet Tests/GroupingTabTransferRegression/bin/Debug/net10.0-windows10.0.22621.0/GroupingTabTransferRegression.dll
 ```
 
 10件・19アサーション。拡張子のないファイルの種類別グループ、言語変更後の見出し、
@@ -18,3 +18,18 @@ dotnet Tests/ThirdBugFixRegression/bin/Debug/net10.0-windows10.0.22621.0/ThirdBu
 
 修正前のコードでは10件すべて失敗しました。起動処理だけは、既存の起動用テストフックを
 旧実装にも一時的に接続して確認しました。この一時変更は最終実装には含めていません。
+
+## テスト項目
+
+| 番号 | 確認する動作 |
+| --- | --- |
+| 01 | 拡張子のないファイルをフォルダーに分類しない |
+| 02 | 言語変更時にグループ見出しを更新する |
+| 03 | 補助平面のUnicode文字を一文字としてグループ化する |
+| 04 | 未来の日時を今週に分類しない |
+| 05 | ホーム更新で無関係なキャッシュを無効化しない |
+| 06 | 指定したタブを新しいウィンドウへ移す |
+| 07 | ホームのタブを移してもホームを保つ |
+| 08 | ウィンドウ起動の失敗時に元のタブを保持する |
+| 09 | 地域設定に依存しない数値でウィンドウ位置を渡す |
+| 10 | タブ移動で仮想フォルダーのパスを保持する |

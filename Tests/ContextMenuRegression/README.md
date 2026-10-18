@@ -1,4 +1,4 @@
-# ContextMenu regression
+# 右クリックメニュー・設定画面・テーマとレイアウトの回帰テスト
 
 `--settings-layout-only` は設定の分類と通常のClickイベントによるページ移動を確認します。移動した日付・ホーム設定の保存、ページ再表示時の値、各項目の共通区切り、アニメーション警告の有無をLight／Darkで検証します。`FASTEXPLORER_SETTINGS_PREVIEW_DIR` を指定すると各ページのPNGを保存します。タグ一覧の実DBはこのモードでは開きません。
 

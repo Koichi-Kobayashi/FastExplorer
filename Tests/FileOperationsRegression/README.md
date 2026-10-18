@@ -1,4 +1,4 @@
-# ファイル操作の回帰確認
+# コピー・移動・削除・圧縮展開・元に戻す／やり直しのデータ保全の回帰テスト
 
 `RecycleUndoShellChecks.cs` はWindows Shellと同じ `System.Recycle.DeletedFrom`、UTCの削除日時、拡張子を含む項目名、`undelete` 動詞を持つ模擬ごみ箱を使い、Undo/Redoサービス経由の削除取り消し・再削除・再取り消しを検証します。ファイルとフォルダー、復元のキャンセル、同名の別ファイル、別の元フォルダー、曖昧な削除世代も確認します。`--recycle-undo-only` でこの検証だけを実行できます。
 
