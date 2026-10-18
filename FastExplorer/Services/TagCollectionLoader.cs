@@ -15,15 +15,14 @@ internal sealed class TagCollectionLoader<T>
         int revision = Interlocked.Increment(ref _revision);
         var dispatcher = Application.Current?.Dispatcher;
         ObservableCollection<T> items;
-        bool success = true;
         try
         {
             var result = await read(ct).ConfigureAwait(false);
-            success = result != null;
-            items = result ?? new();
+            if (result == null) return false;
+            items = result;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { return false; }
-        catch { items = new(); success = false; }
+        catch { return false; }
         bool applied = false;
         void Apply()
         {
@@ -37,6 +36,6 @@ internal sealed class TagCollectionLoader<T>
             try { await dispatcher.InvokeAsync(Apply, DispatcherPriority.Background); }
             catch (OperationCanceledException) when (dispatcher.HasShutdownStarted || ct.IsCancellationRequested) { return false; }
         }
-        return applied && success;
+        return applied;
     }
 }

@@ -1521,7 +1521,7 @@ namespace FastExplorer.Services
 
         private CommandResult ExecuteNewTab(CommandExecutionContext context)
         {
-            var path = context.Arguments.FirstOrDefault() ?? context.CurrentPath;
+            var path = Environment.ExpandEnvironmentVariables(context.Arguments.FirstOrDefault() ?? context.CurrentPath);
             bool virtualPath = IsVirtualNavigationPath(path);
             if (!string.IsNullOrEmpty(path) && !virtualPath)
             {

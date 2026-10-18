@@ -35,13 +35,15 @@ public partial class ColorPickerDialogViewModel : ObservableObject
             return;
         }
 
-        // 無限ループを避けるため、値が実際に変更された場合のみ更新
-        if (Red != value.R) Red = value.R;
-        if (Green != value.G) Green = value.G;
-        if (Blue != value.B) Blue = value.B;
-        
-        var newHex = value.ToHex();
-        if (HexColor != newHex) HexColor = newHex;
+        isUpdatingFromRgb = true;
+        try
+        {
+            Red = value.R;
+            Green = value.G;
+            Blue = value.B;
+            HexColor = value.ToHex();
+        }
+        finally { isUpdatingFromRgb = false; }
     }
 
     partial void OnRedChanged(int value)
@@ -84,6 +86,9 @@ public partial class ColorPickerDialogViewModel : ObservableObject
                 try
                 {
                     SelectedColor = color;
+                    Red = color.R;
+                    Green = color.G;
+                    Blue = color.B;
                 }
                 finally
                 {
@@ -98,10 +103,14 @@ public partial class ColorPickerDialogViewModel : ObservableObject
         isUpdatingFromRgb = true;
         try
         {
-            SelectedColor = Color.FromRgb(
+            Red = Math.Clamp(Red, 0, 255);
+            Green = Math.Clamp(Green, 0, 255);
+            Blue = Math.Clamp(Blue, 0, 255);
+            SelectedColor = Color.FromArgb(SelectedColor.A,
                 (byte)Math.Clamp(Red, 0, 255),
                 (byte)Math.Clamp(Green, 0, 255),
                 (byte)Math.Clamp(Blue, 0, 255));
+            HexColor = SelectedColor.ToHex();
         }
         finally
         {

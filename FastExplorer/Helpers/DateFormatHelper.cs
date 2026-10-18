@@ -1,6 +1,7 @@
 ﻿using System;
 using FastExplorer.Helpers;
 using FastExplorer.Services;
+using System.Globalization;
 
 namespace FastExplorer.Helpers
 {
@@ -80,6 +81,7 @@ namespace FastExplorer.Helpers
         /// <returns>フォーマット済みの日時文字列</returns>
         public static string FormatDate(DateTime dateTime, DateFormatType formatType)
         {
+            if (dateTime.Kind == DateTimeKind.Utc) dateTime = dateTime.ToLocalTime();
             // App形式の場合のみ相対時間の計算が必要
             if (formatType == DateFormatType.App)
             {
@@ -92,7 +94,7 @@ namespace FastExplorer.Helpers
             return formatType switch
             {
                 DateFormatType.System => dateTime.ToString("yyyy/MM/dd HH:mm"),
-                DateFormatType.Universal => dateTime.ToString("yyyy-MM-dd HH:mm:ss"),
+                DateFormatType.Universal => dateTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
                 _ => dateTime.ToString("yyyy/MM/dd HH:mm")
             };
         }

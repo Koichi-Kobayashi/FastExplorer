@@ -35,6 +35,7 @@ public sealed class NetworkBrowserService
     public static bool TryGetUncParts(string? path, out string[] parts)
     {
         parts = Array.Empty<string>();
+        path = path?.Replace('/', '\\');
         if (string.IsNullOrWhiteSpace(path) || !path.StartsWith(@"\\") ||
             path.StartsWith(@"\\?\") || path.StartsWith(@"\\.\")) return false;
         parts = path[2..].TrimEnd('\\').Split('\\');
@@ -53,13 +54,13 @@ public sealed class NetworkBrowserService
     public async Task<IReadOnlyList<FileSystemItem>> GetItemsAsync(string path, CancellationToken cancellationToken, bool forceRefresh)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        path = IsRoot(path) ? RootPath : path.TrimEnd('\\');
+        path = IsRoot(path) ? RootPath : path.Replace('/', '\\').TrimEnd('\\');
         Task<IReadOnlyList<FileSystemItem>> request;
         lock (_gate)
         {
             // 別タブのF5が進行中でも、有効な結果があれば通常の再表示を待たせない。
             if (!forceRefresh && _cache.TryGetValue(path, out var saved) && DateTime.UtcNow - saved.Time < TimeSpan.FromSeconds(15))
-                return saved.Items;
+                return CopyItems(saved.Items);
             else if (_pending.TryGetValue(path, out var active) && !active.IsCompleted) request = active;
             else
             {
@@ -75,8 +76,17 @@ public sealed class NetworkBrowserService
             }
         }
         // A tab owns its wait, not the shared discovery. Closing it must not cancel another pane.
-        return await request.WaitAsync(cancellationToken).ConfigureAwait(false);
+        return CopyItems(await request.WaitAsync(cancellationToken).ConfigureAwait(false));
     }
+
+    // ViewModels update item metadata in place. Each caller owns its display objects.
+    private static IReadOnlyList<FileSystemItem> CopyItems(IReadOnlyList<FileSystemItem> items) =>
+        items.Select(source =>
+        {
+            var item = new FileSystemItem();
+            item.RefreshFrom(source);
+            return item;
+        }).ToArray();
 
     private async Task<IReadOnlyList<FileSystemItem>> EnumerateAsync(string path)
     {

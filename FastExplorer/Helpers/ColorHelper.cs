@@ -109,10 +109,10 @@ public static class ColorHelper
             b1 = x;
         }
 
-        byte r = (byte)(255 * (r1 + m));
-        byte g = (byte)(255 * (g1 + m));
-        byte b = (byte)(255 * (b1 + m));
-        byte a = (byte)(255 * alpha);
+        byte r = (byte)Math.Round(255 * (r1 + m));
+        byte g = (byte)Math.Round(255 * (g1 + m));
+        byte b = (byte)Math.Round(255 * (b1 + m));
+        byte a = (byte)Math.Round(255 * alpha);
 
         return Color.FromArgb(a, r, g, b);
     }
@@ -124,6 +124,7 @@ public static class ColorHelper
     /// <returns>The hexadecimal string representation of the color.</returns>
     public static string ToHex(this Color color)
     {
-        return $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+        return color.A == 255 ? $"#{color.R:X2}{color.G:X2}{color.B:X2}"
+            : $"#{color.A:X2}{color.R:X2}{color.G:X2}{color.B:X2}";
     }
 }

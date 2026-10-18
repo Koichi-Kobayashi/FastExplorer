@@ -91,6 +91,8 @@ internal sealed class FolderColumnWidthStore
                         foreach (var edit in edits)
                             if (!_pending.TryGetValue(edit.Key, out var newer) || newer.Stamp < edit.Value.Stamp)
                                 _pending[edit.Key] = edit.Value;
+                        // Retry a transient lock/IO failure even if the user makes no further edits.
+                        _timer.Change(2000, Timeout.Infinite);
                     }
                 }
             }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
