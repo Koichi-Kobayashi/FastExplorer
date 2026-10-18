@@ -1108,7 +1108,7 @@ Ctrl+C, X, V: copy, cut, paste / Ctrl+Z, Y: undo, redo
   <data name="ShowWindowBorder" xml:space="preserve"><value>Show colored borders when multiple windows are open</value></data>
   <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>Borders appear only when there are two or more windows, including windows in the tray. Each window gets a different identification color, also used by its tray icon badge and preview border.</value></data>
   <data name="GuideUnreleased" xml:space="preserve"><value>Unreleased</value></data>
-  <data name="GuideUnreleasedBody" xml:space="preserve"><value>• Apply the selected colour theme to the file sorting dialog and allow Esc to cancel. Improve theme support in Properties, overwrite confirmations and tag dialogs.
+  <data name="Guide187Body" xml:space="preserve"><value>• Apply the selected colour theme to the file sorting dialog and allow Esc to cancel. Improve theme support in Properties, overwrite confirmations and tag dialogs.
 • Save and restore Details column widths per folder. Split panes and tabs keep independent widths, while existing shared widths remain the defaults for new folders.
 • Added features and release history, including the double-Space sorting shortcut and history based on Git tags since October 4, in all eight supported languages.
 • Enabled downloading and installing Store updates within the app. Updates wait for file operations and no longer leave the app running in the tray when it needs to exit.

@@ -1108,7 +1108,7 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="ShowWindowBorder" xml:space="preserve"><value>打开多个窗口时显示彩色边框</value></data>
   <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>仅在有两个或更多窗口时显示边框，包括托盘中的窗口。每个窗口分配不同的识别颜色，托盘图标徽章和预览边框也使用相同颜色。</value></data>
   <data name="GuideUnreleased" xml:space="preserve"><value>未发布</value></data>
-  <data name="GuideUnreleasedBody" xml:space="preserve"><value>• 文件归类对话框支持所选颜色主题，并可按 Esc 取消。同时改进属性、覆盖确认和标签相关对话框的主题应用。
+  <data name="Guide187Body" xml:space="preserve"><value>• 文件归类对话框支持所选颜色主题，并可按 Esc 取消。同时改进属性、覆盖确认和标签相关对话框的主题应用。
 • 按文件夹保存和恢复详细信息视图的列宽。分栏窗格和标签页各自保持独立列宽，原有的全局列宽保留为新文件夹的初始值。
 • 添加八种语言的功能列表和版本历史，包括连按两次空格键归类的说明，以及基于 10 月 4 日之后 Git 标签的版本记录。
 • 支持在应用内下载并安装 Store 更新。等待文件操作完成，并修复更新需要退出时应用仍驻留托盘的问题。
