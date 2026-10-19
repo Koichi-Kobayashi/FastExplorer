@@ -2168,7 +2168,9 @@ namespace FastExplorer.ViewModels.Pages
             try
             {
                 var ownerWindow = GetDialogOwnerWindow();
-                var status = await StoreAutoUpdater.CheckForUpdatesAsync();
+                var status = await StoreAutoUpdater.CheckForUpdatesAsync(ownerWindow);
+                // 確認後の通知・インストール中まで「確認中」の表示を残さない。
+                IsCheckingForUpdates = false;
 
                 switch (status)
                 {

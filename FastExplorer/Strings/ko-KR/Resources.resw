@@ -1128,4 +1128,6 @@ Ctrl+C, X, V: 복사, 잘라내기, 붙여넣기 / Ctrl+Z, Y: 실행 취소, 다
 • 선택하지 않은 항목을 오른쪽 클릭하면 먼저 선택한 뒤 메뉴를 표시합니다. 선택된 항목을 클릭하면 다중 선택을 유지합니다. 색상 테마에서 설정 화면의 구분선도 더 잘 보이게 했습니다.
 • 분할 창 사이로 탭을 이동한 뒤에는 탭을 닫을 때와 같은 규칙으로 원래 분할 창의 인접 탭을 선택하며 같은 그룹을 우선합니다. 그룹 끝 삽입 표시선의 위치를 수정했습니다.
 • 분할 창 사이 이동 중 반복되는 상태 업데이트를 줄였습니다. 분류 대상 폴더는 대화상자를 열 때가 아니라 실제 사용할 때 만듭니다.</value></data>
+  <data name="UpdateWaitingForFileWork" xml:space="preserve"><value>파일 작업이 완료되기를 기다리는 중…</value></data>
+  <data name="UpdateInstalling" xml:space="preserve"><value>업데이트를 다운로드하고 설치하는 중… 적용 시 Fast Explorer가 닫힐 수 있습니다.</value></data>
 </root>

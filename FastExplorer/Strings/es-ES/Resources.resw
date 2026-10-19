@@ -1128,4 +1128,6 @@ Ctrl+C, X, V: copiar, cortar, pegar / Ctrl+Z, Y: deshacer, rehacer
 • El clic derecho selecciona un elemento no seleccionado antes de abrir su menú; mantiene la selección múltiple al pulsar un elemento seleccionado. Las líneas de Ajustes se ven mejor con temas de color.
 • Al mover una pestaña entre paneles, el panel de origen selecciona una vecina con la misma prioridad de grupo que al cerrarla. Corregido el indicador al final del grupo.
 • Reducidas las actualizaciones repetidas al mover pestañas entre paneles. Las carpetas de clasificación se crean al usarlas, no al abrir el diálogo.</value></data>
+  <data name="UpdateWaitingForFileWork" xml:space="preserve"><value>Esperando a que finalicen las operaciones con archivos…</value></data>
+  <data name="UpdateInstalling" xml:space="preserve"><value>Descargando e instalando la actualización… Fast Explorer puede cerrarse al aplicarla.</value></data>
 </root>

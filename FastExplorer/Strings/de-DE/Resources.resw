@@ -1128,4 +1128,6 @@ Ctrl+C, X, V: kopieren, ausschneiden, einfügen / Ctrl+Z, Y: rückgängig machen
 • Rechtsklick wählt ein bisher nicht ausgewähltes Element vor dem Öffnen des Menüs aus. Bei ausgewählten Elementen bleibt die Mehrfachauswahl erhalten. Trennlinien in Einstellungen sind mit Farbthemen deutlicher.
 • Nach einem Tab-Wechsel zwischen Bereichen wird im Quellbereich wie beim Schließen ein benachbarter Tab derselben Gruppe bevorzugt. Einfügemarkierungen am Gruppenende korrigiert.
 • Wiederholte Zustandsaktualisierungen beim Bereichswechsel reduziert. Sortierordner werden erst bei Verwendung als Ziel erstellt, nicht beim Öffnen des Dialogs.</value></data>
+  <data name="UpdateWaitingForFileWork" xml:space="preserve"><value>Warten auf den Abschluss der Dateiaktionen…</value></data>
+  <data name="UpdateInstalling" xml:space="preserve"><value>Das Update wird heruntergeladen und installiert… Fast Explorer wird bei der Installation möglicherweise geschlossen.</value></data>
 </root>

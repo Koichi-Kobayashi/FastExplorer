@@ -1128,4 +1128,6 @@ Ctrl+C, X, V: copy, cut, paste / Ctrl+Z, Y: undo, redo
 • Right-clicking an unselected item now selects it before opening its menu; existing multi-selection is preserved when clicking a selected item. Settings dividers are clearer with color themes.
 • After a tab moves between panes, the source pane selects a neighboring tab using the same group-aware rule as closing a tab. Corrected group-end drop indicators.
 • Reduced repeated state updates during pane moves. Sorting destination folders are created only when used, rather than when opening the dialog.</value></data>
+  <data name="UpdateWaitingForFileWork" xml:space="preserve"><value>Waiting for file operations to finish…</value></data>
+  <data name="UpdateInstalling" xml:space="preserve"><value>Downloading and installing the update… Fast Explorer may close when it is applied.</value></data>
 </root>

@@ -21,15 +21,17 @@ namespace FastExplorer
             Error               // エラー発生
         }
 
-        public static async Task<UpdateCheckStatus> CheckForUpdatesAsync()
+        public static async Task<UpdateCheckStatus> CheckForUpdatesAsync(Window? owner = null)
         {
             if (!IsPackaged())
                 return UpdateCheckStatus.SkippedUnpackaged;
 
             try
             {
-                var context = CreateStoreContext(Application.Current?.MainWindow);
-                var updates = await context.GetAppAndOptionalStorePackageUpdatesAsync();
+                var context = CreateStoreContext(owner ?? Application.Current?.MainWindow);
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                var updates = await context.GetAppAndOptionalStorePackageUpdatesAsync().AsTask(timeout.Token)
+                    .WaitAsync(timeout.Token);
                 if (updates == null || updates.Count == 0)
                 {
                     return UpdateCheckStatus.NoUpdate;
@@ -162,51 +164,83 @@ namespace FastExplorer
         {
             var app = Application.Current;
             var resident = (app as App)?.Resident;
-            var windows = app?.Windows.Cast<Window>().Select(window => (Window: window, Enabled: window.IsEnabled)).ToArray()
-                ?? Array.Empty<(Window Window, bool Enabled)>();
             try
             {
-                // 適用中の再常駐・再表示・新しいファイル操作を防ぐ。失敗・キャンセルなら復元する。
                 resident?.SetUpdating(true);
-                foreach (var item in windows) item.Window.IsEnabled = false;
-                var history = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
-                while (history?.IsExecuting == true || BackgroundFileWork.IsRunning)
-                    await Task.WhenAll(history?.CurrentOperation ?? Task.CompletedTask, BackgroundFileWork.WaitForCompletionAsync());
-
-                var context = CreateStoreContext(owner ?? app?.MainWindow);
-                var updates = await context.GetAppAndOptionalStorePackageUpdatesAsync();
-                if (updates.Count == 0) return StorePackageUpdateState.Completed;
-
-                // インストールでプロセスが終了する前に、現在のタブを保存する。
-                var settings = App.Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
-                var page = App.Services.GetService(typeof(ExplorerPageViewModel)) as ExplorerPageViewModel;
-                if (settings != null && page != null)
+                var dialog = new StoreUpdateProgressDialog(owner ?? app?.MainWindow,
+                    LocalizationHelper.GetString("UpdateAvailableTitle", "Update Available"),
+                    LocalizationHelper.GetString("Cancel", "Cancel"));
+                return await dialog.RunAsync(async (report, cancellation) =>
                 {
-                    var value = settings.GetSettings();
-                    page.SaveTabSession(value);
-                    settings.SaveSettings(value);
-                }
+                    try
+                    {
+                        report(LocalizationHelper.GetString("UpdateWaitingForFileWork", "Waiting for file operations to finish…"));
+                        var history = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
+                        using var preparation = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+                        preparation.CancelAfter(TimeSpan.FromSeconds(30));
+                        while (history?.IsExecuting == true || BackgroundFileWork.IsRunning)
+                            await Task.WhenAll(history?.CurrentOperation ?? Task.CompletedTask, BackgroundFileWork.WaitForCompletionAsync())
+                                .WaitAsync(preparation.Token);
 
-                var result = context.CanSilentlyDownloadStorePackageUpdates
-                    ? await context.TrySilentDownloadAndInstallStorePackageUpdatesAsync(updates)
-                    : await context.RequestDownloadAndInstallStorePackageUpdatesAsync(updates);
-                return result.OverallState;
+                        report(LocalizationHelper.GetString("CheckingForUpdates", "Checking for updates…"));
+                        // Store consent belongs to the enabled progress window.
+                        var context = CreateStoreContext(dialog);
+                        var updates = await context.GetAppAndOptionalStorePackageUpdatesAsync().AsTask(preparation.Token)
+                            .WaitAsync(preparation.Token);
+                        if (updates.Count == 0) return StorePackageUpdateState.Completed;
+
+                        // インストールでプロセスが終了する前に、現在のタブを保存する。
+                        var settings = App.Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
+                        var page = App.Services.GetService(typeof(ExplorerPageViewModel)) as ExplorerPageViewModel;
+                        if (settings != null && page != null)
+                        {
+                            var value = settings.GetSettings();
+                            page.SaveTabSession(value);
+                            settings.SaveSettings(value);
+                        }
+
+                        cancellation.ThrowIfCancellationRequested();
+                        report(LocalizationHelper.GetString("UpdateInstalling", "Downloading and installing the update… Fast Explorer may close when it is applied."));
+                        using var installation = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+                        installation.CancelAfter(TimeSpan.FromMinutes(15));
+                        var progress = new Progress<StorePackageUpdateStatus>(status => dialog.ReportProgress(status.TotalDownloadProgress));
+                        var operation = context.CanSilentlyDownloadStorePackageUpdates
+                            ? context.TrySilentDownloadAndInstallStorePackageUpdatesAsync(updates)
+                            : context.RequestDownloadAndInstallStorePackageUpdatesAsync(updates);
+                        var result = await operation.AsTask(installation.Token, progress).WaitAsync(installation.Token);
+                        return result.OverallState;
+                    }
+                    catch (OperationCanceledException ex) when (!cancellation.IsCancellationRequested)
+                    {
+                        throw new TimeoutException("The Store update operation did not complete within its time limit.", ex);
+                    }
+                });
+            }
+            catch (OperationCanceledException ex)
+            {
+                // User cancellation restores modality and resident state.
+                LogUpdateFailure(ex);
+                return StorePackageUpdateState.Canceled;
             }
             catch (Exception ex)
             {
-                try
-                {
-                    (App.Services.GetService(typeof(ILoggerFactory)) as ILoggerFactory)?
-                        .CreateLogger("FastExplorer.StoreAutoUpdater").LogError(ex, "Installing Store updates failed.");
-                }
-                catch { /* 診断失敗でもUIと常駐状態を復元する。 */ }
+                LogUpdateFailure(ex);
                 return StorePackageUpdateState.OtherError;
             }
             finally
             {
                 resident?.SetUpdating(false);
-                foreach (var item in windows) item.Window.IsEnabled = item.Enabled;
             }
+        }
+
+        private static void LogUpdateFailure(Exception ex)
+        {
+            try
+            {
+                (App.Services.GetService(typeof(ILoggerFactory)) as ILoggerFactory)?
+                    .CreateLogger("FastExplorer.StoreAutoUpdater").LogError(ex, "Installing Store updates failed or was canceled.");
+            }
+            catch { /* 診断失敗でもUIと常駐状態を復元する。 */ }
         }
     }
 }

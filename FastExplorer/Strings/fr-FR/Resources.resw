@@ -1128,4 +1128,6 @@ Ctrl+C, X, V : copier, couper, coller / Ctrl+Z, Y : annuler, rétablir
 • Le clic droit sélectionne un élément non sélectionné avant d’ouvrir son menu ; la sélection multiple est conservée sur un élément sélectionné. Les séparateurs des réglages sont plus visibles avec les thèmes colorés.
 • Après le déplacement d’un onglet entre volets, le volet source sélectionne un voisin avec la même priorité de groupe qu’à la fermeture. Correction du repère en fin de groupe.
 • Réduction des mises à jour répétées lors du déplacement entre volets. Les dossiers de classement sont créés à leur utilisation, pas à l’ouverture du dialogue.</value></data>
+  <data name="UpdateWaitingForFileWork" xml:space="preserve"><value>En attente de la fin des opérations sur les fichiers…</value></data>
+  <data name="UpdateInstalling" xml:space="preserve"><value>Téléchargement et installation de la mise à jour… Fast Explorer peut se fermer lors de son application.</value></data>
 </root>
