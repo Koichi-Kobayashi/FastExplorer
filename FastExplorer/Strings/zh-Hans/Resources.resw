@@ -1130,4 +1130,11 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
 • 减少窗格间移动时重复的状态更新。文件归类目标文件夹仅在实际使用时创建，不再在打开对话框时创建。</value></data>
   <data name="UpdateWaitingForFileWork" xml:space="preserve"><value>正在等待文件操作完成…</value></data>
   <data name="UpdateInstalling" xml:space="preserve"><value>正在下载并安装更新… 应用更新时，Fast Explorer 可能会关闭。</value></data>
+  <data name="Guide189Body" xml:space="preserve"><value>• 支持因Windows标准15个槽位限制而未显示的已注册Shell叠加图标，并改进了获取过程的稳定性。
+• OneDrive状态列现在可同时显示多个图标，包括同步状态和共享标记。
+• 修复了未更改名称便结束编辑后文件列表无响应的问题，并改进了F5刷新时的输入等待处理。
+• 修复了Microsoft Store更新期间界面卡住的问题。以各支持语言显示文件操作等待、下载和安装进度。
+• 修复了首次打开设置时开关滑块位置和动画未正确显示的问题。
+• 改进了图标和云状态请求的正常取消处理，并修复了加载指示器启动时的动画警告。
+• 修复了“打开方式”加载候选应用时子菜单闪烁或关闭的问题。</value></data>
 </root>

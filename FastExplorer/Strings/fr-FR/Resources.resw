@@ -1130,4 +1130,11 @@ Ctrl+C, X, V : copier, couper, coller / Ctrl+Z, Y : annuler, rétablir
 • Réduction des mises à jour répétées lors du déplacement entre volets. Les dossiers de classement sont créés à leur utilisation, pas à l’ouverture du dialogue.</value></data>
   <data name="UpdateWaitingForFileWork" xml:space="preserve"><value>En attente de la fin des opérations sur les fichiers…</value></data>
   <data name="UpdateInstalling" xml:space="preserve"><value>Téléchargement et installation de la mise à jour… Fast Explorer peut se fermer lors de son application.</value></data>
+  <data name="Guide189Body" xml:space="preserve"><value>• Prise en charge des superpositions Shell enregistrées exclues par la limite standard de 15 emplacements Windows. Récupération plus stable.
+• La colonne d’état OneDrive peut afficher plusieurs icônes ensemble, dont la synchronisation et le partage.
+• Liste bloquée après la fin d’une édition de nom sans modification corrigée. Attente de saisie pendant F5 améliorée.
+• Blocages pendant les mises à jour Microsoft Store corrigés. Attente des opérations de fichiers et progression du téléchargement et de l’installation affichées dans chaque langue.
+• Position et animations incorrectes des interrupteurs au premier affichage des paramètres corrigées.
+• Annulation normale des demandes d’icônes et d’état cloud améliorée. Avertissements d’animation des indicateurs de chargement au démarrage corrigés.
+• Scintillement ou fermeture du sous-menu Ouvrir avec pendant le chargement des applications corrigés.</value></data>
 </root>

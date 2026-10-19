@@ -1130,4 +1130,11 @@ Ctrl+C, X, V: kopieren, ausschneiden, einfügen / Ctrl+Z, Y: rückgängig machen
 • Wiederholte Zustandsaktualisierungen beim Bereichswechsel reduziert. Sortierordner werden erst bei Verwendung als Ziel erstellt, nicht beim Öffnen des Dialogs.</value></data>
   <data name="UpdateWaitingForFileWork" xml:space="preserve"><value>Warten auf den Abschluss der Dateiaktionen…</value></data>
   <data name="UpdateInstalling" xml:space="preserve"><value>Das Update wird heruntergeladen und installiert… Fast Explorer wird bei der Installation möglicherweise geschlossen.</value></data>
+  <data name="Guide189Body" xml:space="preserve"><value>• Registrierte Shell-Overlays außerhalb der üblichen 15 Windows-Slots werden unterstützt. Stabilität beim Abrufen verbessert.
+• Die OneDrive-Statusspalte kann mehrere Symbole zugleich anzeigen, etwa für Synchronisierung und Freigabe.
+• Nicht reagierende Dateiliste nach unverändertem Beenden der Namensbearbeitung behoben. Warten auf Eingaben bei F5 verbessert.
+• Einfrieren bei Microsoft-Store-Updates behoben. Warten auf Dateioperationen und Fortschritt beim Herunterladen und Installieren werden in jeder unterstützten Sprache angezeigt.
+• Falsche Schalterpositionen und Animationen beim ersten Anzeigen der Einstellungen korrigiert.
+• Normales Abbrechen von Symbol- und Cloudstatusabfragen verbessert. Animationswarnungen der Ladeanzeigen beim Start behoben.
+• Flackern oder Schließen des Untermenüs Öffnen mit beim Laden der Appvorschläge behoben.</value></data>
 </root>

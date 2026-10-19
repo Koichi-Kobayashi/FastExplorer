@@ -1130,4 +1130,11 @@ Ctrl+C, X, V: copy, cut, paste / Ctrl+Z, Y: undo, redo
 • Reduced repeated state updates during pane moves. Sorting destination folders are created only when used, rather than when opening the dialog.</value></data>
   <data name="UpdateWaitingForFileWork" xml:space="preserve"><value>Waiting for file operations to finish…</value></data>
   <data name="UpdateInstalling" xml:space="preserve"><value>Downloading and installing the update… Fast Explorer may close when it is applied.</value></data>
+  <data name="Guide189Body" xml:space="preserve"><value>• Added support for registered Shell overlays excluded by Windows' standard 15-slot limit and improved retrieval stability.
+• The OneDrive status column can now show multiple icons together, including sync and sharing indicators.
+• Fixed the file list becoming unresponsive after ending name editing without changes. Improved input waiting during F5 refresh.
+• Fixed UI freezes during Microsoft Store updates. File-operation waiting and download/install progress are shown in each supported language.
+• Fixed incorrect toggle thumb positions and animations when settings first appear.
+• Improved normal cancellation of icon and cloud-status requests and fixed startup animation warnings in loading indicators.
+• Fixed the Open With submenu flickering or closing while application suggestions load.</value></data>
 </root>

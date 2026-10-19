@@ -1130,4 +1130,11 @@ Ctrl+C, X, V: copiar, cortar, pegar / Ctrl+Z, Y: deshacer, rehacer
 • Reducidas las actualizaciones repetidas al mover pestañas entre paneles. Las carpetas de clasificación se crean al usarlas, no al abrir el diálogo.</value></data>
   <data name="UpdateWaitingForFileWork" xml:space="preserve"><value>Esperando a que finalicen las operaciones con archivos…</value></data>
   <data name="UpdateInstalling" xml:space="preserve"><value>Descargando e instalando la actualización… Fast Explorer puede cerrarse al aplicarla.</value></data>
+  <data name="Guide189Body" xml:space="preserve"><value>• Añadido soporte para superposiciones Shell registradas excluidas por el límite estándar de 15 ranuras de Windows. Mejorada la estabilidad de su obtención.
+• La columna de estado de OneDrive puede mostrar varios iconos juntos, incluidos sincronización y uso compartido.
+• Corregida la lista sin respuesta al terminar de editar un nombre sin cambios. Mejorada la espera de entrada al actualizar con F5.
+• Corregidos bloqueos durante las actualizaciones de Microsoft Store. La espera de operaciones de archivos y el progreso de descarga e instalación se muestran en cada idioma.
+• Corregidas la posición y animación de los interruptores al mostrar los ajustes por primera vez.
+• Mejorada la cancelación normal de solicitudes de iconos y estado de nube. Corregidos avisos de animación al iniciar los indicadores de carga.
+• Corregido el parpadeo o cierre del submenú Abrir con al cargar las aplicaciones sugeridas.</value></data>
 </root>
