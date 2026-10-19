@@ -795,7 +795,18 @@ namespace FastExplorer.ViewModels.Pages
         /// 現在のディレクトリを更新します
         /// </summary>
         /// <param name="showProgressRing">プログレスリングを表示するかどうか</param>
-        public async Task Refresh(bool showProgressRing = true)
+        private Task? _pendingExplicitRefresh;
+        private string? _pendingExplicitRefreshPath;
+
+        public Task Refresh(bool showProgressRing = true)
+        {
+            if (_pendingExplicitRefresh is { IsCompleted: false } &&
+                NavigationPathIdentity.Equals(_pendingExplicitRefreshPath, CurrentPath)) return _pendingExplicitRefresh;
+            _pendingExplicitRefreshPath = CurrentPath;
+            return _pendingExplicitRefresh = RefreshCoreAsync(showProgressRing);
+        }
+
+        private async Task RefreshCoreAsync(bool showProgressRing)
         {
             // Rebind currently displayed composites as well as invalidating path-specific Shell state.
             // The ordinary extension icon cache remains shared across tabs and refreshes.
@@ -814,6 +825,8 @@ namespace FastExplorer.ViewModels.Pages
                 // 強制的にリフレッシュするため、forceRefreshパラメータを使用
                 var currentPath = CurrentPath;
                 await NavigateToDirectoryAsync(currentPath, addToHistory: false, forceRefresh: true, showProgressRing: showProgressRing);
+                if (NavigationPathIdentity.Equals(CurrentPath, currentPath) && !_isClosed)
+                    foreach (var item in Items) item.RefreshDateDisplay();
             }
         }
 

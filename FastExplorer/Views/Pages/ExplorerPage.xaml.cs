@@ -7,6 +7,7 @@ using FastExplorer.Helpers.Converter;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
+using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -10622,14 +10623,12 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private async void DataGrid_CellEditEnding(object? sender, DataGridCellEditEndingEventArgs e)
         {
+            LogRenameInputState($"CellEditEnding:{e.EditAction}");
             // キャンセルされた場合は何もしない
             if (e.EditAction == DataGridEditAction.Cancel)
             {
                 // 元の名前とフルパスをクリア
-                _originalItemName = null;
-                _originalFullPath = null;
-                _renamingItem = null;
-                _renamingTab = null;
+                if (!_isCommittingRename) EndRename(endGridEdit: false);
                 return;
             }
             
@@ -10739,10 +10738,7 @@ namespace FastExplorer.Views.Pages
             finally
             {
                 // 元の名前とフルパスをクリア
-                _originalItemName = null;
-                _originalFullPath = null;
-                _renamingItem = null;
-                _renamingTab = null;
+                EndRename(endGridEdit: false);
                 _isCommittingRename = false;
             }
         }
@@ -10777,7 +10773,7 @@ namespace FastExplorer.Views.Pages
         /// リネームモードを終了します
         /// </summary>
         /// <param name="success">リネームが成功した場合はtrue、キャンセルされた場合はfalse</param>
-        private void EndRename(bool success = false)
+        private void EndRename(bool success = false, bool endGridEdit = true)
         {
             // リネームがキャンセルされた場合、元の名前に戻す（ListViewの場合のみ必要）
             // DataGridの場合は、CancelEdit()が自動的に処理するため不要
@@ -10792,7 +10788,7 @@ namespace FastExplorer.Views.Pages
             }
 
             // DataGridの編集モードを終了
-            if (_renamingDataGridRow != null)
+            if (endGridEdit && _renamingDataGridRow != null)
             {
                 var paneToUse = _activePaneBeforeRename >= 0 ? _activePaneBeforeRename : ViewModel.ActivePane;
                 var isSinglePane = _activePaneBeforeRename < 0;  // 退避（EndRename末尾でクリアされるため）
@@ -10856,6 +10852,20 @@ namespace FastExplorer.Views.Pages
 
             // リネーム完了時刻を記録（直後のダブルクリック誤動作防止）
             _renameCompletedTime = DateTime.Now;
+            LogRenameInputState("EndRename");
+        }
+
+        private void LogRenameInputState(string stage)
+        {
+            try
+            {
+                var factory = App.Services.GetService(typeof(ILoggerFactory)) as ILoggerFactory;
+                factory?.CreateLogger("FastExplorer.RenameInput").LogInformation(
+                    "{Stage}: editing={Editing}, committing={Committing}, target={Target}, editor={Editor}, focus={Focus}, capture={Capture}",
+                    stage, _isRenaming, _isCommittingRename, _renamingItem?.FullPath,
+                    _renameTextBox != null, Keyboard.FocusedElement?.GetType().Name, Mouse.Captured?.GetType().Name);
+            }
+            catch { }
         }
 
         /// <summary>
@@ -11117,6 +11127,8 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void RenameTextBox_LostFocus(object sender, RoutedEventArgs e)
         {
+            if (_renamingDataGridRow != null) return;
+            var editor = _renameTextBox;
             // 少し遅延させて、別の操作（例：エラーダイアログ）によるフォーカス喪失を処理
             Dispatcher.BeginInvoke(new Action(() =>
             {
@@ -11128,7 +11140,8 @@ namespace FastExplorer.Views.Pages
 
                 // CancelRename()が呼ばれた場合は、_isRenamingがfalseになっているため、ここでチェック
                 // また、_isCommittingRenameがtrueの場合は、既にCommitRename()が実行中なので、重複実行を防ぐ
-                if (_isRenaming && !_isCommittingRename && _renameTextBox != null && !_renameTextBox.IsFocused)
+                if (_isRenaming && !_isCommittingRename && _renameTextBox != null &&
+                    ReferenceEquals(editor, _renameTextBox) && !_renameTextBox.IsFocused)
                 {
                     // リネーム開始から短い時間（300ms）以内のフォーカス喪失は無視
                     // これは、クリックで編集モードに入った直後の予期しないフォーカス喪失を防ぐため
@@ -11320,7 +11333,39 @@ namespace FastExplorer.Views.Pages
             ? (ViewModel.ActivePane == 0 ? ViewModel.SelectedLeftPaneTab : ViewModel.SelectedRightPaneTab)
             : ViewModel.SelectedTab);
 
-        private static Task RefreshTabAsync(ExplorerTab? tab) => tab?.ViewModel?.Refresh(showProgressRing: true) ?? Task.CompletedTask;
+        private async Task RefreshTabAsync(ExplorerTab? tab)
+        {
+            if (tab?.ViewModel == null) return;
+            var model = tab.ViewModel;
+            var path = model.CurrentPath;
+            int pane = tab == ViewModel.SelectedRightPaneTab ? 2 : 0;
+            ItemsControl? list = model.ViewMode == Models.ViewMode.Details
+                ? (ViewModel.IsSplitPaneEnabled ? FindDataGridInPane(pane) : FindDataGridInSinglePane())
+                : (ViewModel.IsSplitPaneEnabled ? FindListViewInPane(pane) : FindListViewInSinglePane());
+            System.Collections.IList? selection = list is DataGrid grid ? grid.SelectedItems
+                : (list as ListView)?.SelectedItems;
+            var selected = selection?.OfType<FileSystemItem>().ToArray() ?? Array.Empty<FileSystemItem>();
+            var source = list?.ItemsSource;
+            var scroll = list == null ? null : VirtualTreeUtil.FindDescendant<ScrollViewer>(list);
+            var vertical = scroll?.VerticalOffset ?? 0;
+            var horizontal = scroll?.HorizontalOffset ?? 0;
+            await model.Refresh(showProgressRing: true);
+            if (list == null || selection == null || !list.IsVisible ||
+                !ReferenceEquals(source, list.ItemsSource) || model.CurrentPath != path) return;
+            RestoreRefreshedListSelection(list, selected);
+            scroll?.ScrollToVerticalOffset(vertical);
+            scroll?.ScrollToHorizontalOffset(horizontal);
+        }
+
+        private static void RestoreRefreshedListSelection(ItemsControl list, IEnumerable<FileSystemItem> selected)
+        {
+            System.Collections.IList? selection = list is DataGrid grid ? grid.SelectedItems
+                : (list as ListView)?.SelectedItems;
+            if (selection == null) return;
+            selection.Clear();
+            foreach (var item in selected)
+                if (list.Items.Contains(item)) selection.Add(item);
+        }
 
         private async void RefreshButton_Click(object sender, RoutedEventArgs e)
         {
@@ -11391,6 +11436,7 @@ namespace FastExplorer.Views.Pages
 
                 if (_isRenaming && focusedGrid != null && !IsOnRenameTextBox(source))
                 {
+                    LogRenameInputState("OutsideEditorClick");
                     // 同じ DataGrid 内の余白/別セルでも確定（余白クリックの挙動に合わせる）
                     CommitRename();
                     _suppressDelayedRenameOnMouseUp = true;

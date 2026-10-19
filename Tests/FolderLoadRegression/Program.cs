@@ -92,6 +92,24 @@ internal static partial class Program
                 Assert(ReferenceEquals(selected, grid.SelectedItem), "Tag refresh must preserve the selected row.");
                 Assert(model.Items[0].TagsText == "Home" && model.Items.Skip(1).All(item => item.TagsText == string.Empty), "Tag refresh must apply actual SQLite metadata for the whole folder.");
             });
+            Audit("explicit refresh coalesces requests and rebinds unchanged dates", () => {
+                var retained = model.Items[5];
+                var second = model.Items[8];
+                grid.SelectedItems.Clear(); grid.SelectedItems.Add(retained); grid.SelectedItems.Add(second);
+                var timestamp = retained.LastModified;
+                int dateNotifications = 0;
+                retained.PropertyChanged += (_, args) => {
+                    if (args.PropertyName == nameof(FileSystemItem.FormattedDate)) dateNotifications++;
+                };
+                var refresh = model.Refresh();
+                Assert(ReferenceEquals(refresh, model.Refresh()), "Repeated refresh must share the pending task.");
+                Run(refresh);
+                Assert(model.Items.Contains(retained) && retained.LastModified == timestamp, "Unchanged rows and timestamps must be retained.");
+                Assert(dateNotifications > 0, "Explicit refresh must rebind relative dates even when timestamps do not change.");
+                typeof(FastExplorer.Views.Pages.ExplorerPage).GetMethod("RestoreRefreshedListSelection",
+                    BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, new object[] { grid, new[] { retained, second } });
+                Assert(grid.SelectedItems.Contains(retained) && grid.SelectedItems.Contains(second), "The refresh view must restore multiple selection after a collection view reset.");
+            });
             Audit("cancelled refresh discards late worker results", () => {
                 using var cancellation = new CancellationTokenSource();
                 model.IgnoreCancellation = true; model.OnInput = cancellation.Cancel;

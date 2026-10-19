@@ -51,6 +51,28 @@ internal static class Program
         int failures = 0, audits = 0;
         void Audit(string name, Action action) { audits++; try { action(); Console.WriteLine("PASS " + name); } catch (Exception ex) { failures++; Console.WriteLine("FAIL " + name + ": " + (ex.InnerException ?? ex).Message); } }
         try {
+            Audit("unchanged and cancelled grid edits release page input state", () => {
+                var pageType = typeof(FastExplorer.Views.Pages.ExplorerPage);
+                foreach (var action in new[] { DataGridEditAction.Commit, DataGridEditAction.Cancel })
+                {
+                    var page = System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(pageType);
+                    var item = Row(1);
+                    var editor = new TextBox { Text = item.Name };
+                    void Set(string name, object value) => pageType.GetField(name, Private)!.SetValue(page, value);
+                    Set("_isRenaming", true);
+                    Set("_renamingItem", item);
+                    Set("_originalItemName", item.Name);
+                    Set("_originalFullPath", item.FullPath);
+                    Set("_renameTextBox", editor);
+                    Set("_renamingDataGridRow", new DataGridRow());
+                    var args = new DataGridCellEditEndingEventArgs(new DataGridTextColumn(), new DataGridRow(), editor, action);
+                    pageType.GetMethod("DataGrid_CellEditEnding", Private)!.Invoke(page, new object[] { new DataGrid(), args });
+                    Assert(!(bool)pageType.GetField("_isRenaming", Private)!.GetValue(page)!, "Finished edit must stop suppressing clicks.");
+                    Assert(pageType.GetField("_renameTextBox", Private)!.GetValue(page) == null, "Editor must be released.");
+                    Assert(pageType.GetField("_renamingItem", Private)!.GetValue(page) == null, "Rename target must be released.");
+                    Assert(!File.Exists(item.FullPath), "Unchanged edit must not require a filesystem operation.");
+                }
+            });
             Audit("large sort allows input and retains multiple selection", () => {
                 var model = Model(); foreach (var row in Enumerable.Range(0, 4000).Select(Row)) model.Items.Add(row);
                 var grid = new DataGrid { ItemsSource = model.FilteredItemsView, CanUserAddRows = false, SelectionMode = DataGridSelectionMode.Extended };
