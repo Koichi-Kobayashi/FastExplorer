@@ -1824,10 +1824,10 @@
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                       <controls:CloudStatusImage Item="{Binding IconItem}"
+                        Margin="8,0"
                         Session="{Binding DataContext.ViewModel.CloudStatus, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                        Width="{Binding DataContext.ViewModel.CloudStatusIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                         Height="{Binding DataContext.ViewModel.CloudStatusIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                        HorizontalAlignment="Center" VerticalAlignment="Center" UseLayoutRounding="True" />
+                        HorizontalAlignment="Left" VerticalAlignment="Center" UseLayoutRounding="True" />
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
@@ -3421,10 +3421,10 @@
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
                       <controls:CloudStatusImage Item="{Binding IconItem}"
+                        Margin="8,0"
                         Session="{Binding DataContext.ViewModel.CloudStatus, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                        Width="{Binding DataContext.ViewModel.CloudStatusIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                         Height="{Binding DataContext.ViewModel.CloudStatusIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                        HorizontalAlignment="Center" VerticalAlignment="Center" UseLayoutRounding="True" />
+                        HorizontalAlignment="Left" VerticalAlignment="Center" UseLayoutRounding="True" />
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>

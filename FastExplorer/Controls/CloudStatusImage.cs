@@ -10,7 +10,7 @@ using FastExplorer.Services;
 
 namespace FastExplorer.Controls;
 
-/// <summary>A fixed-size status surface; requests originate only from intersecting realized cells.</summary>
+/// <summary>A fixed-height badge strip; requests originate only from intersecting realized cells.</summary>
 public sealed class CloudStatusImage : FrameworkElement
 {
     public static readonly DependencyProperty ItemProperty = DependencyProperty.Register(nameof(Item), typeof(FileSystemItem), typeof(CloudStatusImage), new PropertyMetadata(null, BindingChanged));
@@ -25,22 +25,33 @@ public sealed class CloudStatusImage : FrameworkElement
     private CloudStatusSession? _observedSession;
     private CancellationTokenSource? _request;
     private ImageSource? _image;
+    private ImageSource[]? _images;
     private CloudStatusResult? _status;
     private long _revision, _version;
     private bool _inViewport, _deferred;
+    private string? _themeKey;
+    private string CurrentThemeKey => Wpf.Ui.Appearance.ApplicationThemeManager.GetAppTheme() + "/" + NeutralBrush;
     internal CloudStatusResult? DisplayedStatus => _status;
     internal ImageSource? DisplayedImage => _image;
+    internal IReadOnlyList<ImageSource> DisplayedImages => _images ?? (_image == null ? Array.Empty<ImageSource>() : [_image]);
+    internal bool UsesPresentation => _images != null;
     public CloudStatusImage() : this(CloudStatusCache.Shared) { }
     internal CloudStatusImage(CloudStatusCache cache)
     {
         _cache = cache;
+        ClipToBounds = true;
         SetResourceReference(NeutralBrushProperty, "TextFillColorSecondaryBrush");
         Loaded += (_, _) => Attach();
         Unloaded += (_, _) => { _viewport?.Remove(this); _viewport = null; Observe(false); Reset(); };
         IsVisibleChanged += (_, _) => { if (!IsVisible) Reset(); _viewport?.Dirty(); };
-        SizeChanged += (_, _) => { Reset(); _viewport?.Dirty(); };
+        SizeChanged += (_, e) => { if (e.HeightChanged) Reset(); _viewport?.Dirty(); };
     }
-    protected override Size MeasureOverride(Size availableSize) => new(double.IsNaN(Width) ? 16 : Width, double.IsNaN(Height) ? 16 : Height);
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        double size = double.IsNaN(Height) ? 16 : Height;
+        int count = _images?.Length ?? 1;
+        return new(double.IsNaN(Width) ? count * size + Math.Max(0, count - 1) * 2 : Width, size);
+    }
     private static void BindingChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
     { var view = (CloudStatusImage)sender; view.Observe(view.IsLoaded); view.Reset(); view._viewport?.Dirty(); }
     private static void ThemeChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e)
@@ -72,18 +83,29 @@ public sealed class CloudStatusImage : FrameworkElement
     }
     private void SessionUpdated(object? sender, PropertyChangedEventArgs e) { Reset(); _viewport?.Dirty(); }
     private void LanguageChanged(object? sender, string language) => UpdateTooltip();
-    private void UpdateTooltip() => ToolTip = _status == null ? null : LocalizationHelper.GetString(_status.TooltipKey);
+    private void UpdateTooltip()
+    {
+        if (_status == null) { ToolTip = null; return; }
+        var labels = new List<string> { LocalizationHelper.GetString(_status.TooltipKey) };
+        if (_images != null && _status.Presentation is { } presentation)
+            labels.AddRange(presentation.Badges.Select(b => b.DisplayValue).OfType<string>().Where(s => !string.IsNullOrWhiteSpace(s)));
+        ToolTip = string.Join(" / ", labels.Distinct(StringComparer.Ordinal));
+    }
     private void Reset()
     {
         _revision++; _version = 0; _deferred = false;
         _request?.Cancel(); _request = null;
-        _status = null; _image = null; ToolTip = null; InvalidateVisual();
+        _status = null; _image = null; _images = null; ToolTip = null; InvalidateMeasure(); InvalidateVisual();
+        _themeKey = null;
     }
     internal void UpdateViewport(bool visible)
     {
         if (!visible || !IsLoaded || !IsVisible || Session is not { IsEligible: true, IsActive: true } session)
         { if (_inViewport || _request != null) Reset(); _inViewport = false; return; }
         _inViewport = true;
+        string themeKey = CurrentThemeKey;
+        if (_themeKey != null && _themeKey != themeKey) Reset();
+        _themeKey = themeKey;
         if (_request != null || _deferred || Item is not { IsNetworkResource: false } item ||
             !session.Accepts(item.FullPath, session.Generation) || (_status != null && _cache.IsCurrent(item.FullPath, _version))) return;
         var ct = CancellationTokenSource.CreateLinkedTokenSource(session.Token);
@@ -101,9 +123,12 @@ public sealed class CloudStatusImage : FrameworkElement
             _version = found.Version; _status = found.Status with { Generation = generation };
             item.CloudStatus = _status; UpdateTooltip(); InvalidateVisual();
             var dpi = VisualTreeHelper.GetDpi(this);
-            int pixels = Math.Clamp((int)Math.Ceiling(Math.Max(ActualWidth * dpi.DpiScaleX, ActualHeight * dpi.DpiScaleY)), 12, 64);
-            var image = await CloudStatusImages.Shared.GetAsync(_status.State, pixels, (int)Math.Round(dpi.PixelsPerInchX), NeutralBrush.ToString()).WaitAsync(cancellation.Token);
-            if (Accepts() && _cache.IsCurrent(path, found.Version)) { _image = image; InvalidateVisual(); }
+            int pixels = Math.Clamp((int)Math.Ceiling(ActualHeight * Math.Max(dpi.DpiScaleX, dpi.DpiScaleY)), 12, 64);
+            int resolution = (int)Math.Round(dpi.PixelsPerInchX);
+            var images = await CloudStatusImages.Shared.GetPresentationAsync(_status.Presentation, pixels, resolution, CurrentThemeKey).WaitAsync(cancellation.Token);
+            var image = images == null ? await CloudStatusImages.Shared.GetAsync(_status.State, pixels, resolution, CurrentThemeKey).WaitAsync(cancellation.Token) : images[0];
+            if (Accepts() && _cache.IsCurrent(path, found.Version))
+            { _images = images; _image = image; UpdateTooltip(); InvalidateMeasure(); InvalidateVisual(); }
         }
         catch (OperationCanceledException)
         {
@@ -112,7 +137,7 @@ public sealed class CloudStatusImage : FrameworkElement
         }
         catch (Exception ex)
         {
-            if (Accepts()) { _status = CloudStatusResult.FromShell(path, ex.HResult, 0, 0) with { Generation = generation }; item.CloudStatus = _status; UpdateTooltip(); InvalidateVisual(); }
+            if (Accepts() && _status == null) { _status = CloudStatusResult.FromShell(path, ex.HResult, 0, 0) with { Generation = generation }; item.CloudStatus = _status; UpdateTooltip(); InvalidateVisual(); }
         }
         finally { if (ReferenceEquals(_request, cancellation)) _request = null; cancellation.Dispose(); }
         bool Accepts() => !cancellation.IsCancellationRequested && revision == _revision && IsLoaded && IsVisible &&
@@ -123,8 +148,17 @@ public sealed class CloudStatusImage : FrameworkElement
         base.OnRender(dc);
         // Transparent surface keeps neutral/empty status tooltips hit-testable.
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
-        if (_status == null || _status.State == CloudItemState.None) return;
-        if (_image != null) { dc.DrawImage(_image, new Rect(RenderSize)); return; }
+        if (_status == null) return;
+        if (_images != null)
+        {
+            double side = ActualHeight;
+            double width = _images.Length * side + (_images.Length - 1) * 2;
+            double start = Math.Max(0, (ActualWidth - width) / 2);
+            for (int i = 0; i < _images.Length; i++) dc.DrawImage(_images[i], new Rect(start + i * (side + 2), 0, side, side));
+            return;
+        }
+        if (_status.State == CloudItemState.None) return;
+        if (_image != null) { double side = Math.Min(ActualWidth, ActualHeight); dc.DrawImage(_image, new Rect((ActualWidth - side) / 2, (ActualHeight - side) / 2, side, side)); return; }
         double size = Math.Min(ActualWidth, ActualHeight);
         if (size <= 0) return;
         dc.PushTransform(new TranslateTransform((ActualWidth - size) / 2, (ActualHeight - size) / 2));

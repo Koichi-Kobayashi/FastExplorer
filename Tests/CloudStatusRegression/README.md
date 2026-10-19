@@ -1,6 +1,6 @@
 # クラウド同期状態の表示・キャッシュ・アイコン更新の回帰テスト
 
-リポジトリのルートから実行します。テスト用設定・画像・性能結果は `.test-results/cloud-status` に保存し、実際の OneDrive ファイルの内容や同期状態は変更しません。
+リポジトリのルートから実行します。テスト用設定・画像・性能結果は `logs/cloud-status-regression` に保存し、実際の OneDrive ファイルの内容や同期状態は変更しません。
 
 ```powershell
 dotnet build Tests/CloudStatusRegression/CloudStatusRegression.csproj -m:1 -nr:false -p:UseSharedCompilation=false
@@ -23,7 +23,23 @@ dotnet Tests/CloudStatusRegression/bin/Debug/net10.0-windows10.0.22621.0/CloudSt
 
 ```powershell
 dotnet build Tests/TabDisplayRegression/TabDisplayRegression.csproj -m:1 -nr:false -p:UseSharedCompilation=false
-dotnet Tests/TabDisplayRegression/bin/Debug/net10.0-windows10.0.22621.0/TabDisplayRegression.dll --details-columns-only --test-root .test-results
-dotnet Tests/TabDisplayRegression/bin/Debug/net10.0-windows10.0.22621.0/TabDisplayRegression.dll --density-only --test-root .test-results
-dotnet Tests/TabDisplayRegression/bin/Debug/net10.0-windows10.0.22621.0/TabDisplayRegression.dll --tab-interactions-only --test-root .test-results
+dotnet Tests/TabDisplayRegression/bin/Debug/net10.0-windows10.0.22621.0/TabDisplayRegression.dll --details-columns-only --test-root logs
+dotnet Tests/TabDisplayRegression/bin/Debug/net10.0-windows10.0.22621.0/TabDisplayRegression.dll --density-only --test-root logs
+dotnet Tests/TabDisplayRegression/bin/Debug/net10.0-windows10.0.22621.0/TabDisplayRegression.dll --tab-interactions-only --test-root logs
 ```
+
+UIStatus の追加テストは通常のテスト実行に含まれます。Windows が生成したメモリプロパティストア、ネストした CustomStates、形式不適合、画像の部分失敗、順序、F5 相当の失効、行再利用、テーマ／サイズ／DPI 相当の描画を検証します。モックの追加バッジには既知の同期画像を使い、共有を推測した人型は使いません。
+
+実項目の本体取得・本体コントロール描画・取得時間比較（通常ユーザー、非 AppContainer）:
+
+```powershell
+./scripts/Invoke-LoggedCommand.ps1 -Name uistatus-native -Command @('C:\Program Files\dotnet\dotnet.exe', 'Tests/CloudStatusRegression/bin/Debug/net10.0-windows10.0.22621.0/CloudStatusRegression.dll', '--native-presentation', 'C:\Users\kobayashi\OneDrive\図1.png', 'C:\Users\kobayashi\OneDrive\aws', 'C:\Users\kobayashi\OneDrive\Microsoft File Share')
+```
+
+実際の ExplorerPage XAML を隔離設定で描画する追加モード（同じ既存3項目の Shell メタデータだけを使用）:
+
+```powershell
+./scripts/Invoke-LoggedCommand.ps1 -Name uistatus-page -Command @('C:\Program Files\dotnet\dotnet.exe', 'Tests/TabDisplayRegression/bin/Debug/net10.0-windows10.0.22621.0/TabDisplayRegression.dll', '--native-uistatus-page', '--test-root', 'logs')
+```
+
+Single/Split × Top/Side × Light/Dark × 3密度を `logs/uistatus-application-page-*.png` へ出力します。通常起動した FastExplorer.exe のセッションを操作する試験とは区別してください。サンプルを共有解除した場合など、期待する既存の状態が変わった環境では件数のアサーションも変わります。共有・同期設定をテストのために変更しません。

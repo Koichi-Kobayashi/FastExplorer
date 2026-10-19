@@ -9,13 +9,21 @@ public enum CloudItemState
 
 public enum CloudStatusOutcome { Success, NotProvided, Failed, UnknownValue, Conflicting }
 
+public enum CloudPresentationOutcome { Success, NotProvided, Unsupported, Failed }
+public sealed record CloudStatusBadge(string ImageReference, string? DisplayValue = null);
+
+/// <summary>Ordered provider presentation, independent of synchronization/ sharing semantics.</summary>
+public sealed record CloudStatusPresentation(CloudPresentationOutcome Outcome,
+    IReadOnlyList<CloudStatusBadge> Badges, int? HResult = null,
+    string Source = "IShellItem2/UIStatus/validated property stores");
+
 /// <summary>Facts only: local availability/pinning never implies transfer activity.</summary>
 public sealed record CloudFileFacts(uint PlaceholderState, uint Attributes, uint ReparseTag,
     int? PinState = null, int? InSyncState = null, long? OnDiskBytes = null, int? HResult = null);
 
 public sealed record CloudStatusResult(string Path, CloudItemState State, CloudStatusOutcome Outcome,
     uint? RawState, ushort? NativeType, string Source, int? HResult, DateTimeOffset RetrievedAt,
-    long Generation = 0, CloudFileFacts? Facts = null)
+    long Generation = 0, CloudFileFacts? Facts = null, CloudStatusPresentation? Presentation = null)
 {
     public string TooltipKey => Outcome == CloudStatusOutcome.Failed ? "CloudStatusUnavailable" :
         State == CloudItemState.Unknown ? "CloudStatusUnknown" : "CloudStatus" + State;

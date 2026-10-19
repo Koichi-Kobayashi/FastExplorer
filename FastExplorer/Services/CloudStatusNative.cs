@@ -36,7 +36,8 @@ internal static class CloudStatusNative
         }
         catch { return null; }
     }
-    internal static CloudStatusResult Read(string path)
+    internal static CloudStatusResult Read(string path) => Read(path, true);
+    internal static CloudStatusResult Read(string path, bool includePresentation)
     {
         if (Environment.TickCount64 < Interlocked.Read(ref _unavailableUntil))
             return new CloudStatusResult(path, CloudItemState.Unknown, CloudStatusOutcome.NotProvided,
@@ -53,6 +54,8 @@ internal static class CloudStatusNative
             ushort type = unchecked((ushort)Marshal.ReadInt16(value));
             uint raw = type == 19 ? unchecked((uint)Marshal.ReadInt32(value, 8)) : 0;
             var result = CloudStatusResult.FromShell(path, hr, type, raw);
+            if (includePresentation && IsAppContainer != true)
+                result = result with { Presentation = CloudStatusPresentationNative.Read(item) };
             if (result.Outcome == CloudStatusOutcome.Success) return result;
             if (IsAppContainer == true)
             {
@@ -60,7 +63,8 @@ internal static class CloudStatusNative
                 return result; // Do not repeatedly call inaccessible CFAPI from this environment.
             }
             // Supplement unknown results with facts only. Never infer a status icon from these facts.
-            return result with { Facts = ReadFacts(path) };
+            try { return result with { Facts = ReadFacts(path) }; }
+            catch { return result; } // Supplemental metadata cannot discard valid UIStatus.
         }
         catch (Exception ex) { return CloudStatusResult.FromShell(path, ex.HResult, 0, 0); }
         finally
@@ -119,8 +123,15 @@ internal static class CloudStatusNative
     }
     internal static BitmapSource? LoadImage(string reference, int pixels)
     {
+        if (!CloudStatusPresentationNative.ValidReference(reference)) return null;
         var location = new System.Text.StringBuilder(Environment.ExpandEnvironmentVariables(reference), 32768);
         int index = PathParseIconLocationW(location);
+        string path = location.ToString();
+        // Resource loading must not reach a network or hydrate a cloud placeholder.
+        if (!Path.IsPathFullyQualified(path) || path.StartsWith(@"\\") ||
+            !new[] { ".dll", ".exe", ".ico" }.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase)) return null;
+        var attributes = File.GetAttributes(path);
+        if (((uint)attributes & (0x1000u | 0x40000u | 0x400000u | 0x400u)) != 0) return null;
         IntPtr icon = IntPtr.Zero;
         try
         {

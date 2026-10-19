@@ -55,7 +55,15 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--pane-selection-only"))
+            if (args.Contains("--native-uistatus-page"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme); ConfigurePageResources(app);
+                    CheckNativeUiStatusPage(root, theme);
+                }
+            }
+            else if (args.Contains("--pane-selection-only"))
             {
                 CheckPaneSelectionAfterMove(root);
             }

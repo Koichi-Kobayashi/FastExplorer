@@ -17,10 +17,10 @@ using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
 
-internal static class Program
+internal static partial class Program
 {
     private static int _checks;
-    private static readonly string Root = Path.GetFullPath(".test-results/cloud-status");
+    private static readonly string Root = Path.GetFullPath("logs/cloud-status-regression");
     private static readonly List<Window> Windows = new();
     private static void Check(bool value, string message) { _checks++; if (!value) throw new Exception(message); }
     private static void PumpUntil(Func<bool> ready, int timeout = 15000)
@@ -67,6 +67,7 @@ internal static class Program
             Console.WriteLine(JsonSerializer.Serialize(new { CloudStatusNative.IsAppContainer, results }, new JsonSerializerOptions { WriteIndented = true }));
             app.Shutdown(); return 0;
         }
+        if (args.FirstOrDefault() == "--native-presentation") { NativePresentation(args.Skip(1).ToArray()); app.Shutdown(); return 0; }
         int failures = 0;
         void Audit(string name, Action action)
         {
@@ -74,6 +75,7 @@ internal static class Program
             catch (Exception ex) { failures++; Console.WriteLine("FAIL " + name + ": " + ex); }
             finally { foreach (var w in Windows.ToArray()) Close(w); }
         }
+        Audit("UIStatus public stores, ordered composition, fallback and production rendering", PresentationChecks);
         Audit("SDK states, empty vs zero, errors, unknown and conflicting facts", StateChecks);
         Audit("OneDrive boundaries, accounts, virtual paths", RootChecks);
         Audit("legacy layout migration and settings roundtrip", SettingsChecks);
