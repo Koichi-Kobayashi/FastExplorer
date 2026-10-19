@@ -2777,7 +2777,9 @@ namespace FastExplorer.ShellContextMenu
                         return;
                     }
                     session = loaded;
-                    root.Items.Clear();
+                    // 子項目が一瞬でも空になるとWPFがPopupを閉じるため、
+                    // 選択画面への項目を残したまま読み込み表示を候補へ置き換える。
+                    var insertionIndex = 0;
                     var others = Entry(LocalizationHelper.GetString("OpenWithOtherApplications", "その他のプログラム"));
                     foreach (var candidate in loaded.Candidates)
                     {
@@ -2793,16 +2795,16 @@ namespace FastExplorer.ShellContextMenu
                             try { await invocation; }
                             catch (Exception ex) { await ShowErrorAsync(ex); }
                         };
-                        if (candidate.Recommended) root.Items.Add(item);
+                        if (candidate.Recommended) root.Items.Insert(insertionIndex++, item);
                         else others.Items.Add(item);
                     }
                     if (others.Items.Count > 0)
                     {
                         others.SubmenuOpened += (_, _) => ApplySubmenuStyle(others, backgroundBrush, borderBrush, foregroundBrush);
-                        root.Items.Add(others);
+                        root.Items.Insert(insertionIndex++, others);
                     }
-                    if (root.Items.Count > 0) root.Items.Add(new System.Windows.Controls.Separator());
-                    root.Items.Add(choose);
+                    if (insertionIndex > 0) root.Items.Insert(insertionIndex, new System.Windows.Controls.Separator());
+                    root.Items.Remove(status);
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested) { }
                 catch (Exception ex)

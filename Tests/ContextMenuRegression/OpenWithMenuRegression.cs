@@ -63,9 +63,18 @@ internal static class OpenWithMenuRegression
             menu.IsSubmenuOpen = true; menu.IsSubmenuOpen = false;
             Pump();
             assert(menu.Items.Count == 1, "Closing must remove loading/candidate items");
+            var emptiedDuringLoad = false;
+            System.Collections.Specialized.NotifyCollectionChangedEventHandler observeItems = (_, _) =>
+            {
+                if (menu.Items.Count == 0) emptiedDuringLoad = true;
+            };
+            ((System.Collections.Specialized.INotifyCollectionChanged)menu.Items).CollectionChanged += observeItems;
             menu.IsSubmenuOpen = true;
             Wait(() => menu.Items.OfType<MenuItem>().Any(i => i.Items.Count > 0) || menu.Items.Count == expected.Length + 2 ||
                 (expected.Length == 0 && menu.Items.Count == 1 && menu.Items.OfType<MenuItem>().All(i => i.IsEnabled)));
+            ((System.Collections.Specialized.INotifyCollectionChanged)menu.Items).CollectionChanged -= observeItems;
+            assert(!emptiedDuringLoad, "Loading candidates must never empty the open submenu and close its popup");
+            assert(menu.IsSubmenuOpen, "Open With submenu must stay open after loading candidates");
             var all = menu.Items.OfType<MenuItem>().SelectMany(i => i.Items.Count > 0 ? i.Items.OfType<MenuItem>() : i.Icon is Wpf.Ui.Controls.ImageIcon ? new[] { i } : Array.Empty<MenuItem>()).ToArray();
             assert(all.Select(i => i.Header!.ToString()!).Order().SequenceEqual(expected.Order()), "Menu must retain every distinct handler, including equal display names");
             assert(all.All(i => i.Icon is Wpf.Ui.Controls.ImageIcon { Source: not null, Width: 16, Height: 16 }), "Every handler must have a cached icon");
