@@ -49,12 +49,32 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        if (args.FirstOrDefault() == "--fake-overlay-worker") return RegisteredOverlayChecks.FakeWorker(args);
         Directory.CreateDirectory(Root);
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
         try
         {
             if (args.FirstOrDefault() == "--probe") return Probe(args[1], args.Length > 2 ? args[2] : null);
+            if (args.FirstOrDefault() == "--registered-probe")
+            {
+                using var client = new IsolatedShellOverlay.Client();
+                var worker = new StaDispatcherWorker();
+                foreach (string path in args.Skip(1))
+                {
+                    var clock = Stopwatch.StartNew();
+                    var descriptor = Run(worker.RunAsync(() => client.Query(path)));
+                    Console.WriteLine($"REGISTERED_PROBE path={path}; success={descriptor.Success}; base={descriptor.BaseIndex}; slot={descriptor.OverlaySlot}; provider={descriptor.ProviderKey}; badge={descriptor.Badge?.PixelWidth}; elapsedMs={clock.ElapsedMilliseconds}");
+                    foreach (int size in new[] { 16, 32, 48, 64, 128, 256 })
+                    {
+                        var result = Run(ShellOverlayCache.Shared.GetAsync(path, size, 144, default));
+                        Check(result.Success, "real isolated path query must succeed");
+                        if (result.OverlaySlot != 0) Check(result.Image?.PixelWidth == size, "real isolated render must return the requested physical size");
+                        Console.WriteLine($"REGISTERED_RENDER pixels={size}; success={result.Success}; image={result.Image?.PixelWidth}");
+                    }
+                }
+                return 0;
+            }
             int failures = 0;
             void Audit(string name, Action test)
             {
@@ -62,6 +82,9 @@ internal static class Program
                 catch (Exception ex) { failures++; Console.WriteLine("FAIL " + name + ": " + ex); }
                 finally { foreach (var window in Windows.ToArray()) Close(window); }
             }
+            Audit("registered handlers beyond 15, HRESULTs, priority and ownership", () => RegisteredOverlayChecks.Providers(Check));
+            Audit("custom composition, DPI and provider image cache separation", () => RegisteredOverlayChecks.Drawing(Check, Run));
+            Audit("isolated worker crash, timeout, quarantine and restart limit", () => RegisteredOverlayChecks.Isolation(Check));
             Audit("Shell packed indices and failure vs zero", () =>
             {
                 Check(ShellOverlayNative.Unpack(unchecked((int)0x02000123)) == (0x123, 2), "base index and overlay slot must be separated");
@@ -224,15 +247,24 @@ internal static class Program
                     Run(model.NavigateToDirectoryAsync(Root)); int invalidations = 0;
                     void Invalidated(string? path) { if (path == Root) invalidations++; }
                     ShellOverlayCache.Shared.Invalidated += Invalidated;
+                    void WaitForRefresh(int previous)
+                    {
+                        PumpUntil(() => invalidations > previous);
+                        // Invalidated fires at Refresh entry. Wait for the navigation and its
+                        // queued watcher replacement before mutating the next fixture file.
+                        var navigation = (Task?)typeof(ExplorerViewModel).GetField("_activeNavigationTask", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(model);
+                        if (navigation != null) Run(navigation);
+                        app.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                    }
                     try
                     {
                         Run(model.Refresh()); Check(invalidations >= 1, "F5 path must invalidate state before list reload");
                         string watched = Path.Combine(Root, "watched.txt");
                         int before = invalidations; File.WriteAllText(watched, "created");
-                        PumpUntil(() => invalidations > before); Check(true, "file creation invalidates via existing watcher refresh");
-                        before = invalidations; File.AppendAllText(watched, "changed"); PumpUntil(() => invalidations > before);
-                        before = invalidations; string renamed = Path.Combine(Root, "renamed.txt"); File.Move(watched, renamed); PumpUntil(() => invalidations > before);
-                        before = invalidations; File.Delete(renamed); PumpUntil(() => invalidations > before);
+                        WaitForRefresh(before); Check(true, "file creation invalidates via existing watcher refresh");
+                        before = invalidations; File.AppendAllText(watched, "changed"); WaitForRefresh(before);
+                        before = invalidations; string renamed = Path.Combine(Root, "renamed.txt"); File.Move(watched, renamed); WaitForRefresh(before);
+                        before = invalidations; File.Delete(renamed); WaitForRefresh(before);
                         Check(true, "content, rename and deletion also invalidate visible folder state");
                     }
                     finally { ShellOverlayCache.Shared.Invalidated -= Invalidated; }
@@ -303,6 +335,18 @@ internal static class Program
         Check(plain.Success, "ordinary file query succeeds");
         var folder = Run(worker.RunAsync(() => ShellOverlayNative.Query(Root)));
         Check(folder.Success, "folder query succeeds");
+        int childId = 0;
+        using (var client = new IsolatedShellOverlay.Client(start =>
+        {
+            var child = Process.Start(start)!; childId = child.Id; return child;
+        }))
+        {
+            Check(Run(worker.RunAsync(() => client.Query(Root))).Success, "real isolated registry/COM query must succeed");
+            using var child = Process.GetProcessById(childId);
+            _ = child.Handle;
+            client.Dispose();
+            Check(child.WaitForExit(3000) && child.ExitCode == 0, "normal worker shutdown must release COM on its STA and exit without forced termination");
+        }
         Check(!Run(worker.RunAsync(() => ShellOverlayNative.Query(Path.Combine(Root, "missing", "no-file")))).Success, "missing path returns failure");
         var cache = new ShellOverlayCache();
         foreach (int size in new[] { 16, 20, 24, 32, 48, 64, 96, 128, 192, 256 })

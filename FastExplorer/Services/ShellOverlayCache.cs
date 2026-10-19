@@ -1,6 +1,8 @@
 using FastExplorer.Helpers;
 using System.Diagnostics;
 using System.Windows.Media.Imaging;
+using System.Windows;
+using System.Windows.Media;
 
 namespace FastExplorer.Services;
 
@@ -25,7 +27,7 @@ internal sealed class ShellOverlayCache
     internal event Action<string?>? Invalidated;
 
     internal readonly record struct Result(bool Success, int OverlaySlot, BitmapSource? Image, long Version);
-    private readonly record struct RenderKey(int Base, int Overlay, int Pixels, int Dpi);
+    private readonly record struct RenderKey(int Base, int Overlay, int Pixels, int Dpi, string? Provider);
     private sealed record CachedImage(Task<BitmapSource?> Work, long Expires);
     private sealed class Entry(string path, long version)
     {
@@ -40,7 +42,7 @@ internal sealed class ShellOverlayCache
     internal ShellOverlayCache(Func<string, ShellOverlayNative.Descriptor>? query = null,
         Func<ShellOverlayNative.Descriptor, int, BitmapSource?>? render = null, Func<long>? clock = null)
     {
-        _query = query ?? ShellOverlayNative.Query;
+        _query = query ?? IsolatedShellOverlay.Query;
         _render = render ?? Render;
         _clock = clock ?? (() => Environment.TickCount64);
     }
@@ -74,7 +76,7 @@ internal sealed class ShellOverlayCache
                 return new(descriptor.Success, descriptor.OverlaySlot, null, entry.Version);
             pixels = Math.Clamp(pixels, 16, 512);
             Task<BitmapSource?> image;
-            var key = new RenderKey(descriptor.BaseIndex, descriptor.OverlaySlot, pixels, dpi);
+            var key = new RenderKey(descriptor.BaseIndex, descriptor.OverlaySlot, pixels, dpi, descriptor.ProviderKey);
             lock (_gate)
             {
                 if (_images.TryGetValue(key, out var cached) && cached.Expires > _clock()) image = cached.Work;
@@ -153,8 +155,26 @@ internal sealed class ShellOverlayCache
 
     private static BitmapSource? Render(ShellOverlayNative.Descriptor descriptor, int pixels)
     {
+        if (descriptor.Badge is { } badge)
+        {
+            // The base is explicitly requested without ADDOVERLAYS. Never paint over a Shell composite.
+            int imageList = pixels <= 16 ? 1 : pixels <= 32 ? 0 : pixels <= 48 ? 2 : 4;
+            var normal = descriptor.Isolated ? IsolatedShellOverlay.Render(descriptor, pixels)
+                : ShellImageList.GetIcon(imageList, descriptor.BaseIndex, pixels) ?? descriptor.Composite;
+            if (normal == null) return null;
+            var visual = new DrawingVisual();
+            using (var drawing = visual.RenderOpen())
+            {
+                drawing.DrawImage(normal, new Rect(0, 0, pixels, pixels));
+                double size = pixels <= 32 ? pixels : 16 + pixels * 5.0 / 16;
+                drawing.DrawImage(badge, new Rect(0, pixels - size, size, size));
+            }
+            var result = new RenderTargetBitmap(pixels, pixels, 96, 96, PixelFormats.Pbgra32);
+            result.Render(visual); result.Freeze(); return result;
+        }
         // A: Shell-composited HICON. B: for larger sizes, ask Shell's own ImageList to compose
         // the base image and the returned overlay mask. No custom badge positioning or double overlay.
+        if (descriptor.Isolated) return IsolatedShellOverlay.Render(descriptor, pixels);
         if (pixels <= 32 && descriptor.Composite != null) return descriptor.Composite;
         int list = pixels <= 16 ? 1 : pixels <= 32 ? 0 : pixels <= 48 ? 2 : 4;
         return ShellImageList.GetIcon(list, descriptor.BaseIndex, pixels, descriptor.OverlaySlot) ?? descriptor.Composite;

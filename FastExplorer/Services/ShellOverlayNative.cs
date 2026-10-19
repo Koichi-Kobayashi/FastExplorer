@@ -8,7 +8,8 @@ namespace FastExplorer.Services;
 /// <summary>Asks Shell to choose the overlay. No provider DLLs or status engines are called directly.</summary>
 internal static class ShellOverlayNative
 {
-    internal readonly record struct Descriptor(bool Success, int BaseIndex, int OverlaySlot, BitmapSource? Composite);
+    internal readonly record struct Descriptor(bool Success, int BaseIndex, int OverlaySlot, BitmapSource? Composite,
+        string? ProviderKey = null, BitmapSource? Badge = null, bool Isolated = false);
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct FileInfo
@@ -31,7 +32,7 @@ internal static class ShellOverlayNative
     internal static (int BaseIndex, int OverlaySlot) Unpack(int index)
         => ((int)(unchecked((uint)index) & 0x00ffffff), (int)(unchecked((uint)index) >> 24));
 
-    internal static Descriptor Query(string identity)
+    internal static Descriptor Query(string identity, bool overlays = true)
     {
         var info = new FileInfo();
         IntPtr pidl = IntPtr.Zero;
@@ -39,7 +40,7 @@ internal static class ShellOverlayNative
         {
             // ICON is required by both ADDOVERLAYS and OVERLAYINDEX. SYSICONINDEX changes
             // the function return value to an image-list handle; it is NOT the returned HICON.
-            const uint flags = 0x100 | 0x20 | 0x40 | 0x4000;
+            uint flags = 0x100 | 0x4000 | (overlays ? 0x20u | 0x40u : 0);
             IntPtr result;
             if (identity.Length >= 260 || identity.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) || identity.StartsWith("::{", StringComparison.Ordinal))
             {

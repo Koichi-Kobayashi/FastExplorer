@@ -9,6 +9,7 @@ internal sealed class StaDispatcherWorker
     [DllImport("ole32.dll")] private static extern int OleInitialize(IntPtr reserved);
     [DllImport("ole32.dll")] private static extern void OleUninitialize();
     private readonly TaskCompletionSource<Dispatcher> _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource _stopped = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     internal StaDispatcherWorker()
     {
@@ -18,6 +19,7 @@ internal sealed class StaDispatcherWorker
             if (initialized < 0)
             {
                 _ready.TrySetException(Marshal.GetExceptionForHR(initialized) ?? new COMException("Shell COM initialization failed", initialized));
+                _stopped.TrySetResult();
                 return;
             }
             try
@@ -25,7 +27,7 @@ internal sealed class StaDispatcherWorker
                 _ready.TrySetResult(Dispatcher.CurrentDispatcher);
                 Dispatcher.Run();
             }
-            finally { OleUninitialize(); }
+            finally { OleUninitialize(); _stopped.TrySetResult(); }
         }) { IsBackground = true, Name = "FastExplorer shell icon worker" };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
@@ -35,5 +37,12 @@ internal sealed class StaDispatcherWorker
     {
         var dispatcher = await _ready.Task.ConfigureAwait(false);
         return await dispatcher.InvokeAsync(work, DispatcherPriority.Background).Task.ConfigureAwait(false);
+    }
+
+    internal async Task ShutdownAsync()
+    {
+        var dispatcher = await _ready.Task.ConfigureAwait(false);
+        dispatcher.BeginInvokeShutdown(DispatcherPriority.Background);
+        await _stopped.Task.ConfigureAwait(false);
     }
 }
