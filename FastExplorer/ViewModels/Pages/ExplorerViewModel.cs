@@ -4431,7 +4431,7 @@ namespace FastExplorer.ViewModels.Pages
         [RelayCommand]
         private async Task RenameItem(object? parameter)
         {
-            if (IsNetworkContainer) return;
+            if (IsNetworkContainer || IsRecycleBinView) return;
             if (parameter is not (string oldPath, string newName))
                 return;
 

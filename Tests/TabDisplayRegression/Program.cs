@@ -69,6 +69,12 @@ internal static partial class Program
                     CheckNativeUiStatusPage(root, theme);
                 }
             }
+            else if (args.Contains("--pane-shortcuts-only"))
+            {
+                CheckLayout(app, service, "Light");
+                ConfigurePageResources(app);
+                CheckPaneRefreshAndRecycleRename(root, service);
+            }
             else if (args.Contains("--pane-selection-only"))
             {
                 CheckPaneSelectionAfterMove(root);

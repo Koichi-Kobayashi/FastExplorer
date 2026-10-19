@@ -1137,4 +1137,6 @@ Ctrl+C, X, V : copier, couper, coller / Ctrl+Z, Y : annuler, rétablir
 • Position et animations incorrectes des interrupteurs au premier affichage des paramètres corrigées.
 • Annulation normale des demandes d’icônes et d’état cloud améliorée. Avertissements d’animation des indicateurs de chargement au démarrage corrigés.
 • Scintillement ou fermeture du sous-menu Ouvrir avec pendant le chargement des applications corrigés.</value></data>
+  <data name="Guide1810Body" xml:space="preserve"><value>• Appuyez sur F5 pour actualiser le volet actif. En vue fractionnée, seul le volet actif est actualisé.
+• Correction d’un problème qui permettait de renommer les éléments de la Corbeille avec F2 ou par un clic de souris.</value></data>
 </root>

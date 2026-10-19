@@ -1137,4 +1137,6 @@ Ctrl+C, X, V: copy, cut, paste / Ctrl+Z, Y: undo, redo
 • Fixed incorrect toggle thumb positions and animations when settings first appear.
 • Improved normal cancellation of icon and cloud-status requests and fixed startup animation warnings in loading indicators.
 • Fixed the Open With submenu flickering or closing while application suggestions load.</value></data>
+  <data name="Guide1810Body" xml:space="preserve"><value>• Press F5 to refresh the active pane. In split view, only the active pane is refreshed.
+• Fixed an issue that allowed items in the Recycle Bin to be renamed using F2 or mouse clicks.</value></data>
 </root>

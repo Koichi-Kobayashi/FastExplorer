@@ -1137,4 +1137,6 @@ Ctrl+C, X, V: copiar, cortar, pegar / Ctrl+Z, Y: deshacer, rehacer
 • Corregidas la posición y animación de los interruptores al mostrar los ajustes por primera vez.
 • Mejorada la cancelación normal de solicitudes de iconos y estado de nube. Corregidos avisos de animación al iniciar los indicadores de carga.
 • Corregido el parpadeo o cierre del submenú Abrir con al cargar las aplicaciones sugeridas.</value></data>
+  <data name="Guide1810Body" xml:space="preserve"><value>• Pulse F5 para actualizar el panel activo. En la vista dividida, solo se actualiza el panel activo.
+• Corregido un problema que permitía cambiar el nombre de los elementos de la Papelera de reciclaje con F2 o mediante clics.</value></data>
 </root>

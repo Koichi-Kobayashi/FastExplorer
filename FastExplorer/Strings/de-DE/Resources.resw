@@ -1137,4 +1137,6 @@ Ctrl+C, X, V: kopieren, ausschneiden, einfügen / Ctrl+Z, Y: rückgängig machen
 • Falsche Schalterpositionen und Animationen beim ersten Anzeigen der Einstellungen korrigiert.
 • Normales Abbrechen von Symbol- und Cloudstatusabfragen verbessert. Animationswarnungen der Ladeanzeigen beim Start behoben.
 • Flackern oder Schließen des Untermenüs Öffnen mit beim Laden der Appvorschläge behoben.</value></data>
+  <data name="Guide1810Body" xml:space="preserve"><value>• Mit F5 können Sie den aktiven Bereich aktualisieren. In der geteilten Ansicht wird nur der aktive Bereich aktualisiert.
+• Ein Fehler wurde behoben, durch den Elemente im Papierkorb mit F2 oder per Mausklick umbenannt werden konnten.</value></data>
 </root>

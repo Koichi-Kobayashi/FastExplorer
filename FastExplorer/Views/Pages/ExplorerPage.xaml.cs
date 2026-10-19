@@ -1629,6 +1629,8 @@ namespace FastExplorer.Views.Pages
 
         private void HostWindow_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (TryRefreshActivePaneShortcut(e)) return;
+
             if (!e.Handled && TryReopenClosedTabShortcut(e.Key, Keyboard.Modifiers))
             {
                 e.Handled = true;
@@ -3390,6 +3392,8 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">キーイベント引数</param>
         private void ExplorerPage_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (TryRefreshActivePaneShortcut(e)) return;
+
             UpdateDebugGridLinesState();
             var shortcutKey = e.Key == Key.System ? e.SystemKey : e.Key;
             if (!e.Handled && TryBeginPathEditingShortcut(shortcutKey, Keyboard.Modifiers)) { e.Handled = true; return; }
@@ -3412,6 +3416,14 @@ namespace FastExplorer.Views.Pages
 
             if (e.Key == Key.F2)
             {
+                var targetTab = Keyboard.FocusedElement is DependencyObject focused
+                    ? GetTargetTabByElement(focused) : GetActiveTab();
+                if (targetTab?.ViewModel.IsRecycleBinView == true)
+                {
+                    e.Handled = true;
+                    return;
+                }
+
                 // フォーカスされている DataGrid を取得
                 if (e.Key == Key.F2)
                 {
@@ -4063,13 +4075,6 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            // Keyboard and toolbar both reload from the underlying folder/tag assignments.
-            if (e.Key == Key.F5)
-            {
-                _ = RefreshActiveTabAsync();
-                e.Handled = true;
-                return;
-            }
             // スペースキーが押された場合、2回押下を検出
             if (e.Key == Key.Space)
             {
@@ -4237,6 +4242,8 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">キーイベント引数</param>
         private async void ListView_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (TryRefreshActivePaneShortcut(e)) return;
+
             // 名前編集中は、TextBox側の入力（Backspace等）を優先する
             if (_isRenaming)
             {
@@ -4532,13 +4539,6 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            // Keyboard and toolbar both reload from the underlying folder/tag assignments.
-            if (e.Key == Key.F5)
-            {
-                _ = RefreshActiveTabAsync();
-                e.Handled = true;
-                return;
-            }
             // スペースキーが押された場合、2回押下を検出
             if (e.Key == Key.Space)
             {
@@ -9674,6 +9674,7 @@ namespace FastExplorer.Views.Pages
 
             var targetTab = GetTabForDataGrid(dataGrid);
             if (targetTab?.ViewModel == null) return;
+            if (targetTab.ViewModel.IsRecycleBinView || item.RecycleBinShellItem != null) return;
 
             // ★ここが重要：確実に「この item」を選択状態にする
             targetTab.ViewModel.SelectedItem = item;
@@ -9723,6 +9724,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="tab">リネーム対象のタブ</param>
         private void StartRenameForDataGridRow(DataGridRow dataGridRow, FileSystemItem item, ExplorerTab? tab = null)
         {
+            if ((tab ?? GetActiveTab())?.ViewModel.IsRecycleBinView == true || item.RecycleBinShellItem != null) return;
             if (item.IsNetworkResource) return;
             if (_isRenaming)
                 return;
@@ -9806,6 +9808,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void StartRenameForDataGridRowInternal(DataGridRow dataGridRow, FileSystemItem item, ExplorerTab? tab, DataGridCell nameCell, int retryCount = 0)
         {
+            if ((tab ?? GetActiveTab())?.ViewModel.IsRecycleBinView == true || item.RecycleBinShellItem != null) return;
             // Dispatcherを一度だけ取得
             var dispatcher = Application.Current?.Dispatcher;
 
@@ -10288,6 +10291,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="tab">リネーム対象のタブ（nullの場合はアクティブなタブを使用）</param>
         private void StartRenameForItem(ListViewItem listViewItem, FileSystemItem item, ExplorerTab? tab = null)
         {
+            if ((tab ?? GetActiveTab())?.ViewModel.IsRecycleBinView == true || item.RecycleBinShellItem != null) return;
             if (item.IsNetworkResource) return;
             if (_isRenaming)
                 return;
@@ -11329,6 +11333,14 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">ルーティングイベント引数</param>
+        private bool TryRefreshActivePaneShortcut(KeyEventArgs e)
+        {
+            if (e.Handled || e.Key != Key.F5 || Keyboard.Modifiers != ModifierKeys.None) return false;
+            e.Handled = true;
+            _ = RefreshActiveTabAsync();
+            return true;
+        }
+
         private Task RefreshActiveTabAsync() => RefreshTabAsync(ViewModel.IsSplitPaneEnabled
             ? (ViewModel.ActivePane == 0 ? ViewModel.SelectedLeftPaneTab : ViewModel.SelectedRightPaneTab)
             : ViewModel.SelectedTab);
