@@ -1753,9 +1753,9 @@
               SortMemberPath="Name">
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
-                  <StackPanel
+                  <DockPanel
                     VerticalAlignment="Center"
-                    Orientation="Horizontal"
+                    Margin="0,0,8,0"
                     UseLayoutRounding="True">
                     <controls:ShellIconImage Item="{Binding IconItem}"
                       Width="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
@@ -1775,7 +1775,7 @@
                         TextOptions.TextRenderingMode="ClearType"
                         TextTrimming="CharacterEllipsis" />
                     </Border>
-                  </StackPanel>
+                  </DockPanel>
                 </DataTemplate>
               </DataGridTemplateColumn.CellTemplate>
               <DataGridTemplateColumn.CellEditingTemplate>
@@ -3353,9 +3353,9 @@
                   SortMemberPath="Name">
                   <DataGridTemplateColumn.CellTemplate>
                     <DataTemplate>
-                      <StackPanel
+                      <DockPanel
                         VerticalAlignment="Center"
-                        Orientation="Horizontal"
+                        Margin="0,0,8,0"
                         UseLayoutRounding="True">
                         <controls:ShellIconImage Item="{Binding IconItem}"
                           Width="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
@@ -3373,7 +3373,7 @@
                           TextOptions.TextFormattingMode="Display"
                           TextOptions.TextRenderingMode="ClearType"
                           TextTrimming="CharacterEllipsis" />
-                      </StackPanel>
+                      </DockPanel>
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                   <DataGridTemplateColumn.CellEditingTemplate>

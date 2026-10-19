@@ -28,4 +28,11 @@ internal static class UiInteractionGate
     {
         lock (Gate) return _interaction?.Task.WaitAsync(ct) ?? Task.CompletedTask;
     }
+
+    internal static Task<bool> TryWaitAsync(CancellationToken ct)
+    {
+        Task work;
+        lock (Gate) work = _interaction?.Task ?? Task.CompletedTask;
+        return TaskCancellation.TryWaitAsync(work, ct);
+    }
 }

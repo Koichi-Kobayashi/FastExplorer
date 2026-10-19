@@ -125,7 +125,8 @@ public sealed class ShellIconImage : FrameworkElement
         try
         {
             var result = await _cache.GetAsync(path, pixels, dpi, cancellation.Token);
-            await UiInteractionGate.WaitAsync(cancellation.Token);
+            if (!await UiInteractionGate.TryWaitAsync(cancellation.Token))
+            { if (revision == _revision) ShowFallbackAfterFailure(); return; }
             if (cancellation.IsCancellationRequested || revision != _revision || !IsLoaded || !IsVisible || Item?.FullPath != path) return;
             if (result.Success && _cache.IsCurrent(path, result.Version))
             {

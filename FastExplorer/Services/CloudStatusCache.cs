@@ -33,7 +33,7 @@ internal sealed class CloudStatusCache
 
     internal async Task<Result?> GetAsync(string path, CancellationToken ct)
     {
-        ct.ThrowIfCancellationRequested();
+        if (ct.IsCancellationRequested) return null;
         Entry entry; bool start = false;
         lock (_gate)
         {
@@ -56,7 +56,9 @@ internal sealed class CloudStatusCache
         if (start) _ = ProcessAsync();
         try
         {
-            var status = await entry.Work.Task.WaitAsync(ct).ConfigureAwait(false);
+            var pending = await TaskCancellation.TryWaitAsync(entry.Work.Task, ct).ConfigureAwait(false);
+            if (!pending.Completed) return null;
+            var status = pending.Value;
             return IsCurrent(path, entry.Version) ? new(status, entry.Version) : null;
         }
         finally

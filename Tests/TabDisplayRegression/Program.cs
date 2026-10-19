@@ -28,6 +28,7 @@ internal static partial class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        using var exceptionTrace = args.Contains("--trace-exceptions") ? new StartupExceptionTrace() : null;
         if (args is ["--tab-transfer-child", var payload])
         {
             CheckTransferChild(payload);
@@ -55,7 +56,12 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--native-uistatus-page"))
+            if (args.Contains("--startup-warnings-only"))
+            {
+                CheckLayout(app, service, "Light"); ConfigurePageResources(app);
+                CheckProgressRingWarnings(app, root, !args.Contains("--observe-only"));
+            }
+            else if (args.Contains("--native-uistatus-page"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })
                 {
@@ -726,6 +732,10 @@ internal static partial class Program
 
     private static void ConfigurePageResources(Application app)
     {
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("pack://application:,,,/FastExplorer;component/Resources/ControlAnimationStyles.xaml")
+        });
         app.Resources.MergedDictionaries.Add(new ResourceDictionary
         {
             Source = new Uri("pack://application:,,,/FastExplorer;component/Controls/FileDataGridTemplate.xaml")

@@ -1901,7 +1901,7 @@ namespace FastExplorer.Views.Pages
                                 // ThirdColorCodeが設定されていない場合はUnfocusedPaneBackgroundBrushリソースを使用（キャッシュを活用）
                                 if (_cachedUnfocusedPaneBackgroundBrush == null)
                                 {
-                                    _cachedUnfocusedPaneBackgroundBrush = FindResource("UnfocusedPaneBackgroundBrush") as Brush;
+                                    _cachedUnfocusedPaneBackgroundBrush = TryFindResource("UnfocusedPaneBackgroundBrush") as Brush;
                                 }
                                 _cachedUnfocusedBackground = _cachedUnfocusedPaneBackgroundBrush ??
                                     CreateDefaultUnfocusedBrush();
@@ -1912,7 +1912,7 @@ namespace FastExplorer.Views.Pages
                             // WindowSettingsServiceが取得できない場合はUnfocusedPaneBackgroundBrushリソースを使用（キャッシュを活用）
                             if (_cachedUnfocusedPaneBackgroundBrush == null)
                             {
-                                _cachedUnfocusedPaneBackgroundBrush = FindResource("UnfocusedPaneBackgroundBrush") as Brush;
+                                _cachedUnfocusedPaneBackgroundBrush = TryFindResource("UnfocusedPaneBackgroundBrush") as Brush;
                             }
                             _cachedUnfocusedBackground = _cachedUnfocusedPaneBackgroundBrush ??
                                 CreateDefaultUnfocusedBrush();

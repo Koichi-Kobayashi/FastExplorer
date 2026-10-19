@@ -49,7 +49,7 @@ internal sealed class ShellOverlayCache
 
     internal async Task<Result> GetAsync(string path, int pixels, int dpi, CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        if (cancellationToken.IsCancellationRequested) return default;
         Entry entry;
         bool start = false;
         lock (_gate)
@@ -70,7 +70,9 @@ internal sealed class ShellOverlayCache
         if (start) _ = ProcessQueueAsync();
         try
         {
-            var descriptor = await entry.Completion.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+            var pending = await TaskCancellation.TryWaitAsync(entry.Completion.Task, cancellationToken).ConfigureAwait(false);
+            if (!pending.Completed) return default;
+            var descriptor = pending.Value;
             if (!IsCurrent(path, entry.Version)) return default;
             if (!descriptor.Success || descriptor.OverlaySlot == 0)
                 return new(descriptor.Success, descriptor.OverlaySlot, null, entry.Version);
@@ -91,7 +93,9 @@ internal sealed class ShellOverlayCache
                     _imageBytes += (long)pixels * pixels * 4;
                 }
             }
-            var rendered = await image.WaitAsync(cancellationToken).ConfigureAwait(false);
+            var rendering = await TaskCancellation.TryWaitAsync(image, cancellationToken).ConfigureAwait(false);
+            if (!rendering.Completed) return default;
+            var rendered = rendering.Value;
             if (rendered == null)
             {
                 lock (_gate)

@@ -125,8 +125,17 @@ public sealed class CloudStatusImage : FrameworkElement
             var dpi = VisualTreeHelper.GetDpi(this);
             int pixels = Math.Clamp((int)Math.Ceiling(ActualHeight * Math.Max(dpi.DpiScaleX, dpi.DpiScaleY)), 12, 64);
             int resolution = (int)Math.Round(dpi.PixelsPerInchX);
-            var images = await CloudStatusImages.Shared.GetPresentationAsync(_status.Presentation, pixels, resolution, CurrentThemeKey).WaitAsync(cancellation.Token);
-            var image = images == null ? await CloudStatusImages.Shared.GetAsync(_status.State, pixels, resolution, CurrentThemeKey).WaitAsync(cancellation.Token) : images[0];
+            var presentation = await TaskCancellation.TryWaitAsync(CloudStatusImages.Shared.GetPresentationAsync(_status.Presentation, pixels, resolution, CurrentThemeKey), cancellation.Token);
+            if (!presentation.Completed || !Accepts()) return;
+            var images = presentation.Value;
+            ImageSource? image;
+            if (images == null)
+            {
+                var fallback = await TaskCancellation.TryWaitAsync(CloudStatusImages.Shared.GetAsync(_status.State, pixels, resolution, CurrentThemeKey), cancellation.Token);
+                if (!fallback.Completed) return;
+                image = fallback.Value;
+            }
+            else image = images[0];
             if (Accepts() && _cache.IsCurrent(path, found.Version))
             { _images = images; _image = image; UpdateTooltip(); InvalidateMeasure(); InvalidateVisual(); }
         }
