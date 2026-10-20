@@ -4462,21 +4462,13 @@ namespace FastExplorer.ViewModels.Pages
 
                 var newPath = Path.Combine(directory, newName);
 
-                // 同じ名前のファイル/フォルダーが存在するかチェック
-                if ((File.Exists(newPath) || Directory.Exists(newPath)) && 
-                    !string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase))
-                {
-                    await ShowErrorMessageAsync(LocalizationHelper.GetString("ItemAlreadyExists"));
-                    return; // エラーを表示して終了（例外はスローしない）
-                }
-
-                // リネーム実行
-                var renameOperation = RenameOperation.FromPending(oldPath, newPath, Directory.Exists(oldPath), _fileSystemService);
-                var success = _fileSystemService.RenameItem(oldPath, newName);
+                // All probes, identity/history capture, native I/O and tag updates
+                // run on a tracked worker, including for slow SMB paths.
+                var result = await _fileSystemService.RenameItemWithHistoryAsync(oldPath, newName);
                 
-                if (!success)
+                if (!result.Success)
                 {
-                    await ShowErrorMessageAsync(LocalizationHelper.GetString("RenameFailed"));
+                    await ShowErrorMessageAsync(result.Error ?? LocalizationHelper.GetString("RenameFailed"));
                     return; // エラーを表示して終了（例外はスローしない）
                 }
 
@@ -4484,8 +4476,10 @@ namespace FastExplorer.ViewModels.Pages
                 var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
                 if (undoRedoService != null)
                 {
-                    undoRedoService.AddOperation(renameOperation);
+                    undoRedoService.AddOperation(result.History!);
                 }
+
+                UpdateRenamedItem(oldPath, newPath);
 
                 // リネーム処理が完了
                 // アイテムの更新はCommitRename()側で行う（_originalFullPathを使用するため）

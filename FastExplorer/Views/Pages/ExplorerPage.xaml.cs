@@ -3419,6 +3419,7 @@ namespace FastExplorer.Views.Pages
 
             if (e.Key == Key.F2)
             {
+                if (_isCommittingRename) { e.Handled = true; return; }
                 var targetTab = Keyboard.FocusedElement is DependencyObject focused
                     ? GetTargetTabByElement(focused) : GetActiveTab();
                 if (targetTab?.ViewModel.IsRecycleBinView == true)
@@ -9631,6 +9632,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="listView">対象のListView</param>
         private void StartRename(ListView listView)
         {
+            if (_isCommittingRename) return;
             if (listView == null)
                 return;
 
@@ -9681,6 +9683,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void StartRename(DataGrid dataGrid, FileSystemItem item)
         {
+            if (_isCommittingRename) return;
             int requestVersion = _renameRequestVersion;
             if (item?.IsNetworkResource == true) return;
             if (dataGrid == null) return;
@@ -10453,28 +10456,21 @@ namespace FastExplorer.Views.Pages
 
                         var newPath = System.IO.Path.Combine(directory, newName);
 
-                        // oldPathが実際に存在するか確認
-                        bool oldPathExists = isDirectory ? System.IO.Directory.Exists(oldPath) : System.IO.File.Exists(oldPath);
-
-                        if (!oldPathExists)
-                        {
-                            await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailed"));
-                            CancelRename();
-                            return;
-                        }
 
                         // リネーム処理開始を通知（FileSystemWatcherの更新を一時的に無効化）
                         renamingTab.ViewModel.BeginRename();
 
                         bool renameSuccess = false;
+                        string? renameError = null;
                         try
                         {
                             // FileSystemServiceを使用してリネーム処理を実行
                             var fileSystemService = App.Services.GetService(typeof(FileSystemService)) as FileSystemService;
                             if (fileSystemService != null)
                             {
-                                var renameOperation = RenameOperation.FromPending(oldPath, newPath, isDirectory, fileSystemService);
-                                renameSuccess = fileSystemService.RenameItem(oldPath, newName);
+                                var renameResult = await fileSystemService.RenameItemWithHistoryAsync(oldPath, newName);
+                                renameSuccess = renameResult.Success;
+                                renameError = renameResult.Error;
                                 
                                 if (renameSuccess)
                                 {
@@ -10482,7 +10478,7 @@ namespace FastExplorer.Views.Pages
                                     var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
                                     if (undoRedoService != null)
                                     {
-                                        undoRedoService.AddOperation(renameOperation);
+                                        undoRedoService.AddOperation(renameResult.History!);
                                     }
                                 }
                             }
@@ -10490,7 +10486,7 @@ namespace FastExplorer.Views.Pages
                             if (!renameSuccess)
                             {
                                 // エラーメッセージを表示
-                                await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailed"));
+                                await ShowRenameErrorMessageAsync(renameError ?? LocalizationHelper.GetString("RenameFailed"));
                                 
                                 // エラーが発生した場合は、TextBoxの値を元の名前に戻す
                                 if (_renameTextBox != null && _originalItemName != null)
@@ -10710,22 +10706,17 @@ namespace FastExplorer.Views.Pages
                     }
                     
                     var newPath = System.IO.Path.Combine(directory, newName);
-                    
-                    // oldPathが実際に存在するか確認
-                    bool oldPathExists = isDirectory ? System.IO.Directory.Exists(oldPath) : System.IO.File.Exists(oldPath);
-                    
-                    if (!oldPathExists)
-                    {
-                        await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailed"));
-                        return;
-                    }
+
                     
                     // FileSystemServiceを直接使用してリネーム処理を実行
                     var fileSystemService = App.Services.GetService(typeof(FileSystemService)) as FileSystemService;
                     if (fileSystemService != null)
                     {
-                        var renameOperation = RenameOperation.FromPending(oldPath, newPath, isDirectory, fileSystemService);
-                        bool renameSuccess = fileSystemService.RenameItem(oldPath, newName);
+                        FileSystemService.RenameResult renameResult;
+                        renamingTab.ViewModel.BeginRename();
+                        try { renameResult = await fileSystemService.RenameItemWithHistoryAsync(oldPath, newName); }
+                        finally { renamingTab.ViewModel.EndRename(); }
+                        bool renameSuccess = renameResult.Success;
                         
                         if (renameSuccess)
                         {
@@ -10733,7 +10724,7 @@ namespace FastExplorer.Views.Pages
                             var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
                             if (undoRedoService != null)
                             {
-                                undoRedoService.AddOperation(renameOperation);
+                                undoRedoService.AddOperation(renameResult.History!);
                             }
                             
                             // リネームされたアイテムだけを更新
@@ -10747,8 +10738,8 @@ namespace FastExplorer.Views.Pages
                         }
                         else
                         {
-                            _ = await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailed"));
-                            _renamingItem.Name = oldName;
+                            _ = await ShowRenameErrorMessageAsync(renameResult.Error ?? LocalizationHelper.GetString("RenameFailed"));
+                            if (_renamingItem != null) _renamingItem.Name = oldName;
                             renamingTab.ViewModel.RefreshItemView();
                             // リネーム失敗時もDataGridCellにフォーカスを戻す
                             if (sender is DataGrid dg && _renamingItem != null)
@@ -10776,6 +10767,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void CancelRename()
         {
+            bool wasCommitting = _isCommittingRename;
             // LostFocusイベントが発生してCommitRename()が呼ばれるのを防ぐため、
             // 先に_isRenamingと_isCommittingRenameを設定し、イベントハンドラーを解除する
             _isRenaming = false;
@@ -10794,7 +10786,7 @@ namespace FastExplorer.Views.Pages
             
             // EndRename()の最後で_isCommittingRenameをリセットする必要があるが、
             // EndRename()ではリセットしていないため、ここでリセットする
-            _isCommittingRename = false;
+            _isCommittingRename = wasCommitting;
         }
 
         /// <summary>

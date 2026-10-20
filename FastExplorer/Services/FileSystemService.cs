@@ -23,7 +23,7 @@ namespace FastExplorer.Services
     /// 意図：フォルダ一覧の取得・ナビゲーション・コピー・移動・削除・リネーム・新規作成等のファイル操作を ExplorerViewModel 等から委譲される窓口。
     /// 必要性：System.IO や Microsoft.VisualBasic.FileIO をラップし、エラーハンドリング・確認ダイアログ・非同期処理を一元化する。
     /// </summary>
-    public class FileSystemService
+    public partial class FileSystemService
     {
         private readonly Action<string, string> _updateMovedTags;
         internal Action<string, bool>? RecycleItemOverride { get; set; }
@@ -895,58 +895,57 @@ namespace FastExplorer.Services
         /// <returns>リネームに成功した場合はtrue、それ以外の場合はfalse</returns>
         public bool RenameItem(string oldPath, string newName)
         {
+            try { return RenameItemCore(oldPath, newName); }
+            catch { return false; }
+        }
+
+        protected virtual bool RenameItemCore(string oldPath, string newName)
+        {
             if (string.IsNullOrEmpty(oldPath) || string.IsNullOrEmpty(newName))
                 return false;
 
-            try
+            // 新しい名前が無効な文字を含んでいる場合はエラー
+            if (!IsValidNewItemName(newName))
+                return false;
+
+            // 親ディレクトリのパスを取得
+            var parentDirectory = Path.GetDirectoryName(oldPath);
+            if (string.IsNullOrEmpty(parentDirectory))
+                return false;
+
+            // 新しいパスを構築
+            var newPath = Path.Combine(parentDirectory, newName);
+
+            // 同じパスの場合は何もしない
+            if (string.Equals(oldPath, newPath, StringComparison.Ordinal))
+                return false;
+
+            // 移動先に既に同じ名前のファイル/フォルダーが存在する場合はエラー
+            if (!string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase) &&
+                (File.Exists(newPath) || Directory.Exists(newPath)))
+                return false;
+
+            // ファイルまたはディレクトリをリネーム
+            if (File.Exists(oldPath))
             {
-                // 新しい名前が無効な文字を含んでいる場合はエラー
-                if (!IsValidNewItemName(newName))
+                MoveFile(oldPath, newPath);
+                // リネームが成功したことを確認
+                if (!File.Exists(newPath))
                     return false;
-
-                // 親ディレクトリのパスを取得
-                var parentDirectory = Path.GetDirectoryName(oldPath);
-                if (string.IsNullOrEmpty(parentDirectory))
-                    return false;
-
-                // 新しいパスを構築
-                var newPath = Path.Combine(parentDirectory, newName);
-
-                // 同じパスの場合は何もしない
-                if (string.Equals(oldPath, newPath, StringComparison.Ordinal))
-                    return false;
-
-                // 移動先に既に同じ名前のファイル/フォルダーが存在する場合はエラー
-                if (!string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase) &&
-                    (File.Exists(newPath) || Directory.Exists(newPath)))
-                    return false;
-
-                // ファイルまたはディレクトリをリネーム
-                if (File.Exists(oldPath))
-                {
-                    MoveFile(oldPath, newPath);
-                    // リネームが成功したことを確認
-                    if (!File.Exists(newPath))
-                        return false;
-                }
-                else if (Directory.Exists(oldPath))
-                {
-                    MoveDirectory(oldPath, newPath);
-                    // リネームが成功したことを確認
-                    if (!Directory.Exists(newPath))
-                        return false;
-                }
-                else
-                {
-                    return false;
-                }
-
-                return true;
             }
-            catch (Exception)
+            else if (Directory.Exists(oldPath))
+            {
+                MoveDirectory(oldPath, newPath);
+                // リネームが成功したことを確認
+                if (!Directory.Exists(newPath))
+                    return false;
+            }
+            else
             {
                 return false;
             }
+
+            return true;
         }
 
         #endregion

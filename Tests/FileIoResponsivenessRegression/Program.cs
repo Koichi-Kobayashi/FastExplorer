@@ -8,7 +8,7 @@ using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
 using FastExplorer.ViewModels.Windows;
 
-internal static class Program
+internal static partial class Program
 {
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
     private static readonly string Root = Path.Combine(Path.GetTempPath(), "FastExplorer-file-io-" + Guid.NewGuid());
@@ -81,6 +81,7 @@ internal static class Program
         Task DrainFileWork() => (Task)tracker.GetMethod("WaitForCompletionAsync", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, null)!;
         string FileAt(string name, string content) { var p = Path.Combine(Root, name); Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllText(p, content); return p; }
         try {
+            Audit("SMB rename releases UI, rejects duplicates and preserves history/errors", CheckAsyncRename);
             Audit("copy overwrite confirmation resumes off UI", () => {
                 var from = FileAt("copy/source.txt", "new content"); var to = FileAt("copy/target/source.txt", "old content");
                 var service = new ConfirmingService(); var task = service.CopyItemAsync(from, Path.GetDirectoryName(to)!); Run(task);
