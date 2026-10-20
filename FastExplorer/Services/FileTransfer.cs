@@ -18,11 +18,16 @@ internal static class FileTransfer
 
     internal static FileIdentity MoveItemExpected(string source, string destination, FileIdentity expected, bool directory)
     {
-        using var item = CopyDeletionLease.OpenForRename(source);
-        if (item.Identity != expected || item.IsDirectory != directory) throw new IOException("移動元が変更されたため、中止しました。");
-        try { item.Rename(destination); }
-        catch (Win32Exception ex) { throw new IOException("安全にファイルを移動できないため、中止しました。", ex); }
-        return item.Identity ?? expected;
+        FileIdentity moved;
+        using (var item = CopyDeletionLease.OpenForRename(source))
+        {
+            if (item.Identity != expected || item.IsDirectory != directory) throw new IOException("移動元が変更されたため、中止しました。");
+            try { item.Rename(destination); }
+            catch (Win32Exception ex) { throw new IOException("安全にファイルを移動できないため、中止しました。", ex); }
+            moved = item.Identity ?? expected;
+        }
+        FileOperationChanges.Notify(source, destination);
+        return moved;
     }
 
     internal static void CreateNewFile(string path)
@@ -100,6 +105,7 @@ internal static class FileTransfer
             if (destinationLocation is not { IsCurrent: true }) throw new IOException("コピー先の親フォルダーが変更されました。");
             var history = recordHistory ? CopyOperation.FromPreparedCopy(sourceFullPath, staging, destinationFullPath, true) : null;
             Directory.Move(staging, destinationFullPath);
+            FileOperationChanges.Notify(destinationFullPath);
             return history;
         }
         finally

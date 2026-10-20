@@ -12,6 +12,7 @@ internal sealed class CopyDeletionLease : IDisposable
     private readonly SafeFileHandle _handle;
     private readonly List<FileStream> _streams = new();
     private string _path;
+    private bool _deleted;
     private IReadOnlyList<string> _streamNames = Array.Empty<string>();
     internal Stream Content { get; } = Stream.Null;
     internal bool IsDirectory { get; }
@@ -76,6 +77,7 @@ internal sealed class CopyDeletionLease : IDisposable
             if (readOnly) SetAttributes(original.Attributes);
             throw new Win32Exception(error);
         }
+        _deleted = true;
     }
 
     // パスを開き直さず、検証した実体を移す。既存の保存先は置き換えない。
@@ -109,6 +111,7 @@ internal sealed class CopyDeletionLease : IDisposable
         foreach (var stream in _streams) stream.Dispose();
         if (Content != Stream.Null) Content.Dispose();
         _handle.Dispose();
+        if (_deleted) { _deleted = false; FileOperationChanges.Notify(_path); }
     }
 
     [StructLayout(LayoutKind.Sequential)]

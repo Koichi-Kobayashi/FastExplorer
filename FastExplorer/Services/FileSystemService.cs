@@ -30,9 +30,13 @@ namespace FastExplorer.Services
 
         private void RecycleItem(string path, bool directory)
         {
-            if (RecycleItemOverride is { } recycle) { recycle(path, directory); return; }
-            if (directory) FileSystem.DeleteDirectory(path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
-            else FileSystem.DeleteFile(path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
+            try
+            {
+                if (RecycleItemOverride is { } recycle) { recycle(path, directory); return; }
+                if (directory) FileSystem.DeleteDirectory(path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
+                else FileSystem.DeleteFile(path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
+            }
+            finally { FileOperationChanges.Notify(path); }
         }
 
         public FileSystemService(Action<string, string>? updateMovedTags = null)

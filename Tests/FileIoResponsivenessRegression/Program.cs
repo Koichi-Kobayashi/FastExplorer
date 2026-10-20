@@ -82,6 +82,7 @@ internal static partial class Program
         string FileAt(string name, string content) { var p = Path.Combine(Root, name); Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllText(p, content); return p; }
         try {
             Audit("SMB rename releases UI, rejects duplicates and preserves history/errors", CheckAsyncRename);
+            Audit("copy/delete results reconcile without watchers across tabs and navigation", CheckOperationChanges);
             Audit("copy overwrite confirmation resumes off UI", () => {
                 var from = FileAt("copy/source.txt", "new content"); var to = FileAt("copy/target/source.txt", "old content");
                 var service = new ConfirmingService(); var task = service.CopyItemAsync(from, Path.GetDirectoryName(to)!); Run(task);

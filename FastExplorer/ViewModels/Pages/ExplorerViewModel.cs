@@ -156,6 +156,9 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         partial void OnCurrentPathChanged(string value)
         {
+            _operationChangesTimer?.Stop();
+            _operationChanges.Clear();
+            _operationRetries.Clear();
             CloudPathChanged();
             _deferredFolderRefresh = false;
             _deferredTagRefresh = false;
@@ -490,6 +493,7 @@ namespace FastExplorer.ViewModels.Pages
         {
             InitializeGridLines(windowSettingsService);
             DirectoryPathChange.Register(this);
+            FileOperationChanges.Register(this);
             _selectedItems.CollectionChanged += OnSelectedItemsCollectionChanged;
             Items.CollectionChanged += OnStatusItemsChanged;
             LocalizationHelper.LanguageChanged += OnStatusLanguageChanged;
@@ -3395,6 +3399,9 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         internal void CleanupTabResources()
         {
+            _operationChangesTimer?.Stop();
+            _operationChanges.Clear();
+            _operationRetries.Clear();
             CleanupGridLines();
             NavigationRedirect = null;
             CancelPendingUiWork();
@@ -4097,10 +4104,8 @@ namespace FastExplorer.ViewModels.Pages
                     }
                 }
 
-                // 貼り付け後のリフレッシュ処理
-                // 仕様: FileSystemWatcherでタブ内のファイルやフォルダーの増減を監視し、変化があった場合、タブを更新する
-                // プログレスリングは表示しない
-                // FileSystemWatcherが自動的にリフレッシュするため、ここでは明示的なリフレッシュは行わない
+                // FileTransferの操作完了通知が該当タブへ差分を反映する。
+                // Watcherを受信できない場合も、部分的に完了した項目を含めて更新する。
             }
             finally
             {

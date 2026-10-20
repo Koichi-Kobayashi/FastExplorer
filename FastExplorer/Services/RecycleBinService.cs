@@ -246,6 +246,7 @@ namespace FastExplorer.Services
                     {
                         // 検証した実体を渡す。呼び出し元が復元後のパスを再取得して別物を採用しない。
                         if (c.Identity is { } identity) restored?.Invoke(identity);
+                        FileOperationChanges.Notify(originalPath);
                         return true;
                     }
                 }

@@ -82,6 +82,7 @@ namespace FastExplorer.Models
                 var target = new DeleteTarget(_restoredPath, Path.GetFileName(_restoredPath), _isDirectory, _restoredIdentity, _restoredLocation);
                 bool deleted = RecycleItemOverride is { } recycle ? recycle(_restoredPath) : new FileSystemService().DeleteToRecycleBin(target);
                 if (!deleted || !FileSystemService.IsPathAbsent(_restoredPath)) return false;
+                FileOperationChanges.Notify(_restoredPath);
 
                 _deletedAt = DateTime.Now;
                 _restoredIdentity = null;

@@ -39,3 +39,20 @@ SMB側で移動が成立しても応答が失われて例外となると、復�
 ログ: logs/rename-final-build-20261020-200058-6fabe961.log、logs/rename-responsiveness-tests-20261020-200152-13352a24.log、logs/rename-doubleclick-regression-20261020-200421-44d6eee4.log。
 
 未検証: 実際のSMBフリーズ時のスレッドスタック、実共有上での名前変更・切断。遅い同期I/Oを試験用サービスで停止して、UIが入力に応答することを確認しました。進行中のSMBシステムコールをタイムアウトだけで成功・キャンセル扱いにはせず、実終了を待ちます。
+
+## P1: コピー後・削除後の一覧未更新（共通原因の修正）
+
+共通原因: 貼り付けと削除のコマンドには、FileSystemWatcherが一覧を更新する前提で、明示的な操作結果反映をしない経路がありました。Watcherがない・通知を取りこぼした場合、自分で行った操作も一覧へ反映されません。したがって不具合3・4は重複実装せず、1つの論理的コミットで対応します。
+
+修正:
+- FileOperationChanges.cs: 操作完了を、弱参照で登録した各ExplorerViewModelへ通知します。同一フォルダーを表示する左右ペイン・別タブ・非表示タブを区別せず反映対象にし、CloudStatusCacheとShellOverlayCacheも対象パスで失効させます。
+- ExplorerViewModel.OperationChanges.cs / ExplorerViewModel.cs: 通知を短時間でまとめ、変更パスのメタデータ・タグだけをワーカーで再確認します。既存の差分パブリッシャーで行・選択・ソート・フィルターを保持します。編集・ナビゲーション中は待機し、パス／世代の不一致・キャンセルで古い結果を捨てます。アクセス不能と存在しない状態を区別し、読み取り失敗で行を誤削除せず再試行します。
+- FileTransfer.cs / FilePublication.cs: 新規ファイル・上書き・フォルダーコピー・移動の完了と失敗後の実状態を通知します。部分的なフォルダー統合では、完了した子の結果が個別に反映されます。
+- CopyDeletionLease.cs / FileSystemService.cs: ネイティブの削除はハンドル解放後、ごみ箱操作は処理終了後に通知します。
+- CopyOperation.cs / DeleteOperation.cs / RecycleBinService.cs: コピーのUndo/Redo、ごみ箱からの復元、再削除でも同じ通知を使います。
+- OperationChangeChecks.cs / FileIoResponsivenessRegression/Program.cs: Watcherを停止した複数ViewModelで、貼り付け、ファイル・フォルダーコピー、上書き、部分成功、削除失敗、完全削除、コピーUndo/Redo、ごみ箱Undo、操作後の移動、フィルター・行オブジェクト・選択・差分タグ読み込みを検証します。
+
+検証: Debugビルド成功（警告0・エラー0）。UI応答性・明示結果反映の13監査・80項目成功。FileOperationsRegression全体1,130項目成功。実WPFページのタグ通知・Top/Side・Single/Split回帰385項目、既存編集操作183項目、列設定・フォルダー別列幅保存556項目も成功しました（logs/operation-results-tags-20261020-201747-1d183daa.log、logs/operation-results-editor-20261020-201831-0f38801c.log、logs/operation-results-columns-20261020-201848-f4b5be12.log）。
+ログ: logs/operation-results-final-build-20261020-201417-c9c5cea4.log、logs/operation-results-final-tests-20261020-201539-0a6f230c.log、logs/operation-results-file-suite-20261020-201548-7d9c56cd.log。
+
+未検証: 実SMB／実OneDrive上での操作、Windows Shellの本物のごみ箱を用いた手動Undo。復元の自動テストでは、専用一時ファイルとShellの試験用実装を使い、実際にファイルを元の場所へ戻しています。

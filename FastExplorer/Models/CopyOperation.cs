@@ -91,6 +91,7 @@ public sealed class CopyOperation : IUndoableOperation
             if (_isDirectory) Directory.Move(staging, _destinationPath);
             else File.Move(staging, _destinationPath);
             _snapshot = snapshot;
+            FileOperationChanges.Notify(_destinationPath);
             return true;
         }
         catch { return false; }

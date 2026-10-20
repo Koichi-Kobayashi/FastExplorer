@@ -57,6 +57,7 @@ internal sealed class FilePublication
     {
         try { PublishProtected(commit, beforeCommit); }
         catch (Win32Exception ex) { throw new IOException("保存先を保護して反映できませんでした。", ex); }
+        finally { FileOperationChanges.Notify(_destination); }
     }
 
     private void PublishProtected(Action commit, Action? beforeCommit)
