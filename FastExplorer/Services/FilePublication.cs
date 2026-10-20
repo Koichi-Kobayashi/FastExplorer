@@ -9,6 +9,7 @@ internal sealed class FilePublication
     private readonly string _destination;
     private readonly FileVersion? _version;
     private readonly FileLocation? _location;
+    internal Action<Action, string>? RenameOverride { get; set; }
     internal bool ReplacesExisting => _version != null;
 
     internal FilePublication(string destination, bool overwrite)
@@ -76,23 +77,43 @@ internal sealed class FilePublication
         if (original.IsDirectory || !_version.MatchesOpenFile(_destination, original.Content))
             throw new IOException("保存先が変更されたため、上書きを中止しました。");
         var backup = Path.Combine(Path.GetDirectoryName(_destination)!, ".fastexplorer-replaced-" + Guid.NewGuid() + ".tmp");
-        original.Rename(backup);
         try
         {
+            Rename(original, backup);
             beforeCommit?.Invoke();
             FileTransfer.EnsureNoReparseAncestors(_destination);
             EnsureLocation();
             // この間に別アプリが元の名前へ保存した場合も、その新しい内容を奪わない。
             commit();
+            if (!File.Exists(_destination)) throw new IOException("反映後の保存先を確認できませんでした。");
         }
         catch (Exception publicationError)
         {
-            try { EnsureLocation(); original.Rename(_destination); }
+            try
+            {
+                EnsureLocation();
+                // SMB may apply a rename and then lose its acknowledgement. Check
+                // both names even when the first rename itself reported failure.
+                if (!_version.Identity.Matches(_destination))
+                {
+                    try { Rename(original, _destination); }
+                    catch
+                    {
+                        // A disconnected SMB handle cannot be reused for rollback.
+                        // Reopen only the same saved file; never replace a new save.
+                        original.Dispose();
+                        FileTransfer.MoveFileExpected(backup, _destination, _version.Identity);
+                    }
+                    if (!_version.Identity.Matches(_destination)) throw new IOException("元の保存先を復元できませんでした。");
+                }
+            }
             catch (Exception restoreError)
             {
                 // 元の名前が使われていても、新しい保存も退避済みの旧内容も削除しない。
-                throw new IOException($"反映に失敗しました。元の内容は次の場所に保持されています: {backup}",
+                var error = new FileRecoveryRequiredException(_destination, backup,
                     new AggregateException(publicationError, restoreError));
+                error.Report();
+                throw error;
             }
             throw;
         }
@@ -102,5 +123,11 @@ internal sealed class FilePublication
             // 新しい内容は反映済み。旧内容の削除失敗を反映失敗として扱わず、退避を保持する。
             System.Diagnostics.Trace.TraceWarning($"上書き前の内容を保持しています: {backup}: {ex}");
         }
+    }
+
+    private void Rename(CopyDeletionLease lease, string destination)
+    {
+        if (RenameOverride is { } rename) rename(() => lease.Rename(destination), destination);
+        else lease.Rename(destination);
     }
 }

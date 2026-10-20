@@ -30,6 +30,16 @@ internal static partial class Program
         typeof(WindowSettingsService).GetField("_preserveUnreadSettings", fields)!.SetValue(sharedSettings, false);
         try
         {
+            CheckSmbPublicationRecovery(root);
+            if (args.Contains("--smb-publication-only"))
+            {
+                CheckPublicationRollback(root);
+                CheckFinalPublicationSafety(root);
+                CheckConfirmedPublicationRetention(root);
+                CheckCopyHistory(root);
+                Console.WriteLine($"PASS: {assertions} SMB publication/recovery assertions.");
+                return;
+            }
             CheckRecycleUndoShell(root);
             if (args.Contains("--real-recycle-undo")) CheckRealRecycleUndo(root);
             if (args.Contains("--recycle-undo-only") || args.Contains("--real-recycle-undo"))
