@@ -1139,4 +1139,11 @@ Ctrl+C, X, V : copier, couper, coller / Ctrl+Z, Y : annuler, rétablir
 • Scintillement ou fermeture du sous-menu Ouvrir avec pendant le chargement des applications corrigés.</value></data>
   <data name="Guide1810Body" xml:space="preserve"><value>• Appuyez sur F5 pour actualiser le volet actif. En vue fractionnée, seul le volet actif est actualisé.
 • Correction d’un problème qui permettait de renommer les éléments de la Corbeille avec F2 ou par un clic de souris.</value></data>
+  <data name="Guide1811Body" xml:space="preserve"><value>• Étiquettes de dossier absentes des onglets latéraux groupés ou étroits corrigées.
+• Conflits entre double-clic et renommage différé corrigés. Entrée place le focus sur la liste cible après le chargement du dossier.
+• Sauvegarde et restauration lors de l’écrasement améliorées. Données préservées après perte de réponse réseau ou échec de restauration, avec notification si une récupération est nécessaire.
+• Renommage réseau et lecture des métadonnées d’historique rendus asynchrones pour améliorer la réactivité.
+• Copie, suppression et restauration par Annuler actualisent directement les listes, même si les notifications de fichiers tardent ou manquent.
+• État OneDrive demandé depuis le haut des lignes visibles, sans requêtes inutiles hors écran.
+• Prise en charge du redémarrage après mise à jour Microsoft Store. Onglets, groupes, volets, position et autres états sauvegardés et restaurés par fenêtre.</value></data>
 </root>

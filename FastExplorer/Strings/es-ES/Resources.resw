@@ -1139,4 +1139,11 @@ Ctrl+C, X, V: copiar, cortar, pegar / Ctrl+Z, Y: deshacer, rehacer
 • Corregido el parpadeo o cierre del submenú Abrir con al cargar las aplicaciones sugeridas.</value></data>
   <data name="Guide1810Body" xml:space="preserve"><value>• Pulse F5 para actualizar el panel activo. En la vista dividida, solo se actualiza el panel activo.
 • Corregido un problema que permitía cambiar el nombre de los elementos de la Papelera de reciclaje con F2 o mediante clics.</value></data>
+  <data name="Guide1811Body" xml:space="preserve"><value>• Corregidas las etiquetas de carpeta ausentes en pestañas laterales agrupadas o estrechas.
+• Corregidos conflictos entre el doble clic y el cambio de nombre diferido. Enter enfoca la lista de destino cuando termina de cargar la carpeta.
+• Mejoradas la copia de respaldo y recuperación al sobrescribir. Se protegen los datos si se pierde la respuesta de red o falla la restauración, y se avisa si requieren recuperación.
+• Renombrado en red y consulta de datos del historial ahora asíncronos para mejorar la respuesta de la interfaz.
+• Los resultados de copiar, borrar y restaurar con Deshacer se reflejan directamente en la lista, incluso si los avisos de cambios tardan o no llegan.
+• El estado de OneDrive se consulta desde arriba de las filas visibles, evitando solicitudes fuera de pantalla.
+• Añadido soporte para reiniciar tras actualizar desde Microsoft Store, guardando y restaurando pestañas, grupos, vista dividida, posición y otros datos por ventana.</value></data>
 </root>

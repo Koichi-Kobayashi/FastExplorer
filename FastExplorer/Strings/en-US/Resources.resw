@@ -1139,4 +1139,11 @@ Ctrl+C, X, V: copy, cut, paste / Ctrl+Z, Y: undo, redo
 • Fixed the Open With submenu flickering or closing while application suggestions load.</value></data>
   <data name="Guide1810Body" xml:space="preserve"><value>• Press F5 to refresh the active pane. In split view, only the active pane is refreshed.
 • Fixed an issue that allowed items in the Recycle Bin to be renamed using F2 or mouse clicks.</value></data>
+  <data name="Guide1811Body" xml:space="preserve"><value>• Fixed missing folder tags in grouped or narrow side tabs.
+• Fixed conflicts between double-clicking files and delayed renaming. Enter now focuses the destination list after the folder finishes loading.
+• Improved backup and recovery during overwrites. Preserve backup data after lost network responses or recovery failures and notify when recovery is required.
+• Made network renaming and history metadata retrieval asynchronous to improve UI responsiveness.
+• Copy, delete and Undo restore results now update lists directly, improving display updates when file-change notifications are delayed or missing.
+• Retrieve OneDrive status from the top of visible rows and avoid unnecessary offscreen requests.
+• Added support for restart after Microsoft Store updates, saving and restoring tabs, groups, split layout, position and other state per window.</value></data>
 </root>
