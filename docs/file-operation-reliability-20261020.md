@@ -56,3 +56,19 @@ SMB側で移動が成立しても応答が失われて例外となると、復�
 ログ: logs/operation-results-final-build-20261020-201417-c9c5cea4.log、logs/operation-results-final-tests-20261020-201539-0a6f230c.log、logs/operation-results-file-suite-20261020-201548-7d9c56cd.log。
 
 未検証: 実SMB／実OneDrive上での操作、Windows Shellの本物のごみ箱を用いた手動Undo。復元の自動テストでは、専用一時ファイルとShellの試験用実装を使い、実際にファイルを元の場所へ戻しています。
+
+## P2: OneDrive状態アイコンの下側優先
+
+原因: CloudStatusCacheはFIFOでしたが、CloudStatusImage.ViewportはHashSetの登録順に可視セルを走査して要求していました。WPFのセル生成・再利用が下側から行われると、その順序が取得キューに入り、上側の行が後回しになります。またRect.IntersectsWithは画面境界に接して面積が0の行も交差と判定するため、スクロール後に画面外の境界行も取得されていました。
+
+修正: CloudStatusImage.csで、画面外セルの要求を先に取り消し、正の交差面積を持つ可視セルだけを、座標の上→下（同じ高さでは左→右）で登録します。全行の完了を順番待ちさせるawaitや新しい直列化は追加せず、既存のFIFOキャッシュ、STA処理、画像取得、共有バッジの描画を維持します。
+
+追加テスト: ViewportOrderChecks.cs / CloudStatusRegression/Program.cs。逆順に登録したセルの要求順、遅いAPI中のUI応答、10回の高速スクロール、不要要求の取り消し、重複照会・キュー上限を検証します。
+
+再現結果: 修正前は最初の取得がrow0ではなく最下段のrow5になり、スクロール後も可視行7〜11に加えて画面外の行6を取得しました。追加テストは2件失敗。修正後は7項目成功。これらは模擬OneDriveセッションと実WPFレイアウトを用いた再現であり、実OneDriveの状態変化を観察したものではありません。
+
+検証: Debugビルド成功（警告0・エラー0）。CloudStatusRegression全体559項目成功、失敗0。共有バッジ、公開UIStatus、画像リソース、Shell通知、キャッシュ共有・失効、キャンセル、F5、非表示タブ、行再利用、100／1,000／10,000行の仮想化を含みます。
+ログ: logs/cloud-order-baseline-test-20261020-202331-5599c0d2.log、logs/cloud-order-fixed-build-20261020-202358-382e9d28.log、logs/cloud-order-fixed-test-20261020-202445-8f65a097.log、logs/cloud-status-full-tests-20261020-202528-a7e9c381.log。
+
+未検証: 実OneDriveアカウントでの同期・共有状態の変化、実SMB、MSIX／Releaseパッケージ、全回帰プロジェクト一括実行。
+以前の作業で判明したTabDisplayRegression全体のネットワーク画像テスト（ImageとShellIconImageの型不一致）は今回の対象外で未修正です。今回の実行は上記の対象別回帰テストです。

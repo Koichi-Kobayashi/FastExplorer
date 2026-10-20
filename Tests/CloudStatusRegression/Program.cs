@@ -75,6 +75,12 @@ internal static partial class Program
             catch (Exception ex) { failures++; Console.WriteLine("FAIL " + name + ": " + ex); }
             finally { foreach (var w in Windows.ToArray()) Close(w); }
         }
+        Audit("viewport requests follow visual row order without blocking input", ViewportOrderChecks);
+        Audit("scrolling cancels obsolete rows and prioritizes current visible rows", ViewportScrollPriorityChecks);
+        if (args.Contains("--viewport-order-only"))
+        {
+            Console.WriteLine($"{_checks} checks, {failures} failures"); app.Shutdown(); return failures == 0 ? 0 : 1;
+        }
         Audit("normal cancellation is silent and preserves shared work", CancellationChecks);
         Audit("UIStatus public stores, ordered composition, fallback and production rendering", PresentationChecks);
         Audit("SDK states, empty vs zero, errors, unknown and conflicting facts", StateChecks);

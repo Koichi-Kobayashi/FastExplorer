@@ -239,14 +239,28 @@ public sealed class CloudStatusImage : FrameworkElement
             _host.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() =>
             {
                 _queued = false;
+                var visibleRows = new List<(CloudStatusImage View, Rect Bounds)>();
                 foreach (var view in _views.ToArray())
                 {
                     bool visible = false;
+                    Rect bounds = Rect.Empty;
                     if (_host.IsVisible && view.IsVisible && view.ActualWidth > 0 && view.ActualHeight > 0)
-                        try { visible = view.TransformToAncestor(_host).TransformBounds(new Rect(view.RenderSize)).IntersectsWith(new Rect(_host.RenderSize)); }
+                        try
+                        {
+                            bounds = view.TransformToAncestor(_host).TransformBounds(new Rect(view.RenderSize));
+                            var intersection = Rect.Intersect(bounds, new Rect(_host.RenderSize));
+                            visible = !intersection.IsEmpty && intersection.Width > 0 && intersection.Height > 0;
+                        }
                         catch (InvalidOperationException) { }
-                    view.UpdateViewport(visible);
+                    if (visible) visibleRows.Add((view, bounds));
+                    else view.UpdateViewport(false);
                 }
+                // Cancel obsolete requests before adding the new viewport. WPF
+                // may register/recycle cells bottom-first; HashSet order is not
+                // visual row order. Enqueue all visible demands without awaiting
+                // individual results or serializing image completion.
+                foreach (var (view, _) in visibleRows.OrderBy(row => row.Bounds.Top).ThenBy(row => row.Bounds.Left))
+                    view.UpdateViewport(true);
             }));
         }
         private void Capacity()
