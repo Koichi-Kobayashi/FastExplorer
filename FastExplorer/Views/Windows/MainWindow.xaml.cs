@@ -461,6 +461,20 @@ public partial class MainWindow : INavigationWindow
 
     #region ウィンドウイベント
 
+    internal void CaptureRestartPlacement(WindowSettings settings)
+    {
+        var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds;
+        if (!bounds.IsEmpty && bounds.Width > 0 && bounds.Height > 0)
+        {
+            settings.Left = bounds.Left;
+            settings.Top = bounds.Top;
+            settings.Width = bounds.Width;
+            settings.Height = bounds.Height;
+        }
+        settings.State = WindowState;
+        settings.IsNavigationPaneOpen = !_temporaryNavigationPane && RootNavigation.IsPaneOpen;
+    }
+
     /// <summary>
     /// ウィンドウが閉じられようとしているときに呼び出されます
     /// </summary>

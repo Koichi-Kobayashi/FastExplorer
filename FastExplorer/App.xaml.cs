@@ -151,9 +151,17 @@ namespace FastExplorer
 
             // 設定ファイルを同期的に読み込み（ウィンドウ表示前に確実に完了させる）
             var startupSettings = LoadStartupSettings();
+            if (!InitializeStoreRestart(e.Args, ref startupSettings))
+            {
+                _restartActivationRejected = true;
+                Shutdown();
+                return;
+            }
+            bool storeRestartActivation = e.Args.Length > 0 && e.Args[0] == StoreRestartSession.Argument;
+            if (storeRestartActivation) _startupSettingsForService = startupSettings;
 
             // コマンドライン引数を処理
-            if (e.Args != null && e.Args.Length > 0)
+            if (!storeRestartActivation && e.Args != null && e.Args.Length > 0)
             {
                 var firstArg = e.Args[0];
                 if (!string.IsNullOrEmpty(firstArg))
@@ -219,6 +227,8 @@ namespace FastExplorer
             // ウィンドウを表示
             await _host.StartAsync();
             InitializeResident();
+            if (_storeRestart != null)
+                await Dispatcher.InvokeAsync(AttachStoreRestart, DispatcherPriority.ContextIdle);
 
             // 言語リソース（.resw）をバックグラウンドで読み込み（起動直後のブロックを避ける）
             _ = Dispatcher.InvokeAsync(() => LocalizationHelper.EnsureLanguageLoaded(), DispatcherPriority.Background);
@@ -229,6 +239,8 @@ namespace FastExplorer
             // UIがメッセージループに入って落ち着いてから実行
             _ = Dispatcher.InvokeAsync(async () =>
             {
+                // Do not immediately start the same update again after a Store restart.
+                if (storeRestartActivation) return;
                 var status = await StoreAutoUpdater.CheckForUpdatesAsync();
                 if (status == StoreAutoUpdater.UpdateCheckStatus.UpdateAvailable)
                 {
@@ -1132,6 +1144,8 @@ namespace FastExplorer
         /// <param name="e">終了イベント引数</param>
         private async void OnExit(object sender, ExitEventArgs e)
         {
+            StopStoreRestart();
+            if (_restartActivationRejected) { _host.Dispose(); return; }
             // Exit handlers cannot rely on an async continuation after WPF shuts down.
             (Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService)?
                 .FlushFolderColumnWidthsAsync().GetAwaiter().GetResult();

@@ -6,7 +6,6 @@ using Windows.Services.Store;
 using Microsoft.Extensions.Logging;
 using FastExplorer.Helpers;
 using FastExplorer.Services;
-using FastExplorer.ViewModels.Pages;
 using System.Windows.Interop;
 
 namespace FastExplorer
@@ -76,7 +75,7 @@ namespace FastExplorer
             }
         }
 
-        private static bool IsPackaged()
+        internal static bool IsPackaged()
         {
             // Package.Current は通常の exe 起動で WinRT の例外を発生させる。
             // バッファーなしの問い合わせでは、パッケージがある場合に必要な長さが返る。
@@ -189,25 +188,34 @@ namespace FastExplorer
                             .WaitAsync(preparation.Token);
                         if (updates.Count == 0) return StorePackageUpdateState.Completed;
 
-                        // インストールでプロセスが終了する前に、現在のタブを保存する。
-                        var settings = App.Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
-                        var page = App.Services.GetService(typeof(ExplorerPageViewModel)) as ExplorerPageViewModel;
-                        if (settings != null && page != null)
-                        {
-                            var value = settings.GetSettings();
-                            page.SaveTabSession(value);
-                            settings.SaveSettings(value);
-                        }
+                        // Save the full per-process session and register before the Store can terminate us.
+                        if (app is App explorerApp &&
+                            (!explorerApp.CanEndForStoreUpdate() || !explorerApp.SaveStoreRestartSession() || !explorerApp.RegisterStoreRestart()))
+                            throw new InvalidOperationException("Cannot safely prepare the Store update restart.");
 
                         cancellation.ThrowIfCancellationRequested();
                         report(LocalizationHelper.GetString("UpdateInstalling", "Downloading and installing the update… Fast Explorer may close when it is applied."));
                         using var installation = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
                         installation.CancelAfter(TimeSpan.FromMinutes(15));
                         var progress = new Progress<StorePackageUpdateStatus>(status => dialog.ReportProgress(status.TotalDownloadProgress));
+                        var runningPackage = Windows.ApplicationModel.Package.Current.Id;
+                        string runningPackageName = runningPackage.FullName;
+                        bool updatesMainPackage = updates.Any(update => update.Package.Id.FamilyName == runningPackage.FamilyName);
                         var operation = context.CanSilentlyDownloadStorePackageUpdates
                             ? context.TrySilentDownloadAndInstallStorePackageUpdatesAsync(updates)
                             : context.RequestDownloadAndInstallStorePackageUpdatesAsync(updates);
                         var result = await operation.AsTask(installation.Token, progress).WaitAsync(installation.Token);
+                        if (result.OverallState == StorePackageUpdateState.Completed && updatesMainPackage)
+                        {
+                            // Completed can return without terminating this process. It does not
+                            // prove that the running executable switched to the new package.
+                            // Never start an old WindowsApps executable or race Restart Manager.
+                            LogUpdateFailure(new InvalidOperationException(
+                                "The main-package Store update returned Completed while Fast Explorer is still running. " +
+                                "Restart Manager has not restarted this process; a manual restart may be required. " +
+                                "Running package: " + runningPackageName),
+                                "Store update completed without restarting the running main package.");
+                        }
                         return result.OverallState;
                     }
                     catch (OperationCanceledException ex) when (!cancellation.IsCancellationRequested)
@@ -233,12 +241,12 @@ namespace FastExplorer
             }
         }
 
-        private static void LogUpdateFailure(Exception ex)
+        private static void LogUpdateFailure(Exception ex, string message = "Installing Store updates failed or was canceled.")
         {
             try
             {
                 (App.Services.GetService(typeof(ILoggerFactory)) as ILoggerFactory)?
-                    .CreateLogger("FastExplorer.StoreAutoUpdater").LogError(ex, "Installing Store updates failed or was canceled.");
+                    .CreateLogger("FastExplorer.StoreAutoUpdater").LogError(ex, "{Message}", message);
             }
             catch { /* 診断失敗でもUIと常駐状態を復元する。 */ }
         }

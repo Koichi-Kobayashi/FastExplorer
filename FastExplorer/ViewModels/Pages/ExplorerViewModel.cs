@@ -3304,6 +3304,8 @@ namespace FastExplorer.ViewModels.Pages
             }
         }
 
+        internal bool HasPendingSessionEdits => IsItemsViewEditing;
+
         private bool IsItemsViewEditing => _isRenaming ||
             (FilteredItemsView is IEditableCollectionView editable &&
              (editable.IsEditingItem || editable.IsAddingNew));
