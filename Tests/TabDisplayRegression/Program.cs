@@ -208,6 +208,12 @@ internal static partial class Program
                     CheckPaneTabMoves(app, root, theme);
                 }
             }
+            else if (args.Contains("--file-double-click-only"))
+            {
+                CheckLayout(app, service, "Light");
+                ConfigurePageResources(app);
+                CheckFileDoubleClick(root, service);
+            }
             else if (args.Contains("--folder-tags-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })

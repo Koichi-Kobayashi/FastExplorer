@@ -12,7 +12,6 @@
   MaxWidth="320"
   Foreground="{DynamicResource TextFillColorPrimaryBrush}">
   <UserControl.Resources>
-    <converter:TabTagWidthConverter x:Key="TabTagWidthConverter" />
     <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
     <local:SideGroupSelectedConverter x:Key="GroupSelectedConverter" />
     <local:SideGroupColorConverter x:Key="GroupColorConverter" />
@@ -203,8 +202,7 @@
                        FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
               <TextBlock.Style>
                 <Style TargetType="TextBlock">
-                  <!-- Use the shared strip viewport so group indentation does not hide tags. -->
-                  <Setter Property="Visibility" Value="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource TabTagWidthConverter}}" />
+                  <!-- Side tabs reserve space for tags even in a narrow/grouped strip. -->
                   <Style.Triggers>
                     <DataTrigger Binding="{Binding FolderTagLabel}" Value="">
                       <Setter Property="Visibility" Value="Collapsed" />

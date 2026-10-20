@@ -220,7 +220,7 @@ internal static partial class Program
                     strip.Width = 220; Pump(); window.UpdateLayout();
                     Assert(label.IsVisible, theme + ": tag label is visible at normal Side width");
                     strip.Width = 96; Pump(); window.UpdateLayout();
-                    Assert(!label.IsVisible && row.ToolTip as string == target.TagToolTip, theme + ": narrow Side hides only label and keeps tooltip");
+                    Assert(label.IsVisible && label.ActualWidth > 0 && row.ToolTip as string == target.TagToolTip, theme + ": narrow Side keeps tag label and tooltip");
                     strip.Width = 220; Pump();
                 }
                 else

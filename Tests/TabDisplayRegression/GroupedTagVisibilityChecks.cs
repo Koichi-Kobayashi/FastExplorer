@@ -44,6 +44,16 @@ internal static partial class Program
             }
             Check(member, "group member at default width");
             Check(ungrouped, "ungrouped tab at default width");
+            if (mode == TabDisplayMode.Side)
+            {
+                var strip = Descendants<SideTabStrip>(page).Single(item => item.IsVisible);
+                foreach (double width in new[] { 160d, 140d, 96d, 180d })
+                {
+                    strip.Width = width;
+                    Check(member, "group member at strip width " + width);
+                    Check(ungrouped, "ungrouped tab at strip width " + width);
+                }
+            }
             owner.TrySetGroupExpanded(group, false); Pump();
             Assert(member.FolderTagLabel == originalLabel && member.TagToolTip == originalToolTip,
                 theme + ": collapse preserves tag data");

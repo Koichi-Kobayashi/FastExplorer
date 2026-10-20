@@ -1,6 +1,15 @@
 # タブ表示・分割ペイン・グループ・復元・一覧の列と表示密度の回帰テスト
 
-`--folder-tags-only` は実際のWPFページと隔離したSQLiteを使い、Light／Dark × Top／Side × グループ所属／未所属のタグ表示を確認します。Sideは標準幅180pxも検証します（グループ行はインデントにより156pxとなるため、行幅160pxを条件にするとタグが消える回帰を検出）。グループ追加・解除、折りたたみ・再展開、タブ選択、タグ変更・削除の通知、セッション復元後の表示、狭い幅での非表示とツールチップ維持も対象です。
+`--folder-tags-only` は実際のWPFページと隔離したSQLiteを使い、Light／Dark × Top／Side × グループ所属／未所属のタグ表示を確認します。Sideは180／160／140／96pxで所属・未所属とも表示を維持します。グループ追加・解除、折りたたみ・再展開、タブ選択、タグ変更・削除の通知、セッション復元後の表示、Topの狭い幅での非表示とツールチップ維持も対象です。
+
+`--file-double-click-only` はSingle／Split左右で、選択前後・名前／アイコン・ファイル／フォルダー・連続／時間を空けた2回目の押下、遅延候補の取り消し、Dispatcher上のBeginEdit失効、マウスによるDataGrid編集の禁止、F2、メニューと同じ明示的な名前変更開始、Enter／Esc、全7表示モードを確認します。ファイルの外部起動はコマンド境界で記録し、関連付けアプリを起動しません。マウス入力は実際のWPF行・セルに対してイベントハンドラー順を再生し、キーはエディターからルーティングします。物理マウスによる手動操作の検証とは区別してください。
+
+FastExplorerの詳細表示はChappyの編集ガードを使い、遅延名前変更だけをFastExplorerで管理します。参照先 `../Chappy/Chappy.Wpf.Controls/Behavior/DataGridEditGuardBehavior.cs` の `IsDelayedRenameEnabled` とマウス編集ガードの変更も必要です。現状のプロジェクトはChappyのRelease DLLを参照するため、先に以下をビルドします（出力ログはFastExplorerの `logs/`）。
+
+```powershell
+./scripts/Invoke-LoggedCommand.ps1 -Name chappy-rename -Command @('dotnet','build','../Chappy/Chappy.Wpf.Controls/Chappy.Wpf.Controls.csproj','-c','Release','-f','net10.0-windows','-p:GeneratePackageOnBuild=false','-p:UseSharedCompilation=false')
+./scripts/Invoke-LoggedCommand.ps1 -Name file-clicks -Command @('dotnet','run','--project','Tests/TabDisplayRegression','-p:UseSharedCompilation=false','--','--file-double-click-only')
+```
 
 画像の出力先を共有するため、この回帰テストの各実行とビルドは直列で行ってください。
 

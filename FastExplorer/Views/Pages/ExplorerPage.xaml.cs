@@ -206,6 +206,8 @@ namespace FastExplorer.Views.Pages
         private bool _isInitializing = true;
 
         private bool _renameCandidate;
+        private bool _renamePressWasSelected;
+        private int _renameRequestVersion;
         private FileSystemItem? _renameCandidateItem;
         private DataGrid? _renameCandidateGrid;
         private bool _suppressDelayedRenameOnMouseUp;
@@ -3003,6 +3005,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスボタンイベント引数</param>
         private void ListView_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
+            CancelDelayedRename();
             // Preview で既に処理済み（2 列目以降で親へ移動した）場合は何もしない
             if (e.Handled)
                 return;
@@ -5324,7 +5327,7 @@ namespace FastExplorer.Views.Pages
 
         // 遅延リネーム
         private DispatcherTimer? _renameDelayTimer;
-        private static readonly TimeSpan RenameDelay = TimeSpan.FromMilliseconds(500);
+        private static TimeSpan RenameDelay => TimeSpan.FromMilliseconds(Math.Max(500, GetDoubleClickTime() + 50));
 
 
         /// <summary>
@@ -5334,6 +5337,9 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスボタンイベント引数</param>
         private void ListViewItem_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
+            // A new press consumes the previous candidate, including the second
+            // press of a double click. MouseUp must not re-arm an old candidate.
+            CancelDelayedRename();
             _dragStartPoint = e.GetPosition(null);
             _isDragging = false;
             _draggedItem = null;
@@ -5525,7 +5531,7 @@ namespace FastExplorer.Views.Pages
             }
 
             // すでに選択されている行をクリックした → リネーム候補
-            if (parentDataGrid != null && Equals(parentDataGrid.SelectedItem, item))
+            if (_renamePressWasSelected && parentDataGrid != null && parentDataGrid.SelectedItems.Count == 1 && Equals(parentDataGrid.SelectedItem, item))
             {
                 _renameCandidate = true;
                 _renameCandidateItem = item;
@@ -5543,9 +5549,13 @@ namespace FastExplorer.Views.Pages
 
         private void CancelDelayedRename()
         {
+            _renameRequestVersion++;
             _renameDelayTimer?.Stop();
-                _renameDelayTimer = null;
-            }
+            _renameDelayTimer = null;
+            _renameCandidate = false;
+            _renameCandidateItem = null;
+            _renameCandidateGrid = null;
+        }
 
 
         private void ScheduleDelayedRename(DataGrid grid, FileSystemItem item)
@@ -5569,7 +5579,8 @@ namespace FastExplorer.Views.Pages
                 if ((DateTime.Now - _renameCompletedTime).TotalMilliseconds < 500) return;
 
                 // 選択が変わっていたらキャンセル（誤爆防止）
-                if (!Equals(grid.SelectedItem, item)) return;
+                if (!grid.IsVisible || !grid.IsKeyboardFocusWithin || grid.SelectedItems.Count != 1 ||
+                    Mouse.LeftButton == MouseButtonState.Pressed || !Equals(grid.SelectedItem, item)) return;
 
                 // ここでリネーム開始（あなたの overload）
                 StartRename(grid, item);
@@ -6697,7 +6708,13 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ExplorerPage_PreviewMouseLeftButtonDown_PrepareFileListInput(object sender, MouseButtonEventArgs e)
         {
+            // Run before grid behaviors can handle the press and skip row/cell handlers.
+            CancelDelayedRename();
             var source = e.OriginalSource as DependencyObject;
+            var pressedRow = VirtualTreeUtil.FindAncestor<DataGridRow>(source);
+            var pressedGrid = VirtualTreeUtil.FindAncestor<DataGrid>(source);
+            _renamePressWasSelected = pressedRow != null && pressedGrid?.SelectedItems.Count == 1 &&
+                Equals(pressedGrid.SelectedItem, pressedRow.Item);
             // The grid's box-selection handler can consume the button event before
             // even its PreviewMouseDown handler runs. Focus at the page ancestor.
             if (!_isShowingContextMenu && e.ClickCount == 1 && !BoxSelectionHitTest.IsInteractiveSource(source))
@@ -9664,6 +9681,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void StartRename(DataGrid dataGrid, FileSystemItem item)
         {
+            int requestVersion = _renameRequestVersion;
             if (item?.IsNetworkResource == true) return;
             if (dataGrid == null) return;
             if (item == null) return;
@@ -9697,6 +9715,7 @@ namespace FastExplorer.Views.Pages
                 System.Action? tryGetRow = null;
                 tryGetRow = () =>
                 {
+                    if (requestVersion != _renameRequestVersion) return;
                     row = dataGrid.ItemContainerGenerator.ContainerFromItem(item) as DataGridRow;
                     if (row == null && retry < 5)
                     {
@@ -9724,6 +9743,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="tab">リネーム対象のタブ</param>
         private void StartRenameForDataGridRow(DataGridRow dataGridRow, FileSystemItem item, ExplorerTab? tab = null)
         {
+            int requestVersion = _renameRequestVersion;
             if ((tab ?? GetActiveTab())?.ViewModel.IsRecycleBinView == true || item.RecycleBinShellItem != null) return;
             if (item.IsNetworkResource) return;
             if (_isRenaming)
@@ -9734,7 +9754,7 @@ namespace FastExplorer.Views.Pages
             {
                 dataGridRow.Loaded += (s, e) =>
                 {
-                    StartRenameForDataGridRow(dataGridRow, item, tab);
+                    if (requestVersion == _renameRequestVersion) StartRenameForDataGridRow(dataGridRow, item, tab);
                 };
                 return;
             }
@@ -9750,7 +9770,7 @@ namespace FastExplorer.Views.Pages
                     dispatcher.BeginInvoke(DispatcherPriority.Loaded, new System.Action(() =>
                     {
                         nameCell = FindNameCellInRow(dataGridRow);
-                        if (nameCell != null)
+                        if (nameCell != null && requestVersion == _renameRequestVersion)
                         {
                             StartRenameForDataGridRowInternal(dataGridRow, item, tab, nameCell);
                         }
@@ -9785,6 +9805,7 @@ namespace FastExplorer.Views.Pages
                     {
                         dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
                         {
+                            if (requestVersion != _renameRequestVersion || !Equals(dataGrid.SelectedItem, item)) return;
                             // セルに再度フォーカスを設定
                             nameCell.Focus();
                             
@@ -9794,6 +9815,7 @@ namespace FastExplorer.Views.Pages
                                 // 編集モードに入った後にTextBoxを取得してイベントハンドラーを追加
                                 dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
                                 {
+                                    if (requestVersion != _renameRequestVersion) return;
                                     StartRenameForDataGridRowInternal(dataGridRow, item, tab, nameCell);
                                 }));
                             }
@@ -9808,6 +9830,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void StartRenameForDataGridRowInternal(DataGridRow dataGridRow, FileSystemItem item, ExplorerTab? tab, DataGridCell nameCell, int retryCount = 0)
         {
+            int requestVersion = _renameRequestVersion;
             if ((tab ?? GetActiveTab())?.ViewModel.IsRecycleBinView == true || item.RecycleBinShellItem != null) return;
             // Dispatcherを一度だけ取得
             var dispatcher = Application.Current?.Dispatcher;
@@ -9822,7 +9845,8 @@ namespace FastExplorer.Views.Pages
                 {
                     dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
                     {
-                        StartRenameForDataGridRowInternal(dataGridRow, item, tab, nameCell, retryCount + 1);
+                        if (requestVersion == _renameRequestVersion)
+                            StartRenameForDataGridRowInternal(dataGridRow, item, tab, nameCell, retryCount + 1);
                     }));
                 }
                 return;
@@ -10975,19 +10999,8 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            // DataGridCellのクリックイベントをDataGridRowに委譲して、行全体のクリックを処理できるようにする
-            if (sender is DataGridCell dataGridCell)
-            {
-                var dataGridRow = VirtualTreeUtil.FindAncestor<DataGridRow>(dataGridCell);
-                if (dataGridRow != null)
-                {
-                    // DataGridRowのイベントハンドラーを呼び出す
-                    ListViewItem_PreviewMouseLeftButtonDown(dataGridRow, e);
-                }
-            }
-
-            // DataGridのEditModeは標準的な動作（F2キーまたはセルのダブルクリック）に任せる
-            // シングルクリックで編集モードに入る処理は削除（タイマーが不要になる）
+            // The row EventSetter already processed this press. Do not process it
+            // again after selection/focus may have changed on the way to the cell.
         }
 
         /// <summary>
