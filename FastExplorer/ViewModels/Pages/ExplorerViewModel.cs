@@ -774,7 +774,7 @@ namespace FastExplorer.ViewModels.Pages
                 catch (Exception ex) { await NetworkErrorNotifier(ex.Message); }
                 return;
             }
-            if (item.IsDirectory) { NavigateToDirectory(path); return; }
+            if (item.IsDirectory) { await NavigateToDirectoryAsync(path); return; }
             var recent = AddToRecentFilesAsync(path);
             try
             {

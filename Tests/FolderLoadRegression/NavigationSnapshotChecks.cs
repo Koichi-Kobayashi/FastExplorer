@@ -88,6 +88,31 @@ internal static partial class Program
                 finally { vm.Release.TrySetResult(); if (navigation != null) Run(navigation); list.ItemsSource = null; Cleanup(vm); }
             });
 
+        audit("open-folder command waits for destination rows and preserves source selection while loading", () =>
+        {
+            var vm = Model(); vm.BlockMetadata = true;
+            var selected = vm.Items[50]; vm.SelectedItem = selected;
+            var before = vm.Items.ToArray();
+            Task? navigation = null;
+            try
+            {
+                navigation = vm.NavigateToItemCommand.ExecuteAsync(new FileSystemItem
+                {
+                    FullPath = destination, Name = Path.GetFileName(destination), IsDirectory = true
+                });
+                Run(vm.Entered.Task);
+                Assert(!navigation.IsCompleted,
+                    "Enter navigation must remain pending until the destination snapshot is published.");
+                Assert(vm.Items.SequenceEqual(before) && ReferenceEquals(vm.SelectedItem, selected),
+                    "Waiting for Enter navigation must retain the selected source row.");
+                vm.Release.TrySetResult(); Run(navigation);
+                Assert(vm.CurrentPath == destination && vm.Items.Count == 650 &&
+                    vm.Items.All(item => Path.GetDirectoryName(item.FullPath) == destination),
+                    "Command completion must make only destination rows available for first-row focus.");
+            }
+            finally { vm.Release.TrySetResult(); if (navigation != null) Run(navigation); Cleanup(vm); }
+        });
+
         audit("empty folder to large folder publishes without progressive additions", () =>
         {
             var vm = new NavigationSnapshotProbe(settings) { CurrentPath = empty, IsHomePage = false };

@@ -662,6 +662,27 @@ namespace FastExplorer.Views.Pages
             });
         }
 
+        // Keep the source selection intact until navigation has published the destination rows.
+        private async Task OpenFolderAndFocusAsync(ExplorerTab targetTab, FileSystemItem item)
+        {
+            var model = targetTab.ViewModel;
+            var navigation = model.NavigateToItemCommand.ExecuteAsync(item);
+            int version = model.NavigationRequestVersion;
+            await navigation;
+            await Dispatcher.InvokeAsync(() =>
+            {
+                if (version != model.NavigationRequestVersion) return;
+                var actual = ViewModel.Tabs.Concat(ViewModel.LeftPaneTabs).Concat(ViewModel.RightPaneTabs)
+                    .FirstOrDefault(t => t.ViewModel == model.LastNavigationDestination) ?? targetTab;
+                var active = ViewModel.IsSplitPaneEnabled
+                    ? (ViewModel.ActivePane == 2 ? ViewModel.SelectedRightPaneTab : ViewModel.SelectedLeftPaneTab)
+                    : ViewModel.SelectedTab;
+                if (active != actual ||
+                    !NavigationPathIdentity.Equals(actual.ViewModel.CurrentPath, item.FullPath)) return;
+                FocusFileListFirstItem(actual);
+            }, DispatcherPriority.Loaded);
+        }
+
         /// <summary>
         /// アドレスバーで Enter を押してナビゲーションに成功した後、DataGrid/ListView の先頭セルにフォーカスを移動します。
         /// 意図：アドレスバーからフォルダ移動したあと、一覧の先頭にフォーカスを移してすぐキーボードで操作できるようにする。
@@ -3393,7 +3414,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">キーイベント引数</param>
-        private void ExplorerPage_PreviewKeyDown(object sender, KeyEventArgs e)
+        private async void ExplorerPage_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             if (TryRefreshActivePaneShortcut(e)) return;
 
@@ -3780,11 +3801,8 @@ namespace FastExplorer.Views.Pages
                             // ディレクトリの場合は、新しいディレクトリに移動した後にスクロール位置を0に戻す
                             if (selectedItem.IsDirectory)
                             {
-                                targetTab.ViewModel.NavigateToItemCommand.Execute(selectedItem);
-                                Dispatcher.BeginInvoke(new Action(() =>
-                                {
-                                    FocusFileListFirstItem(targetTab);
-                                }), DispatcherPriority.Loaded);
+                                e.Handled = true;
+                                await OpenFolderAndFocusAsync(targetTab, selectedItem);
                             }
                             else
                             {
@@ -4526,11 +4544,8 @@ namespace FastExplorer.Views.Pages
                         // ディレクトリの場合は、新しいディレクトリに移動した後にスクロール位置を0に戻す
                         if (selectedItem.IsDirectory)
                         {
-                            targetTab.ViewModel.NavigateToItemCommand.Execute(selectedItem);
-                            _ = Dispatcher.BeginInvoke(new Action(() =>
-                            {
-                                FocusFileListFirstItem(targetTab);
-                            }), DispatcherPriority.Loaded);
+                            e.Handled = true;
+                            await OpenFolderAndFocusAsync(targetTab, selectedItem);
                         }
                         else
                         {
