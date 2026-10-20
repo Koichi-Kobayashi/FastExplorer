@@ -1146,4 +1146,15 @@ Ctrl+C, X, V: kopieren, ausschneiden, einfügen / Ctrl+Z, Y: rückgängig machen
 • Kopieren, Löschen und Wiederherstellen per Rückgängig aktualisieren Listen direkt, auch bei verspäteten oder fehlenden Dateiänderungsmeldungen.
 • OneDrive-Status wird von oben nach unten für sichtbare Zeilen abgerufen; unnötige Abfragen außerhalb der Ansicht entfallen.
 • Neustart nach Microsoft-Store-Updates unterstützt. Tabs, Gruppen, geteilte Ansicht, Position und weiterer Zustand werden pro Fenster gespeichert und wiederhergestellt.</value></data>
+  <data name="PermanentDelete" xml:space="preserve">
+    <value>Endgültig löschen</value>
+  </data>
+  <data name="PermanentDeleteConfirmMessage" xml:space="preserve">
+    <value>„{0}“ endgültig löschen?
+Diese Aktion kann nicht rückgängig gemacht werden.</value>
+  </data>
+  <data name="PermanentDeleteConfirmMessageMultiple" xml:space="preserve">
+    <value>Diese {0} Elemente endgültig löschen?
+Diese Aktion kann nicht rückgängig gemacht werden.</value>
+  </data>
 </root>

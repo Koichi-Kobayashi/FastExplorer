@@ -43,7 +43,19 @@ internal static partial class Program
             Assert(!(bool)method.Invoke(null, [path, (Action)(() => calls++)])!, "Canceled recycle deletion reported success.");
             Assert(calls == 1 && (directory ? Directory.Exists(path) : File.ReadAllText(path) == "recyclable data"), "Cancel caused a second deletion or damaged data.");
             Action delete = () => { calls++; if (directory) Directory.Delete(path); else File.Delete(path); };
-            Assert((bool)method.Invoke(null, [path, delete])! && calls == 2, "Completed recycle deletion was not detected.");
+            int missingExceptions = 0;
+            EventHandler<System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs> onException = (_, args) =>
+            {
+                if (args.Exception is FileNotFoundException or DirectoryNotFoundException)
+                    Interlocked.Increment(ref missingExceptions);
+            };
+            AppDomain.CurrentDomain.FirstChanceException += onException;
+            try
+            {
+                Assert((bool)method.Invoke(null, [path, delete])! && calls == 2, "Completed recycle deletion was not detected.");
+            }
+            finally { AppDomain.CurrentDomain.FirstChanceException -= onException; }
+            Assert(missingExceptions == 0, "Successful recycle deletion threw a missing-file exception while checking completion.");
             Assert(!(bool)method.Invoke(null, [path, (Action)(() => calls++)])! && calls == 2, "Missing recycle item invoked a deletion command.");
         }
         int unknownCalls = 0;

@@ -23,6 +23,8 @@ namespace FastExplorer.Services
         // Shell32 COM定数
         private const int CSIDL_BITBUCKET = 0x000a; // ゴミ箱
         internal Func<object?>? ShellFactoryOverride { get; set; }
+        internal Func<object, bool>? DeleteShellItemOverride { get; set; }
+        private static readonly StaWorkScheduler DeleteWorker = new(1);
         private sealed record RecycleCandidate(int Score, DateTime? DateDeleted, object Item, string? PhysicalPath, FileIdentity? Identity);
 
         /// <summary>
@@ -49,8 +51,13 @@ namespace FastExplorer.Services
         /// <returns>削除に成功した場合はtrue、それ以外の場合はfalse</returns>
         public bool DeleteFromRecycleBin(string originalPath, DateTime? deletedAt = null)
         {
+            if (Thread.CurrentThread.GetApartmentState() != ApartmentState.STA)
+                return DeleteFromRecycleBinAsync(originalPath, deletedAt).GetAwaiter().GetResult();
             return DeleteFromRecycleBinUsingCOM(originalPath, deletedAt);
         }
+
+        public Task<bool> DeleteFromRecycleBinAsync(string originalPath, DateTime? deletedAt = null, bool showConfirmation = true)
+            => DeleteWorker.RunAsync(() => DeleteFromRecycleBinUsingCOM(originalPath, deletedAt, showConfirmation));
 
         /// <summary>
         /// COM方式でゴミ箱からファイルを復元します（フォールバック用）
@@ -292,7 +299,7 @@ namespace FastExplorer.Services
         /// <summary>
         /// COM方式でゴミ箱から削除します
         /// </summary>
-        public bool DeleteFromRecycleBinUsingCOM(string originalPath, DateTime? deletedAt = null)
+        public bool DeleteFromRecycleBinUsingCOM(string originalPath, DateTime? deletedAt = null, bool showConfirmation = true)
         {
             if (string.IsNullOrEmpty(originalPath))
                 return false;
@@ -303,19 +310,19 @@ namespace FastExplorer.Services
 
             try
             {
-                Type? shellType = Type.GetTypeFromProgID("Shell.Application");
-                if (shellType == null)
-                    return false;
-
-                shell = Activator.CreateInstance(shellType);
+                if (ShellFactoryOverride is { } factory) shell = factory();
+                else
+                {
+                    Type? shellType = Type.GetTypeFromProgID("Shell.Application");
+                    if (shellType == null) return false;
+                    shell = Activator.CreateInstance(shellType);
+                }
                 if (shell == null)
                     return false;
 
-                dynamic dynamicShell = shell;
-
                 try
                 {
-                    recycleBin = dynamicShell.NameSpace(CSIDL_BITBUCKET);
+                    recycleBin = TryInvokeMember(shell, "NameSpace", BindingFlags.InvokeMethod, new object[] { CSIDL_BITBUCKET });
                 }
                 catch
                 {
@@ -341,70 +348,15 @@ namespace FastExplorer.Services
 
                 bool TryDeleteItem(RecycleCandidate candidate)
                 {
-                    // FolderItem.Pathは対象の実パス。コマンドの受付だけで削除成功としない。
-                    // https://learn.microsoft.com/windows/win32/shell/folderitem-path
-                    var dynamicItem = candidate.Item;
                     var physicalPath = candidate.PhysicalPath;
-                    if (string.IsNullOrWhiteSpace(physicalPath) || candidate.Identity is not { } expected || !expected.Matches(physicalPath))
+                    if (string.IsNullOrWhiteSpace(physicalPath) || candidate.Identity is not { } expected)
                         return false;
-                    try
-                    {
-                        object? verbsObj = TryInvokeMember(dynamicItem, "Verbs", BindingFlags.InvokeMethod, null);
-
-                        if (verbsObj != null)
-                        {
-                            int verbCount = TryGetPropertyInt(verbsObj, "Count");
-
-                            for (int j = 0; j < verbCount; j++)
-                            {
-                                object? verbObj = TryInvokeMember(verbsObj, "Item", BindingFlags.InvokeMethod, new object[] { j });
-                                if (verbObj == null) continue;
-
-                                var verbName = SafeToString(TryGetProperty(verbObj, "Name"));
-                                if (string.IsNullOrWhiteSpace(verbName)) continue;
-
-                                var normalized = verbName.Replace("&", string.Empty, StringComparison.OrdinalIgnoreCase);
-
-                                bool isDeleteVerb =
-                                    normalized.Contains("削除", StringComparison.OrdinalIgnoreCase) ||
-                                    normalized.Contains("Delete", StringComparison.OrdinalIgnoreCase) ||
-                                    normalized.Contains("Permanently", StringComparison.OrdinalIgnoreCase) ||
-                                    normalized.Contains("完全に削除", StringComparison.OrdinalIgnoreCase);
-
-                                if (!isDeleteVerb) continue;
-
-                                try
-                                {
-                                    return InvokeAndVerifyExpectedRecycleDeletion(expected, physicalPath, () =>
-                                        verbObj.GetType().InvokeMember("DoIt", BindingFlags.InvokeMethod, null, verbObj, null));
-                                }
-                                catch
-                                {
-                                    // 次の verb を試す
-                                }
-                            }
-                        }
-                    }
-                    catch
-                    {
-                        // Verbs 探索自体が失敗する環境もあるため、フォールバックへ
-                    }
-
-                    string[] fallbackVerbs = new[] { "Delete", "DELETE", "削除", "完全に削除" };
-                    foreach (var v in fallbackVerbs)
-                    {
-                        try
-                        {
-                            return InvokeAndVerifyExpectedRecycleDeletion(expected, physicalPath, () =>
-                                dynamicItem.GetType().InvokeMember("InvokeVerb", BindingFlags.InvokeMethod, null, dynamicItem, new object[] { v }));
-                        }
-                        catch
-                        {
-                            // 次を試す
-                        }
-                    }
-
-                    return false;
+                    bool completed = false;
+                    bool removed = InvokeAndVerifyExpectedRecycleDeletion(expected, physicalPath, () =>
+                        completed = DeleteShellItemOverride is { } delete
+                            ? delete(candidate.Item)
+                            : DeleteShellItem(candidate.Item, showConfirmation));
+                    return completed && removed;
                 }
 
                 bool zeroBased = TryInvokeMember(itemsCollection, "Item", BindingFlags.InvokeMethod, new object[] { 0 }) != null;
@@ -1078,6 +1030,34 @@ namespace FastExplorer.Services
                 => _inner.SetData(format, data);
         }
 
+        private static bool DeleteShellItem(object item, bool showConfirmation = true)
+        {
+            // ごみ箱内のPIDLを渡す。実パスの直接削除では$Iメタデータが残ってしまう。
+            IntPtr pidl = IntPtr.Zero;
+            object? shellItem = null;
+            Vanara.PInvoke.Shell32.IFileOperation? operation = null;
+            try
+            {
+                Marshal.ThrowExceptionForHR(Win32.SHGetIDListFromObject(item, out pidl));
+                var iid = typeof(Vanara.PInvoke.Shell32.IShellItem).GUID;
+                Marshal.ThrowExceptionForHR(Win32.SHCreateItemFromIDList(pidl, ref iid, out shellItem));
+                operation = (Vanara.PInvoke.Shell32.IFileOperation)new Vanara.PInvoke.Shell32.CFileOperations();
+                // 完全削除の確認はWindowsに表示させ、キャンセルも完了後に判定する。
+                operation.SetOperationFlags(showConfirmation
+                    ? Vanara.PInvoke.Shell32.FILEOP_FLAGS.FOF_WANTNUKEWARNING
+                    : Vanara.PInvoke.Shell32.FILEOP_FLAGS.FOF_NOCONFIRMATION);
+                operation.DeleteItem((Vanara.PInvoke.Shell32.IShellItem)shellItem, null);
+                operation.PerformOperations();
+                return !operation.GetAnyOperationsAborted();
+            }
+            finally
+            {
+                if (operation != null && Marshal.IsComObject(operation)) Marshal.ReleaseComObject(operation);
+                if (shellItem != null && Marshal.IsComObject(shellItem)) Marshal.ReleaseComObject(shellItem);
+                if (pidl != IntPtr.Zero) Win32.CoTaskMemFree(pidl);
+            }
+        }
+
         private static bool InvokeAndVerifyRecycleRestoration(FileIdentity expected, string source, string destination, Action invoke)
         {
             // 復元待ちに作られた無関係なファイルを、Undoで復元した対象として記録しない。
@@ -1101,19 +1081,26 @@ namespace FastExplorer.Services
         private static bool InvokeAndVerifyExpectedRecycleDeletion(FileIdentity expected, string path, Action invoke)
         {
             if (!expected.Matches(path)) return false;
-            try { File.GetAttributes(path); }
-            catch { return false; } // 対象を観測できない場合は、削除済みとは判断しない。
+            if (RecycleItemExists(path) != true) return false;
             invoke();
             for (int attempt = 0; attempt < 10; attempt++)
             {
-                try { File.GetAttributes(path); }
-                catch (FileNotFoundException) { return true; }
-                catch (DirectoryNotFoundException) { return true; }
-                catch { return false; }
+                var exists = RecycleItemExists(path);
+                if (exists == false) return true;
+                if (exists == null) return false;
                 Thread.Sleep(50);
             }
             // キャンセル・処理待ちなら失敗として表示を残す。別の動詞を再実行しない。
             return false;
+        }
+
+        private static bool? RecycleItemExists(string path)
+        {
+            // 削除成功時に毎回FileNotFoundExceptionを投げない。
+            // File.Existsではアクセス拒否もfalseになるため、Win32エラーで区別する。
+            if (Win32.GetFileAttributes(FileIdentity.NativePath(path)) != uint.MaxValue) return true;
+            var error = Marshal.GetLastWin32Error();
+            return error is 2 or 3 ? false : null; // FILE_NOT_FOUND / PATH_NOT_FOUNDだけを削除済みとする。
         }
 
         private static string? SafeToString(object? value)
@@ -1298,11 +1285,17 @@ namespace FastExplorer.Services
 
         private static class Win32
         {
+            [DllImport("kernel32.dll", EntryPoint = "GetFileAttributesW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+            internal static extern uint GetFileAttributes(string path);
+
             [DllImport("shell32.dll")]
             internal static extern int SHGetDesktopFolder(out IntPtr ppshf);
 
             [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
             internal static extern int SHParseDisplayName([MarshalAs(UnmanagedType.LPWStr)] string pszName, IntPtr pbc, out IntPtr ppidl, uint sfgaoIn, out uint psfgaoOut);
+
+            [DllImport("shell32.dll")]
+            internal static extern int SHCreateItemFromIDList(IntPtr pidl, ref Guid riid, [MarshalAs(UnmanagedType.Interface)] out object item);
 
             [DllImport("shell32.dll")]
             internal static extern int SHGetIDListFromObject([MarshalAs(UnmanagedType.IUnknown)] object punk, out IntPtr ppidl);

@@ -1146,4 +1146,15 @@ Ctrl+C, X, V : copier, couper, coller / Ctrl+Z, Y : annuler, rétablir
 • Copie, suppression et restauration par Annuler actualisent directement les listes, même si les notifications de fichiers tardent ou manquent.
 • État OneDrive demandé depuis le haut des lignes visibles, sans requêtes inutiles hors écran.
 • Prise en charge du redémarrage après mise à jour Microsoft Store. Onglets, groupes, volets, position et autres états sauvegardés et restaurés par fenêtre.</value></data>
+  <data name="PermanentDelete" xml:space="preserve">
+    <value>Supprimer définitivement</value>
+  </data>
+  <data name="PermanentDeleteConfirmMessage" xml:space="preserve">
+    <value>Supprimer définitivement « {0} » ?
+Cette action est irréversible.</value>
+  </data>
+  <data name="PermanentDeleteConfirmMessageMultiple" xml:space="preserve">
+    <value>Supprimer définitivement ces {0} éléments ?
+Cette action est irréversible.</value>
+  </data>
 </root>

@@ -1182,43 +1182,13 @@ namespace FastExplorer.Views.Pages
             });
         }
 
-        private async Task DeleteRecycleBinItemsAsync(IReadOnlyList<FileSystemItem> items, ExplorerViewModel viewModel)
-        {
-            var recycleBinService = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
-            if (recycleBinService == null)
-                return;
+        private Task DeleteRecycleBinItemsAsync(IReadOnlyList<FileSystemItem> items, ExplorerViewModel viewModel)
+            => viewModel.DeleteRecycleBinItemsAsync(items);
 
-            await ProcessRecycleBinItemsAsync(items, viewModel,
-                (path, deletedAt) => Task.Run(() => recycleBinService.DeleteFromRecycleBin(path, deletedAt)));
-        }
-
-        internal static async Task ProcessRecycleBinItemsAsync(IReadOnlyList<FileSystemItem> items,
+        internal static Task ProcessRecycleBinItemsAsync(IReadOnlyList<FileSystemItem> items,
             ExplorerViewModel viewModel, Func<string, DateTime?, Task<bool>> operation,
             Func<string, Task>? afterSuccess = null)
-        {
-            // 一覧の再読み込みで項目が変わっても、削除先と削除世代を変更しない。
-            var targets = items.Where(item => item != null).Select(item => (
-                Item: item, FullPath: item.FullPath, OriginalPath: item.OriginalPath, DeletedDate: item.DeletedDate,
-                Path: string.IsNullOrWhiteSpace(item.FullPath) ? item.OriginalPath : item.FullPath)).ToArray();
-            foreach (var target in targets)
-            {
-                var item = target.Item;
-                var originalPath = target.Path;
-                if (string.IsNullOrWhiteSpace(originalPath))
-                    continue;
-
-                var deletedAt = target.DeletedDate == DateTime.MinValue ? (DateTime?)null : target.DeletedDate;
-                if (!await operation(originalPath, deletedAt))
-                    continue;
-
-                // 復元後の移動が失敗しても、元の場所への復元は完了している。
-                // 同じ表示オブジェクトが別の項目・世代になっていたら、一覧から取り除かない。
-                if (item.FullPath == target.FullPath && item.OriginalPath == target.OriginalPath && item.DeletedDate == target.DeletedDate)
-                    viewModel.RemoveItemsFromView(new[] { item });
-                if (afterSuccess != null)
-                    await afterSuccess(originalPath);
-            }
-        }
+            => ExplorerViewModel.ProcessRecycleBinItemsAsync(items, viewModel, operation, afterSuccess);
 
         /// <summary>
         /// 空領域のフォルダー右クリックメニューを表示します。

@@ -4306,6 +4306,14 @@ namespace FastExplorer.ViewModels.Pages
                 }
             }
 
+            if (IsRecycleBinView)
+            {
+                // 元パスを通常削除すると、同じ場所に作られた別のファイルを削除してしまう。
+                // 完全削除の確認と実行は、ごみ箱のシェル項目に対して行う。
+                if (fixedTargets == null) await DeleteRecycleBinItemsAsync(itemsToDelete);
+                return;
+            }
+
             // 確認中に選択やWatcherの項目パスが変わっても、確認した対象だけを削除する。
             var deleteTargets = fixedTargets ?? DeleteTarget.Capture(itemsToDelete);
             if (deleteTargets.Length == 0)

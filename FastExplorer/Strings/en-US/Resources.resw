@@ -1146,4 +1146,15 @@ Ctrl+C, X, V: copy, cut, paste / Ctrl+Z, Y: undo, redo
 • Copy, delete and Undo restore results now update lists directly, improving display updates when file-change notifications are delayed or missing.
 • Retrieve OneDrive status from the top of visible rows and avoid unnecessary offscreen requests.
 • Added support for restart after Microsoft Store updates, saving and restoring tabs, groups, split layout, position and other state per window.</value></data>
+  <data name="PermanentDelete" xml:space="preserve">
+    <value>Permanently delete</value>
+  </data>
+  <data name="PermanentDeleteConfirmMessage" xml:space="preserve">
+    <value>Permanently delete "{0}"?
+This action cannot be undone.</value>
+  </data>
+  <data name="PermanentDeleteConfirmMessageMultiple" xml:space="preserve">
+    <value>Permanently delete these {0} items?
+This action cannot be undone.</value>
+  </data>
 </root>

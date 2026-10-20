@@ -30,6 +30,18 @@ internal static partial class Program
         typeof(WindowSettingsService).GetField("_preserveUnreadSettings", fields)!.SetValue(sharedSettings, false);
         try
         {
+            if (args.Contains("--recycle-delete-only") || args.Contains("--real-recycle-delete"))
+            {
+                CheckRecycleDeleteShell(root);
+                CheckRecycleDeleteConfirmation();
+                CheckRecycleGenerationSafety(root);
+                CheckRecycleCancellation(root);
+                CheckRecycleOperationResults(root);
+                CheckPendingRecycleTargets(root);
+                if (args.Contains("--real-recycle-delete")) CheckRealRecycleDelete(root);
+                Console.WriteLine($"PASS: {assertions} recycle deletion assertions.");
+                return;
+            }
             CheckSmbPublicationRecovery(root);
             if (args.Contains("--smb-publication-only"))
             {
@@ -40,6 +52,8 @@ internal static partial class Program
                 Console.WriteLine($"PASS: {assertions} SMB publication/recovery assertions.");
                 return;
             }
+            CheckRecycleDeleteShell(root);
+            CheckRecycleDeleteConfirmation();
             CheckRecycleUndoShell(root);
             if (args.Contains("--real-recycle-undo")) CheckRealRecycleUndo(root);
             if (args.Contains("--recycle-undo-only") || args.Contains("--real-recycle-undo"))

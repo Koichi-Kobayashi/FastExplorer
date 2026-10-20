@@ -1146,4 +1146,15 @@ Ctrl+C, X, V: copiar, cortar, pegar / Ctrl+Z, Y: deshacer, rehacer
 • Los resultados de copiar, borrar y restaurar con Deshacer se reflejan directamente en la lista, incluso si los avisos de cambios tardan o no llegan.
 • El estado de OneDrive se consulta desde arriba de las filas visibles, evitando solicitudes fuera de pantalla.
 • Añadido soporte para reiniciar tras actualizar desde Microsoft Store, guardando y restaurando pestañas, grupos, vista dividida, posición y otros datos por ventana.</value></data>
+  <data name="PermanentDelete" xml:space="preserve">
+    <value>Eliminar permanentemente</value>
+  </data>
+  <data name="PermanentDeleteConfirmMessage" xml:space="preserve">
+    <value>¿Eliminar permanentemente «{0}»?
+Esta acción no se puede deshacer.</value>
+  </data>
+  <data name="PermanentDeleteConfirmMessageMultiple" xml:space="preserve">
+    <value>¿Eliminar permanentemente estos {0} elementos?
+Esta acción no se puede deshacer.</value>
+  </data>
 </root>

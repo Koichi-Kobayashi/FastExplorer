@@ -1146,4 +1146,15 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
 • 复制、删除及撤销恢复的结果直接反映到列表，改善文件变更通知延迟或缺失时的显示更新。
 • 从可见行的上方开始获取OneDrive状态，减少屏幕外的不必要查询。
 • 支持Microsoft Store更新后的重启，按窗口保存和恢复标签页、分组、分栏、位置等状态。</value></data>
+  <data name="PermanentDelete" xml:space="preserve">
+    <value>永久删除</value>
+  </data>
+  <data name="PermanentDeleteConfirmMessage" xml:space="preserve">
+    <value>是否永久删除“{0}”？
+此操作无法撤销。</value>
+  </data>
+  <data name="PermanentDeleteConfirmMessageMultiple" xml:space="preserve">
+    <value>是否永久删除这 {0} 个项目？
+此操作无法撤销。</value>
+  </data>
 </root>
