@@ -1,5 +1,13 @@
 # タブ表示・分割ペイン・グループ・復元・一覧の列と表示密度の回帰テスト
 
+`--folder-tags-only` は実際のWPFページと隔離したSQLiteを使い、Light／Dark × Top／Side × グループ所属／未所属のタグ表示を確認します。Sideは標準幅180pxも検証します（グループ行はインデントにより156pxとなるため、行幅160pxを条件にするとタグが消える回帰を検出）。グループ追加・解除、折りたたみ・再展開、タブ選択、タグ変更・削除の通知、セッション復元後の表示、狭い幅での非表示とツールチップ維持も対象です。
+
+画像の出力先を共有するため、この回帰テストの各実行とビルドは直列で行ってください。
+
+```powershell
+./scripts/Invoke-LoggedCommand.ps1 -Name folder-tags -Command @('dotnet','run','--no-build','--no-restore','--project','Tests/TabDisplayRegression','--','--folder-tags-only','--test-root','C:/Users/kobayashi/source/repos/FastExplorer/Tests/TabDisplayRegression/bin/test-data')
+```
+
 `--side-drop-fixes-only` には、グループ末尾の挿入線と実際のドロップ位置の一致も含まれます。「ホーム」のグループにグループ外の「ScreenCapture」を追加する配置、複数メンバー、すでに末尾にいるタブ、次のグループ、折りたたみ、一覧末尾をLight／Darkで確認します。ドラッグ中のタブや次のグループ外タブの位置を基準に線がずれないことを、描画座標で検証します。
 
 `--pane-selection-only` は、左右どちらへのペイン移動でも、元のペインで閉じる場合と同じタブが選択されることを確認します。同じグループの右側・左側の優先、通常の右隣・左隣、未選択タブの選択維持、グループ全体の移動、コレクション更新中の一時的な選択変更を検証します。`--pane-moves-only` では、この確認と実ページのドラッグ・メニュー操作、最後のタブを移した場合のホーム作成、失敗時の復元を合わせて確認します。

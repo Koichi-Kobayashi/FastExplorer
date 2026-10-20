@@ -132,6 +132,8 @@ internal static partial class Program
         var saved = FakeService(Path.Combine(root, "tag-session-" + theme + ".json"));
         saved.GetSettings().TabPaths = new() { left.CurrentPath, otherFolder, left.CurrentPath };
         saved.GetSettings().TabLocks = new() { true, false, false };
+        saved.GetSettings().TabGroups = new() { new TabGroupSession { Id = "tag-restart", Header = "タグ復元", Color = "#FF9370DB" } };
+        saved.GetSettings().TabGroupIds = new() { "tag-restart", null, null };
         saved.SaveSettings(saved.GetSettings());
         var reopened = (WindowSettingsService)Activator.CreateInstance(typeof(WindowSettingsService), hidden, null,
             [Path.Combine(root, "tag-session-" + theme + ".json"), null], null)!;
@@ -147,5 +149,26 @@ internal static partial class Program
             restored.Tabs[1].FolderTagLabel == "[作業中]" && restored.Tabs[2].FolderTagLabel == left.FolderTagLabel);
         Assert(restored.Tabs[0].IsLocked && restored.Tabs[0].TagToolTip == left.TagToolTip && restored.Tabs[1].TagToolTip.StartsWith(otherFolder),
             theme + ": reopened session resolves path tags from SQLite, including duplicate and locked tabs");
+        var restoredPage = new ExplorerPage(restored);
+        SetField(restoredPage, "_cachedWindowSettingsService", reopened);
+        var restoredWindow = new Window { Content = restoredPage, Width = 1200, Height = 600, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
+        try
+        {
+            restoredWindow.Show(); Pump();
+            foreach (var mode in new[] { TabDisplayMode.Top, TabDisplayMode.Side })
+            {
+                restored.ChangeTabDisplayModeCommand.Execute(mode); Pump(); restoredWindow.UpdateLayout();
+                if (mode == TabDisplayMode.Side)
+                {
+                    Descendants<FastExplorer.Controls.SideTabStrip>(restoredPage).Single(strip => strip.IsVisible).Width = 180;
+                    Pump(); restoredWindow.UpdateLayout();
+                }
+                foreach (var tab in restored.Tabs)
+                    Assert(Descendants<TextBlock>(restoredPage).Any(block => ReferenceEquals(block.DataContext, tab)
+                        && block.Text == tab.FolderTagLabel && block.IsVisible && block.ActualWidth > 0),
+                        theme + " " + mode + ": restarted grouped and ungrouped tabs show database tags");
+            }
+        }
+        finally { restoredWindow.Close(); }
     }
 }

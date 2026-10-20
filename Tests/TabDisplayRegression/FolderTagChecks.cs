@@ -160,6 +160,7 @@ internal static partial class Program
             Assert(topOwner.TryCreateTabGroup(target, out var group), theme + ": tagged locked folder can belong to a tab group");
             Assert(topOwner.TryEditTabGroup(group!, "作業", Colors.MediumPurple), theme + ": group color remains separate from tags");
             var groupColor = group!.Color;
+            CheckGroupedTagVisibility(owner, page, window, topOwner, target, duplicate, group, theme);
 
             foreach (var mode in new[] { TabDisplayMode.Top, TabDisplayMode.Side })
             {
@@ -264,6 +265,9 @@ internal static partial class Program
             WaitForTags(() => normal.ViewModel.Items.Any(item => item.FullPath == extra));
             Assert((int)GetField(normal.ViewModel, "_loadingIndicatorNonce")! > nonce, theme + ": normal-folder F5 still performs a reload");
             CheckSplitTabTagFlows(app, service, root, theme, database, conn, owner, page, window, target, working);
+            // At five or more tabs, hidden searches defer refresh by default.
+            // Keep both searches visible while checking immediate deletion updates.
+            owner.SelectedRightPaneTab = rightSearch; Pump();
             Await(TagAssignmentsRepository.UnassignTagAsync(conn, one, personal));
 
             bool refused = false;

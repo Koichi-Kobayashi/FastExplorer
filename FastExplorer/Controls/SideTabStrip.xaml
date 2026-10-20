@@ -203,7 +203,8 @@
                        FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
               <TextBlock.Style>
                 <Style TargetType="TextBlock">
-                  <Setter Property="Visibility" Value="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ListBoxItem}, Converter={StaticResource TabTagWidthConverter}}" />
+                  <!-- Use the shared strip viewport so group indentation does not hide tags. -->
+                  <Setter Property="Visibility" Value="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource TabTagWidthConverter}}" />
                   <Style.Triggers>
                     <DataTrigger Binding="{Binding FolderTagLabel}" Value="">
                       <Setter Property="Visibility" Value="Collapsed" />
