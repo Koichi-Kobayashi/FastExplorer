@@ -6664,7 +6664,10 @@ namespace FastExplorer.Views.Pages
             {
                 ItemsControl? fileList = VirtualTreeUtil.FindAncestor<DataGrid>(source);
                 fileList ??= VirtualTreeUtil.FindAncestor<ListView>(source);
-                fileList?.Focus();
+                // Non-name columns can consume MouseDown for rectangle selection,
+                // so the default cell handler will not establish keyboard focus.
+                // Set keyboard focus explicitly instead of relying on logical scope restoration.
+                if (fileList != null) Keyboard.Focus(fileList);
             }
 
             if (!ViewModel.IsRowSelectionFirstColumnOnly)
