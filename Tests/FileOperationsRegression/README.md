@@ -1,5 +1,7 @@
 # コピー・移動・削除・圧縮展開・元に戻す／やり直しのデータ保全の回帰テスト
 
+`--deleted-probe-only` は7件の専用CSVの削除完了判定と一覧更新を通し、正常な不存在でFileNotFoundException／DirectoryNotFoundExceptionを投げないことをfirst-chance通知で検証します。
+
 `RecycleUndoShellChecks.cs` はWindows Shellと同じ `System.Recycle.DeletedFrom`、UTCの削除日時、拡張子を含む項目名、`undelete` 動詞を持つ模擬ごみ箱を使い、Undo/Redoサービス経由の削除取り消し・再削除・再取り消しを検証します。ファイルとフォルダー、復元のキャンセル、同名の別ファイル、別の元フォルダー、曖昧な削除世代も確認します。`--recycle-undo-only` でこの検証だけを実行できます。
 
 `GroupedDeletionChecks.cs` は本体の削除・履歴登録経路を呼び、Shell境界だけを専用ファイルの移動で置き換えます。単一／6件混在、一部削除失敗、全件キャンセル、復元先衝突と再試行、Redoの部分失敗と再試行、繰り返しUndo／Redo、以前の履歴の順序を検証します。`--grouped-delete-only` はこの検証と既存のBatch／復元安全性検証を実行します。GUI入力の検証とは区別してください。

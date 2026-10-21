@@ -14,7 +14,7 @@ internal static class Program
 {
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
-    private sealed record Configuration(string Root, string Id, bool Split = false, string Tabs = "Top", string View = "Details");
+    private sealed record Configuration(string Root, string Id, bool Split = false, string Tabs = "Top", string View = "Details", bool FirstColumnOnly = false);
     // File mutations use the production service; only unrelated user tag DB work is excluded.
     private sealed class IsolatedModel(FileSystemService files, WindowSettingsService settings)
         : ExplorerViewModel(files, windowSettingsService: settings)
@@ -66,7 +66,7 @@ internal static class Program
         var files = new FileSystemService((_, _) => { });
         var owner = new ExplorerPageViewModel(files, windowSettingsService: settings) {
             IsSplitPaneEnabled = config.Split, TabDisplayMode = Enum.Parse<TabDisplayMode>(config.Tabs),
-            IsRowSelectionFirstColumnOnly = false
+            IsRowSelectionFirstColumnOnly = config.FirstColumnOnly
         };
         var models = new List<ExplorerViewModel>();
         ExplorerTab Tab(string path)
@@ -90,6 +90,24 @@ internal static class Program
             Width = 1200, Height = 760, Left = 40, Top = 40 };
         app.MainWindow = window;
         bool ready = false;
+        int cancellationExceptions = 0, missingExceptions = 0;
+        var exceptionGate = new object();
+        void ObserveException(object? sender, System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs args)
+        {
+            if (!ready) return;
+            bool cancellation = args.Exception is OperationCanceledException;
+            bool missing = args.Exception is FileNotFoundException or DirectoryNotFoundException &&
+                args.Exception.Message.Contains(root, StringComparison.OrdinalIgnoreCase);
+            if (!cancellation && !missing) return;
+            lock (exceptionGate)
+            {
+                if (cancellation) cancellationExceptions++; else missingExceptions++;
+                if (cancellationExceptions + missingExceptions <= 40)
+                    File.AppendAllText(Path.Combine(root, "exception-diagnostics.txt"),
+                        args.Exception.GetType().Name + Environment.NewLine + new System.Diagnostics.StackTrace(true) + Environment.NewLine);
+            }
+        }
+        AppDomain.CurrentDomain.FirstChanceException += ObserveException;
         string? lastState = null;
         void Observe()
         {
@@ -97,6 +115,11 @@ internal static class Program
             var state = new {
                 config.Id, ready, config.Split, TabPlacement = config.Tabs, config.View,
                 owner.ActivePane, Focus = Keyboard.FocusedElement?.GetType().Name,
+                FocusName = (Keyboard.FocusedElement as FrameworkElement)?.Name,
+                FocusText = (Keyboard.FocusedElement as System.Windows.Controls.TextBox)?.Text,
+                FocusSelectionLength = (Keyboard.FocusedElement as System.Windows.Controls.TextBox)?.SelectionLength,
+                CancellationExceptions = Volatile.Read(ref cancellationExceptions),
+                MissingExceptions = Volatile.Read(ref missingExceptions),
                 KeyboardModifiers = Keyboard.Modifiers.ToString(),
                 Tabs = models.Select(model => new {
                     model.CurrentPath, model.IsLoading, model.IsHomePage, model.SearchText,
@@ -125,6 +148,7 @@ internal static class Program
         };
         window.Closed += (_, _) => {
             timer.Stop();
+            AppDomain.CurrentDomain.FirstChanceException -= ObserveException;
             foreach (var model in models) typeof(ExplorerViewModel).GetMethod("CleanupTabResources", Private)!.Invoke(model, null);
             bool preserved = originalSettings == null ? !File.Exists(originalSettingsPath) :
                 File.Exists(originalSettingsPath) && File.ReadAllBytes(originalSettingsPath).SequenceEqual(originalSettings);

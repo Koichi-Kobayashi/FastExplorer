@@ -50,6 +50,8 @@ await sky.launch_app({ app: 'process:' + run.exe });
 
 結果は `results.json` にテスト名、実行条件、期待値／実測値、操作列、実行開始からの経過時間、状態を保存します。診断は各操作のエラーとフォーカス／アクセシビリティ、`ui-state.json`、`host-failure.txt`、終了時の `host-exit.json` を使います。正常終了時はユーザー設定が保持されたかも記録します。既定エラーログの保存先は変更していません。
 
+`ui-state.json` はWPFの実フォーカス名・入力テキスト・選択文字数と、ready後のfirst-chance例外数も記録します。キャンセル例外と専用領域の不存在例外は最大40件のスタックを `exception-diagnostics.txt` に保存します。UI Automationのfocused_elementが前の入力欄を返す場合があるため、アドレス編集の判定は画面とWPF状態も照合してください。名前列のみを選択対象とする構成は `FirstColumnOnly: true` を追加します。
+
 Single / Split左右 × Top / Side × Details / List / Tiles / LargeIcons等を構成ごとに繰り返してください。`prepare()` は次回起動用launch.jsonを書き換えるので、複数ホストは順番に起動し、IDに一致するウィンドウが1つだけ返されたことを確認します。複数ウィンドウ試験では、対象外ウィンドウの選択を事前スナップショットと比較します。
 
 大量一覧では構成に `ExtraFiles: 1001` を追加すると、既定6項目に加えて1,001ファイルを生成します。貼り付け直後の照合を避けるため、例えば `await run.waitForState(state => state.Tabs[1].Rows.length === 1007)` で一覧の完了条件を待ち、その後manifestを照合してください。30秒で完了しなければ状態を確認して待機を続け、同じ貼り付け入力を再送しないでください。
