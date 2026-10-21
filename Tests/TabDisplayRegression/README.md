@@ -102,3 +102,11 @@ dotnet run --no-build --no-restore --project Tests/TabDisplayRegression -- --win
 - 別のテストプロセスで日本語・空白を含むパスを読み、名前付きイベントで受領を通知します。クリップボードは使用しません。
 - 実ページの上部・サイドタブのDragOver／Drop処理で、追加後の受領通知、ロック中の拒否、通知先不在時の取り消し、最後の元タブ移動後のホーム維持を確認します。
 - 「新しいウィンドウにタブを複製」の実コマンドを起動処理の代替へ接続し、選択パス・ホーム・特殊フォルダー・タグ検索と--single-tabを検証します。通常のアプリ起動と区別し、実ユーザーの設定は変更しません。
+
+
+`--select-all-only` は実ページのフォーカスを使い、全7表示モード・Single/Split左右・Top/SideでCtrl+Aの選択処理を検証します。1,005件のファイル/フォルダー、未選択/一部選択/再実行、フィルター・ソート、単一/空のビュー、選択件数、選択同期、Esc、テキスト欄と別ウィンドウのフォーカスを対象にします。キーと修飾キーはショートカット処理へ明示して渡すため、物理キーボードのE2Eとは区別します。DataGridは未生成行も選択し、仮想化と選択変更通知の一括処理を維持することを確認します。
+
+```powershell
+./scripts/Invoke-LoggedCommand.ps1 -Name select-all-build -Command @('dotnet','build','Tests/TabDisplayRegression','--no-restore','-m:1','-nr:false','-p:UseSharedCompilation=false')
+./scripts/Invoke-LoggedCommand.ps1 -Name select-all-tests -Command @('dotnet','run','--no-build','--no-restore','--project','Tests/TabDisplayRegression','--','--select-all-only','--test-root','C:/Users/kobayashi/source/repos/FastExplorer/Tests/TabDisplayRegression/bin/test-data')
+```

@@ -3360,6 +3360,29 @@ namespace FastExplorer.Views.Pages
             }
         }
 
+        // Resolve from keyboard focus, never from cached/hidden lists or ActivePane.
+        // Run at page preview so containing tab controls cannot consume Ctrl+A first.
+        private bool TrySelectAllShortcut(Key key, ModifierKeys modifiers)
+        {
+            if (key != Key.A || modifiers != ModifierKeys.Control || _isRenaming) return false;
+            ItemsControl? list = null;
+            for (DependencyObject? element = Keyboard.FocusedElement as DependencyObject; element != null;
+                 element = element is Visual ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element))
+            {
+                if (element == this)
+                {
+                    // SelectAll uses the control's filtered view and batches SelectionChanged.
+                    // It includes unrealized items without changing virtualization or focus.
+                    if (list is DataGrid grid) grid.SelectAll();
+                    else if (list is ListView view) view.SelectAll();
+                    return list != null;
+                }
+                if (element is TextBoxBase or PasswordBox or ComboBox) return false;
+                if (list == null && element is DataGrid or ListView) list = (ItemsControl)element;
+            }
+            return false;
+        }
+
         /// <summary>
         /// UserControlレベルでキーが押されたときに呼び出されます（キー処理はすべてここ）
         /// 
@@ -3390,6 +3413,7 @@ namespace FastExplorer.Views.Pages
 
             UpdateDebugGridLinesState();
             var shortcutKey = e.Key == Key.System ? e.SystemKey : e.Key;
+            if (!e.Handled && TrySelectAllShortcut(shortcutKey, Keyboard.Modifiers)) { e.Handled = true; return; }
             if (!e.Handled && TryBeginPathEditingShortcut(shortcutKey, Keyboard.Modifiers)) { e.Handled = true; return; }
 
             // Handle boundary navigation before the containing pane tabs can move focus.
@@ -3994,74 +4018,6 @@ namespace FastExplorer.Views.Pages
                     {
                         _ = targetTab.ViewModel.CreateNewFolderCommand.ExecuteAsync(null);
                     }
-                    e.Handled = true;
-                }
-                return;
-            }
-
-            // Ctrl+Aが押された場合、すべてのアイテムを選択
-            if (e.Key == Key.A && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
-            {
-                // テキストボックスにフォーカスがある場合は処理しない
-                var source = e.OriginalSource;
-                if (source is TextBox or
-                    System.Windows.Controls.RichTextBox)
-                {
-                    return;
-                }
-
-                // アクティブなタブのViewModelを取得
-                ExplorerTab? targetTab = null;
-                ListView? targetListView = null;
-
-                if (ViewModel.IsSplitPaneEnabled)
-                {
-                    // ActivePaneを使用して正しいタブを取得
-                    if (ViewModel.ActivePane == 0)
-                    {
-                        targetTab = ViewModel.SelectedLeftPaneTab;
-                        targetListView = _cachedLeftListView ?? FindListViewInPane(0);
-                    }
-                    else if (ViewModel.ActivePane == 2)
-                    {
-                        targetTab = ViewModel.SelectedRightPaneTab;
-                        targetListView = _cachedRightListView ?? FindListViewInPane(2);
-                    }
-                    else
-                    {
-                        targetTab = GetActiveTab();
-                        if (targetTab != null)
-                        {
-                            // アクティブなペインのListViewを取得
-                            if (ViewModel.ActivePane == 0)
-                            {
-                                targetListView = _cachedLeftListView ?? FindListViewInPane(0);
-                            }
-                            else if (ViewModel.ActivePane == 2)
-                            {
-                                targetListView = _cachedRightListView ?? FindListViewInPane(2);
-                            }
-                        }
-                    }
-                }
-                else
-                {
-                    targetTab = ViewModel.SelectedTab;
-                    targetListView = _cachedSinglePaneListView ?? FindListViewInSinglePane();
-                }
-
-                if (targetTab?.ViewModel != null && targetListView != null)
-                {
-                    // すべてのアイテムを選択
-                    targetListView.SelectedItems.Clear();
-                    foreach (var item in targetTab.ViewModel.Items)
-                    {
-                        targetListView.SelectedItems.Add(item);
-                    }
-
-                    // ViewModelのSelectedItemsも更新
-                    UpdateViewModelSelectedItems(targetTab, targetListView.SelectedItems);
-
                     e.Handled = true;
                 }
                 return;
