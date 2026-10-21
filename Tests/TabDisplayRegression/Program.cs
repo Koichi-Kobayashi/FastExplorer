@@ -69,6 +69,12 @@ internal static partial class Program
                     CheckNativeUiStatusPage(root, theme);
                 }
             }
+            else if (args.Contains("--dialog-focus-only"))
+            {
+                CheckLayout(app, service, "Light");
+                ConfigurePageResources(app);
+                CheckDialogFocus(service);
+            }
             else if (args.Contains("--select-all-only"))
             {
                 CheckLayout(app, service, "Light");

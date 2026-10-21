@@ -4338,7 +4338,8 @@ namespace FastExplorer.ViewModels.Pages
 
             var resultTask = dispatcher.InvokeAsync(async () =>
             {
-                var ownerWindow = System.Windows.Application.Current?.MainWindow;
+                var focus = FileListDialogFocus.Capture(this);
+                var ownerWindow = focus?.Owner ?? System.Windows.Application.Current?.MainWindow;
                 if (ownerWindow != null)
                 {
                     ownerWindow.Activate();
@@ -4353,7 +4354,8 @@ namespace FastExplorer.ViewModels.Pages
                     Owner = ownerWindow
                 };
 
-                return await messageBox.ShowCenteredAsync();
+                try { return await messageBox.ShowCenteredAsync(); }
+                finally { if (focus != null) await focus.RestoreAsync(); }
             }, System.Windows.Threading.DispatcherPriority.Normal);
 
             var result = await await resultTask;
@@ -4374,7 +4376,8 @@ namespace FastExplorer.ViewModels.Pages
                     // 一部の削除に失敗した場合、エラーメッセージを表示
                     await dispatcher.InvokeAsync(async () =>
                     {
-                        var errorOwnerWindow = System.Windows.Application.Current?.MainWindow;
+                        var focus = FileListDialogFocus.Capture(this);
+                        var errorOwnerWindow = focus?.Owner ?? System.Windows.Application.Current?.MainWindow;
                         if (errorOwnerWindow != null)
                         {
                             errorOwnerWindow.Activate();
@@ -4392,7 +4395,8 @@ namespace FastExplorer.ViewModels.Pages
                             Owner = errorOwnerWindow
                         };
 
-                        await errorMessageBox.ShowCenteredAsync();
+                        try { await errorMessageBox.ShowCenteredAsync(); }
+                        finally { if (focus != null) await focus.RestoreAsync(); }
                     });
 
                     // FileSystemWatcherが自動的に更新するため、明示的なリフレッシュやイベント発行は不要
