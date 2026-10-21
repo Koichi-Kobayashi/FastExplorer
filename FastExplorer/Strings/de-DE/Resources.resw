@@ -1157,4 +1157,12 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
     <value>Diese {0} Elemente endgültig löschen?
 Diese Aktion kann nicht rückgängig gemacht werden.</value>
   </data>
+  <data name="Guide1812Body" xml:space="preserve"><value>• Endgültiges Löschen im Papierkorb korrigiert und eine Bestätigung vor dem Löschen ergänzt.
+• Im Papierkorb erscheinen keine Neu-Menüs mehr; Dateien und Ordner lassen sich dort nicht erstellen.
+• Auswahl aller Einträge per Strg+A korrigiert, auch nach dem Sortieren über Spaltenköpfe.
+• Das Löschen mehrerer Einträge erzeugt einen Rückgängig-Eintrag. Einmal Strg+Z stellt die gelöschten Einträge gemeinsam wieder her.
+• Fokus nach Löschbestätigung und Klicks in Größe, Typ, Datum und andere Spalten korrigiert, damit die Tastaturbedienung fortgesetzt werden kann.
+• Während einer gebündelten Listenaktualisierung geänderte Filter werden nun korrekt angewendet.
+• Prüfung gelöschter Dateien und normales Abbrechen von Listenaktualisierungen verbessert, um unnötige Ausnahmen zu vermeiden.
+• Behoben, dass die OneDrive-Statusabfrage nach abgebrochenen oder aktualisierten Anfragen nicht fortgesetzt wurde.</value></data>
 </root>

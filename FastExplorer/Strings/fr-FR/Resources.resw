@@ -1157,4 +1157,12 @@ Cette action est irréversible.</value>
     <value>Supprimer définitivement ces {0} éléments ?
 Cette action est irréversible.</value>
   </data>
+  <data name="Guide1812Body" xml:space="preserve"><value>• Suppression définitive des éléments de la Corbeille corrigée et confirmation ajoutée avant suppression.
+• La Corbeille n’affiche plus de menus Nouveau et n’autorise plus la création de fichiers ou dossiers.
+• Sélection de tous les éléments par Ctrl+A corrigée, y compris après un tri par en-tête de colonne.
+• Une suppression multiple forme une seule entrée Annuler. Un seul Ctrl+Z restaure ensemble les éléments supprimés.
+• Focus corrigé après confirmation de suppression ou clic dans Taille, Type, Date et d’autres colonnes, pour poursuivre au clavier.
+• Filtres modifiés pendant une actualisation groupée de la liste désormais appliqués correctement.
+• Vérification des fichiers supprimés et annulation normale des actualisations améliorées pour éviter les exceptions inutiles.
+• Récupération de l’état OneDrive qui ne reprenait pas après annulation ou actualisation des demandes corrigée.</value></data>
 </root>

@@ -1157,4 +1157,12 @@ This action cannot be undone.</value>
     <value>Permanently delete these {0} items?
 This action cannot be undone.</value>
   </data>
+  <data name="Guide1812Body" xml:space="preserve"><value>• Fixed permanent deletion of items in the Recycle Bin and added a confirmation dialog before deletion.
+• The Recycle Bin no longer shows New menus or allows file and folder creation.
+• Fixed Ctrl+A selection of all items in file lists, including after sorting with column headers.
+• Multiple-item deletion now forms one Undo entry, so a single Ctrl+Z restores the deleted items together.
+• Fixed focus after deletion confirmation and clicks in Size, Type, Date and other columns, allowing continued keyboard use.
+• Fixed filters changed during bulk list updates not being applied correctly.
+• Improved missing-file checks and normal cancellation of list updates to avoid unnecessary exceptions.
+• Fixed OneDrive status retrieval not resuming after requests were cancelled or refreshed.</value></data>
 </root>

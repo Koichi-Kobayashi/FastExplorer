@@ -1157,4 +1157,12 @@ Esta acción no se puede deshacer.</value>
     <value>¿Eliminar permanentemente estos {0} elementos?
 Esta acción no se puede deshacer.</value>
   </data>
+  <data name="Guide1812Body" xml:space="preserve"><value>• Corregida la eliminación permanente de elementos de la Papelera y añadido un diálogo de confirmación previo.
+• La Papelera ya no muestra menús Nuevo ni permite crear archivos o carpetas.
+• Corregida la selección de todos los elementos con Ctrl+A, también después de ordenar mediante encabezados de columna.
+• La eliminación múltiple se registra como una sola operación de Deshacer. Un único Ctrl+Z restaura los elementos juntos.
+• Corregido el foco tras confirmar la eliminación o pulsar columnas como Tamaño, Tipo o Fecha, para continuar usando el teclado.
+• Corregidos los filtros cambiados durante una actualización masiva de la lista que no se aplicaban correctamente.
+• Mejoradas la comprobación de archivos eliminados y la cancelación normal de actualizaciones para evitar excepciones innecesarias.
+• Corregida la consulta del estado de OneDrive que no se reanudaba tras cancelar o actualizar solicitudes.</value></data>
 </root>
