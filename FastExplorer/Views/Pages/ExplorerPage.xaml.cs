@@ -7600,6 +7600,7 @@ namespace FastExplorer.Views.Pages
             var columnName = GetColumnNameFromHeader(header);
             if (!string.IsNullOrEmpty(columnName))
             {
+                PrepareFileListSortFocus(listView, header.IsMouseOver || header.IsKeyboardFocusWithin);
                 targetTab.ViewModel.SortByColumn(columnName);
             }
         }
@@ -7624,8 +7625,24 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
+            var header = Mouse.DirectlyOver as DataGridColumnHeader
+                ?? VirtualTreeUtil.FindAncestor<DataGridColumnHeader>(Mouse.DirectlyOver as DependencyObject);
+            PrepareFileListSortFocus(dataGrid, header != null && VirtualTreeUtil.FindAncestor<DataGrid>(header) == dataGrid);
             targetTab.ViewModel.SortByColumn(columnName);
             e.Handled = true;
+        }
+
+        private void PrepareFileListSortFocus(ItemsControl list, bool headerInteraction)
+        {
+            if (_isRenaming || !list.IsVisible || !list.IsEnabled) return;
+            // Sorting moves/rebuilds rows. Focus the stable list before that happens,
+            // and only for this list's keyboard focus or a pointer over its own header.
+            if (!headerInteraction && !list.IsKeyboardFocusWithin) return;
+            if (!headerInteraction)
+                for (DependencyObject? element = Keyboard.FocusedElement as DependencyObject; element != null && element != list;
+                     element = GetParentDependencyObject(element))
+                    if (element is TextBoxBase or PasswordBox or ComboBox) return;
+            Keyboard.Focus(list);
         }
 
         /// <summary>

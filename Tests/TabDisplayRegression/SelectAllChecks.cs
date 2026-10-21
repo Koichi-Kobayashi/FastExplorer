@@ -91,6 +91,26 @@ internal static partial class Program
                         Assert(Selection(control).Count == 0 && tab.ViewModel.SelectedItems.Count == 0, "Esc clears bulk selection");
                         ((Selector)control).SelectedItem = control.Items[2];
                         Assert(Selection(control).Count == 1 && tab.ViewModel.SelectedItems.Count == 1, "Ordinary selection replaces bulk selection");
+                        if (control is DataGrid sortedGrid)
+                        {
+                            foreach (var path in new[] { "Name", "Size", "LastModified", "Extension" })
+                            for (int direction = 0; direction < 2; direction++)
+                            {
+                                sortedGrid.ScrollIntoView(sortedGrid.Items[0]); sortedGrid.UpdateLayout();
+                                var cell = Descendants<DataGridCell>(sortedGrid).First(c => c.IsVisible);
+                                Keyboard.Focus(cell); Pump();
+                                Assert(sortedGrid.IsKeyboardFocusWithin, "Sort starts with focus inside the actual grid");
+                                var args = new DataGridSortingEventArgs(sortedGrid.Columns.First(c => c.SortMemberPath == path));
+                                typeof(ExplorerPage).GetMethod("FileDataGrid_Sorting", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                                    .Invoke(page, [sortedGrid, args]);
+                                Await((Task)typeof(ExplorerViewModel).GetProperty("PendingSort", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(tab.ViewModel)!); Pump();
+                                Assert(sortedGrid.IsKeyboardFocusWithin, $"{split}/{placement}/{path}/{direction}: sorting retains list keyboard focus");
+                                Assert(SelectAll(page) && Selection(control).Count == control.Items.Count,
+                                    "Ctrl+A immediately after actual ViewModel sorting selects all 1,005 items");
+                            }
+                            if (split) Assert(tabs.Single(t => t != tab).ViewModel.SelectedItems.SequenceEqual(other[0]), "Sorting and Ctrl+A leave the opposite pane selection unchanged");
+                            Selection(control).Clear(); ((Selector)control).SelectedItem = control.Items[2];
+                        }
                         // Real editor focus must retain the routed text SelectAll command.
                         var editor = Descendants<TextBox>(page).First(t => t.IsVisible && t.Focusable);
                         editor.Text = "address search text"; editor.Focus(); Keyboard.Focus(editor); Pump();
