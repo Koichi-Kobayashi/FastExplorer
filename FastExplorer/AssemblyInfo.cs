@@ -9,6 +9,7 @@
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("GroupingTabTransferRegression")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("SortingTagHistoryRegression")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("FileNameDateWindowRegression")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("GuiE2E")]
 
 [assembly: ThemeInfo(
     ResourceDictionaryLocation.None, //where theme specific resource dictionaries are located

@@ -19,6 +19,7 @@
 | [FileOperationsRegression](FileOperationsRegression/README.md) | コピー・移動・削除・圧縮展開・元に戻す／やり直しのデータ保全 |
 | [FolderLoadRegression](FolderLoadRegression/README.md) | フォルダー読み込み・一覧切り替え・大量項目の表示と更新 |
 | [GroupingTabTransferRegression](GroupingTabTransferRegression/README.md) | 種類・名前・日時のグループ表示と別ウィンドウへのタブ移動 |
+| [GuiE2E](GuiE2E/README.md) | 専用ホストと実キー・マウスによる基本ファイル操作の対話式検証（通常回帰テストとは別実行） |
 | [MetadataRegression](MetadataRegression/README.md) | 日時・属性・サイズ・色・タグなどのメタデータと表示更新 |
 | [NetworkRegression](NetworkRegression/README.md) | ネットワーク探索・UNC移動・キャッシュ・タイムアウトとキャンセル |
 | [OneDriveRegression](OneDriveRegression/README.md) | OneDriveアカウントと保存先の検出・重複排除・アクセス失敗 |

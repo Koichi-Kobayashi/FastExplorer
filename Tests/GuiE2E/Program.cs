@@ -1,0 +1,135 @@
+using System.IO;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Threading;
+using FastExplorer.Models;
+using FastExplorer.Services;
+using FastExplorer.ViewModels.Pages;
+using FastExplorer.Views.Pages;
+
+internal static class Program
+{
+    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+    private sealed record Configuration(string Root, string Id, bool Split = false, string Tabs = "Top", string View = "Details");
+    // File mutations use the production service; only unrelated user tag DB work is excluded.
+    private sealed class IsolatedModel(FileSystemService files, WindowSettingsService settings)
+        : ExplorerViewModel(files, windowSettingsService: settings)
+    {
+        protected override Task LoadTagsForItemsAsync(List<FileSystemItem> items, CancellationToken ct) => Task.CompletedTask;
+    }
+
+    [STAThread]
+    private static void Main(string[] args)
+    {
+        try { Run(args); }
+        catch (Exception error)
+        {
+            // Fail visibly in the prepared fixture, including failures before Loaded.
+            string configPath = args.Length == 1 ? Path.GetFullPath(args[0]) : Path.Combine(AppContext.BaseDirectory, "launch.json");
+            var config = JsonSerializer.Deserialize<Configuration>(File.ReadAllText(configPath))!;
+            File.WriteAllText(Path.Combine(config.Root, "host-failure.txt"), error.ToString());
+        }
+    }
+
+    private static void Run(string[] args)
+    {
+        string configPath = args.Length == 1 ? Path.GetFullPath(args[0]) : Path.Combine(AppContext.BaseDirectory, "launch.json");
+        var config = JsonSerializer.Deserialize<Configuration>(File.ReadAllText(configPath))!;
+        string root = Path.GetFullPath(config.Root);
+        string repository = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
+        string allowed = Path.Combine(repository, "logs", "gui-e2e") + Path.DirectorySeparatorChar;
+        if (!root.StartsWith(allowed, StringComparison.OrdinalIgnoreCase) ||
+            !File.Exists(Path.Combine(root, "fixture.json"))) throw new InvalidOperationException("A prepared, isolated GUI fixture is required.");
+        string statePath = Path.Combine(root, "ui-state.json");
+        var app = new FastExplorer.App(); app.InitializeComponent();
+        // Use the compiled production App resources, without resident startup/restore/exit.
+        app.Startup -= (StartupEventHandler)Delegate.CreateDelegate(typeof(StartupEventHandler), app,
+            typeof(FastExplorer.App).GetMethod("OnStartup", Private | BindingFlags.DeclaredOnly)!);
+        app.Exit -= (ExitEventHandler)Delegate.CreateDelegate(typeof(ExitEventHandler), app,
+            typeof(FastExplorer.App).GetMethod("OnExit", Private | BindingFlags.DeclaredOnly)!);
+        app.ShutdownMode = ShutdownMode.OnMainWindowClose;
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+        var settings = (WindowSettingsService)FastExplorer.App.Services.GetService(typeof(WindowSettingsService))!;
+        var settingsPath = typeof(WindowSettingsService).GetField("_settingsFilePath", Private)!;
+        string originalSettingsPath = (string)settingsPath.GetValue(settings)!;
+        byte[]? originalSettings = File.Exists(originalSettingsPath) ? File.ReadAllBytes(originalSettingsPath) : null;
+        settingsPath.SetValue(settings, Path.Combine(root, "settings.json"));
+        typeof(WindowSettingsService).GetField("_settings", Private)!.SetValue(settings, new WindowSettings {
+            IsNetworkPlacesWidgetEnabled = false, IsQuickAccessWidgetEnabled = false, IsRecentFilesWidgetEnabled = false,
+            IsSplitPaneEnabled = config.Split, TabDisplayMode = Enum.Parse<TabDisplayMode>(config.Tabs)
+        });
+        typeof(WindowSettingsService).GetField("_preserveUnreadSettings", Private)!.SetValue(settings, false);
+        var files = new FileSystemService((_, _) => { });
+        var owner = new ExplorerPageViewModel(files, windowSettingsService: settings) {
+            IsSplitPaneEnabled = config.Split, TabDisplayMode = Enum.Parse<TabDisplayMode>(config.Tabs),
+            IsRowSelectionFirstColumnOnly = false
+        };
+        var models = new List<ExplorerViewModel>();
+        ExplorerTab Tab(string path)
+        {
+            var model = new IsolatedModel(files, settings) { IsHomePage = false, ViewMode = Enum.Parse<ViewMode>(config.View) };
+            models.Add(model);
+            var tab = new ExplorerTab { Title = Path.GetFileName(path), CurrentPath = path, IsItemsLoaded = true, ViewModel = model };
+            typeof(ExplorerPageViewModel).GetMethod("AttachPropertyChangedHandler", Private)!.Invoke(owner, [tab, model]);
+            return tab;
+        }
+        var source = Tab(Path.Combine(root, "source")); var target = Tab(Path.Combine(root, "target"));
+        if (config.Split)
+        {
+            owner.LeftPaneTabs.Add(source); owner.SelectedLeftPaneTab = source;
+            owner.RightPaneTabs.Add(target); owner.SelectedRightPaneTab = target;
+        }
+        else { owner.Tabs.Add(source); owner.Tabs.Add(target); owner.SelectedTab = source; }
+        var page = new ExplorerPage(owner);
+        typeof(ExplorerPage).GetField("_cachedWindowSettingsService", Private)!.SetValue(page, settings);
+        var window = new Window { Title = "Fast Explorer GUI E2E " + config.Id, Content = page,
+            Width = 1200, Height = 760, Left = 40, Top = 40 };
+        app.MainWindow = window;
+        bool ready = false;
+        string? lastState = null;
+        void Observe()
+        {
+            // Observation only. No incoming commands, key replay, or direct file operations.
+            var state = new {
+                config.Id, ready, config.Split, TabPlacement = config.Tabs, config.View,
+                owner.ActivePane, Focus = Keyboard.FocusedElement?.GetType().Name,
+                KeyboardModifiers = Keyboard.Modifiers.ToString(),
+                Tabs = models.Select(model => new {
+                    model.CurrentPath, model.IsLoading, model.IsHomePage, model.SearchText,
+                    Rows = model.FilteredItemsView?.Cast<FileSystemItem>().Select(item => item.Name).ToArray(),
+                    Selected = model.SelectedItems.Select(item => item.Name).ToArray(),
+                    model.StatusSelectionText, model.StatusBarText
+                }).ToArray()
+            };
+            string content = JsonSerializer.Serialize(state, Json);
+            if (content != lastState)
+            {
+                File.WriteAllText(statePath + ".tmp", content);
+                File.Move(statePath + ".tmp", statePath, true); lastState = content;
+            }
+        }
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
+        timer.Tick += (_, _) => Observe();
+        window.Loaded += async (_, _) => {
+            try
+            {
+                await source.ViewModel.NavigateToDirectoryAsync(source.CurrentPath);
+                await target.ViewModel.NavigateToDirectoryAsync(target.CurrentPath);
+                ready = true; Observe(); timer.Start();
+            }
+            catch (Exception error) { File.WriteAllText(Path.Combine(root, "host-failure.txt"), error.ToString()); }
+        };
+        window.Closed += (_, _) => {
+            timer.Stop();
+            foreach (var model in models) typeof(ExplorerViewModel).GetMethod("CleanupTabResources", Private)!.Invoke(model, null);
+            bool preserved = originalSettings == null ? !File.Exists(originalSettingsPath) :
+                File.Exists(originalSettingsPath) && File.ReadAllBytes(originalSettingsPath).SequenceEqual(originalSettings);
+            File.WriteAllText(Path.Combine(root, "host-exit.json"), JsonSerializer.Serialize(new { UserSettingsPreserved = preserved }, Json));
+        };
+        app.Run(window);
+    }
+}
