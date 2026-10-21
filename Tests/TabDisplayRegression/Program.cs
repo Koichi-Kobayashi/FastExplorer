@@ -69,6 +69,11 @@ internal static partial class Program
                     CheckNativeUiStatusPage(root, theme);
                 }
             }
+            else if (args.Contains("--batch-restore-display-only"))
+            {
+                CheckBatchRestoreDisplay(root, 7, partialFailure: true);
+                CheckBatchRestoreDisplay(root, 107, partialFailure: false);
+            }
             else if (args.Contains("--deleted-refresh-only"))
             {
                 CheckDeletedRefresh(root);

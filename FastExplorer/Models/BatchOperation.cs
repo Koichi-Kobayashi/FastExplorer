@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using FastExplorer.Services;
 
 namespace FastExplorer.Models
 {
@@ -36,6 +37,7 @@ namespace FastExplorer.Models
         /// <returns>Undoに成功した場合はtrue、それ以外の場合はfalse</returns>
         public bool Undo()
         {
+            using var publication = FileOperationChanges.BeginBatch();
             if (_operations.Count == 0)
                 return false;
 
@@ -63,6 +65,7 @@ namespace FastExplorer.Models
         /// <returns>Redoに成功した場合はtrue、それ以外の場合はfalse</returns>
         public bool Redo()
         {
+            using var publication = FileOperationChanges.BeginBatch();
             if (_operations.Count == 0)
                 return false;
 

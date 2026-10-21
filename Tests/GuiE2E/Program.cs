@@ -109,6 +109,16 @@ internal static class Program
         }
         AppDomain.CurrentDomain.FirstChanceException += ObserveException;
         string? lastState = null;
+        int[]? lastRenderedCounts = null;
+        void ObserveRenderedRows(object? sender, EventArgs args)
+        {
+            if (!ready) return;
+            var counts = models.Select(model => model.FilteredItemsView?.Cast<FileSystemItem>().Count() ?? 0).ToArray();
+            if (lastRenderedCounts?.SequenceEqual(counts) == true) return;
+            File.AppendAllText(Path.Combine(root, "rendered-row-counts.jsonl"),
+                JsonSerializer.Serialize(new { Time = DateTime.UtcNow, Counts = counts }) + Environment.NewLine);
+            lastRenderedCounts = counts;
+        }
         void Observe()
         {
             // Observation only. No incoming commands, key replay, or direct file operations.
@@ -143,11 +153,13 @@ internal static class Program
                 await source.ViewModel.NavigateToDirectoryAsync(source.CurrentPath);
                 await target.ViewModel.NavigateToDirectoryAsync(target.CurrentPath);
                 ready = true; Observe(); timer.Start();
+                System.Windows.Media.CompositionTarget.Rendering += ObserveRenderedRows;
             }
             catch (Exception error) { File.WriteAllText(Path.Combine(root, "host-failure.txt"), error.ToString()); }
         };
         window.Closed += (_, _) => {
             timer.Stop();
+            System.Windows.Media.CompositionTarget.Rendering -= ObserveRenderedRows;
             AppDomain.CurrentDomain.FirstChanceException -= ObserveException;
             foreach (var model in models) typeof(ExplorerViewModel).GetMethod("CleanupTabResources", Private)!.Invoke(model, null);
             bool preserved = originalSettings == null ? !File.Exists(originalSettingsPath) :

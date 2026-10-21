@@ -11,8 +11,9 @@ public partial class ExplorerViewModel
     private readonly Dictionary<string, int> _operationRetries = new(StringComparer.OrdinalIgnoreCase);
     private DispatcherTimer? _operationChangesTimer;
     private bool _applyingOperationChanges;
+    private bool _atomicOperationChanges;
 
-    internal void QueueFileOperationChanges(string[] paths)
+    internal void QueueFileOperationChanges(string[] paths, bool atomic = false)
     {
         if (_isClosed || string.IsNullOrEmpty(CurrentPath) || !paths.Any(path =>
             string.Equals(Path.GetDirectoryName(path), Path.TrimEndingDirectorySeparator(CurrentPath), StringComparison.OrdinalIgnoreCase) ||
@@ -29,6 +30,7 @@ public partial class ExplorerViewModel
                 else if (ShellOverlayCache.IsWithin(CurrentPath, path)) ScheduleRefresh();
             }
             if (_operationChanges.Count == 0) return;
+            _atomicOperationChanges |= atomic;
             _operationChangesTimer ??= CreateOperationChangesTimer();
             if (!_applyingOperationChanges) _operationChangesTimer.Start();
         }));
@@ -42,7 +44,7 @@ public partial class ExplorerViewModel
             if (_isClosed) { timer.Stop(); _operationChanges.Clear(); return; }
             // Do not erase an editor or race a navigation snapshot. Keep the batch
             // until the transaction finishes, including when watcher input is lost.
-            if (IsItemsViewEditing || IsNavigationPending || _isBulkUpdatingItems) return;
+            if (FileOperationChanges.IsBatchActive || IsItemsViewEditing || IsNavigationPending || _isBulkUpdatingItems) return;
             timer.Stop();
             await ApplyFileOperationChangesAsync();
         };
@@ -52,6 +54,7 @@ public partial class ExplorerViewModel
     private async Task ApplyFileOperationChangesAsync()
     {
         _applyingOperationChanges = true;
+        var batchRevision = FileOperationChanges.BatchRevision;
         var parent = CurrentPath;
         var revision = _navigationUiRevision;
         var token = _navigationCancellationTokenSource?.Token ?? CancellationToken.None;
@@ -73,20 +76,29 @@ public partial class ExplorerViewModel
                 return changed;
             }, token);
             if (_isClosed || token.IsCancellationRequested || revision != _navigationUiRevision || CurrentPath != parent) return;
-            if (IsItemsViewEditing) { foreach (var path in paths) _operationChanges.Add(path); return; }
+            if (FileOperationChanges.IsBatchActive || IsItemsViewEditing) { foreach (var path in paths) _operationChanges.Add(path); return; }
             var merged = Items.GroupBy(item => item.FullPath, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
             foreach (var (path, item) in updates)
                 if (item == null) merged.Remove(path); else merged[path] = item;
             var result = merged.Values.ToList();
-            // Sort using the current column/filter configuration, and reuse the
-            // existing bounded in-place publisher to retain selection/row objects.
+            // Sort using the current column/filter configuration and retain
+            // existing row objects and selection when publishing the result.
             var sortRevision = _sortRevision;
             var comparison = CreateItemComparison();
             await Task.Run(() => result.Sort(comparison), token);
             if (_isClosed || token.IsCancellationRequested || revision != _navigationUiRevision || CurrentPath != parent) return;
             if (sortRevision != _sortRevision) { foreach (var path in paths) _operationChanges.Add(path); return; }
-            if (!await ReplaceItemsInPlaceAsync(result, token)) return;
+            if (FileOperationChanges.IsBatchActive || batchRevision != FileOperationChanges.BatchRevision)
+            { foreach (var path in paths) _operationChanges.Add(path); return; }
+            if (_atomicOperationChanges)
+            {
+                // One dispatcher turn: retain row identity/selection without
+                // yielding between insertions and painting partial restoration.
+                ReplaceItemsInPlace(result, token);
+                _atomicOperationChanges = false;
+            }
+            else if (!await ReplaceItemsInPlaceAsync(result, token)) return;
             foreach (var path in updates.Keys) _operationRetries.Remove(path);
             foreach (var path in paths.Except(updates.Keys, StringComparer.OrdinalIgnoreCase))
             {
@@ -100,6 +112,7 @@ public partial class ExplorerViewModel
         finally
         {
             _applyingOperationChanges = false;
+            if (_operationChanges.Count == 0) _atomicOperationChanges = false;
             if (!_isClosed && _operationChanges.Count > 0) _operationChangesTimer?.Start();
         }
     }

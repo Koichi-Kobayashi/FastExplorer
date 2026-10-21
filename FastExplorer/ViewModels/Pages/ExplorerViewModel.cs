@@ -874,6 +874,7 @@ namespace FastExplorer.ViewModels.Pages
 
         private async Task<bool> NavigateToDirectoryCoreAsync(string path, bool addToHistory, bool forceRefresh, bool showProgressRing)
         {
+            var operationBatchRevision = FileOperationChanges.BatchRevision;
             NavigationErrorReported = false;
             if (_isClosed) return false;
             bool navigationFinalized = false;
@@ -1231,8 +1232,9 @@ namespace FastExplorer.ViewModels.Pages
                     if (cancellationToken.IsCancellationRequested)
                         return true;
 
-                    // 読み込み開始後に編集が始まった場合も、名前変更欄へ元の名前を書き戻さない。
-                    if (forceRefresh && IsItemsViewEditing)
+                    // 編集中や一括操作をまたいだ自動更新では、途中のスナップショットを公開しない。
+                    if (forceRefresh && (IsItemsViewEditing || FileOperationChanges.IsBatchActive || _atomicOperationChanges ||
+                        operationBatchRevision != FileOperationChanges.BatchRevision))
                     {
                         ScheduleRefresh();
                         return true;
@@ -3365,7 +3367,7 @@ namespace FastExplorer.ViewModels.Pages
                             return;
                         }
                         // 編集中はタイマーと保留状態を維持し、終了後にまとめて反映する。
-                        if (IsItemsViewEditing || IsNavigationPending) return;
+                        if (FileOperationChanges.IsBatchActive || _atomicOperationChanges || IsItemsViewEditing || IsNavigationPending) return;
                         _refreshTimer.Stop();
                         _refreshPending = false;
                         
