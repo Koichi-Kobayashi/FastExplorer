@@ -108,12 +108,18 @@ public partial class ExplorerViewModel
     {
         try
         {
-            var attributes = File.GetAttributes(path);
+            int error = FilePathProbe.ReadAttributes(path, out var attributes);
+            if (error is 2 or 3) return null;
+            if (error != 0) throw new IOException("項目の属性を確認できません: " + path, new System.ComponentModel.Win32Exception(error));
             if (attributes.HasFlag(FileAttributes.System)) return null;
             bool directory = attributes.HasFlag(FileAttributes.Directory);
             FileSystemInfo info = directory ? new DirectoryInfo(path) : new FileInfo(path);
             info.Refresh();
-            if (!info.Exists) { File.GetAttributes(path); throw new IOException("項目を確認できません。"); }
+            if (!info.Exists)
+            {
+                if (FileSystemService.IsPathAbsent(path)) return null;
+                throw new IOException("項目を確認できません。");
+            }
             return new FileSystemItem { Name = info.Name, FullPath = path, Attributes = attributes,
                 IsDirectory = directory, Extension = directory ? "" : info.Extension,
                 Size = directory ? 0 : ((FileInfo)info).Length, LastModified = info.LastWriteTime, DateCreated = info.CreationTime };

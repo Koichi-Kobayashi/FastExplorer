@@ -30,6 +30,13 @@ internal static partial class Program
         typeof(WindowSettingsService).GetField("_preserveUnreadSettings", fields)!.SetValue(sharedSettings, false);
         try
         {
+            if (args.Contains("--deleted-probe-only"))
+            {
+                CheckDeletedFileProbes(root);
+                Console.WriteLine($"PASS: {assertions} deleted-file probe assertions.");
+                return;
+            }
+            CheckDeletedFileProbes(root);
             if (args.Contains("--grouped-delete-only"))
             {
                 CheckGroupedDeletion(root);

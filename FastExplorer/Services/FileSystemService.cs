@@ -993,9 +993,7 @@ namespace FastExplorer.Services
 
         internal static bool IsPathAbsent(string path)
         {
-            try { File.GetAttributes(path); return false; }
-            catch (FileNotFoundException) { return true; }
-            catch (DirectoryNotFoundException) { return true; }
+            try { return FilePathProbe.ReadAttributes(path, out _) is 2 or 3; }
             catch { return false; }
         }
 
