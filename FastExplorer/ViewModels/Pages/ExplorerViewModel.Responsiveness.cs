@@ -223,6 +223,7 @@ public partial class ExplorerViewModel
                 }
                 ct.ThrowIfCancellationRequested();
                 if (_isClosed || revision != _navigationUiRevision) throw new OperationCanceledException();
+                _initialAppendFilterDirty = false;
                 _isBulkUpdatingItems = true;
                 try { ((FileSystemItemCollection)Items).ReplaceSnapshot(newItems); }
                 finally
@@ -231,6 +232,14 @@ public partial class ExplorerViewModel
                 }
                 ct.ThrowIfCancellationRequested();
                 if (_isClosed || revision != _navigationUiRevision) throw new OperationCanceledException();
+                if (_initialAppendFilterDirty)
+                {
+                    _initialAppendFilterDirty = false;
+                    ApplyFilter();
+                    // Refresh raises view notifications which can navigate again.
+                    ct.ThrowIfCancellationRequested();
+                    if (_isClosed || revision != _navigationUiRevision) throw new OperationCanceledException();
+                }
                 StatusBarText = Items.Count + Helpers.LocalizationHelper.GetString("ItemsSuffix", "個の項目");
                 OnPropertyChanged(nameof(Items));
                 return true;

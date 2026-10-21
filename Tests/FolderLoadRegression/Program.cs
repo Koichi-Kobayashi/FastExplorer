@@ -138,6 +138,7 @@ internal static partial class Program
             CheckReadyStartup(Audit, settings);
             CheckDeletedRows(Audit, settings);
             CheckNavigationSnapshots(Audit, settings);
+            CheckSnapshotFilters(Audit, settings);
             Console.WriteLine($"{audits - failures}/{audits} checks passed; {checks} assertions; {failures} failures.");
             return failures == 0 ? 0 : 1;
         } finally {

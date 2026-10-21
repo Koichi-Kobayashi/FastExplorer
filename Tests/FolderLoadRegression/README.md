@@ -56,3 +56,6 @@ dotnet run --no-build --no-restore --project Tests/FolderLoadRegression
 修正後は5件・10項目の確認が成功しました。最終実行では3,000件の初回読み込みが1,891ms、メタデータ処理はスレッド6、UIはスレッド2でした。SQLite照会タスクの同期完了も確認しました。
 
 関連するFileOperationsRegression（1,061項目）、TabDisplayRegressionの `--groups-only`（655項目）、StatusBarRegression（181項目）、NetworkRegression（28項目）も成功しました。5スイート・1,935項目を確認し、本体と関連テストのビルドは警告・エラーとも0件でした。
+
+
+`SnapshotFilterChecks.cs` は1,001件の実フォルダーを使い、Reset通知中の検索・隠し項目・ファイル/フォルダーフィルター変更と、ソートを保ったままの即時全選択を確認します。通知中/フィルター再適用中の再移動と、取り消された古い取得の完了でも最新の一覧と条件が維持されることを検証します。8ケースを既定の実行へ含めます。DataGridのSelectAllは部品の選択確認であり、実キー入力のE2Eとは区別します。
