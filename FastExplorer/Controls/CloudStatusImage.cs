@@ -118,8 +118,8 @@ public sealed class CloudStatusImage : FrameworkElement
         {
             var result = await _cache.GetAsync(path, cancellation.Token);
             if (!Accepts()) return;
-            if (result is not { } found) { _deferred = true; return; }
-            if (!_cache.IsCurrent(path, found.Version)) { _deferred = true; return; }
+            if (result is not { } found) { Defer(); return; }
+            if (!_cache.IsCurrent(path, found.Version)) { Defer(); return; }
             _version = found.Version; _status = found.Status with { Generation = generation };
             item.CloudStatus = _status; UpdateTooltip(); InvalidateVisual();
             var dpi = VisualTreeHelper.GetDpi(this);
@@ -151,6 +151,13 @@ public sealed class CloudStatusImage : FrameworkElement
         finally { if (ReferenceEquals(_request, cancellation)) _request = null; cancellation.Dispose(); }
         bool Accepts() => !cancellation.IsCancellationRequested && revision == _revision && IsLoaded && IsVisible &&
             ReferenceEquals(Item, item) && item.FullPath == path && ReferenceEquals(Session, session) && session.Accepts(path, generation);
+        void Defer()
+        {
+            _deferred = true;
+            // CapacityAvailable can arrive before this await resumes. Recheck after
+            // setting the flag so a cancelled/stale shared demand cannot lose its wakeup.
+            if (_cache.HasCapacity) { _deferred = false; _viewport?.Dirty(); }
+        }
     }
     protected override void OnRender(DrawingContext dc)
     {

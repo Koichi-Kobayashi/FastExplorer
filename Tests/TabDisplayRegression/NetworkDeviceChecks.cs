@@ -48,6 +48,14 @@ internal static partial class Program
             typeof(ExplorerViewModel).GetProperty("NetworkDeviceInvokerOverride", hidden)!.SetValue(value.ViewModel,
                 (Func<FileSystemItem, Task>)(_ => { invocations++; return Task.CompletedTask; }));
         }
+        // Subscribe before creating the page: its collection views may select a new
+        // right tab synchronously while CollectionChanged is being delivered.
+        ExplorerTab? configuredRight = null;
+        System.Collections.Specialized.NotifyCollectionChangedEventHandler configureBeforeSelection = (_, e) => {
+            if (e.NewItems == null) return;
+            foreach (ExplorerTab added in e.NewItems) { Configure(added); configuredRight = added; }
+        };
+        owner.RightPaneTabs.CollectionChanged += configureBeforeSelection;
         Configure(tab); tab.ViewModel.NavigateToHome(addToHistory: false); owner.SelectedTab = tab;
         var page = new ExplorerPage(owner); SetField(page, "_cachedWindowSettingsService", service);
         var window = new Window { Content = page, Width = 1200, Height = 600, Left = -10000, Top = -10000, ShowInTaskbar = false };
@@ -119,9 +127,9 @@ internal static partial class Program
                 Await(value.ViewModel.NavigateToDirectoryAsync(NetworkBrowserService.RootPath)); Pump();
                 var list = Descendants<ListView>(page).Single(l => l.IsVisible && ReferenceEquals(l.DataContext, value));
                 Assert(list.View == null && list.ItemTemplate == page.Resources["NetworkDeviceTemplate"], theme + ": dedicated grouped device template");
-                Assert(value.ViewModel.FilteredItemsView!.Groups!.Count == 5 && list.Items.Count == 5, "Only populated categories are displayed");
+                Assert(value.ViewModel.FilteredItemsView!.Groups!.Count == 5 && list.Items.Count == 5, $"Only populated categories are displayed: split={owner.IsSplitPaneEnabled}, tab={value.Title}, model={value.ViewModel.Items.Count}, view={list.Items.Count}, groups={value.ViewModel.FilteredItemsView.Groups.Count}, requests={loads}");
                 Assert(!Descendants<DataGrid>(page).Any(grid => grid.IsVisible && ReferenceEquals(grid.DataContext, value)), "Network root hides ordinary file details without changing ViewMode");
-                Assert(Descendants<Image>(list).Any(icon => icon.Source != null && icon.Width == 48), "Network devices display Windows Shell images");
+                Assert(Descendants<FastExplorer.Controls.ShellIconImage>(list).Any(icon => icon.Source != null && icon.Width == 48), "Network devices display Windows Shell images");
                 SavePreview(page, "network");
                 Invoke(page, "FocusFileListFirstItem", value); Pump();
                 Assert(list.IsKeyboardFocusWithin, "Device navigation focuses the visible grouped list");
@@ -152,7 +160,9 @@ internal static partial class Program
             }
             Check(tab);
             owner.ToggleSplitPaneCommand.Execute(null); Pump();
-            var right = owner.SelectedRightPaneTab!; Configure(right); right.IsItemsLoaded = true; Models.Add(right.ViewModel);
+            var right = owner.SelectedRightPaneTab!;
+            Assert(ReferenceEquals(configuredRight, right), "New right pane must receive its mock loader before selection starts I/O");
+            right.IsItemsLoaded = true; Models.Add(right.ViewModel);
             foreach (var mode in new[] { TabDisplayMode.Top, TabDisplayMode.Side })
             {
                 owner.TabDisplayMode = mode; Pump();
@@ -168,6 +178,7 @@ internal static partial class Program
         }
         finally
         {
+            owner.RightPaneTabs.CollectionChanged -= configureBeforeSelection;
             window.Close(); Pump(); PresentationTraceSources.DataBindingSource.Listeners.Remove(listener);
             PresentationTraceSources.DataBindingSource.Switch.Level = previousTraceLevel;
         }

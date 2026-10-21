@@ -149,7 +149,7 @@ internal static class Program
                     for (int round = 0; round < 3; round++) {
                         var jobs = Enumerable.Range(0, 4).Select(_ => {
                             var completion = new TaskCompletionSource();
-                            var thread = new Thread(() => { int hr = CoInitializeEx(IntPtr.Zero, 2); try { for (int i = 0; i < 20; i++) { var bitmap = (BitmapSource?)Invoke(shell, "GetIcon", null, i % 3 == 0 ? 4 : 0, initialInfo.Index, 32); Assert(bitmap != null && bitmap.IsFrozen, $"Native shell image must remain usable (index {initialInfo.Index}, initialized {hr})."); } completion.SetResult(); } catch (Exception ex) { completion.SetException(ex); } finally { if (hr >= 0) CoUninitialize(); } });
+                            var thread = new Thread(() => { int hr = CoInitializeEx(IntPtr.Zero, 2); try { for (int i = 0; i < 20; i++) { var bitmap = (BitmapSource?)Invoke(shell, "GetIcon", null, i % 3 == 0 ? 4 : 0, initialInfo.Index, 32, 0); Assert(bitmap != null && bitmap.IsFrozen, $"Native shell image must remain usable (index {initialInfo.Index}, initialized {hr})."); } completion.SetResult(); } catch (Exception ex) { completion.SetException(ex); } finally { if (hr >= 0) CoUninitialize(); } });
                             thread.SetApartmentState(ApartmentState.STA); thread.IsBackground = true; thread.Start(); return completion.Task;
                         }).ToArray();
                         Run(Task.WhenAll(jobs)); GC.Collect(); GC.WaitForPendingFinalizers();
@@ -202,9 +202,9 @@ internal static class Program
             });
             Audit("filter edits made during append apply at completion", () => {
                 var model = Model(); model.SearchText = "item"; bool edited = false;
-                model.Items.CollectionChanged += (_, e) => { if (!edited && e.Action == NotifyCollectionChangedAction.Add) { edited = true; model.SearchText = "item-00000"; } };
+                model.Items.CollectionChanged += (_, e) => { if (!edited && e.Action is (NotifyCollectionChangedAction.Add or NotifyCollectionChangedAction.Reset) && model.Items.Count > 0) { edited = true; model.SearchText = "item-00000"; } };
                 Run(model.NavigateToDirectoryAsync(folder));
-                Assert(model.Items.Count == 3000 && model.FilteredItemsView!.Cast<FileSystemItem>().Single().Name == "item-00000.txt", "Deferred filter changes must not be lost.");
+                Assert(edited && model.Items.Count == 3000 && model.FilteredItemsView!.Cast<FileSystemItem>().Single().Name == "item-00000.txt", "Deferred filter changes must not be lost.");
             });
             Audit("expensive row observers still yield to input", () => {
                 var model = Model(); model.SearchText = "slow"; var rows = Enumerable.Range(0, 100).Select(i => new FileSystemItem { Name = "slow-" + i, FullPath = Path.Combine(Root, "slow-" + i), Size = 0 }).ToArray();
@@ -249,7 +249,7 @@ internal static class Program
             Audit("reentrant navigation stops an obsolete append immediately", () => {
                 var model = Model(); model.SearchText = "item"; var target = FileAt("reentrant/new.txt"); Task? latest = null; int oldAdds = 0;
                 model.Items.CollectionChanged += (_, e) => {
-                    if (e.Action != NotifyCollectionChangedAction.Add || !((FileSystemItem)e.NewItems![0]!).FullPath.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return;
+                    if (e.Action is not (NotifyCollectionChangedAction.Add or NotifyCollectionChangedAction.Reset) || model.Items.Count == 0 || !model.Items[0].FullPath.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return;
                     ++oldAdds;
                     latest ??= model.NavigateToDirectoryAsync(Path.GetDirectoryName(target)!);
                 };
@@ -257,16 +257,32 @@ internal static class Program
                 Assert(oldAdds == 1 && model.Items.Count == 1 && model.Items[0].FullPath == target, "A canceled append must stop before adding further old rows or overwriting the latest list.");
             });
             Audit("native window movement pauses publication and latest navigation wins", () => {
+                // Ready prefetch removes directory-I/O timing from the movement assertion.
+                // Drain Dispatcher work to the gate instead of waiting for a flag set AFTER it.
+                void Prime(string path) {
+                    var type = typeof(FileSystemService).Assembly.GetType("FastExplorer.Services.StartupDirectoryPrefetch")!;
+                    var shared = type.GetProperty("Shared", Static)!.GetValue(null)!;
+                    Invoke(type, "Prepare", shared, null, path, true);
+                    var pending = (System.Collections.IDictionary)type.GetField("_pending", Private)!.GetValue(shared)!;
+                    Assert(pending.Count == 1, "Movement test must prepare exactly one directory.");
+                    foreach (Task task in pending.Values) Run(task);
+                }
                 var model = Model(); using var host = new HwndSource(new HwndSourceParameters("Movement regression") { Width = 50, Height = 50 });
                 host.AddHook((IntPtr h, int message, IntPtr w, IntPtr l, ref bool handled) => { Invoke(Gate, "ProcessWindowMessage", null, message); return IntPtr.Zero; });
+                Prime(folder);
                 SendMessage(host.Handle, 0x231, IntPtr.Zero, IntPtr.Zero);
-                var first = model.NavigateToDirectoryAsync(folder);
-                Until(() => (bool)typeof(ExplorerViewModel).GetField("_isBulkUpdatingItems", Private)!.GetValue(model)!); Pump();
-                Assert(!first.IsCompleted && model.Items.Count == 0 && model.Loads == 0, "Rows must wait during movement; initial tags follow row publication.");
-                var newPath = FileAt("latest/new.txt"); var latest = model.NavigateToDirectoryAsync(Path.GetDirectoryName(newPath)!);
-                Until(() => model.CurrentPath == Path.GetDirectoryName(newPath) && (bool)typeof(ExplorerViewModel).GetField("_isBulkUpdatingItems", Private)!.GetValue(model)!);
-                SendMessage(host.Handle, 0x232, IntPtr.Zero, IntPtr.Zero); Run(Task.WhenAll(first, latest));
-                Assert(model.Items.Count == 1 && model.Items[0].FullPath == newPath, $"Movement must publish latest only: count {model.Items.Count}, path {model.CurrentPath}, rows {string.Join(",", model.Items.Take(3).Select(i => i.FullPath))}.");
+                try {
+                    var first = model.NavigateToDirectoryAsync(folder);
+                    Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.SystemIdle);
+                    Assert((bool)Gate.GetProperty("IsActive", Static)!.GetValue(null)! && !first.IsCompleted && model.CurrentPath == folder && model.Items.Count == 0 && model.Loads == 0,
+                        "Ready rows must wait at the active movement gate; tags must follow publication.");
+                    var newPath = FileAt("latest/new.txt"); Prime(Path.GetDirectoryName(newPath)!);
+                    var latest = model.NavigateToDirectoryAsync(Path.GetDirectoryName(newPath)!);
+                    Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.SystemIdle);
+                    Assert(!latest.IsCompleted && model.Items.Count == 0, "Latest ready snapshot must also wait for movement to finish.");
+                    SendMessage(host.Handle, 0x232, IntPtr.Zero, IntPtr.Zero); Run(Task.WhenAll(first, latest));
+                    Assert(model.Items.Count == 1 && model.Items[0].FullPath == newPath, $"Movement must publish latest only: count {model.Items.Count}, path {model.CurrentPath}, rows {string.Join(",", model.Items.Take(3).Select(i => i.FullPath))}.");
+                } finally { SendMessage(host.Handle, 0x232, IntPtr.Zero, IntPtr.Zero); }
             });
             Audit("icon publication also waits for window movement", () => {
                 Move(true); SetDecoder((_, size) => Solid(size, 123)); var icon = FileIcon(new FileSystemItem { FullPath = FileAt("movement/icon.exe"), Extension = ".exe" });

@@ -75,6 +75,13 @@ internal static partial class Program
             catch (Exception ex) { failures++; Console.WriteLine("FAIL " + name + ": " + ex); }
             finally { foreach (var w in Windows.ToArray()) Close(w); }
         }
+        if (args.Contains("--presentation-only"))
+        {
+            int option = Array.IndexOf(args, "--iterations");
+            int iterations = option >= 0 ? Math.Clamp(int.Parse(args[option + 1]), 1, 10) : 3;
+            for (int i = 0; i < iterations; i++) Audit($"presentation repeat {i + 1}/{iterations}", PresentationChecks);
+            Console.WriteLine($"{_checks} checks, {failures} failures"); app.Shutdown(); return failures == 0 ? 0 : 1;
+        }
         Audit("viewport requests follow visual row order without blocking input", ViewportOrderChecks);
         Audit("scrolling cancels obsolete rows and prioritizes current visible rows", ViewportScrollPriorityChecks);
         if (args.Contains("--viewport-order-only"))
@@ -82,6 +89,8 @@ internal static partial class Program
             Console.WriteLine($"{_checks} checks, {failures} failures"); app.Shutdown(); return failures == 0 ? 0 : 1;
         }
         Audit("normal cancellation is silent and preserves shared work", CancellationChecks);
+        Audit("completed demand cannot lose an earlier capacity wakeup", CompletedDemandWakeupChecks);
+        Audit("refresh cancellation recovers visible rows without another layout", RefreshCancellationChecks);
         Audit("UIStatus public stores, ordered composition, fallback and production rendering", PresentationChecks);
         Audit("SDK states, empty vs zero, errors, unknown and conflicting facts", StateChecks);
         Audit("OneDrive boundaries, accounts, virtual paths", RootChecks);

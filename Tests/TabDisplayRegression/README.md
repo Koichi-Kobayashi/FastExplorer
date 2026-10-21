@@ -113,3 +113,6 @@ dotnet run --no-build --no-restore --project Tests/TabDisplayRegression -- --win
 
 
 `--virtual-folder-menus-only` は、ごみ箱・ネットワークルート・サーバー一覧の空白メニューを実ページから開き、Single/Split左右、Top/Side、Details/Listで「更新」だけを表示することと、閉じた後の状態解除を確認します。共有ルート以下は実フォルダー扱いを維持します。ごみ箱からのフォルダー/ファイル/テキスト/ショートカット作成は、コマンド・APIの各入口で拒否されることも検証します。実SMBへの通信や実ごみ箱の変更は行いません。
+
+
+ネットワーク機器表示の画像検証は現行のShellIconImageを対象にします。Split右タブの模擬ローダーは、ページのCollectionViewが購読する前に登録したRightPaneTabs.CollectionChangedで設定します。選択後の注入では、既に始まった実ネットワーク列挙が共有され、模擬5件と異なる結果になるためです。件数・グループ・ペイン・要求数は失敗メッセージに含めます。

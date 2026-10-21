@@ -126,8 +126,36 @@ internal static partial class Program
             Check(Run(CloudStatusImages.Shared.GetReferenceAsync(reference, 16, 96, "Light")) == null, "unsafe/missing resource fallback");
 
         CloudStatusPresentation current = full;
-        var cache = new CloudStatusCache(path => Status(path, 2) with { Presentation = current });
+        var trace = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        var clock = Stopwatch.StartNew();
+        void Record(string detail) { trace.Enqueue($"{clock.Elapsed.TotalMilliseconds:F1}ms thread={Environment.CurrentManagedThreadId} {detail}"); while (trace.Count > 256) trace.TryDequeue(out _); }
+        var cache = new CloudStatusCache(path => {
+            var captured = Volatile.Read(ref current);
+            Record($"read path={path}, badges={captured.Badges.Count}, outcome={captured.Outcome}");
+            return Status(path, 2) with { Presentation = captured };
+        });
         using var session = Session(cache: cache);
+        session.PropertyChanged += (_, _) => Record($"session generation={session.Generation}, active={session.IsActive}, eligible={session.IsEligible}");
+        cache.Invalidated += (path, folder) => Record($"invalidate path={path}, folder={folder}, statistics={cache.Statistics}");
+        void WaitFor(CloudStatusImage view, Func<bool> ready, string stage) {
+            string? previous = null;
+            try {
+                PumpUntil(() => {
+                    var type = typeof(CloudStatusImage);
+                    var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                    string sample = $"stage={stage}, session={view.Session?.Generation}, status={view.DisplayedStatus?.Generation}, revision={type.GetField("_revision", flags)!.GetValue(view)}, version={type.GetField("_version", flags)!.GetValue(view)}, request={type.GetField("_request", flags)!.GetValue(view) != null}, deferred={type.GetField("_deferred", flags)!.GetValue(view)}, capacity={cache.HasCapacity}, presentation={view.UsesPresentation}, images={view.DisplayedImages.Count}, bitmap={view.DisplayedImage != null}, visible={view.IsVisible}, size={view.ActualWidth}x{view.ActualHeight}, cache={cache.Statistics}";
+                    if (sample != previous) { Record(sample); previous = sample; }
+                    return ready() && (view.DisplayedStatus == null ||
+                        (view.DisplayedStatus.Generation == view.Session?.Generation && ReferenceEquals(view.DisplayedStatus.Presentation, Volatile.Read(ref current))));
+                });
+                Record($"completed {stage}");
+            } catch (Exception error) {
+                Record($"FAILED {stage}: {error}");
+                throw new TimeoutException($"Cloud presentation stage {stage} failed. Latest: {previous}", error);
+            }
+        }
+        string diagnostic = Path.Combine(Root, "presentation-" + Guid.NewGuid().ToString("N") + ".json");
+        try {
         foreach (var theme in new[] { "Light", "Dark" }) foreach (double size in new[] { 12d, 16d, 24d })
         {
             cache.Invalidate(@"C:\CloudFixture", true);
@@ -136,11 +164,11 @@ internal static partial class Program
                 NeutralBrush = theme == "Light" ? Brushes.Gray : Brushes.LightGray };
             var host = new Border { Background = theme == "Light" ? Brushes.White : Brushes.Black, Child = view };
             var window = Show(host);
-            PumpUntil(() => view.UsesPresentation && view.DisplayedImages.Count == 3);
+            WaitFor(view, () => view.UsesPresentation && view.DisplayedImages.Count == 3, $"{theme}/{size}/full");
             Check(view.DesiredSize.Width == size * 3 + 4 && view.ActualHeight == size, "horizontal composition preserves row height");
             Check(((string)view.ToolTip).Contains("Provider label"), "provider tooltip only after valid image composition");
             view.NeutralBrush = theme == "Light" ? Brushes.LightGray : Brushes.Gray;
-            PumpUntil(() => view.UsesPresentation);
+            WaitFor(view, () => view.UsesPresentation, $"{theme}/{size}/presentation");
             Check(view.DisplayedImages.Count == 3, "live brush/theme refresh preserves composition" );
             foreach (double dpi in new[] { 96d, 144d, 192d })
             {
@@ -149,30 +177,34 @@ internal static partial class Program
             }
             host.Width = 20; host.ClipToBounds = true; window.UpdateLayout(); Pump();
             Check(view.ClipToBounds, "narrow layout clips instead of increasing row height");
-            current = noCustom; session.Refresh(); PumpUntil(() => view.UsesPresentation && view.DisplayedImages.Count == 1);
+            Interlocked.Exchange(ref current, noCustom); session.Refresh(); WaitFor(view, () => view.UsesPresentation && view.DisplayedImages.Count == 1, $"{theme}/{size}/refresh-single");
             Check(view.DisplayedStatus!.State == CloudItemState.AvailableLocally && !((string)view.ToolTip).Contains("Provider label"), "F5 updates presentation with unchanged synchronization");
             current = full with { Badges = [new(sync), new(@"C:\missing\resource.dll,-1", "must not show")] };
-            session.Refresh(); PumpUntil(() => view.DisplayedStatus?.Presentation == current && view.DisplayedImage != null);
+            session.Refresh(); WaitFor(view, () => view.DisplayedStatus?.Presentation == current && view.DisplayedImage != null, $"{theme}/{size}/bad-image-fallback");
             Check(!view.UsesPresentation && view.DisplayedImages.Count == 1 && !((string)view.ToolTip).Contains("must not show"), "bad image uses previous synchronization representation");
-            current = full; view.Item = new FileSystemItem { FullPath = @"C:\CloudFixture\recycled" };
-            cache.Invalidate(view.Item.FullPath); PumpUntil(() => view.UsesPresentation);
+            Interlocked.Exchange(ref current, full); view.Item = new FileSystemItem { FullPath = @"C:\CloudFixture\recycled" };
+            cache.Invalidate(view.Item.FullPath); WaitFor(view, () => view.UsesPresentation, $"{theme}/{size}/presentation");
             Check(view.DisplayedStatus!.Path == view.Item.FullPath, "recycled row uses its own composition");
-            session.SetActive(false); PumpUntil(() => view.DisplayedStatus == null);
+            session.SetActive(false); WaitFor(view, () => view.DisplayedStatus == null, $"{theme}/{size}/inactive");
             Check(view.DisplayedImages.Count == 0, "inactive tab releases displayed composition");
-            session.SetActive(true); PumpUntil(() => view.UsesPresentation);
-            Close(window); current = full;
+            session.SetActive(true); WaitFor(view, () => view.UsesPresentation, $"{theme}/{size}/presentation");
+            Close(window); Interlocked.Exchange(ref current, full);
         }
-        cache.Invalidate(@"C:\CloudFixture", true); current = full;
+        cache.Invalidate(@"C:\CloudFixture", true); Interlocked.Exchange(ref current, full);
         using var otherSession = Session(cache: cache);
         var firstView = new CloudStatusImage(cache) { Height = 16, Session = session, Item = new FileSystemItem { FullPath = @"C:\CloudFixture\window-a" } };
         var secondView = new CloudStatusImage(cache) { Height = 16, Session = otherSession, Item = new FileSystemItem { FullPath = @"C:\CloudFixture\window-b" } };
         var firstWindow = Show(firstView); var secondWindow = Show(secondView);
-        PumpUntil(() => firstView.UsesPresentation && secondView.UsesPresentation);
+        WaitFor(firstView, () => firstView.UsesPresentation && secondView.UsesPresentation, "two-windows");
         Check(firstView.DisplayedStatus!.Path != secondView.DisplayedStatus!.Path, "two windows retain file-specific status");
-        session.SetActive(false); PumpUntil(() => firstView.DisplayedStatus == null);
+        session.SetActive(false); WaitFor(firstView, () => firstView.DisplayedStatus == null, "first-window-inactive");
         Check(secondView.UsesPresentation, "hiding one window's session preserves the other window");
         Close(firstWindow); Close(secondWindow);
-        Run(worker.ShutdownAsync().ContinueWith(_ => true));
+        } finally {
+            File.WriteAllText(diagnostic, JsonSerializer.Serialize(trace.ToArray(), new JsonSerializerOptions { WriteIndented = true }));
+            Console.WriteLine("Presentation diagnostics: " + diagnostic);
+            Run(worker.ShutdownAsync().ContinueWith(_ => true));
+        }
     }
 
     private static void NativePresentation(string[] paths)

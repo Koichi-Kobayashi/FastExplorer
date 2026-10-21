@@ -56,3 +56,6 @@ dotnet run --project Tests/StartupResponsivenessRegression/StartupResponsiveness
 これらはテスト環境の一覧読み込みの観測値です。アプリのプロセス起動からの総時間や、実際にマウスで動かした際の描画を計測した値ではありません。
 
 前回の変更では関連する既存9スイートが成功しています。今回の初回表示改善ではFolderLoad、UiWork、StatusBar、RuntimeWarnings、TabDisplayのgroups-onlyも再確認し、成功しました。メモリ内SQLiteのタグ照会を含むFolderLoadの3,000件表示は3,044msで、照会中も入力を処理できています。RuntimeWarningsでは実際の行・列仮想化設定を反映し、両ペイン・Light/Dark・6段階の拡大率でスクロールとヘッダーを確認します。
+
+
+Shell画像は現行4引数（overlaySlot=0）で検証し、一覧公開の観測はAdd/Reset双方を対象にします。条件変更が実際に発火したことも必須です。移動中の確認は、準備済みディレクトリとDispatcherのidle境界を使って移動ゲートでの待機を確認し、内部の一括更新フラグの設定順へ依存しません。失敗時も移動終了通知を送り、次のテストへ状態を残しません。

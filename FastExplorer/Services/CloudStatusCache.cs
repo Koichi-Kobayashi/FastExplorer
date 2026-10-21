@@ -127,4 +127,13 @@ internal sealed class CloudStatusCache
     }
     internal (int States, int Pending, long Queries, long Hits) Statistics
     { get { lock (_gate) return (_entries.Count, _queue.Count, _queries, _hits); } }
+
+    internal bool HasCapacity
+    {
+        get
+        {
+            lock (_gate) return _queue.Count < MaxPending && (_entries.Count < MaxStates ||
+                _entries.Values.Any(entry => entry.Waiters == 0 && entry.Work.Task.IsCompleted));
+        }
+    }
 }
