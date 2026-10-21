@@ -86,7 +86,7 @@ public partial class ExplorerViewModel
             await Task.Run(() => result.Sort(comparison), token);
             if (_isClosed || token.IsCancellationRequested || revision != _navigationUiRevision || CurrentPath != parent) return;
             if (sortRevision != _sortRevision) { foreach (var path in paths) _operationChanges.Add(path); return; }
-            await ReplaceItemsInPlaceAsync(result, token);
+            if (!await ReplaceItemsInPlaceAsync(result, token)) return;
             foreach (var path in updates.Keys) _operationRetries.Remove(path);
             foreach (var path in paths.Except(updates.Keys, StringComparer.OrdinalIgnoreCase))
             {

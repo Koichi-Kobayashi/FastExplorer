@@ -247,17 +247,18 @@ public partial class ExplorerViewModel
         }
     }
 
-    private async Task ReplaceItemsInPlaceAsync(IReadOnlyList<FileSystemItem> newItems, CancellationToken ct)
+    private async Task<bool> ReplaceItemsInPlaceAsync(IReadOnlyList<FileSystemItem> newItems, CancellationToken ct)
     {
         var dispatcher = _cachedDispatcher;
-        if (dispatcher == null) return;
+        if (dispatcher == null) return false;
         int revision = 0, index = 0, removalIndex = -1;
         Dictionary<string, FileSystemItem> existing = null!;
         HashSet<FileSystemItem> membership = null!;
         HashSet<FileSystemItem> retainedItems = null!;
-        await dispatcher.InvokeAsync(() =>
+        bool started = await dispatcher.InvokeAsync(() =>
         {
-            ct.ThrowIfCancellationRequested(); revision = ++_itemsUpdateRevision; _isBulkUpdatingItems = true;
+            if (ct.IsCancellationRequested || _isClosed) return false;
+            revision = ++_itemsUpdateRevision; _isBulkUpdatingItems = true;
             existing = Items.GroupBy(i => i.FullPath, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() == 1)
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
             foreach (var duplicate in newItems.GroupBy(i => i.FullPath, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1)) existing.Remove(duplicate.Key);
@@ -266,17 +267,20 @@ public partial class ExplorerViewModel
                 existing.TryGetValue(next.FullPath, out var retained) && retained.IsDirectory == next.IsDirectory
                     ? retained : next), ReferenceEqualityComparer.Instance);
             removalIndex = Items.Count - 1;
+            return true;
         }, DispatcherPriority.Background);
+        if (!started) return false;
         try
         {
             bool done = false;
             while (!done)
             {
-                await UiInteractionGate.WaitAsync(ct);
-                done = await dispatcher.InvokeAsync(() =>
+                if (!await UiInteractionGate.TryWaitAsync(ct)) return false;
+                bool? result = await dispatcher.InvokeAsync<bool?>(() =>
                 {
-                    ct.ThrowIfCancellationRequested();
-                    if (_isClosed || revision != _itemsUpdateRevision) throw new OperationCanceledException();
+                    // Superseded watcher/operation snapshots are normal, not failures.
+                    // Do not throw through Dispatcher and each awaiting Task for one cancellation.
+                    if (ct.IsCancellationRequested || _isClosed || revision != _itemsUpdateRevision) return null;
                     if (UiInteractionGate.IsActive) return false;
                     if (IsItemsViewEditing) { ScheduleRefresh(); return true; }
                     var budget = Stopwatch.StartNew(); int count = 0;
@@ -315,7 +319,10 @@ public partial class ExplorerViewModel
                     }
                     return index == newItems.Count && Items.Count == newItems.Count;
                 }, DispatcherPriority.Background);
+                if (!result.HasValue) return false;
+                done = result.Value;
             }
+            return true;
         }
         finally
         {

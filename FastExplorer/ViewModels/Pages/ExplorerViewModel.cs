@@ -1254,7 +1254,10 @@ namespace FastExplorer.ViewModels.Pages
                 try
                 {
                     if (publishNavigationSnapshot) await PublishNavigationItemsAsync(itemList, cancellationToken);
-                    else if (Items.Count >= 500 || itemList.Count >= 500) await ReplaceItemsInPlaceAsync(itemList, cancellationToken);
+                    else if (Items.Count >= 500 || itemList.Count >= 500)
+                    {
+                        if (!await ReplaceItemsInPlaceAsync(itemList, cancellationToken)) return false;
+                    }
                     else ReplaceItemsInPlace(itemList, cancellationToken);
                 }
                 catch (OperationCanceledException) { return false; }

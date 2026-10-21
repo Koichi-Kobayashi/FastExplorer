@@ -69,6 +69,10 @@ internal static partial class Program
                     CheckNativeUiStatusPage(root, theme);
                 }
             }
+            else if (args.Contains("--deleted-refresh-only"))
+            {
+                CheckDeletedRefresh(root);
+            }
             else if (args.Contains("--non-name-focus-only"))
             {
                 CheckLayout(app, service, "Light");
