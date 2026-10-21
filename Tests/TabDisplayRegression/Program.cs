@@ -75,6 +75,12 @@ internal static partial class Program
                 ConfigurePageResources(app);
                 CheckSelectAll(service);
             }
+            else if (args.Contains("--virtual-folder-menus-only"))
+            {
+                CheckLayout(app, service, "Light");
+                ConfigurePageResources(app);
+                CheckVirtualFolderMenus(root, service);
+            }
             else if (args.Contains("--pane-shortcuts-only"))
             {
                 CheckLayout(app, service, "Light");

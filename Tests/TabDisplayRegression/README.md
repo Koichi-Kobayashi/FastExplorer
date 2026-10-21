@@ -110,3 +110,6 @@ dotnet run --no-build --no-restore --project Tests/TabDisplayRegression -- --win
 ./scripts/Invoke-LoggedCommand.ps1 -Name select-all-build -Command @('dotnet','build','Tests/TabDisplayRegression','--no-restore','-m:1','-nr:false','-p:UseSharedCompilation=false')
 ./scripts/Invoke-LoggedCommand.ps1 -Name select-all-tests -Command @('dotnet','run','--no-build','--no-restore','--project','Tests/TabDisplayRegression','--','--select-all-only','--test-root','C:/Users/kobayashi/source/repos/FastExplorer/Tests/TabDisplayRegression/bin/test-data')
 ```
+
+
+`--virtual-folder-menus-only` は、ごみ箱・ネットワークルート・サーバー一覧の空白メニューを実ページから開き、Single/Split左右、Top/Side、Details/Listで「更新」だけを表示することと、閉じた後の状態解除を確認します。共有ルート以下は実フォルダー扱いを維持します。ごみ箱からのフォルダー/ファイル/テキスト/ショートカット作成は、コマンド・APIの各入口で拒否されることも検証します。実SMBへの通信や実ごみ箱の変更は行いません。

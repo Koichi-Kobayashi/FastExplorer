@@ -1227,7 +1227,8 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ShowFolderContextMenu(string folderPath, Window window, Point screenPoint, ExplorerTab targetTab, ListView? listView, DataGrid? dataGrid)
         {
-            if (targetTab.ViewModel.IsNetworkContainer)
+            // Virtual containers have no filesystem background for Shell New/Paste.
+            if (targetTab.ViewModel.IsNetworkContainer || targetTab.ViewModel.IsRecycleBinView)
             {
                 ShowNetworkContextMenu(targetTab.ViewModel, null, (FrameworkElement?)listView ?? (FrameworkElement?)dataGrid ?? this);
                 return;

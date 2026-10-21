@@ -4158,7 +4158,7 @@ namespace FastExplorer.ViewModels.Pages
         [RelayCommand]
         private async Task CreateNewFolder()
         {
-            if (IsNetworkContainer) return;
+            if (IsRecycleBinView || IsNetworkContainer) return;
             // ホームページの場合は作成できない
             if (IsHomePage || string.IsNullOrEmpty(CurrentPath))
                 return;
@@ -4196,7 +4196,7 @@ namespace FastExplorer.ViewModels.Pages
         [RelayCommand]
         private async Task CreateNewFile()
         {
-            if (IsNetworkContainer) return;
+            if (IsRecycleBinView || IsNetworkContainer) return;
             // ホームページの場合は作成できない
             if (IsHomePage || string.IsNullOrEmpty(CurrentPath))
                 return;
@@ -5123,7 +5123,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <returns>作成されたフォルダーのパス。失敗した場合はnull</returns>
         public async Task<string?> CreateNewFolderAsync()
         {
-            if (IsNetworkContainer) return null;
+            if (IsRecycleBinView || IsNetworkContainer) return null;
             if (string.IsNullOrEmpty(CurrentPath))
             {
                 return null;
@@ -5177,7 +5177,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <returns>作成されたファイルのパス。失敗した場合はnull</returns>
         public async Task<string?> CreateNewTextFileAsync()
         {
-            if (IsNetworkContainer) return null;
+            if (IsRecycleBinView || IsNetworkContainer) return null;
             if (string.IsNullOrEmpty(CurrentPath))
             {
                 return null;
@@ -5245,7 +5245,7 @@ namespace FastExplorer.ViewModels.Pages
         /// <returns>作成されたショートカットのパス。失敗した場合はnull</returns>
         public async Task<string?> CreateNewShortcutAsync()
         {
-            if (IsNetworkContainer || string.IsNullOrEmpty(CurrentPath)) return null;
+            if (IsRecycleBinView || IsNetworkContainer || string.IsNullOrEmpty(CurrentPath)) return null;
             var parent = CurrentPath; int revision = _navigationUiRevision;
             try
             {
