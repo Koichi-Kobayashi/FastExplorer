@@ -105,6 +105,7 @@ internal static partial class Program
 
     private static void CheckRealRecycleUndo(string root)
     {
+        CheckRealGroupedRecycleUndo(root);
         foreach (bool directory in new[] { false, true })
         {
             string original = Path.Combine(root, directory ? "real-recycle-folder" : "real-recycle-file.txt");
@@ -120,5 +121,39 @@ internal static partial class Program
             Assert(history.UndoAsync().GetAwaiter().GetResult() && File.Exists(data), "Real recycle second Undo failed.");
             Console.WriteLine("PASS real recycle Undo/Redo: " + (directory ? "folder" : "file"));
         }
+    }
+
+    private static void CheckRealGroupedRecycleUndo(string root)
+    {
+        var folder = Path.Combine(root, "real-grouped-recycle"); Directory.CreateDirectory(folder);
+        var selected = Enumerable.Range(0, 6).Select(i =>
+        {
+            var path = Path.Combine(folder, "item-" + i);
+            bool directory = i % 2 == 1;
+            if (directory) Directory.CreateDirectory(path);
+            File.WriteAllText(directory ? Path.Combine(path, "data") : path, "isolated batch data " + i);
+            return new FileSystemItem { FullPath = path, Name = Path.GetFileName(path), IsDirectory = directory };
+        }).ToArray();
+        var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+        var targets = typeof(FileSystemService).Assembly.GetType("FastExplorer.Services.DeleteTarget")!
+            .GetMethod("Capture", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [selected]);
+        var model = new FastExplorer.ViewModels.Pages.ExplorerViewModel(new FileSystemService((_, _) => { }));
+        var history = new UndoRedoService();
+        var failures = (System.Collections.ICollection)typeof(FastExplorer.ViewModels.Pages.ExplorerViewModel)
+            .GetMethod("DeleteTargetsToRecycleBin", flags)!.Invoke(model, [targets, new RecycleBinService(), history])!;
+        Assert(failures.Count == 0 && selected.All(item => !File.Exists(item.FullPath) && !Directory.Exists(item.FullPath)),
+            "Real grouped recycle did not delete exactly its six fixture targets.");
+        for (int cycle = 0; cycle < 2; cycle++)
+        {
+            Assert(history.UndoAsync().GetAwaiter().GetResult() && !history.CanUndo && history.CanRedo,
+                "One real grouped Undo did not restore all six as one history entry.");
+            foreach (var (item, index) in selected.Select((item, index) => (item, index)))
+                Assert(File.ReadAllText(item.IsDirectory ? Path.Combine(item.FullPath, "data") : item.FullPath) == "isolated batch data " + index,
+                    "Real grouped restoration changed fixture data.");
+            if (cycle == 0)
+                Assert(history.RedoAsync().GetAwaiter().GetResult() && selected.All(item => !File.Exists(item.FullPath) && !Directory.Exists(item.FullPath)),
+                    "One real grouped Redo did not recycle all six targets.");
+        }
+        Console.WriteLine("PASS real grouped recycle Undo/Redo: six mixed files/folders");
     }
 }

@@ -30,6 +30,16 @@ internal static partial class Program
         typeof(WindowSettingsService).GetField("_preserveUnreadSettings", fields)!.SetValue(sharedSettings, false);
         try
         {
+            if (args.Contains("--grouped-delete-only"))
+            {
+                CheckGroupedDeletion(root);
+                CheckBatch(root);
+                CheckRecycleUndoShell(root);
+                CheckRecycleRetrySafety(root);
+                CheckRecycleRestorationIdentity(root);
+                Console.WriteLine($"PASS: {assertions} grouped deletion/history assertions.");
+                return;
+            }
             if (args.Contains("--recycle-delete-only") || args.Contains("--real-recycle-delete"))
             {
                 CheckRecycleDeleteShell(root);
@@ -55,6 +65,7 @@ internal static partial class Program
             CheckRecycleDeleteShell(root);
             CheckRecycleDeleteConfirmation();
             CheckRecycleUndoShell(root);
+            CheckGroupedDeletion(root);
             if (args.Contains("--real-recycle-undo")) CheckRealRecycleUndo(root);
             if (args.Contains("--recycle-undo-only") || args.Contains("--real-recycle-undo"))
             {

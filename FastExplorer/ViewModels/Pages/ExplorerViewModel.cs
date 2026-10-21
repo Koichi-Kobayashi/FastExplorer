@@ -4363,25 +4363,7 @@ namespace FastExplorer.ViewModels.Pages
                 // ゴミ箱に移動
                 var recycleBinService = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
                 var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
-                var failedItems = new List<DeleteTarget>();
-
-                foreach (var item in deleteTargets)
-                {
-                    var success = _fileSystemService.DeleteToRecycleBin(item);
-                    if (success)
-                    {
-                        // Undo/Redo操作を記録
-                        if (undoRedoService != null && recycleBinService != null)
-                        {
-                            var deleteOperation = new DeleteOperation(item.FullPath, item.IsDirectory, recycleBinService);
-                            undoRedoService.AddOperation(deleteOperation);
-                        }
-                    }
-                    else
-                    {
-                        failedItems.Add(item);
-                    }
-                }
+                var failedItems = DeleteTargetsToRecycleBin(deleteTargets, recycleBinService, undoRedoService);
 
                 if (failedItems.Count == 0)
                 {
@@ -4417,6 +4399,34 @@ namespace FastExplorer.ViewModels.Pages
                 }
             }
             // 削除がキャンセルされた場合も、FileSystemWatcherが自動的に更新するため、何もしない
+        }
+
+        // The confirmation owns one history entry, including when only some targets succeed.
+        internal List<DeleteTarget> DeleteTargetsToRecycleBin(DeleteTarget[] targets,
+            RecycleBinService? recycleBinService, UndoRedoService? history)
+        {
+            var failed = new List<DeleteTarget>();
+            var operations = new List<IUndoableOperation>();
+            try
+            {
+                foreach (var target in targets)
+                {
+                    if (_fileSystemService.DeleteToRecycleBin(target))
+                    {
+                        if (history != null && recycleBinService != null)
+                            operations.Add(new DeleteOperation(target.FullPath, target.IsDirectory, recycleBinService));
+                    }
+                    else failed.Add(target);
+                }
+            }
+            finally
+            {
+                // Keep completed deletions undoable even if a later target unexpectedly throws.
+                if (operations.Count > 0)
+                    history!.AddOperation(operations.Count == 1 ? operations[0]
+                        : new BatchOperation(operations, $"削除: {operations.Count}項目"));
+            }
+            return failed;
         }
 
         #endregion
