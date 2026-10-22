@@ -1,5 +1,14 @@
 # タブ表示・分割ペイン・グループ・復元・一覧の列と表示密度の回帰テスト
 
+`--side-add-only` はサイドの＋配置を実際のExplorerPageで確認します。Light／Dark、Single／Split左右、1・4・12・36件、ウィンドウ高さ420／780、グループ展開／折りたたみ、Top／Side切り替え、スクロール両端での＋の表示、未所属タブの末尾追加と自動スクロール、末尾余白へのグループ外ドロップ、＋上のドロップ無効、保存済みスクロール位置の復元を対象にします。既存のコピー操作との互換性は `--tab-interactions-only` で確認します。
+
+```powershell
+./scripts/Invoke-LoggedCommand.ps1 -Name side-add-build -Command @('dotnet','build','Tests/TabDisplayRegression','--no-restore','-m:1','-nr:false','-p:UseSharedCompilation=false')
+./scripts/Invoke-LoggedCommand.ps1 -Name side-add-tests -Command @('dotnet','run','--no-build','--no-restore','--project','Tests/TabDisplayRegression','--','--side-add-only','--test-root','C:/Users/kobayashi/source/repos/FastExplorer/Tests/TabDisplayRegression/bin/test-data')
+```
+
+`--interactive-side-add` は同じ本番ページを隔離設定の可視ウィンドウで開きます。上部の試験用ボタンで件数、グループ、Single／Split、Top／Side、高さ、テーマを切り替え、サイドの＋・スクロール・ドラッグを実入力で確認できます。通常のユーザー設定は変更しません。通常起動のMainWindow復元とは区別してください。
+
 `--dialog-focus-only` はSingle／Split左右 × Top／Side × Details／Listで、削除確認後に失われたフォーカスを元の一覧へ戻す処理を検証します。削除対象セルから一覧への移動、全件削除後、別の入力欄・反対ペインへの移動、タブ差し替えを含みます。WPFのフォーカス状態を直接設定する回帰テストであり、実GUI入力テストとは区別してください。
 
 `--select-all-only` は全7表示モードの既存確認に加え、1,005件のDataGridで名前・サイズ・種類・更新日時を各2回ソートし、直後のキーボードフォーカスと全選択を確認します。Single／Split左右、Top／Side、反対ペインの選択維持も対象です。

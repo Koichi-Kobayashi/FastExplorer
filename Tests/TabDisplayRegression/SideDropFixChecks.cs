@@ -97,7 +97,8 @@ internal static partial class Program
             tabs.CollectionChanged += rejection;
             try { Drop(c, group, false); }
             finally { tabs.CollectionChanged -= rejection; }
-            Assert(tabs.SequenceEqual(before) && c.GroupId == null, theme + ": native group drop rolls back order and membership after collection rejection");
+            Assert(tabs.SequenceEqual(before) && c.GroupId == null, theme + ": native group drop rolls back order and membership after collection rejection"
+                + $" before={string.Join(',', before.Select(t => t.Title))}, after={string.Join(',', tabs.Select(t => t.Title))}, membership={c.GroupId ?? "null"}, rejectionPending={fail}");
         }
         finally { window.Close(); Pump(); }
     }

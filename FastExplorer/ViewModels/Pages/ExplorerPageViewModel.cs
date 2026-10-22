@@ -770,6 +770,18 @@ namespace FastExplorer.ViewModels.Pages
             UpdateTabTitle(tab);
         }
 
+        /// <summary>Side plus appends an ungrouped tab while retaining the selected location.</summary>
+        public void CreateNewSideTab(ExplorerTab? source, bool rightPane)
+        {
+            var tabs = !IsSplitPaneEnabled ? Tabs : rightPane ? RightPaneTabs : LeftPaneTabs;
+            var tab = CreateTabFrom(source);
+            tabs.Add(tab);
+            if (!IsSplitPaneEnabled) SelectedTab = tab;
+            else if (rightPane) SelectedRightPaneTab = tab;
+            else SelectedLeftPaneTab = tab;
+            UpdateTabTitle(tab);
+        }
+
         // The tab metadata is available even before its content has finished loading.
         // Plus and Duplicate share the same source-path resolution and creation behavior.
         private ExplorerTab CreateTabFrom(ExplorerTab? source)

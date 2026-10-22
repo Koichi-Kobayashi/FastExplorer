@@ -153,9 +153,10 @@ internal static partial class Program
             Assert(added.CurrentPath == path && added.ViewModel.CurrentPath == path && !added.ViewModel.IsHomePage,
                 mode + ": " + action + " opens the source location rather than Home");
             Assert(tabs.Contains(added) && ReferenceEquals(owner.SelectedItem, added), mode + ": " + action + " selects the new tab in the source pane");
-            int expected = source.IsLocked ? tabs.Where(t => t.GroupId == source.GroupId && t.IsLocked).Max(t => tabs.IndexOf(t)) + 1 : tabs.IndexOf(source) + 1;
-            Assert(tabs.IndexOf(added) == expected && added.GroupId == source.GroupId && !added.IsLocked,
-                mode + ": " + action + " preserves membership and inserts next to the source or after its locked region");
+            bool sidePlus = mode == TabDisplayMode.Side && action.StartsWith("plus");
+            int expected = sidePlus ? tabs.Count - 1 : source.IsLocked ? tabs.Where(t => t.GroupId == source.GroupId && t.IsLocked).Max(t => tabs.IndexOf(t)) + 1 : tabs.IndexOf(source) + 1;
+            Assert(tabs.IndexOf(added) == expected && added.GroupId == (sidePlus ? null : source.GroupId) && !added.IsLocked,
+                mode + ": " + action + " follows the side append or existing copy membership and lock rules");
             vm.CloseTabCommand.Execute(added); Pump();
         }
         try

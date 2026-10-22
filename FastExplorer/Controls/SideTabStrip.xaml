@@ -28,26 +28,31 @@
       <RowDefinition Height="*" />
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
-    <DockPanel Margin="8,2">
-      <Button
-        local:ClosedTabMenus.IsEnabled="True"
-        Width="28"
-        Height="32"
-        Padding="0"
-        Command="{Binding AddCommand, ElementName=Strip}"
-        CommandParameter="{Binding Owner.SelectedItem, ElementName=Strip}"
-        Content="＋"
-        DockPanel.Dock="Right"
-        Style="{DynamicResource DefaultButtonStyle}"
-        ToolTip="{localization:LocalizationHelperExtension NewTab}" />
-      <TextBlock
-        VerticalAlignment="Center"
+    <DockPanel Margin="8,2" Height="32">
+      <TextBlock VerticalAlignment="Center"
         Text="{localization:LocalizationHelperExtension Tabs}"
         TextTrimming="CharacterEllipsis" />
     </DockPanel>
+    <!-- Shrink to the list's desired height, capped by the available viewport.
+         The single add button stays outside the list's scroll/drop surface. -->
+    <DockPanel Grid.Row="1" VerticalAlignment="Top">
+      <Button
+        x:Name="AddTabButton"
+        local:ClosedTabMenus.IsEnabled="True"
+        AllowDrop="False"
+        DockPanel.Dock="Bottom"
+        Margin="4,0,4,4"
+        Height="32"
+        Padding="0"
+        HorizontalAlignment="Stretch"
+        Click="AddTabButton_Click"
+        Command="{Binding AddCommand, ElementName=Strip}"
+        CommandParameter="{Binding Owner.SelectedItem, ElementName=Strip}"
+        Content="＋"
+        Style="{DynamicResource DefaultButtonStyle}"
+        ToolTip="{localization:LocalizationHelperExtension NewTab}" />
     <ListBox
       x:Name="TabList"
-      Grid.Row="1"
       HorizontalContentAlignment="Stretch"
       AllowDrop="True"
       Background="Transparent"
@@ -64,6 +69,13 @@
       ScrollViewer.VerticalScrollBarVisibility="Auto"
       SelectedItem="{Binding Owner.SelectedItem, ElementName=Strip, Mode=TwoWay}"
       VirtualizingPanel.IsVirtualizing="False">
+      <ListBox.Resources>
+        <!-- Leave the item/group panels intact; reserve an append drop gutter
+             outside the viewport, still inside the list's drop surface. -->
+        <Style TargetType="ui:PassiveScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
+          <Setter Property="Margin" Value="0,0,0,16" />
+        </Style>
+      </ListBox.Resources>
       <ListBox.GroupStyle>
         <GroupStyle>
           <GroupStyle.ContainerStyle>
@@ -233,6 +245,7 @@
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>
+    </DockPanel>
     <ScrollBar
       x:Name="HorizontalBar"
       Grid.Row="2"

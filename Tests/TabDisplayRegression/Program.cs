@@ -56,7 +56,16 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--splitter-resize-only"))
+            if (args.Contains("--side-add-only") || args.Contains("--interactive-side-add"))
+            {
+                foreach (var theme in args.Contains("--interactive-side-add") ? new[] { "Light" } : new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme); ConfigurePageResources(app);
+                    CheckSideAddButton(app, service, theme, args.Contains("--interactive-side-add"));
+                }
+                if (!args.Contains("--interactive-side-add")) CheckDelayedRestoration(service);
+            }
+            else if (args.Contains("--splitter-resize-only"))
             {
                 CheckLayout(app, service, "Light"); ConfigurePageResources(app);
                 CheckSplitterResize(service);

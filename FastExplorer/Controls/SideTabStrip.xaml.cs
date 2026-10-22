@@ -52,12 +52,8 @@ public partial class SideTabStrip : UserControl
                 _pageViewModel.TabLockChanged += TabLockChanged;
                 IsRightPane = Owner.Name == "RightPaneTabControl";
                 SettingsService ??= page.ViewModel.TabSettingsService;
-                SetCurrentValue(AddCommandProperty, Owner.Name switch
-                {
-                    "RightPaneTabControl" => page.ViewModel.CreateNewRightPaneTabCommand,
-                    "LeftPaneTabControl" => page.ViewModel.CreateNewLeftPaneTabCommand,
-                    _ => page.ViewModel.CreateNewTabCommand
-                });
+                SetCurrentValue(AddCommandProperty, new CommunityToolkit.Mvvm.Input.RelayCommand<ExplorerTab>(
+                    source => page.ViewModel.CreateNewSideTab(source, IsRightPane)));
             }
             SettingsService ??= App.Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
             RestoreWidth();
@@ -107,6 +103,19 @@ public partial class SideTabStrip : UserControl
         Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
         {
             if (IsLoaded && IsVisible && Mode == TabDisplayMode.Side && TabList.SelectedItem == tab)
+                TabList.ScrollIntoView(tab);
+        }));
+    }
+
+    private void AddTabButton_Click(object sender, RoutedEventArgs e)
+    {
+        int previousCount = Owner.Items.Count;
+        // Button executes its existing pane command after Click. Wait for both the
+        // new row's layout and any saved-offset restoration before revealing it.
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+        {
+            if (IsLoaded && IsVisible && Mode == TabDisplayMode.Side &&
+                Owner.Items.Count > previousCount && Owner.SelectedItem is ExplorerTab tab)
                 TabList.ScrollIntoView(tab);
         }));
     }
