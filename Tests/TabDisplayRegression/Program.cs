@@ -56,7 +56,11 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--startup-warnings-only"))
+            if (args.Contains("--recycle-com-lifetime-only"))
+            {
+                CheckRecycleComLifetime(root);
+            }
+            else if (args.Contains("--startup-warnings-only"))
             {
                 CheckLayout(app, service, "Light"); ConfigurePageResources(app);
                 CheckProgressRingWarnings(app, root, !args.Contains("--observe-only"));

@@ -3100,36 +3100,8 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private Task<IEnumerable<FileSystemItem>> GetShellFolderItemsAsync(string shellPath, CancellationToken cancellationToken)
         {
-            var tcs = new TaskCompletionSource<IEnumerable<FileSystemItem>>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var thread = new Thread(() =>
-            {
-                try
-                {
-                    if (cancellationToken.IsCancellationRequested)
-                    {
-                        tcs.TrySetResult(Array.Empty<FileSystemItem>());
-                        return;
-                    }
-                    var items = GetShellFolderItems(shellPath);
-                    tcs.TrySetResult(items);
-                }
-                catch
-                {
-                    tcs.TrySetResult(Array.Empty<FileSystemItem>());
-                }
-            })
-            {
-                IsBackground = true
-            };
-            thread.SetApartmentState(ApartmentState.STA);
-            thread.Start();
-
-            if (cancellationToken.CanBeCanceled)
-            {
-                cancellationToken.Register(() => tcs.TrySetResult(Array.Empty<FileSystemItem>()));
-            }
-
-            return tcs.Task;
+            return ShellFolderStaWorker.RunAsync<IEnumerable<FileSystemItem>>(
+                () => GetShellFolderItems(shellPath).ToArray(), cancellationToken);
         }
 
         #endregion
