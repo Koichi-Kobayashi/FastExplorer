@@ -2466,7 +2466,7 @@
         PreviewDragOver="PaneSplitter_DragOver"
         PreviewDrop="PaneSplitter_Drop"
         ResizeBehavior="PreviousAndNext"
-        ShowsPreview="False" />
+        ShowsPreview="True" />
 
       <!--  右ペイン  -->
       <uiControls:TabView

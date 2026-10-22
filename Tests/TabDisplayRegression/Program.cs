@@ -56,7 +56,12 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--recycle-com-lifetime-only"))
+            if (args.Contains("--splitter-resize-only"))
+            {
+                CheckLayout(app, service, "Light"); ConfigurePageResources(app);
+                CheckSplitterResize(service);
+            }
+            else if (args.Contains("--recycle-com-lifetime-only"))
             {
                 CheckRecycleComLifetime(root);
             }
