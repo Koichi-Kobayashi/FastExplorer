@@ -35,11 +35,12 @@ internal static class DebugKeyEventTracer
         {
             void Record(string phase)
             {
-                string Describe(object? value) => value is FrameworkElement f
+                string Describe(object? value) => value is FastExplorer.Models.FileSystemItem file ? file.FullPath : value is FrameworkElement f
                     ? $"{f.GetType().Name}#{f.Name}({(f.DataContext is FastExplorer.Models.FileSystemItem item ? item.FullPath : "")})" : value?.ToString() ?? "null";
                 var page = Find<FastExplorer.Views.Pages.ExplorerPage>(root).FirstOrDefault();
                 var grids = Find<DataGrid>(root).Where(g => g.IsVisible).Select(g => new {
                     g.Name, Focus = g.IsKeyboardFocusWithin, Current = Describe(g.CurrentItem),
+                    ViewCurrent = Describe(g.Items.CurrentItem), SelectedItem = Describe(g.SelectedItem),
                     Cell = (g.CurrentCell.Item as FastExplorer.Models.FileSystemItem)?.FullPath,
                     Selected = g.SelectedItems.OfType<FastExplorer.Models.FileSystemItem>().Select(i => i.FullPath).ToArray(),
                     Rows = g.Items.OfType<FastExplorer.Models.FileSystemItem>().Select(i => i.Name).ToArray()

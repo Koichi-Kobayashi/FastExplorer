@@ -4,16 +4,43 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using FastExplorer.Models;
 
 namespace FastExplorer.Helpers;
 
-// Selection and CurrentItem can survive a background click. Only a focused
-// item container (or the identity captured before a header click) is a cursor.
+// Keep the operation cursor separate from selection and recycled containers.
+// A temporary move of keyboard focus to the grid must not discard this identity.
 internal static class FileListDirectionalNavigation
 {
     private sealed class State { internal string? Path; internal int Revision; }
     private static readonly ConditionalWeakTable<ItemsControl, State> States = new();
+
+    private static State GetState(ItemsControl list) => States.GetValue(list, owner =>
+    {
+        var state = new State();
+        owner.AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, _) =>
+        {
+            if (FocusedItem(owner) is not { } item) return;
+            state.Path = item.FullPath;
+            state.Revision++; // A later keyboard move supersedes a pending sort/mouse restore.
+        }), true);
+        return state;
+    });
+
+    private static FileSystemItem? VisibleItem(ItemsControl list, string? path) => path == null ? null :
+        list.Items.OfType<FileSystemItem>().FirstOrDefault(i => string.Equals(i.FullPath, path, StringComparison.OrdinalIgnoreCase));
+
+    private static FileSystemItem? Cursor(ItemsControl list, State state)
+    {
+        var focused = FocusedItem(list);
+        if (focused != null && list.Items.Contains(focused)) return focused;
+        if (VisibleItem(list, state.Path) is { } remembered) return remembered;
+        // CurrentCell is an explicitly established cell. ICollectionView.CurrentItem,
+        // in contrast, may point at the first item even before any user operation.
+        if (list is DataGrid grid && grid.CurrentCell.Item is FileSystemItem current && list.Items.Contains(current)) return current;
+        return ((Selector)list).SelectedItem is FileSystemItem selected && list.Items.Contains(selected) ? selected : null;
+    }
 
     private static DependencyObject? Parent(DependencyObject element) => element is Visual
         ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element);
@@ -28,23 +55,34 @@ internal static class FileListDirectionalNavigation
         return null;
     }
 
-    internal static void PrepareMouse(ItemsControl list, bool header)
+    internal static void PrepareMouse(ItemsControl list, bool header, FileSystemItem? pressedItem = null)
     {
-        var state = States.GetOrCreateValue(list);
-        state.Revision++;
-        state.Path = header ? FocusedItem(list)?.FullPath ?? state.Path : null;
+        var state = GetState(list);
+        state.Path = (pressedItem != null && list.Items.Contains(pressedItem) ? pressedItem : Cursor(list, state))?.FullPath;
+        int revision = ++state.Revision;
+        if (header || pressedItem == null) return;
+        var path = state.Path;
+        // Rectangle selection consumes non-name cell presses before the native
+        // cell handler. Restore only its cursor after that handler has run.
+        list.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            if (revision != state.Revision || !list.IsLoaded || !list.IsVisible || !list.IsKeyboardFocusWithin ||
+                FocusedItem(list) != null || Keyboard.FocusedElement is TextBoxBase or PasswordBox or ComboBox) return;
+            if (VisibleItem(list, path) is { } item) FocusItem(list, item);
+        }));
     }
 
     internal static Action CaptureSort(ItemsControl list)
     {
-        var state = States.GetOrCreateValue(list);
-        state.Path = FocusedItem(list)?.FullPath ?? state.Path;
+        var state = GetState(list);
+        state.Path = Cursor(list, state)?.FullPath;
         var path = state.Path;
         int revision = ++state.Revision;
         return () =>
         {
             if (revision != state.Revision || !list.IsLoaded || !list.IsVisible || !list.IsKeyboardFocusWithin) return;
-            var item = list.Items.OfType<FileSystemItem>().FirstOrDefault(i => string.Equals(i.FullPath, path, StringComparison.OrdinalIgnoreCase));
+            if (Keyboard.FocusedElement is TextBoxBase or PasswordBox or ComboBox) return;
+            var item = VisibleItem(list, path);
             if (item != null) FocusItem(list, item);
         };
     }
@@ -63,15 +101,29 @@ internal static class FileListDirectionalNavigation
         return false;
     }
 
+    internal static bool RecoverFromWindow(ItemsControl list, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Up or Key.Down) || (Keyboard.Modifiers & ModifierKeys.Alt) != 0 ||
+            Keyboard.FocusedElement is not Window window || Window.GetWindow(list) != window || !list.IsVisible) return false;
+        Keyboard.Focus(list);
+        if (!StartWithoutCursor(list, e.Key, Keyboard.Modifiers) && Keyboard.FocusedElement is UIElement target && target != list)
+        {
+            // The original key route starts at Window and cannot reach the cell
+            // restored above. Deliver its bubbling phase to WPF's normal handler.
+            target.RaiseEvent(new KeyEventArgs(e.KeyboardDevice, PresentationSource.FromVisual(list)!, e.Timestamp, e.Key)
+                { RoutedEvent = Keyboard.KeyDownEvent });
+        }
+        return true;
+    }
+
     private static bool StartWithoutCursor(ItemsControl list, Key key, ModifierKeys modifiers)
     {
+        var state = GetState(list);
         if (FocusedItem(list) is { } current && list.Items.Contains(current)) return false;
         if (list.Items.Count == 0) return true;
-        var state = States.GetOrCreateValue(list);
         // Sort restoration may still be queued. Re-establish the cell and let
         // DataGrid handle modifiers, range anchors and movement in its own view.
-        var previous = list.Items.OfType<FileSystemItem>().FirstOrDefault(i => state.Path != null &&
-            string.Equals(i.FullPath, state.Path, StringComparison.OrdinalIgnoreCase));
+        var previous = Cursor(list, state);
         if (previous != null)
         {
             FocusItem(list, previous);

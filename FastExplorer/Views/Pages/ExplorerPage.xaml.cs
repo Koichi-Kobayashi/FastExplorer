@@ -1684,7 +1684,7 @@ namespace FastExplorer.Views.Pages
             if (Keyboard.FocusedElement is not Window)
                 return;
 
-            if (TryRecoverDataGridNavigationFromWindow(e.Key))
+            if (TryRecoverDataGridNavigationFromWindow(e))
             {
                 e.Handled = true;
             }
@@ -6664,9 +6664,11 @@ namespace FastExplorer.Views.Pages
             if (pressedList != null && !_isRenaming && !_isShowingContextMenu && e.ClickCount == 1 &&
                 (headerPress || !BoxSelectionHitTest.IsInteractiveSource(source)))
             {
-                // Capture before promoting a cell to the list; a body click will
-                // establish its own cursor through the normal cell handler.
-                FileListDirectionalNavigation.PrepareMouse(pressedList, headerPress);
+                // Some body cells are consumed by rectangle selection. Remember
+                // the clicked row even when their native focus handler is skipped.
+                var pressedItem = pressedRow?.Item as FileSystemItem ??
+                    VirtualTreeUtil.FindAncestor<ListViewItem>(source)?.Content as FileSystemItem;
+                FileListDirectionalNavigation.PrepareMouse(pressedList, headerPress, pressedItem);
             }
             _renamePressWasSelected = pressedRow != null && pressedGrid?.SelectedItems.Count == 1 &&
                 Equals(pressedGrid.SelectedItem, pressedRow.Item);
@@ -11499,52 +11501,13 @@ namespace FastExplorer.Views.Pages
             return VirtualTreeUtil.FindAncestor<DataGrid>(fe);
         }
 
-        private bool TryRecoverDataGridNavigationFromWindow(Key key)
+        private bool TryRecoverDataGridNavigationFromWindow(KeyEventArgs e)
         {
             DataGrid? dataGrid = ViewModel.IsSplitPaneEnabled
                 ? FindDataGridInPane(ViewModel.ActivePane == 2 ? 2 : 0)
                 : FindDataGridInSinglePane();
 
-            if (dataGrid == null || dataGrid.Items.Count == 0)
-                return false;
-
-            var baseIndex = -1;
-            if (dataGrid.CurrentCell.Item != null)
-                baseIndex = dataGrid.Items.IndexOf(dataGrid.CurrentCell.Item);
-            if (baseIndex < 0 && dataGrid.SelectedItem != null)
-                baseIndex = dataGrid.Items.IndexOf(dataGrid.SelectedItem);
-            if (baseIndex < 0)
-                baseIndex = 0;
-
-            var targetIndex = key == Key.Down
-                ? Math.Min(dataGrid.Items.Count - 1, baseIndex + 1)
-                : Math.Max(0, baseIndex - 1);
-
-            var targetItem = dataGrid.Items[targetIndex];
-            dataGrid.SelectedItem = targetItem;
-            dataGrid.ScrollIntoView(targetItem);
-
-            DataGridColumn? firstColumn = null;
-            foreach (DataGridColumn col in dataGrid.Columns)
-            {
-                if (firstColumn == null || col.DisplayIndex < firstColumn.DisplayIndex)
-                {
-                    firstColumn = col;
-                }
-            }
-
-            if (firstColumn != null)
-            {
-                dataGrid.CurrentCell = new DataGridCellInfo(targetItem, firstColumn);
-            }
-
-            dataGrid.Focus();
-            if (dataGrid.ItemContainerGenerator.ContainerFromItem(targetItem) is DataGridRow row)
-            {
-                row.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
-            }
-
-            return true;
+            return dataGrid != null && FileListDirectionalNavigation.RecoverFromWindow(dataGrid, e);
         }
 
         private static void CommitEditIfOpen(DataGrid? grid)
