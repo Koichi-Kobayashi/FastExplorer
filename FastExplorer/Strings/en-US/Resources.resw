@@ -1165,4 +1165,11 @@ This action cannot be undone.</value>
 • Fixed filters changed during bulk list updates not being applied correctly.
 • Improved missing-file checks and normal cancellation of list updates to avoid unnecessary exceptions.
 • Fixed OneDrive status retrieval not resuming after requests were cancelled or refreshed.</value></data>
+  <data name="Guide1813Body" xml:space="preserve"><value>• Batch Undo/Redo results now appear together after processing finishes, instead of restored items appearing one by one.
+• Fixed arrow-key navigation in file lists, keeping the current file as the reference after column clicks and sorting.
+• Fixed row selection when clicking non-name columns such as Size, Type and Date, including Ctrl and Shift selection.
+• Fixed COM exceptions when multiple panes or tabs load the Recycle Bin at once, preventing incomplete lists.
+• Fixed the central splitter stopping mid-drag. Both pane widths now resize reliably while dragging.
+• The side-tab + is now a wide button below short lists or at the bottom of the viewport for long lists. Only the list scrolls.
+• The side-tab + adds an unlocked, ungrouped tab at the pane's end using the current location, then scrolls it into view.</value></data>
 </root>

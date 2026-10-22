@@ -1165,4 +1165,11 @@ Cette action est irréversible.</value>
 • Filtres modifiés pendant une actualisation groupée de la liste désormais appliqués correctement.
 • Vérification des fichiers supprimés et annulation normale des actualisations améliorées pour éviter les exceptions inutiles.
 • Récupération de l’état OneDrive qui ne reprenait pas après annulation ou actualisation des demandes corrigée.</value></data>
+  <data name="Guide1813Body" xml:space="preserve"><value>• Les résultats d’annulation/rétablissement groupés s’affichent ensemble à la fin, plutôt que de voir les éléments restaurés un par un.
+• Navigation par flèches corrigée : le fichier courant reste la référence après un clic de colonne ou un tri.
+• Sélection des lignes par clic dans Taille, Type, Date et autres colonnes corrigée, y compris avec Ctrl et Maj.
+• Exceptions COM lors du chargement simultané de la Corbeille dans plusieurs volets ou onglets corrigées, évitant les listes incomplètes.
+• Arrêt du séparateur central pendant le glissement corrigé. Les deux volets se redimensionnent de façon stable pendant le déplacement.
+• Le + latéral devient un bouton large sous les listes courtes ou au bas de la zone visible pour les longues. Seule la liste défile.
+• Le + latéral ajoute en fin de volet un onglet déverrouillé sans groupe au même emplacement, puis le fait défiler dans la zone visible.</value></data>
 </root>

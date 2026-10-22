@@ -1165,4 +1165,11 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
 • Während einer gebündelten Listenaktualisierung geänderte Filter werden nun korrekt angewendet.
 • Prüfung gelöschter Dateien und normales Abbrechen von Listenaktualisierungen verbessert, um unnötige Ausnahmen zu vermeiden.
 • Behoben, dass die OneDrive-Statusabfrage nach abgebrochenen oder aktualisierten Anfragen nicht fortgesetzt wurde.</value></data>
+  <data name="Guide1813Body" xml:space="preserve"><value>• Ergebnisse von gebündeltem Rückgängig/Wiederholen erscheinen nach Abschluss gemeinsam statt einzeln während der Wiederherstellung.
+• Pfeiltastennavigation korrigiert. Die aktuelle Datei bleibt nach Spaltenklicks und Sortierung der Ausgangspunkt.
+• Zeilenauswahl über Spalten wie Größe, Typ und Datum korrigiert, einschließlich Auswahl mit Strg und Umschalt.
+• COM-Ausnahmen beim gleichzeitigen Laden des Papierkorbs in mehreren Bereichen oder Tabs behoben, um unvollständige Listen zu vermeiden.
+• Anhalten des mittleren Trennbalkens beim Ziehen behoben. Beide Bereiche ändern ihre Breite nun während des Ziehens zuverlässig.
+• Das seitliche + ist nun eine breite Schaltfläche unter kurzen Listen oder am unteren Ansichtsrand bei langen Listen. Nur die Liste scrollt.
+• Das seitliche + fügt am Bereichsende einen entsperrten Tab ohne Gruppe für den aktuellen Ort hinzu und scrollt ihn ins Bild.</value></data>
 </root>

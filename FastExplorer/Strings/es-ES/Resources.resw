@@ -1165,4 +1165,11 @@ Esta acción no se puede deshacer.</value>
 • Corregidos los filtros cambiados durante una actualización masiva de la lista que no se aplicaban correctamente.
 • Mejoradas la comprobación de archivos eliminados y la cancelación normal de actualizaciones para evitar excepciones innecesarias.
 • Corregida la consulta del estado de OneDrive que no se reanudaba tras cancelar o actualizar solicitudes.</value></data>
+  <data name="Guide1813Body" xml:space="preserve"><value>• Los resultados de Deshacer/Rehacer por lotes se muestran juntos al terminar, en lugar de aparecer los elementos restaurados uno a uno.
+• Corregida la navegación con flechas, manteniendo el archivo actual como referencia después de pulsar columnas u ordenar.
+• Corregida la selección de filas al pulsar columnas como Tamaño, Tipo o Fecha, incluidas las selecciones con Ctrl y Shift.
+• Corregidas excepciones COM al cargar la Papelera desde varios paneles o pestañas a la vez, evitando listas incompletas.
+• Corregido el divisor central que dejaba de responder al arrastrarlo. El ancho de ambos paneles cambia de forma estable durante el arrastre.
+• El + lateral es ahora un botón ancho bajo las listas cortas o al pie del área visible en listas largas. Solo se desplaza la lista.
+• El + lateral añade al final del panel una pestaña desbloqueada y sin grupo con la ubicación actual, y la desplaza a la vista.</value></data>
 </root>
