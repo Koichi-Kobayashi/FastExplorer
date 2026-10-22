@@ -3420,7 +3420,8 @@ namespace FastExplorer.Views.Pages
             // Handle boundary navigation before the containing pane tabs can move focus.
             // After a background click the list itself, rather than an item, owns focus.
             if (!e.Handled && !_isRenaming &&
-                FileListBoundaryNavigation.HandleFocusedList(this, shortcutKey, Keyboard.Modifiers))
+                (FileListDirectionalNavigation.HandleFocusedList(this, shortcutKey, Keyboard.Modifiers) ||
+                 FileListBoundaryNavigation.HandleFocusedList(this, shortcutKey, Keyboard.Modifiers)))
             {
                 e.Handled = true;
                 return;
@@ -6656,6 +6657,17 @@ namespace FastExplorer.Views.Pages
             var source = e.OriginalSource as DependencyObject;
             var pressedRow = VirtualTreeUtil.FindAncestor<DataGridRow>(source);
             var pressedGrid = VirtualTreeUtil.FindAncestor<DataGrid>(source);
+            ItemsControl? pressedList = pressedGrid;
+            pressedList ??= VirtualTreeUtil.FindAncestor<ListView>(source);
+            bool headerPress = VirtualTreeUtil.FindAncestor<DataGridColumnHeader>(source) != null ||
+                VirtualTreeUtil.FindAncestor<GridViewColumnHeader>(source) != null;
+            if (pressedList != null && !_isRenaming && !_isShowingContextMenu && e.ClickCount == 1 &&
+                (headerPress || !BoxSelectionHitTest.IsInteractiveSource(source)))
+            {
+                // Capture before promoting a cell to the list; a body click will
+                // establish its own cursor through the normal cell handler.
+                FileListDirectionalNavigation.PrepareMouse(pressedList, headerPress);
+            }
             _renamePressWasSelected = pressedRow != null && pressedGrid?.SelectedItems.Count == 1 &&
                 Equals(pressedGrid.SelectedItem, pressedRow.Item);
             // The grid's box-selection handler can consume the button event before
@@ -7585,7 +7597,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">ルーティングイベント引数</param>
-        private void GridViewColumnHeader_Click(object sender, RoutedEventArgs e)
+        private async void GridViewColumnHeader_Click(object sender, RoutedEventArgs e)
         {
             if (sender is not System.Windows.Controls.GridViewColumnHeader header)
                 return;
@@ -7603,15 +7615,18 @@ namespace FastExplorer.Views.Pages
             var columnName = GetColumnNameFromHeader(header);
             if (!string.IsNullOrEmpty(columnName))
             {
+                var restore = FileListDirectionalNavigation.CaptureSort(listView);
                 PrepareFileListSortFocus(listView, header.IsMouseOver || header.IsKeyboardFocusWithin);
                 targetTab.ViewModel.SortByColumn(columnName);
+                await targetTab.ViewModel.PendingSort;
+                await Dispatcher.InvokeAsync(restore, DispatcherPriority.Loaded);
             }
         }
 
         /// <summary>
         /// DataGridの列ヘッダーソートをViewModel側のソートに委譲します。
         /// </summary>
-        private void FileDataGrid_Sorting(object sender, DataGridSortingEventArgs e)
+        private async void FileDataGrid_Sorting(object sender, DataGridSortingEventArgs e)
         {
             if (sender is not DataGrid dataGrid)
                 return;
@@ -7630,9 +7645,12 @@ namespace FastExplorer.Views.Pages
 
             var header = Mouse.DirectlyOver as DataGridColumnHeader
                 ?? VirtualTreeUtil.FindAncestor<DataGridColumnHeader>(Mouse.DirectlyOver as DependencyObject);
+            var restore = FileListDirectionalNavigation.CaptureSort(dataGrid);
             PrepareFileListSortFocus(dataGrid, header != null && VirtualTreeUtil.FindAncestor<DataGrid>(header) == dataGrid);
             targetTab.ViewModel.SortByColumn(columnName);
             e.Handled = true;
+            await targetTab.ViewModel.PendingSort;
+            await Dispatcher.InvokeAsync(restore, DispatcherPriority.Loaded);
         }
 
         private void PrepareFileListSortFocus(ItemsControl list, bool headerInteraction)

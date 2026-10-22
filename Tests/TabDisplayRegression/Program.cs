@@ -78,6 +78,12 @@ internal static partial class Program
             {
                 CheckDeletedRefresh(root);
             }
+            else if (args.Contains("--directional-focus-only"))
+            {
+                CheckLayout(app, service, "Light");
+                ConfigurePageResources(app);
+                CheckDirectionalFocus(service);
+            }
             else if (args.Contains("--non-name-focus-only"))
             {
                 CheckLayout(app, service, "Light");
