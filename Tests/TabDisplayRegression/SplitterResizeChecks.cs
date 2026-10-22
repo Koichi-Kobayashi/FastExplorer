@@ -27,39 +27,54 @@ internal static partial class Program
                 window.Show(); Await(Task.Delay(100)); Pump();
                 var grid = (Grid)page.FindName("SplitPaneGrid");
                 var splitter = (GridSplitter)page.FindName("SplitPaneGridSplitter");
-                Assert(splitter.ShowsPreview, "Production central splitter uses the standard preview");
+                Assert(splitter is FastExplorer.Controls.LivePaneGridSplitter && !splitter.ShowsPreview, "Central splitter uses stable native live resize");
                 double total = grid.ColumnDefinitions.Sum(c => c.ActualWidth);
                 Assert(Math.Abs(total - grid.ActualWidth) < 0.1, "Splitter columns fill their available width");
-                // Model the real GUI trace: resizing child content changes its
-                // available width by 1px before the next pointer event. This is
-                // a routed WPF regression test, separate from real mouse QA.
-                foreach (bool preview in new[] { false, true })
+                var left = grid.ColumnDefinitions[0];
+                var right = grid.ColumnDefinitions[2];
+                void Start()
                 {
-                    host.Width = width;
-                    grid.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
-                    grid.ColumnDefinitions[2].Width = new GridLength(1, GridUnitType.Star);
-                    splitter.ShowsPreview = preview; window.UpdateLayout(); Pump(); splitter.Focus();
-                    var original = grid.ColumnDefinitions[0].Width;
-                    double before = grid.ColumnDefinitions[0].ActualWidth;
+                    splitter.Focus();
                     splitter.RaiseEvent(new DragStartedEventArgs(0, 0) { RoutedEvent = Thumb.DragStartedEvent });
-                    splitter.RaiseEvent(new DragDeltaEventArgs(7, 0) { RoutedEvent = Thumb.DragDeltaEvent });
-                    window.UpdateLayout(); Pump();
-                    if (grid.ColumnDefinitions[0].Width != original)
-                    {
-                        host.Width = width - 1;
-                        window.UpdateLayout(); Pump();
-                    }
-                    splitter.RaiseEvent(new DragDeltaEventArgs(30, 0) { RoutedEvent = Thumb.DragDeltaEvent });
-                    window.UpdateLayout(); Pump();
-                    if (preview)
-                        Assert(grid.ColumnDefinitions[0].Width == original, "Preview defers pane layout until release");
-                    splitter.RaiseEvent(new DragCompletedEventArgs(30, 0, false) { RoutedEvent = Thumb.DragCompletedEvent });
-                    window.UpdateLayout(); Pump();
-                    if (preview)
-                        Assert(grid.ColumnDefinitions[0].ActualWidth > before + 20, "Release commits the drag after the next pointer event");
-                    else
-                        Assert(grid.ColumnDefinitions[0].Width == original, "Live resize reproduces WPF cancellation after the 1px change");
                 }
+                void Move(double delta)
+                {
+                    splitter.RaiseEvent(new DragDeltaEventArgs(delta, 0) { RoutedEvent = Thumb.DragDeltaEvent });
+                    window.UpdateLayout(); Pump();
+                }
+                void End(bool cancel = false)
+                {
+                    splitter.RaiseEvent(new DragCompletedEventArgs(0, 0, cancel) { RoutedEvent = Thumb.DragCompletedEvent });
+                    window.UpdateLayout(); Pump();
+                }
+                foreach (int direction in new[] { 1, -1 })
+                {
+                    double before = left.ActualWidth;
+                    Start(); Move(7 * direction);
+                    Assert(direction * (left.ActualWidth - before) > 4, "Panes move before the mouse is released");
+                    // Reproduce the measured 1px change between pointer events.
+                    host.Width -= 1; window.UpdateLayout(); Pump();
+                    Move(30 * direction);
+                    Assert(direction * (left.ActualWidth - before) > 25, "Live drag continues after the available width changes by 1px");
+                    End();
+                    Assert(left.Width.IsStar && right.Width.IsStar, "Release restores proportional pane sizing");
+                }
+                double ratio = left.ActualWidth / (left.ActualWidth + right.ActualWidth);
+                host.Width += 100; window.UpdateLayout(); Pump();
+                Assert(Math.Abs(left.ActualWidth / (left.ActualWidth + right.ActualWidth) - ratio) < 0.005,
+                    "Window resizing retains the chosen split ratio");
+                var originalLeft = left.Width; var originalRight = right.Width;
+                Start(); Move(40); End(cancel: true);
+                Assert(left.Width == originalLeft && right.Width == originalRight, "Canceled drag restores the original split ratio");
+                Start(); Move(40);
+                splitter.RaiseEvent(new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice,
+                    PresentationSource.FromVisual(window)!, 0, System.Windows.Input.Key.Escape) { RoutedEvent = System.Windows.Input.Keyboard.KeyDownEvent });
+                End();
+                Assert(left.Width == originalLeft && right.Width == originalRight, "Escape restores the original split ratio");
+                right.MinWidth = 200;
+                Start(); Move(10000); End();
+                Assert(right.ActualWidth >= 199 && left.Width.IsStar && double.IsPositiveInfinity(left.MaxWidth),
+                    "Right pane minimum is retained and temporary constraints are removed");
                 Console.WriteLine($"Splitter resize: {placement}, width={width}");
             }
             finally { window.Close(); }

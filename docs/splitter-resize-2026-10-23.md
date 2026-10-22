@@ -17,7 +17,7 @@ WPF実装: https://github.com/dotnet/wpf/blob/main/src/Microsoft.DotNet.Wpf/src/
 親Gridの不要な列の削除も試したが、手動ドラッグで同じ1px変動と取消が再現したため、その変更は採用していない。
 領域幅が変動するレイアウト処理そのものを特定したという主張はしない。
 
-## 最終変更
+## 初回の回避策（7338c7c）
 
 中央のSplitPaneGridSplitterだけShowsPreviewをTrueとする。
 WPF標準のプレビュー線をドラッグ中に表示し、マウスボタンを離した際にペイン幅を確定する。
@@ -35,3 +35,25 @@ Top/Sideと奇数/偶数幅で、ペイン再レイアウト時の1px変動を�
 Debugビルドと59チェックが成功（logs/splitter-final-regression-20261022-235507-b2faea90.log）。
 
 最終Releaseビルド成功。Release版も59チェック成功（logs/splitter-release-final-regression-20261023-012639-db6009ad.log）。ビルドはNU1900警告1件・エラー0件。
+
+## ライブリサイズへの改善
+
+中央バーをGridSplitterの派生型LivePaneGridSplitterへ変更し、ShowsPreview=False、ResizeDirection=Columnsとした。
+左右ともStar幅のままドラッグすると、WPFは前述の合計幅変動を検出して操作を取り消す。
+ドラッグ開始のクラスハンドラーで、WPFが内部状態を初期化する前に左列だけを現在のPixel幅へ変更する。
+WPF標準のPixel/Starリサイズ処理で左列を動かし、右列は残り幅へ自動追従する。
+このモードでは、利用可能幅の1px変動でStar/Star用の取消処理に入らず、マウス押下中も左右が伸縮する。
+
+通常終了時は選択した左右幅をStar比率へ戻し、後のウィンドウ伸縮にも追従させる。
+ドラッグ中は反対側のMinWidth/MaxWidthを左列の一時制約へ反映する。終了時に制約を復元する。
+中断、Escape、フォーカス喪失では開始前の比率に戻す。プライベートなWPF状態のリフレクション操作、独自マウス捕捉、独自の移動計算は使用しない。
+
+回帰テストをライブ更新用に変更し、Top/Side、幅1475/1476で、リリース前の更新、1px変動後の更新継続、終了後の比率維持、取消/Escape、右ペイン最小幅を確認。
+Debug/Releaseの各87チェックが成功。中央バーの既存タブ移動・ドロップ境界の173チェックも成功。
+ログ: logs/splitter-live-regression-20261023-013316-eb1a7d7a.log、logs/splitter-live-release-regression-20261023-013426-0e8ec095.log、logs/splitter-live-drop-boundary-20261023-013453-6e34b355.log。
+Debug/Releaseビルド成功（テストプロジェクトでNU1900警告1件）。
+
+通常起動のRelease版・Sideタブ・通常サイズ・Split復元の実GUIで、Computer Useの実マウスドラッグにより、中央境界の右方向790→910px、左方向910→705pxへの移動を確認。
+リリース前に実際に左右が更新されることは上記WPFテストでも個別に検査した。
+
+ユーザーの手動操作でも、通常起動した同じReleaseウィンドウで『押したまま左右ペインが追従する』ことを確認済み。

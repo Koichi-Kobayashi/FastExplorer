@@ -2454,7 +2454,7 @@
 
 
       <!--  分割バー  -->
-      <GridSplitter
+      <controls:LivePaneGridSplitter
         x:Name="SplitPaneGridSplitter"
         Grid.Column="1"
         Width="4"
@@ -2466,7 +2466,8 @@
         PreviewDragOver="PaneSplitter_DragOver"
         PreviewDrop="PaneSplitter_Drop"
         ResizeBehavior="PreviousAndNext"
-        ShowsPreview="True" />
+        ResizeDirection="Columns"
+        ShowsPreview="False" />
 
       <!--  右ペイン  -->
       <uiControls:TabView
