@@ -60,6 +60,8 @@ internal static class DebugKeyEventTracer
                 Record($"Mouse {e.OriginalSource}");
                 root.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() => Record("After mouse")));
             }), true);
+            root.AddHandler(UIElement.PreviewMouseUpEvent, new MouseButtonEventHandler((_, _) =>
+                root.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() => Record("After mouse up")))), true);
         }
     }
 

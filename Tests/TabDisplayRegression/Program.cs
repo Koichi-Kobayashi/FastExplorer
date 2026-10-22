@@ -78,6 +78,12 @@ internal static partial class Program
             {
                 CheckDeletedRefresh(root);
             }
+            else if (args.Contains("--cell-click-selection-only"))
+            {
+                CheckLayout(app, service, "Light");
+                ConfigurePageResources(app);
+                CheckCellClickSelection(service);
+            }
             else if (args.Contains("--directional-focus-only"))
             {
                 CheckLayout(app, service, "Light");

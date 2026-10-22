@@ -260,6 +260,8 @@ namespace FastExplorer.Views.Pages
                 handledEventsToo: true);
             AddHandler(Mouse.LostMouseCaptureEvent,
                 (MouseEventHandler)ExplorerPage_LostBoxSelectionCapture, handledEventsToo: true);
+            AddHandler(UIElement.PreviewMouseMoveEvent,
+                new MouseEventHandler((_, e) => _cellClickSelection.Move(e)), handledEventsToo: true);
 
             // CommandBarにサービスを設定
             if (_commandBarService != null)
@@ -6650,13 +6652,22 @@ namespace FastExplorer.Views.Pages
         /// ExplorerPageはDataGridの親のためトンネリングで先に届く。
         /// handledEventsToo:true で登録しているため、他でHandledされていても必ず実行される。
         /// </summary>
+        private readonly FileListCellClickSelection _cellClickSelection = new();
+
         private void ExplorerPage_PreviewMouseLeftButtonDown_PrepareFileListInput(object sender, MouseButtonEventArgs e)
         {
+            _cellClickSelection.Cancel();
             // Run before grid behaviors can handle the press and skip row/cell handlers.
             CancelDelayedRename();
             var source = e.OriginalSource as DependencyObject;
             var pressedRow = VirtualTreeUtil.FindAncestor<DataGridRow>(source);
             var pressedGrid = VirtualTreeUtil.FindAncestor<DataGrid>(source);
+            if (!_isRenaming && !_isShowingContextMenu && e.ClickCount == 1 && pressedGrid != null &&
+                pressedRow?.Item is FileSystemItem clickItem && !BoxSelectionHitTest.IsInteractiveSource(source))
+            {
+                bool deferred = ViewModel.IsRowSelectionFirstColumnOnly && !BoxSelectBehavior.IsRowSelectionPrimaryArea(pressedGrid, source);
+                _cellClickSelection.Begin(pressedGrid, clickItem, e.GetPosition(pressedGrid), Keyboard.Modifiers, deferred);
+            }
             ItemsControl? pressedList = pressedGrid;
             pressedList ??= VirtualTreeUtil.FindAncestor<ListView>(source);
             bool headerPress = VirtualTreeUtil.FindAncestor<DataGridColumnHeader>(source) != null ||
@@ -6705,6 +6716,7 @@ namespace FastExplorer.Views.Pages
         {
             if (e.ChangedButton == MouseButton.Left)
             {
+                _cellClickSelection.Release(e);
                 _suppressDragFromNonPrimaryColumn = false;
                 // 子要素がMouseUpを処理済みにしても終了処理は必ず実行する。
                 EndBoxSelection();
