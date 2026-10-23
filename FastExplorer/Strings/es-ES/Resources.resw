@@ -1176,4 +1176,5 @@ Esta acción no se puede deshacer.</value>
   <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>Elige dónde se añade una pestaña con el botón + de la barra lateral.</value></data>
   <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>Añadir siempre al final</value></data>
   <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>Añadir después de la pestaña seleccionada</value></data>
+  <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>Añadir la carpeta actual a favoritos</value></data>
 </root>

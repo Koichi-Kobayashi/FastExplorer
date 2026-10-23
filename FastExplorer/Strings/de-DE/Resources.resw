@@ -1176,4 +1176,5 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>Position neuer Tabs beim Klicken auf + in der seitlichen Tableiste.</value></data>
   <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>Immer am Ende hinzufügen</value></data>
   <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>Nach dem ausgewählten Tab hinzufügen</value></data>
+  <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>Aktuellen Ordner zu Favoriten hinzufügen</value></data>
 </root>

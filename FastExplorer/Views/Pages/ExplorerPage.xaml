@@ -1094,7 +1094,7 @@
               Command="{Binding DataContext.ViewModel.AddCurrentPathToFavoritesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
               CommandParameter="{Binding}"
               Style="{StaticResource HoverableButtonStyle}"
-              ToolTip="{localization:LocalizationHelperExtension AddToFavorites}">
+              ToolTip="{localization:LocalizationHelperExtension AddCurrentFolderToFavorites}">
               <ui:Button.Icon>
                 <ui:SymbolIcon Symbol="Star24" />
               </ui:Button.Icon>
@@ -2717,7 +2717,7 @@
                   Command="{Binding DataContext.ViewModel.AddCurrentPathToFavoritesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                   CommandParameter="{Binding}"
                   Style="{StaticResource HoverableButtonStyle}"
-                  ToolTip="{localization:LocalizationHelperExtension AddToFavorites}">
+                  ToolTip="{localization:LocalizationHelperExtension AddCurrentFolderToFavorites}">
                   <ui:Button.Icon>
                     <ui:SymbolIcon Symbol="Star24" />
                   </ui:Button.Icon>

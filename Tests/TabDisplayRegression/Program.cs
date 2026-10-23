@@ -56,7 +56,15 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--side-insertion-only"))
+            if (args.Contains("--favorite-tooltip-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme); ConfigurePageResources(app);
+                    CheckFavoriteTooltip(app, root, theme);
+                }
+            }
+            else if (args.Contains("--side-insertion-only"))
             {
                 CheckSideTabInsertion(root);
                 foreach (var theme in new[] { "Light", "Dark" })

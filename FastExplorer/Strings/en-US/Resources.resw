@@ -1176,4 +1176,5 @@ This action cannot be undone.</value>
   <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>Choose where the side tab + button inserts a new tab.</value></data>
   <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>Always add at the end</value></data>
   <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>Add after the selected tab</value></data>
+  <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>Add the current folder to favorites</value></data>
 </root>

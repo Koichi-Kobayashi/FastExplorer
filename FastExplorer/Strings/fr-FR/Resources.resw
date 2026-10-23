@@ -1176,4 +1176,5 @@ Cette action est irréversible.</value>
   <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>Choisissez où le bouton + des onglets latéraux ajoute un onglet.</value></data>
   <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>Toujours ajouter à la fin</value></data>
   <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>Ajouter après l&apos;onglet sélectionné</value></data>
+  <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>Ajouter le dossier actuel aux favoris</value></data>
 </root>

@@ -1176,4 +1176,5 @@ Ctrl+C, X, V: कॉपी, कट, पेस्ट / Ctrl+Z, Y: पूर्व
   <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>साइड टैब के + बटन से नया टैब जोड़ने का स्थान चुनें।</value></data>
   <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>हमेशा अंत में जोड़ें</value></data>
   <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>चुने हुए टैब के बाद जोड़ें</value></data>
+  <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>वर्तमान फ़ोल्डर को पसंदीदा में जोड़ें</value></data>
 </root>

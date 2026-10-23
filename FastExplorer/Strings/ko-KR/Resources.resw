@@ -1176,4 +1176,5 @@ Ctrl+C, X, V: 복사, 잘라내기, 붙여넣기 / Ctrl+Z, Y: 실행 취소, 다
   <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>사이드 탭의 + 버튼으로 새 탭을 추가할 위치를 선택합니다.</value></data>
   <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>항상 끝에 추가</value></data>
   <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>선택한 탭 바로 뒤에 추가</value></data>
+  <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>현재 폴더를 즐겨찾기에 추가</value></data>
 </root>

@@ -1176,4 +1176,5 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>选择通过侧边标签栏的 + 按钮添加新标签页的位置。</value></data>
   <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>始终添加到末尾</value></data>
   <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>添加到所选标签页之后</value></data>
+  <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>将当前文件夹添加到收藏夹</value></data>
 </root>
