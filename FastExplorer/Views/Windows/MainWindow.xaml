@@ -56,6 +56,7 @@
       FrameMargin="0"
       IsBackButtonVisible="Collapsed"
       IsGridSplitterEnabled="True"
+      IsPaneToggleOnEmptySpaceEnabled="True"
       IsPaneToggleVisible="True"
       MenuItemsSource="{Binding ViewModel.MenuItems, Mode=OneWay}"
       OpenPaneLength="250"
