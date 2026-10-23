@@ -1,5 +1,19 @@
 # コピー・移動・新規作成などのファイル操作中のUI応答性の回帰テスト
 
+## 名前変更とOneDrive待機
+
+`--rename-only` は実際の共有違反、Delete共有を許可した開いたファイル、同名、消失、日本語・空白、ファイル／フォルダー、失敗後の再試行、Undo／Redo、タグ更新失敗、サイズのWPFバインディング、親フォルダー名変更時の子メタデータを確認する。Win32コードとHRESULTの判定も検証する。ネイティブ処理とメタデータ取得の待機を個別に模擬し、Dispatcher入力、重複拒否、未完了操作の追跡、段階ごとの時間を確認する。
+
+`--rename-baseline` は専用ファイルの共有違反で現在のサービスが返すメッセージを出力する。修正前DLLと組み合わせた実行で「移動する対象を保護できませんでした。」を確認した。
+
+`--one-drive-rename` は明示実行時のみ、OneDrive直下にGUID付きの専用フォルダーと生成ファイルを作り、名前変更・内容保持・Undo／Redoを確認する。オンライン専用化は行わず、生成した検証データはGUI確認用に残す。追加引数の既存フォルダーを使う場合も、この名前規則と直下の場所を検証し、Offline／Recall属性を検出したら中止する。通常の回帰テストはOneDriveを操作しない。
+
+サンドボックスではハンドルによる名前変更が拒否される場合がある。専用の一時領域を使う通常のWindows権限で確認する。ビルドとテストの出力保存にはリポジトリの `scripts/Invoke-LoggedCommand.ps1` を使う。
+
+詳細は [名前変更の調査記録](../../docs/rename-investigation.md) を参照。
+
+2026-10-23の最終確認は15項目・125チェック・失敗0。FileOperationsRegressionの1,307チェック、CommandBarRegressionの785チェック、TabDisplayRegressionのペイン／名前変更ショートカット60チェックも成功。OneDriveの専用生成データを使った2回のローカル試験はそれぞれ5チェック成功した。オンライン専用・実際のプロバイダー遅延・通常アプリの実入力GUIは未検証。
+
 `dotnet run --project Tests/FileIoResponsivenessRegression/FileIoResponsivenessRegression.csproj`
 
 WPF の Dispatcher を動かし、次の11項目を確認する。

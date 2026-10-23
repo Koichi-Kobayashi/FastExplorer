@@ -11,6 +11,14 @@ internal readonly record struct FileIdentity(uint Volume, ulong Index)
 
     internal static FileIdentity? CaptureTarget(string path) => CaptureCore(path, followLinks: true);
 
+    internal static FileIdentity CaptureRequired(string path)
+    {
+        using var timing = RenameDiagnostics.Measure("identity.capture");
+        using var handle = CreateFile(NativePath(path), 0x80, 7, IntPtr.Zero, 3, 0x02000000 | 0x00200000, IntPtr.Zero);
+        if (handle.IsInvalid) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+        return CaptureHandle(handle) ?? throw new IOException("The rename source identity could not be read.");
+    }
+
     private static FileIdentity? CaptureCore(string path, bool followLinks)
     {
         const uint readAttributes = 0x80, shareReadWriteDelete = 7, openExisting = 3;

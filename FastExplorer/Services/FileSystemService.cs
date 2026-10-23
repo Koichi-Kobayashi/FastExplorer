@@ -65,7 +65,7 @@ namespace FastExplorer.Services
         public void MoveDirectory(string source, string destination)
             => MoveExpectedItem(source, destination, true, FileIdentity.Capture(source) ?? throw new IOException("移動元を識別できません。"));
 
-        internal FileIdentity MoveExpectedItem(string source, string destination, bool directory, FileIdentity expected)
+        internal FileIdentity MoveExpectedItem(string source, string destination, bool directory, FileIdentity expected, bool updateTags = true)
         {
             var sourceLocation = FileLocation.CaptureParents(source);
             var destinationLocation = FileLocation.CaptureExistingParents(destination);
@@ -74,7 +74,7 @@ namespace FastExplorer.Services
                 throw new IOException("移動元または保存先の親フォルダーが変更されました。");
             var moved = FileTransfer.MoveItemExpected(source, destination, expected, directory);
             change?.Complete(destination);
-            _updateMovedTags(source, destination);
+            if (updateTags) _updateMovedTags(source, destination);
             return moved;
         }
 
@@ -927,27 +927,12 @@ namespace FastExplorer.Services
             // 移動先に既に同じ名前のファイル/フォルダーが存在する場合はエラー
             if (!string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase) &&
                 (File.Exists(newPath) || Directory.Exists(newPath)))
-                return false;
+                throw new IOException("The rename destination already exists.", unchecked((int)0x800700B7));
 
-            // ファイルまたはディレクトリをリネーム
-            if (File.Exists(oldPath))
-            {
-                MoveFile(oldPath, newPath);
-                // リネームが成功したことを確認
-                if (!File.Exists(newPath))
-                    return false;
-            }
-            else if (Directory.Exists(oldPath))
-            {
-                MoveDirectory(oldPath, newPath);
-                // リネームが成功したことを確認
-                if (!Directory.Exists(newPath))
-                    return false;
-            }
-            else
-            {
-                return false;
-            }
+            // GetAttributes preserves access/sharing errors which Exists would hide as "missing".
+            var directory = File.GetAttributes(oldPath).HasFlag(FileAttributes.Directory);
+            var identity = FileIdentity.CaptureRequired(oldPath);
+            RenameExpectedItem(oldPath, newPath, directory, identity);
 
             return true;
         }

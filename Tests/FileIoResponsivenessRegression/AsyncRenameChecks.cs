@@ -49,7 +49,8 @@ internal static partial class Program
             Assert(Property<bool>(result, "Success") == !fail, "Rename success/failure result is wrong.");
             if (fail)
             {
-                Assert(Property<string>(result, "Error").Contains("SMB sharing violation") && (File.Exists(old) || Directory.Exists(old)), "Rename failure lost its original data or error.");
+                Assert(Property<string>(result, "Error") == FastExplorer.Helpers.LocalizationHelper.GetString("RenameErrorFailed") &&
+                    (File.Exists(old) || Directory.Exists(old)), "Unknown I/O failures must keep data and use a neutral rename error.");
                 Assert(result.GetType().GetProperty("History")!.GetValue(result) == null, "Failed rename registered undo history.");
             }
             else

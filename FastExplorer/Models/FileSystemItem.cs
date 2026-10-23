@@ -99,6 +99,23 @@ namespace FastExplorer.Models
             OnPropertyChanged(string.Empty);
         }
 
+        // Rename keeps the same file contents. Install worker metadata before notifying WPF;
+        // resetting FullPath's size cache here would synchronously probe OneDrive from Size.
+        internal void ApplyRename(string path, long? size, bool updateName = true)
+        {
+            _fullPath = path;
+            if (updateName)
+            {
+                _name = Path.GetFileName(path);
+                if (!IsDirectory) _extension = Path.GetExtension(path);
+            }
+            if (size.HasValue) _size = size.Value;
+            _isSizeResolved = true; // Keep the last known size if the metadata refresh failed.
+            _cachedFormattedSize = null;
+            _cloudStatus = null;
+            OnPropertyChanged(string.Empty);
+        }
+
         internal void RefreshDateDisplay()
         {
             _cachedFormattedDate = null;

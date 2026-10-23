@@ -183,7 +183,10 @@ namespace FastExplorer.ViewModels.Pages
 
             foreach (var item in Items.Concat(SelectedItems).Concat(SelectedItem == null
                          ? Enumerable.Empty<FileSystemItem>() : new[] { SelectedItem }).Distinct())
-                item.FullPath = ReplacePath(item.FullPath);
+            {
+                var path = ReplacePath(item.FullPath);
+                if (path != item.FullPath) item.ApplyRename(path, null, updateName: false);
+            }
             foreach (var history in new[] { _backHistory, _forwardHistory })
             {
                 var paths = history.Reverse().Select(ReplacePath).ToArray();
@@ -4457,9 +4460,8 @@ namespace FastExplorer.ViewModels.Pages
                 return;
             }
 
-            // リネーム処理中フラグは既にCommitRename()で設定されている
-            // EndRename()はCommitRename()側で管理されるため、ここでは呼ばない
-
+            // The command route also defers watcher refreshes until the operation completes.
+            BeginRename();
             try
             {
                 var directory = Path.GetDirectoryName(oldPath);
@@ -4485,7 +4487,7 @@ namespace FastExplorer.ViewModels.Pages
                     undoRedoService.AddOperation(result.History!);
                 }
 
-                UpdateRenamedItem(oldPath, newPath);
+                UpdateRenamedItem(oldPath, newPath, result.Size);
 
                 // リネーム処理が完了
                 // アイテムの更新はCommitRename()側で行う（_originalFullPathを使用するため）
@@ -4494,6 +4496,7 @@ namespace FastExplorer.ViewModels.Pages
             {
                 await ShowErrorMessageAsync(LocalizationHelper.GetString("RenameFailedWithError", new object[] { ex.Message }));
             }
+            finally { EndRename(); }
         }
 
         /// <summary>
@@ -4502,8 +4505,9 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="oldPath">リネーム前のパス</param>
         /// <param name="newPath">リネーム後のパス</param>
         /// <returns>更新されたアイテム、見つからない場合はnull</returns>
-        public FileSystemItem? UpdateRenamedItem(string oldPath, string newPath)
+        public FileSystemItem? UpdateRenamedItem(string oldPath, string newPath, long? size = null)
         {
+            using var timing = RenameDiagnostics.Measure("ui.reconcile");
             // UIスレッドで実行する必要がある
             var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
             if (dispatcher == null)
@@ -4527,15 +4531,7 @@ namespace FastExplorer.ViewModels.Pages
                 if (item != null)
                 {
                     // アイテムのプロパティを更新
-                    var newName = Path.GetFileName(newPath);
-                    item.Name = newName;
-                    item.FullPath = newPath;
-                    
-                    // 拡張子を更新
-                    if (!item.IsDirectory)
-                    {
-                        item.Extension = Path.GetExtension(newPath);
-                    }
+                    item.ApplyRename(newPath, size);
                     
                     // CollectionViewSourceのViewをリフレッシュして、ソート順序を更新
                     // ※ DataGrid の EditItem トランザクション中は Refresh が例外になるため、必要なら遅延させる

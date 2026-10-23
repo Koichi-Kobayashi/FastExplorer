@@ -1177,4 +1177,11 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>始终添加到末尾</value></data>
   <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>添加到所选标签页之后</value></data>
   <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>将当前文件夹添加到收藏夹</value></data>
+  <data name="RenameErrorInUse" xml:space="preserve"><value>文件或文件夹正在使用中。请关闭使用它的应用后重试。</value></data>
+  <data name="RenameErrorAccessDenied" xml:space="preserve"><value>没有重命名此项目的权限。</value></data>
+  <data name="RenameErrorAlreadyExists" xml:space="preserve"><value>已存在同名的文件或文件夹。</value></data>
+  <data name="RenameErrorNotFound" xml:space="preserve"><value>找不到要重命名的项目。</value></data>
+  <data name="RenameErrorPathTooLong" xml:space="preserve"><value>路径或文件名过长，无法重命名。</value></data>
+  <data name="RenameErrorFailed" xml:space="preserve"><value>无法重命名此项目。</value></data>
+  <data name="RenameErrorInProgress" xml:space="preserve"><value>正在重命名此项目。</value></data>
 </root>

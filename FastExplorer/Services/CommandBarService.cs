@@ -1242,17 +1242,22 @@ namespace FastExplorer.Services
             var renameParent = !Path.IsPathRooted(newName) && Path.GetFileName(newName) == newName
                 ? Path.GetDirectoryName(oldPath)! : context.CurrentPath;
             var newPath = ResolveFileSystemPath(newName, renameParent);
-            var selected = TransferSource.Capture([oldPath]).Single();
-            var destinationLocation = FileLocation.CaptureExistingParents(newPath);
-            bool directory = Directory.Exists(oldPath);
-
-            await Task.Run(() =>
+            try
             {
-                BeforeFileOperation?.Invoke();
-                if (!selected.IsOriginal || destinationLocation is not { IsCurrent: true } || selected.Identity is not { } identity)
-                    throw new IOException("名前変更の対象または保存先が変更されました。");
-                _fileSystemService.MoveExpectedItem(oldPath, newPath, directory, identity);
-            });
+                await BackgroundFileWork.Run(() =>
+                {
+                    using var operation = RenameDiagnostics.BeginOperation();
+                    var identity = FileIdentity.CaptureRequired(oldPath);
+                    var sourceLocation = FileLocation.CaptureParents(oldPath);
+                    var destinationLocation = FileLocation.CaptureExistingParents(newPath);
+                    bool directory = File.GetAttributes(oldPath).HasFlag(FileAttributes.Directory);
+                    BeforeFileOperation?.Invoke();
+                    if (sourceLocation is not { IsCurrent: true } || !identity.Matches(oldPath) || destinationLocation is not { IsCurrent: true })
+                        throw new IOException("名前変更の対象または保存先が変更されました。");
+                    return _fileSystemService.RenameExpectedItem(oldPath, newPath, directory, identity);
+                });
+            }
+            catch (Exception error) { return CommandResult.Fail(RenameErrors.Message(error)); }
 
             RefreshRequested?.Invoke(context.TargetPane);
             return CommandResult.Ok($"名前を変更しました: {oldName} → {newName}");

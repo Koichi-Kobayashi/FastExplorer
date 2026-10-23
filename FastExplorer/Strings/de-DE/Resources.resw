@@ -1177,4 +1177,11 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>Immer am Ende hinzufügen</value></data>
   <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>Nach dem ausgewählten Tab hinzufügen</value></data>
   <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>Aktuellen Ordner zu Favoriten hinzufügen</value></data>
+  <data name="RenameErrorInUse" xml:space="preserve"><value>Die Datei oder der Ordner wird verwendet. Schließen Sie die entsprechende App und versuchen Sie es erneut.</value></data>
+  <data name="RenameErrorAccessDenied" xml:space="preserve"><value>Sie haben keine Berechtigung zum Umbenennen dieses Elements.</value></data>
+  <data name="RenameErrorAlreadyExists" xml:space="preserve"><value>Eine Datei oder ein Ordner mit diesem Namen ist bereits vorhanden.</value></data>
+  <data name="RenameErrorNotFound" xml:space="preserve"><value>Das umzubenennende Element wurde nicht gefunden.</value></data>
+  <data name="RenameErrorPathTooLong" xml:space="preserve"><value>Der Pfad oder Dateiname ist zu lang.</value></data>
+  <data name="RenameErrorFailed" xml:space="preserve"><value>Das Element konnte nicht umbenannt werden.</value></data>
+  <data name="RenameErrorInProgress" xml:space="preserve"><value>Dieses Element wird bereits umbenannt.</value></data>
 </root>

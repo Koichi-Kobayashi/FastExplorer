@@ -30,7 +30,7 @@ namespace FastExplorer.Models
             : this(oldPath, newPath, isDirectory, fileSystemService, FastExplorer.Services.FileIdentity.Capture(newPath)) { }
 
         internal static RenameOperation FromPending(string source, string destination, bool directory, FastExplorer.Services.FileSystemService service)
-            => new(source, destination, directory, service, FastExplorer.Services.FileIdentity.Capture(source));
+            => new(source, destination, directory, service, FastExplorer.Services.FileIdentity.CaptureRequired(source));
 
         private RenameOperation(string oldPath, string newPath, bool isDirectory, FastExplorer.Services.FileSystemService? fileSystemService, FastExplorer.Services.FileIdentity? identity)
         {
@@ -63,7 +63,7 @@ namespace FastExplorer.Models
                     return false;
 
                 // リネームを実行
-                _identity = _fileSystemService.MoveExpectedItem(_newPath, _oldPath, _isDirectory, identity);
+                _identity = _fileSystemService.RenameExpectedItem(_newPath, _oldPath, _isDirectory, identity);
                 return true;
             }
             catch
@@ -92,7 +92,7 @@ namespace FastExplorer.Models
                     return false;
 
                 // リネームを実行
-                _identity = _fileSystemService.MoveExpectedItem(_oldPath, _newPath, _isDirectory, identity);
+                _identity = _fileSystemService.RenameExpectedItem(_oldPath, _newPath, _isDirectory, identity);
                 return true;
             }
             catch

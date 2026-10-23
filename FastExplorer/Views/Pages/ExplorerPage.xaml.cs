@@ -10456,6 +10456,7 @@ namespace FastExplorer.Views.Pages
 
                         bool renameSuccess = false;
                         string? renameError = null;
+                        long? renamedSize = null;
                         try
                         {
                             // FileSystemServiceを使用してリネーム処理を実行
@@ -10465,6 +10466,7 @@ namespace FastExplorer.Views.Pages
                                 var renameResult = await fileSystemService.RenameItemWithHistoryAsync(oldPath, newName);
                                 renameSuccess = renameResult.Success;
                                 renameError = renameResult.Error;
+                                renamedSize = renameResult.Size;
                                 
                                 if (renameSuccess)
                                 {
@@ -10510,7 +10512,7 @@ namespace FastExplorer.Views.Pages
                         {
                             // リネームされたアイテムだけを更新（全体のリフレッシュを避けてチラつきを防ぐ）
                             // _originalFullPathを使用してItemsコレクションから検索して更新する
-                            var updatedItem = renamingTab.ViewModel.UpdateRenamedItem(oldPath, newPath);
+                            var updatedItem = renamingTab.ViewModel.UpdateRenamedItem(oldPath, newPath, renamedSize);
 
                             // 更新されたアイテムがあれば、_renamingItemを更新（フォーカス設定のため）
                             if (updatedItem != null)
@@ -10722,7 +10724,7 @@ namespace FastExplorer.Views.Pages
                             }
                             
                             // リネームされたアイテムだけを更新
-                            renamingTab.ViewModel.UpdateRenamedItem(oldPath, newPath);
+                            renamingTab.ViewModel.UpdateRenamedItem(oldPath, newPath, renameResult.Size);
                             
                             // フォルダーの名前を変更した場合、他のタブのパスを更新
                             if (isDirectory)

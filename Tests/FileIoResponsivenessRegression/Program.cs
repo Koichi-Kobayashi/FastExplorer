@@ -57,7 +57,7 @@ internal static partial class Program
         protected override Task LoadTagsForItemsAsync(List<FileSystemItem> items, CancellationToken ct) => Task.CompletedTask;
     }
     [STAThread]
-    private static int Main()
+    private static int Main(string[] args)
     {
         Directory.CreateDirectory(Root);
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -81,7 +81,30 @@ internal static partial class Program
         Task DrainFileWork() => (Task)tracker.GetMethod("WaitForCompletionAsync", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, null)!;
         string FileAt(string name, string content) { var p = Path.Combine(Root, name); Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllText(p, content); return p; }
         try {
+            if (args.Contains("--rename-baseline"))
+            {
+                CheckRenameBaseline();
+                return 0;
+            }
+            if (args.Contains("--rename-only"))
+            {
+                Audit("rename native errors, metadata binding, retry and history", CheckRenameSafety);
+                Audit("blocked native/provider stage leaves Dispatcher responsive", CheckRenameProviderWait);
+                Audit("slow rename duplicate/history safety", CheckAsyncRename);
+                Console.WriteLine($"Rename checks: {checks}, failures: {failures}");
+                return failures == 0 ? 0 : 1;
+            }
+            if (args.Contains("--one-drive-rename"))
+            {
+                var index = Array.IndexOf(args, "--one-drive-rename");
+                var existing = args.Length > index + 1 ? args[index + 1] : null;
+                Audit("dedicated OneDrive local file rename", () => CheckOneDriveRename(existing));
+                Console.WriteLine($"OneDrive rename checks: {checks}, failures: {failures}");
+                return failures == 0 ? 0 : 1;
+            }
             Audit("SMB rename releases UI, rejects duplicates and preserves history/errors", CheckAsyncRename);
+            Audit("rename native errors, metadata binding, retry and history", CheckRenameSafety);
+            Audit("blocked native/provider stage leaves Dispatcher responsive", CheckRenameProviderWait);
             Audit("copy/delete results reconcile without watchers across tabs and navigation", CheckOperationChanges);
             Audit("copy overwrite confirmation resumes off UI", () => {
                 var from = FileAt("copy/source.txt", "new content"); var to = FileAt("copy/target/source.txt", "old content");
