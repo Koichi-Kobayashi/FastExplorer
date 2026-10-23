@@ -1172,4 +1172,8 @@ Cette action est irréversible.</value>
 • Arrêt du séparateur central pendant le glissement corrigé. Les deux volets se redimensionnent de façon stable pendant le déplacement.
 • Le + latéral devient un bouton large sous les listes courtes ou au bas de la zone visible pour les longues. Seule la liste défile.
 • Le + latéral ajoute en fin de volet un onglet déverrouillé sans groupe au même emplacement, puis le fait défiler dans la zone visible.</value></data>
+  <data name="SideTabInsertionPositionTitle" xml:space="preserve"><value>Position des nouveaux onglets</value></data>
+  <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>Choisissez où le bouton + des onglets latéraux ajoute un onglet.</value></data>
+  <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>Toujours ajouter à la fin</value></data>
+  <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>Ajouter après l&apos;onglet sélectionné</value></data>
 </root>

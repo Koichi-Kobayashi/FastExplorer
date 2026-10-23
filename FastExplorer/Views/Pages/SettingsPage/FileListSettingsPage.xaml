@@ -112,6 +112,29 @@
       </HeaderedContentControl>
       <HeaderedContentControl
         Style="{StaticResource SettingsSectionStyle}"
+        Header="{localization:LocalizationHelperExtension SideTabInsertionPositionTitle}">
+        <StackPanel>
+          <TextBlock
+            TextWrapping="Wrap"
+            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+            Text="{localization:LocalizationHelperExtension SideTabInsertionPositionDescription}" />
+          <ComboBox
+            x:Name="SideTabInsertionPositionComboBox"
+            HorizontalAlignment="Left"
+            MinWidth="280"
+            SelectedValuePath="Tag"
+            SelectedValue="{Binding ViewModel.SideTabInsertionPosition, Mode=TwoWay}">
+            <ComboBoxItem
+              Content="{localization:LocalizationHelperExtension SideTabInsertionPositionEnd}"
+              Tag="{x:Static models:SideTabInsertionPosition.End}" />
+            <ComboBoxItem
+              Content="{localization:LocalizationHelperExtension SideTabInsertionPositionAfterSelected}"
+              Tag="{x:Static models:SideTabInsertionPosition.AfterSelected}" />
+          </ComboBox>
+        </StackPanel>
+      </HeaderedContentControl>
+      <HeaderedContentControl
+        Style="{StaticResource SettingsSectionStyle}"
         Header="{localization:LocalizationHelperExtension BackgroundTabRefreshTitle}">
         <StackPanel>
           <TextBlock

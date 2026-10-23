@@ -56,7 +56,21 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--side-add-only") || args.Contains("--interactive-side-add"))
+            if (args.Contains("--side-insertion-only"))
+            {
+                CheckSideTabInsertion(root);
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme); ConfigurePageResources(app);
+                    CheckPage(app, service, theme);
+                    foreach (var position in new[] { SideTabInsertionPosition.End, SideTabInsertionPosition.AfterSelected })
+                    {
+                        service.SetSideTabInsertionPosition(position);
+                        CheckSideAddButton(app, service, theme, false);
+                    }
+                }
+            }
+            else if (args.Contains("--side-add-only") || args.Contains("--interactive-side-add"))
             {
                 foreach (var theme in args.Contains("--interactive-side-add") ? new[] { "Light" } : new[] { "Light", "Dark" })
                 {
@@ -386,6 +400,7 @@ internal static partial class Program
             else
             {
                 CheckTooltip();
+                CheckSideTabInsertion(root);
                 CheckSession(service);
                 CheckKnownFolderTitles(app, root);
                 try { CheckNavigation(service, root); }
@@ -955,6 +970,16 @@ internal static partial class Program
             appearance.Measure(new Size(800, 600)); appearance.Arrange(new Rect(0, 0, 800, 600)); appearance.UpdateLayout(); Pump();
             var selector = Descendants<ComboBox>(appearance).Single(c => c.Items.OfType<ComboBoxItem>().Any(i => i.Tag is TabDisplayMode));
             Assert(selector.SelectedValue is TabDisplayMode.Side, "Opening File List settings preserves the saved Side mode");
+            var insertionSelector = Descendants<ComboBox>(appearance).Single(c => c.Name == "SideTabInsertionPositionComboBox");
+            var previousInsertion = settingsVm.SideTabInsertionPosition;
+            Assert(Equals(insertionSelector.SelectedValue, previousInsertion), "Insertion selector reads the saved preference");
+            var previousOrder = vm.LeftPaneTabs.ToArray();
+            insertionSelector.SelectedValue = SideTabInsertionPosition.AfterSelected; Pump();
+            Assert(settingsVm.SideTabInsertionPosition == SideTabInsertionPosition.AfterSelected && vm.LeftPaneTabs.SequenceEqual(previousOrder),
+                "Settings UI persists insertion preference without reordering existing tabs");
+            settingsVm.SideTabInsertionPosition = SideTabInsertionPosition.End; Pump();
+            Assert(Equals(insertionSelector.SelectedValue, SideTabInsertionPosition.End), "Insertion selector follows service notifications");
+            settingsVm.SideTabInsertionPosition = previousInsertion; Pump();
             Invoke(page, "TabDisplayContextMenu_Opened", left.ContextMenu, new RoutedEventArgs());
             var currentModes = left.ContextMenu.Items.OfType<MenuItem>().Single(i => i.Name == "TabDisplayModeMenu").Items.OfType<MenuItem>().ToArray();
             selector.SelectedValue = TabDisplayMode.Top; Pump();

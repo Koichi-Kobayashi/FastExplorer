@@ -1172,4 +1172,8 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
 • 修复了中央分隔条拖拽途中停止调整的问题，拖拽时可稳定地实时改变左右窗格宽度。
 • 侧边标签页的“＋”改为宽按钮。项目较少时位于列表末尾，较多时固定在可见区域底部，仅列表滚动。
 • 侧边“＋”在窗格末尾添加沿用当前位置、未锁定且未分组的标签页，并滚动到新标签页可见的位置。</value></data>
+  <data name="SideTabInsertionPositionTitle" xml:space="preserve"><value>新标签页的添加位置</value></data>
+  <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>选择通过侧边标签栏的 + 按钮添加新标签页的位置。</value></data>
+  <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>始终添加到末尾</value></data>
+  <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>添加到所选标签页之后</value></data>
 </root>

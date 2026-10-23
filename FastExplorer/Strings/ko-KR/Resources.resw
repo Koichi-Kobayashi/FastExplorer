@@ -1172,4 +1172,8 @@ Ctrl+C, X, V: 복사, 잘라내기, 붙여넣기 / Ctrl+Z, Y: 실행 취소, 다
 • 중앙 분할선 드래그 중 크기 조절이 멈추는 문제를 수정하여 드래그하는 동안 좌우 폭이 안정적으로 바뀝니다.
 • 사이드 탭의 +를 넓은 버튼으로 바꿨습니다. 목록이 짧으면 끝에, 길면 표시 영역 하단에 두고 목록만 스크롤합니다.
 • 사이드 +는 현재 위치를 유지한 잠금 해제·그룹 미소속 탭을 해당 영역 끝에 추가하고 새 탭이 보이도록 스크롤합니다.</value></data>
+  <data name="SideTabInsertionPositionTitle" xml:space="preserve"><value>새 탭 추가 위치</value></data>
+  <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>사이드 탭의 + 버튼으로 새 탭을 추가할 위치를 선택합니다.</value></data>
+  <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>항상 끝에 추가</value></data>
+  <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>선택한 탭 바로 뒤에 추가</value></data>
 </root>

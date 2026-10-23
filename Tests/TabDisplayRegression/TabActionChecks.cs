@@ -81,7 +81,17 @@ internal static partial class Program
             Assert(tabs.SequenceEqual(before), "TabView close event removes only the new model");
             owner.SetCurrentValue(TabControl.SelectedItemProperty,original); Pump();
         }
-        CheckTabCopyActions(page, vm, owner, mode);
+        var insertionSettings = (WindowSettingsService)GetField(vm, "_windowSettingsService")!;
+        var savedPosition = insertionSettings.GetSettings().SideTabInsertionPosition;
+        try
+        {
+            foreach (var position in new[] { SideTabInsertionPosition.End, SideTabInsertionPosition.AfterSelected })
+            {
+                insertionSettings.SetSideTabInsertionPosition(position);
+                CheckTabCopyActions(page, vm, owner, mode);
+            }
+        }
+        finally { insertionSettings.SetSideTabInsertionPosition(savedPosition); }
         CheckGroupCloseSelection(page, vm, owner, mode);
     }
 
@@ -153,7 +163,8 @@ internal static partial class Program
             Assert(added.CurrentPath == path && added.ViewModel.CurrentPath == path && !added.ViewModel.IsHomePage,
                 mode + ": " + action + " opens the source location rather than Home");
             Assert(tabs.Contains(added) && ReferenceEquals(owner.SelectedItem, added), mode + ": " + action + " selects the new tab in the source pane");
-            bool sidePlus = mode == TabDisplayMode.Side && action.StartsWith("plus");
+            bool sidePlus = mode == TabDisplayMode.Side && action.StartsWith("plus") &&
+                service.GetSettings().SideTabInsertionPosition == SideTabInsertionPosition.End;
             int expected = sidePlus ? tabs.Count - 1 : source.IsLocked ? tabs.Where(t => t.GroupId == source.GroupId && t.IsLocked).Max(t => tabs.IndexOf(t)) + 1 : tabs.IndexOf(source) + 1;
             Assert(tabs.IndexOf(added) == expected && added.GroupId == (sidePlus ? null : source.GroupId) && !added.IsLocked,
                 mode + ": " + action + " follows the side append or existing copy membership and lock rules");

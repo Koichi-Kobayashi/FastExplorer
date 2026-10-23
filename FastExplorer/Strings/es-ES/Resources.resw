@@ -1172,4 +1172,8 @@ Esta acción no se puede deshacer.</value>
 • Corregido el divisor central que dejaba de responder al arrastrarlo. El ancho de ambos paneles cambia de forma estable durante el arrastre.
 • El + lateral es ahora un botón ancho bajo las listas cortas o al pie del área visible en listas largas. Solo se desplaza la lista.
 • El + lateral añade al final del panel una pestaña desbloqueada y sin grupo con la ubicación actual, y la desplaza a la vista.</value></data>
+  <data name="SideTabInsertionPositionTitle" xml:space="preserve"><value>Posición de las pestañas nuevas</value></data>
+  <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>Elige dónde se añade una pestaña con el botón + de la barra lateral.</value></data>
+  <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>Añadir siempre al final</value></data>
+  <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>Añadir después de la pestaña seleccionada</value></data>
 </root>

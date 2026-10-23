@@ -770,12 +770,18 @@ namespace FastExplorer.ViewModels.Pages
             UpdateTabTitle(tab);
         }
 
-        /// <summary>Side plus appends an ungrouped tab while retaining the selected location.</summary>
+        /// <summary>Only Side plus uses the insertion preference; Top and Duplicate keep their existing rules.</summary>
         public void CreateNewSideTab(ExplorerTab? source, bool rightPane)
         {
             var tabs = !IsSplitPaneEnabled ? Tabs : rightPane ? RightPaneTabs : LeftPaneTabs;
-            var tab = CreateTabFrom(source);
-            tabs.Add(tab);
+            ExplorerTab tab;
+            if (TabSettingsService?.GetSettings().SideTabInsertionPosition == SideTabInsertionPosition.AfterSelected)
+                tab = InsertTabCopy(tabs, source);
+            else
+            {
+                tab = CreateTabFrom(source);
+                tabs.Add(tab);
+            }
             if (!IsSplitPaneEnabled) SelectedTab = tab;
             else if (rightPane) SelectedRightPaneTab = tab;
             else SelectedLeftPaneTab = tab;

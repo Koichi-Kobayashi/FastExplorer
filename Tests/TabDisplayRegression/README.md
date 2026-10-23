@@ -1,5 +1,14 @@
 # タブ表示・分割ペイン・グループ・復元・一覧の列と表示密度の回帰テスト
 
+`--side-insertion-only` はサイドタブの新規追加位置を検証します。新規・旧設定の末尾既定値、不正な数値・文字列・null・オブジェクト等のフォールバック、Single／Split左右 × 両モード × 未所属／グループ × 展開／折りたたみ × 選択なし・先頭・中間・末尾 × 複数ロックを確認します。設定変更時の既存順序と選択の維持、反対ペインへの非干渉、セッションの順序・所属・ロック・選択復元も対象です。
+
+実際のExplorerPageと設定ページでも、Light／Darkの設定バインディング、両設定でのSide／Topの＋・複製、グループ・ロック、折りたたみグループへの挿入とスクロール、＋の固定位置、ドラッグ領域を検証します。これは通常起動アプリへの実入力検証とは区別してください。
+
+```powershell
+./scripts/Invoke-LoggedCommand.ps1 -Name side-insertion-build -Command @('dotnet','build','Tests/TabDisplayRegression','--no-restore','-m:1','-nr:false','-p:UseSharedCompilation=false')
+./scripts/Invoke-LoggedCommand.ps1 -Name side-insertion-tests -Command @('dotnet','run','--no-build','--no-restore','--project','Tests/TabDisplayRegression','--','--side-insertion-only','--test-root','C:/Users/kobayashi/source/repos/FastExplorer/Tests/TabDisplayRegression/bin/test-data')
+```
+
 `--side-add-only` はサイドの＋配置を実際のExplorerPageで確認します。Light／Dark、Single／Split左右、1・4・12・36件、ウィンドウ高さ420／780、グループ展開／折りたたみ、Top／Side切り替え、スクロール両端での＋の表示、未所属タブの末尾追加と自動スクロール、末尾余白へのグループ外ドロップ、＋上のドロップ無効、保存済みスクロール位置の復元を対象にします。既存のコピー操作との互換性は `--tab-interactions-only` で確認します。
 
 ```powershell

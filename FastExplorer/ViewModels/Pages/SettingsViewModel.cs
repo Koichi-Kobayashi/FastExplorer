@@ -55,6 +55,12 @@ namespace FastExplorer.ViewModels.Pages
             set => _windowSettingsService.SetTabDisplayMode(value);
         }
 
+        public SideTabInsertionPosition SideTabInsertionPosition
+        {
+            get => _windowSettingsService.GetSettings().SideTabInsertionPosition;
+            set => _windowSettingsService.SetSideTabInsertionPosition(value);
+        }
+
         #region フィールド
 
         private bool _isInitialized = false;
@@ -100,6 +106,7 @@ namespace FastExplorer.ViewModels.Pages
             windowSettingsService.DisplayDensityChanged += (_, _) => OnPropertyChanged(nameof(DisplayDensity));
             windowSettingsService.KeepRunningInBackgroundChanged += (_, _) => OnPropertyChanged(nameof(KeepRunningInBackground));
             windowSettingsService.TabDisplayModeChanged += (_, _) => OnPropertyChanged(nameof(TabDisplayMode));
+            windowSettingsService.SideTabInsertionPositionChanged += (_, _) => OnPropertyChanged(nameof(SideTabInsertionPosition));
             windowSettingsService.BackgroundTabRefreshChanged += (_, _) =>
             {
                 OnPropertyChanged(nameof(BackgroundTabRefreshMode));

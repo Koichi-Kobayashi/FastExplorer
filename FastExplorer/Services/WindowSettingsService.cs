@@ -190,6 +190,17 @@ namespace FastExplorer.Services
 
         public event EventHandler? TabDisplayModeChanged;
 
+        public event EventHandler? SideTabInsertionPositionChanged;
+
+        public void SetSideTabInsertionPosition(Models.SideTabInsertionPosition position)
+        {
+            if (!Enum.IsDefined(position)) position = Models.SideTabInsertionPosition.End;
+            if (_settings.SideTabInsertionPosition == position) return;
+            _settings.SideTabInsertionPosition = position;
+            SaveSettings(_settings);
+            SideTabInsertionPositionChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         public event EventHandler? BackgroundTabRefreshChanged;
         public event EventHandler? KeepRunningInBackgroundChanged;
 
@@ -439,6 +450,13 @@ namespace FastExplorer.Services
         {
             get => _displayDensity;
             set => _displayDensity = Enum.IsDefined(value) ? value : Models.DisplayDensity.Standard;
+        }
+
+        private Models.SideTabInsertionPosition _sideTabInsertionPosition = Models.SideTabInsertionPosition.End;
+        public Models.SideTabInsertionPosition SideTabInsertionPosition
+        {
+            get => _sideTabInsertionPosition;
+            set => _sideTabInsertionPosition = Enum.IsDefined(value) ? value : Models.SideTabInsertionPosition.End;
         }
 
         private Models.TabDisplayMode _tabDisplayMode = Models.TabDisplayMode.Top;

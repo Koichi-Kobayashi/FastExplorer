@@ -1172,4 +1172,8 @@ Ctrl+C, X, V: कॉपी, कट, पेस्ट / Ctrl+Z, Y: पूर्व
 • बीच के विभाजक को खींचते समय आकार बदलना रुकने की समस्या ठीक की। अब दोनों पैन की चौड़ाई ड्रैग के दौरान स्थिर ढंग से बदलती है।
 • साइड टैब का + अब चौड़ा बटन है। छोटी सूची के अंत में और लंबी सूची के दृश्य क्षेत्र के नीचे रहता है; केवल सूची स्क्रॉल होती है।
 • साइड + वर्तमान स्थान वाला अनलॉक और बिना समूह का टैब पैन के अंत में जोड़ता है, फिर उसे दृश्य में लाता है।</value></data>
+  <data name="SideTabInsertionPositionTitle" xml:space="preserve"><value>नए टैब का स्थान</value></data>
+  <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>साइड टैब के + बटन से नया टैब जोड़ने का स्थान चुनें।</value></data>
+  <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>हमेशा अंत में जोड़ें</value></data>
+  <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>चुने हुए टैब के बाद जोड़ें</value></data>
 </root>

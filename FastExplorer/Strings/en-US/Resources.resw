@@ -1172,4 +1172,8 @@ This action cannot be undone.</value>
 • Fixed the central splitter stopping mid-drag. Both pane widths now resize reliably while dragging.
 • The side-tab + is now a wide button below short lists or at the bottom of the viewport for long lists. Only the list scrolls.
 • The side-tab + adds an unlocked, ungrouped tab at the pane's end using the current location, then scrolls it into view.</value></data>
+  <data name="SideTabInsertionPositionTitle" xml:space="preserve"><value>New tab position</value></data>
+  <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>Choose where the side tab + button inserts a new tab.</value></data>
+  <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>Always add at the end</value></data>
+  <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>Add after the selected tab</value></data>
 </root>

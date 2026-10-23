@@ -152,11 +152,16 @@ internal static partial class Program
                     vm.ChangeTabDisplayModeCommand.Execute(TabDisplayMode.Side); Pump();
                     Assert(Math.Abs(scroll.VerticalOffset - 150) < 1, "Mode toggle preserves the side scroll position");
                     owner.SelectedItem = owner.Items[0]; Pump();
+                    bool afterSelected = service.GetSettings().SideTabInsertionPosition == SideTabInsertionPosition.AfterSelected;
+                    // Insert into a collapsed target too; the shared copy path must reveal it.
+                    if (afterSelected) { group.IsExpanded = false; Pump(); }
                     int before = owner.Items.Count;
                     ClickButtonWithDiagnostics((Button)strip.FindName("AddTabButton")); Pump();
                     var added = (ExplorerTab)owner.SelectedItem;
-                    Assert(owner.Items.Count == before + 1 && added.GroupId == null && owner.Items[^1] == added,
-                        "Side plus adds one selected ungrouped tab in its own pane");
+                    Assert(owner.Items.Count == before + 1 &&
+                        (afterSelected ? added.GroupId == group.Id && owner.Items[1] == added && group.IsExpanded
+                            : added.GroupId == null && owner.Items[^1] == added),
+                        "Side plus follows the preference, expands its target and selects in its own pane");
                     var row = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(added);
                     var y = row.TranslatePoint(new Point(), scroll).Y;
                     Assert(y >= -.5 && y + row.ActualHeight <= scroll.ViewportHeight + 1, "New tab is visible after saved-offset restoration");
