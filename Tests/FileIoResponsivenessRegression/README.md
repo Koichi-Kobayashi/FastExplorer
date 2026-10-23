@@ -12,7 +12,7 @@
 
 詳細は [名前変更の調査記録](../../docs/rename-investigation.md) を参照。
 
-2026-10-23の最終確認は15項目・125チェック・失敗0。FileOperationsRegressionの1,307チェック、CommandBarRegressionの785チェック、TabDisplayRegressionのペイン／名前変更ショートカット60チェックも成功。OneDriveの専用生成データを使った2回のローカル試験はそれぞれ5チェック成功した。オンライン専用・実際のプロバイダー遅延・通常アプリの実入力GUIは未検証。
+2026-10-23の最終確認は15項目・125チェック・失敗0。FileOperationsRegressionの1,307チェック、CommandBarRegressionの785チェック、TabDisplayRegressionのペイン／名前変更ショートカット60チェックも成功。OneDriveの専用生成データを使った2回のローカル試験はそれぞれ5チェック成功した。通常起動アプリでもF2、日本語名、右クリックからの共有違反エラー、失敗後の再試行、ローカルとOneDriveのUndo／Redoを確認した。オンライン専用・実際の長時間のプロバイダー遅延・報告されたフリーズの再現は未検証。詳細と制限は上記の調査記録を参照。
 
 `dotnet run --project Tests/FileIoResponsivenessRegression/FileIoResponsivenessRegression.csproj`
 
