@@ -1184,4 +1184,11 @@ Cette action est irréversible.</value>
   <data name="RenameErrorPathTooLong" xml:space="preserve"><value>Le chemin ou le nom du fichier est trop long.</value></data>
   <data name="RenameErrorFailed" xml:space="preserve"><value>Impossible de renommer cet élément.</value></data>
   <data name="RenameErrorInProgress" xml:space="preserve"><value>Cet élément est déjà en cours de renommage.</value></data>
+  <data name="Guide1814Body" xml:space="preserve"><value>• Choisissez où le + latéral ajoute les onglets : toujours à la fin ou juste après l’onglet sélectionné.
+• Infobulle du bouton de favoris clarifiée : Ajouter le dossier courant aux favoris.
+• Les erreurs de renommage indiquent la cause réelle dans chaque langue : fichier utilisé, droits insuffisants, nom existant, cible absente ou chemin trop long.
+• La lecture de taille après renommage et la préparation depuis la barre de commandes passent en arrière-plan, améliorant la réactivité sur OneDrive et le réseau.
+• Un échec de métadonnées ou de mise à jour des étiquettes après un renommage réussi ne fait plus perdre le résultat ni l’historique d’annulation.
+• Cliquez dans l’espace vide du volet de navigation pour le déplier ou le replier.
+• Ouverture des fichiers avec l’application spécifiée corrigée.</value></data>
 </root>

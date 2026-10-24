@@ -1184,4 +1184,11 @@ Ctrl+C, X, V: 복사, 잘라내기, 붙여넣기 / Ctrl+Z, Y: 실행 취소, 다
   <data name="RenameErrorPathTooLong" xml:space="preserve"><value>경로 또는 파일 이름이 너무 깁니다.</value></data>
   <data name="RenameErrorFailed" xml:space="preserve"><value>항목의 이름을 변경할 수 없습니다.</value></data>
   <data name="RenameErrorInProgress" xml:space="preserve"><value>이 항목의 이름을 이미 변경하고 있습니다.</value></data>
+  <data name="Guide1814Body" xml:space="preserve"><value>• 사이드 +로 새 탭을 추가할 위치를 항상 끝 또는 선택한 탭 바로 뒤에서 고를 수 있습니다.
+• 즐겨찾기 버튼 설명을 현재 폴더를 즐겨찾기에 추가로 바꿔 등록 대상을 명확히 했습니다.
+• 이름 변경 오류를 사용 중, 권한 부족, 같은 이름 존재, 대상 없음, 경로 길이 초과 등 실제 원인에 따라 각 지원 언어로 표시합니다.
+• 이름 변경 후 크기 조회와 명령줄 이름 변경의 사전 처리를 백그라운드로 옮겨 OneDrive 및 네트워크 작업 중 응답성을 개선했습니다.
+• 이름 변경 성공 후 메타데이터 조회나 태그 갱신에 실패해도 성공 결과와 실행 취소 기록을 유지합니다.
+• 탐색 창의 빈 공간을 클릭하여 창을 펼치거나 접을 수 있습니다.
+• 지정한 앱으로 파일을 여는 처리를 수정했습니다.</value></data>
 </root>

@@ -1184,4 +1184,11 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="RenameErrorPathTooLong" xml:space="preserve"><value>Der Pfad oder Dateiname ist zu lang.</value></data>
   <data name="RenameErrorFailed" xml:space="preserve"><value>Das Element konnte nicht umbenannt werden.</value></data>
   <data name="RenameErrorInProgress" xml:space="preserve"><value>Dieses Element wird bereits umbenannt.</value></data>
+  <data name="Guide1814Body" xml:space="preserve"><value>• Position neuer Tabs über das seitliche + wählbar: immer am Ende oder direkt nach dem ausgewählten Tab.
+• Tooltip der Favoritenschaltfläche präzisiert: Aktuellen Ordner zu Favoriten hinzufügen.
+• Umbenennungsfehler zeigen die tatsächliche Ursache in jeder unterstützten Sprache, etwa Datei in Verwendung, fehlende Rechte, vorhandener Name, fehlendes Ziel oder zu langer Pfad.
+• Größenabfrage nach dem Umbenennen und Vorbereitung über die Befehlsleiste laufen im Hintergrund, um die Reaktion bei OneDrive- und Netzwerkoperationen zu verbessern.
+• Fehler beim Abrufen von Metadaten oder Aktualisieren von Tags verlieren nach erfolgreichem Umbenennen weder Ergebnis noch Rückgängig-Verlauf.
+• Klick auf freie Fläche im Navigationsbereich klappt ihn auf oder zu.
+• Öffnen von Dateien mit der angegebenen Anwendung korrigiert.</value></data>
 </root>

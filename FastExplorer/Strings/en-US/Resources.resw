@@ -1184,4 +1184,11 @@ This action cannot be undone.</value>
   <data name="RenameErrorPathTooLong" xml:space="preserve"><value>The path or file name is too long to rename this item.</value></data>
   <data name="RenameErrorFailed" xml:space="preserve"><value>The item could not be renamed.</value></data>
   <data name="RenameErrorInProgress" xml:space="preserve"><value>This item is already being renamed.</value></data>
+  <data name="Guide1814Body" xml:space="preserve"><value>• Choose where the side-tab + adds new tabs: always at the end or immediately after the selected tab.
+• Clarified the favorites button tooltip to say Add current folder to favorites.
+• Rename errors now describe the actual cause in each supported language, including files in use, missing permissions, existing names, missing targets and overly long paths.
+• Moved post-rename size retrieval and command-bar rename preparation to background work, improving responsiveness for OneDrive and network operations.
+• Metadata or tag-update failures after a successful rename no longer discard the successful result or its Undo history.
+• Click empty space in the navigation pane to expand or collapse it.
+• Fixed opening files with the specified application.</value></data>
 </root>

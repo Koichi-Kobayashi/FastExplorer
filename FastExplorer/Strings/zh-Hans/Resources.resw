@@ -1184,4 +1184,11 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="RenameErrorPathTooLong" xml:space="preserve"><value>路径或文件名过长，无法重命名。</value></data>
   <data name="RenameErrorFailed" xml:space="preserve"><value>无法重命名此项目。</value></data>
   <data name="RenameErrorInProgress" xml:space="preserve"><value>正在重命名此项目。</value></data>
+  <data name="Guide1814Body" xml:space="preserve"><value>• 可设置侧边“＋”新增标签页的位置：始终在末尾或紧接当前所选标签页之后。
+• 将收藏按钮提示改为“将当前文件夹添加到收藏夹”，明确收藏对象。
+• 重命名错误会按实际原因以各支持语言显示，包括文件占用、权限不足、名称已存在、目标不存在或路径过长。
+• 将重命名后的大小获取及命令栏重命名前的准备工作移至后台，改善OneDrive和网络操作期间的界面响应。
+• 成功重命名后，即使元数据获取或标签更新失败，也不再丢失成功结果或撤销历史。
+• 可点击导航窗格的空白区域展开或折叠窗格。
+• 修复了使用指定应用打开文件的处理。</value></data>
 </root>
