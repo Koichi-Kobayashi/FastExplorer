@@ -1050,7 +1050,102 @@ Ctrl+T: nueva pestaña / Ctrl+W: cerrar pestaña / Ctrl+Shift+T: reabrir pestañ
 Ctrl+L o Alt+D: introducir una ruta / F5: actualizar / F2: renombrar
 Ctrl+C, X, V: copiar, cortar, pegar / Ctrl+Z, Y: deshacer, rehacer
 /: barra de comandos (escriba help para ver los comandos)</value></data>
+  <data name="InstallUpdateMessage" xml:space="preserve"><value>¿Descargar e instalar la nueva versión ahora? FastExplorer puede cerrarse durante la instalación. Las operaciones con archivos en curso finalizarán antes.</value></data>
+  <data name="InstallUpdateNow" xml:space="preserve"><value>Actualizar ahora</value></data>
+  <data name="InstallUpdateFailedMessage" xml:space="preserve"><value>No se pudo instalar la actualización. Inténtelo más tarde o actualice desde Microsoft Store. Al abrir la Store, FastExplorer se cerrará por completo.</value></data>
+  <data name="ResidentTabCount" xml:space="preserve"><value>{0} pestañas</value></data>
+  <data name="ResidentSplitPane" xml:space="preserve"><value>Paneles divididos</value></data>
+  <data name="ResidentExitThisWindow" xml:space="preserve"><value>Cerrar esta ventana por completo</value></data>
+  <data name="WindowIdentityBorderTitle" xml:space="preserve"><value>Identificación de ventanas</value></data>
+  <data name="ShowWindowBorder" xml:space="preserve"><value>Mostrar bordes de color cuando haya varias ventanas abiertas</value></data>
+  <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>Los bordes aparecen solo cuando hay dos o más ventanas, incluidas las de la bandeja. Cada ventana recibe un color de identificación distinto, también usado en la insignia de su icono de bandeja y en el borde de su vista previa.</value></data>
+  <data name="GuideUnreleased" xml:space="preserve"><value>Sin publicar</value></data>
+  <data name="FutureDateGroup" xml:space="preserve">
+    <value>Futuro</value>
+  </data>
+  <data name="UpdateWaitingForFileWork" xml:space="preserve"><value>Esperando a que finalicen las operaciones con archivos…</value></data>
+  <data name="UpdateInstalling" xml:space="preserve"><value>Descargando e instalando la actualización… Fast Explorer puede cerrarse al aplicarla.</value></data>
+  <data name="PermanentDelete" xml:space="preserve">
+    <value>Eliminar permanentemente</value>
+  </data>
+  <data name="PermanentDeleteConfirmMessage" xml:space="preserve">
+    <value>¿Eliminar permanentemente «{0}»?
+Esta acción no se puede deshacer.</value>
+  </data>
+  <data name="PermanentDeleteConfirmMessageMultiple" xml:space="preserve">
+    <value>¿Eliminar permanentemente estos {0} elementos?
+Esta acción no se puede deshacer.</value>
+  </data>
+  <data name="SideTabInsertionPositionTitle" xml:space="preserve"><value>Posición de las pestañas nuevas</value></data>
+  <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>Elige dónde se añade una pestaña con el botón + de la barra lateral.</value></data>
+  <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>Añadir siempre al final</value></data>
+  <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>Añadir después de la pestaña seleccionada</value></data>
+  <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>Añadir la carpeta actual a favoritos</value></data>
+  <data name="RenameErrorInUse" xml:space="preserve"><value>El archivo o la carpeta está en uso. Cierra la aplicación que lo utiliza e inténtalo de nuevo.</value></data>
+  <data name="RenameErrorAccessDenied" xml:space="preserve"><value>No tienes permiso para cambiar el nombre de este elemento.</value></data>
+  <data name="RenameErrorAlreadyExists" xml:space="preserve"><value>Ya existe un archivo o una carpeta con el mismo nombre.</value></data>
+  <data name="RenameErrorNotFound" xml:space="preserve"><value>No se encontró el elemento cuyo nombre se quería cambiar.</value></data>
+  <data name="RenameErrorPathTooLong" xml:space="preserve"><value>La ruta o el nombre del archivo es demasiado largo.</value></data>
+  <data name="RenameErrorFailed" xml:space="preserve"><value>No se pudo cambiar el nombre del elemento.</value></data>
+  <data name="RenameErrorInProgress" xml:space="preserve"><value>Ya se está cambiando el nombre de este elemento.</value></data>
+
+  <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Cambios de Git desde el 4 de octubre de 2026, agrupados por etiqueta de versión, del más reciente al más antiguo.</value></data>
+  <data name="Guide1814Body" xml:space="preserve"><value>• Elige dónde añade pestañas el + lateral: siempre al final o justo después de la seleccionada.
+• Aclarada la ayuda del botón de favoritos: Añadir la carpeta actual a favoritos.
+• Los errores al renombrar indican la causa real en cada idioma: archivo en uso, permisos insuficientes, nombre existente, elemento ausente o ruta demasiado larga.
+• La consulta de tamaño tras renombrar y la preparación desde la barra de comandos se realizan en segundo plano, mejorando la respuesta en OneDrive y la red.
+• Los fallos de metadatos o etiquetas tras un cambio de nombre correcto ya no hacen perder el resultado ni su historial de Deshacer.
+• Haz clic en el espacio vacío del panel de navegación para expandirlo o contraerlo.
+• Corregida la apertura de archivos con la aplicación especificada.</value></data>
+  <data name="Guide1813Body" xml:space="preserve"><value>• Los resultados de Deshacer/Rehacer por lotes se muestran juntos al terminar, en lugar de aparecer los elementos restaurados uno a uno.
+• Corregida la navegación con flechas, manteniendo el archivo actual como referencia después de pulsar columnas u ordenar.
+• Corregida la selección de filas al pulsar columnas como Tamaño, Tipo o Fecha, incluidas las selecciones con Ctrl y Shift.
+• Corregidas excepciones COM al cargar la Papelera desde varios paneles o pestañas a la vez, evitando listas incompletas.
+• Corregido el divisor central que dejaba de responder al arrastrarlo. El ancho de ambos paneles cambia de forma estable durante el arrastre.
+• El + lateral es ahora un botón ancho bajo las listas cortas o al pie del área visible en listas largas. Solo se desplaza la lista.
+• El + lateral añade al final del panel una pestaña desbloqueada y sin grupo con la ubicación actual, y la desplaza a la vista.</value></data>
+  <data name="Guide1812Body" xml:space="preserve"><value>• Corregida la eliminación permanente de elementos de la Papelera y añadido un diálogo de confirmación previo.
+• La Papelera ya no muestra menús Nuevo ni permite crear archivos o carpetas.
+• Corregida la selección de todos los elementos con Ctrl+A, también después de ordenar mediante encabezados de columna.
+• La eliminación múltiple se registra como una sola operación de Deshacer. Un único Ctrl+Z restaura los elementos juntos.
+• Corregido el foco tras confirmar la eliminación o pulsar columnas como Tamaño, Tipo o Fecha, para continuar usando el teclado.
+• Corregidos los filtros cambiados durante una actualización masiva de la lista que no se aplicaban correctamente.
+• Mejoradas la comprobación de archivos eliminados y la cancelación normal de actualizaciones para evitar excepciones innecesarias.
+• Corregida la consulta del estado de OneDrive que no se reanudaba tras cancelar o actualizar solicitudes.</value></data>
+  <data name="Guide1811Body" xml:space="preserve"><value>• Corregidas las etiquetas de carpeta ausentes en pestañas laterales agrupadas o estrechas.
+• Corregidos conflictos entre el doble clic y el cambio de nombre diferido. Enter enfoca la lista de destino cuando termina de cargar la carpeta.
+• Mejoradas la copia de respaldo y recuperación al sobrescribir. Se protegen los datos si se pierde la respuesta de red o falla la restauración, y se avisa si requieren recuperación.
+• Renombrado en red y consulta de datos del historial ahora asíncronos para mejorar la respuesta de la interfaz.
+• Los resultados de copiar, borrar y restaurar con Deshacer se reflejan directamente en la lista, incluso si los avisos de cambios tardan o no llegan.
+• El estado de OneDrive se consulta desde arriba de las filas visibles, evitando solicitudes fuera de pantalla.
+• Añadido soporte para reiniciar tras actualizar desde Microsoft Store, guardando y restaurando pestañas, grupos, vista dividida, posición y otros datos por ventana.</value></data>
+  <data name="Guide1810Body" xml:space="preserve"><value>• Pulse F5 para actualizar el panel activo. En la vista dividida, solo se actualiza el panel activo.
+• Corregido un problema que permitía cambiar el nombre de los elementos de la Papelera de reciclaje con F2 o mediante clics.</value></data>
+  <data name="Guide189Body" xml:space="preserve"><value>• Añadido soporte para superposiciones Shell registradas excluidas por el límite estándar de 15 ranuras de Windows. Mejorada la estabilidad de su obtención.
+• La columna de estado de OneDrive puede mostrar varios iconos juntos, incluidos sincronización y uso compartido.
+• Corregida la lista sin respuesta al terminar de editar un nombre sin cambios. Mejorada la espera de entrada al actualizar con F5.
+• Corregidos bloqueos durante las actualizaciones de Microsoft Store. La espera de operaciones de archivos y el progreso de descarga e instalación se muestran en cada idioma.
+• Corregidas la posición y animación de los interruptores al mostrar los ajustes por primera vez.
+• Mejorada la cancelación normal de solicitudes de iconos y estado de nube. Corregidos avisos de animación al iniciar los indicadores de carga.
+• Corregido el parpadeo o cierre del submenú Abrir con al cargar las aplicaciones sugeridas.</value></data>
+  <data name="Guide188Body" xml:space="preserve"><value>• Mejorada la estabilidad y facilidad de uso de colores, fechas, archivos, visualización y ajustes guardados.
+• Corregidas la sincronización y transparencia del color, las fechas UTC y regionales, los grupos de fechas y el orden por fecha de creación.
+• Corregidos Unicode y mayúsculas en etiquetas, orden de columnas, historial Atrás/Adelante, rutas UNC y virtuales y comandos del sistema.
+• Mejorados el guardado de ajustes y anchos de columna, las transferencias rechazadas, los nombres de archivo, el pegado de accesos directos y los límites de vista previa.
+• Corregidos los grupos y cambios de idioma, el aislamiento de caché, el traslado de pestañas a ventanas nuevas, la reapertura desde segundo plano y los modos de vista.
+• El clic derecho selecciona un elemento no seleccionado antes de abrir su menú; mantiene la selección múltiple al pulsar un elemento seleccionado. Las líneas de Ajustes se ven mejor con temas de color.
+• Al mover una pestaña entre paneles, el panel de origen selecciona una vecina con la misma prioridad de grupo que al cerrarla. Corregido el indicador al final del grupo.
+• Reducidas las actualizaciones repetidas al mover pestañas entre paneles. Las carpetas de clasificación se crean al usarlas, no al abrir el diálogo.</value></data>
+  <data name="Guide187Body" xml:space="preserve"><value>• Aplica el tema de color al diálogo de clasificación de archivos y permite cancelar con Esc. Mejora el tema de los diálogos de propiedades, confirmación de sobrescritura y etiquetas.
+• Guarda y restaura el ancho de las columnas de Detalles por carpeta. Los paneles divididos y las pestañas mantienen anchos independientes; los anchos compartidos anteriores se conservan como valores iniciales para carpetas nuevas.
+• Añadidas funciones e historial de versiones en los ocho idiomas, con el atajo de dos pulsaciones de Espacio para clasificar y el historial basado en etiquetas de Git desde el 4 de octubre.
+• Las actualizaciones de la Store se pueden descargar e instalar en la aplicación. Se espera a que terminen las operaciones con archivos y la aplicación ya no queda en la bandeja cuando debe cerrarse para actualizar.
+• Guardados y restaurados el tamaño, la posición y el estado maximizado de la ventana de ajustes.
+• Corregidas las excepciones COM al mover pestañas entre ventanas. Duplicar en una nueva ventana abre solo la pestaña seleccionada.
+• Añadidos distintivos de color, ubicación, número de pestañas y una captura anterior a ocultarse en la bandeja. Cada icono permite abrir o cerrar por completo su propia ventana.
+• Los bordes de identificación solo aparecen con varias ventanas, con colores distintos. El inicio y cierre se reflejan mediante notificaciones, con una comprobación de respaldo cada 30 segundos.
+• Los menús de la bandeja usan imágenes y descripciones preparadas, sin volver a capturarlas o calcularlas al abrirse.</value></data>
   <data name="Guide186Body" xml:space="preserve"><value>• Corregidas las transiciones de la lista de archivos y la acción de deshacer desde la Papelera de reciclaje.
 • Corregido el destino de Ctrl+Home / End tras hacer clic en un espacio vacío de un panel dividido para que actúe en la lista correcta.</value></data>
   <data name="Guide185Body" xml:space="preserve"><value>• Añadidos el estado de sincronización de OneDrive y las superposiciones del Shell; reducido el parpadeo al actualizar.
@@ -1065,130 +1160,37 @@ Ctrl+C, X, V: copiar, cortar, pegar / Ctrl+Z, Y: deshacer, rehacer
 • Mejorados el movimiento de pestañas entre paneles y la introducción de rutas desde la ruta de navegación; impedida la edición de rutas virtuales de búsqueda por etiquetas y centrados los mensajes con tema sobre la aplicación.
 • Reducida la detección de red duplicada, categorizados los dispositivos y utilizados iconos de Windows. Corregidos el progreso de detección, las consultas de tamaño, los cambios de vista y el historial de retroceso.
 • Activados atrás y adelante con el ratón en Inicio; mejoradas las sugerencias de Abrir con, los nombres y los iconos de aplicaciones.</value></data>
-  <data name="InstallUpdateMessage" xml:space="preserve"><value>¿Descargar e instalar la nueva versión ahora? FastExplorer puede cerrarse durante la instalación. Las operaciones con archivos en curso finalizarán antes.</value></data>
-  <data name="InstallUpdateNow" xml:space="preserve"><value>Actualizar ahora</value></data>
-  <data name="InstallUpdateFailedMessage" xml:space="preserve"><value>No se pudo instalar la actualización. Inténtelo más tarde o actualice desde Microsoft Store. Al abrir la Store, FastExplorer se cerrará por completo.</value></data>
-  <data name="Guide148Body" xml:space="preserve"><value>• Corregidos copiar, mover, pegar, arrastrar y soltar, la limpieza tras errores y el historial de deshacer. Mejoradas la protección contra sobrescritura, la conservación de atributos y la transferencia de etiquetas al mover.
-• Protegidos los archivos existentes si falla la compresión o extracción ZIP; mejorado el tratamiento de carpetas vacías y nombres duplicados; añadida validación CRC al extraer.
-• Los elementos de la Papelera siguen visibles si falla la restauración o la eliminación definitiva.
-• Mejoradas la entrada al renombrar, la selección durante actualizaciones de etiquetas y la sincronización de la vista previa; recargadas las listas tras recuperar la supervisión de archivos.
-• Corregidos el autocompletado de comandos, la liberación de supervisores al cerrar pestañas o salir de la vista dividida, las advertencias de enlace de listas y las excepciones al buscar actualizaciones en la Store.</value></data>
-  <data name="Guide149Body" xml:space="preserve"><value>• Conservada la ubicación actual en rutas de navegación contraídas; mostrados la ruta seleccionada y el tamaño en la barra de estado de cada panel.
-• Conservadas las selecciones múltiples restantes, la entrada editada durante la ejecución de comandos y los paneles recién seleccionados.
-• Protegidos los datos existentes y editados simultáneamente al copiar, mover, crear archivos y extraer ZIP; limitada la decisión de sobrescribir todo a cada operación.
-• Evitadas operaciones no deseadas tras reemplazar enlaces, carpetas superiores o destinos; corregidas las comprobaciones de resultados de la Papelera.
-• Eliminada la versión de Cursor de los ajustes y normalizados la codificación y los finales de línea.</value></data>
-  <data name="Guide150Body" xml:space="preserve"><value>• Añadidas disposiciones superior y lateral de pestañas con estado guardado; corregidos la ubicación lateral, el desplazamiento, los temas y la restauración de navegación.
-• Verificada la conservación de la selección y del destino de arrastre al añadir archivos.
-• Protegidos el historial, los comandos en cola y los reintentos o restauraciones de la Papelera para evitar actuar sobre destinos reemplazados, carpetas superiores modificadas u objetos no deseados tras combinar carpetas.</value></data>
-  <data name="Guide160Body" xml:space="preserve"><value>• Añadido bloqueo persistente de pestañas superiores y laterales, con alternancia por doble clic; unificados los botones de cierre y los indicadores de bloqueo.
-• Home / End selecciona el primer o último elemento visible; conservado el orden con carpetas primero y los empates estables para todas las columnas y direcciones de ordenación.
-• Mejorados los menús contextuales y de fondo y los submenús de compartir; corregidos errores de enlace del ancho de encabezados al desplazarse horizontalmente.</value></data>
+  <data name="Guide182Body" xml:space="preserve"><value>• Añadidos un menú de encabezado de columnas de detalles y ajustes de columnas guardados; guardadas las líneas de cuadrícula horizontales y verticales por separado con aplicación inmediata.
+• Mantenidos fijos las rutas y el historial de pestañas bloqueadas, abriendo los destinos en una pestaña nueva del mismo panel.
+• Añadida la expansión temporal de elementos de navegación contraídos conservando el ancho de la lista; activada la edición de rutas desde la ruta de navegación actual o el espacio a su derecha.
+• Unificadas la creación de etiquetas y la asignación automática; adaptados al tema los diálogos de etiquetas, colores y acciones habituales. Corregidos el centrado, la prioridad de Escape, la alineación de filas de etiquetas y los menús contextuales de encabezados de columna.</value></data>
+  <data name="Guide181Body" xml:space="preserve"><value>• Agrupadas las actualizaciones iniciales y de paneles divididos de la lista de archivos; reducidos los tiempos de representación al inicio y los bloqueos de interfaz relacionados con el Shell.
+• Reducidos los bloqueos de interfaz por etiquetas de listas grandes, SQLite, ordenación, carga de Inicio, copiar y mover, creación de archivos, propiedades, deshacer y rehacer.
+• Corregidos navegación, favoritos, inicio de PowerShell, metadatos, fechas, colores, rutas de navegación, persistencia de etiquetas, ajustes de inicio, historial, vistas previas, atributos, reintentos y registros.
+• Tratados correctamente los apóstrofos literales en rutas de navegación directa.</value></data>
+  <data name="Guide180Body" xml:space="preserve"><value>• Añadidas la densidad de visualización de la lista de archivos y la ampliación temporal por pestaña.
+• Integrada la entrada de comandos en la barra de título; corregidos la navegación de paneles, el foco y los títulos de pestañas.
+• Corregidos el análisis de comandos, las rutas y el autocompletado, el cierre de sugerencias y la selección con ratón, la ejecución repetida, los alias de actualización y la selección. Mejorado el autocompletado con espacios y comillas sin cerrar.
+• Todo el encabezado del grupo lateral permite expandirlo o contraerlo; corregidas la selección rectangular desde las columnas de tamaño y tipo y la limpieza de la selección.</value></data>
   <data name="Guide170Body" xml:space="preserve"><value>• Añadidas la reapertura de pestañas cerradas y un menú de historial de pestañas.
 • Añadidos grupos de pestañas laterales y barras de color de grupo; mejorados la visualización inicial, los cuadros de edición de grupos, las posiciones de pestañas copiadas y la selección tras cerrar pestañas.
 • Añadida exploración asíncrona de equipos y recursos compartidos de red; corregida la detección de carpetas personales y empresariales de OneDrive.
 • Trasladado el registro de acciones habituales a un diálogo para añadirlas en los ajustes; mejorados los fondos de listas y el estilo de selección.
 • Migradas las pestañas a TabView; corregidos el parpadeo al arrastrar, los movimientos entre paneles, los cursores en límites y el inicio de la selección rectangular.</value></data>
-  <data name="Guide180Body" xml:space="preserve"><value>• Añadidas la densidad de visualización de la lista de archivos y la ampliación temporal por pestaña.
-• Integrada la entrada de comandos en la barra de título; corregidos la navegación de paneles, el foco y los títulos de pestañas.
-• Corregidos el análisis de comandos, las rutas y el autocompletado, el cierre de sugerencias y la selección con ratón, la ejecución repetida, los alias de actualización y la selección. Mejorado el autocompletado con espacios y comillas sin cerrar.
-• Todo el encabezado del grupo lateral permite expandirlo o contraerlo; corregidas la selección rectangular desde las columnas de tamaño y tipo y la limpieza de la selección.</value></data>
-  <data name="Guide181Body" xml:space="preserve"><value>• Agrupadas las actualizaciones iniciales y de paneles divididos de la lista de archivos; reducidos los tiempos de representación al inicio y los bloqueos de interfaz relacionados con el Shell.
-• Reducidos los bloqueos de interfaz por etiquetas de listas grandes, SQLite, ordenación, carga de Inicio, copiar y mover, creación de archivos, propiedades, deshacer y rehacer.
-• Corregidos navegación, favoritos, inicio de PowerShell, metadatos, fechas, colores, rutas de navegación, persistencia de etiquetas, ajustes de inicio, historial, vistas previas, atributos, reintentos y registros.
-• Tratados correctamente los apóstrofos literales en rutas de navegación directa.</value></data>
-  <data name="Guide182Body" xml:space="preserve"><value>• Añadidos un menú de encabezado de columnas de detalles y ajustes de columnas guardados; guardadas las líneas de cuadrícula horizontales y verticales por separado con aplicación inmediata.
-• Mantenidos fijos las rutas y el historial de pestañas bloqueadas, abriendo los destinos en una pestaña nueva del mismo panel.
-• Añadida la expansión temporal de elementos de navegación contraídos conservando el ancho de la lista; activada la edición de rutas desde la ruta de navegación actual o el espacio a su derecha.
-• Unificadas la creación de etiquetas y la asignación automática; adaptados al tema los diálogos de etiquetas, colores y acciones habituales. Corregidos el centrado, la prioridad de Escape, la alineación de filas de etiquetas y los menús contextuales de encabezados de columna.</value></data>
-  <data name="ResidentTabCount" xml:space="preserve"><value>{0} pestañas</value></data>
-  <data name="ResidentSplitPane" xml:space="preserve"><value>Paneles divididos</value></data>
-  <data name="ResidentExitThisWindow" xml:space="preserve"><value>Cerrar esta ventana por completo</value></data>
-  <data name="WindowIdentityBorderTitle" xml:space="preserve"><value>Identificación de ventanas</value></data>
-  <data name="ShowWindowBorder" xml:space="preserve"><value>Mostrar bordes de color cuando haya varias ventanas abiertas</value></data>
-  <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>Los bordes aparecen solo cuando hay dos o más ventanas, incluidas las de la bandeja. Cada ventana recibe un color de identificación distinto, también usado en la insignia de su icono de bandeja y en el borde de su vista previa.</value></data>
-  <data name="GuideUnreleased" xml:space="preserve"><value>Sin publicar</value></data>
-  <data name="Guide187Body" xml:space="preserve"><value>• Aplica el tema de color al diálogo de clasificación de archivos y permite cancelar con Esc. Mejora el tema de los diálogos de propiedades, confirmación de sobrescritura y etiquetas.
-• Guarda y restaura el ancho de las columnas de Detalles por carpeta. Los paneles divididos y las pestañas mantienen anchos independientes; los anchos compartidos anteriores se conservan como valores iniciales para carpetas nuevas.
-• Añadidas funciones e historial de versiones en los ocho idiomas, con el atajo de dos pulsaciones de Espacio para clasificar y el historial basado en etiquetas de Git desde el 4 de octubre.
-• Las actualizaciones de la Store se pueden descargar e instalar en la aplicación. Se espera a que terminen las operaciones con archivos y la aplicación ya no queda en la bandeja cuando debe cerrarse para actualizar.
-• Guardados y restaurados el tamaño, la posición y el estado maximizado de la ventana de ajustes.
-• Corregidas las excepciones COM al mover pestañas entre ventanas. Duplicar en una nueva ventana abre solo la pestaña seleccionada.
-• Añadidos distintivos de color, ubicación, número de pestañas y una captura anterior a ocultarse en la bandeja. Cada icono permite abrir o cerrar por completo su propia ventana.
-• Los bordes de identificación solo aparecen con varias ventanas, con colores distintos. El inicio y cierre se reflejan mediante notificaciones, con una comprobación de respaldo cada 30 segundos.
-• Los menús de la bandeja usan imágenes y descripciones preparadas, sin volver a capturarlas o calcularlas al abrirse.</value></data>
-  <data name="FutureDateGroup" xml:space="preserve">
-    <value>Futuro</value>
-  </data>
-  <data name="Guide188Body" xml:space="preserve"><value>• Mejorada la estabilidad y facilidad de uso de colores, fechas, archivos, visualización y ajustes guardados.
-• Corregidas la sincronización y transparencia del color, las fechas UTC y regionales, los grupos de fechas y el orden por fecha de creación.
-• Corregidos Unicode y mayúsculas en etiquetas, orden de columnas, historial Atrás/Adelante, rutas UNC y virtuales y comandos del sistema.
-• Mejorados el guardado de ajustes y anchos de columna, las transferencias rechazadas, los nombres de archivo, el pegado de accesos directos y los límites de vista previa.
-• Corregidos los grupos y cambios de idioma, el aislamiento de caché, el traslado de pestañas a ventanas nuevas, la reapertura desde segundo plano y los modos de vista.
-• El clic derecho selecciona un elemento no seleccionado antes de abrir su menú; mantiene la selección múltiple al pulsar un elemento seleccionado. Las líneas de Ajustes se ven mejor con temas de color.
-• Al mover una pestaña entre paneles, el panel de origen selecciona una vecina con la misma prioridad de grupo que al cerrarla. Corregido el indicador al final del grupo.
-• Reducidas las actualizaciones repetidas al mover pestañas entre paneles. Las carpetas de clasificación se crean al usarlas, no al abrir el diálogo.</value></data>
-  <data name="UpdateWaitingForFileWork" xml:space="preserve"><value>Esperando a que finalicen las operaciones con archivos…</value></data>
-  <data name="UpdateInstalling" xml:space="preserve"><value>Descargando e instalando la actualización… Fast Explorer puede cerrarse al aplicarla.</value></data>
-  <data name="Guide189Body" xml:space="preserve"><value>• Añadido soporte para superposiciones Shell registradas excluidas por el límite estándar de 15 ranuras de Windows. Mejorada la estabilidad de su obtención.
-• La columna de estado de OneDrive puede mostrar varios iconos juntos, incluidos sincronización y uso compartido.
-• Corregida la lista sin respuesta al terminar de editar un nombre sin cambios. Mejorada la espera de entrada al actualizar con F5.
-• Corregidos bloqueos durante las actualizaciones de Microsoft Store. La espera de operaciones de archivos y el progreso de descarga e instalación se muestran en cada idioma.
-• Corregidas la posición y animación de los interruptores al mostrar los ajustes por primera vez.
-• Mejorada la cancelación normal de solicitudes de iconos y estado de nube. Corregidos avisos de animación al iniciar los indicadores de carga.
-• Corregido el parpadeo o cierre del submenú Abrir con al cargar las aplicaciones sugeridas.</value></data>
-  <data name="Guide1810Body" xml:space="preserve"><value>• Pulse F5 para actualizar el panel activo. En la vista dividida, solo se actualiza el panel activo.
-• Corregido un problema que permitía cambiar el nombre de los elementos de la Papelera de reciclaje con F2 o mediante clics.</value></data>
-  <data name="Guide1811Body" xml:space="preserve"><value>• Corregidas las etiquetas de carpeta ausentes en pestañas laterales agrupadas o estrechas.
-• Corregidos conflictos entre el doble clic y el cambio de nombre diferido. Enter enfoca la lista de destino cuando termina de cargar la carpeta.
-• Mejoradas la copia de respaldo y recuperación al sobrescribir. Se protegen los datos si se pierde la respuesta de red o falla la restauración, y se avisa si requieren recuperación.
-• Renombrado en red y consulta de datos del historial ahora asíncronos para mejorar la respuesta de la interfaz.
-• Los resultados de copiar, borrar y restaurar con Deshacer se reflejan directamente en la lista, incluso si los avisos de cambios tardan o no llegan.
-• El estado de OneDrive se consulta desde arriba de las filas visibles, evitando solicitudes fuera de pantalla.
-• Añadido soporte para reiniciar tras actualizar desde Microsoft Store, guardando y restaurando pestañas, grupos, vista dividida, posición y otros datos por ventana.</value></data>
-  <data name="PermanentDelete" xml:space="preserve">
-    <value>Eliminar permanentemente</value>
-  </data>
-  <data name="PermanentDeleteConfirmMessage" xml:space="preserve">
-    <value>¿Eliminar permanentemente «{0}»?
-Esta acción no se puede deshacer.</value>
-  </data>
-  <data name="PermanentDeleteConfirmMessageMultiple" xml:space="preserve">
-    <value>¿Eliminar permanentemente estos {0} elementos?
-Esta acción no se puede deshacer.</value>
-  </data>
-  <data name="Guide1812Body" xml:space="preserve"><value>• Corregida la eliminación permanente de elementos de la Papelera y añadido un diálogo de confirmación previo.
-• La Papelera ya no muestra menús Nuevo ni permite crear archivos o carpetas.
-• Corregida la selección de todos los elementos con Ctrl+A, también después de ordenar mediante encabezados de columna.
-• La eliminación múltiple se registra como una sola operación de Deshacer. Un único Ctrl+Z restaura los elementos juntos.
-• Corregido el foco tras confirmar la eliminación o pulsar columnas como Tamaño, Tipo o Fecha, para continuar usando el teclado.
-• Corregidos los filtros cambiados durante una actualización masiva de la lista que no se aplicaban correctamente.
-• Mejoradas la comprobación de archivos eliminados y la cancelación normal de actualizaciones para evitar excepciones innecesarias.
-• Corregida la consulta del estado de OneDrive que no se reanudaba tras cancelar o actualizar solicitudes.</value></data>
-  <data name="Guide1813Body" xml:space="preserve"><value>• Los resultados de Deshacer/Rehacer por lotes se muestran juntos al terminar, en lugar de aparecer los elementos restaurados uno a uno.
-• Corregida la navegación con flechas, manteniendo el archivo actual como referencia después de pulsar columnas u ordenar.
-• Corregida la selección de filas al pulsar columnas como Tamaño, Tipo o Fecha, incluidas las selecciones con Ctrl y Shift.
-• Corregidas excepciones COM al cargar la Papelera desde varios paneles o pestañas a la vez, evitando listas incompletas.
-• Corregido el divisor central que dejaba de responder al arrastrarlo. El ancho de ambos paneles cambia de forma estable durante el arrastre.
-• El + lateral es ahora un botón ancho bajo las listas cortas o al pie del área visible en listas largas. Solo se desplaza la lista.
-• El + lateral añade al final del panel una pestaña desbloqueada y sin grupo con la ubicación actual, y la desplaza a la vista.</value></data>
-  <data name="SideTabInsertionPositionTitle" xml:space="preserve"><value>Posición de las pestañas nuevas</value></data>
-  <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>Elige dónde se añade una pestaña con el botón + de la barra lateral.</value></data>
-  <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>Añadir siempre al final</value></data>
-  <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>Añadir después de la pestaña seleccionada</value></data>
-  <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>Añadir la carpeta actual a favoritos</value></data>
-  <data name="RenameErrorInUse" xml:space="preserve"><value>El archivo o la carpeta está en uso. Cierra la aplicación que lo utiliza e inténtalo de nuevo.</value></data>
-  <data name="RenameErrorAccessDenied" xml:space="preserve"><value>No tienes permiso para cambiar el nombre de este elemento.</value></data>
-  <data name="RenameErrorAlreadyExists" xml:space="preserve"><value>Ya existe un archivo o una carpeta con el mismo nombre.</value></data>
-  <data name="RenameErrorNotFound" xml:space="preserve"><value>No se encontró el elemento cuyo nombre se quería cambiar.</value></data>
-  <data name="RenameErrorPathTooLong" xml:space="preserve"><value>La ruta o el nombre del archivo es demasiado largo.</value></data>
-  <data name="RenameErrorFailed" xml:space="preserve"><value>No se pudo cambiar el nombre del elemento.</value></data>
-  <data name="RenameErrorInProgress" xml:space="preserve"><value>Ya se está cambiando el nombre de este elemento.</value></data>
-  <data name="Guide1814Body" xml:space="preserve"><value>• Elige dónde añade pestañas el + lateral: siempre al final o justo después de la seleccionada.
-• Aclarada la ayuda del botón de favoritos: Añadir la carpeta actual a favoritos.
-• Los errores al renombrar indican la causa real en cada idioma: archivo en uso, permisos insuficientes, nombre existente, elemento ausente o ruta demasiado larga.
-• La consulta de tamaño tras renombrar y la preparación desde la barra de comandos se realizan en segundo plano, mejorando la respuesta en OneDrive y la red.
-• Los fallos de metadatos o etiquetas tras un cambio de nombre correcto ya no hacen perder el resultado ni su historial de Deshacer.
-• Haz clic en el espacio vacío del panel de navegación para expandirlo o contraerlo.
-• Corregida la apertura de archivos con la aplicación especificada.</value></data>
+  <data name="Guide160Body" xml:space="preserve"><value>• Añadido bloqueo persistente de pestañas superiores y laterales, con alternancia por doble clic; unificados los botones de cierre y los indicadores de bloqueo.
+• Home / End selecciona el primer o último elemento visible; conservado el orden con carpetas primero y los empates estables para todas las columnas y direcciones de ordenación.
+• Mejorados los menús contextuales y de fondo y los submenús de compartir; corregidos errores de enlace del ancho de encabezados al desplazarse horizontalmente.</value></data>
+  <data name="Guide150Body" xml:space="preserve"><value>• Añadidas disposiciones superior y lateral de pestañas con estado guardado; corregidos la ubicación lateral, el desplazamiento, los temas y la restauración de navegación.
+• Verificada la conservación de la selección y del destino de arrastre al añadir archivos.
+• Protegidos el historial, los comandos en cola y los reintentos o restauraciones de la Papelera para evitar actuar sobre destinos reemplazados, carpetas superiores modificadas u objetos no deseados tras combinar carpetas.</value></data>
+  <data name="Guide149Body" xml:space="preserve"><value>• Conservada la ubicación actual en rutas de navegación contraídas; mostrados la ruta seleccionada y el tamaño en la barra de estado de cada panel.
+• Conservadas las selecciones múltiples restantes, la entrada editada durante la ejecución de comandos y los paneles recién seleccionados.
+• Protegidos los datos existentes y editados simultáneamente al copiar, mover, crear archivos y extraer ZIP; limitada la decisión de sobrescribir todo a cada operación.
+• Evitadas operaciones no deseadas tras reemplazar enlaces, carpetas superiores o destinos; corregidas las comprobaciones de resultados de la Papelera.
+• Eliminada la versión de Cursor de los ajustes y normalizados la codificación y los finales de línea.</value></data>
+  <data name="Guide148Body" xml:space="preserve"><value>• Corregidos copiar, mover, pegar, arrastrar y soltar, la limpieza tras errores y el historial de deshacer. Mejoradas la protección contra sobrescritura, la conservación de atributos y la transferencia de etiquetas al mover.
+• Protegidos los archivos existentes si falla la compresión o extracción ZIP; mejorado el tratamiento de carpetas vacías y nombres duplicados; añadida validación CRC al extraer.
+• Los elementos de la Papelera siguen visibles si falla la restauración o la eliminación definitiva.
+• Mejoradas la entrada al renombrar, la selección durante actualizaciones de etiquetas y la sincronización de la vista previa; recargadas las listas tras recuperar la supervisión de archivos.
+• Corregidos el autocompletado de comandos, la liberación de supervisores al cerrar pestañas o salir de la vista dividida, las advertencias de enlace de listas y las excepciones al buscar actualizaciones en la Store.</value></data>
 </root>

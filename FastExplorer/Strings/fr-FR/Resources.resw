@@ -1050,7 +1050,102 @@ Ctrl+T : nouvel onglet / Ctrl+W : fermer l’onglet / Ctrl+Shift+T : rouvrir un 
 Ctrl+L ou Alt+D : saisir un chemin / F5 : actualiser / F2 : renommer
 Ctrl+C, X, V : copier, couper, coller / Ctrl+Z, Y : annuler, rétablir
 / : barre de commandes (saisir help pour afficher les commandes)</value></data>
+  <data name="InstallUpdateMessage" xml:space="preserve"><value>Télécharger et installer la nouvelle version maintenant ? FastExplorer peut se fermer pendant l’installation. Les opérations sur les fichiers en cours se termineront d’abord.</value></data>
+  <data name="InstallUpdateNow" xml:space="preserve"><value>Mettre à jour maintenant</value></data>
+  <data name="InstallUpdateFailedMessage" xml:space="preserve"><value>Impossible d’installer la mise à jour. Réessayez plus tard ou passez par le Microsoft Store. L’ouverture du Store fermera complètement FastExplorer.</value></data>
+  <data name="ResidentTabCount" xml:space="preserve"><value>{0} onglets</value></data>
+  <data name="ResidentSplitPane" xml:space="preserve"><value>Volets divisés</value></data>
+  <data name="ResidentExitThisWindow" xml:space="preserve"><value>Fermer complètement cette fenêtre</value></data>
+  <data name="WindowIdentityBorderTitle" xml:space="preserve"><value>Identification des fenêtres</value></data>
+  <data name="ShowWindowBorder" xml:space="preserve"><value>Afficher des bordures colorées lorsque plusieurs fenêtres sont ouvertes</value></data>
+  <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>Les bordures apparaissent uniquement à partir de deux fenêtres, y compris celles dans la zone de notification. Chaque fenêtre reçoit une couleur distincte, également utilisée pour le badge de son icône de notification et la bordure de son aperçu.</value></data>
+  <data name="GuideUnreleased" xml:space="preserve"><value>Non publié</value></data>
+  <data name="FutureDateGroup" xml:space="preserve">
+    <value>À venir</value>
+  </data>
+  <data name="UpdateWaitingForFileWork" xml:space="preserve"><value>En attente de la fin des opérations sur les fichiers…</value></data>
+  <data name="UpdateInstalling" xml:space="preserve"><value>Téléchargement et installation de la mise à jour… Fast Explorer peut se fermer lors de son application.</value></data>
+  <data name="PermanentDelete" xml:space="preserve">
+    <value>Supprimer définitivement</value>
+  </data>
+  <data name="PermanentDeleteConfirmMessage" xml:space="preserve">
+    <value>Supprimer définitivement « {0} » ?
+Cette action est irréversible.</value>
+  </data>
+  <data name="PermanentDeleteConfirmMessageMultiple" xml:space="preserve">
+    <value>Supprimer définitivement ces {0} éléments ?
+Cette action est irréversible.</value>
+  </data>
+  <data name="SideTabInsertionPositionTitle" xml:space="preserve"><value>Position des nouveaux onglets</value></data>
+  <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>Choisissez où le bouton + des onglets latéraux ajoute un onglet.</value></data>
+  <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>Toujours ajouter à la fin</value></data>
+  <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>Ajouter après l&apos;onglet sélectionné</value></data>
+  <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>Ajouter le dossier actuel aux favoris</value></data>
+  <data name="RenameErrorInUse" xml:space="preserve"><value>Le fichier ou le dossier est utilisé. Fermez l&apos;application qui l&apos;utilise et réessayez.</value></data>
+  <data name="RenameErrorAccessDenied" xml:space="preserve"><value>Vous n&apos;avez pas l&apos;autorisation de renommer cet élément.</value></data>
+  <data name="RenameErrorAlreadyExists" xml:space="preserve"><value>Un fichier ou un dossier du même nom existe déjà.</value></data>
+  <data name="RenameErrorNotFound" xml:space="preserve"><value>L&apos;élément à renommer est introuvable.</value></data>
+  <data name="RenameErrorPathTooLong" xml:space="preserve"><value>Le chemin ou le nom du fichier est trop long.</value></data>
+  <data name="RenameErrorFailed" xml:space="preserve"><value>Impossible de renommer cet élément.</value></data>
+  <data name="RenameErrorInProgress" xml:space="preserve"><value>Cet élément est déjà en cours de renommage.</value></data>
+
+  <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1814Body" xml:space="preserve"><value>• Choisissez où le + latéral ajoute les onglets : toujours à la fin ou juste après l’onglet sélectionné.
+• Infobulle du bouton de favoris clarifiée : Ajouter le dossier courant aux favoris.
+• Les erreurs de renommage indiquent la cause réelle dans chaque langue : fichier utilisé, droits insuffisants, nom existant, cible absente ou chemin trop long.
+• La lecture de taille après renommage et la préparation depuis la barre de commandes passent en arrière-plan, améliorant la réactivité sur OneDrive et le réseau.
+• Un échec de métadonnées ou de mise à jour des étiquettes après un renommage réussi ne fait plus perdre le résultat ni l’historique d’annulation.
+• Cliquez dans l’espace vide du volet de navigation pour le déplier ou le replier.
+• Ouverture des fichiers avec l’application spécifiée corrigée.</value></data>
+  <data name="Guide1813Body" xml:space="preserve"><value>• Les résultats d’annulation/rétablissement groupés s’affichent ensemble à la fin, plutôt que de voir les éléments restaurés un par un.
+• Navigation par flèches corrigée : le fichier courant reste la référence après un clic de colonne ou un tri.
+• Sélection des lignes par clic dans Taille, Type, Date et autres colonnes corrigée, y compris avec Ctrl et Maj.
+• Exceptions COM lors du chargement simultané de la Corbeille dans plusieurs volets ou onglets corrigées, évitant les listes incomplètes.
+• Arrêt du séparateur central pendant le glissement corrigé. Les deux volets se redimensionnent de façon stable pendant le déplacement.
+• Le + latéral devient un bouton large sous les listes courtes ou au bas de la zone visible pour les longues. Seule la liste défile.
+• Le + latéral ajoute en fin de volet un onglet déverrouillé sans groupe au même emplacement, puis le fait défiler dans la zone visible.</value></data>
+  <data name="Guide1812Body" xml:space="preserve"><value>• Suppression définitive des éléments de la Corbeille corrigée et confirmation ajoutée avant suppression.
+• La Corbeille n’affiche plus de menus Nouveau et n’autorise plus la création de fichiers ou dossiers.
+• Sélection de tous les éléments par Ctrl+A corrigée, y compris après un tri par en-tête de colonne.
+• Une suppression multiple forme une seule entrée Annuler. Un seul Ctrl+Z restaure ensemble les éléments supprimés.
+• Focus corrigé après confirmation de suppression ou clic dans Taille, Type, Date et d’autres colonnes, pour poursuivre au clavier.
+• Filtres modifiés pendant une actualisation groupée de la liste désormais appliqués correctement.
+• Vérification des fichiers supprimés et annulation normale des actualisations améliorées pour éviter les exceptions inutiles.
+• Récupération de l’état OneDrive qui ne reprenait pas après annulation ou actualisation des demandes corrigée.</value></data>
+  <data name="Guide1811Body" xml:space="preserve"><value>• Étiquettes de dossier absentes des onglets latéraux groupés ou étroits corrigées.
+• Conflits entre double-clic et renommage différé corrigés. Entrée place le focus sur la liste cible après le chargement du dossier.
+• Sauvegarde et restauration lors de l’écrasement améliorées. Données préservées après perte de réponse réseau ou échec de restauration, avec notification si une récupération est nécessaire.
+• Renommage réseau et lecture des métadonnées d’historique rendus asynchrones pour améliorer la réactivité.
+• Copie, suppression et restauration par Annuler actualisent directement les listes, même si les notifications de fichiers tardent ou manquent.
+• État OneDrive demandé depuis le haut des lignes visibles, sans requêtes inutiles hors écran.
+• Prise en charge du redémarrage après mise à jour Microsoft Store. Onglets, groupes, volets, position et autres états sauvegardés et restaurés par fenêtre.</value></data>
+  <data name="Guide1810Body" xml:space="preserve"><value>• Appuyez sur F5 pour actualiser le volet actif. En vue fractionnée, seul le volet actif est actualisé.
+• Correction d’un problème qui permettait de renommer les éléments de la Corbeille avec F2 ou par un clic de souris.</value></data>
+  <data name="Guide189Body" xml:space="preserve"><value>• Prise en charge des superpositions Shell enregistrées exclues par la limite standard de 15 emplacements Windows. Récupération plus stable.
+• La colonne d’état OneDrive peut afficher plusieurs icônes ensemble, dont la synchronisation et le partage.
+• Liste bloquée après la fin d’une édition de nom sans modification corrigée. Attente de saisie pendant F5 améliorée.
+• Blocages pendant les mises à jour Microsoft Store corrigés. Attente des opérations de fichiers et progression du téléchargement et de l’installation affichées dans chaque langue.
+• Position et animations incorrectes des interrupteurs au premier affichage des paramètres corrigées.
+• Annulation normale des demandes d’icônes et d’état cloud améliorée. Avertissements d’animation des indicateurs de chargement au démarrage corrigés.
+• Scintillement ou fermeture du sous-menu Ouvrir avec pendant le chargement des applications corrigés.</value></data>
+  <data name="Guide188Body" xml:space="preserve"><value>• Amélioration de la stabilité et de l’utilisation des couleurs, dates, fichiers, affichage et réglages enregistrés.
+• Correction de la synchronisation et transparence des couleurs, des dates UTC et régionales, des groupes de dates et du tri par date de création.
+• Correction d’Unicode et de la casse des tags, du tri des colonnes, de l’historique Précédent/Suivant, des chemins UNC et virtuels et des commandes système.
+• Amélioration de l’enregistrement des réglages et largeurs de colonnes, des transferts refusés, des noms de fichiers, du collage de raccourcis et des limites d’aperçu.
+• Correction des groupes et changements de langue, de l’isolation du cache, du déplacement d’onglets vers une nouvelle fenêtre, de la réouverture en arrière-plan et des modes d’affichage.
+• Le clic droit sélectionne un élément non sélectionné avant d’ouvrir son menu ; la sélection multiple est conservée sur un élément sélectionné. Les séparateurs des réglages sont plus visibles avec les thèmes colorés.
+• Après le déplacement d’un onglet entre volets, le volet source sélectionne un voisin avec la même priorité de groupe qu’à la fermeture. Correction du repère en fin de groupe.
+• Réduction des mises à jour répétées lors du déplacement entre volets. Les dossiers de classement sont créés à leur utilisation, pas à l’ouverture du dialogue.</value></data>
+  <data name="Guide187Body" xml:space="preserve"><value>• Application du thème de couleur à la boîte de classement des fichiers et annulation avec Échap. Amélioration du thème des propriétés, des confirmations de remplacement et des boîtes de tags.
+• Enregistrement et restauration de la largeur des colonnes de la vue Détails par dossier. Les volets et les onglets gardent des largeurs indépendantes ; les anciennes largeurs communes restent les valeurs initiales des nouveaux dossiers.
+• Ajout des fonctionnalités et de l’historique dans les huit langues, avec le classement par double appui sur Espace et les versions issues des étiquettes Git depuis le 4 octobre.
+• Téléchargement et installation des mises à jour du Store dans l’application. Les opérations sur les fichiers se terminent d’abord et l’application ne reste plus dans la zone de notification lorsqu’elle doit se fermer pour la mise à jour.
+• Mémorisation et restauration de la taille, de la position et de l’état agrandi de la fenêtre des paramètres.
+• Correction des exceptions COM lors du déplacement d’onglets entre fenêtres. La duplication dans une nouvelle fenêtre n’ouvre que l’onglet sélectionné.
+• Ajout de repères colorés, de l’emplacement, du nombre d’onglets et d’une capture avant masquage dans la zone de notification. Chaque icône rouvre ou ferme complètement sa propre fenêtre.
+• Les bordures d’identification n’apparaissent qu’avec plusieurs fenêtres, avec des couleurs distinctes. Les ouvertures et fermetures sont signalées par notification, avec une vérification de secours toutes les 30 secondes.
+• Les menus de notification réutilisent les images et descriptions préparées, sans nouvelle capture ni nouveau calcul à l’ouverture.</value></data>
   <data name="Guide186Body" xml:space="preserve"><value>• Correction des transitions de la liste des fichiers et de l’annulation depuis la Corbeille.
 • Ctrl+Home / End cible désormais la bonne liste après un clic dans un espace vide d’un volet divisé.</value></data>
   <data name="Guide185Body" xml:space="preserve"><value>• Ajout de l’état de synchronisation OneDrive et des superpositions du Shell ; réduction du scintillement à l’actualisation.
@@ -1065,130 +1160,37 @@ Ctrl+C, X, V : copier, couper, coller / Ctrl+Z, Y : annuler, rétablir
 • Amélioration du déplacement d’onglets entre volets et de la saisie de chemins dans le fil d’Ariane ; interdiction de modifier les chemins virtuels de recherche par étiquette et centrage des messages avec thème sur l’application.
 • Réduction des découvertes réseau en double, classement des appareils et utilisation des icônes Windows. Correction de la progression de découverte, des requêtes de taille, du changement de vue et de l’historique de retour.
 • Activation de précédent et suivant à la souris dans l’Accueil ; amélioration des suggestions Ouvrir avec, des noms et des icônes d’applications.</value></data>
-  <data name="InstallUpdateMessage" xml:space="preserve"><value>Télécharger et installer la nouvelle version maintenant ? FastExplorer peut se fermer pendant l’installation. Les opérations sur les fichiers en cours se termineront d’abord.</value></data>
-  <data name="InstallUpdateNow" xml:space="preserve"><value>Mettre à jour maintenant</value></data>
-  <data name="InstallUpdateFailedMessage" xml:space="preserve"><value>Impossible d’installer la mise à jour. Réessayez plus tard ou passez par le Microsoft Store. L’ouverture du Store fermera complètement FastExplorer.</value></data>
-  <data name="Guide148Body" xml:space="preserve"><value>• Correction de la copie, du déplacement, du collage, du glisser-déposer, du nettoyage après échec et de l’historique d’annulation. Amélioration de la protection contre l’écrasement, de la conservation des attributs et du transfert des étiquettes lors des déplacements.
-• Protection des fichiers existants en cas d’échec de compression ou d’extraction ZIP ; amélioration du traitement des dossiers vides et des noms en double ; ajout de la validation CRC à l’extraction.
-• Les éléments de la Corbeille restent visibles si la restauration ou la suppression définitive échoue.
-• Amélioration de la saisie de renommage, de la sélection pendant les mises à jour d’étiquettes et de la synchronisation de l’aperçu ; rechargement des listes après rétablissement de la surveillance des fichiers.
-• Correction de la complétion des commandes, de la libération des surveillances à la fermeture des onglets ou à la sortie de la vue divisée, des avertissements de liaison des listes et des exceptions de recherche de mises à jour du Store.</value></data>
-  <data name="Guide149Body" xml:space="preserve"><value>• Conservation de l’emplacement courant dans le fil d’Ariane réduit ; affichage du chemin sélectionné et de la taille dans la barre d’état de chaque volet.
-• Conservation des sélections multiples restantes, de la saisie modifiée pendant l’exécution d’une commande et des volets nouvellement sélectionnés.
-• Protection des données existantes et modifiées simultanément lors de la copie, du déplacement, de la création de fichiers et de l’extraction ZIP ; décision de tout écraser limitée à chaque opération.
-• Prévention des opérations involontaires après remplacement de liens, dossiers parents ou cibles ; correction de la vérification des résultats de la Corbeille.
-• Suppression de la version de Cursor dans les paramètres et uniformisation de l’encodage et des fins de ligne.</value></data>
-  <data name="Guide150Body" xml:space="preserve"><value>• Ajout des dispositions d’onglets supérieure et latérale avec état enregistré ; correction du placement latéral, du défilement, des thèmes et de la restauration de la navigation.
-• Vérification de la conservation de la sélection et de la cible de glissement lors de l’ajout de fichiers.
-• Protection de l’historique, des commandes en attente et des nouvelles tentatives ou restaurations de la Corbeille contre les cibles remplacées, les parents modifiés et les objets involontaires après fusion de dossiers.</value></data>
-  <data name="Guide160Body" xml:space="preserve"><value>• Ajout du verrouillage persistant des onglets supérieurs et latéraux, activable par double-clic ; uniformisation des boutons de fermeture et des indicateurs de verrouillage.
-• Home / End sélectionne le premier ou dernier élément visible ; maintien des dossiers en premier et d’un ordre stable en cas d’égalité pour toutes les colonnes et directions de tri.
-• Amélioration des menus contextuels et d’arrière-plan et des sous-menus de partage ; correction des erreurs de liaison de largeur des en-têtes lors du défilement horizontal.</value></data>
+  <data name="Guide182Body" xml:space="preserve"><value>• Ajout d’un menu d’en-tête des colonnes de détails et des paramètres de colonnes enregistrés ; mémorisation indépendante des lignes de grille horizontales et verticales avec application immédiate.
+• Maintien des chemins et de l’historique des onglets verrouillés ; ouverture des destinations dans un nouvel onglet du même volet.
+• Ajout du développement temporaire des éléments de navigation réduits en conservant la largeur de liste ; édition du chemin depuis le fil d’Ariane courant ou l’espace à sa droite.
+• Uniformisation de la création d’étiquettes et de leur attribution automatique ; application du thème aux boîtes d’étiquettes, de couleurs et d’actions courantes. Correction du centrage, de la priorité d’Escape, de l’alignement des lignes d’étiquettes et des menus contextuels des en-têtes de colonnes.</value></data>
+  <data name="Guide181Body" xml:space="preserve"><value>• Regroupement des mises à jour initiales et des volets divisés de la liste des fichiers ; réduction des attentes de rendu au démarrage et des blocages d’interface liés au Shell.
+• Réduction des blocages d’interface dus aux étiquettes de grandes listes, à SQLite, au tri, au chargement de l’Accueil, à la copie et au déplacement, à la création de fichiers, aux propriétés, à l’annulation et au rétablissement.
+• Correction de la navigation, des favoris, du lancement de PowerShell, des métadonnées, des dates, des couleurs, du fil d’Ariane, de la conservation des étiquettes, des paramètres de démarrage, de l’historique, des aperçus, des attributs, des nouvelles tentatives et de la journalisation.
+• Traitement correct des apostrophes littérales dans les chemins de navigation directe.</value></data>
+  <data name="Guide180Body" xml:space="preserve"><value>• Ajout de la densité d’affichage de la liste des fichiers et du zoom temporaire par onglet.
+• Intégration de la saisie des commandes dans la barre de titre ; correction de la navigation entre volets, du focus et des titres d’onglets.
+• Correction de l’analyse des commandes, des chemins et de la complétion, de la fermeture des suggestions et de leur sélection à la souris, de l’exécution répétée, des alias d’actualisation et de la sélection. Amélioration de la complétion avec espaces et guillemets non fermés.
+• Tout l’en-tête d’un groupe d’onglets latéral permet de le développer ou réduire ; correction de la sélection rectangulaire depuis les colonnes de taille et de type et de l’effacement de la sélection.</value></data>
   <data name="Guide170Body" xml:space="preserve"><value>• Ajout de la réouverture des onglets fermés et d’un menu d’historique des onglets.
 • Ajout de groupes d’onglets latéraux et de barres de couleur de groupe ; amélioration de l’affichage initial, des fenêtres de modification des groupes, de la position des onglets copiés et de la sélection après fermeture.
 • Ajout de la navigation asynchrone parmi les ordinateurs et partages réseau ; correction de la détection des dossiers OneDrive personnels et professionnels.
 • Déplacement de l’enregistrement des actions courantes dans une boîte d’ajout des paramètres ; amélioration des arrière-plans des listes et du style de sélection.
 • Migration des onglets vers TabView ; correction du scintillement au glissement, des déplacements entre volets, des curseurs aux limites et du début de la sélection rectangulaire.</value></data>
-  <data name="Guide180Body" xml:space="preserve"><value>• Ajout de la densité d’affichage de la liste des fichiers et du zoom temporaire par onglet.
-• Intégration de la saisie des commandes dans la barre de titre ; correction de la navigation entre volets, du focus et des titres d’onglets.
-• Correction de l’analyse des commandes, des chemins et de la complétion, de la fermeture des suggestions et de leur sélection à la souris, de l’exécution répétée, des alias d’actualisation et de la sélection. Amélioration de la complétion avec espaces et guillemets non fermés.
-• Tout l’en-tête d’un groupe d’onglets latéral permet de le développer ou réduire ; correction de la sélection rectangulaire depuis les colonnes de taille et de type et de l’effacement de la sélection.</value></data>
-  <data name="Guide181Body" xml:space="preserve"><value>• Regroupement des mises à jour initiales et des volets divisés de la liste des fichiers ; réduction des attentes de rendu au démarrage et des blocages d’interface liés au Shell.
-• Réduction des blocages d’interface dus aux étiquettes de grandes listes, à SQLite, au tri, au chargement de l’Accueil, à la copie et au déplacement, à la création de fichiers, aux propriétés, à l’annulation et au rétablissement.
-• Correction de la navigation, des favoris, du lancement de PowerShell, des métadonnées, des dates, des couleurs, du fil d’Ariane, de la conservation des étiquettes, des paramètres de démarrage, de l’historique, des aperçus, des attributs, des nouvelles tentatives et de la journalisation.
-• Traitement correct des apostrophes littérales dans les chemins de navigation directe.</value></data>
-  <data name="Guide182Body" xml:space="preserve"><value>• Ajout d’un menu d’en-tête des colonnes de détails et des paramètres de colonnes enregistrés ; mémorisation indépendante des lignes de grille horizontales et verticales avec application immédiate.
-• Maintien des chemins et de l’historique des onglets verrouillés ; ouverture des destinations dans un nouvel onglet du même volet.
-• Ajout du développement temporaire des éléments de navigation réduits en conservant la largeur de liste ; édition du chemin depuis le fil d’Ariane courant ou l’espace à sa droite.
-• Uniformisation de la création d’étiquettes et de leur attribution automatique ; application du thème aux boîtes d’étiquettes, de couleurs et d’actions courantes. Correction du centrage, de la priorité d’Escape, de l’alignement des lignes d’étiquettes et des menus contextuels des en-têtes de colonnes.</value></data>
-  <data name="ResidentTabCount" xml:space="preserve"><value>{0} onglets</value></data>
-  <data name="ResidentSplitPane" xml:space="preserve"><value>Volets divisés</value></data>
-  <data name="ResidentExitThisWindow" xml:space="preserve"><value>Fermer complètement cette fenêtre</value></data>
-  <data name="WindowIdentityBorderTitle" xml:space="preserve"><value>Identification des fenêtres</value></data>
-  <data name="ShowWindowBorder" xml:space="preserve"><value>Afficher des bordures colorées lorsque plusieurs fenêtres sont ouvertes</value></data>
-  <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>Les bordures apparaissent uniquement à partir de deux fenêtres, y compris celles dans la zone de notification. Chaque fenêtre reçoit une couleur distincte, également utilisée pour le badge de son icône de notification et la bordure de son aperçu.</value></data>
-  <data name="GuideUnreleased" xml:space="preserve"><value>Non publié</value></data>
-  <data name="Guide187Body" xml:space="preserve"><value>• Application du thème de couleur à la boîte de classement des fichiers et annulation avec Échap. Amélioration du thème des propriétés, des confirmations de remplacement et des boîtes de tags.
-• Enregistrement et restauration de la largeur des colonnes de la vue Détails par dossier. Les volets et les onglets gardent des largeurs indépendantes ; les anciennes largeurs communes restent les valeurs initiales des nouveaux dossiers.
-• Ajout des fonctionnalités et de l’historique dans les huit langues, avec le classement par double appui sur Espace et les versions issues des étiquettes Git depuis le 4 octobre.
-• Téléchargement et installation des mises à jour du Store dans l’application. Les opérations sur les fichiers se terminent d’abord et l’application ne reste plus dans la zone de notification lorsqu’elle doit se fermer pour la mise à jour.
-• Mémorisation et restauration de la taille, de la position et de l’état agrandi de la fenêtre des paramètres.
-• Correction des exceptions COM lors du déplacement d’onglets entre fenêtres. La duplication dans une nouvelle fenêtre n’ouvre que l’onglet sélectionné.
-• Ajout de repères colorés, de l’emplacement, du nombre d’onglets et d’une capture avant masquage dans la zone de notification. Chaque icône rouvre ou ferme complètement sa propre fenêtre.
-• Les bordures d’identification n’apparaissent qu’avec plusieurs fenêtres, avec des couleurs distinctes. Les ouvertures et fermetures sont signalées par notification, avec une vérification de secours toutes les 30 secondes.
-• Les menus de notification réutilisent les images et descriptions préparées, sans nouvelle capture ni nouveau calcul à l’ouverture.</value></data>
-  <data name="FutureDateGroup" xml:space="preserve">
-    <value>À venir</value>
-  </data>
-  <data name="Guide188Body" xml:space="preserve"><value>• Amélioration de la stabilité et de l’utilisation des couleurs, dates, fichiers, affichage et réglages enregistrés.
-• Correction de la synchronisation et transparence des couleurs, des dates UTC et régionales, des groupes de dates et du tri par date de création.
-• Correction d’Unicode et de la casse des tags, du tri des colonnes, de l’historique Précédent/Suivant, des chemins UNC et virtuels et des commandes système.
-• Amélioration de l’enregistrement des réglages et largeurs de colonnes, des transferts refusés, des noms de fichiers, du collage de raccourcis et des limites d’aperçu.
-• Correction des groupes et changements de langue, de l’isolation du cache, du déplacement d’onglets vers une nouvelle fenêtre, de la réouverture en arrière-plan et des modes d’affichage.
-• Le clic droit sélectionne un élément non sélectionné avant d’ouvrir son menu ; la sélection multiple est conservée sur un élément sélectionné. Les séparateurs des réglages sont plus visibles avec les thèmes colorés.
-• Après le déplacement d’un onglet entre volets, le volet source sélectionne un voisin avec la même priorité de groupe qu’à la fermeture. Correction du repère en fin de groupe.
-• Réduction des mises à jour répétées lors du déplacement entre volets. Les dossiers de classement sont créés à leur utilisation, pas à l’ouverture du dialogue.</value></data>
-  <data name="UpdateWaitingForFileWork" xml:space="preserve"><value>En attente de la fin des opérations sur les fichiers…</value></data>
-  <data name="UpdateInstalling" xml:space="preserve"><value>Téléchargement et installation de la mise à jour… Fast Explorer peut se fermer lors de son application.</value></data>
-  <data name="Guide189Body" xml:space="preserve"><value>• Prise en charge des superpositions Shell enregistrées exclues par la limite standard de 15 emplacements Windows. Récupération plus stable.
-• La colonne d’état OneDrive peut afficher plusieurs icônes ensemble, dont la synchronisation et le partage.
-• Liste bloquée après la fin d’une édition de nom sans modification corrigée. Attente de saisie pendant F5 améliorée.
-• Blocages pendant les mises à jour Microsoft Store corrigés. Attente des opérations de fichiers et progression du téléchargement et de l’installation affichées dans chaque langue.
-• Position et animations incorrectes des interrupteurs au premier affichage des paramètres corrigées.
-• Annulation normale des demandes d’icônes et d’état cloud améliorée. Avertissements d’animation des indicateurs de chargement au démarrage corrigés.
-• Scintillement ou fermeture du sous-menu Ouvrir avec pendant le chargement des applications corrigés.</value></data>
-  <data name="Guide1810Body" xml:space="preserve"><value>• Appuyez sur F5 pour actualiser le volet actif. En vue fractionnée, seul le volet actif est actualisé.
-• Correction d’un problème qui permettait de renommer les éléments de la Corbeille avec F2 ou par un clic de souris.</value></data>
-  <data name="Guide1811Body" xml:space="preserve"><value>• Étiquettes de dossier absentes des onglets latéraux groupés ou étroits corrigées.
-• Conflits entre double-clic et renommage différé corrigés. Entrée place le focus sur la liste cible après le chargement du dossier.
-• Sauvegarde et restauration lors de l’écrasement améliorées. Données préservées après perte de réponse réseau ou échec de restauration, avec notification si une récupération est nécessaire.
-• Renommage réseau et lecture des métadonnées d’historique rendus asynchrones pour améliorer la réactivité.
-• Copie, suppression et restauration par Annuler actualisent directement les listes, même si les notifications de fichiers tardent ou manquent.
-• État OneDrive demandé depuis le haut des lignes visibles, sans requêtes inutiles hors écran.
-• Prise en charge du redémarrage après mise à jour Microsoft Store. Onglets, groupes, volets, position et autres états sauvegardés et restaurés par fenêtre.</value></data>
-  <data name="PermanentDelete" xml:space="preserve">
-    <value>Supprimer définitivement</value>
-  </data>
-  <data name="PermanentDeleteConfirmMessage" xml:space="preserve">
-    <value>Supprimer définitivement « {0} » ?
-Cette action est irréversible.</value>
-  </data>
-  <data name="PermanentDeleteConfirmMessageMultiple" xml:space="preserve">
-    <value>Supprimer définitivement ces {0} éléments ?
-Cette action est irréversible.</value>
-  </data>
-  <data name="Guide1812Body" xml:space="preserve"><value>• Suppression définitive des éléments de la Corbeille corrigée et confirmation ajoutée avant suppression.
-• La Corbeille n’affiche plus de menus Nouveau et n’autorise plus la création de fichiers ou dossiers.
-• Sélection de tous les éléments par Ctrl+A corrigée, y compris après un tri par en-tête de colonne.
-• Une suppression multiple forme une seule entrée Annuler. Un seul Ctrl+Z restaure ensemble les éléments supprimés.
-• Focus corrigé après confirmation de suppression ou clic dans Taille, Type, Date et d’autres colonnes, pour poursuivre au clavier.
-• Filtres modifiés pendant une actualisation groupée de la liste désormais appliqués correctement.
-• Vérification des fichiers supprimés et annulation normale des actualisations améliorées pour éviter les exceptions inutiles.
-• Récupération de l’état OneDrive qui ne reprenait pas après annulation ou actualisation des demandes corrigée.</value></data>
-  <data name="Guide1813Body" xml:space="preserve"><value>• Les résultats d’annulation/rétablissement groupés s’affichent ensemble à la fin, plutôt que de voir les éléments restaurés un par un.
-• Navigation par flèches corrigée : le fichier courant reste la référence après un clic de colonne ou un tri.
-• Sélection des lignes par clic dans Taille, Type, Date et autres colonnes corrigée, y compris avec Ctrl et Maj.
-• Exceptions COM lors du chargement simultané de la Corbeille dans plusieurs volets ou onglets corrigées, évitant les listes incomplètes.
-• Arrêt du séparateur central pendant le glissement corrigé. Les deux volets se redimensionnent de façon stable pendant le déplacement.
-• Le + latéral devient un bouton large sous les listes courtes ou au bas de la zone visible pour les longues. Seule la liste défile.
-• Le + latéral ajoute en fin de volet un onglet déverrouillé sans groupe au même emplacement, puis le fait défiler dans la zone visible.</value></data>
-  <data name="SideTabInsertionPositionTitle" xml:space="preserve"><value>Position des nouveaux onglets</value></data>
-  <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>Choisissez où le bouton + des onglets latéraux ajoute un onglet.</value></data>
-  <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>Toujours ajouter à la fin</value></data>
-  <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>Ajouter après l&apos;onglet sélectionné</value></data>
-  <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>Ajouter le dossier actuel aux favoris</value></data>
-  <data name="RenameErrorInUse" xml:space="preserve"><value>Le fichier ou le dossier est utilisé. Fermez l&apos;application qui l&apos;utilise et réessayez.</value></data>
-  <data name="RenameErrorAccessDenied" xml:space="preserve"><value>Vous n&apos;avez pas l&apos;autorisation de renommer cet élément.</value></data>
-  <data name="RenameErrorAlreadyExists" xml:space="preserve"><value>Un fichier ou un dossier du même nom existe déjà.</value></data>
-  <data name="RenameErrorNotFound" xml:space="preserve"><value>L&apos;élément à renommer est introuvable.</value></data>
-  <data name="RenameErrorPathTooLong" xml:space="preserve"><value>Le chemin ou le nom du fichier est trop long.</value></data>
-  <data name="RenameErrorFailed" xml:space="preserve"><value>Impossible de renommer cet élément.</value></data>
-  <data name="RenameErrorInProgress" xml:space="preserve"><value>Cet élément est déjà en cours de renommage.</value></data>
-  <data name="Guide1814Body" xml:space="preserve"><value>• Choisissez où le + latéral ajoute les onglets : toujours à la fin ou juste après l’onglet sélectionné.
-• Infobulle du bouton de favoris clarifiée : Ajouter le dossier courant aux favoris.
-• Les erreurs de renommage indiquent la cause réelle dans chaque langue : fichier utilisé, droits insuffisants, nom existant, cible absente ou chemin trop long.
-• La lecture de taille après renommage et la préparation depuis la barre de commandes passent en arrière-plan, améliorant la réactivité sur OneDrive et le réseau.
-• Un échec de métadonnées ou de mise à jour des étiquettes après un renommage réussi ne fait plus perdre le résultat ni l’historique d’annulation.
-• Cliquez dans l’espace vide du volet de navigation pour le déplier ou le replier.
-• Ouverture des fichiers avec l’application spécifiée corrigée.</value></data>
+  <data name="Guide160Body" xml:space="preserve"><value>• Ajout du verrouillage persistant des onglets supérieurs et latéraux, activable par double-clic ; uniformisation des boutons de fermeture et des indicateurs de verrouillage.
+• Home / End sélectionne le premier ou dernier élément visible ; maintien des dossiers en premier et d’un ordre stable en cas d’égalité pour toutes les colonnes et directions de tri.
+• Amélioration des menus contextuels et d’arrière-plan et des sous-menus de partage ; correction des erreurs de liaison de largeur des en-têtes lors du défilement horizontal.</value></data>
+  <data name="Guide150Body" xml:space="preserve"><value>• Ajout des dispositions d’onglets supérieure et latérale avec état enregistré ; correction du placement latéral, du défilement, des thèmes et de la restauration de la navigation.
+• Vérification de la conservation de la sélection et de la cible de glissement lors de l’ajout de fichiers.
+• Protection de l’historique, des commandes en attente et des nouvelles tentatives ou restaurations de la Corbeille contre les cibles remplacées, les parents modifiés et les objets involontaires après fusion de dossiers.</value></data>
+  <data name="Guide149Body" xml:space="preserve"><value>• Conservation de l’emplacement courant dans le fil d’Ariane réduit ; affichage du chemin sélectionné et de la taille dans la barre d’état de chaque volet.
+• Conservation des sélections multiples restantes, de la saisie modifiée pendant l’exécution d’une commande et des volets nouvellement sélectionnés.
+• Protection des données existantes et modifiées simultanément lors de la copie, du déplacement, de la création de fichiers et de l’extraction ZIP ; décision de tout écraser limitée à chaque opération.
+• Prévention des opérations involontaires après remplacement de liens, dossiers parents ou cibles ; correction de la vérification des résultats de la Corbeille.
+• Suppression de la version de Cursor dans les paramètres et uniformisation de l’encodage et des fins de ligne.</value></data>
+  <data name="Guide148Body" xml:space="preserve"><value>• Correction de la copie, du déplacement, du collage, du glisser-déposer, du nettoyage après échec et de l’historique d’annulation. Amélioration de la protection contre l’écrasement, de la conservation des attributs et du transfert des étiquettes lors des déplacements.
+• Protection des fichiers existants en cas d’échec de compression ou d’extraction ZIP ; amélioration du traitement des dossiers vides et des noms en double ; ajout de la validation CRC à l’extraction.
+• Les éléments de la Corbeille restent visibles si la restauration ou la suppression définitive échoue.
+• Amélioration de la saisie de renommage, de la sélection pendant les mises à jour d’étiquettes et de la synchronisation de l’aperçu ; rechargement des listes après rétablissement de la surveillance des fichiers.
+• Correction de la complétion des commandes, de la libération des surveillances à la fermeture des onglets ou à la sortie de la vue divisée, des avertissements de liaison des listes et des exceptions de recherche de mises à jour du Store.</value></data>
 </root>

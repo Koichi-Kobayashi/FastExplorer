@@ -1050,7 +1050,102 @@ Ctrl+T：新しいタブ / Ctrl+W：タブを閉じる / Ctrl+Shift+T：閉じ�
 Ctrl+L または Alt+D：パス入力 / F5：更新 / F2：名前変更
 Ctrl+C・X・V：コピー・切り取り・貼り付け / Ctrl+Z・Y：元に戻す・やり直し
 /：コマンドバー（help でコマンド一覧）</value></data>
+  <data name="InstallUpdateMessage" xml:space="preserve"><value>新しいバージョンをダウンロードして適用します。更新時はFastExplorerが終了する場合があります。進行中のファイル処理は完了を待ちます。</value></data>
+  <data name="InstallUpdateNow" xml:space="preserve"><value>今すぐ更新</value></data>
+  <data name="InstallUpdateFailedMessage" xml:space="preserve"><value>アプリ内で更新を適用できませんでした。後で再試行するか、Microsoft Storeを開いて更新できます。Storeを開くとFastExplorerを完全に終了します。</value></data>
+  <data name="ResidentTabCount" xml:space="preserve"><value>タブ {0} 件</value></data>
+  <data name="ResidentSplitPane" xml:space="preserve"><value>左右分割</value></data>
+  <data name="ResidentExitThisWindow" xml:space="preserve"><value>このウィンドウを完全に終了</value></data>
+  <data name="WindowIdentityBorderTitle" xml:space="preserve"><value>ウィンドウの識別</value></data>
+  <data name="ShowWindowBorder" xml:space="preserve"><value>複数のウィンドウがあるときに色付きの枠線を表示する</value></data>
+  <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>トレイに格納中のものを含め、ウィンドウが2つ以上あるときだけ枠線を表示します。ウィンドウごとに異なる識別色を割り当て、トレイアイコンの目印とプレビューの枠線にも同じ色を使います。</value></data>
+  <data name="GuideUnreleased" xml:space="preserve"><value>未リリース</value></data>
+  <data name="FutureDateGroup" xml:space="preserve">
+    <value>未来</value>
+  </data>
+  <data name="UpdateWaitingForFileWork" xml:space="preserve"><value>ファイル処理の完了を待っています…</value></data>
+  <data name="UpdateInstalling" xml:space="preserve"><value>更新をダウンロードして適用しています… 適用時にFast Explorerが終了する場合があります。</value></data>
+  <data name="PermanentDelete" xml:space="preserve">
+    <value>完全に削除</value>
+  </data>
+  <data name="PermanentDeleteConfirmMessage" xml:space="preserve">
+    <value>「{0}」を完全に削除しますか？
+削除すると元に戻せません。</value>
+  </data>
+  <data name="PermanentDeleteConfirmMessageMultiple" xml:space="preserve">
+    <value>{0}個の項目を完全に削除しますか？
+削除すると元に戻せません。</value>
+  </data>
+  <data name="SideTabInsertionPositionTitle" xml:space="preserve"><value>新しいタブの追加位置</value></data>
+  <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>サイドタブの「＋」ボタンで追加するタブの位置を選択します。</value></data>
+  <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>常に末尾に追加</value></data>
+  <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>選択中のタブの直後に追加</value></data>
+  <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>現在のフォルダーをお気に入りに追加</value></data>
+  <data name="RenameErrorInUse" xml:space="preserve"><value>ファイルまたはフォルダーが使用中のため、名前を変更できませんでした。使用しているアプリを閉じてから、もう一度お試しください。</value></data>
+  <data name="RenameErrorAccessDenied" xml:space="preserve"><value>名前を変更するためのアクセス権限がありません。</value></data>
+  <data name="RenameErrorAlreadyExists" xml:space="preserve"><value>同じ名前のファイルまたはフォルダーが既に存在します。</value></data>
+  <data name="RenameErrorNotFound" xml:space="preserve"><value>名前を変更する対象が見つかりませんでした。</value></data>
+  <data name="RenameErrorPathTooLong" xml:space="preserve"><value>パスまたはファイル名が長すぎるため、名前を変更できませんでした。</value></data>
+  <data name="RenameErrorFailed" xml:space="preserve"><value>名前を変更できませんでした。</value></data>
+  <data name="RenameErrorInProgress" xml:space="preserve"><value>この項目の名前変更は既に処理中です。</value></data>
+
+  <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>2026年10月4日以降のGit履歴を、バージョンタグごとにまとめています。新しい順に表示しています。</value></data>
+  <data name="Guide1814Body" xml:space="preserve"><value>• サイドタブの「＋」で新しいタブを追加する位置を、「常に末尾」「選択中のタブの直後」から設定できるようにしました。
+• お気に入り追加ボタンの説明を「現在のフォルダーをお気に入りに追加」に変更し、登録対象を明確にしました。
+• 名前変更のエラーを、使用中・権限不足・同名の項目あり・対象なし・パスが長すぎるなど、実際の原因に応じて各言語で表示するよう改善しました。
+• 名前変更後のサイズ取得やコマンドバーからの名前変更時の事前処理をバックグラウンドで行い、OneDriveやネットワーク上の操作中の画面応答性を改善しました。
+• 名前変更後のメタデータ取得やタグ更新が失敗しても、成功した名前変更やUndo履歴を失わないようにしました。
+• ナビゲーションペインの空白部分をクリックして、ペインを開閉できるようにしました。
+• 指定したアプリでファイルを開く処理を修正しました。</value></data>
+  <data name="Guide1813Body" xml:space="preserve"><value>• 複数項目のUndo・Redo結果を処理完了後にまとめて一覧へ反映し、復元中に項目が1件ずつ表示される動作を改善しました。
+• ファイル一覧の方向キー移動を修正し、列のクリックや並べ替え後も操作中のファイルを基準に移動できるようにしました。
+• サイズ・種類・日時など名前以外の列をクリックしたときの行選択を修正し、Ctrl・Shiftによる選択操作にも対応しました。
+• 複数のペインやタブでごみ箱を同時に読み込む際のCOM例外を修正し、一覧が欠ける問題を改善しました。
+• 中央の分割バーをドラッグしたときにリサイズが途中で止まる問題を修正し、ドラッグ中も左右の幅を安定して変更できるようにしました。
+• サイドタブの「＋」を横長ボタンに変更しました。タブが少ないときは一覧末尾に、多いときは表示領域の下端に表示し、一覧だけをスクロールします。
+• サイドタブの「＋」は現在の場所を引き継いだ未ロック・グループ未所属のタブをペイン末尾に追加し、新しいタブが見える位置へスクロールします。</value></data>
+  <data name="Guide1812Body" xml:space="preserve"><value>• ごみ箱内の項目を完全削除できない問題を修正し、削除前の確認ダイアログを追加しました。
+• ごみ箱では新規作成メニューを表示せず、ファイルやフォルダーの作成操作も実行できないようにしました。
+• ファイル一覧のCtrl+Aによる全件選択を修正しました。列ヘッダーで並べ替えた後も全件選択できるようにしました。
+• 複数項目の削除を1つのUndo履歴にまとめ、1回のCtrl+Zでまとめて復元できるようにしました。
+• 削除確認後やサイズ・種類・日時などの列をクリックした後のフォーカスを修正し、キーボード操作を続けられるようにしました。
+• 一覧の一括更新中に変更したフィルターが正しく反映されない問題を修正しました。
+• 削除済みファイルの存在確認と一覧更新の通常キャンセルを、不要な例外を発生させずに処理するよう改善しました。
+• OneDrive状態の取得がキャンセル・更新された後、表示の再取得が止まる問題を修正しました。</value></data>
+  <data name="Guide1811Body" xml:space="preserve"><value>• グループ所属や幅の狭いサイドタブで、フォルダーのタグが表示されない問題を修正しました。
+• ファイルのダブルクリックと遅延名前変更の競合を修正しました。Enterでフォルダーを開く際は、読み込み完了後に移動先の一覧へフォーカスします。
+• 上書き時の一時退避と復元を改善しました。通信応答の消失や復元失敗時も退避データを保護し、復旧が必要な場合は通知します。
+• ネットワーク上の名前変更と履歴情報の取得を非同期化し、処理中に画面が固まる問題を改善しました。
+• コピー・削除・Undoによる復元結果を一覧へ直接反映し、ファイル変更通知が遅れたり届かなかったりする場合の表示更新を改善しました。
+• OneDriveの状態を表示中の行の上から順に取得し、画面外の不要な照会を抑えました。
+• Microsoft Store更新後の再起動に対応し、ウィンドウごとにタブ・グループ・分割表示・位置などを保存・復元できるようにしました。</value></data>
+  <data name="Guide1810Body" xml:space="preserve"><value>• F5キーでアクティブペインを更新できるようにしました。分割表示では、操作中のペインだけを更新します。
+• ごみ箱内の項目で、F2キーやクリック操作から名前変更できてしまう問題を修正しました。</value></data>
+  <data name="Guide189Body" xml:space="preserve"><value>• Windows標準の15スロット制限で表示されなかった登録済みShellオーバーレイにも対応し、取得処理の安定性を改善しました。
+• OneDriveの状態列で、同期状態と共有アイコンなどを複数並べて表示できるようにしました。
+• 名前を変更せずに編集を終了した後、一覧の操作が反応しなくなる問題を修正し、F5更新時の入力待ちを改善しました。
+• Microsoft Store更新中に画面が固まる問題を修正しました。ファイル処理の完了待ちやダウンロード・適用の進行状況を各言語で表示します。
+• 設定画面の初期表示で、トグルスイッチのつまみ位置やアニメーションが正しく反映されない問題を修正しました。
+• アイコン・クラウド状態取得の通常キャンセル処理を改善し、読み込み表示の起動時アニメーション警告を修正しました。
+• 「プログラムから開く」の候補読み込み時に、サブメニューがちらついたり閉じたりする問題を修正しました。</value></data>
+  <data name="Guide188Body" xml:space="preserve"><value>• 色や日時、ファイル操作、表示と保存まわりの安定性・操作性を改善しました。
+• 色入力の同期と透明度、UTCと地域別の日時表示、日時グループ、作成日時による並べ替えを修正しました。
+• タグのUnicode文字と大文字・小文字、列の並べ替え、戻る・進むの履歴、UNC・仮想パスとシェルコマンドの処理を修正しました。
+• 設定と列幅の保存、転送拒否時の処理、ファイル名の検証、ショートカットの貼り付け、画像プレビューのサイズ制限を改善しました。
+• 一覧のグループ表示と言語切り替え、キャッシュの分離、新しいウィンドウへのタブ移動、常駐からの再表示、表示モードの切り替えを修正しました。
+• 未選択項目を右クリックすると、その項目を選択してメニューを表示します。選択済み項目の複数選択は保持します。カラーテーマ使用時の設定画面の罫線も見やすくしました。
+• ペイン間でタブを移動した後は、閉じるときと同じ規則で隣のタブを選択します。同じグループを優先し、グループ末尾への挿入線の位置も修正しました。
+• ペイン間移動の重複した状態更新を抑制しました。仕分け先フォルダーは、ダイアログを開いたときではなく、実際に移動先として使用するときに作成します。</value></data>
+  <data name="Guide187Body" xml:space="preserve"><value>• ファイル仕分けダイアログにカラーテーマを反映し、Escキーでのキャンセルに対応。プロパティ・上書き確認・タグ関連ダイアログのテーマ適用も改善。
+• 詳細表示の列幅をフォルダーごとに保存・復元。分割ペインや別タブの幅を独立させ、従来の共通列幅は初期値として維持。
+• 機能一覧とバージョン履歴を追加。Spaceの2回押しによる振り分けを案内し、10月4日以降のGitタグに基づく履歴を8言語で表示。
+• アプリ内でStore更新をダウンロード・インストール可能に。ファイル操作の完了を待ち、トレイ常駐による更新時の終了妨害を修正。
+• 設定ウィンドウのサイズ・位置・最大化状態を保存・復元。
+• ウィンドウ間のタブ移動時のCOM例外を修正。選択したタブだけを新しいウィンドウに複製。
+• トレイにウィンドウごとの色の目印、場所・タブ数・格納直前のプレビューを表示。対応するウィンドウだけを再表示・完全終了可能に。
+• 本体の識別枠は複数ウィンドウ時のみ表示し、異なる色を割り当て。起動・終了は通知で反映し、補完確認を30秒間隔に変更。
+• トレイの右クリック時は画像の撮り直しや説明の再取得を行わず、用意済みの内容を表示。</value></data>
   <data name="Guide186Body" xml:space="preserve"><value>• ファイル一覧の画面遷移と、ごみ箱からの元に戻す操作を修正。
 • 分割ペインの余白をクリックした後、Ctrl+Home / Endで自身の一覧の先頭・末尾へ移動できるよう修正。</value></data>
   <data name="Guide185Body" xml:space="preserve"><value>• OneDrive同期状態列とShellオーバーレイ表示を追加し、更新時のちらつきを抑制。
@@ -1065,130 +1160,37 @@ Ctrl+C・X・V：コピー・切り取り・貼り付け / Ctrl+Z・Y：元に�
 • タブのペイン間移動とパンくずのパス入力を改善し、タグ検索の仮想パス編集を防止。メッセージボックスをテーマ付きでアプリ中央に表示。
 • ネットワーク探索の重複を抑えて機器を分類し、Windows標準のアイコンを表示。探索中の待機表示・サイズ取得・表示切り替え・戻る履歴を修正。
 • ホームでもマウスの戻る・進む操作に対応し、「プログラムから開く」の候補取得・アプリ名・アイコンを改善。</value></data>
-  <data name="InstallUpdateMessage" xml:space="preserve"><value>新しいバージョンをダウンロードして適用します。更新時はFastExplorerが終了する場合があります。進行中のファイル処理は完了を待ちます。</value></data>
-  <data name="InstallUpdateNow" xml:space="preserve"><value>今すぐ更新</value></data>
-  <data name="InstallUpdateFailedMessage" xml:space="preserve"><value>アプリ内で更新を適用できませんでした。後で再試行するか、Microsoft Storeを開いて更新できます。Storeを開くとFastExplorerを完全に終了します。</value></data>
-  <data name="Guide148Body" xml:space="preserve"><value>• コピー・移動・貼り付け・ドラッグ＆ドロップの処理と、失敗時の後始末・取り消し履歴を修正。上書き時のデータ保護、属性保持、移動時のタグ引き継ぎを改善。
-• ZIP圧縮・展開の失敗時に既存ファイルを保護し、空フォルダーと同名項目を適切に処理。展開時のCRC検証を追加。
-• ごみ箱の復元・完全削除に失敗した項目を一覧に保持。
-• 名前変更中の入力・タグ更新時の選択・プレビューの同期を改善し、ファイル監視の復旧時に一覧を再読み込み。
-• コマンド補完、タブ終了・分割解除時の監視管理、一覧のバインディング警告とStore更新確認の例外を修正。</value></data>
-  <data name="Guide149Body" xml:space="preserve"><value>• パンくずの省略表示でも現在地を維持し、各ペインのステータスに選択パスとサイズを表示。
-• 一覧から項目が消えた後の複数選択と、コマンド実行中に編集した入力・選び直したペインを保持。
-• コピー・移動・新規作成・ZIP展開の競合時に、既存データや作業中に変更された内容を保護。上書きの一括許可を操作ごとに分離。
-• リンク・親フォルダー・操作対象の置き換えによる誤操作と、ごみ箱の削除・復元結果の誤認を防止。
-• 設定画面からCursorのバージョン表示を削除し、文字コードと改行設定を統一。</value></data>
-  <data name="Guide150Body" xml:space="preserve"><value>• 上部・サイドタブの表示切り替えと状態復元を追加。サイドタブの配置・スクロール・テーマ表示、ナビゲーションの復元を修正。
-• ファイル追加時の選択とドラッグ対象の維持を検証。
-• 操作履歴・待機中コマンド・ごみ箱の削除再試行や復元で、対象の置き換え・親変更・フォルダー統合後に別の実体を操作しないよう保護。</value></data>
-  <data name="Guide160Body" xml:space="preserve"><value>• 上部・サイド共通のタブロックと状態復元、ダブルクリックによるロック切り替えを追加。閉じるボタンとロック表示を統一。
-• Home / Endで表示順の先頭・末尾へ選択を移動。全ソート列・昇降順でフォルダー優先と同値項目の安定した順序を維持。
-• 右クリックメニューと背景メニューの表示・共有サブメニューを修正し、横スクロール時のヘッダー幅によるバインディングエラーを解消。</value></data>
+  <data name="Guide182Body" xml:space="preserve"><value>• 詳細表示に列ヘッダーのメニューと列設定の保存を追加。縦・横の罫線を個別に保存して即時反映。
+• ロック済みタブのパス・履歴を固定し、移動先を同じペインの新しいタブで開くよう改善。
+• 折りたたんだナビゲーションの子項目を一覧幅を保って一時展開し、パンくずの現在フォルダー・右側余白からパス編集を開始。
+• タグ作成・自動付与を共通化し、タグ・色選択・よく使う操作のダイアログにテーマを適用。中央表示、Escの優先順位、タグ一覧の位置ずれと列ヘッダーの右クリックを修正。</value></data>
+  <data name="Guide181Body" xml:space="preserve"><value>• 初回・分割ペインの一覧表示をまとめ、起動時の描画待ちとShell処理によるUI停止を削減。
+• 大量一覧のタグ処理、SQLite、並べ替え、ホーム読み込み、コピー・移動・新規作成・プロパティ、元に戻す・やり直しでUIを長時間占有する処理を改善。
+• ナビゲーション・お気に入り・PowerShell起動、メタデータ・日付・色・パンくず、タグ保存・起動設定、操作履歴・プレビュー・属性保存、例外時の再試行・ログ保存などを修正。
+• 直接移動するパスに含まれるアポストロフィを正しく処理。</value></data>
+  <data name="Guide180Body" xml:space="preserve"><value>• ファイル一覧の表示密度とタブごとの一時的な拡大率を追加。
+• コマンド入力をタイトルバーへ統合し、ペインの移動操作・フォーカスとタブ名を修正。
+• コマンド解析、パス入力・補完、候補の閉じ方・マウス選択、繰り返し実行、更新エイリアスと選択操作を修正。空白や未完了の引用符を含むパス補完にも対応。
+• サイドタブのグループヘッダー全体で開閉できるようにし、サイズ・種類列からの矩形選択と選択解除を修正。</value></data>
   <data name="Guide170Body" xml:space="preserve"><value>• 閉じたタブの復元と、タブ領域の履歴メニューを追加。
 • サイドタブのグループ化・グループ色の表示を追加し、起動時の表示遅延、グループ編集Popup、タブのコピー位置と削除後の選択を改善。
 • ネットワーク上のコンピューター・共有フォルダーを非同期で参照。OneDriveの個人用・法人用フォルダーの検出を修正。
 • よく使う操作の登録を設定画面の追加ダイアログへ変更し、一覧の背景と選択表示を改善。
 • タブをTabViewへ移行し、ドラッグのちらつき・ペイン間移動・境界カーソルと矩形選択の開始判定を修正。</value></data>
-  <data name="Guide180Body" xml:space="preserve"><value>• ファイル一覧の表示密度とタブごとの一時的な拡大率を追加。
-• コマンド入力をタイトルバーへ統合し、ペインの移動操作・フォーカスとタブ名を修正。
-• コマンド解析、パス入力・補完、候補の閉じ方・マウス選択、繰り返し実行、更新エイリアスと選択操作を修正。空白や未完了の引用符を含むパス補完にも対応。
-• サイドタブのグループヘッダー全体で開閉できるようにし、サイズ・種類列からの矩形選択と選択解除を修正。</value></data>
-  <data name="Guide181Body" xml:space="preserve"><value>• 初回・分割ペインの一覧表示をまとめ、起動時の描画待ちとShell処理によるUI停止を削減。
-• 大量一覧のタグ処理、SQLite、並べ替え、ホーム読み込み、コピー・移動・新規作成・プロパティ、元に戻す・やり直しでUIを長時間占有する処理を改善。
-• ナビゲーション・お気に入り・PowerShell起動、メタデータ・日付・色・パンくず、タグ保存・起動設定、操作履歴・プレビュー・属性保存、例外時の再試行・ログ保存などを修正。
-• 直接移動するパスに含まれるアポストロフィを正しく処理。</value></data>
-  <data name="Guide182Body" xml:space="preserve"><value>• 詳細表示に列ヘッダーのメニューと列設定の保存を追加。縦・横の罫線を個別に保存して即時反映。
-• ロック済みタブのパス・履歴を固定し、移動先を同じペインの新しいタブで開くよう改善。
-• 折りたたんだナビゲーションの子項目を一覧幅を保って一時展開し、パンくずの現在フォルダー・右側余白からパス編集を開始。
-• タグ作成・自動付与を共通化し、タグ・色選択・よく使う操作のダイアログにテーマを適用。中央表示、Escの優先順位、タグ一覧の位置ずれと列ヘッダーの右クリックを修正。</value></data>
-  <data name="ResidentTabCount" xml:space="preserve"><value>タブ {0} 件</value></data>
-  <data name="ResidentSplitPane" xml:space="preserve"><value>左右分割</value></data>
-  <data name="ResidentExitThisWindow" xml:space="preserve"><value>このウィンドウを完全に終了</value></data>
-  <data name="WindowIdentityBorderTitle" xml:space="preserve"><value>ウィンドウの識別</value></data>
-  <data name="ShowWindowBorder" xml:space="preserve"><value>複数のウィンドウがあるときに色付きの枠線を表示する</value></data>
-  <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>トレイに格納中のものを含め、ウィンドウが2つ以上あるときだけ枠線を表示します。ウィンドウごとに異なる識別色を割り当て、トレイアイコンの目印とプレビューの枠線にも同じ色を使います。</value></data>
-  <data name="GuideUnreleased" xml:space="preserve"><value>未リリース</value></data>
-  <data name="Guide187Body" xml:space="preserve"><value>• ファイル仕分けダイアログにカラーテーマを反映し、Escキーでのキャンセルに対応。プロパティ・上書き確認・タグ関連ダイアログのテーマ適用も改善。
-• 詳細表示の列幅をフォルダーごとに保存・復元。分割ペインや別タブの幅を独立させ、従来の共通列幅は初期値として維持。
-• 機能一覧とバージョン履歴を追加。Spaceの2回押しによる振り分けを案内し、10月4日以降のGitタグに基づく履歴を8言語で表示。
-• アプリ内でStore更新をダウンロード・インストール可能に。ファイル操作の完了を待ち、トレイ常駐による更新時の終了妨害を修正。
-• 設定ウィンドウのサイズ・位置・最大化状態を保存・復元。
-• ウィンドウ間のタブ移動時のCOM例外を修正。選択したタブだけを新しいウィンドウに複製。
-• トレイにウィンドウごとの色の目印、場所・タブ数・格納直前のプレビューを表示。対応するウィンドウだけを再表示・完全終了可能に。
-• 本体の識別枠は複数ウィンドウ時のみ表示し、異なる色を割り当て。起動・終了は通知で反映し、補完確認を30秒間隔に変更。
-• トレイの右クリック時は画像の撮り直しや説明の再取得を行わず、用意済みの内容を表示。</value></data>
-  <data name="FutureDateGroup" xml:space="preserve">
-    <value>未来</value>
-  </data>
-  <data name="Guide188Body" xml:space="preserve"><value>• 色や日時、ファイル操作、表示と保存まわりの安定性・操作性を改善しました。
-• 色入力の同期と透明度、UTCと地域別の日時表示、日時グループ、作成日時による並べ替えを修正しました。
-• タグのUnicode文字と大文字・小文字、列の並べ替え、戻る・進むの履歴、UNC・仮想パスとシェルコマンドの処理を修正しました。
-• 設定と列幅の保存、転送拒否時の処理、ファイル名の検証、ショートカットの貼り付け、画像プレビューのサイズ制限を改善しました。
-• 一覧のグループ表示と言語切り替え、キャッシュの分離、新しいウィンドウへのタブ移動、常駐からの再表示、表示モードの切り替えを修正しました。
-• 未選択項目を右クリックすると、その項目を選択してメニューを表示します。選択済み項目の複数選択は保持します。カラーテーマ使用時の設定画面の罫線も見やすくしました。
-• ペイン間でタブを移動した後は、閉じるときと同じ規則で隣のタブを選択します。同じグループを優先し、グループ末尾への挿入線の位置も修正しました。
-• ペイン間移動の重複した状態更新を抑制しました。仕分け先フォルダーは、ダイアログを開いたときではなく、実際に移動先として使用するときに作成します。</value></data>
-  <data name="UpdateWaitingForFileWork" xml:space="preserve"><value>ファイル処理の完了を待っています…</value></data>
-  <data name="UpdateInstalling" xml:space="preserve"><value>更新をダウンロードして適用しています… 適用時にFast Explorerが終了する場合があります。</value></data>
-  <data name="Guide189Body" xml:space="preserve"><value>• Windows標準の15スロット制限で表示されなかった登録済みShellオーバーレイにも対応し、取得処理の安定性を改善しました。
-• OneDriveの状態列で、同期状態と共有アイコンなどを複数並べて表示できるようにしました。
-• 名前を変更せずに編集を終了した後、一覧の操作が反応しなくなる問題を修正し、F5更新時の入力待ちを改善しました。
-• Microsoft Store更新中に画面が固まる問題を修正しました。ファイル処理の完了待ちやダウンロード・適用の進行状況を各言語で表示します。
-• 設定画面の初期表示で、トグルスイッチのつまみ位置やアニメーションが正しく反映されない問題を修正しました。
-• アイコン・クラウド状態取得の通常キャンセル処理を改善し、読み込み表示の起動時アニメーション警告を修正しました。
-• 「プログラムから開く」の候補読み込み時に、サブメニューがちらついたり閉じたりする問題を修正しました。</value></data>
-  <data name="Guide1810Body" xml:space="preserve"><value>• F5キーでアクティブペインを更新できるようにしました。分割表示では、操作中のペインだけを更新します。
-• ごみ箱内の項目で、F2キーやクリック操作から名前変更できてしまう問題を修正しました。</value></data>
-  <data name="Guide1811Body" xml:space="preserve"><value>• グループ所属や幅の狭いサイドタブで、フォルダーのタグが表示されない問題を修正しました。
-• ファイルのダブルクリックと遅延名前変更の競合を修正しました。Enterでフォルダーを開く際は、読み込み完了後に移動先の一覧へフォーカスします。
-• 上書き時の一時退避と復元を改善しました。通信応答の消失や復元失敗時も退避データを保護し、復旧が必要な場合は通知します。
-• ネットワーク上の名前変更と履歴情報の取得を非同期化し、処理中に画面が固まる問題を改善しました。
-• コピー・削除・Undoによる復元結果を一覧へ直接反映し、ファイル変更通知が遅れたり届かなかったりする場合の表示更新を改善しました。
-• OneDriveの状態を表示中の行の上から順に取得し、画面外の不要な照会を抑えました。
-• Microsoft Store更新後の再起動に対応し、ウィンドウごとにタブ・グループ・分割表示・位置などを保存・復元できるようにしました。</value></data>
-  <data name="PermanentDelete" xml:space="preserve">
-    <value>完全に削除</value>
-  </data>
-  <data name="PermanentDeleteConfirmMessage" xml:space="preserve">
-    <value>「{0}」を完全に削除しますか？
-削除すると元に戻せません。</value>
-  </data>
-  <data name="PermanentDeleteConfirmMessageMultiple" xml:space="preserve">
-    <value>{0}個の項目を完全に削除しますか？
-削除すると元に戻せません。</value>
-  </data>
-  <data name="Guide1812Body" xml:space="preserve"><value>• ごみ箱内の項目を完全削除できない問題を修正し、削除前の確認ダイアログを追加しました。
-• ごみ箱では新規作成メニューを表示せず、ファイルやフォルダーの作成操作も実行できないようにしました。
-• ファイル一覧のCtrl+Aによる全件選択を修正しました。列ヘッダーで並べ替えた後も全件選択できるようにしました。
-• 複数項目の削除を1つのUndo履歴にまとめ、1回のCtrl+Zでまとめて復元できるようにしました。
-• 削除確認後やサイズ・種類・日時などの列をクリックした後のフォーカスを修正し、キーボード操作を続けられるようにしました。
-• 一覧の一括更新中に変更したフィルターが正しく反映されない問題を修正しました。
-• 削除済みファイルの存在確認と一覧更新の通常キャンセルを、不要な例外を発生させずに処理するよう改善しました。
-• OneDrive状態の取得がキャンセル・更新された後、表示の再取得が止まる問題を修正しました。</value></data>
-  <data name="Guide1813Body" xml:space="preserve"><value>• 複数項目のUndo・Redo結果を処理完了後にまとめて一覧へ反映し、復元中に項目が1件ずつ表示される動作を改善しました。
-• ファイル一覧の方向キー移動を修正し、列のクリックや並べ替え後も操作中のファイルを基準に移動できるようにしました。
-• サイズ・種類・日時など名前以外の列をクリックしたときの行選択を修正し、Ctrl・Shiftによる選択操作にも対応しました。
-• 複数のペインやタブでごみ箱を同時に読み込む際のCOM例外を修正し、一覧が欠ける問題を改善しました。
-• 中央の分割バーをドラッグしたときにリサイズが途中で止まる問題を修正し、ドラッグ中も左右の幅を安定して変更できるようにしました。
-• サイドタブの「＋」を横長ボタンに変更しました。タブが少ないときは一覧末尾に、多いときは表示領域の下端に表示し、一覧だけをスクロールします。
-• サイドタブの「＋」は現在の場所を引き継いだ未ロック・グループ未所属のタブをペイン末尾に追加し、新しいタブが見える位置へスクロールします。</value></data>
-  <data name="SideTabInsertionPositionTitle" xml:space="preserve"><value>新しいタブの追加位置</value></data>
-  <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>サイドタブの「＋」ボタンで追加するタブの位置を選択します。</value></data>
-  <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>常に末尾に追加</value></data>
-  <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>選択中のタブの直後に追加</value></data>
-  <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>現在のフォルダーをお気に入りに追加</value></data>
-  <data name="RenameErrorInUse" xml:space="preserve"><value>ファイルまたはフォルダーが使用中のため、名前を変更できませんでした。使用しているアプリを閉じてから、もう一度お試しください。</value></data>
-  <data name="RenameErrorAccessDenied" xml:space="preserve"><value>名前を変更するためのアクセス権限がありません。</value></data>
-  <data name="RenameErrorAlreadyExists" xml:space="preserve"><value>同じ名前のファイルまたはフォルダーが既に存在します。</value></data>
-  <data name="RenameErrorNotFound" xml:space="preserve"><value>名前を変更する対象が見つかりませんでした。</value></data>
-  <data name="RenameErrorPathTooLong" xml:space="preserve"><value>パスまたはファイル名が長すぎるため、名前を変更できませんでした。</value></data>
-  <data name="RenameErrorFailed" xml:space="preserve"><value>名前を変更できませんでした。</value></data>
-  <data name="RenameErrorInProgress" xml:space="preserve"><value>この項目の名前変更は既に処理中です。</value></data>
-  <data name="Guide1814Body" xml:space="preserve"><value>• サイドタブの「＋」で新しいタブを追加する位置を、「常に末尾」「選択中のタブの直後」から設定できるようにしました。
-• お気に入り追加ボタンの説明を「現在のフォルダーをお気に入りに追加」に変更し、登録対象を明確にしました。
-• 名前変更のエラーを、使用中・権限不足・同名の項目あり・対象なし・パスが長すぎるなど、実際の原因に応じて各言語で表示するよう改善しました。
-• 名前変更後のサイズ取得やコマンドバーからの名前変更時の事前処理をバックグラウンドで行い、OneDriveやネットワーク上の操作中の画面応答性を改善しました。
-• 名前変更後のメタデータ取得やタグ更新が失敗しても、成功した名前変更やUndo履歴を失わないようにしました。
-• ナビゲーションペインの空白部分をクリックして、ペインを開閉できるようにしました。
-• 指定したアプリでファイルを開く処理を修正しました。</value></data>
+  <data name="Guide160Body" xml:space="preserve"><value>• 上部・サイド共通のタブロックと状態復元、ダブルクリックによるロック切り替えを追加。閉じるボタンとロック表示を統一。
+• Home / Endで表示順の先頭・末尾へ選択を移動。全ソート列・昇降順でフォルダー優先と同値項目の安定した順序を維持。
+• 右クリックメニューと背景メニューの表示・共有サブメニューを修正し、横スクロール時のヘッダー幅によるバインディングエラーを解消。</value></data>
+  <data name="Guide150Body" xml:space="preserve"><value>• 上部・サイドタブの表示切り替えと状態復元を追加。サイドタブの配置・スクロール・テーマ表示、ナビゲーションの復元を修正。
+• ファイル追加時の選択とドラッグ対象の維持を検証。
+• 操作履歴・待機中コマンド・ごみ箱の削除再試行や復元で、対象の置き換え・親変更・フォルダー統合後に別の実体を操作しないよう保護。</value></data>
+  <data name="Guide149Body" xml:space="preserve"><value>• パンくずの省略表示でも現在地を維持し、各ペインのステータスに選択パスとサイズを表示。
+• 一覧から項目が消えた後の複数選択と、コマンド実行中に編集した入力・選び直したペインを保持。
+• コピー・移動・新規作成・ZIP展開の競合時に、既存データや作業中に変更された内容を保護。上書きの一括許可を操作ごとに分離。
+• リンク・親フォルダー・操作対象の置き換えによる誤操作と、ごみ箱の削除・復元結果の誤認を防止。
+• 設定画面からCursorのバージョン表示を削除し、文字コードと改行設定を統一。</value></data>
+  <data name="Guide148Body" xml:space="preserve"><value>• コピー・移動・貼り付け・ドラッグ＆ドロップの処理と、失敗時の後始末・取り消し履歴を修正。上書き時のデータ保護、属性保持、移動時のタグ引き継ぎを改善。
+• ZIP圧縮・展開の失敗時に既存ファイルを保護し、空フォルダーと同名項目を適切に処理。展開時のCRC検証を追加。
+• ごみ箱の復元・完全削除に失敗した項目を一覧に保持。
+• 名前変更中の入力・タグ更新時の選択・プレビューの同期を改善し、ファイル監視の復旧時に一覧を再読み込み。
+• コマンド補完、タブ終了・分割解除時の監視管理、一覧のバインディング警告とStore更新確認の例外を修正。</value></data>
 </root>

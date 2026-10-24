@@ -1050,7 +1050,102 @@ Ctrl+T: new tab / Ctrl+W: close tab / Ctrl+Shift+T: reopen closed tab
 Ctrl+L or Alt+D: enter a path / F5: refresh / F2: rename
 Ctrl+C, X, V: copy, cut, paste / Ctrl+Z, Y: undo, redo
 /: command bar (enter help to list commands)</value></data>
+  <data name="InstallUpdateMessage" xml:space="preserve"><value>Download and install the new version now? FastExplorer may close during installation. Any file operations in progress will finish first.</value></data>
+  <data name="InstallUpdateNow" xml:space="preserve"><value>Update now</value></data>
+  <data name="InstallUpdateFailedMessage" xml:space="preserve"><value>The update could not be installed. Try again later or update through Microsoft Store. Opening Store will exit FastExplorer completely.</value></data>
+  <data name="ResidentTabCount" xml:space="preserve"><value>{0} tabs</value></data>
+  <data name="ResidentSplitPane" xml:space="preserve"><value>Split panes</value></data>
+  <data name="ResidentExitThisWindow" xml:space="preserve"><value>Exit this window completely</value></data>
+  <data name="WindowIdentityBorderTitle" xml:space="preserve"><value>Window identification</value></data>
+  <data name="ShowWindowBorder" xml:space="preserve"><value>Show colored borders when multiple windows are open</value></data>
+  <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>Borders appear only when there are two or more windows, including windows in the tray. Each window gets a different identification color, also used by its tray icon badge and preview border.</value></data>
+  <data name="GuideUnreleased" xml:space="preserve"><value>Unreleased</value></data>
+  <data name="FutureDateGroup" xml:space="preserve">
+    <value>Future</value>
+  </data>
+  <data name="UpdateWaitingForFileWork" xml:space="preserve"><value>Waiting for file operations to finish…</value></data>
+  <data name="UpdateInstalling" xml:space="preserve"><value>Downloading and installing the update… Fast Explorer may close when it is applied.</value></data>
+  <data name="PermanentDelete" xml:space="preserve">
+    <value>Permanently delete</value>
+  </data>
+  <data name="PermanentDeleteConfirmMessage" xml:space="preserve">
+    <value>Permanently delete "{0}"?
+This action cannot be undone.</value>
+  </data>
+  <data name="PermanentDeleteConfirmMessageMultiple" xml:space="preserve">
+    <value>Permanently delete these {0} items?
+This action cannot be undone.</value>
+  </data>
+  <data name="SideTabInsertionPositionTitle" xml:space="preserve"><value>New tab position</value></data>
+  <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>Choose where the side tab + button inserts a new tab.</value></data>
+  <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>Always add at the end</value></data>
+  <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>Add after the selected tab</value></data>
+  <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>Add the current folder to favorites</value></data>
+  <data name="RenameErrorInUse" xml:space="preserve"><value>The file or folder is in use and could not be renamed. Close the app using it and try again.</value></data>
+  <data name="RenameErrorAccessDenied" xml:space="preserve"><value>You do not have permission to rename this item.</value></data>
+  <data name="RenameErrorAlreadyExists" xml:space="preserve"><value>A file or folder with the same name already exists.</value></data>
+  <data name="RenameErrorNotFound" xml:space="preserve"><value>The item to rename could not be found.</value></data>
+  <data name="RenameErrorPathTooLong" xml:space="preserve"><value>The path or file name is too long to rename this item.</value></data>
+  <data name="RenameErrorFailed" xml:space="preserve"><value>The item could not be renamed.</value></data>
+  <data name="RenameErrorInProgress" xml:space="preserve"><value>This item is already being renamed.</value></data>
+
+  <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide1814Body" xml:space="preserve"><value>• Choose where the side-tab + adds new tabs: always at the end or immediately after the selected tab.
+• Clarified the favorites button tooltip to say Add current folder to favorites.
+• Rename errors now describe the actual cause in each supported language, including files in use, missing permissions, existing names, missing targets and overly long paths.
+• Moved post-rename size retrieval and command-bar rename preparation to background work, improving responsiveness for OneDrive and network operations.
+• Metadata or tag-update failures after a successful rename no longer discard the successful result or its Undo history.
+• Click empty space in the navigation pane to expand or collapse it.
+• Fixed opening files with the specified application.</value></data>
+  <data name="Guide1813Body" xml:space="preserve"><value>• Batch Undo/Redo results now appear together after processing finishes, instead of restored items appearing one by one.
+• Fixed arrow-key navigation in file lists, keeping the current file as the reference after column clicks and sorting.
+• Fixed row selection when clicking non-name columns such as Size, Type and Date, including Ctrl and Shift selection.
+• Fixed COM exceptions when multiple panes or tabs load the Recycle Bin at once, preventing incomplete lists.
+• Fixed the central splitter stopping mid-drag. Both pane widths now resize reliably while dragging.
+• The side-tab + is now a wide button below short lists or at the bottom of the viewport for long lists. Only the list scrolls.
+• The side-tab + adds an unlocked, ungrouped tab at the pane's end using the current location, then scrolls it into view.</value></data>
+  <data name="Guide1812Body" xml:space="preserve"><value>• Fixed permanent deletion of items in the Recycle Bin and added a confirmation dialog before deletion.
+• The Recycle Bin no longer shows New menus or allows file and folder creation.
+• Fixed Ctrl+A selection of all items in file lists, including after sorting with column headers.
+• Multiple-item deletion now forms one Undo entry, so a single Ctrl+Z restores the deleted items together.
+• Fixed focus after deletion confirmation and clicks in Size, Type, Date and other columns, allowing continued keyboard use.
+• Fixed filters changed during bulk list updates not being applied correctly.
+• Improved missing-file checks and normal cancellation of list updates to avoid unnecessary exceptions.
+• Fixed OneDrive status retrieval not resuming after requests were cancelled or refreshed.</value></data>
+  <data name="Guide1811Body" xml:space="preserve"><value>• Fixed missing folder tags in grouped or narrow side tabs.
+• Fixed conflicts between double-clicking files and delayed renaming. Enter now focuses the destination list after the folder finishes loading.
+• Improved backup and recovery during overwrites. Preserve backup data after lost network responses or recovery failures and notify when recovery is required.
+• Made network renaming and history metadata retrieval asynchronous to improve UI responsiveness.
+• Copy, delete and Undo restore results now update lists directly, improving display updates when file-change notifications are delayed or missing.
+• Retrieve OneDrive status from the top of visible rows and avoid unnecessary offscreen requests.
+• Added support for restart after Microsoft Store updates, saving and restoring tabs, groups, split layout, position and other state per window.</value></data>
+  <data name="Guide1810Body" xml:space="preserve"><value>• Press F5 to refresh the active pane. In split view, only the active pane is refreshed.
+• Fixed an issue that allowed items in the Recycle Bin to be renamed using F2 or mouse clicks.</value></data>
+  <data name="Guide189Body" xml:space="preserve"><value>• Added support for registered Shell overlays excluded by Windows' standard 15-slot limit and improved retrieval stability.
+• The OneDrive status column can now show multiple icons together, including sync and sharing indicators.
+• Fixed the file list becoming unresponsive after ending name editing without changes. Improved input waiting during F5 refresh.
+• Fixed UI freezes during Microsoft Store updates. File-operation waiting and download/install progress are shown in each supported language.
+• Fixed incorrect toggle thumb positions and animations when settings first appear.
+• Improved normal cancellation of icon and cloud-status requests and fixed startup animation warnings in loading indicators.
+• Fixed the Open With submenu flickering or closing while application suggestions load.</value></data>
+  <data name="Guide188Body" xml:space="preserve"><value>• Improved stability and usability across colors, dates, file operations, display and saved settings.
+• Corrected color input synchronization and transparency, UTC and regional date formats, date grouping and creation-date sorting.
+• Fixed Unicode and case handling in tags, column sorting, Back/Forward history, UNC and virtual paths, and shell commands.
+• Improved settings and column-width saves, rejected transfers, file-name validation, shortcut pasting and image preview limits.
+• Fixed list grouping and language changes, cache isolation, moving tabs to new windows, resident reopening and view-mode switching.
+• Right-clicking an unselected item now selects it before opening its menu; existing multi-selection is preserved when clicking a selected item. Settings dividers are clearer with color themes.
+• After a tab moves between panes, the source pane selects a neighboring tab using the same group-aware rule as closing a tab. Corrected group-end drop indicators.
+• Reduced repeated state updates during pane moves. Sorting destination folders are created only when used, rather than when opening the dialog.</value></data>
+  <data name="Guide187Body" xml:space="preserve"><value>• Apply the selected colour theme to the file sorting dialog and allow Esc to cancel. Improve theme support in Properties, overwrite confirmations and tag dialogs.
+• Save and restore Details column widths per folder. Split panes and tabs keep independent widths, while existing shared widths remain the defaults for new folders.
+• Added features and release history, including the double-Space sorting shortcut and history based on Git tags since October 4, in all eight supported languages.
+• Enabled downloading and installing Store updates within the app. Updates wait for file operations and no longer leave the app running in the tray when it needs to exit.
+• Saved and restored the settings window size, position and maximized state.
+• Fixed COM exceptions when moving tabs between windows. Duplicating a tab into a new window now opens only the selected tab.
+• Added window color badges, location, tab count and a snapshot taken before hiding to the tray. Each tray icon restores or completely exits its own window.
+• Show identification borders only with multiple windows, using distinct colors. Start and exit changes use notifications, with a recovery check every 30 seconds.
+• Tray menus reuse prepared images and descriptions without recapturing or recomputing them when opened.</value></data>
   <data name="Guide186Body" xml:space="preserve"><value>• Fixed file list transitions and undo from the Recycle Bin.
 • Fixed Ctrl+Home / End targeting the correct list after clicking empty space in a split pane.</value></data>
   <data name="Guide185Body" xml:space="preserve"><value>• Added OneDrive sync status and Shell overlays and reduced refresh flicker.
@@ -1065,130 +1160,37 @@ Ctrl+C, X, V: copy, cut, paste / Ctrl+Z, Y: undo, redo
 • Improved cross-pane tab moves and breadcrumb path entry; prevented editing virtual tag-search paths and centered themed message boxes on the app.
 • Reduced duplicate network discovery, categorized devices and used Windows icons. Fixed discovery progress, size queries, view switching and back history.
 • Enabled mouse back and forward on Home; improved Open with suggestions, application names and icons.</value></data>
-  <data name="InstallUpdateMessage" xml:space="preserve"><value>Download and install the new version now? FastExplorer may close during installation. Any file operations in progress will finish first.</value></data>
-  <data name="InstallUpdateNow" xml:space="preserve"><value>Update now</value></data>
-  <data name="InstallUpdateFailedMessage" xml:space="preserve"><value>The update could not be installed. Try again later or update through Microsoft Store. Opening Store will exit FastExplorer completely.</value></data>
-  <data name="Guide148Body" xml:space="preserve"><value>• Fixed copy, move, paste and drag-and-drop handling, failure cleanup and undo history. Improved overwrite protection, attribute preservation and tag transfer during moves.
-• Protected existing files when ZIP compression or extraction fails; improved empty folders and duplicate names; added extraction CRC validation.
-• Kept Recycle Bin items visible when restore or permanent deletion fails.
-• Improved rename input, selection during tag updates and preview synchronization; reloaded file lists after watcher recovery.
-• Fixed command completion, watcher cleanup when closing tabs or leaving split view, list binding warnings and Store update check exceptions.</value></data>
-  <data name="Guide149Body" xml:space="preserve"><value>• Preserved the current location in collapsed breadcrumbs and displayed the selected path and size in each pane status bar.
-• Preserved remaining multiple selections, input edited during command execution and newly selected panes.
-• Protected existing and concurrently edited data during copy, move, file creation and ZIP extraction; scoped overwrite-all decisions to each operation.
-• Prevented unintended operations after links, parent folders or targets are replaced, and corrected Recycle Bin result checks.
-• Removed the Cursor version from settings and standardized encoding and line endings.</value></data>
-  <data name="Guide150Body" xml:space="preserve"><value>• Added top and side tab layouts with saved state; fixed side tab placement, scrolling, themes and navigation restoration.
-• Verified selection and drag target preservation when files are added.
-• Protected history, queued commands and Recycle Bin retries or restores from acting on replaced targets, changed parents or unintended objects after folder merges.</value></data>
-  <data name="Guide160Body" xml:space="preserve"><value>• Added persistent tab locks for top and side layouts, including double-click toggling; unified close buttons and lock indicators.
-• Made Home / End select the first or last visible item; preserved folder-first ordering and stable ties across all sort columns and directions.
-• Improved context and background menus and sharing submenus; fixed header-width binding errors while scrolling horizontally.</value></data>
+  <data name="Guide182Body" xml:space="preserve"><value>• Added a details column header menu and saved column settings; saved horizontal and vertical grid lines independently with immediate application.
+• Kept locked tab paths and history fixed, opening destinations in a new tab in the same pane.
+• Added temporary expansion of collapsed navigation children while preserving list width; enabled path editing from the current breadcrumb or its right-hand space.
+• Unified tag creation and automatic assignment; themed tag, color and common-action dialogs. Fixed centering, Escape priority, tag row alignment and column-header context menus.</value></data>
+  <data name="Guide181Body" xml:space="preserve"><value>• Batched initial and split-pane file list updates and reduced startup render waits and Shell-related UI stalls.
+• Reduced UI blocking from large-list tags, SQLite, sorting, Home loading, copy and move, file creation, properties, undo and redo.
+• Fixed navigation, favorites, PowerShell launching, metadata, dates, colors, breadcrumbs, tag persistence, startup settings, history, previews, attributes, retries and logging.
+• Correctly handled literal apostrophes in direct navigation paths.</value></data>
+  <data name="Guide180Body" xml:space="preserve"><value>• Added file list display density and temporary per-tab zoom.
+• Integrated command input into the title bar; fixed pane navigation, focus and tab titles.
+• Fixed command parsing, paths and completion, suggestion dismissal and mouse selection, repeated execution, refresh aliases and selection. Improved completion for spaces and unfinished quotes.
+• Made the entire side tab group header toggle expansion; fixed rectangle selection from size and type columns and clearing selection.</value></data>
   <data name="Guide170Body" xml:space="preserve"><value>• Added reopening closed tabs and a tab history menu.
 • Added side tab groups and group color bars; improved startup display, group edit popups, copied tab positions and selection after closing tabs.
 • Added asynchronous browsing of network computers and shares; fixed personal and business OneDrive folder detection.
 • Moved common-action registration to an add dialog in settings and improved list backgrounds and selection styling.
 • Migrated tabs to TabView; fixed drag flicker, cross-pane moves, boundary cursors and rectangle-selection initiation.</value></data>
-  <data name="Guide180Body" xml:space="preserve"><value>• Added file list display density and temporary per-tab zoom.
-• Integrated command input into the title bar; fixed pane navigation, focus and tab titles.
-• Fixed command parsing, paths and completion, suggestion dismissal and mouse selection, repeated execution, refresh aliases and selection. Improved completion for spaces and unfinished quotes.
-• Made the entire side tab group header toggle expansion; fixed rectangle selection from size and type columns and clearing selection.</value></data>
-  <data name="Guide181Body" xml:space="preserve"><value>• Batched initial and split-pane file list updates and reduced startup render waits and Shell-related UI stalls.
-• Reduced UI blocking from large-list tags, SQLite, sorting, Home loading, copy and move, file creation, properties, undo and redo.
-• Fixed navigation, favorites, PowerShell launching, metadata, dates, colors, breadcrumbs, tag persistence, startup settings, history, previews, attributes, retries and logging.
-• Correctly handled literal apostrophes in direct navigation paths.</value></data>
-  <data name="Guide182Body" xml:space="preserve"><value>• Added a details column header menu and saved column settings; saved horizontal and vertical grid lines independently with immediate application.
-• Kept locked tab paths and history fixed, opening destinations in a new tab in the same pane.
-• Added temporary expansion of collapsed navigation children while preserving list width; enabled path editing from the current breadcrumb or its right-hand space.
-• Unified tag creation and automatic assignment; themed tag, color and common-action dialogs. Fixed centering, Escape priority, tag row alignment and column-header context menus.</value></data>
-  <data name="ResidentTabCount" xml:space="preserve"><value>{0} tabs</value></data>
-  <data name="ResidentSplitPane" xml:space="preserve"><value>Split panes</value></data>
-  <data name="ResidentExitThisWindow" xml:space="preserve"><value>Exit this window completely</value></data>
-  <data name="WindowIdentityBorderTitle" xml:space="preserve"><value>Window identification</value></data>
-  <data name="ShowWindowBorder" xml:space="preserve"><value>Show colored borders when multiple windows are open</value></data>
-  <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>Borders appear only when there are two or more windows, including windows in the tray. Each window gets a different identification color, also used by its tray icon badge and preview border.</value></data>
-  <data name="GuideUnreleased" xml:space="preserve"><value>Unreleased</value></data>
-  <data name="Guide187Body" xml:space="preserve"><value>• Apply the selected colour theme to the file sorting dialog and allow Esc to cancel. Improve theme support in Properties, overwrite confirmations and tag dialogs.
-• Save and restore Details column widths per folder. Split panes and tabs keep independent widths, while existing shared widths remain the defaults for new folders.
-• Added features and release history, including the double-Space sorting shortcut and history based on Git tags since October 4, in all eight supported languages.
-• Enabled downloading and installing Store updates within the app. Updates wait for file operations and no longer leave the app running in the tray when it needs to exit.
-• Saved and restored the settings window size, position and maximized state.
-• Fixed COM exceptions when moving tabs between windows. Duplicating a tab into a new window now opens only the selected tab.
-• Added window color badges, location, tab count and a snapshot taken before hiding to the tray. Each tray icon restores or completely exits its own window.
-• Show identification borders only with multiple windows, using distinct colors. Start and exit changes use notifications, with a recovery check every 30 seconds.
-• Tray menus reuse prepared images and descriptions without recapturing or recomputing them when opened.</value></data>
-  <data name="FutureDateGroup" xml:space="preserve">
-    <value>Future</value>
-  </data>
-  <data name="Guide188Body" xml:space="preserve"><value>• Improved stability and usability across colors, dates, file operations, display and saved settings.
-• Corrected color input synchronization and transparency, UTC and regional date formats, date grouping and creation-date sorting.
-• Fixed Unicode and case handling in tags, column sorting, Back/Forward history, UNC and virtual paths, and shell commands.
-• Improved settings and column-width saves, rejected transfers, file-name validation, shortcut pasting and image preview limits.
-• Fixed list grouping and language changes, cache isolation, moving tabs to new windows, resident reopening and view-mode switching.
-• Right-clicking an unselected item now selects it before opening its menu; existing multi-selection is preserved when clicking a selected item. Settings dividers are clearer with color themes.
-• After a tab moves between panes, the source pane selects a neighboring tab using the same group-aware rule as closing a tab. Corrected group-end drop indicators.
-• Reduced repeated state updates during pane moves. Sorting destination folders are created only when used, rather than when opening the dialog.</value></data>
-  <data name="UpdateWaitingForFileWork" xml:space="preserve"><value>Waiting for file operations to finish…</value></data>
-  <data name="UpdateInstalling" xml:space="preserve"><value>Downloading and installing the update… Fast Explorer may close when it is applied.</value></data>
-  <data name="Guide189Body" xml:space="preserve"><value>• Added support for registered Shell overlays excluded by Windows' standard 15-slot limit and improved retrieval stability.
-• The OneDrive status column can now show multiple icons together, including sync and sharing indicators.
-• Fixed the file list becoming unresponsive after ending name editing without changes. Improved input waiting during F5 refresh.
-• Fixed UI freezes during Microsoft Store updates. File-operation waiting and download/install progress are shown in each supported language.
-• Fixed incorrect toggle thumb positions and animations when settings first appear.
-• Improved normal cancellation of icon and cloud-status requests and fixed startup animation warnings in loading indicators.
-• Fixed the Open With submenu flickering or closing while application suggestions load.</value></data>
-  <data name="Guide1810Body" xml:space="preserve"><value>• Press F5 to refresh the active pane. In split view, only the active pane is refreshed.
-• Fixed an issue that allowed items in the Recycle Bin to be renamed using F2 or mouse clicks.</value></data>
-  <data name="Guide1811Body" xml:space="preserve"><value>• Fixed missing folder tags in grouped or narrow side tabs.
-• Fixed conflicts between double-clicking files and delayed renaming. Enter now focuses the destination list after the folder finishes loading.
-• Improved backup and recovery during overwrites. Preserve backup data after lost network responses or recovery failures and notify when recovery is required.
-• Made network renaming and history metadata retrieval asynchronous to improve UI responsiveness.
-• Copy, delete and Undo restore results now update lists directly, improving display updates when file-change notifications are delayed or missing.
-• Retrieve OneDrive status from the top of visible rows and avoid unnecessary offscreen requests.
-• Added support for restart after Microsoft Store updates, saving and restoring tabs, groups, split layout, position and other state per window.</value></data>
-  <data name="PermanentDelete" xml:space="preserve">
-    <value>Permanently delete</value>
-  </data>
-  <data name="PermanentDeleteConfirmMessage" xml:space="preserve">
-    <value>Permanently delete "{0}"?
-This action cannot be undone.</value>
-  </data>
-  <data name="PermanentDeleteConfirmMessageMultiple" xml:space="preserve">
-    <value>Permanently delete these {0} items?
-This action cannot be undone.</value>
-  </data>
-  <data name="Guide1812Body" xml:space="preserve"><value>• Fixed permanent deletion of items in the Recycle Bin and added a confirmation dialog before deletion.
-• The Recycle Bin no longer shows New menus or allows file and folder creation.
-• Fixed Ctrl+A selection of all items in file lists, including after sorting with column headers.
-• Multiple-item deletion now forms one Undo entry, so a single Ctrl+Z restores the deleted items together.
-• Fixed focus after deletion confirmation and clicks in Size, Type, Date and other columns, allowing continued keyboard use.
-• Fixed filters changed during bulk list updates not being applied correctly.
-• Improved missing-file checks and normal cancellation of list updates to avoid unnecessary exceptions.
-• Fixed OneDrive status retrieval not resuming after requests were cancelled or refreshed.</value></data>
-  <data name="Guide1813Body" xml:space="preserve"><value>• Batch Undo/Redo results now appear together after processing finishes, instead of restored items appearing one by one.
-• Fixed arrow-key navigation in file lists, keeping the current file as the reference after column clicks and sorting.
-• Fixed row selection when clicking non-name columns such as Size, Type and Date, including Ctrl and Shift selection.
-• Fixed COM exceptions when multiple panes or tabs load the Recycle Bin at once, preventing incomplete lists.
-• Fixed the central splitter stopping mid-drag. Both pane widths now resize reliably while dragging.
-• The side-tab + is now a wide button below short lists or at the bottom of the viewport for long lists. Only the list scrolls.
-• The side-tab + adds an unlocked, ungrouped tab at the pane's end using the current location, then scrolls it into view.</value></data>
-  <data name="SideTabInsertionPositionTitle" xml:space="preserve"><value>New tab position</value></data>
-  <data name="SideTabInsertionPositionDescription" xml:space="preserve"><value>Choose where the side tab + button inserts a new tab.</value></data>
-  <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>Always add at the end</value></data>
-  <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>Add after the selected tab</value></data>
-  <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>Add the current folder to favorites</value></data>
-  <data name="RenameErrorInUse" xml:space="preserve"><value>The file or folder is in use and could not be renamed. Close the app using it and try again.</value></data>
-  <data name="RenameErrorAccessDenied" xml:space="preserve"><value>You do not have permission to rename this item.</value></data>
-  <data name="RenameErrorAlreadyExists" xml:space="preserve"><value>A file or folder with the same name already exists.</value></data>
-  <data name="RenameErrorNotFound" xml:space="preserve"><value>The item to rename could not be found.</value></data>
-  <data name="RenameErrorPathTooLong" xml:space="preserve"><value>The path or file name is too long to rename this item.</value></data>
-  <data name="RenameErrorFailed" xml:space="preserve"><value>The item could not be renamed.</value></data>
-  <data name="RenameErrorInProgress" xml:space="preserve"><value>This item is already being renamed.</value></data>
-  <data name="Guide1814Body" xml:space="preserve"><value>• Choose where the side-tab + adds new tabs: always at the end or immediately after the selected tab.
-• Clarified the favorites button tooltip to say Add current folder to favorites.
-• Rename errors now describe the actual cause in each supported language, including files in use, missing permissions, existing names, missing targets and overly long paths.
-• Moved post-rename size retrieval and command-bar rename preparation to background work, improving responsiveness for OneDrive and network operations.
-• Metadata or tag-update failures after a successful rename no longer discard the successful result or its Undo history.
-• Click empty space in the navigation pane to expand or collapse it.
-• Fixed opening files with the specified application.</value></data>
+  <data name="Guide160Body" xml:space="preserve"><value>• Added persistent tab locks for top and side layouts, including double-click toggling; unified close buttons and lock indicators.
+• Made Home / End select the first or last visible item; preserved folder-first ordering and stable ties across all sort columns and directions.
+• Improved context and background menus and sharing submenus; fixed header-width binding errors while scrolling horizontally.</value></data>
+  <data name="Guide150Body" xml:space="preserve"><value>• Added top and side tab layouts with saved state; fixed side tab placement, scrolling, themes and navigation restoration.
+• Verified selection and drag target preservation when files are added.
+• Protected history, queued commands and Recycle Bin retries or restores from acting on replaced targets, changed parents or unintended objects after folder merges.</value></data>
+  <data name="Guide149Body" xml:space="preserve"><value>• Preserved the current location in collapsed breadcrumbs and displayed the selected path and size in each pane status bar.
+• Preserved remaining multiple selections, input edited during command execution and newly selected panes.
+• Protected existing and concurrently edited data during copy, move, file creation and ZIP extraction; scoped overwrite-all decisions to each operation.
+• Prevented unintended operations after links, parent folders or targets are replaced, and corrected Recycle Bin result checks.
+• Removed the Cursor version from settings and standardized encoding and line endings.</value></data>
+  <data name="Guide148Body" xml:space="preserve"><value>• Fixed copy, move, paste and drag-and-drop handling, failure cleanup and undo history. Improved overwrite protection, attribute preservation and tag transfer during moves.
+• Protected existing files when ZIP compression or extraction fails; improved empty folders and duplicate names; added extraction CRC validation.
+• Kept Recycle Bin items visible when restore or permanent deletion fails.
+• Improved rename input, selection during tag updates and preview synchronization; reloaded file lists after watcher recovery.
+• Fixed command completion, watcher cleanup when closing tabs or leaving split view, list binding warnings and Store update check exceptions.</value></data>
 </root>
