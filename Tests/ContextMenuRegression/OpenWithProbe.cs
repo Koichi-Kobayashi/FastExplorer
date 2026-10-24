@@ -9,13 +9,33 @@ using FastExplorer.ShellContextMenu;
 
 internal static class OpenWithProbe
 {
+    // Explicit diagnostic mode: actually opens the requested file in this handler.
+    internal static void Invoke(string path, string displayName)
+    {
+        var type = typeof(FilesContextMenuWrapper).Assembly.GetType("FastExplorer.Services.OpenWithSession")!;
+        const BindingFlags hidden = BindingFlags.Static | BindingFlags.Instance | BindingFlags.NonPublic;
+        var task = (Task)type.GetMethod("LoadAsync", hidden)!.Invoke(null, new object[] { path, CancellationToken.None, false })!;
+        task.GetAwaiter().GetResult();
+        var session = task.GetType().GetProperty("Result")!.GetValue(task)!;
+        try
+        {
+            var candidates = ((System.Collections.IEnumerable)type.GetProperty("Candidates", hidden)!.GetValue(session)!).Cast<object>();
+            var candidate = candidates.Single(c => (string)c.GetType().GetProperty("DisplayName")!.GetValue(c)! == displayName);
+            Console.WriteLine(JsonSerializer.Serialize(candidate, candidate.GetType()));
+            var id = (int)candidate.GetType().GetProperty("Id")!.GetValue(candidate)!;
+            ((Task)type.GetMethod("InvokeAsync", hidden)!.Invoke(session, new object[] { id, path })!).GetAwaiter().GetResult();
+            Console.WriteLine("Selected application invocation completed.");
+            Thread.Sleep(2000); // Allow externally launched applications to finish activation.
+        }
+        finally { ((IAsyncDisposable)session).DisposeAsync().AsTask().GetAwaiter().GetResult(); }
+    }
     internal static void Run(string output)
     {
         var type = typeof(FilesContextMenuWrapper).Assembly.GetType("FastExplorer.Services.OpenWithSession")!;
         const BindingFlags hidden = BindingFlags.Static | BindingFlags.Instance | BindingFlags.NonPublic;
         var load = type.GetMethod("LoadAsync", hidden)!;
         var result = new List<object>();
-        foreach (var extension in new[] { ".txt", ".md", ".csv" })
+        foreach (var extension in new[] { ".txt", ".htm", ".slnx", ".md", ".csv" })
         {
             var legacyMethod = typeof(FilesContextMenuWrapper).GetMethod("GetAssociatedPrograms", hidden);
             var legacy = legacyMethod?.Invoke(null, new object[] { "probe" + extension }) as List<(string Name, string ExecutablePath)>;

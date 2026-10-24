@@ -2700,6 +2700,8 @@ namespace FastExplorer.ShellContextMenu
             }
         }
 
+        internal static Func<Exception, Task>? OpenWithErrorOverride { get; set; }
+
         /// <summary>Windowsの関連付け候補はサブメニューを開いた時点で取得する。</summary>
         private static MenuItem? CreateOpenWithMenuItem(string[] filePaths, System.Windows.Media.Brush backgroundBrush, System.Windows.Media.Brush borderBrush, System.Windows.Media.Brush foregroundBrush, Window ownerWindow, Action? onMenuItemClicked, ContextMenu contextMenu)
         {
@@ -2720,6 +2722,14 @@ namespace FastExplorer.ShellContextMenu
             ContextMenuPresentation.ApplyScope(root, backgroundBrush, borderBrush, foregroundBrush);
             async Task ShowErrorAsync(Exception exception)
             {
+                try
+                {
+                    var factory = App.Services.GetService(typeof(Microsoft.Extensions.Logging.ILoggerFactory)) as Microsoft.Extensions.Logging.ILoggerFactory;
+                    if (factory != null) Microsoft.Extensions.Logging.LoggerExtensions.LogError(
+                        factory.CreateLogger("FastExplorer.OpenWith"), exception, "Open With failed for {Path}", path);
+                }
+                catch { System.Diagnostics.Trace.TraceError(exception.ToString()); }
+                if (OpenWithErrorOverride is { } showError) { await showError(exception); return; }
                 var message = new Wpf.Ui.Controls.MessageBox
                 {
                     Title = LocalizationHelper.GetString("Error", "エラー"),
@@ -2728,10 +2738,18 @@ namespace FastExplorer.ShellContextMenu
                 };
                 await message.ShowCenteredAsync();
             }
-            var choose = Entry(LocalizationHelper.GetString("OpenWithChooseAnother", "別のプログラムを選択..."));
-            choose.Click += async (_, e) =>
+            // Keep the selected leaf alive until its command has queued the exact handler.
+            // WPF otherwise closes/reset the submenu before delivering Click/Command.
+            void BindInvocation(MenuItem item, System.Windows.Input.ICommand command, object? parameter = null)
             {
-                e.Handled = true;
+                item.StaysOpenOnClick = true;
+                item.Command = command;
+                item.CommandParameter = parameter;
+                item.Click += (_, e) => e.Handled = true;
+            }
+            var choose = Entry(LocalizationHelper.GetString("OpenWithChooseAnother", "別のプログラムを選択..."));
+            BindInvocation(choose, new CommunityToolkit.Mvvm.Input.AsyncRelayCommand(async () =>
+            {
                 // HWNDはUIスレッドで取得し、COM操作だけをSTAへ渡す。
                 var owner = new WindowInteropHelper(ownerWindow).Handle;
                 var invocation = OpenWithSession.ChooseAsync(path, owner);
@@ -2739,7 +2757,7 @@ namespace FastExplorer.ShellContextMenu
                 contextMenu.IsOpen = false;
                 try { await invocation; }
                 catch (Exception ex) { await ShowErrorAsync(ex); }
-            };
+            }));
             root.Items.Add(choose); // 候補がない拡張子でも選択画面は利用できる。
             OpenWithSession? session = null;
             CancellationTokenSource? loading = null;
@@ -2750,10 +2768,9 @@ namespace FastExplorer.ShellContextMenu
                 loading = null;
                 var previous = session;
                 session = null;
-                // WPFはClick通知の直前にPopupを閉じる場合がある。現在の入力処理が
-                // 完了してから解放を予約し、ClickでのInvokeを先にSTAへ渡す。
-                if (previous != null) root.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle,
-                    new Action(() => _ = previous.DisposeAsync()));
+                // Leaves queue invocation before explicitly closing the menu. Disposal is
+                // queued on the same STA afterwards, including when invocation fails.
+                if (previous != null) _ = previous.DisposeAsync();
                 root.Items.Clear();
                 root.Items.Add(choose);
             }
@@ -2781,20 +2798,20 @@ namespace FastExplorer.ShellContextMenu
                     // 選択画面への項目を残したまま読み込み表示を候補へ置き換える。
                     var insertionIndex = 0;
                     var others = Entry(LocalizationHelper.GetString("OpenWithOtherApplications", "その他のプログラム"));
+                    var invokeCandidate = new CommunityToolkit.Mvvm.Input.AsyncRelayCommand<OpenWithCandidate>(async selected =>
+                    {
+                        if (selected == null) return;
+                        var invocation = loaded.InvokeAsync(selected.Id, path);
+                        onMenuItemClicked?.Invoke();
+                        contextMenu.IsOpen = false;
+                        try { await invocation; }
+                        catch (Exception ex) { await ShowErrorAsync(ex); }
+                    });
                     foreach (var candidate in loaded.Candidates)
                     {
                         var item = Entry(candidate.DisplayName);
                         item.Icon = new ImageIcon { Source = OpenWithSession.GetIcon(candidate), Width = 16, Height = 16 };
-                        item.Click += async (_, args) =>
-                        {
-                            args.Handled = true;
-                            // 閉じたメニューの解放より先に、選択したハンドラーを実行する。
-                            var invocation = loaded.InvokeAsync(candidate.Id, path);
-                            onMenuItemClicked?.Invoke();
-                            contextMenu.IsOpen = false;
-                            try { await invocation; }
-                            catch (Exception ex) { await ShowErrorAsync(ex); }
-                        };
+                        BindInvocation(item, invokeCandidate, candidate);
                         if (candidate.Recommended) root.Items.Insert(insertionIndex++, item);
                         else others.Items.Add(item);
                     }

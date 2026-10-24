@@ -30,7 +30,7 @@ internal static class OpenWithMenuRegression
             while (!ready() && watch.Elapsed < TimeSpan.FromSeconds(15)) { Pump(); Thread.Sleep(5); }
             assert(ready(), "Open With menu did not settle");
         }
-        foreach (var extension in new[] { ".txt", ".md", ".csv", ".fast-explorer-unknown" })
+        foreach (var extension in new[] { ".txt", ".htm", ".slnx", ".md", ".csv", ".fast-explorer-unknown" })
         {
             var path = Path.Combine(directory, "日本語 file name" + extension);
             File.WriteAllText(path, "fixture");
@@ -80,6 +80,11 @@ internal static class OpenWithMenuRegression
             assert(all.All(i => i.Icon is Wpf.Ui.Controls.ImageIcon { Source: not null, Width: 16, Height: 16 }), "Every handler must have a cached icon");
             assert(menu.Foreground == foreground && all.All(i => i.Foreground == foreground), "Theme foreground must remain intact");
             var others = menu.Items.OfType<MenuItem>().FirstOrDefault(i => i.Items.Count > 0);
+            assert(all.All(i => i.Command != null && i.CommandParameter != null && i.StaysOpenOnClick),
+                "Every candidate must carry an explicit command and identity until invocation starts");
+            assert(all.Select(i => (int)i.CommandParameter!.GetType().GetProperty("Id")!.GetValue(i.CommandParameter)!).Order()
+                .SequenceEqual(candidates.Select(c => (int)c.GetType().GetProperty("Id")!.GetValue(c)!).Order()),
+                "CommandParameter must preserve every handler identity");
             if (others != null)
             {
                 var count = menu.Items.Count;
@@ -93,8 +98,22 @@ internal static class OpenWithMenuRegression
                 ApartmentState apartment = ApartmentState.Unknown;
                 var hook = service.GetProperty("InvocationOverride", Hidden)!;
                 var previous = hook.GetValue(null);
+                var chooserHook = service.GetProperty("ChooserOverride", Hidden)!;
+                var previousChooser = chooserHook.GetValue(null);
+                var errorHook = typeof(FilesContextMenuWrapper).GetProperty("OpenWithErrorOverride", Hidden)!;
+                var previousError = errorHook.GetValue(null);
+                int choices = 0, invocations = 0;
+                Exception? error = null;
+                chooserHook.SetValue(null, (Func<string, IntPtr, Task>)((chosenPath, _) =>
+                {
+                    assert(chosenPath == path, "Only the explicit chooser receives the selected path");
+                    choices++;
+                    return Task.CompletedTask;
+                }));
+                errorHook.SetValue(null, (Func<Exception, Task>)(ex => { error = ex; return Task.CompletedTask; }));
                 hook.SetValue(null, (Action<Vanara.PInvoke.Shell32.IAssocHandler, System.Runtime.InteropServices.ComTypes.IDataObject>)((handler, data) =>
                 {
+                    invocations++;
                     handler.GetUIName(out invokedName);
                     apartment = Thread.CurrentThread.GetApartmentState();
                     var format = new FORMATETC { cfFormat = 15 /* CF_HDROP */, dwAspect = DVASPECT.DVASPECT_CONTENT, lindex = -1, tymed = TYMED.TYMED_HGLOBAL };
@@ -130,20 +149,60 @@ internal static class OpenWithMenuRegression
                     }
                     finally { ((IAsyncDisposable)preflight).DisposeAsync().AsTask().GetAwaiter().GetResult(); }
                     invokedPath = null; invokedName = null;
-                    var selected = all[0];
+                    // Exercise the nested non-recommended entry, not just all[0].
+                    if (others != null) others.IsSubmenuOpen = true;
+                    var selected = others?.Items.OfType<MenuItem>().FirstOrDefault() ?? all[0];
+                    var beforeClick = invocations;
+                    bool clickSawLiveMenu = false;
+                    selected.AddHandler(MenuItem.ClickEvent, new RoutedEventHandler((_, _) =>
+                        clickSawLiveMenu = context.IsOpen && menu.IsSubmenuOpen), true);
                     var peer = new MenuItemAutomationPeer(selected);
                     ((IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)!).Invoke();
                     Wait(() => invokedPath != null);
                     assert(invokedPath == path, "Shell data object must retain spaces and Japanese characters in the selected path");
                     assert(invokedName == selected.Header!.ToString(), "Click must use the exact selected association handler");
                     assert(apartment == ApartmentState.STA, "Invocation must stay on the owning STA");
+                    assert(invocations == beforeClick + 1 && choices == 0, "Nested application click invokes exactly once and never opens chooser");
+                    assert(clickSawLiveMenu, "Selected command must be delivered before submenu teardown, without dispatcher-priority lifetime guesses");
+
+                    void Reopen()
+                    {
+                        context.IsOpen = true; Pump();
+                        menu.IsSubmenuOpen = true;
+                        Wait(() => menu.Items.OfType<MenuItem>().Any(i => i.CommandParameter != null || i.HasItems));
+                    }
+                    Reopen();
+                    var failureItem = menu.Items.OfType<MenuItem>().SelectMany(i => i.HasItems ? i.Items.OfType<MenuItem>() : new[] { i })
+                        .First(i => i.CommandParameter != null);
+                    var failedName = failureItem.Header!.ToString()!;
+                    hook.SetValue(null, (Action<Vanara.PInvoke.Shell32.IAssocHandler, System.Runtime.InteropServices.ComTypes.IDataObject>)((_, _) =>
+                        throw new COMException("Simulated missing application", unchecked((int)0x80070002))));
+                    ((IInvokeProvider)new MenuItemAutomationPeer(failureItem).GetPattern(PatternInterface.Invoke)!).Invoke();
+                    Wait(() => error != null);
+                    assert(error!.Message.Contains(failedName) && error.Message.Contains(path) && error.Message.Contains("80070002"),
+                        "Launch failures must identify application, path and HRESULT");
+                    assert(choices == 0, "A launch failure must never silently fall back to the chooser");
+
+                    Reopen();
+                    var chooser = menu.Items.OfType<MenuItem>().Last();
+                    assert(chooser.CommandParameter == null, "Chooser must not carry an application identity");
+                    ((IInvokeProvider)new MenuItemAutomationPeer(chooser).GetPattern(PatternInterface.Invoke)!).Invoke();
+                    Wait(() => choices == 1);
                 }
-                finally { hook.SetValue(null, previous); }
+                finally
+                {
+                    hook.SetValue(null, previous);
+                    chooserHook.SetValue(null, previousChooser);
+                    errorHook.SetValue(null, previousError);
+                }
             }
             context.IsOpen = false; Pump();
             assert(menu.Items.Count == 1, "Context close must release and reset the session");
         }
         using var canceled = new CancellationTokenSource(); canceled.Cancel();
+        var multiple = typeof(FilesContextMenuWrapper).GetMethod("CreateOpenWithMenuItem", Hidden)!.Invoke(null,
+            new object?[] { new[] { "first.txt", "second.txt" }, Brushes.White, Brushes.Gray, Brushes.Black, owner, null, new ContextMenu() });
+        assert(multiple == null, "Multiple selection must retain the existing no-application-launch policy");
         var canceledTask = (Task)load.Invoke(null, new object[] { "fixture.txt", canceled.Token, false })!;
         try { canceledTask.GetAwaiter().GetResult(); assert(false, "Canceled load must not enumerate"); }
         catch (OperationCanceledException) { assert(true, "Canceled enumeration observed"); }

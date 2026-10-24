@@ -15,6 +15,7 @@ internal sealed class OpenWithSession : IAsyncDisposable
     private static readonly StaDispatcherWorker Worker = new();
     private readonly Dictionary<int, IAssocHandler> handlers = new();
     internal static Action<IAssocHandler, System.Runtime.InteropServices.ComTypes.IDataObject>? InvocationOverride { get; set; }
+    internal static Func<string, IntPtr, Task>? ChooserOverride { get; set; }
     internal IReadOnlyList<OpenWithCandidate> Candidates { get; private set; } = Array.Empty<OpenWithCandidate>();
 
     internal static Task<OpenWithSession> LoadAsync(string path, CancellationToken cancellationToken = default, bool recommendedOnly = false) => Worker.RunAsync(() =>
@@ -79,13 +80,28 @@ internal sealed class OpenWithSession : IAsyncDisposable
         try
         {
             if (InvocationOverride is { } invoke) invoke(handler, data);
-            else handler.Invoke(data).ThrowIfFailed();
+            else
+            {
+                var candidate = Candidates.Single(c => c.Id == id);
+                var command = OpenWithApplicationCommand.Resolve(candidate.Name, path);
+                if (command != null)
+                {
+                    using var process = System.Diagnostics.Process.Start(command)
+                        ?? throw new InvalidOperationException("The registered application did not start.");
+                }
+                else handler.Invoke(data).ThrowIfFailed();
+            }
+        }
+        catch (Exception ex)
+        {
+            var candidate = Candidates.Single(c => c.Id == id);
+            throw new InvalidOperationException($"{candidate.DisplayName}\n{candidate.Name}\n{path}\nHRESULT: 0x{ex.HResult:X8}\n{ex.Message}", ex);
         }
         finally { if (data != null && Marshal.IsComObject(data)) Marshal.ReleaseComObject(data); }
         return true;
     });
 
-    internal static Task ChooseAsync(string path, IntPtr owner) => Worker.RunAsync(() =>
+    internal static Task ChooseAsync(string path, IntPtr owner) => ChooserOverride?.Invoke(path, owner) ?? Worker.RunAsync(() =>
     {
         var info = new OPENASINFO { pcszFile = path, oaifInFlags = OPEN_AS_INFO_FLAGS.OAIF_EXEC | OPEN_AS_INFO_FLAGS.OAIF_HIDE_REGISTRATION };
         var result = SHOpenWithDialog(owner, in info);

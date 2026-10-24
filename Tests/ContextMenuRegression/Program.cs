@@ -51,6 +51,7 @@ internal static class Program
     static void Main(string[] args)
     {
         if (args.Length == 2 && args[0] == "--open-with-probe") { OpenWithProbe.Run(args[1]); return; }
+        if (args.Length == 3 && args[0] == "--open-with-invoke") { OpenWithProbe.Invoke(args[1], args[2]); return; }
         BackgroundCreationPathRegression.Run(Assert);
         var root = Path.Combine(Path.GetTempPath(), "FastExplorer-context-" + Guid.NewGuid());
         Directory.CreateDirectory(root);
@@ -98,6 +99,7 @@ internal static class Program
                 }
                 if (args.Contains("--open-with-only"))
                 {
+                    OpenWithCommandRegression.Run(Assert);
                     OpenWithMenuRegression.Run(owner, root, Assert);
                     continue;
                 }
