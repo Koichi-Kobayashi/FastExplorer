@@ -35,7 +35,10 @@
     </DockPanel>
     <!-- Shrink to the list's desired height, capped by the available viewport.
          The single add button stays outside the list's scroll/drop surface. -->
-    <DockPanel Grid.Row="1" VerticalAlignment="Top">
+    <Grid x:Name="AppendDropArea" Grid.Row="1" Background="Transparent" AllowDrop="True"
+          PreviewDragEnter="Tabs_DragOver" PreviewDragOver="Tabs_DragOver"
+          PreviewDragLeave="Tabs_DragLeave" PreviewDrop="Tabs_Drop">
+    <DockPanel VerticalAlignment="Top" Margin="0,0,0,16">
       <Button
         x:Name="AddTabButton"
         local:ClosedTabMenus.IsEnabled="True"
@@ -58,10 +61,6 @@
       Background="Transparent"
       BorderThickness="0"
       ItemsSource="{Binding Owner.ItemsSource, ElementName=Strip}"
-      PreviewDragEnter="Tabs_DragOver"
-      PreviewDragOver="Tabs_DragOver"
-      PreviewDragLeave="Tabs_DragLeave"
-      PreviewDrop="Tabs_Drop"
       PreviewMouseLeftButtonDown="Tabs_MouseDown"
       PreviewMouseMove="Tabs_MouseMove"
       ScrollViewer.CanContentScroll="False"
@@ -246,6 +245,9 @@
       </ListBox.ItemTemplate>
     </ListBox>
     </DockPanel>
+    <!-- The grid receives drag events once for the list and the remaining pane
+         height. Geometry below the add button resolves to an ungrouped append. -->
+    </Grid>
     <ScrollBar
       x:Name="HorizontalBar"
       Grid.Row="2"

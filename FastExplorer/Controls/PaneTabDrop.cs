@@ -16,14 +16,14 @@ internal static class PaneTabDrop
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<FrameworkElement, Feedback> Indicators = new();
 
     public static bool Handle(ExplorerPage page, TabControl owner, FrameworkElement surface,
-        DragEventArgs e, ExplorerTab? tab, bool vertical, bool apply)
+        DragEventArgs e, ExplorerTab? tab, bool vertical, bool apply, bool append = false)
     {
         if (tab == null || !page.ViewModel.IsSplitPaneEnabled ||
             owner.ItemsSource is not ObservableCollection<ExplorerTab> tabs || tabs.Contains(tab)) return false;
         bool right = ReferenceEquals(tabs, page.ViewModel.RightPaneTabs);
         var point = e.GetPosition(surface);
         var entries = Entries(surface, vertical).ToArray();
-        bool inSurface = point.X >= 0 && point.X <= surface.ActualWidth && point.Y >= 0 && point.Y <= surface.ActualHeight;
+        bool inSurface = append || point.X >= 0 && point.X <= surface.ActualWidth && point.Y >= 0 && point.Y <= surface.ActualHeight;
         if (!vertical) inSurface &= point.Y <= (entries.Length == 0 ? Math.Min(40, surface.ActualHeight)
             : entries.Max(h => h.TranslatePoint(new Point(0, h.ActualHeight), surface).Y));
         double coordinate = vertical ? point.Y : point.X;
@@ -31,6 +31,7 @@ internal static class PaneTabDrop
         double End(FrameworkElement h) => Start(h) + (vertical ? h.ActualHeight : h.ActualWidth);
         var target = entries.OrderBy(h => coordinate < Start(h) ? Start(h) - coordinate : coordinate > End(h) ? coordinate - End(h) : 0).FirstOrDefault();
         if (target != null && coordinate > entries.Max(End) + 8) target = null;
+        if (append) target = null;
         var anchor = target?.DataContext as ExplorerTab;
         var group = target?.Tag as TabGroup ?? (owner as TabView)?.TabGroups?.FirstOrDefault(g => g.Id == anchor?.GroupId);
         bool after = target == null || coordinate > (Start(target) + End(target)) / 2;
@@ -67,6 +68,16 @@ internal static class PaneTabDrop
                 element is System.Windows.Controls.Button { Tag: TabGroup }))
                 yield return (FrameworkElement)child;
             foreach (var descendant in Entries(child, vertical)) yield return descendant;
+        }
+    }
+
+    internal static void ShowAppend(FrameworkElement surface, double top)
+    {
+        Show(surface, null, false, true, true, false);
+        if (Indicators.TryGetValue(surface, out var indicator))
+        {
+            indicator.AppendTop = top;
+            indicator.InvalidateVisual();
         }
     }
 
@@ -157,11 +168,12 @@ internal static class PaneTabDrop
         internal AdornerLayer Layer => layer;
         internal Rect Bounds => bounds;
         internal bool After => after;
+        internal double? AppendTop { get; set; }
         protected override void OnRender(DrawingContext dc)
         {
             IsHitTestVisible = false;
             var pen = new Pen(brush, 2) { DashStyle = valid ? DashStyles.Solid : DashStyles.Dash };
-            if (vertical) { double y = after ? bounds.Bottom : bounds.Top; dc.DrawLine(pen, new Point(grouped ? Math.Max(16, bounds.Left) : 4, y), new Point(surface.ActualWidth - 4, y)); }
+            if (vertical) { double y = AppendTop ?? (after ? bounds.Bottom : bounds.Top); dc.DrawLine(pen, new Point(grouped ? Math.Max(16, bounds.Left) : 4, y), new Point(surface.ActualWidth - 4, y)); }
             else { double x = after ? bounds.Right : bounds.Left; dc.DrawLine(pen, new Point(x, bounds.Top), new Point(x, bounds.Bottom)); }
         }
     }

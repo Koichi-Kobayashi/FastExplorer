@@ -52,16 +52,16 @@ public partial class SideTabStrip
         _dragGroup = null;
     }
 
-    private void Groups_Changed(object? sender, NotifyCollectionChangedEventArgs e) { PaneTabDrop.Clear(TabList); QueueGroupRefresh(); }
+    private void Groups_Changed(object? sender, NotifyCollectionChangedEventArgs e) { ClearDropFeedback(); QueueGroupRefresh(); }
 
     private void GroupTabs_Changed(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        PaneTabDrop.Clear(TabList);
+        ClearDropFeedback();
         RefreshGroupTabSubscriptions();
         if ((Owner as TabView)?.TabGroups?.Any() == true) QueueGroupRefresh();
     }
 
-    private void GroupMembership_Changed(object? sender, PropertyChangedEventArgs e) { PaneTabDrop.Clear(TabList); QueueGroupRefresh(); }
+    private void GroupMembership_Changed(object? sender, PropertyChangedEventArgs e) { ClearDropFeedback(); QueueGroupRefresh(); }
 
     private void RefreshGroupTabSubscriptions()
     {
@@ -93,7 +93,7 @@ public partial class SideTabStrip
     private void RefreshGroups()
     {
         if (!IsLoaded || Owner is not TabView view || Owner.ItemsSource is not IList source) return;
-        PaneTabDrop.Clear(TabList);
+        ClearDropFeedback();
         var selected = Owner.SelectedItem;
         bool restoring = _restoring;
         _restoring = true;
@@ -230,8 +230,9 @@ public partial class SideTabStrip
         if (Owner is not TabView view || Owner.ItemsSource is not ObservableCollection<ExplorerTab> tabs) return false;
         if (e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("FileSystemItem")) return false;
         var point = e.GetPosition(TabList);
-        bool inside = point.X >= 0 && point.X <= TabList.ActualWidth && point.Y >= 0 && point.Y <= TabList.ActualHeight;
-        var destination = GroupDropTarget(e);
+        bool append = IsAppendDrop(e);
+        bool inside = append || point.X >= 0 && point.X <= TabList.ActualWidth && point.Y >= 0 && point.Y <= TabList.ActualHeight;
+        var destination = append ? (Group: (TabGroup?)null, Anchor: (ExplorerTab?)null, After: true) : GroupDropTarget(e);
         if (TabDragData.GetData(e.Data, GroupDragFormat) is TabGroup group)
         {
             bool local = view.TabGroups?.Contains(group) == true;
@@ -252,7 +253,7 @@ public partial class SideTabStrip
             // order, resolving the next stationary row draws a misleading line below it.
             if (!apply && allowed && (!local || !plan.Order.SequenceEqual(tabs)))
                 PaneTabDrop.ShowPlacement(TabList, plan, true, false);
-            else PaneTabDrop.Clear(TabList);
+            else ClearDropFeedback();
             return true;
         }
         if (TabDragData.GetData(e.Data, DragFormat) is not ExplorerTab tab) return false;
@@ -275,15 +276,16 @@ public partial class SideTabStrip
             : (!same || destination.Anchor == null || TabOrderRules.CanTarget(tab, destination.Anchor)) &&
               (view.TabGroups == null ? true : view.CanMoveTabToGroup(tab, placement.GroupId, placement.Anchor, placement.After)));
         bool moved = valid;
-        if (valid && apply)
+        bool changed = cross || !same || !placement.Order.SequenceEqual(tabs);
+        if (valid && apply && (!append || changed))
             moved = cross ? DataContext is Views.Pages.ExplorerPage page && page.MoveTabToPane(tab, toRight, placement.GroupId, true, placement.Anchor, placement.After)
                 : view.TabGroups == null ? TabOrderRules.Move(tabs, tab, Array.IndexOf(placement.Order, tab))
                 : view.TryMoveTabToGroup(tab, placement.GroupId, placement.Anchor, placement.After);
         e.Effects = moved ? DragDropEffects.Move : DragDropEffects.None;
         e.Handled = true;
-        if (moved && apply) NormalizeDropOrder(tabs);
+        if (moved && apply && (!append || changed)) NormalizeDropOrder(tabs);
         if (moved && !apply) PaneTabDrop.ShowPlacement(TabList, placement, true, placement.GroupId != null);
-        else PaneTabDrop.Clear(TabList);
+        else ClearDropFeedback();
         return true;
     }
 

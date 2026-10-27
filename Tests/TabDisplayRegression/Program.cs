@@ -220,6 +220,15 @@ internal static partial class Program
             {
                 CheckKnownFolderTitles(app, root);
             }
+            else if (args.Contains("--side-append-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    ConfigurePageResources(app);
+                    CheckSideAppendDrops(root, theme);
+                }
+            }
             else if (args.Contains("--side-drop-fixes-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })

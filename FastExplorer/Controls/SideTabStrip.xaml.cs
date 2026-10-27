@@ -65,7 +65,7 @@ public partial class SideTabStrip : UserControl
         };
         Unloaded += (_, _) =>
         {
-            PaneTabDrop.Clear(TabList);
+            ClearDropFeedback();
             DetachGroups();
             if (_pageViewModel != null) _pageViewModel.TabLockChanged -= TabLockChanged;
             _pageViewModel = null;
@@ -74,7 +74,7 @@ public partial class SideTabStrip : UserControl
             if (Owner != null) Owner.LayoutUpdated -= Owner_LayoutUpdated;
             _restoreOperation?.Abort();
         };
-        IsVisibleChanged += (_, _) => { PaneTabDrop.Clear(TabList); if (IsVisible) { RestoreWidth(); QueueRestore(); } };
+        IsVisibleChanged += (_, _) => { ClearDropFeedback(); if (IsVisible) { RestoreWidth(); QueueRestore(); } };
         PreviewMouseDown += (_, e) => { if (e.ChangedButton != MouseButton.Right) ActivatePane(); };
         GotKeyboardFocus += (_, _) => ActivatePane();
         TabList.PreviewMouseRightButtonDown += (_, e) =>
@@ -229,7 +229,7 @@ public partial class SideTabStrip : UserControl
 
     private void ScrollChanged(object sender, ScrollChangedEventArgs e)
     {
-        PaneTabDrop.Clear(TabList);
+        ClearDropFeedback();
         if (!IsVisible || _restoring || Mode != TabDisplayMode.Side) return;
         // A detached viewer can report offset zero while its replacement is being constructed.
         if (!ReferenceEquals(sender, FindChild<ScrollViewer>(TabList))) return;
@@ -292,16 +292,51 @@ public partial class SideTabStrip : UserControl
 
     private void Tabs_DragOver(object sender, DragEventArgs e)
     {
-        if (HandleGroupDrop(e, false)) { ScrollDuringDrag(e); return; }
-        if (HandleCrossPaneDrop(e, false)) { ScrollDuringDrag(e); return; }
-        PaneTabDrop.Clear(TabList);
+        bool append = IsAppendDrop(e);
+        if (append && RejectAppendData(e)) return;
+        if (HandleGroupDrop(e, false) || HandleCrossPaneDrop(e, false))
+        {
+            if (append) ShowAppendFeedback(e);
+            else ScrollDuringDrag(e);
+            return;
+        }
+        ClearDropFeedback();
         if (!e.Data.GetDataPresent(DragFormat)) return;
         e.Effects = TabDragData.GetData(e.Data, DragFormat) is ExplorerTab tab &&
             Owner.ItemsSource is ObservableCollection<ExplorerTab> tabs &&
             TabOrderRules.CanMove(tabs, tab, GetDropIndex(e, tab, tabs))
             ? DragDropEffects.Move : DragDropEffects.None;
-        ScrollDuringDrag(e);
+        if (append) ShowAppendFeedback(e);
+        else ScrollDuringDrag(e);
         e.Handled = true;
+    }
+
+    private bool IsAppendDrop(DragEventArgs e) => AppendDropArea.ActualWidth > 0 && AppendDropArea.ActualHeight > 0 &&
+        new Rect(AppendDropArea.RenderSize).Contains(e.GetPosition(AppendDropArea)) &&
+        e.GetPosition(AppendDropArea).Y >= AddTabButton.TranslatePoint(new Point(0, AddTabButton.ActualHeight), AppendDropArea).Y;
+
+    private bool RejectAppendData(DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop) && !e.Data.GetDataPresent("FileSystemItem") &&
+            !e.Data.GetDataPresent(GroupDragFormat) && !e.Data.GetDataPresent("FastExplorer.TopTabGroupReorder") &&
+            (TabDragData.GetData(e.Data, DragFormat) is ExplorerTab || TabDragData.GetData(e.Data, PaneTabDrop.Format) is ExplorerTab)) return false;
+        ClearDropFeedback();
+        e.Effects = DragDropEffects.None;
+        e.Handled = true;
+        return true;
+    }
+
+    private void ClearDropFeedback()
+    {
+        PaneTabDrop.Clear(TabList);
+        PaneTabDrop.Clear(AppendDropArea);
+    }
+
+    private void ShowAppendFeedback(DragEventArgs e)
+    {
+        ClearDropFeedback();
+        if (e.Effects == DragDropEffects.Move)
+            PaneTabDrop.ShowAppend(AppendDropArea, AddTabButton.TranslatePoint(new Point(0, AddTabButton.ActualHeight), AppendDropArea).Y + 2);
     }
 
     private bool HandleCrossPaneDrop(DragEventArgs e, bool apply)
@@ -309,10 +344,10 @@ public partial class SideTabStrip : UserControl
         if (e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("FileSystemItem") ||
             e.Data.GetDataPresent(GroupDragFormat) || e.Data.GetDataPresent("FastExplorer.TopTabGroupReorder")) return false;
         var tab = TabDragData.GetData(e.Data, PaneTabDrop.Format) as ExplorerTab ?? TabDragData.GetData(e.Data, DragFormat) as ExplorerTab;
-        return DataContext is ExplorerPage page && PaneTabDrop.Handle(page, Owner, TabList, e, tab, true, apply);
+        return DataContext is ExplorerPage page && PaneTabDrop.Handle(page, Owner, TabList, e, tab, true, apply, IsAppendDrop(e));
     }
 
-    private void Tabs_DragLeave(object sender, DragEventArgs e) => PaneTabDrop.Clear(TabList);
+    private void Tabs_DragLeave(object sender, DragEventArgs e) => ClearDropFeedback();
     private void ScrollDuringDrag(DragEventArgs e)
     {
         if (_scroll != null)
@@ -325,6 +360,11 @@ public partial class SideTabStrip : UserControl
 
     private void Tabs_Drop(object sender, DragEventArgs e)
     {
+        bool append = IsAppendDrop(e);
+        if (append && RejectAppendData(e)) return;
+        var appendTab = append ? TabDragData.GetData(e.Data, DragFormat) as ExplorerTab ?? TabDragData.GetData(e.Data, PaneTabDrop.Format) as ExplorerTab : null;
+        var before = append ? Owner.Items.OfType<ExplorerTab>().ToArray() : null;
+        var groupBefore = appendTab?.GroupId;
         var selected = Owner.SelectedItem;
         bool local = Owner.ItemsSource is ObservableCollection<ExplorerTab> tabs &&
             (TabDragData.GetData(e.Data, DragFormat) is ExplorerTab tab && tabs.Contains(tab) ||
@@ -334,7 +374,7 @@ public partial class SideTabStrip : UserControl
         try { ApplyTabDrop(sender, e); }
         finally
         {
-            PaneTabDrop.Clear(TabList);
+            ClearDropFeedback();
             if (local && (selected == null || Owner.Items.Contains(selected)))
             {
                 Owner.SetCurrentValue(TabControl.SelectedItemProperty, selected);
@@ -342,11 +382,22 @@ public partial class SideTabStrip : UserControl
             }
             _restoring = restoring;
         }
+        if (appendTab != null && e.Effects == DragDropEffects.Move &&
+            (groupBefore != appendTab.GroupId || !Owner.Items.OfType<ExplorerTab>().SequenceEqual(before!)))
+            Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
+            {
+                if (!IsLoaded || !Owner.Items.Contains(appendTab)) return;
+                _restoreOperation?.Abort();
+                _restoring = false;
+                TabList.ScrollIntoView(appendTab);
+                TabList.UpdateLayout();
+                StoreOffset();
+            }));
     }
 
     private void ApplyTabDrop(object sender, DragEventArgs e)
     {
-        PaneTabDrop.Clear(TabList);
+        ClearDropFeedback();
         if (HandleGroupDrop(e, true)) return;
         if (HandleCrossPaneDrop(e, true)) return;
         if (!e.Data.GetDataPresent(DragFormat)) return;
@@ -362,6 +413,7 @@ public partial class SideTabStrip : UserControl
 
     private int GetDropIndex(DragEventArgs e, ExplorerTab tab, ObservableCollection<ExplorerTab> tabs)
     {
+        if (IsAppendDrop(e)) return tabs.Count - 1;
         var item = TabDropHitTest.FindNearestContainer<ListBoxItem>(TabList, e.GetPosition(TabList));
         var targetTab = item?.DataContext as ExplorerTab;
         if (!TabOrderRules.CanTarget(tab, targetTab)) return -1;
