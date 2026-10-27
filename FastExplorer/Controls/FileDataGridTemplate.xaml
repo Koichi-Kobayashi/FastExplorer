@@ -19,8 +19,59 @@
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:controls="clr-namespace:Wpf.Ui.Controls;assembly=Wpf.Ui"
-  xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter">
+  xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter"
+  xmlns:ic="clr-namespace:FluentIcons.Wpf;assembly=FluentIcons.Wpf"
+  xmlns:helpers="clr-namespace:FastExplorer.Helpers"
+  xmlns:themes="clr-namespace:Microsoft.Windows.Themes;assembly=PresentationFramework.Aero2">
   <converter:NonNegativeLengthConverter x:Key="NonNegativeLengthConverter" />
+  <!-- Retain the system header border and resize grips. SortDirection belongs
+       to the FluentIcon below, so the border does not draw a duplicate glyph. -->
+  <ControlTemplate x:Key="FileDataGridColumnHeaderTemplate" TargetType="{x:Type DataGridColumnHeader}">
+    <Grid ClipToBounds="True">
+      <themes:DataGridHeaderBorder Background="{TemplateBinding Background}"
+          BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+          Padding="{TemplateBinding Padding}" IsHovered="{TemplateBinding IsMouseOver}"
+          IsPressed="{TemplateBinding IsPressed}" IsClickable="{TemplateBinding CanUserSort}"
+          SeparatorBrush="{TemplateBinding SeparatorBrush}" SeparatorVisibility="{TemplateBinding SeparatorVisibility}">
+        <Grid VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+          <ic:FluentIcon x:Name="SortIcon" Grid.Column="1" Icon="CaretUp" IconVariant="Filled"
+                         FontSize="12" Margin="4,0,0,0" VerticalAlignment="Center"
+                         Foreground="{TemplateBinding Foreground}" Visibility="Collapsed" IsHitTestVisible="False" />
+        </Grid>
+      </themes:DataGridHeaderBorder>
+      <Thumb x:Name="PART_LeftHeaderGripper" HorizontalAlignment="Left" Width="8" Background="Transparent" Cursor="SizeWE">
+        <Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="{TemplateBinding Background}" /></ControlTemplate></Thumb.Template>
+      </Thumb>
+      <Thumb x:Name="PART_RightHeaderGripper" HorizontalAlignment="Right" Width="8" Background="Transparent" Cursor="SizeWE">
+        <Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="{TemplateBinding Background}" /></ControlTemplate></Thumb.Template>
+      </Thumb>
+    </Grid>
+    <ControlTemplate.Triggers>
+      <Trigger Property="SortDirection" Value="Ascending">
+        <Setter TargetName="SortIcon" Property="Visibility" Value="Visible" />
+      </Trigger>
+      <Trigger Property="SortDirection" Value="Descending">
+        <Setter TargetName="SortIcon" Property="Icon" Value="CaretDown" />
+        <Setter TargetName="SortIcon" Property="Visibility" Value="Visible" />
+      </Trigger>
+    </ControlTemplate.Triggers>
+  </ControlTemplate>
+  <!-- Scope the replacement to the file lists, retaining the default header
+       properties and the Dark theme's existing setters. -->
+  <Style x:Key="FileDataGridColumnHeaderBaseStyle" TargetType="{x:Type DataGridColumnHeader}">
+    <Style.Triggers>
+      <DataTrigger Binding="{Binding Path=(helpers:DetailsColumnBehavior.Enabled), RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="True">
+        <Setter Property="Template" Value="{StaticResource FileDataGridColumnHeaderTemplate}" />
+      </DataTrigger>
+    </Style.Triggers>
+  </Style>
+  <Style TargetType="{x:Type DataGridColumnHeader}" BasedOn="{StaticResource FileDataGridColumnHeaderBaseStyle}" />
   <ControlTemplate x:Key="FileDataGridTemplate" TargetType="{x:Type DataGrid}">
     <Border
       x:Name="border"

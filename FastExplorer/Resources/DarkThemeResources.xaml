@@ -27,7 +27,7 @@
     <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#141414" />
 
     <!--  DataGridヘッダーの共通スタイル（ダークモードのみ）  -->
-    <Style TargetType="DataGridColumnHeader">
+    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource FileDataGridColumnHeaderBaseStyle}">
         <Setter Property="Padding" Value="8,6" />
         <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />

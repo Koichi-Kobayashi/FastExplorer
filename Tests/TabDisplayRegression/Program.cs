@@ -318,6 +318,18 @@ internal static partial class Program
                     CheckFolderWidthViews(root, theme);
                 }
             }
+            else if (args.Contains("--sort-indicators-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    ConfigurePageResources(app);
+                    if (theme == "Dark") app.Resources.MergedDictionaries.Add(new ResourceDictionary {
+                        Source = new Uri("pack://application:,,,/FastExplorer;component/Resources/DarkThemeResources.xaml")
+                    });
+                    CheckSortIndicators(root, service, theme);
+                }
+            }
             else if (args.Contains("--details-columns-only"))
             {
                 CheckDetailsColumnPersistence(root);

@@ -1,5 +1,11 @@
 # タブ表示・分割ペイン・グループ・復元・一覧の列と表示密度の回帰テスト
 
+`--sort-indicators-only` はLight／Dark × Single／Split左右 × Top／Sideで、全ソート可能列の昇降順と実際の比較順、非対象列の消去、FluentIconの方向、選択保持、左右の独立性、列幅・列順変更、タブのDataContext差し替えと再表示、フォルダー移動、フィルター解除、名前変更・削除後の明示更新を確認します。WPFページ上の回帰テストであり、Windowsのマウス実入力検証とは区別します。
+
+```powershell
+./scripts/Invoke-LoggedCommand.ps1 -Name sort-indicators -Command @('dotnet','Tests/TabDisplayRegression/bin/Debug/net10.0-windows10.0.22621.0/TabDisplayRegression.dll','--sort-indicators-only','--test-root','C:/Users/kobayashi/source/repos/FastExplorer/Tests/TabDisplayRegression/bin/test-data')
+```
+
 `--favorite-tooltip-only` は☆ボタンの説明と登録対象を、Light／Dark × Single／Split左右 × Top／Side × 選択なし／ファイル／フォルダー／複数／混在選択で確認します。反対のペインをアクティブにしてもボタンのタブの現在フォルダーを登録すること、重複防止と解除も検証します。お気に入りと設定は専用の試験フォルダーに隔離します。
 
 `--side-insertion-only` はサイドタブの新規追加位置を検証します。新規・旧設定の末尾既定値、不正な数値・文字列・null・オブジェクト等のフォールバック、Single／Split左右 × 両モード × 未所属／グループ × 展開／折りたたみ × 選択なし・先頭・中間・末尾 × 複数ロックを確認します。設定変更時の既存順序と選択の維持、反対ペインへの非干渉、セッションの順序・所属・ロック・選択復元も対象です。

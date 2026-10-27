@@ -96,6 +96,7 @@ public static class DetailsColumnBehavior
         private readonly Dictionary<DataGridColumn, (Eligibility Probe, BindingBase? Binding, Visibility Default)> _eligibility = new();
         private readonly DispatcherTimer _save;
         private readonly DependencyPropertyDescriptor _width = DependencyPropertyDescriptor.FromProperty(DataGridColumn.WidthProperty, typeof(DataGridColumn));
+        private readonly DependencyPropertyDescriptor _itemsSource = DependencyPropertyDescriptor.FromProperty(ItemsControl.ItemsSourceProperty, typeof(DataGrid));
         private bool _applying, _disposed, _fitting, _orderQueued, _orderDirty;
         private ViewModels.Pages.ExplorerViewModel? _model;
         private WidthSession _session = new();
@@ -126,12 +127,16 @@ public static class DetailsColumnBehavior
             grid.ColumnDisplayIndexChanged += OrderChanged;
             grid.ColumnReordering += Reordering;
             grid.DataContextChanged += ContextChanged;
+            _itemsSource.AddValueChanged(grid, ItemsSourceChanged);
             grid.AddHandler(Thumb.DragStartedEvent, new DragStartedEventHandler(ResizeStarted), true);
             grid.AddHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler(ResizeCompleted), true);
             grid.AddHandler(UIElement.PreviewMouseLeftButtonDownEvent, new MouseButtonEventHandler(HeaderClick), true);
             service.DetailsColumnsChanged += SharedChanged;
         }
         private void ContextChanged(object sender, DependencyPropertyChangedEventArgs e) => ChangeContext();
+        // DataGrid clears column directions when ItemsSource is replaced, after
+        // DataContextChanged may already have synchronized the new tab's settings.
+        private void ItemsSourceChanged(object? sender, EventArgs e) => UpdateSortDirections();
         private void ChangeContext()
         {
             FinishResize();
@@ -140,12 +145,21 @@ public static class DetailsColumnBehavior
             if (_model != null) _model.PropertyChanged -= ModelChanged;
             _model = (_grid.DataContext as ExplorerTab)?.ViewModel ?? _grid.DataContext as ViewModels.Pages.ExplorerViewModel;
             if (_model != null) _model.PropertyChanged += ModelChanged;
+            UpdateSortDirections();
             _session = Sessions.GetValue((object?)_model ?? _grid, _ => new WidthSession());
             RestoreFolder();
         }
         private void ModelChanged(object? sender, PropertyChangedEventArgs e)
         {
+            if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName is "SortColumn" or "SortAscending") UpdateSortDirections();
             if (e.PropertyName == "CurrentPath") { FinishResize(); FinishFit(); Capture(); RestoreFolder(); }
+        }
+        private void UpdateSortDirections()
+        {
+            foreach (var column in _grid.Columns)
+                column.SortDirection = _model != null && column.CanUserSort && column.SortMemberPath == _model.SortColumn
+                    ? (_model.SortAscending ? ListSortDirection.Ascending : ListSortDirection.Descending)
+                    : null;
         }
         private async void RestoreFolder()
         {
@@ -407,6 +421,7 @@ public static class DetailsColumnBehavior
             _grid.ColumnDisplayIndexChanged -= OrderChanged;
             _grid.ColumnReordering -= Reordering;
             _grid.DataContextChanged -= ContextChanged;
+            _itemsSource.RemoveValueChanged(_grid, ItemsSourceChanged);
             if (_model != null) _model.PropertyChanged -= ModelChanged;
             _grid.RemoveHandler(Thumb.DragStartedEvent, new DragStartedEventHandler(ResizeStarted));
             _grid.RemoveHandler(Thumb.DragCompletedEvent, new DragCompletedEventHandler(ResizeCompleted));

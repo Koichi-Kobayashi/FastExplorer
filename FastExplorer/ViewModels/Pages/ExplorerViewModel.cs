@@ -386,6 +386,16 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private bool _sortAscending = true;
 
+        // Expose the actual comparison settings; headers must not keep a separate sort state.
+        public string SortColumn => _sortColumn;
+        public bool SortAscending => _sortAscending;
+
+        private void NotifySortStateChanged()
+        {
+            OnPropertyChanged(nameof(SortColumn));
+            OnPropertyChanged(nameof(SortAscending));
+        }
+
         /// <summary>
         /// グループ化の種類（"None", "Name", "Type", "DateModified"）
         /// </summary>
@@ -1197,6 +1207,8 @@ namespace FastExplorer.ViewModels.Pages
                 IsRecycleBinView = false;
                 IsDownloadsView = false;
             }
+
+            NotifySortStateChanged();
 
             // アイテムをソート（ListView表示の高速化：ソート処理を非同期化しつつ、UI表示をブロックしない）
             // 大量のアイテムがある場合は並列ソートを使用
@@ -2481,6 +2493,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void SortItems()
         {
+            NotifySortStateChanged();
             PendingSort = SortItemsAsync();
         }
 
