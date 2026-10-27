@@ -336,7 +336,17 @@ public partial class SideTabStrip : UserControl
     {
         ClearDropFeedback();
         if (e.Effects == DragDropEffects.Move)
-            PaneTabDrop.ShowAppend(AppendDropArea, AddTabButton.TranslatePoint(new Point(0, AddTabButton.ActualHeight), AppendDropArea).Y + 2);
+        {
+            double top = TabList.TranslatePoint(new Point(), AppendDropArea).Y;
+            double bottom = PaneTabDrop.Entries(TabList, true)
+                .Select(entry => entry.TranslatePoint(new Point(0, entry.ActualHeight), AppendDropArea).Y)
+                .DefaultIfEmpty(top).Max();
+            // The final row may be outside the scrolled viewport. Keep its append
+            // marker visible at the viewport edge, always above the add button.
+            var viewport = (FrameworkElement?)_scroll ?? TabList;
+            double viewportBottom = viewport.TranslatePoint(new Point(0, viewport.ActualHeight), AppendDropArea).Y;
+            PaneTabDrop.ShowAppend(AppendDropArea, Math.Clamp(bottom, top, Math.Max(top, viewportBottom)));
+        }
     }
 
     private bool HandleCrossPaneDrop(DragEventArgs e, bool apply)

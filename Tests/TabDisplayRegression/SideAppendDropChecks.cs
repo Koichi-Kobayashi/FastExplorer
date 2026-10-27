@@ -70,6 +70,20 @@ internal static partial class Program
                     Assert(over.Handled && over.Effects == (accepted ? DragDropEffects.Move : DragDropEffects.None), "Whitespace preflight matches existing move rules");
                     bool Feedback() => AdornerLayer.GetAdornerLayer(area)?.GetAdorners(area)?.Any(a => a.GetType().Name == "Feedback") == true;
                     Assert(Feedback() == accepted, "Append feedback matches drop acceptance");
+                    if (accepted)
+                    {
+                        var feedback = AdornerLayer.GetAdornerLayer(area)!.GetAdorners(area)!.Single(a => a.GetType().Name == "Feedback");
+                        var line = (double)feedback.GetType().GetProperty("AppendTop", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(feedback)!;
+                        var list = (ListBox)strip.FindName("TabList");
+                        var entries = Descendants<FrameworkElement>(list).Where(item => item.IsVisible &&
+                            (item is ListBoxItem || item is Button { Tag: TabGroup })).ToArray();
+                        var scroll = Descendants<ScrollViewer>(list).First();
+                        var viewportEnd = scroll.TranslatePoint(new Point(0, scroll.ActualHeight), area).Y;
+                        var rowEnd = entries.Select(item => item.TranslatePoint(new Point(0, item.ActualHeight), area).Y)
+                            .DefaultIfEmpty(list.TranslatePoint(new Point(), area).Y).Max();
+                        Assert(Math.Abs(line - Math.Min(rowEnd, viewportEnd)) < 1, "Append line is directly below the final tab or at the scrolled viewport edge");
+                        Assert(line <= button.TranslatePoint(new Point(), area).Y, "Append line stays above the add button");
+                    }
                     if (!apply)
                     {
                         var leave = Args(area, point, data, UIElement.PreviewDragLeaveEvent); area.RaiseEvent(leave);
