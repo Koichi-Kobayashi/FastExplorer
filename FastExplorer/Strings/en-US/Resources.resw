@@ -1091,6 +1091,8 @@ This action cannot be undone.</value>
 
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide1815Body" xml:space="preserve"><value>• Details column headers now show the active sort column and ascending or descending direction.
+• Drop tabs or groups into the space below the side-tab + button to move them to the end, from the same or another pane. Improved insertion feedback.</value></data>
   <data name="Guide1814Body" xml:space="preserve"><value>• Choose where the side-tab + adds new tabs: always at the end or immediately after the selected tab.
 • Clarified the favorites button tooltip to say Add current folder to favorites.
 • Rename errors now describe the actual cause in each supported language, including files in use, missing permissions, existing names, missing targets and overly long paths.

@@ -1091,6 +1091,8 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
 
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
+  <data name="Guide1815Body" xml:space="preserve"><value>• 详细列表的列标题现在显示排序方向，方便确认当前排序列及升序或降序。
+• 可将当前或其他窗格的标签页或分组拖放到侧边“＋”按钮下方的空白区域，移动至末尾，并改进了插入位置提示。</value></data>
   <data name="Guide1814Body" xml:space="preserve"><value>• 可设置侧边“＋”新增标签页的位置：始终在末尾或紧接当前所选标签页之后。
 • 将收藏按钮提示改为“将当前文件夹添加到收藏夹”，明确收藏对象。
 • 重命名错误会按实际原因以各支持语言显示，包括文件占用、权限不足、名称已存在、目标不存在或路径过长。

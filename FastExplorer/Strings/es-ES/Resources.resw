@@ -1091,6 +1091,8 @@ Esta acción no se puede deshacer.</value>
 
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Cambios de Git desde el 4 de octubre de 2026, agrupados por etiqueta de versión, del más reciente al más antiguo.</value></data>
+  <data name="Guide1815Body" xml:space="preserve"><value>• Los encabezados de la vista Detalles muestran la columna ordenada y la dirección ascendente o descendente.
+• Suelta pestañas o grupos en el espacio bajo el botón + lateral para moverlos al final, desde el mismo panel u otro. Mejorada la indicación de inserción.</value></data>
   <data name="Guide1814Body" xml:space="preserve"><value>• Elige dónde añade pestañas el + lateral: siempre al final o justo después de la seleccionada.
 • Aclarada la ayuda del botón de favoritos: Añadir la carpeta actual a favoritos.
 • Los errores al renombrar indican la causa real en cada idioma: archivo en uso, permisos insuficientes, nombre existente, elemento ausente o ruta demasiado larga.

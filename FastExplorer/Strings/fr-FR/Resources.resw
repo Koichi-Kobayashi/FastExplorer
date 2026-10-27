@@ -1091,6 +1091,8 @@ Cette action est irréversible.</value>
 
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1815Body" xml:space="preserve"><value>• Les en-têtes de la vue Détails indiquent la colonne triée et le sens croissant ou décroissant.
+• Déposez des onglets ou groupes dans l’espace sous le + latéral pour les déplacer à la fin, depuis le même volet ou un autre. Indication d’insertion améliorée.</value></data>
   <data name="Guide1814Body" xml:space="preserve"><value>• Choisissez où le + latéral ajoute les onglets : toujours à la fin ou juste après l’onglet sélectionné.
 • Infobulle du bouton de favoris clarifiée : Ajouter le dossier courant aux favoris.
 • Les erreurs de renommage indiquent la cause réelle dans chaque langue : fichier utilisé, droits insuffisants, nom existant, cible absente ou chemin trop long.
