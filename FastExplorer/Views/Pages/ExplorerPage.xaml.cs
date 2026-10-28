@@ -3422,7 +3422,7 @@ namespace FastExplorer.Views.Pages
             // Handle boundary navigation before the containing pane tabs can move focus.
             // After a background click the list itself, rather than an item, owns focus.
             if (!e.Handled && !_isRenaming &&
-                (FileListDirectionalNavigation.HandleFocusedList(this, shortcutKey, Keyboard.Modifiers) ||
+                (FileListDirectionalNavigation.HandleFocusedList(this, shortcutKey, Keyboard.Modifiers, e) ||
                  FileListBoundaryNavigation.HandleFocusedList(this, shortcutKey, Keyboard.Modifiers)))
             {
                 e.Handled = true;
@@ -4174,6 +4174,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (sender is ItemsControl list) FileListDirectionalNavigation.Track(list, e);
             var listView = sender as ListView;
             var dataGrid = sender as DataGrid;
             if (listView == null && dataGrid == null)

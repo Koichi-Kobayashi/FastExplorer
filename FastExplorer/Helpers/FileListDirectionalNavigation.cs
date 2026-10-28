@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -13,28 +14,119 @@ namespace FastExplorer.Helpers;
 // A temporary move of keyboard focus to the grid must not discard this identity.
 internal static class FileListDirectionalNavigation
 {
-    private sealed class State { internal string? Path; internal int Revision; }
+    private sealed class State
+    {
+        internal FileSystemItem? Item;
+        internal string? Path;
+        internal object? Context;
+        internal int Revision;
+        internal int? RemovedIndex;
+        internal FileSystemItem? RemovedSelection;
+    }
     private static readonly ConditionalWeakTable<ItemsControl, State> States = new();
+
+    internal static void Track(ItemsControl list, SelectionChangedEventArgs change)
+    {
+        var state = GetState(list);
+        // The VM can clear selection before DataGrid sees the Remove notification.
+        // Keep that identity until the view supplies its removed display index,
+        // including when Ctrl navigation left the cursor on a surviving row.
+        if (list.DataContext is ExplorerTab tab)
+            foreach (var removed in change.RemovedItems.OfType<FileSystemItem>())
+                if (!tab.ViewModel.Items.Contains(removed)) state.RemovedSelection = removed;
+    }
 
     private static State GetState(ItemsControl list) => States.GetValue(list, owner =>
     {
         var state = new State();
+        Remember(owner, state, ((Selector)owner).SelectedItem as FileSystemItem);
         owner.AddHandler(UIElement.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, _) =>
         {
-            if (FocusedItem(owner) is not { } item) return;
-            state.Path = item.FullPath;
+            if (FocusedItem(owner) is not { } item || !owner.Items.Contains(item)) return;
+            Remember(owner, state, item);
             state.Revision++; // A later keyboard move supersedes a pending sort/mouse restore.
         }), true);
+        ((INotifyCollectionChanged)owner.Items).CollectionChanged += (_, change) =>
+        {
+            if (!ReferenceEquals(state.Context, owner.DataContext)) { Remember(owner, state, null); return; }
+            if (change.Action == NotifyCollectionChangedAction.Reset && owner.Items.Count == 0 &&
+                owner.DataContext is ExplorerTab emptyTab && emptyTab.ViewModel.Items.Count == 0)
+            {
+                Remember(owner, state, null);
+                ++state.Revision;
+                if (owner is DataGrid empty) empty.CurrentCell = default;
+                return;
+            }
+            if (change.Action == NotifyCollectionChangedAction.Remove)
+            {
+                if ((state.RemovedSelection != null && change.OldItems!.Contains(state.RemovedSelection)) ||
+                    (state.Item != null && change.OldItems!.Contains(state.Item) &&
+                    owner.DataContext is ExplorerTab tab && !tab.ViewModel.Items.Contains(state.Item)))
+                {
+                    state.RemovedIndex = change.OldStartingIndex;
+                    state.Item = null;
+                    state.Path = null; // Never resolve a deleted recycle entry by its original path.
+                    ++state.Revision;
+                }
+                else if (state.RemovedIndex is int index && change.OldStartingIndex < index)
+                    state.RemovedIndex = Math.Max(change.OldStartingIndex, index - change.OldItems!.Count);
+            }
+            if (state.RemovedIndex == null) return;
+            // Collection notification runs inside DataGrid's own removal handling.
+            // Wait until selection/currency and recycled containers have settled.
+            // The preview key path below also repairs synchronously if input wins.
+            owner.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => RepairRemoval(owner, state)));
+        };
         return state;
     });
 
+    private static void Remember(ItemsControl list, State state, FileSystemItem? item)
+    {
+        state.Item = item;
+        state.Path = item?.FullPath;
+        state.Context = list.DataContext;
+        state.RemovedIndex = null;
+        state.RemovedSelection = null;
+    }
+
     private static FileSystemItem? VisibleItem(ItemsControl list, string? path) => path == null ? null :
-        list.Items.OfType<FileSystemItem>().FirstOrDefault(i => string.Equals(i.FullPath, path, StringComparison.OrdinalIgnoreCase));
+        list.Items.OfType<FileSystemItem>().Where(i => string.Equals(i.FullPath, path, StringComparison.OrdinalIgnoreCase))
+            .Take(2).ToArray() is { Length: 1 } matches ? matches[0] : null;
+
+    private static void RepairRemoval(ItemsControl list, State state)
+    {
+        if (state.RemovedIndex is not int index) return;
+        if (!ReferenceEquals(state.Context, list.DataContext)) { Remember(list, state, null); return; }
+        var selector = (Selector)list;
+        var selected = selector.SelectedItem as FileSystemItem;
+        var item = selected != null && list.Items.Contains(selected) ? selected :
+            list.Items.Count > 0 ? list.Items[Math.Clamp(index, 0, list.Items.Count - 1)] as FileSystemItem : null;
+        Remember(list, state, item);
+        ++state.Revision; // Invalidate pending mouse/sort restores for the deleted row.
+        if (item == null)
+        {
+            if (list is DataGrid empty) empty.CurrentCell = default;
+            return;
+        }
+        if (selected == null || !list.Items.Contains(selected)) selector.SelectedItem = item;
+        bool editing = Keyboard.FocusedElement is TextBoxBase or PasswordBox or ComboBox;
+        // Setting CurrentCell can itself focus a cell when an editor is inside
+        // the grid. Leave that edit's currency alone until list input resumes.
+        if (!(list.IsKeyboardFocusWithin && editing) && list is DataGrid grid && Column(grid) is { } column)
+            grid.CurrentCell = new DataGridCellInfo(item, column);
+        // Currency may be updated in an inactive pane; physical focus must stay
+        // with the user, including editors and modal dialogs.
+        if (list.IsLoaded && list.IsVisible && list.IsKeyboardFocusWithin &&
+            !editing) FocusItem(list, item);
+    }
 
     private static FileSystemItem? Cursor(ItemsControl list, State state)
     {
+        if (!ReferenceEquals(state.Context, list.DataContext)) Remember(list, state, null);
         var focused = FocusedItem(list);
         if (focused != null && list.Items.Contains(focused)) return focused;
+        if (state.Item != null && list.Items.Contains(state.Item) &&
+            string.Equals(state.Item.FullPath, state.Path, StringComparison.OrdinalIgnoreCase)) return state.Item;
         if (VisibleItem(list, state.Path) is { } remembered) return remembered;
         // CurrentCell is an explicitly established cell. ICollectionView.CurrentItem,
         // in contrast, may point at the first item even before any user operation.
@@ -58,43 +150,59 @@ internal static class FileListDirectionalNavigation
     internal static void PrepareMouse(ItemsControl list, bool header, FileSystemItem? pressedItem = null)
     {
         var state = GetState(list);
-        state.Path = (pressedItem != null && list.Items.Contains(pressedItem) ? pressedItem : Cursor(list, state))?.FullPath;
+        Remember(list, state, pressedItem != null && list.Items.Contains(pressedItem) ? pressedItem : Cursor(list, state));
         int revision = ++state.Revision;
         if (header || pressedItem == null) return;
         var path = state.Path;
+        var pressed = state.Item;
         // Rectangle selection consumes non-name cell presses before the native
         // cell handler. Restore only its cursor after that handler has run.
         list.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
         {
             if (revision != state.Revision || !list.IsLoaded || !list.IsVisible || !list.IsKeyboardFocusWithin ||
                 FocusedItem(list) != null || Keyboard.FocusedElement is TextBoxBase or PasswordBox or ComboBox) return;
-            if (VisibleItem(list, path) is { } item) FocusItem(list, item);
+            if ((pressed != null && list.Items.Contains(pressed) ? pressed : VisibleItem(list, path)) is { } item) FocusItem(list, item);
         }));
     }
 
     internal static Action CaptureSort(ItemsControl list)
     {
         var state = GetState(list);
-        state.Path = Cursor(list, state)?.FullPath;
+        Remember(list, state, Cursor(list, state));
         var path = state.Path;
+        var captured = state.Item;
         int revision = ++state.Revision;
         return () =>
         {
             if (revision != state.Revision || !list.IsLoaded || !list.IsVisible || !list.IsKeyboardFocusWithin) return;
             if (Keyboard.FocusedElement is TextBoxBase or PasswordBox or ComboBox) return;
-            var item = VisibleItem(list, path);
+            var item = captured != null && list.Items.Contains(captured) ? captured : VisibleItem(list, path);
             if (item != null) FocusItem(list, item);
         };
     }
 
-    internal static bool HandleFocusedList(DependencyObject scope, Key key, ModifierKeys modifiers)
+    internal static bool HandleFocusedList(DependencyObject scope, Key key, ModifierKeys modifiers, KeyEventArgs? input = null)
     {
         if (key is not (Key.Up or Key.Down) || (modifiers & ModifierKeys.Alt) != 0) return false;
         ItemsControl? list = null;
         for (var element = Keyboard.FocusedElement as DependencyObject; element != null; element = Parent(element))
         {
             if (element is TextBoxBase or PasswordBox or ComboBox or MenuItem) return false;
-            if (element == scope) return list != null && StartWithoutCursor(list, key, modifiers);
+            if (element == scope)
+            {
+                if (list == null) return false;
+                var originalFocus = Keyboard.FocusedElement;
+                if (StartWithoutCursor(list, key, modifiers)) return true;
+                // Changing focus during preview does not change the original key
+                // route. Deliver the first arrow to the restored cell exactly once.
+                if (input != null && !ReferenceEquals(originalFocus, Keyboard.FocusedElement) && Keyboard.FocusedElement is UIElement target)
+                {
+                    target.RaiseEvent(new KeyEventArgs(input.KeyboardDevice, input.InputSource, input.Timestamp, key)
+                        { RoutedEvent = Keyboard.KeyDownEvent });
+                    return true;
+                }
+                return false;
+            }
             if (list == null && element is DataGrid or ListView && ((ItemsControl)element).DataContext is ExplorerTab)
                 list = (ItemsControl)element;
         }
@@ -119,6 +227,7 @@ internal static class FileListDirectionalNavigation
     private static bool StartWithoutCursor(ItemsControl list, Key key, ModifierKeys modifiers)
     {
         var state = GetState(list);
+        RepairRemoval(list, state);
         if (FocusedItem(list) is { } current && list.Items.Contains(current)) return false;
         if (list.Items.Count == 0) return true;
         // Sort restoration may still be queued. Re-establish the cell and let
@@ -137,10 +246,11 @@ internal static class FileListDirectionalNavigation
 
     internal static void FocusItem(ItemsControl list, object item)
     {
+        if (!list.Items.Contains(item)) return;
+        if (item is FileSystemItem file) Remember(list, GetState(list), file);
         if (list is DataGrid grid)
         {
-            var column = grid.CurrentColumn is { Visibility: Visibility.Visible } current ? current :
-                grid.Columns.Where(c => c.Visibility == Visibility.Visible).OrderBy(c => c.DisplayIndex).FirstOrDefault();
+            var column = Column(grid);
             if (column == null) return;
             grid.CurrentCell = new DataGridCellInfo(item, column);
             grid.ScrollIntoView(item, column);
@@ -156,4 +266,7 @@ internal static class FileListDirectionalNavigation
             if (view.ItemContainerGenerator.ContainerFromItem(item) is ListViewItem container) container.Focus();
         }
     }
+
+    private static DataGridColumn? Column(DataGrid grid) => grid.CurrentColumn is { Visibility: Visibility.Visible } current ? current :
+        grid.Columns.Where(c => c.Visibility == Visibility.Visible).OrderBy(c => c.DisplayIndex).FirstOrDefault();
 }

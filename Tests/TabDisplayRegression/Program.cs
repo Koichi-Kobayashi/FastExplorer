@@ -124,6 +124,12 @@ internal static partial class Program
                 ConfigurePageResources(app);
                 CheckCellClickSelection(service);
             }
+            else if (args.Contains("--deleted-directional-only"))
+            {
+                CheckLayout(app, service, "Light");
+                ConfigurePageResources(app);
+                CheckDeletedDirectional(service, root);
+            }
             else if (args.Contains("--directional-focus-only"))
             {
                 CheckLayout(app, service, "Light");
