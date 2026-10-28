@@ -1091,6 +1091,11 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
 
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide1816Body" xml:space="preserve"><value>• Nicht öffnende Datei- und Ordnereigenschaften behoben. Windows-Eigenschaften werden für einzelne und mehrere Einträge desselben Ordners angezeigt.
+• Pfeiltastennavigation nach dem Löschen korrigiert: Verbleibende Auswahl oder gelöschte Position dienen als Ausgangspunkt statt Listenanfang oder -ende.
+• Überschreibabfragen beim Kopieren/Verschieben unterscheiden Nein (überspringen) und Abbrechen. Esc oder Schließen stoppt auch ausstehende Übertragungen.
+• Ja für alle gilt für den gesamten Kopier-/Verschiebevorgang, auch über mehrere Ordner, aber nicht für den nächsten Vorgang.
+• Abbruch und Teilfehler besser behandelt: Fertige Daten bleiben erhalten; nur erfolgreiche, rückgängig machbare Einträge werden im Rückgängig-Verlauf zusammengefasst.</value></data>
   <data name="Guide1815Body" xml:space="preserve"><value>• Spaltenköpfe der Detailansicht zeigen nun die sortierte Spalte und die auf- oder absteigende Sortierrichtung.
 • Tabs oder Gruppen auf der freien Fläche unter dem seitlichen + ablegen, um sie aus demselben oder einem anderen Bereich ans Ende zu verschieben. Einfügeanzeige verbessert.</value></data>
   <data name="Guide1814Body" xml:space="preserve"><value>• Position neuer Tabs über das seitliche + wählbar: immer am Ende oder direkt nach dem ausgewählten Tab.

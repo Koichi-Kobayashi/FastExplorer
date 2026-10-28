@@ -1091,6 +1091,11 @@ Esta acción no se puede deshacer.</value>
 
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Cambios de Git desde el 4 de octubre de 2026, agrupados por etiqueta de versión, del más reciente al más antiguo.</value></data>
+  <data name="Guide1816Body" xml:space="preserve"><value>• Corregida la apertura de Propiedades de archivos y carpetas. Se usa la ventana de Windows para un elemento o varios de la misma carpeta.
+• Corregida la navegación con flechas tras borrar: usa la selección restante o la posición eliminada, sin saltar al principio o al final.
+• La confirmación de sobrescritura al copiar/mover distingue No (omitir) de cancelar. Esc o cerrar el diálogo también detiene las transferencias pendientes.
+• Sí a todo se aplica a toda la operación de copia/movimiento, incluso entre varias carpetas, sin pasar a la operación siguiente.
+• Mejorado el tratamiento de cancelaciones y fallos parciales: se conservan los datos completados y solo se agrupan en Deshacer los elementos correctos que puedan deshacerse.</value></data>
   <data name="Guide1815Body" xml:space="preserve"><value>• Los encabezados de la vista Detalles muestran la columna ordenada y la dirección ascendente o descendente.
 • Suelta pestañas o grupos en el espacio bajo el botón + lateral para moverlos al final, desde el mismo panel u otro. Mejorada la indicación de inserción.</value></data>
   <data name="Guide1814Body" xml:space="preserve"><value>• Elige dónde añade pestañas el + lateral: siempre al final o justo después de la seleccionada.

@@ -1091,6 +1091,11 @@ Cette action est irréversible.</value>
 
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1816Body" xml:space="preserve"><value>• Ouverture des propriétés des fichiers et dossiers corrigée. Les propriétés Windows s’affichent pour un élément ou plusieurs du même dossier.
+• Navigation par flèches après suppression corrigée : la sélection restante ou la position supprimée sert de repère, sans saut au début ou à la fin.
+• Les confirmations d’écrasement distinguent Non (ignorer) et annulation. Échap ou la fermeture du dialogue arrête aussi les transferts en attente.
+• Oui pour tout s’applique à toute la copie ou au déplacement, même sur plusieurs dossiers, sans être repris pour l’opération suivante.
+• Annulations et échecs partiels mieux traités : données terminées conservées et seuls les éléments réussis et annulables sont regroupés dans l’historique d’annulation.</value></data>
   <data name="Guide1815Body" xml:space="preserve"><value>• Les en-têtes de la vue Détails indiquent la colonne triée et le sens croissant ou décroissant.
 • Déposez des onglets ou groupes dans l’espace sous le + latéral pour les déplacer à la fin, depuis le même volet ou un autre. Indication d’insertion améliorée.</value></data>
   <data name="Guide1814Body" xml:space="preserve"><value>• Choisissez où le + latéral ajoute les onglets : toujours à la fin ou juste après l’onglet sélectionné.

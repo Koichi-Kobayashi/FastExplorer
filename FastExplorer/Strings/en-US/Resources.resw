@@ -1091,6 +1091,11 @@ This action cannot be undone.</value>
 
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide1816Body" xml:space="preserve"><value>• Fixed file and folder Properties not opening. Windows Properties now handles single items and multiple items in the same folder.
+• Fixed arrow-key navigation after deletion, using the remaining selection or deleted position instead of jumping to the list's start or end.
+• Overwrite prompts for copy/move now distinguish No (skip) from cancellation. Esc or closing the dialog also stops pending transfers.
+• Yes to all now applies across the entire copy/move operation, including multiple folders, without carrying over to the next operation.
+• Improved handling of cancellation and partial failures: completed data is retained, and only successful, undoable items are grouped in Undo history.</value></data>
   <data name="Guide1815Body" xml:space="preserve"><value>• Details column headers now show the active sort column and ascending or descending direction.
 • Drop tabs or groups into the space below the side-tab + button to move them to the end, from the same or another pane. Improved insertion feedback.</value></data>
   <data name="Guide1814Body" xml:space="preserve"><value>• Choose where the side-tab + adds new tabs: always at the end or immediately after the selected tab.
