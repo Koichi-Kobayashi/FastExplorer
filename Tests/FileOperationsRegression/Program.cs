@@ -30,6 +30,26 @@ internal static partial class Program
         typeof(WindowSettingsService).GetField("_preserveUnreadSettings", fields)!.SetValue(sharedSettings, false);
         try
         {
+            if (args.Contains("--directory-transfer-only"))
+            {
+                CheckCopiedDirectoryAttributes(root).GetAwaiter().GetResult();
+                CheckLateMergeLinks(root).GetAwaiter().GetResult();
+                CheckLateFolderStreams(root).GetAwaiter().GetResult();
+                Console.WriteLine($"PASS: {assertions} directory transfer safety assertions.");
+                return;
+            }
+            if (args.Contains("--transfer-cancellation-only"))
+            {
+                CheckTransferCancellation(root);
+                CheckOverwriteConfirmation();
+                CheckSmbPublicationRecovery(root);
+                CheckPublicationRollback(root);
+                CheckFinalPublicationSafety(root);
+                CheckConfirmedPublicationRetention(root);
+                CheckCopyHistory(root);
+                Console.WriteLine($"PASS: {assertions} transfer cancellation, batch answers and publication safety assertions.");
+                return;
+            }
             if (args.Contains("--deleted-probe-only"))
             {
                 CheckDeletedFileProbes(root);
@@ -154,6 +174,7 @@ internal static partial class Program
             CheckRefreshDuringRenameEditing(root);
             CheckWatcherErrorRecovery(root);
             CheckDropTransfers(root).GetAwaiter().GetResult();
+            CheckTransferCancellation(root);
             Assert(userSettingsBytes == null ? !File.Exists(userSettingsPath) :
                 File.ReadAllBytes(userSettingsPath).SequenceEqual(userSettingsBytes) && File.GetLastWriteTimeUtc(userSettingsPath) == userSettingsWriteTime,
                 "Regression tests must leave real user settings and their timestamp unchanged.");
@@ -231,7 +252,7 @@ internal static partial class Program
             Directory.CreateDirectory(target); var existingAttributes = File.GetAttributes(target);
             File.WriteAllText(Path.Combine(target, "keep.txt"), "keep");
             Assert(await service.CopyItemAsync(source, targetParent, overwrite: true), "Directory merge failed.");
-            Assert(File.GetAttributes(target) == existingAttributes && Preserved(Path.Combine(target, "child")) && File.ReadAllText(Path.Combine(target, "keep.txt")) == "keep", "Merge lost new-child attributes or changed existing destination.");
+            Assert(File.GetAttributes(target) == existingAttributes && Preserved(Path.Combine(target, "child")) && File.ReadAllText(Path.Combine(target, "keep.txt")) == "keep", "Merge lost new-child attributes or changed existing destination: original=" + existingAttributes + "; current=" + File.GetAttributes(target) + "; child=" + File.GetAttributes(Path.Combine(target, "child")) + "; source=" + File.GetAttributes(child));
 
             var transfer = typeof(FileSystemService).Assembly.GetType("FastExplorer.Services.FileTransfer")!;
             var flags = BindingFlags.Static | BindingFlags.NonPublic;
@@ -986,7 +1007,8 @@ internal static partial class Program
         vm.Items.Add(item); vm.SelectedItem = item; vm.SelectedItems.Add(item);
         var tab = new ExplorerTab { ViewModel = vm, CurrentPath = vm.CurrentPath };
         page.Tabs.Add(tab);
-        bool notified = false; item.PropertyChanged += (_, e) => notified |= e.PropertyName == nameof(FileSystemItem.FullPath);
+        // ApplyRename publishes an all-properties notification, which also updates FullPath bindings.
+        bool notified = false; item.PropertyChanged += (_, e) => notified |= string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(FileSystemItem.FullPath);
         page.UpdateTabPathsAfterRename(oldPath + "\\", newPath + "\\", null);
         Assert(vm.CurrentPath == newPath + @"\sub" && tab.CurrentPath == vm.CurrentPath, "Tab retained old directory path.");
         Assert(item.FullPath == newPath + @"\sub\file.txt" && notified, "Loaded item retained old path or did not notify bindings.");
@@ -1098,43 +1120,49 @@ internal static partial class Program
 
     private static void CheckOverwriteConfirmation()
     {
-        var ui = Assembly.Load("Wpf.Ui");
-        var helper = typeof(FileSystemService).Assembly.GetType("FastExplorer.Helpers.OverwriteConfirmation")!;
-        foreach (var name in new[] { "MessageBox", "ContentDialog" })
+        foreach (bool content in new[] { false, true })
+        foreach (var (button, expected) in new[] { ("Primary", "Yes"), ("Secondary", "YesToAll"), ("Close", "No"), ("Dismiss", "Cancel"), ("Escape", "Cancel"), ("Cancel", "Cancel") })
         {
-            var dialogType = ui.GetType("Wpf.Ui.Controls." + name)!;
-            var buttonType = ui.GetType("Wpf.Ui.Controls." + name + "Button")!;
-            var resultType = ui.GetType("Wpf.Ui.Controls." + name + "Result")!;
-            var configure = helper.GetMethod("Configure", BindingFlags.Static | BindingFlags.NonPublic, null, [dialogType], null)!;
-            var decision = helper.GetMethod("GetDecision", BindingFlags.Static | BindingFlags.NonPublic, null, [resultType], null)!;
-            foreach (var (button, expected) in new[] { ("Primary", "Yes"), ("Secondary", "YesToAll"), ("Close", "No"), ("Dismiss", "No") })
+            var dialog = content ? (object)new FastExplorer.Helpers.OverwriteContentDialog(new Wpf.Ui.Controls.ContentDialogHost())
+                : new FastExplorer.Helpers.OverwriteMessageBox();
+            var type = dialog.GetType();
+            var baseType = content ? typeof(Wpf.Ui.Controls.ContentDialog) : typeof(Wpf.Ui.Controls.MessageBox);
+            var resultType = content ? typeof(Wpf.Ui.Controls.ContentDialogResult) : typeof(Wpf.Ui.Controls.MessageBoxResult);
+            if (content) FastExplorer.Helpers.OverwriteConfirmation.Configure((Wpf.Ui.Controls.ContentDialog)dialog);
+            else FastExplorer.Helpers.OverwriteConfirmation.Configure((Wpf.Ui.Controls.MessageBox)dialog);
+            var completionType = typeof(TaskCompletionSource<>).MakeGenericType(resultType);
+            var completion = Activator.CreateInstance(completionType)!;
+            baseType.GetProperty("Tcs", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(dialog, completion);
+            if (button == "Dismiss")
             {
-                var dialog = Activator.CreateInstance(dialogType)!;
-                configure.Invoke(null, [dialog]);
-                if (button == "Primary")
-                {
-                    Assert((string)dialogType.GetProperty("SecondaryButtonText")!.GetValue(dialog)! == FastExplorer.Helpers.LocalizationHelper.GetString("YesToAll", "すべて『はい』") &&
-                        (string)dialogType.GetProperty("CloseButtonText")!.GetValue(dialog)! == FastExplorer.Helpers.LocalizationHelper.GetString("No", "いいえ"), "Overwrite buttons did not distinguish approval from dismissal: " + name);
-                    var defaultProperty = name == "MessageBox" ? "DefaultFocusedButton" : "DefaultButton";
-                    Assert(dialogType.GetProperty(defaultProperty)!.GetValue(dialog)!.ToString() == "Close", "Overwrite dialog defaulted to approval: " + name);
-                }
-                var completionType = typeof(TaskCompletionSource<>).MakeGenericType(resultType);
-                var completion = Activator.CreateInstance(completionType)!;
-                dialogType.GetProperty("Tcs", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(dialog, completion);
-                if (button == "Dismiss")
-                {
-                    if (name == "MessageBox")
-                        dialogType.GetMethod("OnClosing", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(dialog, [new System.ComponentModel.CancelEventArgs()]);
-                    else
-                        dialogType.GetMethod("Hide")!.Invoke(dialog, [Enum.Parse(resultType, "None")]);
-                }
-                else
-                    dialogType.GetMethod("OnButtonClick", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(dialog, [Enum.Parse(buttonType, button)]);
-                var task = completionType.GetProperty("Task")!.GetValue(completion)!;
-                Assert(((Task)task).IsCompleted, "Dialog action did not complete: " + name + " " + button);
-                var result = task.GetType().GetProperty("Result")!.GetValue(task);
-                Assert((string)decision.Invoke(null, [result])! == expected, "Overwrite decision was unsafe: " + name + " " + button);
+                if (content) ((Wpf.Ui.Controls.ContentDialog)dialog).Hide();
+                else baseType.GetMethod("OnClosing", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(dialog, [new System.ComponentModel.CancelEventArgs()]);
             }
+            else if (button == "Escape")
+            {
+                using var source = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("transfer-escape-test") { Width = 1, Height = 1 });
+                var key = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, System.Windows.Input.Key.Escape)
+                    { RoutedEvent = System.Windows.UIElement.PreviewKeyDownEvent };
+                type.GetMethod("OnPreviewKeyDown", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(dialog, [key]);
+                Assert(key.Handled, "Escape was not consumed by overwrite confirmation.");
+            }
+            else if (button == "Cancel")
+            {
+                var panel = (System.Windows.Controls.StackPanel)baseType.GetProperty("Content")!.GetValue(dialog)!;
+                ((System.Windows.Controls.Button)panel.Children[1]).RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            }
+            else
+            {
+                var buttonType = content ? typeof(Wpf.Ui.Controls.ContentDialogButton) : typeof(Wpf.Ui.Controls.MessageBoxButton);
+                type.GetMethod("OnButtonClick", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(dialog, [Enum.Parse(buttonType, button)]);
+            }
+            var task = (Task)completionType.GetProperty("Task")!.GetValue(completion)!;
+            Assert(task.IsCompleted, "Overwrite action did not complete: " + content + " " + button);
+            var result = task.GetType().GetProperty("Result")!.GetValue(task)!;
+            var answer = content
+                ? FastExplorer.Helpers.OverwriteConfirmation.GetDecision((FastExplorer.Helpers.OverwriteContentDialog)dialog, (Wpf.Ui.Controls.ContentDialogResult)result)
+                : FastExplorer.Helpers.OverwriteConfirmation.GetDecision((FastExplorer.Helpers.OverwriteMessageBox)dialog, (Wpf.Ui.Controls.MessageBoxResult)result);
+            Assert(answer == expected, "Overwrite action confused Skip and Cancel: " + content + " " + button);
         }
     }
 

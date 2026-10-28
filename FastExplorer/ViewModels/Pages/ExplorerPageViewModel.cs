@@ -2394,85 +2394,37 @@ namespace FastExplorer.ViewModels.Pages
             DropItemsWithIntentCoreAsync(sourcePaths, destinationPath, forceCopy, fileSystemService, undoRedoService, false);
 
         internal static async Task<bool> DropItemsWithIntentCoreAsync(List<string> sourcePaths, string destinationPath,
-            bool forceCopy, FileSystemService fileSystemService, UndoRedoService? undoRedoService, bool forceMove = false)
+            bool forceCopy, FileSystemService fileSystemService, UndoRedoService? undoRedoService, bool forceMove = false,
+            FileTransferContext? operation = null)
         {
-            bool anySuccess = false;
-            var failedPaths = new List<string>();
-            var undoOperations = new List<IUndoableOperation>();
-
-            // 全対象を待機前に記録し、途中で同じパスに作られた別ファイルを移動しない。
+            operation ??= new FileTransferContext();
             var sources = TransferSource.Capture(sourcePaths);
-            foreach (var source in sources)
+            var planned = sources.Select(source => operation.Plan(source.FullPath,
+                Path.Combine(destinationPath, Path.GetFileName(source.FullPath)),
+                ShouldCopyDropWithIntent(source.FullPath, destinationPath, forceCopy, forceMove) ? TransferKind.Copy : TransferKind.Move)).ToArray();
+            try
             {
-                var sourcePath = source.FullPath;
-                try
+                for (int index = 0; index < sources.Length; index++)
                 {
+                    if (operation.IsCancellationRequested) break;
+                    var source = sources[index];
+                    var item = planned[index];
                     if (!source.IsOriginal)
                     {
-                        failedPaths.Add(sourcePath);
+                        item.Status = TransferStatus.Failed;
+                        item.Error = new IOException("操作元が変更されました。");
                         continue;
                     }
-                    // 自分自身、または元の親フォルダーへのドロップは何もしない。
-                    if (IsNoOpDrop(sourcePath, destinationPath))
-                        continue;
-
-                    var targetPath = System.IO.Path.Combine(destinationPath, System.IO.Path.GetFileName(sourcePath));
-                    bool destinationExisted = File.Exists(targetPath) || Directory.Exists(targetPath);
-                    bool isDirectory = Directory.Exists(sourcePath);
-                    bool isCopy = ShouldCopyDropWithIntent(sourcePath, destinationPath, forceCopy, forceMove);
-                    var moveHistory = !isCopy && undoRedoService != null && !destinationExisted
-                        ? MoveOperation.FromPending(sourcePath, targetPath, isDirectory, fileSystemService) : null;
-                    bool success;
-                    CopyOperation? copyHistory = null;
-                    
-                    if (isCopy)
-                    {
-                        // コピーの場合（上書き確認付き）
-                        // 仕様: コピーや移動先に同じファイル名やフォルダー名がある場合は確認ダイアログを表示
-                        if (undoRedoService == null) success = await fileSystemService.CopyItemAsync(sourcePath, destinationPath, overwrite: false);
-                        else (success, copyHistory) = await fileSystemService.CopyItemWithHistoryAsync(sourcePath, destinationPath, overwrite: false);
-                    }
+                    if (IsNoOpDrop(source.FullPath, destinationPath)) { item.Status = TransferStatus.Skipped; continue; }
+                    if (item.Kind == TransferKind.Copy)
+                        await fileSystemService.CopyItemWithResultAsync(source.FullPath, item.DestinationPath, operation, undoRedoService != null, item);
                     else
-                    {
-                        // 移動の場合（上書き確認付き）
-                        // 仕様: コピーや移動先に同じファイル名やフォルダー名がある場合は確認ダイアログを表示
-                        success = await fileSystemService.MoveItemAsync(sourcePath, destinationPath);
-                    }
-
-                    if (success)
-                    {
-                        anySuccess = true;
-                        // DataGrid の旧経路と同様、既存項目の上書き・統合は取り消し対象にしない。
-                        if (undoRedoService != null && !destinationExisted)
-                        {
-                            if (isCopy)
-                            {
-                                if (copyHistory != null) undoOperations.Add(copyHistory);
-                            }
-                            else if (moveHistory != null) undoOperations.Add(moveHistory);
-                        }
-                    }
-                    else
-                    {
-                        failedPaths.Add(sourcePath);
-                    }
-                }
-                catch (Exception)
-                {
-                    // ログ出力は不要
-                    failedPaths.Add(sourcePath);
+                        await fileSystemService.MoveItemWithResultAsync(source.FullPath, destinationPath, operation, undoRedoService != null, item);
                 }
             }
-
-            if (undoRedoService != null && undoOperations.Count > 0)
-            {
-                IUndoableOperation operation = undoOperations.Count == 1
-                    ? undoOperations[0]
-                    : new BatchOperation(undoOperations, "ドラッグ＆ドロップ");
-                undoRedoService.AddOperation(operation);
-            }
-
-            return anySuccess;
+            finally { operation.AddHistory(undoRedoService, "ドラッグ＆ドロップ"); }
+            // A skipped conflict is not a failed transfer and does not create history.
+            return operation.Items.Any(item => item.Status is TransferStatus.Success or TransferStatus.PartialSuccess);
         }
 
         internal static bool ShouldCopyDrop(string sourcePath, string destinationPath, bool forceCopy = false)

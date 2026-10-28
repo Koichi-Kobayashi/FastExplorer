@@ -79,7 +79,6 @@ namespace FastExplorer.Services
         }
 
         private ContentPresenter? _contentPresenter;
-        private sealed class OverwriteState { public bool ApplyToAll; }
         
         /// <summary>
         /// ContentDialogを表示するためのContentPresenterを設定します。
@@ -271,619 +270,185 @@ namespace FastExplorer.Services
         /// <param name="sourcePath">移動元のパス</param>
         /// <param name="destinationDirectory">移動先のディレクトリパス</param>
         /// <returns>移動に成功した場合はtrue、それ以外の場合はfalse</returns>
-        public Task<bool> MoveItemAsync(string sourcePath, string destinationDirectory)
-            => BackgroundFileWork.RunAsync(() => MoveItemCoreAsync(sourcePath, destinationDirectory));
-
-        private async Task<bool> MoveItemCoreAsync(string sourcePath, string destinationDirectory)
+        public async Task<bool> MoveItemAsync(string sourcePath, string destinationDirectory)
         {
-            var overwriteState = new OverwriteState();
-            
-            if (string.IsNullOrEmpty(sourcePath) || string.IsNullOrEmpty(destinationDirectory))
-                return false;
-
-            try
-            {
-                sourcePath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(sourcePath));
-                destinationDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(destinationDirectory));
-                if (string.IsNullOrEmpty(Path.GetFileName(sourcePath)))
-                    return false;
-
-                if (!File.Exists(sourcePath) && !Directory.Exists(sourcePath)) return false;
-
-                // 移動先のパスを構築
-                var fileName = Path.GetFileName(sourcePath);
-                var destinationPath = Path.Combine(destinationDirectory, fileName);
-
-                // 同じパスの場合は何もしない
-                if (string.Equals(sourcePath, destinationPath, StringComparison.OrdinalIgnoreCase))
-                    return false;
-
-                // 無限ループ防止: 移動先が移動元のサブディレクトリの場合はエラーダイアログを表示
-                if (Directory.Exists(sourcePath))
-                {
-                    var sourcePathFull = Path.GetFullPath(sourcePath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                    var destinationPathFull = Path.GetFullPath(destinationPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                    
-                    // 移動先が移動元のサブディレクトリの場合はエラーダイアログを表示（無限ループ防止）
-                    if (destinationPathFull.StartsWith(sourcePathFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || 
-                        destinationPathFull.StartsWith(sourcePathFull + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                    {
-                        // エラーダイアログを表示
-                        await await Application.Current.Dispatcher.InvokeAsync(async () =>
-                        {
-                            var mainWindow = Application.Current.MainWindow;
-                            if (mainWindow == null)
-                                return;
-
-                            var messageBox = new MessageBox
-                            {
-                                Title = LocalizationHelper.GetString("MoveErrorTitle", "移動エラー"),
-                                Content = string.Format(
-                                    LocalizationHelper.GetString("SubfolderMoveError", "受け側のフォルダーは、送り側フォルダーのサブフォルダーです。\n\n送り側: {0}\n受け側: {1}"),
-                                    sourcePath, destinationPath),
-                                PrimaryButtonText = LocalizationHelper.GetString("OK", "OK"),
-                                Owner = mainWindow
-                            };
-                            await messageBox.ShowCenteredAsync();
-                        });
-                        
-                        return false;
-                    }
-                }
-
-                // 検証に失敗した操作で、移動先だけを作成しない。
-                Directory.CreateDirectory(destinationDirectory);
-
-                // ファイルまたはディレクトリを移動
-                if (File.Exists(sourcePath))
-                {
-                    bool allowOverwrite = false;
-                    var sourceIdentity = FileIdentity.Capture(sourcePath) ?? throw new IOException("移動元を識別できません。");
-                    FilePublication? publication = null;
-                    // ファイルの場合、移動先に同じ名前のファイルが存在する場合は上書き確認
-                    if (File.Exists(destinationPath))
-                    {
-                        publication = new FilePublication(destinationPath, overwrite: true);
-                        if (!overwriteState.ApplyToAll)
-                        {
-                            // 上書き確認メッセージを表示（UIスレッドで実行）
-                            var result = await ConfirmOriginalOverwriteAsync(sourcePath, destinationPath);
-
-                            // ユーザーが「いいえ」を選択した場合は処理を中断
-                            if (result != "Yes" && result != "YesToAll")
-                            {
-                                return false;
-                            }
-
-                            // 「すべて『はい』」が選択された場合は、以降の上書きを許可
-                            if (result == "YesToAll")
-                            {
-                                overwriteState.ApplyToAll = true;
-                            }
-                        }
-                        allowOverwrite = true;
-                    }
-                    
-                    // 移動前に元のファイルが存在することを確認
-                    if (!File.Exists(sourcePath))
-                    {
-                        return false;
-                    }
-                    
-                    // ドライブ間の移動の場合はコピーに変更（元のファイルは削除しない）
-                    var sourceRoot = Path.GetPathRoot(sourcePath);
-                    var destinationRoot = Path.GetPathRoot(destinationPath);
-                    bool isDifferentDrive = !string.IsNullOrEmpty(sourceRoot) && !string.IsNullOrEmpty(destinationRoot) &&
-                                           !sourceRoot.Equals(destinationRoot, StringComparison.OrdinalIgnoreCase);
-                    
-                    if (isDifferentDrive)
-                    {
-                        // 異なるドライブ間の場合はコピーのみ（元のファイルは削除しない）
-                        try
-                        {
-                            if (publication != null) FileTransfer.CopyFileChecked(sourcePath, destinationPath, publication);
-                            else FileTransfer.CopyFile(sourcePath, destinationPath, overwrite: allowOverwrite);
-                        }
-                        catch
-                        {
-                            // コピーに失敗した場合、元のファイルはそのまま残る
-                            throw;
-                        }
-                    }
-                    else
-                    {
-                        // 同じドライブ間の場合は通常の移動
-                        try
-                        {
-                            MoveFileSelected(sourcePath, destinationPath, publication, sourceIdentity);
-                        }
-                        catch
-                        {
-                            // 移動に失敗した場合、元のファイルが削除されないようにする
-                            // File.Moveが失敗した場合、元のファイルは通常削除されないが、
-                            // 念のため元のファイルが存在することを確認
-                            if (!File.Exists(sourcePath))
-                            {
-                                // 元のファイルが消えている場合は、コピーから復元を試みる
-                                // ただし、これは通常発生しない
-                                // ログ出力は不要
-                            }
-                            throw;
-                        }
-                    }
-                }
-                else if (Directory.Exists(sourcePath))
-                {
-                    // フォルダーの場合
-                    // ドライブ間の移動の場合はコピーに変更（元のディレクトリは削除しない）
-                    var sourceRoot = Path.GetPathRoot(sourcePath);
-                    var destinationRoot = Path.GetPathRoot(destinationPath);
-                    bool isDifferentDrive = !string.IsNullOrEmpty(sourceRoot) && !string.IsNullOrEmpty(destinationRoot) &&
-                                           !sourceRoot.Equals(destinationRoot, StringComparison.OrdinalIgnoreCase);
-
-                    if (Directory.Exists(destinationPath))
-                        FileTransfer.ValidateDirectoryMerge(sourcePath, destinationPath, isMove: !isDifferentDrive);
-                    
-                    if (isDifferentDrive)
-                    {
-                        // 異なるドライブ間の場合はコピーのみ（元のディレクトリは削除しない）
-                        // 移動先にフォルダーが存在する場合、Windows標準の動作に従って既存のフォルダーを削除せずに中身を統合（マージ）
-                        // Windowsの標準動作では、フォルダーが存在する場合でも確認ダイアログを表示せずに自動的にマージする
-                        // フォルダー内のファイルで同じ名前のものがある場合のみ、各ファイルについて確認ダイアログを表示する
-                        // 再帰的にフォルダーをコピー（マージ）する
-                        await CopyDirectoryRecursiveAsync(sourcePath, destinationPath, sourcePath, overwriteState, overwrite: false);
-                    }
-                    else
-                    {
-                        // 同じドライブ間の場合は通常の移動
-                        if (Directory.Exists(destinationPath))
-                        {
-                            // 移動先にフォルダーが存在する場合、Windows標準の動作に従って既存のフォルダーを削除せずに中身を統合（マージ）
-                            // Windowsの標準動作では、フォルダーが存在する場合でも確認ダイアログを表示せずに自動的にマージする
-                            // フォルダー内のファイルで同じ名前のものがある場合のみ、各ファイルについて確認ダイアログを表示する
-                            // 再帰的にフォルダーを移動（マージ）する
-                            using var change = new DirectoryPathChange(sourcePath);
-                            await MoveDirectoryRecursiveAsync(sourcePath, destinationPath, sourcePath, change, overwriteState);
-                        }
-                        else
-                        {
-                            // 移動先にフォルダーが存在しない場合、通常の移動
-                            MoveDirectory(sourcePath, destinationPath);
-                        }
-                    }
-                }
-                else
-                {
-                    return false;
-                }
-
-                return true;
-            }
-            catch (Exception)
-            {
-                // エラーの詳細をログに記録
-                // ログ出力は不要
-                
-                // 移動に失敗した場合、元のファイルが存在することを確認
-                if (File.Exists(sourcePath) || Directory.Exists(sourcePath))
-                {
-                    // 元のファイルは存在するので、単に失敗を返す
-                    return false;
-                }
-                else
-                {
-                    // 元のファイルが存在しない場合は警告をログに記録
-                    // ログ出力は不要
-                    return false;
-                }
-            }
+            if (string.IsNullOrEmpty(sourcePath) || string.IsNullOrEmpty(destinationDirectory)) return false;
+            var operation = new FileTransferContext();
+            var result = await MoveItemWithResultAsync(sourcePath, destinationDirectory, operation);
+            return result.Status is TransferStatus.Success or TransferStatus.PartialSuccess || result.Status == TransferStatus.Skipped && result.Children.Count > 0;
         }
 
-        /// <summary>
-        /// ファイルまたはフォルダーを指定されたディレクトリにコピーします
-        /// </summary>
-        /// <param name="sourcePath">コピー元のパス</param>
-        /// <param name="destinationDirectory">コピー先のディレクトリパス</param>
-        /// <param name="overwrite">既存のファイル/フォルダーを上書きするかどうか</param>
-        /// <returns>コピーに成功した場合はtrue、それ以外の場合はfalse</returns>
-        public Task<bool> CopyItemAsync(string sourcePath, string destinationDirectory, bool overwrite = false)
-            => BackgroundFileWork.RunAsync(() => CopyItemCoreAsync(sourcePath, destinationDirectory, overwrite, null));
+        public async Task<bool> CopyItemAsync(string sourcePath, string destinationDirectory, bool overwrite = false)
+        {
+            if (string.IsNullOrEmpty(sourcePath) || string.IsNullOrEmpty(destinationDirectory)) return false;
+            try { sourcePath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(sourcePath)); }
+            catch (ArgumentException) { return false; }
+            var operation = new FileTransferContext { OverwriteAll = overwrite };
+            var result = await CopyItemWithResultAsync(sourcePath, Path.Combine(destinationDirectory, Path.GetFileName(Path.TrimEndingDirectorySeparator(sourcePath))), operation);
+            return result.Status is TransferStatus.Success or TransferStatus.PartialSuccess || result.Status == TransferStatus.Skipped && result.Children.Count > 0;
+        }
 
         internal async Task<(bool Success, CopyOperation? History)> CopyItemWithHistoryAsync(string sourcePath, string destinationDirectory, bool overwrite = false)
         {
-            CopyOperation? history = null;
-            var success = await BackgroundFileWork.RunAsync(() => CopyItemCoreAsync(sourcePath, destinationDirectory, overwrite, operation => history = operation));
-            return (success, history);
+            if (string.IsNullOrEmpty(sourcePath) || string.IsNullOrEmpty(destinationDirectory)) return (false, null);
+            try { sourcePath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(sourcePath)); }
+            catch (ArgumentException) { return (false, null); }
+            var operation = new FileTransferContext { OverwriteAll = overwrite };
+            var result = await CopyItemWithResultAsync(sourcePath, Path.Combine(destinationDirectory, Path.GetFileName(Path.TrimEndingDirectorySeparator(sourcePath))), operation, recordHistory: true);
+            return (result.Status is TransferStatus.Success or TransferStatus.PartialSuccess, result.History as CopyOperation);
         }
 
-        private async Task<bool> CopyItemCoreAsync(string sourcePath, string destinationDirectory, bool overwrite, Action<CopyOperation>? copied)
+        internal Task<TransferItemResult> CopyItemWithResultAsync(string source, string destination, FileTransferContext operation,
+            bool recordHistory = false, TransferItemResult? item = null)
+            => BackgroundFileWork.RunAsync(() => TransferItemCoreAsync(source, destination, TransferKind.Copy, operation, recordHistory, item));
+
+        internal Task<TransferItemResult> MoveItemWithResultAsync(string source, string destinationDirectory, FileTransferContext operation,
+            bool recordHistory = false, TransferItemResult? item = null)
+            => BackgroundFileWork.RunAsync(() => TransferItemCoreAsync(source,
+                Path.Combine(destinationDirectory, Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(source)))), TransferKind.Move, operation, recordHistory, item));
+
+        private Task<TransferItemResult> TransferItemCoreAsync(string source, string destination, TransferKind kind,
+            FileTransferContext operation, bool recordHistory, TransferItemResult? item = null, Action? validateMerge = null)
         {
-            var overwriteState = new OverwriteState();
-            
-            if (string.IsNullOrEmpty(sourcePath) || string.IsNullOrEmpty(destinationDirectory))
-                return false;
-
-            try
+            item ??= operation.Plan(source, destination, kind);
+            item.DestinationPath = destination;
+            return operation.ExecuteAsync(item, async () =>
             {
-                sourcePath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(sourcePath));
-                destinationDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(destinationDirectory));
-                if (string.IsNullOrEmpty(Path.GetFileName(sourcePath)))
-                    return false;
-
-                if (!File.Exists(sourcePath) && !Directory.Exists(sourcePath)) return false;
-
-                // コピー先のパスを構築
-                var fileName = Path.GetFileName(sourcePath);
-                var destinationPath = Path.Combine(destinationDirectory, fileName);
-
-                // 同じパスの場合は何もしない
-                if (string.Equals(sourcePath, destinationPath, StringComparison.OrdinalIgnoreCase))
-                    return false;
-
-                // 無限ループ防止: コピー先がコピー元のサブディレクトリの場合はエラーダイアログを表示
-                if (Directory.Exists(sourcePath))
+                operation.ThrowIfCancellationRequested();
+                validateMerge?.Invoke();
+                if (string.IsNullOrEmpty(source) || string.IsNullOrEmpty(destination)) throw new IOException("操作元と保存先を指定してください。");
+                source = Path.TrimEndingDirectorySeparator(Path.GetFullPath(source));
+                destination = Path.TrimEndingDirectorySeparator(Path.GetFullPath(destination));
+                if (string.IsNullOrEmpty(Path.GetFileName(source))) throw new IOException("操作元を指定してください。");
+                if (source.Equals(destination, StringComparison.OrdinalIgnoreCase)) throw new TransferSkippedException();
+                bool directory = Directory.Exists(source);
+                if (!directory && !File.Exists(source)) throw new FileNotFoundException("操作元が存在しません。", source);
+                if (directory && destination.StartsWith(source + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                 {
-                    var sourcePathFull = Path.GetFullPath(sourcePath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                    var destinationPathFull = Path.GetFullPath(destinationPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                    
-                    // コピー先がコピー元のサブディレクトリの場合はエラーダイアログを表示（無限ループ防止）
-                    // 例: sourcePath = "C:\Test\Folder1", destinationPath = "C:\Test\Folder1\SubFolder" の場合
-                    if (destinationPathFull.StartsWith(sourcePathFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || 
-                        destinationPathFull.StartsWith(sourcePathFull + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    await ShowSubfolderTransferErrorAsync(source, destination, kind);
+                    throw new IOException("受け側のフォルダーは、送り側フォルダーのサブフォルダーです。");
+                }
+
+                bool existed = File.Exists(destination) || Directory.Exists(destination);
+                // Preserve the existing cross-drive move policy: copy, leaving the source intact.
+                bool move = kind == TransferKind.Move && string.Equals(Path.GetPathRoot(source), Path.GetPathRoot(destination), StringComparison.OrdinalIgnoreCase);
+                FileTransfer.EnsureNoReparseAncestors(destination);
+                if (directory && Directory.Exists(destination)) FileTransfer.ValidateDirectoryMerge(source, destination, isMove: move);
+                operation.ThrowIfCancellationRequested();
+                Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+                if (!directory)
+                {
+                    var sourceIdentity = move ? FileIdentity.Capture(source) ?? throw new IOException("移動元を識別できません。") : default;
+                    FilePublication? publication = File.Exists(destination) ? new FilePublication(destination, overwrite: true) : null;
+                    if (publication != null && !await ConfirmTransferOverwriteAsync(source, destination, operation))
+                        throw new TransferSkippedException();
+                    operation.ThrowIfCancellationRequested();
+                    validateMerge?.Invoke();
+                    // Once a synchronous transfer/publication starts, finish its protection and rollback before observing cancellation again.
+                    if (move)
                     {
-                        // エラーダイアログを表示
-                        await await Application.Current.Dispatcher.InvokeAsync(async () =>
-                        {
-                            var mainWindow = Application.Current.MainWindow;
-                            if (mainWindow == null)
-                                return;
-
-                            var messageBox = new MessageBox
-                            {
-                                Title = LocalizationHelper.GetString("CopyErrorTitle", "コピーエラー"),
-                                Content = string.Format(
-                                    LocalizationHelper.GetString("SubfolderCopyError", "受け側のフォルダーは、送り側フォルダーのサブフォルダーです。\n\n送り側: {0}\n受け側: {1}"),
-                                    sourcePath, destinationPath),
-                                PrimaryButtonText = LocalizationHelper.GetString("OK", "OK"),
-                                Owner = mainWindow
-                            };
-                            await messageBox.ShowCenteredAsync();
-                        });
-                        
-                        return false;
-                    }
-                }
-
-                // 検証に失敗した操作で、コピー先だけを作成しない。
-                Directory.CreateDirectory(destinationDirectory);
-
-                // ファイルまたはディレクトリをコピー
-                if (File.Exists(sourcePath))
-                {
-                    bool allowOverwrite = overwrite;
-                    FilePublication? publication = null;
-                    // ファイルの場合、既に存在する場合は上書き確認
-                    if (File.Exists(destinationPath))
-                    {
-                        publication = new FilePublication(destinationPath, overwrite: true);
-                        if (!overwrite)
-                        {
-                            // 上書き確認メッセージを表示（UIスレッドで実行）
-                            var result = await ConfirmOriginalOverwriteAsync(sourcePath, destinationPath);
-
-                            // ユーザーが「いいえ」を選択した場合は処理を中断
-                            if (result != "Yes" && result != "YesToAll")
-                            {
-                                return false;
-                            }
-
-                            // 「すべて『はい』」が選択された場合は、以降の上書きを許可
-                            if (result == "YesToAll")
-                            {
-                                overwriteState.ApplyToAll = true;
-                            }
-                        }
-                        allowOverwrite = true;
-                    }
-                    
-                    if (publication != null)
-                    {
-                        var history = FileTransfer.CopyFileChecked(sourcePath, destinationPath, publication, recordHistory: copied != null);
-                        if (history != null) copied?.Invoke(history);
-                    }
-                    else if (copied == null) FileTransfer.CopyFile(sourcePath, destinationPath, overwrite: allowOverwrite);
-                    else if (FileTransfer.CopyFileWithHistory(sourcePath, destinationPath, overwrite: allowOverwrite) is { } history) copied(history);
-                }
-                else if (Directory.Exists(sourcePath))
-                {
-                    // フォルダーの場合、OS標準の動作に従って既存のフォルダーを削除せずに中身を統合（マージ）
-                    if (Directory.Exists(destinationPath))
-                        FileTransfer.ValidateDirectoryMerge(sourcePath, destinationPath);
-                    // Windowsの標準動作では、フォルダーが存在する場合でも確認ダイアログを表示せずに自動的にマージする
-                    // フォルダー内のファイルで同じ名前のものがある場合のみ、各ファイルについて確認ダイアログを表示する
-                    // 元のコピー元ディレクトリを保持して無限ループを防止
-                    if (copied != null && !Directory.Exists(destinationPath))
-                        copied(FileTransfer.CopyNewDirectoryWithHistory(sourcePath, destinationPath));
-                    else await CopyDirectoryRecursiveAsync(sourcePath, destinationPath, sourcePath, overwriteState, overwrite || overwriteState.ApplyToAll);
-                }
-                else
-                {
-                    return false;
-                }
-
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        /// <summary>
-        /// ディレクトリを再帰的にコピーします
-        /// </summary>
-        /// <param name="sourceDir">コピー元のディレクトリパス</param>
-        /// <param name="destinationDir">コピー先のディレクトリパス</param>
-        /// <param name="originalSourceDir">元のコピー元ディレクトリパス（無限ループ防止用）</param>
-        /// <param name="overwrite">既存のファイル/フォルダーを上書きするかどうか</param>
-        private async Task CopyDirectoryRecursiveAsync(string sourceDir, string destinationDir, string originalSourceDir, OverwriteState overwriteState, bool overwrite = false)
-        {
-            FileTransfer.ValidateDirectoryMergeNode(sourceDir, destinationDir);
-            bool destinationExisted = Directory.Exists(destinationDir);
-            // 無限ループ防止: コピー先が元のコピー元ディレクトリのサブディレクトリの場合はスキップ
-            var originalSourceDirFullPath = Path.GetFullPath(originalSourceDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            var destinationDirFullPath = Path.GetFullPath(destinationDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            
-            // コピー先が元のコピー元ディレクトリのサブディレクトリの場合はスキップ（無限ループ防止）
-            // 例: originalSourceDir = "C:\Test\Folder1", destinationDir = "C:\Test\Folder1\SubFolder" の場合
-            if (destinationDirFullPath.StartsWith(originalSourceDirFullPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || 
-                destinationDirFullPath.StartsWith(originalSourceDirFullPath + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            {
-                // コピー先が元のコピー元ディレクトリのサブディレクトリの場合はスキップ（無限ループ防止）
-                return;
-            }
-
-            // 新規フォルダーはコピー完了後に配置する。既存先への統合でも新規の子は同様に保護する。
-            if (!destinationExisted)
-            {
-                FileTransfer.CopyNewDirectory(sourceDir, destinationDir);
-                return;
-            }
-            
-            // コピー先ディレクトリを作成
-            Directory.CreateDirectory(destinationDir);
-
-            // ファイルをコピー
-            foreach (var file in Directory.GetFiles(sourceDir))
-            {
-                var fileName = Path.GetFileName(file);
-                var destFile = Path.Combine(destinationDir, fileName);
-                
-                if (File.Exists(destFile))
-                {
-                    bool shouldOverwrite = overwrite || overwriteState.ApplyToAll;
-                    var publication = new FilePublication(destFile, overwrite: true);
-                    
-                    if (!shouldOverwrite)
-                    {
-                        var result = await ConfirmOriginalOverwriteAsync(file, destFile);
-                        
-                        if (result == "Yes")
-                        {
-                            shouldOverwrite = true;
-                        }
-                        else if (result == "YesToAll")
-                        {
-                            shouldOverwrite = true;
-                            overwriteState.ApplyToAll = true;
-                        }
-                        else if (result == "No")
-                        {
-                            continue;
-                        }
-                    }
-                    
-                    if (shouldOverwrite)
-                    {
-                        FileTransfer.ValidateDirectoryMergeNode(file, destFile);
-                        FileTransfer.CopyFileChecked(file, destFile, publication);
-                    }
-                }
-                else
-                {
-                    FileTransfer.ValidateDirectoryMergeNode(file, destFile);
-                    FileTransfer.CopyFile(file, destFile, overwrite: false);
-                }
-            }
-
-            // サブディレクトリを再帰的にコピー
-            foreach (var dir in Directory.GetDirectories(sourceDir))
-            {
-                var dirName = Path.GetFileName(dir);
-                var destDir = Path.Combine(destinationDir, dirName);
-                
-                // 無限ループ防止: コピー先がコピー元のサブディレクトリの場合はスキップ
-                var dirFullPath = Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                var destDirFullPath = Path.GetFullPath(destDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                
-                // コピー先がコピー元のサブディレクトリの場合はスキップ（無限ループ防止）
-                if (destDirFullPath.StartsWith(dirFullPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || 
-                    destDirFullPath.StartsWith(dirFullPath + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                {
-                    // コピー先がコピー元のサブディレクトリの場合はスキップ（無限ループ防止）
-                    continue;
-                }
-                
-                // 再帰呼び出しでもoverwriteState.ApplyToAllの状態を考慮してoverwriteパラメータを渡す
-                // overwriteState.ApplyToAllがtrueの場合は、サブディレクトリ内のファイルに対しても確認をスキップ
-                await CopyDirectoryRecursiveAsync(dir, destDir, originalSourceDir, overwriteState, overwrite || overwriteState.ApplyToAll);
-            }
-        }
-
-        /// <summary>
-        /// ディレクトリを再帰的に移動します（フォルダーマージ対応）
-        /// </summary>
-        /// <param name="sourceDir">移動元のディレクトリパス</param>
-        /// <param name="destinationDir">移動先のディレクトリパス</param>
-        /// <param name="originalSourceDir">元の移動元ディレクトリパス（無限ループ防止用）</param>
-        private async Task MoveDirectoryRecursiveAsync(string sourceDir, string destinationDir, string originalSourceDir, DirectoryPathChange change, OverwriteState overwriteState)
-        {
-            var directoryIdentity = FileIdentity.Capture(sourceDir) ?? throw new IOException("統合元を識別できません。");
-            FileTransfer.ValidateDirectoryMergeNode(sourceDir, destinationDir, isMove: true);
-            // 無限ループ防止: 移動先が元の移動元ディレクトリのサブディレクトリの場合はスキップ
-            var originalSourceDirFullPath = Path.GetFullPath(originalSourceDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            var destinationDirFullPath = Path.GetFullPath(destinationDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            
-            // 移動先が元の移動元ディレクトリのサブディレクトリの場合はスキップ（無限ループ防止）
-            if (destinationDirFullPath.StartsWith(originalSourceDirFullPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || 
-                destinationDirFullPath.StartsWith(originalSourceDirFullPath + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            {
-                return;
-            }
-            
-            // 移動先ディレクトリを作成
-            Directory.CreateDirectory(destinationDir);
-
-            // ファイルを移動
-            foreach (var file in Directory.GetFiles(sourceDir))
-            {
-                var fileName = Path.GetFileName(file);
-                var destFile = Path.Combine(destinationDir, fileName);
-                
-                if (File.Exists(destFile))
-                {
-                    bool shouldOverwrite = overwriteState.ApplyToAll;
-                    var sourceIdentity = FileIdentity.Capture(file) ?? throw new IOException("移動元を識別できません。");
-                    var publication = new FilePublication(destFile, overwrite: true);
-                    
-                    if (!overwriteState.ApplyToAll)
-                    {
-                        var result = await ConfirmOriginalOverwriteAsync(file, destFile);
-                        
-                        if (result == "Yes")
-                        {
-                            shouldOverwrite = true;
-                        }
-                        else if (result == "YesToAll")
-                        {
-                            shouldOverwrite = true;
-                            overwriteState.ApplyToAll = true;
-                        }
-                        else if (result == "No")
-                        {
-                            continue;
-                        }
-                    }
-                    
-                    if (shouldOverwrite)
-                    {
-                        // 移動前に元のファイルが存在することを確認
-                        if (!File.Exists(file))
-                        {
-                            continue;
-                        }
-                        
-                        try
-                        {
-                            // 移動を実行（失敗した場合は例外をスローして元のファイルを保護）
-                            FileTransfer.ValidateDirectoryMergeNode(sourceDir, destinationDir, isMove: true);
-                            FileTransfer.ValidateDirectoryMergeNode(file, destFile, isMove: true);
-                            MoveFileSelected(file, destFile, publication, sourceIdentity);
-                        }
-                        catch
-                        {
-                            // 移動に失敗した場合、元のファイルが削除されないようにする
-                            // File.Moveが失敗した場合、元のファイルは通常削除されないが、
-                            // 念のため元のファイルが存在することを確認
-                            if (!File.Exists(file))
-                            {
-                            // ログ出力は不要
-                            }
-                            // エラーを再スローして上位のエラーハンドリングに委ねる
-                            throw;
-                        }
-                    }
-                }
-                else
-                {
-                    // 移動前に元のファイルが存在することを確認
-                    if (!File.Exists(file))
-                    {
-                        continue;
-                    }
-                    
-                    // 移動を実行（失敗した場合は例外をスローして元のファイルを保護）
-                    try
-                    {
-                        FileTransfer.ValidateDirectoryMergeNode(sourceDir, destinationDir, isMove: true);
-                        FileTransfer.ValidateDirectoryMergeNode(file, destFile, isMove: true);
-                        MoveFile(file, destFile);
-                    }
-                    catch
-                    {
-                        // 移動に失敗した場合、元のファイルが削除されないようにする
-                        // File.Moveが失敗した場合、元のファイルは通常削除されないが、
-                        // 念のため元のファイルが存在することを確認
-                        if (!File.Exists(file))
-                        {
-                            // ログ出力は不要
-                        }
-                        // エラーを再スローして上位のエラーハンドリングに委ねる
-                        throw;
-                    }
-                }
-            }
-
-            // サブディレクトリを再帰的に移動
-            foreach (var dir in Directory.GetDirectories(sourceDir))
-            {
-                var dirName = Path.GetFileName(dir);
-                var destDir = Path.Combine(destinationDir, dirName);
-                
-                // 無限ループ防止: 移動先が移動元のサブディレクトリの場合はスキップ
-                var dirFullPath = Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                var destDirFullPath = Path.GetFullPath(destDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                
-                if (destDirFullPath.StartsWith(dirFullPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || 
-                    destDirFullPath.StartsWith(dirFullPath + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-                
-                // 移動前に元のディレクトリが存在することを確認
-                if (!Directory.Exists(dir))
-                {
-                    continue;
-                }
-                
-                try
-                {
-                    await MoveDirectoryRecursiveAsync(dir, destDir, originalSourceDir, change, overwriteState);
-                }
-                catch (Exception)
-                {
-                    // 移動に失敗した場合、元のディレクトリが存在することを確認
-                    if (!Directory.Exists(dir))
-                    {
-                        // ログ出力は不要
+                        var history = recordHistory && !existed ? MoveOperation.FromPending(source, destination, false, this) : null;
+                        MoveFileSelected(source, destination, publication, sourceIdentity);
+                        item.History = history;
                     }
                     else
                     {
-                        // ログ出力は不要
+                        item.History = publication != null
+                            ? FileTransfer.CopyFileChecked(source, destination, publication, recordHistory)
+                            : recordHistory ? FileTransfer.CopyFileWithHistory(source, destination, false) : null;
+                        if (publication == null && !recordHistory) FileTransfer.CopyFile(source, destination, false);
                     }
-                    // エラーを再スローして上位のエラーハンドリングに委ねる
-                    throw;
                 }
-            }
+                else if (!Directory.Exists(destination))
+                {
+                    if (move)
+                    {
+                        var history = recordHistory && !existed ? MoveOperation.FromPending(source, destination, true, this) : null;
+                        operation.ThrowIfCancellationRequested();
+                        MoveDirectory(source, destination);
+                        item.History = history;
+                    }
+                    else if (recordHistory)
+                        item.History = FileTransfer.CopyNewDirectoryWithHistoryCancellable(source, destination, operation.ThrowIfCancellationRequested);
+                    else FileTransfer.CopyNewDirectoryCancellable(source, destination, operation.ThrowIfCancellationRequested);
+                }
+                else if (move)
+                {
+                    using var change = new DirectoryPathChange(source);
+                    await MoveDirectoryRecursiveAsync(source, destination, change, operation, item);
+                }
+                else await CopyDirectoryRecursiveAsync(source, destination, operation, item);
+            });
+        }
 
-            // すべてのファイルとフォルダーを移動した後、元のディレクトリを削除（空でない場合は削除できない）
-            if (Directory.GetFiles(sourceDir).Length == 0 && Directory.GetDirectories(sourceDir).Length == 0)
+        private async Task<bool> ConfirmTransferOverwriteAsync(string source, string destination, FileTransferContext operation)
+        {
+            operation.ThrowIfCancellationRequested();
+            if (operation.OverwriteAll) return true; // Publication still checks the captured destination version and identity.
+            var answer = await ConfirmOriginalOverwriteAsync(source, destination);
+            if (answer is not ("Yes" or "YesToAll" or "No")) operation.RequestCancellation();
+            operation.ThrowIfCancellationRequested();
+            if (answer == "YesToAll") operation.OverwriteAll = true;
+            return answer is "Yes" or "YesToAll";
+        }
+
+        private static async Task ShowSubfolderTransferErrorAsync(string source, string destination, TransferKind kind)
+        {
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher == null) return;
+            await await dispatcher.InvokeAsync(async () =>
             {
-                FileTransfer.ValidateDirectoryMergeNode(sourceDir, destinationDir, isMove: true);
-                // 読み取り専用属性を扱い、削除失敗時は属性を戻して呼び出し元へ失敗を伝える。
-                FileTransfer.DeleteMergedDirectory(sourceDir, directoryIdentity);
-                change.Complete(sourceDir, destinationDir);
-                _updateMovedTags(sourceDir, destinationDir);
+                var owner = Application.Current?.MainWindow;
+                if (owner == null) return;
+                var dialog = new MessageBox
+                {
+                    Title = kind == TransferKind.Move ? LocalizationHelper.GetString("MoveErrorTitle", "移動エラー") : LocalizationHelper.GetString("CopyErrorTitle", "コピーエラー"),
+                    Content = string.Format(LocalizationHelper.GetString(kind == TransferKind.Move ? "SubfolderMoveError" : "SubfolderCopyError",
+                        "受け側のフォルダーは、送り側フォルダーのサブフォルダーです。\n\n送り側: {0}\n受け側: {1}"), source, destination),
+                    PrimaryButtonText = LocalizationHelper.GetString("OK", "OK"),
+                    Owner = owner
+                };
+                await dialog.ShowCenteredAsync();
+            });
+        }
+
+        private Task CopyDirectoryRecursiveAsync(string source, string destination, FileTransferContext operation, TransferItemResult parent)
+            => TransferDirectoryChildrenAsync(source, destination, TransferKind.Copy, operation, parent, null);
+
+        private Task MoveDirectoryRecursiveAsync(string source, string destination, DirectoryPathChange change, FileTransferContext operation, TransferItemResult parent)
+            => TransferDirectoryChildrenAsync(source, destination, TransferKind.Move, operation, parent, change);
+
+        private async Task TransferDirectoryChildrenAsync(string source, string destination, TransferKind kind,
+            FileTransferContext operation, TransferItemResult parent, DirectoryPathChange? change)
+        {
+            operation.ThrowIfCancellationRequested();
+            var identity = kind == TransferKind.Move ? FileIdentity.Capture(source) ?? throw new IOException("統合元を識別できません。") : default;
+            FileTransfer.ValidateDirectoryMergeNode(source, destination, isMove: kind == TransferKind.Move);
+            // Plan siblings before executing any of them, so pending siblings remain explicitly NotStarted.
+            var children = Directory.GetFiles(source).Concat(Directory.GetDirectories(source))
+                .Select(path => operation.Plan(path, Path.Combine(destination, Path.GetFileName(path)), kind)).ToArray();
+            parent.Children.AddRange(children);
+            foreach (var child in children)
+            {
+                operation.ThrowIfCancellationRequested();
+                FileTransfer.ValidateDirectoryMergeNode(source, destination, isMove: kind == TransferKind.Move);
+                await TransferItemCoreAsync(child.SourcePath, child.DestinationPath, kind, operation, recordHistory: false, child, () =>
+                {
+                    // A confirmation can add folder streams or replace a path with a link.
+                    // Revalidate both the merge parent and the child after waiting, including YesToAll.
+                    FileTransfer.ValidateDirectoryMergeNode(source, destination, isMove: kind == TransferKind.Move);
+                    FileTransfer.ValidateDirectoryMergeNode(child.SourcePath, child.DestinationPath, isMove: kind == TransferKind.Move);
+                });
+                if (child.Error != null) throw child.Error;
+                operation.ThrowIfCancellationRequested();
+            }
+            operation.ThrowIfCancellationRequested();
+            if (kind == TransferKind.Move && !Directory.EnumerateFileSystemEntries(source).Any())
+            {
+                FileTransfer.ValidateDirectoryMergeNode(source, destination, isMove: true);
+                FileTransfer.DeleteMergedDirectory(source, identity);
+                change!.Complete(source, destination);
+                _updateMovedTags(source, destination);
             }
         }
 
@@ -1189,9 +754,11 @@ namespace FastExplorer.Services
             var (source, destination) = await Task.Run(() => (FileVersion.Capture(sourcePath), FileVersion.Capture(destinationPath)));
             var result = await ConfirmOverwriteAsync(sourcePath, destinationPath);
             if (result is "Yes" or "YesToAll")
-                return await Task.Run(() => source.Matches(sourcePath) && destination.Matches(destinationPath))
-                    ? result : "No";
-            return "No";
+            {
+                if (!await Task.Run(() => source.Matches(sourcePath) && destination.Matches(destinationPath)))
+                    throw new IOException("確認中にファイルが変更されたため、上書きを中止しました。");
+            }
+            return result;
         }
 
         /// <summary>
@@ -1199,37 +766,10 @@ namespace FastExplorer.Services
         /// </summary>
         protected virtual async Task<string> ConfirmOverwriteAsync(string sourcePath, string destinationPath)
         {
-            // UIスレッドが完全に解放されるまで待機（DataGridの編集終了処理を待つ）
             await Task.Delay(500);
-
-            var dispatcher = Application.Current?.Dispatcher;
-            if (dispatcher == null)
-                return "No";
-
-            try
-            {
-                if (dispatcher.CheckAccess())
-                {
-                    return await ShowOverwriteConfirmDialogAsync(sourcePath, destinationPath);
-                }
-
-                var op = dispatcher.InvokeAsync(
-                    () => ShowOverwriteConfirmDialogAsync(sourcePath, destinationPath),
-                    System.Windows.Threading.DispatcherPriority.SystemIdle);
-
-                return await await op.Task;
-            }
-            catch
-            {
-                try
-                {
-                    return await ShowOverwriteConfirmDialogFallbackAsync(sourcePath, destinationPath);
-                }
-                catch
-                {
-                    return "No";
-                }
-            }
+            var dispatcher = Application.Current?.Dispatcher ?? throw new InvalidOperationException("確認画面を表示できません。");
+            if (dispatcher.CheckAccess()) return await ShowOverwriteConfirmDialogAsync(sourcePath, destinationPath);
+            return await await dispatcher.InvokeAsync(() => ShowOverwriteConfirmDialogAsync(sourcePath, destinationPath), DispatcherPriority.SystemIdle);
         }
 
         /// <summary>
@@ -1239,10 +779,28 @@ namespace FastExplorer.Services
         {
             var mainWindow = Application.Current.MainWindow;
             if (mainWindow == null)
-                return "No";
+                throw new InvalidOperationException("確認画面の所有ウィンドウがありません。");
 
-            // ContentDialogはDataGridの編集終了処理と競合するため、常にMessageBoxを使用
-            // より安全で確実に動作する
+            if (mainWindow.FindName("RootContentDialog") is ContentDialogHost host)
+            {
+                try
+                {
+                    var dialog = new OverwriteContentDialog(host)
+                    {
+                        Title = LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
+                        Content = new System.Windows.Controls.TextBlock
+                        {
+                            Text = string.Format(LocalizationHelper.GetString("FileOverwriteConfirmMessage", "コピー元: {0}\nコピー先: {1}\n上書きしますか？"), sourcePath, destinationPath),
+                            TextWrapping = TextWrapping.Wrap,
+                            Margin = new Thickness(10)
+                        }
+                    };
+                    OverwriteConfirmation.Configure(dialog);
+                    var answer = await dialog.ShowThemedAsync();
+                    return OverwriteConfirmation.GetDecision(dialog, answer);
+                }
+                catch (Exception error) { System.Diagnostics.Trace.TraceWarning("確認画面をMessageBoxで表示します: " + error.Message); }
+            }
             return await ShowOverwriteConfirmDialogFallbackAsync(sourcePath, destinationPath);
         }
 
@@ -1253,9 +811,9 @@ namespace FastExplorer.Services
         {
             var mainWindow = Application.Current.MainWindow;
             if (mainWindow == null)
-                return "No";
+                throw new InvalidOperationException("確認画面の所有ウィンドウがありません。");
 
-            var messageBox = new MessageBox
+            var messageBox = new OverwriteMessageBox
             {
                 Title = LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
                 Content = string.Format(
@@ -1267,7 +825,7 @@ namespace FastExplorer.Services
             OverwriteConfirmation.Configure(messageBox);
             var msgResult = await messageBox.ShowCenteredAsync();
 
-            return OverwriteConfirmation.GetDecision(msgResult);
+            return OverwriteConfirmation.GetDecision(messageBox, msgResult);
         }
 
         #endregion

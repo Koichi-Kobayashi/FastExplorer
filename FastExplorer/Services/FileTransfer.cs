@@ -81,12 +81,18 @@ internal static class FileTransfer
 
     // 新しいフォルダーは全体のコピーが完了してから公開する。既存フォルダーには統合しない。
     internal static void CopyNewDirectory(string source, string destination)
-        => CopyNewDirectoryCore(source, destination, recordHistory: false);
+        => CopyNewDirectoryCore(source, destination, recordHistory: false, null);
+
+    internal static void CopyNewDirectoryCancellable(string source, string destination, Action checkCancellation)
+        => CopyNewDirectoryCore(source, destination, recordHistory: false, checkCancellation);
 
     internal static CopyOperation CopyNewDirectoryWithHistory(string source, string destination)
-        => CopyNewDirectoryCore(source, destination, recordHistory: true)!;
+        => CopyNewDirectoryCore(source, destination, recordHistory: true, null)!;
 
-    private static CopyOperation? CopyNewDirectoryCore(string source, string destination, bool recordHistory)
+    internal static CopyOperation CopyNewDirectoryWithHistoryCancellable(string source, string destination, Action checkCancellation)
+        => CopyNewDirectoryCore(source, destination, recordHistory: true, checkCancellation)!;
+
+    private static CopyOperation? CopyNewDirectoryCore(string source, string destination, bool recordHistory, Action? checkCancellation)
     {
         var sourceFullPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(source));
         var destinationFullPath = Path.GetFullPath(destination);
@@ -100,10 +106,11 @@ internal static class FileTransfer
         var staging = Path.Combine(Path.GetDirectoryName(destinationFullPath)!, ".fastexplorer-" + Guid.NewGuid() + ".tmp");
         try
         {
-            CopyDirectoryTree(sourceFullPath, staging);
+            CopyDirectoryTree(sourceFullPath, staging, checkCancellation);
             EnsureNoReparseAncestors(destinationFullPath);
             if (destinationLocation is not { IsCurrent: true }) throw new IOException("コピー先の親フォルダーが変更されました。");
             var history = recordHistory ? CopyOperation.FromPreparedCopy(sourceFullPath, staging, destinationFullPath, true) : null;
+            checkCancellation?.Invoke();
             Directory.Move(staging, destinationFullPath);
             FileOperationChanges.Notify(destinationFullPath);
             return history;
@@ -115,19 +122,21 @@ internal static class FileTransfer
         }
     }
 
-    private static void CopyDirectoryTree(string source, string destination)
+    private static void CopyDirectoryTree(string source, string destination, Action? checkCancellation)
     {
+        checkCancellation?.Invoke();
         if ((File.GetAttributes(source) & FileAttributes.ReparsePoint) != 0)
             throw new IOException("リンクを含むフォルダーはコピーできません。");
         Directory.CreateDirectory(destination);
         foreach (var file in Directory.EnumerateFiles(source))
         {
+            checkCancellation?.Invoke();
             if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) != 0)
                 throw new IOException("リンクを含むフォルダーはコピーできません。");
             File.Copy(file, Path.Combine(destination, Path.GetFileName(file)), overwrite: false);
         }
         foreach (var directory in Directory.EnumerateDirectories(source))
-            CopyDirectoryTree(directory, Path.Combine(destination, Path.GetFileName(directory)));
+            CopyDirectoryTree(directory, Path.Combine(destination, Path.GetFileName(directory)), checkCancellation);
         CopyDirectoryAttributes(source, destination);
     }
 

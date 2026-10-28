@@ -3597,13 +3597,14 @@ namespace FastExplorer.ViewModels.Pages
             if (dataObject != null) await PasteItemsAsync(dataObject);
         }
 
+        internal FileTransferContext? LastTransferOperation { get; private set; }
+
         internal async Task PasteItemsAsync(System.Windows.IDataObject dataObject)
         {
             if (IsNetworkContainer) return;
             // 操作開始時の貼り付け先を保持し、途中のタブ移動に影響されないようにする。
             var pasteTargetPath = CurrentPath;
             UndoRedoService? undoRedoService = null;
-            var undoOperations = new List<IUndoableOperation>();
             try
             {
                 // 現在のパスが空の場合はホームページなので、貼り付けできない
@@ -3614,7 +3615,7 @@ namespace FastExplorer.ViewModels.Pages
 
                 // ファイルドロップリストを取得
                 System.Collections.Specialized.StringCollection? fileList = null;
-                
+
                 // DataObjectの場合はGetFileDropListを使用
                 if (dataObject is System.Windows.DataObject dataObj)
                 {
@@ -3627,7 +3628,7 @@ namespace FastExplorer.ViewModels.Pages
                         // GetFileDropListが失敗した場合は、GetDataを使用
                     }
                 }
-                
+
                 // GetFileDropListが使用できない場合、または失敗した場合はGetDataを使用
                 if (fileList == null || fileList.Count == 0)
                 {
@@ -3657,17 +3658,17 @@ namespace FastExplorer.ViewModels.Pages
                         }
                     }
                 }
-                
+
                 // ファイルリストが取得できない場合は終了
                 if (fileList == null || fileList.Count == 0)
                 {
                     return;
                 }
-                
+
                 // カット操作かどうかを判定
                 // 仕様: Ctrl+X/Vで切り取り貼り付けする場合、ドライブが異なる場合はコピー、同じ場合は移動
                 bool hasCutFormat = dataObject.GetDataPresent(FastExplorerCutFormat);
-                
+
 
                 // 各ファイル/フォルダを処理
                 var dispatcher = _cachedDispatcher ??= System.Windows.Application.Current?.Dispatcher;
@@ -3675,442 +3676,175 @@ namespace FastExplorer.ViewModels.Pages
                     return;
 
                 undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
-                bool applyToAll = false; // 「すべて『はい』」フラグ
+                var operation = new FileTransferContext();
+                LastTransferOperation = operation;
                 var pasteSources = TransferSource.Capture(fileList.Cast<string>());
-                foreach (var source in pasteSources)
+                var planned = pasteSources.Select(source => operation.Plan(source.FullPath,
+                    Path.Combine(pasteTargetPath, Path.GetFileName(source.FullPath)),
+                    hasCutFormat && !ExplorerPageViewModel.IsDifferentDrive(source.FullPath, pasteTargetPath) ? TransferKind.Move : TransferKind.Copy)).ToArray();
+                try
                 {
-                    if (!source.IsOriginal) continue;
-                    var sourcePath = source.FullPath;
-                    if (string.IsNullOrEmpty(Path.GetFileName(sourcePath)))
-                        continue;
-
-                    // ソースパスが存在するか確認
-                    if (!File.Exists(sourcePath) && !Directory.Exists(sourcePath))
+                    for (int index = 0; index < pasteSources.Length; index++)
                     {
-                        continue;
-                    }
-
-                    // 同じパスの場合はスキップ
-                    if (string.Equals(sourcePath, pasteTargetPath, StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-
-                    // 親ディレクトリが同じ場合の処理
-                    var sourceParent = Path.GetDirectoryName(sourcePath);
-                    // 項目ごとに判定し、実際のコピー・移動と履歴の種類を一致させる。
-                    bool isCutOperation = hasCutFormat && !ExplorerPageViewModel.IsDifferentDrive(sourcePath, pasteTargetPath);
-                    
-                    // カット操作の場合、同じフォルダ内への移動はスキップ（移動先が同じなので意味がない）
-                    if (isCutOperation && string.Equals(sourceParent, pasteTargetPath, StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
-                    
-                    // コピー操作の場合、同じフォルダ内へのコピーは許可する（重複ファイル名の場合は上書きまたは名前変更される）
-                    // このチェックは削除して、コピー操作を許可する
-
-                    if (isCutOperation)
-                    {
-                        // 無限ループ防止: 移動先が移動元のサブディレクトリの場合はエラーダイアログを表示
-                        if (Directory.Exists(sourcePath))
+                        if (operation.IsCancellationRequested) break;
+                        var source = pasteSources[index];
+                        var sourcePath = source.FullPath;
+                        var item = planned[index];
+                        if (string.IsNullOrEmpty(Path.GetFileName(sourcePath)) || string.Equals(sourcePath, pasteTargetPath, StringComparison.OrdinalIgnoreCase))
                         {
-                            var sourcePathFull = Path.GetFullPath(sourcePath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                            var destinationPathFull = Path.GetFullPath(Path.Combine(pasteTargetPath, Path.GetFileName(sourcePath))).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                            
-                            // 移動先が移動元のサブディレクトリの場合はエラーダイアログを表示（無限ループ防止）
-                            if (destinationPathFull.StartsWith(sourcePathFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || 
-                                destinationPathFull.StartsWith(sourcePathFull + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                            {
-                                // エラーダイアログを表示
-                                var uiDispatcher = _cachedDispatcher ?? Application.Current?.Dispatcher;
-                                if (uiDispatcher == null)
-                                    return;
-
-                                await uiDispatcher.InvokeAsync(async () =>
-                                {
-                                    var mainWindow = System.Windows.Application.Current?.MainWindow;
-                                    if (mainWindow == null)
-                                        return;
-
-                                    var messageBox = new MessageBox
-                                    {
-                                        Title = LocalizationHelper.GetString("MoveErrorTitle", "移動エラー"),
-                                        Content = string.Format(
-                                            LocalizationHelper.GetString("SubfolderMoveError", "受け側のフォルダーは、送り側フォルダーのサブフォルダーです。\n\n送り側: {0}\n受け側: {1}"),
-                                            sourcePath, destinationPathFull),
-                                        PrimaryButtonText = LocalizationHelper.GetString("OK", "OK"),
-                                        Owner = mainWindow
-                                    };
-                                    await messageBox.ShowCenteredAsync();
-                                });
-                                
-                                continue;
-                            }
-                        }
-                        
-                        // カット操作：移動
-                        var targetPath = Path.Combine(pasteTargetPath, Path.GetFileName(sourcePath));
-                        bool destinationExisted = File.Exists(targetPath) || Directory.Exists(targetPath);
-                        bool isDirectory = Directory.Exists(sourcePath);
-                        var moveHistory = undoRedoService != null && !destinationExisted
-                            ? MoveOperation.FromPending(sourcePath, targetPath, isDirectory, _fileSystemService) : null;
-                        var success = await Task.Run(() => _fileSystemService.MoveItemAsync(sourcePath, pasteTargetPath));
-                        if (!success)
-                        {
-                            // エラーメッセージを表示（必要に応じて）
+                            item.Status = TransferStatus.Skipped;
                             continue;
                         }
-                        if (undoRedoService != null && moveHistory != null)
-                            undoOperations.Add(moveHistory);
-                        
-                        // FileSystemWatcherが自動的に更新するため、ItemsMovedイベントの発行は不要
-                    }
-                    else
-                    {
-                        // コピー操作：コピー
-                        // ログ出力は不要
-                        
-                        var fileName = Path.GetFileName(sourcePath);
-                        var destinationPath = Path.Combine(pasteTargetPath, fileName);
-                        var finalDestinationPath = destinationPath;
-                        
-                        // コピー元とコピー先が同じフォルダかどうか
-                        bool isSameFolder = string.Equals(sourceParent, pasteTargetPath, StringComparison.OrdinalIgnoreCase);
-                        
-                        // コピー先に同名ファイルが存在するかどうか（フォルダーは除く）
-                        bool destinationFileExists = File.Exists(destinationPath);
-                        bool destinationDirExists = Directory.Exists(destinationPath);
-                        bool allowFileOverwrite = !isSameFolder && destinationFileExists && applyToAll;
-                        FilePublication? copyPublication = allowFileOverwrite
-                            ? await Task.Run(() => new FilePublication(destinationPath, overwrite: true)) : null;
-                        
-                        // 仕様: 同じフォルダ内へのコピー（Ctrl+C/V）は「 - コピー」を付ける
-                        // 異なるフォルダへのコピーで同名ファイルが存在する場合は上書き確認ダイアログを表示
-                        // Windows標準の動作: フォルダーが存在する場合は確認ダイアログを表示せずに自動的にマージ
-                        if (isSameFolder)
+                        if (!source.IsOriginal)
                         {
-                            // 同じフォルダ内へのコピー: 常に「 - コピー」を付ける（Windows 11の動作）
-                            // ログ出力は不要
-                            
-                            var directory = Path.GetDirectoryName(destinationPath);
-                            string copySuffix = LocalizationHelper.GetString("CopySuffix");
-                            
-                            // ファイルとフォルダーで処理を分ける
-                            if (File.Exists(sourcePath))
-                            {
-                                // ファイルの場合
-                                var nameWithoutExtension = Path.GetFileNameWithoutExtension(fileName);
-                                var extension = Path.GetExtension(fileName);
-                                
-                                // 元のファイル名から「 - コピー」や「 - コピー (n)」を除去してベース名を取得
-                                string baseName = nameWithoutExtension;
-                                
-                                // 「 - コピー (n)」の形式をチェック（多言語対応）
-                                var matchWithNumber = System.Text.RegularExpressions.Regex.Match(
-                                    nameWithoutExtension,
-                                    @"^(.+?)\s*-\s*(コピー|Copy| - Copy)\s*\((\d+)\)$",
-                                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                                if (matchWithNumber.Success)
-                                {
-                                    baseName = matchWithNumber.Groups[1].Value;
-                                }
-                                else if (nameWithoutExtension.EndsWith(copySuffix, StringComparison.OrdinalIgnoreCase))
-                                {
-                                    baseName = nameWithoutExtension.Substring(0, nameWithoutExtension.Length - copySuffix.Length);
-                                }
-                                
-                                // ベース名に「 - コピー」を付けたファイルが既に存在するかチェック
-                                string firstCopyName = $"{baseName}{copySuffix}{extension}";
-                                string firstCopyPath = Path.Combine(directory ?? pasteTargetPath, firstCopyName);
-                                bool firstCopyExists = File.Exists(firstCopyPath) || Directory.Exists(firstCopyPath);
-                                
-                                // 「 - コピー」が既に存在する場合は番号を付ける（(2)から始める）
-                                string newName;
-                                if (firstCopyExists)
-                                {
-                                    int counter = 2;
-                                    do
-                                    {
-                                        newName = $"{baseName}{copySuffix} ({counter}){extension}";
-                                        finalDestinationPath = Path.Combine(directory ?? pasteTargetPath, newName);
-                                        counter++;
-                                    } while (File.Exists(finalDestinationPath) || Directory.Exists(finalDestinationPath));
-                                }
-                                else
-                                {
-                                    newName = $"{baseName}{copySuffix}{extension}";
-                                    finalDestinationPath = Path.Combine(directory ?? pasteTargetPath, newName);
-                                    
-                                    int counter = 2;
-                                    while (File.Exists(finalDestinationPath) || Directory.Exists(finalDestinationPath))
-                                    {
-                                        newName = $"{baseName}{copySuffix} ({counter}){extension}";
-                                        finalDestinationPath = Path.Combine(directory ?? pasteTargetPath, newName);
-                                        counter++;
-                                    }
-                                }
-                            }
-                            else if (Directory.Exists(sourcePath))
-                            {
-                                // フォルダーの場合
-                                // フォルダー名から「 - コピー」や「 - コピー (n)」を除去してベース名を取得
-                                string baseName = fileName;
-                                
-                                // 「 - コピー (n)」の形式をチェック（多言語対応）
-                                var matchWithNumber = System.Text.RegularExpressions.Regex.Match(
-                                    fileName,
-                                    @"^(.+?)\s*-\s*(コピー|Copy| - Copy)\s*\((\d+)\)$",
-                                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                                if (matchWithNumber.Success)
-                                {
-                                    baseName = matchWithNumber.Groups[1].Value;
-                                }
-                                else if (fileName.EndsWith(copySuffix, StringComparison.OrdinalIgnoreCase))
-                                {
-                                    baseName = fileName.Substring(0, fileName.Length - copySuffix.Length);
-                                }
-                                
-                                // ベース名に「 - コピー」を付けたフォルダーが既に存在するかチェック
-                                string firstCopyName = $"{baseName}{copySuffix}";
-                                string firstCopyPath = Path.Combine(directory ?? pasteTargetPath, firstCopyName);
-                                bool firstCopyExists = Directory.Exists(firstCopyPath) || File.Exists(firstCopyPath);
-                                
-                                // 「 - コピー」が既に存在する場合は番号を付ける（(2)から始める）
-                                string newName;
-                                if (firstCopyExists)
-                                {
-                                    int counter = 2;
-                                    do
-                                    {
-                                        newName = $"{baseName}{copySuffix} ({counter})";
-                                        finalDestinationPath = Path.Combine(directory ?? pasteTargetPath, newName);
-                                        counter++;
-                                    } while (Directory.Exists(finalDestinationPath) || File.Exists(finalDestinationPath));
-                                }
-                                else
-                                {
-                                    newName = $"{baseName}{copySuffix}";
-                                    finalDestinationPath = Path.Combine(directory ?? pasteTargetPath, newName);
-                                    
-                                    int counter = 2;
-                                    while (Directory.Exists(finalDestinationPath) || File.Exists(finalDestinationPath))
-                                    {
-                                        newName = $"{baseName}{copySuffix} ({counter})";
-                                        finalDestinationPath = Path.Combine(directory ?? pasteTargetPath, newName);
-                                        counter++;
-                                    }
-                                }
-                            }
-                            
-                            // ログ出力は不要
+                            item.Status = TransferStatus.Failed;
+                            item.Error = new IOException("操作元が変更されました。");
+                            continue;
                         }
-                        else if (destinationFileExists && !applyToAll)
+                        var sourceParent = Path.GetDirectoryName(sourcePath);
+                        bool isCutOperation = item.Kind == TransferKind.Move;
+                        if (isCutOperation && string.Equals(sourceParent, pasteTargetPath, StringComparison.OrdinalIgnoreCase))
                         {
-                            var (confirmedSource, confirmedDestination) = await Task.Run(() =>
-                                (FileVersion.Capture(sourcePath), FileVersion.Capture(destinationPath)));
-                            copyPublication = FilePublication.FromConfirmedVersion(destinationPath, confirmedDestination);
-                            // 異なるフォルダへのコピーで同名ファイルが存在する場合: 上書き確認ダイアログを表示
-                            // フォルダーが存在する場合は確認ダイアログを表示しない（Windows標準の動作）
-                            // ログ出力は不要
-                            
-                            var uiDispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
-                            if (uiDispatcher == null)
-                            {
-                                continue;
-                            }
-
-                            var resultTask = uiDispatcher.InvokeAsync(async () =>
-                            {
-                                var mainWindow = System.Windows.Application.Current?.MainWindow;
-                                if (mainWindow == null)
-                                    return "No";
-
-                                var contentDialogHost = mainWindow.FindName("RootContentDialog") as Wpf.Ui.Controls.ContentDialogHost;
-                                
-                                if (contentDialogHost != null)
-                                {
-                                    try
-                                    {
-                                        if (!uiDispatcher.CheckAccess() || contentDialogHost.Parent == null)
-                                            throw new InvalidOperationException();
-
-                                        var dialog = new Wpf.Ui.Controls.ContentDialog(contentDialogHost)
-                                        {
-                                            Title = LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
-                                            Content = new System.Windows.Controls.TextBlock
-                                            {
-                                                Text = string.Format(
-                                                    LocalizationHelper.GetString("FileOverwriteConfirmMessage", "同じ名前のファイルが既に存在します。\n\nコピー元:\n{0}\n\nコピー先:\n{1}\n\n上書きしますか？"),
-                                                    sourcePath, destinationPath),
-                                                TextWrapping = System.Windows.TextWrapping.Wrap,
-                                                Margin = new System.Windows.Thickness(10)
-                                            }
-                                        };
-
-                                        OverwriteConfirmation.Configure(dialog);
-                                        var dialogResult = await dialog.ShowThemedAsync();
-
-                                        return OverwriteConfirmation.GetDecision(dialogResult);
-                                    }
-                                    catch
-                                    {
-                                        // フォールバック
-                                    }
-                                }
-
-                                // フォールバック: WPF-UIのMessageBoxを使用
-                                var messageBox = new MessageBox
-                                {
-                                    Title = LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
-                                    Content = string.Format(
-                                        LocalizationHelper.GetString("FileOverwriteConfirmMessageFallback", 
-                                            "同じ名前のファイルが既に存在します。\n\nコピー元:\n{0}\n\nコピー先:\n{1}\n\n上書きしますか？\n\n（すべて上書きする場合は「はい」を選択してください）"),
-                                        sourcePath, destinationPath),
-                                    PrimaryButtonText = LocalizationHelper.GetString("Yes", "はい"),
-                                    CloseButtonText = LocalizationHelper.GetString("No", "いいえ"),
-                                    Owner = mainWindow
-                                };
-                                var msgResult = await messageBox.ShowCenteredAsync();
-
-                                return msgResult == MessageBoxResult.Primary ? "Yes" : "No";
-                            }, System.Windows.Threading.DispatcherPriority.Normal);
-
-                            var result = await await resultTask;
-
-                            // ユーザーが「いいえ」を選択した場合はスキップ
-                            if ((result != "Yes" && result != "YesToAll") ||
-                                !await Task.Run(() => confirmedSource.Matches(sourcePath) && confirmedDestination.Matches(destinationPath)))
-                            {
-                                // ログ出力は不要
-                                continue;
-                            }
-
-                            // 「すべて『はい』」が選択された場合は、以降の上書きを許可
-                            if (result == "YesToAll")
-                            {
-                                // ログ出力は不要
-                                applyToAll = true;
-                            }
-                            
-                            // 「はい」または「すべて『はい』」が選択された場合は上書き
-                            finalDestinationPath = destinationPath;
-                            allowFileOverwrite = true;
+                            item.Status = TransferStatus.Skipped;
+                            continue;
                         }
-                        // 異なるフォルダへのコピーで同名ファイルが存在しない場合は、そのままの名称を使用（finalDestinationPath = destinationPath）
-                        
-                        // 無限ループ防止: コピー先がコピー元のサブディレクトリの場合はエラーダイアログを表示
-                        if (Directory.Exists(sourcePath))
-                        {
-                            var sourcePathFull = Path.GetFullPath(sourcePath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                            var destinationPathFull = Path.GetFullPath(finalDestinationPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                            
-                            // コピー先がコピー元のサブディレクトリの場合はエラーダイアログを表示（無限ループ防止）
-                            if (destinationPathFull.StartsWith(sourcePathFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) || 
-                                destinationPathFull.StartsWith(sourcePathFull + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                            {
-                                // エラーダイアログを表示
-                                var uiDispatcher = _cachedDispatcher ?? Application.Current?.Dispatcher;
-                                if (uiDispatcher == null)
-                                    return;
-
-                                await uiDispatcher.InvokeAsync(async () =>
-                                {
-                                    var mainWindow = System.Windows.Application.Current?.MainWindow;
-                                    if (mainWindow == null)
-                                        return;
-
-                                    var messageBox = new MessageBox
-                                    {
-                                        Title = LocalizationHelper.GetString("CopyErrorTitle", "コピーエラー"),
-                                        Content = string.Format(
-                                            LocalizationHelper.GetString("SubfolderCopyError", "受け側のフォルダーは、送り側フォルダーのサブフォルダーです。\n\n送り側: {0}\n受け側: {1}"),
-                                            sourcePath, finalDestinationPath),
-                                        PrimaryButtonText = LocalizationHelper.GetString("OK", "OK"),
-                                        Owner = mainWindow
-                                    };
-                                    await messageBox.ShowCenteredAsync();
-                                });
-                                
-                                continue;
-                            }
-                        }
-                        
-                        // FileSystemServiceを使用してコピー（ファイルレベルの確認ダイアログを表示するため）
-                        bool destinationExisted = File.Exists(finalDestinationPath) || Directory.Exists(finalDestinationPath);
-                        bool isDirectory = Directory.Exists(sourcePath);
-                        bool success;
-                        CopyOperation? copyHistory = null;
-                        if (File.Exists(sourcePath))
-                        {
-                            // ファイルの場合は直接コピー
-                            success = await Task.Run(() =>
-                            {
-                                try
-                                {
-                                    if (copyPublication != null) copyHistory = FileTransfer.CopyFileChecked(sourcePath, finalDestinationPath, copyPublication, recordHistory: undoRedoService != null);
-                                    else if (undoRedoService == null) FileTransfer.CopyFile(sourcePath, finalDestinationPath, overwrite: allowFileOverwrite);
-                                    else copyHistory = FileTransfer.CopyFileWithHistory(sourcePath, finalDestinationPath, overwrite: allowFileOverwrite);
-                                    return true;
-                                }
-                                catch (Exception)
-                                {
-                                    // ログ出力は不要
-                                    return false;
-                                }
-                            });
-                        }
-                        else if (Directory.Exists(sourcePath))
-                        {
-                            if (!destinationExisted)
-                            {
-                                // 同一フォルダーの複製も、別フォルダーへの新規コピーも完成後に公開する。
-                                success = await Task.Run(() =>
-                                {
-                                    try
-                                    {
-                                        if (undoRedoService == null) FileTransfer.CopyNewDirectory(sourcePath, finalDestinationPath);
-                                        else copyHistory = FileTransfer.CopyNewDirectoryWithHistory(sourcePath, finalDestinationPath);
-                                        return true;
-                                    }
-                                    catch { return false; }
-                                });
-                            }
-                            else
-                            {
-                                // 既存フォルダーには、従来どおり確認付きで統合する。
-                                success = await _fileSystemService.CopyItemAsync(sourcePath, Path.GetDirectoryName(finalDestinationPath) ?? pasteTargetPath, overwrite: applyToAll);
-                            }
-                        }
+                        if (isCutOperation)
+                            await _fileSystemService.MoveItemWithResultAsync(sourcePath, pasteTargetPath, operation, undoRedoService != null, item);
                         else
                         {
-                            success = false;
+                            var fileName = Path.GetFileName(sourcePath);
+                            var destinationPath = Path.Combine(pasteTargetPath, fileName);
+                            var finalDestinationPath = destinationPath;
+                            bool isSameFolder = string.Equals(sourceParent, pasteTargetPath, StringComparison.OrdinalIgnoreCase);
+                            if (isSameFolder)
+                            {
+                                // 同じフォルダ内へのコピー: 常に「 - コピー」を付ける（Windows 11の動作）
+                                // ログ出力は不要
+
+                                var directory = Path.GetDirectoryName(destinationPath);
+                                string copySuffix = LocalizationHelper.GetString("CopySuffix");
+
+                                // ファイルとフォルダーで処理を分ける
+                                if (File.Exists(sourcePath))
+                                {
+                                    // ファイルの場合
+                                    var nameWithoutExtension = Path.GetFileNameWithoutExtension(fileName);
+                                    var extension = Path.GetExtension(fileName);
+
+                                    // 元のファイル名から「 - コピー」や「 - コピー (n)」を除去してベース名を取得
+                                    string baseName = nameWithoutExtension;
+
+                                    // 「 - コピー (n)」の形式をチェック（多言語対応）
+                                    var matchWithNumber = System.Text.RegularExpressions.Regex.Match(
+                                        nameWithoutExtension,
+                                        @"^(.+?)\s*-\s*(コピー|Copy| - Copy)\s*\((\d+)\)$",
+                                        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                                    if (matchWithNumber.Success)
+                                    {
+                                        baseName = matchWithNumber.Groups[1].Value;
+                                    }
+                                    else if (nameWithoutExtension.EndsWith(copySuffix, StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        baseName = nameWithoutExtension.Substring(0, nameWithoutExtension.Length - copySuffix.Length);
+                                    }
+
+                                    // ベース名に「 - コピー」を付けたファイルが既に存在するかチェック
+                                    string firstCopyName = $"{baseName}{copySuffix}{extension}";
+                                    string firstCopyPath = Path.Combine(directory ?? pasteTargetPath, firstCopyName);
+                                    bool firstCopyExists = File.Exists(firstCopyPath) || Directory.Exists(firstCopyPath);
+
+                                    // 「 - コピー」が既に存在する場合は番号を付ける（(2)から始める）
+                                    string newName;
+                                    if (firstCopyExists)
+                                    {
+                                        int counter = 2;
+                                        do
+                                        {
+                                            newName = $"{baseName}{copySuffix} ({counter}){extension}";
+                                            finalDestinationPath = Path.Combine(directory ?? pasteTargetPath, newName);
+                                            counter++;
+                                        } while (File.Exists(finalDestinationPath) || Directory.Exists(finalDestinationPath));
+                                    }
+                                    else
+                                    {
+                                        newName = $"{baseName}{copySuffix}{extension}";
+                                        finalDestinationPath = Path.Combine(directory ?? pasteTargetPath, newName);
+
+                                        int counter = 2;
+                                        while (File.Exists(finalDestinationPath) || Directory.Exists(finalDestinationPath))
+                                        {
+                                            newName = $"{baseName}{copySuffix} ({counter}){extension}";
+                                            finalDestinationPath = Path.Combine(directory ?? pasteTargetPath, newName);
+                                            counter++;
+                                        }
+                                    }
+                                }
+                                else if (Directory.Exists(sourcePath))
+                                {
+                                    // フォルダーの場合
+                                    // フォルダー名から「 - コピー」や「 - コピー (n)」を除去してベース名を取得
+                                    string baseName = fileName;
+
+                                    // 「 - コピー (n)」の形式をチェック（多言語対応）
+                                    var matchWithNumber = System.Text.RegularExpressions.Regex.Match(
+                                        fileName,
+                                        @"^(.+?)\s*-\s*(コピー|Copy| - Copy)\s*\((\d+)\)$",
+                                        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                                    if (matchWithNumber.Success)
+                                    {
+                                        baseName = matchWithNumber.Groups[1].Value;
+                                    }
+                                    else if (fileName.EndsWith(copySuffix, StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        baseName = fileName.Substring(0, fileName.Length - copySuffix.Length);
+                                    }
+
+                                    // ベース名に「 - コピー」を付けたフォルダーが既に存在するかチェック
+                                    string firstCopyName = $"{baseName}{copySuffix}";
+                                    string firstCopyPath = Path.Combine(directory ?? pasteTargetPath, firstCopyName);
+                                    bool firstCopyExists = Directory.Exists(firstCopyPath) || File.Exists(firstCopyPath);
+
+                                    // 「 - コピー」が既に存在する場合は番号を付ける（(2)から始める）
+                                    string newName;
+                                    if (firstCopyExists)
+                                    {
+                                        int counter = 2;
+                                        do
+                                        {
+                                            newName = $"{baseName}{copySuffix} ({counter})";
+                                            finalDestinationPath = Path.Combine(directory ?? pasteTargetPath, newName);
+                                            counter++;
+                                        } while (Directory.Exists(finalDestinationPath) || File.Exists(finalDestinationPath));
+                                    }
+                                    else
+                                    {
+                                        newName = $"{baseName}{copySuffix}";
+                                        finalDestinationPath = Path.Combine(directory ?? pasteTargetPath, newName);
+
+                                        int counter = 2;
+                                        while (Directory.Exists(finalDestinationPath) || File.Exists(finalDestinationPath))
+                                        {
+                                            newName = $"{baseName}{copySuffix} ({counter})";
+                                            finalDestinationPath = Path.Combine(directory ?? pasteTargetPath, newName);
+                                            counter++;
+                                        }
+                                    }
+                                }
+
+                                // ログ出力は不要
+                            }
+                            await _fileSystemService.CopyItemWithResultAsync(sourcePath, finalDestinationPath, operation, undoRedoService != null, item);
                         }
-                        
-                        if (!success)
-                        {
-                            // ログ出力は不要
-                            // エラーメッセージを表示（必要に応じて）
-                            continue;
-                        }
-                        // ログ出力は不要
-                        if (undoRedoService != null && !destinationExisted && copyHistory != null)
-                            undoOperations.Add(copyHistory);
                     }
                 }
+                finally { operation.AddHistory(undoRedoService, "貼り付け"); }
 
                 // FileTransferの操作完了通知が該当タブへ差分を反映する。
                 // Watcherを受信できない場合も、部分的に完了した項目を含めて更新する。
             }
-            finally
+            catch (Exception error)
             {
-                // 後続項目が失敗しても、完了した新規コピー・移動はまとめて取り消せる。
-                if (undoRedoService != null && undoOperations.Count > 0)
-                {
-                    undoRedoService.AddOperation(undoOperations.Count == 1
-                        ? undoOperations[0]
-                        : new BatchOperation(undoOperations, "貼り付け"));
-                }
+                System.Diagnostics.Trace.TraceError("貼り付け処理に失敗: " + error);
             }
         }
 
