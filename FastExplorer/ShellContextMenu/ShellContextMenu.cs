@@ -347,14 +347,21 @@ namespace FastExplorer.ShellContextMenu
                                 onMenuItemClicked?.Invoke();
 
                                 // 選択されたコマンドを実行
-                                var verbId = (selected - idCmdFirst).ToString();
-                                hr = contextMenu.InvokeCommand(
-                                    ownerHwnd,
-                                    verbId,
-                                    null,
-                                    null,
-                                    ContextMenuLibrary.CMIC.CMIC_MASK_UNICODE | ContextMenuLibrary.CMIC.CMIC_MASK_PTINVOKE);
-
+                                var offset = selected - idCmdFirst;
+                                if (string.Equals(contextMenu.GetCommandString(offset, GCS.GCS_VERBW),
+                                        "properties", StringComparison.OrdinalIgnoreCase) &&
+                                    HwndSource.FromHwnd(ownerHwnd)?.RootVisual is Window owner)
+                                {
+                                    // Use the same owned, persistent STA as the custom menu.
+                                    _ = FilesContextMenuWrapper.ShowSelectionPropertiesAsync(filePaths, owner);
+                                    hr = 0;
+                                }
+                                else
+                                {
+                                    hr = contextMenu.InvokeCommand(
+                                        ownerHwnd, offset.ToString(), null, null,
+                                        ContextMenuLibrary.CMIC.CMIC_MASK_UNICODE | ContextMenuLibrary.CMIC.CMIC_MASK_PTINVOKE);
+                                }
                                 if (hr != 0)
                                 {
                                 }

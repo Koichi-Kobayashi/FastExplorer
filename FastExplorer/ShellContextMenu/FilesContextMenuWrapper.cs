@@ -1043,37 +1043,12 @@ namespace FastExplorer.ShellContextMenu
                 Background = backgroundBrush,
                 Foreground = foregroundBrush
             };
-            propertiesMenuItem.Click += (s, e) =>
+            propertiesMenuItem.Click += async (s, e) =>
             {
                 e.Handled = true;
                 onMenuItemClicked?.Invoke();
                 wpfContextMenu.IsOpen = false;
-
-                if (filePaths.Length > 1) { _ = FilesContextMenu.InvokeVerb("properties", filePaths); return; }
-                // プロパティダイアログを開く
-                try
-                {
-                    var firstPath = filePaths[0];
-                    if (System.IO.File.Exists(firstPath) || System.IO.Directory.Exists(firstPath))
-                    {
-                        // PropertiesDialogを開く（リフレクションを使用）
-                        var propertiesDialogType = System.Reflection.Assembly.GetAssembly(ownerWindow.GetType())
-                            ?.GetType("FastExplorer.Views.Windows.PropertiesDialog");
-                        if (propertiesDialogType != null)
-                        {
-                            var dialog = Activator.CreateInstance(propertiesDialogType, firstPath) as Window;
-                            if (dialog != null)
-                            {
-                                dialog.Owner = ownerWindow;
-                                dialog.ShowDialog();
-                            }
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _ = ex; // ログ出力は不要
-                }
+                await ShowSelectionPropertiesAsync(filePaths, ownerWindow);
             };
             RegisterBuiltIn(propertiesMenuItem, "BuiltIn.Properties");
                 wpfContextMenu.Items.Add(propertiesMenuItem);

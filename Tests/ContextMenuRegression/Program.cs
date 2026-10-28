@@ -97,6 +97,11 @@ internal static class Program
                     RightClickSelectionRegression.Run(owner, vm, settingsService, Assert, () => clipboardText);
                     if (args.Contains("--right-click-selection-only")) continue;
                 }
+                if (args.Length == 0 || args.Contains("--properties-only"))
+                {
+                    PropertiesRegression.Run(owner, root, Assert);
+                    if (args.Contains("--properties-only")) continue;
+                }
                 if (args.Contains("--open-with-only"))
                 {
                     OpenWithCommandRegression.Run(Assert);
@@ -158,6 +163,11 @@ internal static class Program
                 Assert(!blank.Items.OfType<MenuItem>().Any(i => i.Name == "OpenWithMenuItem" && i.Visibility == Visibility.Visible), "Background must not offer application launch");
                 Assert(shellLoads == 0, "Background must not enumerate Shell on open");
                 blank.IsOpen = false;
+            }
+            if (args.Contains("--properties-only"))
+            {
+                Console.WriteLine($"PASS: {checks} properties selection/owner/STA/error checks.");
+                return;
             }
             if (args.Contains("--right-click-selection-only"))
             {

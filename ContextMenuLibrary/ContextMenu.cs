@@ -291,7 +291,7 @@ namespace ContextMenuLibrary
                                 uFlags,
                                 IntPtr.Zero,
                                 (IntPtr)pBuffer,
-                                (uint)(buffer.Length * sizeof(char)));
+                                (uint)buffer.Length);
 
                             if (hr >= 0)
                             {
