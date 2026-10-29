@@ -41,6 +41,7 @@ internal static partial class Program
             if (args.Contains("--transfer-cancellation-only"))
             {
                 CheckTransferCancellation(root);
+                CheckConflictTransfers(root);
                 CheckOverwriteConfirmation();
                 CheckSmbPublicationRecovery(root);
                 CheckPublicationRollback(root);
@@ -175,6 +176,7 @@ internal static partial class Program
             CheckWatcherErrorRecovery(root);
             CheckDropTransfers(root).GetAwaiter().GetResult();
             CheckTransferCancellation(root);
+            CheckConflictTransfers(root);
             Assert(userSettingsBytes == null ? !File.Exists(userSettingsPath) :
                 File.ReadAllBytes(userSettingsPath).SequenceEqual(userSettingsBytes) && File.GetLastWriteTimeUtc(userSettingsPath) == userSettingsWriteTime,
                 "Regression tests must leave real user settings and their timestamp unchanged.");
@@ -1120,50 +1122,7 @@ internal static partial class Program
 
     private static void CheckOverwriteConfirmation()
     {
-        foreach (bool content in new[] { false, true })
-        foreach (var (button, expected) in new[] { ("Primary", "Yes"), ("Secondary", "YesToAll"), ("Close", "No"), ("Dismiss", "Cancel"), ("Escape", "Cancel"), ("Cancel", "Cancel") })
-        {
-            var dialog = content ? (object)new FastExplorer.Helpers.OverwriteContentDialog(new Wpf.Ui.Controls.ContentDialogHost())
-                : new FastExplorer.Helpers.OverwriteMessageBox();
-            var type = dialog.GetType();
-            var baseType = content ? typeof(Wpf.Ui.Controls.ContentDialog) : typeof(Wpf.Ui.Controls.MessageBox);
-            var resultType = content ? typeof(Wpf.Ui.Controls.ContentDialogResult) : typeof(Wpf.Ui.Controls.MessageBoxResult);
-            if (content) FastExplorer.Helpers.OverwriteConfirmation.Configure((Wpf.Ui.Controls.ContentDialog)dialog);
-            else FastExplorer.Helpers.OverwriteConfirmation.Configure((Wpf.Ui.Controls.MessageBox)dialog);
-            var completionType = typeof(TaskCompletionSource<>).MakeGenericType(resultType);
-            var completion = Activator.CreateInstance(completionType)!;
-            baseType.GetProperty("Tcs", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(dialog, completion);
-            if (button == "Dismiss")
-            {
-                if (content) ((Wpf.Ui.Controls.ContentDialog)dialog).Hide();
-                else baseType.GetMethod("OnClosing", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(dialog, [new System.ComponentModel.CancelEventArgs()]);
-            }
-            else if (button == "Escape")
-            {
-                using var source = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("transfer-escape-test") { Width = 1, Height = 1 });
-                var key = new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, source, 0, System.Windows.Input.Key.Escape)
-                    { RoutedEvent = System.Windows.UIElement.PreviewKeyDownEvent };
-                type.GetMethod("OnPreviewKeyDown", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(dialog, [key]);
-                Assert(key.Handled, "Escape was not consumed by overwrite confirmation.");
-            }
-            else if (button == "Cancel")
-            {
-                var panel = (System.Windows.Controls.StackPanel)baseType.GetProperty("Content")!.GetValue(dialog)!;
-                ((System.Windows.Controls.Button)panel.Children[1]).RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
-            }
-            else
-            {
-                var buttonType = content ? typeof(Wpf.Ui.Controls.ContentDialogButton) : typeof(Wpf.Ui.Controls.MessageBoxButton);
-                type.GetMethod("OnButtonClick", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(dialog, [Enum.Parse(buttonType, button)]);
-            }
-            var task = (Task)completionType.GetProperty("Task")!.GetValue(completion)!;
-            Assert(task.IsCompleted, "Overwrite action did not complete: " + content + " " + button);
-            var result = task.GetType().GetProperty("Result")!.GetValue(task)!;
-            var answer = content
-                ? FastExplorer.Helpers.OverwriteConfirmation.GetDecision((FastExplorer.Helpers.OverwriteContentDialog)dialog, (Wpf.Ui.Controls.ContentDialogResult)result)
-                : FastExplorer.Helpers.OverwriteConfirmation.GetDecision((FastExplorer.Helpers.OverwriteMessageBox)dialog, (Wpf.Ui.Controls.MessageBoxResult)result);
-            Assert(answer == expected, "Overwrite action confused Skip and Cancel: " + content + " " + button);
-        }
+        CheckConflictDialogs();
     }
 
     private static void CheckWatchedRename(string root)

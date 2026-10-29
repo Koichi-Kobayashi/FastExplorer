@@ -25,6 +25,11 @@ internal sealed class FileTransferContext
     private readonly object _gate = new();
     internal Guid OperationId { get; } = Guid.NewGuid();
     internal bool OverwriteAll { get; set; }
+    internal bool SkipAll { get; set; }
+    internal bool RecordHistory { get; set; }
+    internal TransferConflicts? Conflicts { get; private set; }
+    internal Dictionary<string, ConflictChoice> Choices { get; } = new(StringComparer.OrdinalIgnoreCase);
+    internal void DiscoverConflicts() => Conflicts ??= TransferConflicts.Discover(Items);
     internal bool IsCancellationRequested => Volatile.Read(ref _cancelled) != 0;
     internal IReadOnlyList<TransferItemResult> Items { get { lock (_gate) return _items.ToArray(); } }
     internal void RequestCancellation() => Interlocked.Exchange(ref _cancelled, 1);

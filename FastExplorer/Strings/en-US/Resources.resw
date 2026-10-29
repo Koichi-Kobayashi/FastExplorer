@@ -1200,4 +1200,67 @@ This action cannot be undone.</value>
 • Kept Recycle Bin items visible when restore or permanent deletion fails.
 • Improved rename input, selection during tag updates and preview synchronization; reloaded file lists after watcher recovery.
 • Fixed command completion, watcher cleanup when closing tabs or leaving split view, list binding warnings and Store update check exceptions.</value></data>
+  <data name="ConflictExists" xml:space="preserve">
+    <value>The destination already contains a file with this name.</value>
+  </data>
+  <data name="ConflictSingle" xml:space="preserve">
+    <value>Conflicting files: 1 (at discovery)</value>
+  </data>
+  <data name="ConflictCount" xml:space="preserve">
+    <value>Conflicting files: {0} (at discovery)</value>
+  </data>
+  <data name="ConflictUnknown" xml:space="preserve">
+    <value>The conflict count is not yet known. Conflicts will be confirmed as they are found.</value>
+  </data>
+  <data name="ConflictFrom" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="ConflictTo" xml:space="preserve">
+    <value>Destination</value>
+  </data>
+  <data name="ConflictApplyAll" xml:space="preserve">
+    <value>Apply to subsequent conflicts in this operation</value>
+  </data>
+  <data name="ConflictReplace" xml:space="preserve">
+    <value>Replace the file</value>
+  </data>
+  <data name="ConflictSkip" xml:space="preserve">
+    <value>Skip this file</value>
+  </data>
+  <data name="ConflictCompare" xml:space="preserve">
+    <value>Compare file information</value>
+  </data>
+  <data name="ConflictDecide" xml:space="preserve">
+    <value>Decide for each file</value>
+  </data>
+  <data name="ConflictBack" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="ConflictLoading" xml:space="preserve">
+    <value>Reading file information…</value>
+  </data>
+  <data name="ConflictSelect" xml:space="preserve">
+    <value>Select the files to keep. Select both to save the source with a different name.</value>
+  </data>
+  <data name="ConflictBatchLimit" xml:space="preserve">
+    <value>Decide up to {0} files here. Remaining and new conflicts will be confirmed afterwards.</value>
+  </data>
+  <data name="ConflictAllSource" xml:space="preserve">
+    <value>Select all sources</value>
+  </data>
+  <data name="ConflictAllDestination" xml:space="preserve">
+    <value>Select all destinations</value>
+  </data>
+  <data name="ConflictAllBoth" xml:space="preserve">
+    <value>Keep both for all</value>
+  </data>
+  <data name="ConflictContinue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="ConflictReadError" xml:space="preserve">
+    <value>Unable to read file information. Go back and try again, or cancel the operation.</value>
+  </data>
+  <data name="ConflictTitle" xml:space="preserve">
+    <value>Replace or skip files</value>
+  </data>
 </root>

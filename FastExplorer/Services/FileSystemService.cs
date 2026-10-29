@@ -79,6 +79,7 @@ namespace FastExplorer.Services
         }
 
         private ContentPresenter? _contentPresenter;
+        private readonly AsyncLocal<ConflictPrompt?> _conflictPrompt = new();
         
         /// <summary>
         /// ContentDialogを表示するためのContentPresenterを設定します。
@@ -315,10 +316,14 @@ namespace FastExplorer.Services
             return operation.ExecuteAsync(item, async () =>
             {
                 operation.ThrowIfCancellationRequested();
+                operation.RecordHistory |= recordHistory;
+                operation.DiscoverConflicts();
                 validateMerge?.Invoke();
                 if (string.IsNullOrEmpty(source) || string.IsNullOrEmpty(destination)) throw new IOException("操作元と保存先を指定してください。");
                 source = Path.TrimEndingDirectorySeparator(Path.GetFullPath(source));
                 destination = Path.TrimEndingDirectorySeparator(Path.GetFullPath(destination));
+                // A queued comparison answer must not silently become a new-file copy when its target disappears.
+                if (operation.Choices.TryGetValue(destination, out var pendingChoice)) pendingChoice.Validate(source, destination);
                 if (string.IsNullOrEmpty(Path.GetFileName(source))) throw new IOException("操作元を指定してください。");
                 if (source.Equals(destination, StringComparison.OrdinalIgnoreCase)) throw new TransferSkippedException();
                 bool directory = Directory.Exists(source);
@@ -340,10 +345,37 @@ namespace FastExplorer.Services
                 {
                     var sourceIdentity = move ? FileIdentity.Capture(source) ?? throw new IOException("移動元を識別できません。") : default;
                     FilePublication? publication = File.Exists(destination) ? new FilePublication(destination, overwrite: true) : null;
-                    if (publication != null && !await ConfirmTransferOverwriteAsync(source, destination, operation))
-                        throw new TransferSkippedException();
+                    var answer = publication == null ? "Yes" : await ConfirmTransferOverwriteAsync(source, destination, operation);
+                    if (answer == "No") throw new TransferSkippedException();
                     operation.ThrowIfCancellationRequested();
                     validateMerge?.Invoke();
+                    if (answer == "KeepBoth")
+                    {
+                        // A no-overwrite publication is the final reservation. Exists is only a naming hint.
+                        for (int suffix = 2; suffix <= 10000; suffix++)
+                        {
+                            operation.ThrowIfCancellationRequested();
+                            var candidate = KeepBothName.Candidate(destination, suffix);
+                            if (File.Exists(candidate) || Directory.Exists(candidate)) continue;
+                            try
+                            {
+                                validateMerge?.Invoke();
+                                if (move)
+                                {
+                                    var history = operation.RecordHistory ? MoveOperation.FromPending(source, candidate, false, this) : null;
+                                    MoveFileSelected(source, candidate, null, sourceIdentity);
+                                    item.History = history;
+                                }
+                                else if (operation.RecordHistory) item.History = FileTransfer.CopyFileWithHistory(source, candidate, false);
+                                else FileTransfer.CopyFile(source, candidate, false);
+                                item.DestinationPath = candidate;
+                                return;
+                            }
+                            catch (FileRecoveryRequiredException) { throw; }
+                            catch (IOException) when (File.Exists(candidate) || Directory.Exists(candidate)) { }
+                        }
+                        throw new IOException("両方保持の保存名を確保できませんでした。");
+                    }
                     // Once a synchronous transfer/publication starts, finish its protection and rollback before observing cancellation again.
                     if (move)
                     {
@@ -381,15 +413,30 @@ namespace FastExplorer.Services
             });
         }
 
-        private async Task<bool> ConfirmTransferOverwriteAsync(string source, string destination, FileTransferContext operation)
+        private async Task<string> ConfirmTransferOverwriteAsync(string source, string destination, FileTransferContext operation)
         {
             operation.ThrowIfCancellationRequested();
-            if (operation.OverwriteAll) return true; // Publication still checks the captured destination version and identity.
-            var answer = await ConfirmOriginalOverwriteAsync(source, destination);
-            if (answer is not ("Yes" or "YesToAll" or "No")) operation.RequestCancellation();
+            operation.Conflicts?.Observe(new(source, destination));
+            if (operation.Choices.Remove(destination, out var choice))
+            {
+                choice.Validate(source, destination);
+                return choice.Answer;
+            }
+            if (operation.SkipAll) return "No";
+            if (operation.OverwriteAll) return "Yes"; // Publication still checks the captured destination version and identity.
+            var previous = _conflictPrompt.Value;
+            string answer;
+            try
+            {
+                _conflictPrompt.Value = new ConflictPrompt(operation, source, destination);
+                answer = await ConfirmOriginalOverwriteAsync(source, destination);
+            }
+            finally { _conflictPrompt.Value = previous; }
+            if (answer is not ("Yes" or "YesToAll" or "No" or "NoToAll" or "KeepBoth")) operation.RequestCancellation();
             operation.ThrowIfCancellationRequested();
             if (answer == "YesToAll") operation.OverwriteAll = true;
-            return answer is "Yes" or "YesToAll";
+            if (answer == "NoToAll") operation.SkipAll = true;
+            return answer switch { "YesToAll" => "Yes", "NoToAll" => "No", _ => answer };
         }
 
         private static async Task ShowSubfolderTransferErrorAsync(string source, string destination, TransferKind kind)
@@ -753,7 +800,7 @@ namespace FastExplorer.Services
         {
             var (source, destination) = await Task.Run(() => (FileVersion.Capture(sourcePath), FileVersion.Capture(destinationPath)));
             var result = await ConfirmOverwriteAsync(sourcePath, destinationPath);
-            if (result is "Yes" or "YesToAll")
+            if (result is "Yes" or "YesToAll" or "KeepBoth")
             {
                 if (!await Task.Run(() => source.Matches(sourcePath) && destination.Matches(destinationPath)))
                     throw new IOException("確認中にファイルが変更されたため、上書きを中止しました。");
@@ -785,19 +832,10 @@ namespace FastExplorer.Services
             {
                 try
                 {
-                    var dialog = new OverwriteContentDialog(host)
-                    {
-                        Title = LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
-                        Content = new System.Windows.Controls.TextBlock
-                        {
-                            Text = string.Format(LocalizationHelper.GetString("FileOverwriteConfirmMessage", "コピー元: {0}\nコピー先: {1}\n上書きしますか？"), sourcePath, destinationPath),
-                            TextWrapping = TextWrapping.Wrap,
-                            Margin = new Thickness(10)
-                        }
-                    };
-                    OverwriteConfirmation.Configure(dialog);
-                    var answer = await dialog.ShowThemedAsync();
-                    return OverwriteConfirmation.GetDecision(dialog, answer);
+                    var dialog = new OverwriteContentDialog(host);
+                    OverwriteConfirmation.Configure(dialog, _conflictPrompt.Value ?? new ConflictPrompt(new FileTransferContext(), sourcePath, destinationPath));
+                    await dialog.ShowThemedAsync();
+                    return dialog.Decision;
                 }
                 catch (Exception error) { System.Diagnostics.Trace.TraceWarning("確認画面をMessageBoxで表示します: " + error.Message); }
             }
@@ -813,19 +851,10 @@ namespace FastExplorer.Services
             if (mainWindow == null)
                 throw new InvalidOperationException("確認画面の所有ウィンドウがありません。");
 
-            var messageBox = new OverwriteMessageBox
-            {
-                Title = LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
-                Content = string.Format(
-                    LocalizationHelper.GetString("FileOverwriteConfirmMessageFallback", 
-                        "同じ名前のファイルが既に存在します。\n\nコピー元: {0}\nコピー先: {1}\n\n上書きしますか？"),
-                    sourcePath, destinationPath),
-                Owner = mainWindow
-            };
-            OverwriteConfirmation.Configure(messageBox);
-            var msgResult = await messageBox.ShowCenteredAsync();
-
-            return OverwriteConfirmation.GetDecision(messageBox, msgResult);
+            var messageBox = new OverwriteMessageBox { Owner = mainWindow };
+            OverwriteConfirmation.Configure(messageBox, _conflictPrompt.Value ?? new ConflictPrompt(new FileTransferContext(), sourcePath, destinationPath));
+            await messageBox.ShowCenteredAsync();
+            return messageBox.Decision;
         }
 
         #endregion
