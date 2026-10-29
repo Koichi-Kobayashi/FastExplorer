@@ -56,6 +56,7 @@ public class UndoRedoService
 
     private void Complete((IUndoableOperation Operation, int Revision) reserved, bool redo, bool succeeded)
     {
+        int undoCount, redoCount;
         lock (_gate)
         {
             if (reserved.Revision == _clearRevision)
@@ -65,14 +66,19 @@ public class UndoRedoService
             _pendingAdditions.Clear();
             _isExecuting = false;
             _executionCompleted?.TrySetResult();
+            undoCount = _undoStack.Count; redoCount = _redoStack.Count;
         }
+        if (HistoryDiagnostics.Log.IsEnabled())
+            HistoryDiagnostics.Record(Guid.Empty, "history.completed", detail: $"success={succeeded}; undoCount={undoCount}; redoCount={redoCount}; executing=False");
     }
 
     public bool Undo() => Execute(false);
     public bool Redo() => Execute(true);
     private bool Execute(bool redo)
     {
-        if (Reserve(redo) is not { } reserved) return false;
+        using var diagnostic = HistoryDiagnostics.Begin(redo);
+        if (Reserve(redo) is not { } reserved) { HistoryDiagnostics.Record(Guid.Empty, "history.rejected"); return false; }
+        HistoryDiagnostics.Record(Guid.Empty, "history.accepted");
         bool succeeded = false;
         try { return succeeded = redo ? reserved.Operation.Redo() : reserved.Operation.Undo(); }
         catch { return false; }
@@ -83,7 +89,9 @@ public class UndoRedoService
     public Task<bool> RedoAsync() => ExecuteAsync(true);
     private async Task<bool> ExecuteAsync(bool redo)
     {
-        if (Reserve(redo) is not { } reserved) return false;
+        using var diagnostic = HistoryDiagnostics.Begin(redo);
+        if (Reserve(redo) is not { } reserved) { HistoryDiagnostics.Record(Guid.Empty, "history.rejected"); return false; }
+        HistoryDiagnostics.Record(Guid.Empty, "history.accepted");
         bool succeeded = false;
         // 破壊的な操作の途中ではキャンセルしない。完了まで予約を保持して重複実行を防ぐ。
         try { return succeeded = await Worker.RunAsync(() => redo ? reserved.Operation.Redo() : reserved.Operation.Undo()).ConfigureAwait(false); }

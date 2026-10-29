@@ -12,6 +12,7 @@ public sealed class CopyOperation : IUndoableOperation
     private Snapshot? _snapshot;
     private readonly FileLocation? _sourceLocation;
     private readonly FileLocation? _destinationLocation;
+    private readonly Guid _diagnosticId = Guid.NewGuid();
 
     public string Description => $"コピー: {Path.GetFileName(_sourcePath)}";
 
@@ -79,22 +80,31 @@ public sealed class CopyOperation : IUndoableOperation
     public bool Redo()
     {
         var staging = _destinationPath + ".redo-" + Guid.NewGuid();
+        string stage = "guard.parents";
+        HistoryDiagnostics.Record(_diagnosticId, "copy.redo.begin", _sourcePath, _destinationPath);
         try
         {
-            if (_sourceLocation is not { IsCurrent: true } || _destinationLocation is not { IsCurrent: true }) return false;
-            if (File.Exists(_destinationPath) || Directory.Exists(_destinationPath)) return false;
+            if (_sourceLocation is not { IsCurrent: true } || _destinationLocation is not { IsCurrent: true })
+            { HistoryDiagnostics.Record(_diagnosticId, "copy.redo.rejected.parents", _sourcePath, _destinationPath); return false; }
+            if (File.Exists(_destinationPath) || Directory.Exists(_destinationPath))
+            { HistoryDiagnostics.Record(_diagnosticId, "copy.redo.rejected.exists", _sourcePath, _destinationPath); return false; }
+            stage = "copy.contents";
             if (_isDirectory) CopyDirectory(_sourcePath, staging);
             else File.Copy(_sourcePath, staging, overwrite: false);
 
+            stage = "capture.snapshot";
             var snapshot = Capture(staging, _isDirectory);
             // コピー完了後に公開する。途中失敗してもコピー先を残さない。
+            stage = "publish";
             if (_isDirectory) Directory.Move(staging, _destinationPath);
             else File.Move(staging, _destinationPath);
             _snapshot = snapshot;
             FileOperationChanges.Notify(_destinationPath);
+            HistoryDiagnostics.Record(_diagnosticId, "copy.redo.success", _sourcePath, _destinationPath);
             return true;
         }
-        catch { return false; }
+        catch (Exception error)
+        { HistoryDiagnostics.Record(_diagnosticId, "copy.redo.failed", _sourcePath, _destinationPath, stage, error); return false; }
         finally
         {
             try

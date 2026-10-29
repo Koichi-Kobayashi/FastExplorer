@@ -30,6 +30,12 @@ internal static partial class Program
         typeof(WindowSettingsService).GetField("_preserveUnreadSettings", fields)!.SetValue(sharedSettings, false);
         try
         {
+            if (args.Contains("--redo-investigation-only"))
+            {
+                CheckRedoInvestigation(root);
+                Console.WriteLine($"PASS: {assertions} Redo investigation assertions.");
+                return;
+            }
             if (args.Contains("--copy-history-only"))
             {
                 for (int iteration = 0; iteration < 3; iteration++)
@@ -192,6 +198,7 @@ internal static partial class Program
             CheckLanguages();
             CheckCopyHistory(root);
             CheckCopySnapshotConsistency(root);
+            CheckRedoInvestigation(root);
             CheckEditedMoveHistory(root);
             CheckWatchedRename(root);
             CheckMergeTabsAndCompletion(root);
@@ -287,10 +294,14 @@ internal static partial class Program
             Assert(operation.Undo(), "Repeated Undo failed for read-only directories.");
 
             // 既存フォルダーの属性は保持し、新しく作る子フォルダーには元の属性を引き継ぐ。
-            Directory.CreateDirectory(target); var existingAttributes = File.GetAttributes(target);
+            Directory.CreateDirectory(target);
+            // Compare the same handle metadata used by CopyOperation; path queries
+            // can transiently expose additional directory bits (see 1694bde).
+            var existingEntry = FileIdentity.CaptureEntry(target)
+                ?? throw new IOException("Could not capture the existing merge destination.");
             File.WriteAllText(Path.Combine(target, "keep.txt"), "keep");
             Assert(await service.CopyItemAsync(source, targetParent, overwrite: true), "Directory merge failed.");
-            Assert(File.GetAttributes(target) == existingAttributes && Preserved(Path.Combine(target, "child")) && File.ReadAllText(Path.Combine(target, "keep.txt")) == "keep", "Merge lost new-child attributes or changed existing destination: original=" + existingAttributes + "; current=" + File.GetAttributes(target) + "; child=" + File.GetAttributes(Path.Combine(target, "child")) + "; source=" + File.GetAttributes(child));
+            Assert(FileIdentity.CaptureEntry(target) == existingEntry && Preserved(Path.Combine(target, "child")) && File.ReadAllText(Path.Combine(target, "keep.txt")) == "keep", "Merge lost new-child attributes or changed existing destination: original=" + existingEntry + "; current=" + FileIdentity.CaptureEntry(target) + "; pathAttributes=" + File.GetAttributes(target) + "; child=" + File.GetAttributes(Path.Combine(target, "child")) + "; source=" + File.GetAttributes(child));
 
             var transfer = typeof(FileSystemService).Assembly.GetType("FastExplorer.Services.FileTransfer")!;
             var flags = BindingFlags.Static | BindingFlags.NonPublic;
