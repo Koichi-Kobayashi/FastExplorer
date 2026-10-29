@@ -1091,6 +1091,11 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
 
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide1817Body" xml:space="preserve"><value>• Überschreibabfragen im Windows-11-Stil gestaltet. Größe, Änderungsdatum und weitere Angaben von Quelle und Ziel lassen sich vergleichen.
+• Mehrere Dateikonflikte erscheinen als Liste. Pro Datei Ersetzen, Überspringen oder Beide behalten wählen, auf die gesamte Liste anwenden und Details aufklappen.
+• Beide behalten speichert unter anderem Namen, ohne die vorhandene Datei zu überschreiben. Entscheidungen werden mit Fortfahren bestätigt.
+• Fehlerhafte Attributprüfung beim Rückgängigmachen von Kopien behoben, die unveränderte kopierte Dateien oder Ordner blockieren konnte.
+• Freigabereihenfolge der Shell-Kommunikationspipe beim Beenden korrigiert, um unnötige Ausnahmen zu vermeiden.</value></data>
   <data name="Guide1816Body" xml:space="preserve"><value>• Nicht öffnende Datei- und Ordnereigenschaften behoben. Windows-Eigenschaften werden für einzelne und mehrere Einträge desselben Ordners angezeigt.
 • Pfeiltastennavigation nach dem Löschen korrigiert: Verbleibende Auswahl oder gelöschte Position dienen als Ausgangspunkt statt Listenanfang oder -ende.
 • Überschreibabfragen beim Kopieren/Verschieben unterscheiden Nein (überspringen) und Abbrechen. Esc oder Schließen stoppt auch ausstehende Übertragungen.

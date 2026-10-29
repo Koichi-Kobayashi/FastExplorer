@@ -1091,6 +1091,11 @@ Cette action est irréversible.</value>
 
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1817Body" xml:space="preserve"><value>• Confirmation d’écrasement repensée dans le style Windows 11, avec comparaison des tailles, dates de modification et autres détails source et cible.
+• Conflits multiples présentés en liste. Choisissez Remplacer, Ignorer ou Conserver les deux par fichier, appliquez à toute la liste et dépliez les détails.
+• Conserver les deux enregistre sous un autre nom sans écraser le fichier existant. Les choix sont validés avec Continuer.
+• Vérification erronée des attributs lors de l’annulation d’une copie corrigée : elle pouvait empêcher d’annuler des fichiers ou dossiers copiés inchangés.
+• Ordre de libération du canal de communication Shell à la fermeture corrigé pour éviter des exceptions inutiles.</value></data>
   <data name="Guide1816Body" xml:space="preserve"><value>• Ouverture des propriétés des fichiers et dossiers corrigée. Les propriétés Windows s’affichent pour un élément ou plusieurs du même dossier.
 • Navigation par flèches après suppression corrigée : la sélection restante ou la position supprimée sert de repère, sans saut au début ou à la fin.
 • Les confirmations d’écrasement distinguent Non (ignorer) et annulation. Échap ou la fermeture du dialogue arrête aussi les transferts en attente.

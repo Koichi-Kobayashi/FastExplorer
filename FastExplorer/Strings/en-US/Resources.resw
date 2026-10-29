@@ -1091,6 +1091,11 @@ This action cannot be undone.</value>
 
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide1817Body" xml:space="preserve"><value>• Redesigned copy/move overwrite prompts in a Windows 11 style, with source and destination size, modification date and other details for comparison.
+• Multiple file conflicts now appear in a list. Choose Replace, Skip or Keep both per file, apply a choice to the whole list, and expand details.
+• Keep both saves under another name without overwriting the existing file. Choices are committed when you press Continue.
+• Fixed incorrect attribute checks in copy Undo that could prevent undoing unchanged copied files or folders.
+• Fixed Shell communication pipe cleanup order at app shutdown to avoid unnecessary exceptions during exit.</value></data>
   <data name="Guide1816Body" xml:space="preserve"><value>• Fixed file and folder Properties not opening. Windows Properties now handles single items and multiple items in the same folder.
 • Fixed arrow-key navigation after deletion, using the remaining selection or deleted position instead of jumping to the list's start or end.
 • Overwrite prompts for copy/move now distinguish No (skip) from cancellation. Esc or closing the dialog also stops pending transfers.
