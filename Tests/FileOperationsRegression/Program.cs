@@ -30,6 +30,14 @@ internal static partial class Program
         typeof(WindowSettingsService).GetField("_preserveUnreadSettings", fields)!.SetValue(sharedSettings, false);
         try
         {
+            if (args.Contains("--conflict-cancellation-only"))
+            {
+                CheckTransferCancellation(root);
+                CheckConflictTransfers(root);
+                CheckOverwriteConfirmation();
+                Console.WriteLine($"PASS: {assertions} conflict/cancellation assertions.");
+                return;
+            }
             if (args.Contains("--directory-transfer-only"))
             {
                 CheckCopiedDirectoryAttributes(root).GetAwaiter().GetResult();

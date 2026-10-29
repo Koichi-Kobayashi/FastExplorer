@@ -41,6 +41,7 @@ internal static partial class Program
 
     private static void CheckTransferCancellation(string root)
     {
+        CheckCancellationExceptionFlow(root);
         var previous = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
         try
