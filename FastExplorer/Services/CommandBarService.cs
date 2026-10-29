@@ -1246,7 +1246,9 @@ namespace FastExplorer.Services
             {
                 await BackgroundFileWork.Run(() =>
                 {
+#if DEBUG
                     using var operation = RenameDiagnostics.BeginOperation();
+#endif
                     var identity = FileIdentity.CaptureRequired(oldPath);
                     var sourceLocation = FileLocation.CaptureParents(oldPath);
                     var destinationLocation = FileLocation.CaptureExistingParents(newPath);

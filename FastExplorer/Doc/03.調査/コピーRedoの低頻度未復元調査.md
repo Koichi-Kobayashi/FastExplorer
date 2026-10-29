@@ -46,7 +46,7 @@ Single/Splitでファイル復元エンジンと履歴サービスは共通。�
 - `RedoInvestigationChecks`: 実ファイルで障害・再試行・多重実行・50回の正常往復を検証。`--redo-investigation-only` と全体テストに組み込み。
 - `CheckCopiedDirectoryAttributes`: 全体Release実行中、マージ前のパス属性 `0x10000010` と後の `0x00000010` を比較して失敗した。これはRedo調査テストに到達する前の属性テスト。`1694bde` で調査済みの取得方法差を残していたため、本体と同じ `CaptureEntry` に比較元を揃えた。属性全体の完全一致を維持し、IDの完全一致も加えた。子フォルダーの属性・既存内容の保持確認も残す。失敗ログ: `logs/redo-investigation-full-release-20261030-075932-52b7891d.log`。このテスト修正を以前のGUIのRedo失敗の修正とは扱わない。
 
-診断は通常無効。EventListener接続、または起動時の環境変数 `FASTEXPLORER_HISTORY_DIAGNOSTICS=1` で有効になる。後者だけJSONLを `%LOCALAPPDATA%/FastExplorer/logs/History-diagnostics-日時-PID.jsonl` に出力する。上限2000イベント/プロセス、ファイル内容を読み取らない。パスと例外を含むため必要な調査起動だけで使用する。試験起動で変数を設定しただけで、利用者/システムの永続環境変数は変更していない。
+診断は通常無効。**追記: 診断機能と呼び出しは `#if DEBUG` で制限し、Releaseから除外した。** DebugでのみEventListener接続、または起動時の環境変数 `FASTEXPLORER_HISTORY_DIAGNOSTICS=1` で有効になる。後者だけJSONLを `%LOCALAPPDATA%/FastExplorer/logs/History-diagnostics-日時-PID.jsonl` に出力する。上限2000イベント/プロセス、ファイル内容を読み取らない。パスと例外を含むため必要な調査起動だけで使用する。試験起動で変数を設定しただけで、利用者/システムの永続環境変数は変更していない。Releaseには診断クラス、受付スコープ、診断用ID・段階情報、UI診断呼び出しを含まないため、環境変数やEventListenerで有効化できない。従来の名前変更の処理時間診断もDebug限定とした。以下の実行結果は制限追加前の調査時点の記録。
 
 既存の属性取得、ハッシュ・日時・ファイルID・親の同一性、リンク等の保護、ステージング、失敗時の復旧を維持。上書きUndo機能を追加したものでもない。
 
@@ -86,3 +86,15 @@ Single/Splitでファイル復元エンジンと履歴サービスは共通。�
 根本原因は未特定。診断有効化による観測の影響もあるため、自然発生0回をもって修正完了とはしない。Release実GUI、右ペインをコピー先にした今回のGUI往復、GUIで処理中に続けてキーを送る条件、各項目種別の単独GUI検証は未検証（種別と多重受付は自動テストで確認）。再発した場合は実体確認と同時に対象の `copy.redo.failed` / `copy.redo.rejected.*`、同一受付IDの完了・履歴状態を確認する。
 
 Gitでは利用者の既存コミットとスタッシュを保持する。診断・テスト・調査記録として独立コミットにまとめ、`fix` や復元問題が解決したと誤解させる名称は使用しない。コミットSHAは最終報告に記載。Pushは行わない。
+
+## 追記: 診断機能のDebug限定化
+
+利用者の指定により、History/RenameのEventSource本体と全呼び出し、診断用ID・段階・スコープ・計時を `#if DEBUG` で囲んだ。ネットワーク探索の診断用Stopwatchと時間出力も同様に除外した。UI処理の時間配分やタイムアウトに使うStopwatch、通常の障害・復旧用エラーログは機能上必要なため維持する。スタッシュ内の診断コードは変更していない。
+
+構成別テストはDebugで両診断クラスの存在、Releaseで両診断クラスとコピー単位の診断IDフィールドの不在を確認する。Releaseでも通常のRedo成功・失敗・再試行・実ファイル状態の検証は実行し、イベント内容の確認とイベントで待機を注入するテストだけDebug限定とした。テスト専用実行ファイルの例外観測機能は本体に含まれないため維持する。
+
+- Debug/Releaseビルド（ファイル操作・応答性テスト双方）: 警告0・エラー0。
+- Debugファイル操作全体: 2073項目合格。`logs/debug-only-file-tests-debug-20261030-082401-ef47eded.log`
+- Releaseファイル操作全体: 2069項目合格。環境変数 `FASTEXPLORER_HISTORY_DIAGNOSTICS=1` を設定したプロセスで実行しても診断クラス・IDは不在。`logs/debug-only-file-tests-release-20261030-082737-073369ee.log`。Debugとの差4項目はイベント内容・受付ID等の診断限定の検証。
+- Debug応答性全体: 15監査・125項目、失敗0。`logs/debug-only-io-tests-debug-20261030-082642-08f60c34.log`
+- Release応答性全体: 14監査・114項目、失敗0。`logs/debug-only-io-tests-release-20261030-082708-d9097d0c.log`

@@ -92,6 +92,7 @@ internal static partial class Program
             "A parent folder rename also preserves child metadata without probing from UI");
     }
 
+#if DEBUG
     private sealed class RenameEvents : EventListener
     {
         internal readonly ConcurrentQueue<(string Stage, string Phase, long Elapsed, int Thread, string Apartment)> Events = new();
@@ -148,6 +149,8 @@ internal static partial class Program
         var task = Task.Run(InputGate); Run(task); return task.Result;
     }
 
+#endif
+
     private static void CheckOneDriveRename(string? existing = null)
     {
         var root = Environment.GetEnvironmentVariable("OneDrive");
@@ -168,7 +171,9 @@ internal static partial class Program
         if (existing != null && ((uint)attributes & (0x1000u | 0x40000u | 0x400000u)) != 0)
             throw new InvalidOperationException("Online-only/recall attributes detected; local-file verification will not read or hydrate this item");
         Console.WriteLine("Verification file attributes: " + attributes);
+#if DEBUG
         using var events = new RenameEvents();
+#endif
         var destinationName = existing == null ? "名前変更後 テスト.txt" : "同期後 名前変更テスト.txt";
         var task = StartRename(new FileSystemService((_, _) => { }), source, destinationName); Run(task);
         var result = RenameResult(task);
@@ -180,7 +185,9 @@ internal static partial class Program
         var history = new UndoRedoService(); history.AddOperation(RenameProperty<RenameOperation>(result, "History"));
         var undo = history.UndoAsync(); Run(undo); Assert(undo.Result && File.Exists(source), "OneDrive rename Undo");
         var redo = history.RedoAsync(); Run(redo); Assert(redo.Result && File.Exists(destination), "OneDrive rename Redo");
+#if DEBUG
         foreach (var e in events.Events.Where(e => e.Phase == "end"))
             Console.WriteLine($"OneDrive rename timing: {e.Stage} {e.Elapsed} ms, thread={e.Thread}, apartment={e.Apartment}");
+#endif
     }
 }

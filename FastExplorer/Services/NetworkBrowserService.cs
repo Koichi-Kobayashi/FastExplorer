@@ -90,14 +90,18 @@ public sealed class NetworkBrowserService
 
     private async Task<IReadOnlyList<FileSystemItem>> EnumerateAsync(string path)
     {
+#if DEBUG
         var elapsed = System.Diagnostics.Stopwatch.StartNew();
+#endif
         var partial = new System.Collections.Concurrent.ConcurrentDictionary<string, FileSystemItem>(StringComparer.OrdinalIgnoreCase);
         using var timeout = new CancellationTokenSource();
         timeout.CancelAfter(_timeout);
         try
         {
             await Workers.WaitAsync(timeout.Token).ConfigureAwait(false);
+#if DEBUG
             System.Diagnostics.Trace.WriteLine($"Network discovery: worker acquired; {elapsed.ElapsedMilliseconds} ms");
+#endif
             var completion = new TaskCompletionSource<IReadOnlyList<FileSystemItem>>(TaskCreationOptions.RunContinuationsAsynchronously);
             var token = timeout.Token;
             var thread = new Thread(() =>
@@ -127,12 +131,16 @@ public sealed class NetworkBrowserService
                 if (_cache.Count >= 64) _cache.Clear();
                 _cache[path] = (DateTime.UtcNow, result);
             }
+#if DEBUG
             System.Diagnostics.Trace.WriteLine($"Network discovery: complete; {elapsed.ElapsedMilliseconds} ms; {result.Count} items");
+#endif
             return result;
         }
         catch (OperationCanceledException)
         {
+#if DEBUG
             System.Diagnostics.Trace.WriteLine($"Network discovery: timeout; {elapsed.ElapsedMilliseconds} ms");
+#endif
             throw new NetworkEnumerationTimeoutException(partial.Values.ToArray());
         }
     }

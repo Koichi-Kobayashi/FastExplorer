@@ -89,7 +89,9 @@ internal static partial class Program
             if (args.Contains("--rename-only"))
             {
                 Audit("rename native errors, metadata binding, retry and history", CheckRenameSafety);
+#if DEBUG
                 Audit("blocked native/provider stage leaves Dispatcher responsive", CheckRenameProviderWait);
+#endif
                 Audit("slow rename duplicate/history safety", CheckAsyncRename);
                 Console.WriteLine($"Rename checks: {checks}, failures: {failures}");
                 return failures == 0 ? 0 : 1;
@@ -104,7 +106,9 @@ internal static partial class Program
             }
             Audit("SMB rename releases UI, rejects duplicates and preserves history/errors", CheckAsyncRename);
             Audit("rename native errors, metadata binding, retry and history", CheckRenameSafety);
+#if DEBUG
             Audit("blocked native/provider stage leaves Dispatcher responsive", CheckRenameProviderWait);
+#endif
             Audit("copy/delete results reconcile without watchers across tabs and navigation", CheckOperationChanges);
             Audit("copy overwrite confirmation resumes off UI", () => {
                 var from = FileAt("copy/source.txt", "new content"); var to = FileAt("copy/target/source.txt", "old content");

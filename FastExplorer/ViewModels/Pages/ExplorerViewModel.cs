@@ -4254,7 +4254,9 @@ namespace FastExplorer.ViewModels.Pages
         /// <returns>更新されたアイテム、見つからない場合はnull</returns>
         public FileSystemItem? UpdateRenamedItem(string oldPath, string newPath, long? size = null)
         {
+#if DEBUG
             using var timing = RenameDiagnostics.Measure("ui.reconcile");
+#endif
             // UIスレッドで実行する必要がある
             var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
             if (dispatcher == null)

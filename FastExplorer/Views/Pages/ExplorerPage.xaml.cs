@@ -4558,10 +4558,12 @@ namespace FastExplorer.Views.Pages
                 }
             }
 
+#if DEBUG
             if (HistoryDiagnostics.Log.IsEnabled() && (Keyboard.Modifiers & ModifierKeys.Control) != 0 && (e.Key == Key.Z || e.Key == Key.Y))
                 HistoryDiagnostics.Record(Guid.Empty, e.Key == Key.Y ? "ui.redo.key" : "ui.undo.key",
                     target: GetActiveTab()?.CurrentPath ?? "",
                     detail: $"split={ViewModel.IsSplitPaneEnabled}; busy={_undoRedoService?.IsExecuting}; canRedo={_undoRedoService?.CanRedo}; input={e.OriginalSource?.GetType().Name}");
+#endif
 
             // Ctrl+Zが押された場合、Undo操作を実行
             if (_undoRedoService?.IsExecuting == true && (Keyboard.Modifiers & ModifierKeys.Control) != 0 &&

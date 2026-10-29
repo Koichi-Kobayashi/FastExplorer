@@ -7,6 +7,7 @@ using FastExplorer.Services;
 
 internal static partial class Program
 {
+#if DEBUG
     private sealed class HistoryEvents : EventListener
     {
         internal readonly List<object?[]> Entries = new();
@@ -18,6 +19,8 @@ internal static partial class Program
         }
         internal object?[][] Snapshot() { lock (Entries) return Entries.ToArray(); }
     }
+
+#endif
 
     [DllImport("kernel32.dll", EntryPoint = "CreateFileW", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern SafeFileHandle OpenObservedDirectory(string path, uint access, uint share, IntPtr security, uint creation, uint flags, IntPtr template);
@@ -36,7 +39,17 @@ internal static partial class Program
 
     private static void CheckRedoInvestigation(string root)
     {
+        var assembly = typeof(CopyOperation).Assembly;
+#if DEBUG
+        Assert(assembly.GetType("FastExplorer.Services.HistoryDiagnostics") != null &&
+            assembly.GetType("FastExplorer.Services.RenameDiagnostics") != null, "Debug diagnostics must be available.");
         using var events = new HistoryEvents();
+#else
+        Assert(assembly.GetType("FastExplorer.Services.HistoryDiagnostics") == null &&
+            assembly.GetType("FastExplorer.Services.RenameDiagnostics") == null &&
+            typeof(CopyOperation).GetField("_diagnosticId", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance) == null,
+            "Release must exclude diagnostic providers and per-copy diagnostic IDs.");
+#endif
         string sample = Path.Combine(root, "redo-locked-source");
         string source = Path.Combine(sample, "source"), target = Path.Combine(sample, "target");
         Directory.CreateDirectory(source); Directory.CreateDirectory(target);
@@ -59,15 +72,19 @@ internal static partial class Program
             Assert(File.Exists(Path.Combine(target, "a.txt")) && File.Exists(Path.Combine(target, "b.txt")) &&
                 !Directory.Exists(Path.Combine(target, "folder")), "The real partial Redo filesystem state is wrong.");
             Assert(!Directory.EnumerateFileSystemEntries(target, "*.redo-*").Any(), "Failed Redo left its staging folder.");
+#if DEBUG
             var failed = events.Snapshot().Last(entry => Equals(entry[2], "copy.redo.failed"));
             Assert(Equals(failed[5], "copy.contents") && (int)failed[6]! == unchecked((int)0x80070020), "The source sharing violation did not identify the failure stage and HRESULT.");
             Console.WriteLine($"REDO controlled source lock: stage={failed[5]}; HRESULT=0x{(int)failed[6]!:X8}; actual=2 files, folder absent; canRedo={history.CanRedo}\n{failed[7]}");
+#endif
         }
         Assert(history.Redo() && Directory.Exists(Path.Combine(target, "folder")) &&
             File.ReadAllText(Path.Combine(target, "folder", "data.txt")) == "folder data", "Retry did not restore the previously failed folder.");
+#if DEBUG
         foreach (string name in new[] { "a.txt", "b.txt" })
             Assert(events.Snapshot().Count(entry => Equals(entry[2], "copy.redo.begin") && Equals(entry[4], Path.Combine(target, name))) == 1,
                 "Retry replayed an already successful child copy.");
+#endif
         Assert(history.CanUndo && !history.CanRedo && history.Undo(), "Successful retry did not move the same history back to Undo.");
 
         // A read-only external observer can keep a deleted directory pending until
@@ -82,8 +99,10 @@ internal static partial class Program
             Assert(!observer.IsInvalid, "Could not open the test observer handle.");
             Assert(pending.Undo(), "A share-delete observer must not prevent the logical Undo.");
             Assert(!pending.Redo(), "Redo must not replace a destination still pending deletion.");
+#if DEBUG
             var last = events.Snapshot().Last(entry => Equals(entry[4], target));
             Console.WriteLine($"REDO controlled delete-pending: stage={last[2]}; detail={last[5]}; HRESULT=0x{(int)last[6]!:X8}; Exists={Directory.Exists(target)}\n{last[7]}");
+#endif
         }
         Assert(pending.Redo() && File.ReadAllText(Path.Combine(target, "data.txt")) == "retained data", "Closing the observer must allow safe Redo retry.");
 
@@ -147,7 +166,9 @@ internal static partial class Program
                 restored++;
             }
         }
+#if DEBUG
         Assert(events.Snapshot().All(entry => !Equals(entry[2], "history.accepted") || !string.IsNullOrEmpty((string?)entry[0])), "Accepted requests lost their diagnostic correlation ID.");
+#endif
         Console.WriteLine($"REDO normal cycles: {restored}/50 complete with actual filesystem and history verification.");
     }
 }

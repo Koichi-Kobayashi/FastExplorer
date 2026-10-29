@@ -20,20 +20,29 @@ public partial class FileSystemService
         // Keep tracking it, release the UI, and only report the observed result.
         return BackgroundFileWork.Run(() =>
         {
+#if DEBUG
             using var operation = RenameDiagnostics.BeginOperation();
+#endif
             try
             {
                 if (!IsValidNewItemName(newName)) return new RenameResult(false, null, LocalizationHelper.GetString("InvalidFileNameCharacters"));
                 var destination = Path.Combine(Path.GetDirectoryName(source)!, newName);
                 RenameOperation history;
+#if DEBUG
                 using (RenameDiagnostics.Measure("history.capture"))
+#endif
                     history = RenameOperation.FromPending(source, destination, Directory.Exists(source), this);
                 bool renamed;
-                using (RenameDiagnostics.Measure("rename.core")) renamed = RenameItemCore(source, newName);
+#if DEBUG
+                using (RenameDiagnostics.Measure("rename.core"))
+#endif
+                    renamed = RenameItemCore(source, newName);
                 long? size = null;
                 if (renamed)
                 {
+#if DEBUG
                     using var metadata = RenameDiagnostics.Measure("metadata.after-rename");
+#endif
                     // Attribute metadata only: never open/read the placeholder's contents.
                     try { if (!Directory.Exists(destination)) size = new FileInfo(destination).Length; }
                     catch { /* Rename committed. Keep the old metadata until the next listing. */ }
@@ -64,7 +73,9 @@ public partial class FileSystemService
     internal FileIdentity RenameExpectedItem(string source, string destination, bool directory, FileIdentity identity)
     {
         var moved = MoveExpectedItem(source, destination, directory, identity, updateTags: false);
+#if DEBUG
         using var timing = RenameDiagnostics.Measure("tags.after-rename");
+#endif
         try { _updateMovedTags(source, destination); }
         catch (Exception error) { LogRenameError(error, source, "tags.after-rename"); } // Native rename already committed.
         return moved;

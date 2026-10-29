@@ -24,7 +24,9 @@ internal sealed class CopyDeletionLease : IDisposable
 
     internal static CopyDeletionLease OpenForRename(string path)
     {
+#if DEBUG
         using var timing = RenameDiagnostics.Measure("native.open.rename-handle");
+#endif
         try { return new(path, renameOnly: true); }
         catch (Win32Exception ex) { throw new IOException("移動する対象を保護できませんでした。", ex); }
     }
@@ -85,7 +87,9 @@ internal sealed class CopyDeletionLease : IDisposable
     // パスを開き直さず、検証した実体を移す。既存の保存先は置き換えない。
     internal void Rename(string destination)
     {
+#if DEBUG
         using var timing = RenameDiagnostics.Measure("native.rename.provider-ack");
+#endif
         var name = Encoding.Unicode.GetBytes(FileIdentity.NativePath(destination));
         var nameOffset = Marshal.OffsetOf<RenameInformation>(nameof(RenameInformation.Name)).ToInt32();
         var size = nameOffset + name.Length + 2;

@@ -1,3 +1,4 @@
+#if DEBUG
 using System.Diagnostics;
 using System.Diagnostics.Tracing;
 
@@ -43,3 +44,4 @@ internal sealed class RenameDiagnostics : EventSource
         public void Dispose() { Emit("end"); _complete?.Invoke(); }
     }
 }
+#endif

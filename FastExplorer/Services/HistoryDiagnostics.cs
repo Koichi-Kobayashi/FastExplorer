@@ -1,3 +1,4 @@
+#if DEBUG
 using System.Diagnostics;
 using System.Diagnostics.Tracing;
 using System.IO;
@@ -67,3 +68,4 @@ internal sealed class HistoryDiagnostics : EventSource
         }
     }
 }
+#endif

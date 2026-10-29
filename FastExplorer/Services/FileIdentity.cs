@@ -13,7 +13,9 @@ internal readonly record struct FileIdentity(uint Volume, ulong Index)
 
     internal static FileIdentity CaptureRequired(string path)
     {
+#if DEBUG
         using var timing = RenameDiagnostics.Measure("identity.capture");
+#endif
         using var handle = CreateFile(NativePath(path), 0x80, 7, IntPtr.Zero, 3, 0x02000000 | 0x00200000, IntPtr.Zero);
         if (handle.IsInvalid) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
         return CaptureHandle(handle) ?? throw new IOException("The rename source identity could not be read.");
