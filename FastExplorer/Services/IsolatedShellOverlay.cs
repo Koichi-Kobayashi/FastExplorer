@@ -16,10 +16,13 @@ internal static class IsolatedShellOverlay
     private static readonly Client Shared = new();
     internal static ShellOverlayNative.Descriptor Query(string path) => Shared.Query(path);
     internal static BitmapSource? Render(ShellOverlayNative.Descriptor descriptor, int pixels) => Shared.Render(descriptor, pixels);
+    internal static void Shutdown() => Shared.Dispose();
 
     internal sealed class Client : IDisposable
     {
         private readonly object Gate = new();
+        private readonly CancellationTokenSource _stop = new();
+        private int _stopping;
         private readonly HashSet<string> Excluded = new(StringComparer.OrdinalIgnoreCase);
         private NamedPipeServerStream? _pipe;
         private StreamReader? _reader;
@@ -37,6 +40,7 @@ internal static class IsolatedShellOverlay
 
         internal ShellOverlayNative.Descriptor Query(string path)
         {
+            if (Volatile.Read(ref _stopping) != 0) return default;
             // Emergency rollback without changing the persisted settings schema. Restart to apply.
             if (Environment.GetEnvironmentVariable("FASTEXPLORER_SHELL_OVERLAYS")?.Equals("legacy", StringComparison.OrdinalIgnoreCase) == true)
                 return ShellOverlayNative.Query(path);
@@ -47,6 +51,7 @@ internal static class IsolatedShellOverlay
         {
             lock (Gate)
             {
+                if (Volatile.Read(ref _stopping) != 0) return null;
                 // Image-list indices belong to the child that obtained them, never to the UI process.
                 if (_process is not { HasExited: false } || descriptor.ProviderKey?.StartsWith(_process.Id + ":", StringComparison.Ordinal) != true) return null;
                 return Exchange(new Request("", [], pixels, descriptor.BaseIndex, descriptor.Badge == null ? descriptor.OverlaySlot : 0), true).Composite;
@@ -57,6 +62,7 @@ internal static class IsolatedShellOverlay
         {
             lock (Gate)
             {
+                if (Volatile.Read(ref _stopping) != 0) return default;
                 if (_failures >= 3 || _clock() < _retryAfter) return default;
                 try
                 {
@@ -67,7 +73,11 @@ internal static class IsolatedShellOverlay
                     {
                         // A blocked initialization, IsMemberOf, resource extraction, or Shell call
                         // is interrupted by killing only our dedicated child, never by aborting a STA.
-                        string? line = _reader!.ReadLineAsync().WaitAsync(_timeout).GetAwaiter().GetResult();
+                        // Cancel the actual read, not just a WaitAsync proxy. On return there
+                        // is no abandoned read left to fault against the pipe during teardown.
+                        using var readStop = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+                        readStop.CancelAfter(_timeout);
+                        string? line = _reader!.ReadLineAsync(readStop.Token).AsTask().GetAwaiter().GetResult();
                         if (line == null || line.Length > 1024 * 1024) throw new IOException("Overlay worker disconnected");
                         var packet = JsonSerializer.Deserialize<Packet>(line) ?? throw new IOException("Invalid overlay reply");
                         if (packet.Kind == "active") { _active = packet.Active; continue; }
@@ -108,15 +118,27 @@ internal static class IsolatedShellOverlay
             var start = new ProcessStartInfo(executable) { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden };
             start.ArgumentList.Add("--shell-overlay-worker"); start.ArgumentList.Add(name); start.ArgumentList.Add(Environment.ProcessId.ToString());
             _process = _start(start) ?? throw new IOException("Cannot start overlay worker");
-            _pipe.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(3)).GetAwaiter().GetResult();
+            using var connectStop = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+            connectStop.CancelAfter(TimeSpan.FromSeconds(3));
+            _pipe.WaitForConnectionAsync(connectStop.Token).GetAwaiter().GetResult();
             _reader = new StreamReader(_pipe, Encoding.UTF8, false, 4096, true);
             _writer = new StreamWriter(_pipe, new UTF8Encoding(false), 4096, true) { AutoFlush = true };
             AppDomain.CurrentDomain.ProcessExit -= OnExit;
             AppDomain.CurrentDomain.ProcessExit += OnExit;
         }
-        private void OnExit(object? sender, EventArgs e) => StopWorker(graceful: true);
+        private void OnExit(object? sender, EventArgs e) => Dispose();
         public void Dispose()
-        { lock (Gate) { AppDomain.CurrentDomain.ProcessExit -= OnExit; StopWorker(graceful: true); _badges.Clear(); } }
+        {
+            if (Interlocked.Exchange(ref _stopping, 1) != 0) return;
+            // Wake in-flight connect/read operations before waiting for their serialization lock.
+            _stop.Cancel();
+            lock (Gate)
+            {
+                AppDomain.CurrentDomain.ProcessExit -= OnExit;
+                try { StopWorker(graceful: true); _badges.Clear(); }
+                finally { _stop.Dispose(); }
+            }
+        }
         private void StopWorker(bool graceful = false)
         {
             if (graceful && _process is { HasExited: false } && _writer != null)
@@ -126,14 +148,27 @@ internal static class IsolatedShellOverlay
                     _writer.WriteLine(JsonSerializer.Serialize(new Request("", [], Shutdown: true)));
                     _process.WaitForExit(250); // RCWs are released on their owning STA; never hold shutdown indefinitely.
                 }
-                catch { }
+                catch (Exception ex) when (ex is IOException or InvalidOperationException)
+                { Trace.WriteLine($"Overlay shutdown request failed: {ex.Message}"); }
             }
             // Kill first: disposing a writer must never wait for a wedged child to drain a pipe.
-            try { if (_process is { HasExited: false }) _process.Kill(); } catch { }
-            _pipe?.Dispose(); _pipe = null;
-            _reader?.Dispose(); _reader = null;
-            try { _writer?.Dispose(); } catch { }
-            _writer = null; _process?.Dispose(); _process = null; _active = null;
+            try { if (_process is { HasExited: false }) _process.Kill(); }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+            { Trace.WriteLine($"Overlay worker termination failed: {ex.Message}"); }
+            // The wrappers leave the pipe open. In particular StreamWriter.Dispose flushes
+            // its encoder even with AutoFlush, so the pipe must remain valid until then.
+            try
+            {
+                _reader?.Dispose();
+                try { _writer?.Dispose(); }
+                catch (IOException ex) { Trace.WriteLine($"Disconnected overlay writer closed: {ex.Message}"); }
+            }
+            finally
+            {
+                _reader = null; _writer = null;
+                _pipe?.Dispose(); _pipe = null;
+                _process?.Dispose(); _process = null; _active = null;
+            }
         }
     }
 

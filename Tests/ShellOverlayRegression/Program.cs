@@ -82,6 +82,15 @@ internal static class Program
                 catch (Exception ex) { failures++; Console.WriteLine("FAIL " + name + ": " + ex); }
                 finally { foreach (var window in Windows.ToArray()) Close(window); }
             }
+            if (args.Contains("--shutdown-only"))
+            {
+                Audit("pipe shutdown ownership and pending IO", () => OverlayShutdownChecks.Run(Check));
+                Audit("WPF UIA client requests after dispatcher shutdown", () => AutomationShutdownChecks.Run(Check));
+                Console.WriteLine($"Shutdown assertions: {_checks}; failures: {failures}");
+                return failures == 0 ? 0 : 1;
+            }
+            Audit("pipe shutdown ownership and pending IO", () => OverlayShutdownChecks.Run(Check));
+            Audit("WPF UIA client requests after dispatcher shutdown", () => AutomationShutdownChecks.Run(Check));
             Audit("registered handlers beyond 15, HRESULTs, priority and ownership", () => RegisteredOverlayChecks.Providers(Check));
             Audit("custom composition, DPI and provider image cache separation", () => RegisteredOverlayChecks.Drawing(Check, Run));
             Audit("isolated worker crash, timeout, quarantine and restart limit", () => RegisteredOverlayChecks.Isolation(Check));

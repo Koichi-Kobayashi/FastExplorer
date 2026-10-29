@@ -100,8 +100,15 @@ internal static class RegisteredOverlayChecks
         while (reader.ReadLine() is { } line)
         {
             using var json = JsonDocument.Parse(line);
+            if (json.RootElement.GetProperty("Shutdown").GetBoolean()) return 0;
             bool excluded = json.RootElement.GetProperty("Excluded").EnumerateArray().Any(v => v.GetString() == FailedId);
             writer.WriteLine(JsonSerializer.Serialize(new { Kind = "active", Active = FailedId }));
+            if (args[3].StartsWith("hang:", StringComparison.Ordinal))
+            {
+                using var ready = EventWaitHandle.OpenExisting(args[3][5..]);
+                ready.Set();
+                Thread.Sleep(Timeout.Infinite);
+            }
             if (args[3] == "hang") Thread.Sleep(Timeout.Infinite);
             if (args[3] == "crash" || (args[3] == "recover" && !excluded)) return 17;
             writer.WriteLine(JsonSerializer.Serialize(new { Kind = "result", Success = true, BaseIndex = 17, Slot = 0 }));

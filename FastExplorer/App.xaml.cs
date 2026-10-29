@@ -1150,6 +1150,7 @@ namespace FastExplorer
             (Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService)?
                 .FlushFolderColumnWidthsAsync().GetAwaiter().GetResult();
             Resident?.Dispose();
+            IsolatedShellOverlay.Shutdown();
             StartupDirectoryPrefetch.Shared.Clear();
             // 終了時に現在のテーマを保存
             SaveCurrentTheme();
