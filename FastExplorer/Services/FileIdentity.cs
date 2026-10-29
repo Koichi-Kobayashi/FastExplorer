@@ -29,10 +29,21 @@ internal readonly record struct FileIdentity(uint Volume, ulong Index)
     }
 
     internal static FileIdentity? CaptureHandle(SafeFileHandle handle)
+        => CaptureEntry(handle)?.Identity;
+
+    // Read identity and attributes from the same opened entry. Path/namespace queries
+    // can expose extra directory bits that are absent from handle file information.
+    internal static (FileIdentity Identity, FileAttributes Attributes)? CaptureEntry(string path)
+    {
+        using var handle = CreateFile(NativePath(path), 0x80, 7, IntPtr.Zero, 3, 0x02000000 | 0x00200000, IntPtr.Zero);
+        return CaptureEntry(handle);
+    }
+
+    internal static (FileIdentity Identity, FileAttributes Attributes)? CaptureEntry(SafeFileHandle handle)
     {
         if (handle.IsInvalid || !GetFileInformationByHandle(handle, out var info) ||
             (info.IndexHigh == 0 && info.IndexLow == 0)) return null;
-        return new(info.VolumeSerial, ((ulong)info.IndexHigh << 32) | info.IndexLow);
+        return (new(info.VolumeSerial, ((ulong)info.IndexHigh << 32) | info.IndexLow), (FileAttributes)info.Attributes);
     }
 
     internal bool Matches(string path) => Capture(path) is { } current && current == this;

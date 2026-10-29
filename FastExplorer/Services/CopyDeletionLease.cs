@@ -17,6 +17,7 @@ internal sealed class CopyDeletionLease : IDisposable
     internal Stream Content { get; } = Stream.Null;
     internal bool IsDirectory { get; }
     internal FileIdentity? Identity => FileIdentity.CaptureHandle(_handle);
+    internal (FileIdentity Identity, FileAttributes Attributes)? Entry => FileIdentity.CaptureEntry(_handle);
 
     internal CopyDeletionLease(string path)
         : this(path, renameOnly: false) { }

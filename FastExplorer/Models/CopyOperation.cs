@@ -122,13 +122,16 @@ public sealed class CopyOperation : IUndoableOperation
             new(StringComparer.OrdinalIgnoreCase), new(StringComparer.OrdinalIgnoreCase));
         void Visit(string path)
         {
-            var attributes = File.GetAttributes(path);
+            // Both snapshots use handle metadata. Compare every reported attribute;
+            // do not mask flags or mix path-query directory bits with handle results.
+            var entry = (leases == null ? FileIdentity.CaptureEntry(path) : leases[Path.GetFullPath(path)].Entry)
+                ?? throw new IOException("コピー先のファイル識別情報を取得できません。");
+            var attributes = entry.Attributes;
             if ((attributes & FileAttributes.ReparsePoint) != 0)
                 throw new IOException("リンクを含むコピーの取り消しはできません。");
             var relative = Path.GetRelativePath(root, path);
             if (relative == ".") relative = string.Empty;
-            var identity = FileIdentity.Capture(path) ?? throw new IOException("コピー先のファイル識別情報を取得できません。");
-            snapshot.Identities.Add(relative, identity);
+            snapshot.Identities.Add(relative, entry.Identity);
             if ((attributes & FileAttributes.Directory) != 0)
             {
                 snapshot.Directories.Add(relative);

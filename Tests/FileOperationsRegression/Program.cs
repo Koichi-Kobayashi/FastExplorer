@@ -30,6 +30,32 @@ internal static partial class Program
         typeof(WindowSettingsService).GetField("_preserveUnreadSettings", fields)!.SetValue(sharedSettings, false);
         try
         {
+            if (args.Contains("--copy-history-only"))
+            {
+                for (int iteration = 0; iteration < 3; iteration++)
+                {
+                    string sample = Path.Combine(root, "copy-history-" + iteration); Directory.CreateDirectory(sample);
+                    CheckCopyHistory(sample);
+                    Console.WriteLine($"PASS copy history iteration {iteration + 1}/3");
+                }
+                Console.WriteLine($"PASS: {assertions} copy history assertions.");
+                return;
+            }
+            if (args.Contains("--undo-safety-only"))
+            {
+                var checks = new Action<string>[] { CheckCopyHistory, CheckCopySnapshotConsistency, CheckEditedMoveHistory,
+                    CheckCopyMetadataProtection, CheckCopyReplacementProtection, CheckMoveReplacementProtection,
+                    CheckCopyDeletionLeases, CheckReadonlyCopyUndo, CheckHistoryLocationSafety, CheckBatch };
+                if (args.Contains("--reverse")) Array.Reverse(checks);
+                for (int iteration = 0; iteration < 3; iteration++)
+                    foreach (var check in checks)
+                    {
+                        string sample = Path.Combine(root, $"undo-{iteration}-" + check.Method.Name); Directory.CreateDirectory(sample);
+                        check(sample); Console.WriteLine($"PASS {check.Method.Name} iteration {iteration + 1}/3");
+                    }
+                Console.WriteLine($"PASS: {assertions} Undo/Redo safety assertions.");
+                return;
+            }
             if (args.Contains("--conflict-cancellation-only"))
             {
                 CheckTransferCancellation(root);
@@ -165,6 +191,8 @@ internal static partial class Program
             CheckTabPaths();
             CheckLanguages();
             CheckCopyHistory(root);
+            CheckCopySnapshotConsistency(root);
+            CheckEditedMoveHistory(root);
             CheckWatchedRename(root);
             CheckMergeTabsAndCompletion(root);
             CheckUiSynchronization(root);
@@ -1064,7 +1092,9 @@ internal static partial class Program
         Assert(!copy.Undo() && File.ReadAllText(Path.Combine(target, "a.txt")) == "modified", "Undo erased edited copied file.");
         File.WriteAllText(Path.Combine(target, "a.txt"), "original");
         File.SetLastWriteTimeUtc(Path.Combine(target, "a.txt"), originalModified);
-        Assert(copy.Undo() && !Directory.Exists(target), "Unchanged copy could not be undone.");
+        bool undone = copy.Undo();
+        if (!undone) DumpUndoSnapshotDifference(copy, target);
+        Assert(undone && !Directory.Exists(target), "Unchanged copy could not be undone.");
         var ordered = Directory.GetFiles(source);
         using (var locked = new FileStream(ordered.Last(), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
