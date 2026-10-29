@@ -138,17 +138,15 @@ internal static partial class Program
             grid.SelectedItem = lower;
             Set("StartedOnRightEmptyArea", false); Set("MouseDownPos", new Point(0, 0));
             var move = typeof(DataGridDragDropBehavior).GetMethod("HandleMouseMove", flags)!;
-            Set("MouseDownTimestamp", Stopwatch.GetTimestamp());
             var args = new MouseEventArgs(Mouse.PrimaryDevice, 0) { RoutedEvent = UIElement.PreviewMouseMoveEvent };
-            move.Invoke(null, [grid, args, MouseButtonState.Pressed, new Point(30, 0)]);
-            Assert(args.Handled && grid.SelectedItem == lower, "Horizontal movement during drag delay allowed default row selection.");
+            move.Invoke(null, [grid, args, MouseButtonState.Pressed, new Point(SystemParameters.MinimumHorizontalDragDistance / 2, 0)]);
+            Assert(args.Handled && grid.SelectedItem == lower, "Movement below the drag threshold allowed default row selection.");
             var inserted = new FileSystemItem { Name = "added.txt", FullPath = @"C:\test\added.txt" };
             items.Insert(0, inserted);
             grid.UpdateLayout();
             Assert(grid.SelectedItem == lower && ((IEnumerable<object>)Get("SavedSelectedItems")!).SequenceEqual(new object[] { lower }), "Insertion above a pressed row changed selection or captured drag source.");
             // ドラッグ開始時に選択が変わっても、マウスダウン時のファイルをペイロードに使う。
             grid.SelectedItem = top;
-            Set("MouseDownTimestamp", 0L);
             var vm = new FastExplorer.ViewModels.Pages.ExplorerViewModel(new FileSystemService((_, _) => { }));
             string[]? draggedPaths = null;
             DataGridDragDropBehavior.SetBuildPayload(grid, items =>
@@ -164,6 +162,7 @@ internal static partial class Program
             Down(lowerRow);
             Assert(((IEnumerable<object>)Get("SavedSelectedItems")!).Count() == 2, "Starting drag on a selected row lost multi-selection.");
             Up(lowerRow);
+            CheckDragStartGestures(grid, lowerRow, state, Down, Up);
         }
         finally { DataGridDragDropBehavior.SetIsEnabled(grid, false); source.RootVisual = null; }
     }

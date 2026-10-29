@@ -15,6 +15,8 @@ internal static partial class Program
         foreach (bool details in new[] { false, true })
         {
             var page = RuntimeHelpers.GetUninitializedObject(type);
+            var clickSelection = type.GetField("_cellClickSelection", flags)!;
+            clickSelection.SetValue(page, Activator.CreateInstance(clickSelection.FieldType, nonPublic: true));
             Control view = details ? new DataGrid() : new ListView();
             using var host = new HwndSource(new HwndSourceParameters("Box selection capture cleanup")
                 { Width = 400, Height = 250, WindowStyle = unchecked((int)0x90000000) });
