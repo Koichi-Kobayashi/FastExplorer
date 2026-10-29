@@ -137,7 +137,7 @@
   </ItemGroup>
   <Import Project="$(WapProjPath)\Microsoft.DesktopBridge.targets" />
   <ItemGroup>
-    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2705" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2957" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\FastExplorer\FastExplorer.csproj" />
@@ -153,16 +153,10 @@
     </PRIResource>
   </ItemGroup>
   <!-- パッケージのIdentityを読み取る前に同期する。デザイン時はファイルを書き換えない。 -->
-  <Target Name="SetAppxManifestVersion"
-          BeforeTargets="BeforeBuild;_ValidatePresenceOfAppxManifestItems"
-          Condition="'$(DesignTimeBuild)' != 'true'">
-    <XmlPeek XmlInputPath="$(MSBuildProjectDirectory)\Package.appxmanifest"
-             Query="/*[local-name()='Package']/*[local-name()='Identity']/@Version">
+  <Target Name="SetAppxManifestVersion" BeforeTargets="BeforeBuild;_ValidatePresenceOfAppxManifestItems" Condition="'$(DesignTimeBuild)' != 'true'">
+    <XmlPeek XmlInputPath="$(MSBuildProjectDirectory)\Package.appxmanifest" Query="/*[local-name()='Package']/*[local-name()='Identity']/@Version">
       <Output TaskParameter="Result" PropertyName="_CurrentAppxManifestVersion" />
     </XmlPeek>
-    <XmlPoke XmlInputPath="$(MSBuildProjectDirectory)\Package.appxmanifest"
-             Query="/*[local-name()='Package']/*[local-name()='Identity']/@Version"
-             Value="$(AppxPackageVersion)"
-             Condition="'$(_CurrentAppxManifestVersion)' != '$(AppxPackageVersion)'" />
+    <XmlPoke XmlInputPath="$(MSBuildProjectDirectory)\Package.appxmanifest" Query="/*[local-name()='Package']/*[local-name()='Identity']/@Version" Value="$(AppxPackageVersion)" Condition="'$(_CurrentAppxManifestVersion)' != '$(AppxPackageVersion)'" />
   </Target>
 </Project>
