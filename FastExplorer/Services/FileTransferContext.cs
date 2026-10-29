@@ -10,6 +10,7 @@ internal sealed class TransferItemResult(string source, string destination, Tran
 {
     internal string SourcePath { get; } = source;
     internal string DestinationPath { get; set; } = destination;
+    internal string RequestedDestinationPath { get; set; } = destination;
     internal TransferKind Kind { get; } = kind;
     internal TransferStatus Status { get; set; } = TransferStatus.NotStarted;
     internal Exception? Error { get; set; }
@@ -29,6 +30,9 @@ internal sealed class FileTransferContext
     internal bool RecordHistory { get; set; }
     internal TransferConflicts? Conflicts { get; private set; }
     internal Dictionary<string, ConflictChoice> Choices { get; } = new(StringComparer.OrdinalIgnoreCase);
+    // Full source and destination identify a decision; two sources may share the same destination name.
+    internal static string ChoiceKey(string source, string destination) => Path.GetFullPath(source) + "\0" + Path.GetFullPath(destination);
+    internal void SetChoice(string source, string destination, ConflictChoice choice) => Choices[ChoiceKey(source, destination)] = choice;
     internal void DiscoverConflicts() => Conflicts ??= TransferConflicts.Discover(Items);
     internal bool IsCancellationRequested => Volatile.Read(ref _cancelled) != 0;
     internal IReadOnlyList<TransferItemResult> Items { get { lock (_gate) return _items.ToArray(); } }

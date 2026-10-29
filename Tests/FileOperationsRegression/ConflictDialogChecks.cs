@@ -21,7 +21,7 @@ internal static partial class Program
             if (content) OverwriteConfirmation.Configure((OverwriteContentDialog)dialog, prompt);
             else OverwriteConfirmation.Configure((OverwriteMessageBox)dialog, prompt);
             var view = content ? ((OverwriteContentDialog)dialog).Resolution! : ((OverwriteMessageBox)dialog).Resolution!;
-            Assert((string)type.GetProperty("PrimaryButtonText")!.GetValue(dialog)! == "" &&
+            Assert((string)type.GetProperty("PrimaryButtonText")!.GetValue(dialog)! == (view.IsListMode ? ConflictResolutionView.Text("ConflictContinue", "続行") : "") &&
                 (string)type.GetProperty("SecondaryButtonText")!.GetValue(dialog)! == "", "Legacy approval footer remained.");
             var completion = Activator.CreateInstance(typeof(TaskCompletionSource<>).MakeGenericType(resultType))!;
             type.GetProperty("Tcs", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(dialog, completion);
@@ -73,12 +73,22 @@ internal static partial class Program
                 Assert(prompt.Single == (conflicts == 1) && prompt.Multiple == (conflicts > 1), "Single/multiple classification is wrong.");
                 string? answer = null; var view = new ConflictResolutionView(prompt, value => answer = value) { ApplyAll = true };
                 view.Choose("No"); Assert(answer == (conflicts == 1 ? "No" : "NoToAll"), "Single conflict exposed all-answer semantics.");
-                PumpTransfer(view.ShowComparisonAsync());
-                Assert(view.IsComparing && view.GoBack() && !context.IsCancellationRequested, "Comparison Back cancelled the operation.");
-                PumpTransfer(view.ShowComparisonAsync());
-                view.SelectAll(true, false);
-                if (conflicts > 1) view.SetChoice(1, false, true);
-                view.ApplyChoices();
+                if (view.ListView is { } list)
+                {
+                    Assert(list.Rows.Count == conflicts && !list.CanContinue, "Known conflicts were not shown immediately or were preapproved.");
+                    PumpTransfer(list.InitializeAsync());
+                    list.SetAll(ConflictAction.Replace);
+                    list.Rows[1].Action = ConflictAction.Skip;
+                    Assert(context.Choices.Count == 0, "Selection committed a transfer decision before Continue.");
+                    list.ApplyChoices();
+                }
+                else
+                {
+                    PumpTransfer(view.ShowComparisonAsync());
+                    Assert(view.IsComparing && view.GoBack() && !context.IsCancellationRequested, "Comparison Back cancelled the operation.");
+                    PumpTransfer(view.ShowComparisonAsync());
+                    view.SelectAll(true, false); view.ApplyChoices();
+                }
                 Assert(answer == "Yes" && context.Choices.Count == conflicts - 1, "Individual choices were not queued.");
             }
 
@@ -128,7 +138,7 @@ internal static partial class Program
                 foreach (var path in paths.Skip(1))
                 {
                     var destination = Path.Combine(targets, Path.GetFileName(path));
-                    operation.Choices[destination] = ConflictDetails.Capture(new(path, destination)).Snapshot with { Answer = Path.GetFileName(path) == "1.txt" ? "No" : "Yes" };
+                    operation.SetChoice(path, destination, ConflictDetails.Capture(new(path, destination)).Snapshot with { Answer = Path.GetFileName(path) == "1.txt" ? "No" : "Yes" });
                 }
                 File.WriteAllText(Path.Combine(targets, "2.txt"), "changed after comparison");
                 File.Delete(Path.Combine(targets, "3.txt"));
@@ -186,6 +196,7 @@ internal static partial class Program
             for (int i = 0; i < TransferConflicts.EntryLimit + 10; i++) large.Plan(paths[0], Path.Combine(targets, i + ".txt"), TransferKind.Copy);
             large.DiscoverConflicts();
             Assert(large.Conflicts is { Complete: false }, "Bounded discovery claimed an exact conflict count.");
+            CheckConflictList(root);
         }
         finally { SynchronizationContext.SetSynchronizationContext(previous); }
     }

@@ -88,10 +88,20 @@ internal sealed class ConflictPrompt(FileTransferContext operation, string sourc
     internal ConflictPath Current { get; } = new(source, destination);
     internal bool Multiple => Operation.Conflicts is { Paths.Count: > 1 };
     internal bool Single => Operation.Conflicts is { Complete: true, Paths.Count: 1 };
-    internal IReadOnlyList<ConflictPath> Pending => new[] { Current }.Concat(Operation.Conflicts?.Paths ?? [])
-        .Where(path => !Operation.Items.Any(item => item.SourcePath.Equals(path.Source, StringComparison.OrdinalIgnoreCase)
-            && item.DestinationPath.Equals(path.Destination, StringComparison.OrdinalIgnoreCase) && item.Status != TransferStatus.NotStarted))
-        .DistinctBy(path => path.Destination, StringComparer.OrdinalIgnoreCase).Take(TransferConflicts.ComparisonLimit).ToArray();
+    // Constructed by the transfer worker before showing the UI; do not copy/search the entire result list for every row.
+    internal IReadOnlyList<ConflictPath> KnownPending { get; } = GetKnownPending(operation, new(source, destination));
+    internal IReadOnlyList<ConflictPath> Pending => KnownPending.Take(TransferConflicts.ComparisonLimit).ToArray();
+
+    private static IReadOnlyList<ConflictPath> GetKnownPending(FileTransferContext operation, ConflictPath current)
+    {
+        var completed = operation.Items.Where(item => item.Status != TransferStatus.NotStarted)
+            .Select(item => FileTransferContext.ChoiceKey(item.SourcePath, item.RequestedDestinationPath))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return new[] { current }.Concat(operation.Conflicts?.Paths ?? [])
+            .Where(path => !completed.Contains(FileTransferContext.ChoiceKey(path.Source, path.Destination)))
+            .DistinctBy(path => FileTransferContext.ChoiceKey(path.Source, path.Destination), StringComparer.OrdinalIgnoreCase)
+            .Take(TransferConflicts.EntryLimit).ToArray();
+    }
 }
 
 internal static class KeepBothName

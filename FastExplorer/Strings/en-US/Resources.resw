@@ -1263,4 +1263,34 @@ This action cannot be undone.</value>
   <data name="ConflictTitle" xml:space="preserve">
     <value>Replace or skip files</value>
   </data>
+  <data name="ConflictListTitle" xml:space="preserve">
+    <value>File names conflict</value>
+  </data>
+  <data name="ConflictDetails" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="ConflictChooseAction" xml:space="preserve">
+    <value>Choose an action</value>
+  </data>
+  <data name="ConflictListSkip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="ConflictKeepBoth" xml:space="preserve">
+    <value>Rename and keep both</value>
+  </data>
+  <data name="ConflictBulkLabel" xml:space="preserve">
+    <value>Apply to all displayed conflicts</value>
+  </data>
+  <data name="ConflictListCount" xml:space="preserve">
+    <value>{0} conflicts were found (at discovery).</value>
+  </data>
+  <data name="ConflictListUnknown" xml:space="preserve">
+    <value>Showing {0} known conflicts. The total is not yet known; further conflicts may be found.</value>
+  </data>
+  <data name="ConflictListError" xml:space="preserve">
+    <value>Some items could not be verified. Check their details, then cancel and retry.</value>
+  </data>
+  <data name="ConflictListStatus" xml:space="preserve">
+    <value>Undecided: {0} · Checking: {1}. Decisions are committed only when you select Continue.</value>
+  </data>
 </root>

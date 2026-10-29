@@ -19,13 +19,20 @@ internal sealed class ConflictResolutionView : StackPanel
     private readonly List<(ConflictDetails Details, CheckBox Source, CheckBox Destination)> _rows = new();
     internal bool IsComparing { get; private set; }
     internal bool ApplyAll { get; set; }
+    internal bool IsListMode => !_prompt.Single;
+    internal ConflictListView? ListView { get; private set; }
     internal static string Text(string key, string fallback) => LocalizationHelper.GetString(key, fallback);
 
     internal ConflictResolutionView(ConflictPrompt prompt, Action<string> finish)
     {
         _prompt = prompt; _finish = finish;
         KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.Continue);
-        ShowMain();
+        if (IsListMode)
+        {
+            ListView = new ConflictListView(prompt, finish);
+            Children.Add(ListView);
+        }
+        else ShowMain();
     }
 
     private static TextBlock Label(string text, double size = 14) => new()
@@ -77,10 +84,11 @@ internal sealed class ConflictResolutionView : StackPanel
     internal void Choose(string answer)
         => _finish(ApplyAll && !_prompt.Single ? answer == "Yes" ? "YesToAll" : "NoToAll" : answer);
 
-    internal void StopLoading() { _loading?.Cancel(); }
+    internal void StopLoading() { _loading?.Cancel(); ListView?.StopLoading(); }
 
     internal bool GoBack()
     {
+        if (IsListMode) return ListView?.CloseDetails() == true;
         if (!IsComparing) return false;
         StopLoading(); ShowMain(); _compare?.Focus();
         return true;
@@ -168,7 +176,7 @@ internal sealed class ConflictResolutionView : StackPanel
         {
             string answer = row.Source.IsChecked == true ? row.Destination.IsChecked == true ? "KeepBoth" : "Yes" : "No";
             if (row.Details.Path == _prompt.Current) current = answer;
-            else _prompt.Operation.Choices[row.Details.Path.Destination] = row.Details.Snapshot with { Answer = answer };
+            else _prompt.Operation.SetChoice(row.Details.Path.Source, row.Details.Path.Destination, row.Details.Snapshot with { Answer = answer });
         }
         _finish(current);
     }

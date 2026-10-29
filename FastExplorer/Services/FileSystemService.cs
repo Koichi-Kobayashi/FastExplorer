@@ -313,6 +313,7 @@ namespace FastExplorer.Services
         {
             item ??= operation.Plan(source, destination, kind);
             item.DestinationPath = destination;
+            item.RequestedDestinationPath = destination;
             return operation.ExecuteAsync(item, async () =>
             {
                 operation.ThrowIfCancellationRequested();
@@ -323,7 +324,7 @@ namespace FastExplorer.Services
                 source = Path.TrimEndingDirectorySeparator(Path.GetFullPath(source));
                 destination = Path.TrimEndingDirectorySeparator(Path.GetFullPath(destination));
                 // A queued comparison answer must not silently become a new-file copy when its target disappears.
-                if (operation.Choices.TryGetValue(destination, out var pendingChoice)) pendingChoice.Validate(source, destination);
+                if (operation.Choices.TryGetValue(FileTransferContext.ChoiceKey(source, destination), out var pendingChoice)) pendingChoice.Validate(source, destination);
                 if (string.IsNullOrEmpty(Path.GetFileName(source))) throw new IOException("操作元を指定してください。");
                 if (source.Equals(destination, StringComparison.OrdinalIgnoreCase)) throw new TransferSkippedException();
                 bool directory = Directory.Exists(source);
@@ -417,7 +418,7 @@ namespace FastExplorer.Services
         {
             operation.ThrowIfCancellationRequested();
             operation.Conflicts?.Observe(new(source, destination));
-            if (operation.Choices.Remove(destination, out var choice))
+            if (operation.Choices.Remove(FileTransferContext.ChoiceKey(source, destination), out var choice))
             {
                 choice.Validate(source, destination);
                 return choice.Answer;
