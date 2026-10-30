@@ -1171,7 +1171,7 @@ This action cannot be undone.</value>
     <value>Apply to all displayed conflicts</value>
   </data>
   <data name="ConflictListCount" xml:space="preserve">
-    <value>{0} conflicts were found (at discovery).</value>
+    <value>Found {0} conflicts.</value>
   </data>
   <data name="ConflictListUnknown" xml:space="preserve">
     <value>Showing {0} known conflicts. The total is not yet known; further conflicts may be found.</value>
@@ -1186,6 +1186,7 @@ This action cannot be undone.</value>
   <data name="ConflictCheckingRemaining" xml:space="preserve"><value>Checking information for {0} items…</value></data>
   <data name="ConflictReadyToContinue" xml:space="preserve"><value>Select Continue to apply your choices.</value></data>
   <data name="ConflictSizeBytes" xml:space="preserve"><value>{0:N0} bytes</value></data>
+  <data name="ConflictListCountOne" xml:space="preserve"><value>Found {0} conflict.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
   <data name="Guide1817Body" xml:space="preserve"><value>• Redesigned copy/move overwrite prompts in a Windows 11 style, with source and destination size, modification date and other details for comparison.

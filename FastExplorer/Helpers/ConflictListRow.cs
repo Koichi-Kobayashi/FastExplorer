@@ -21,7 +21,11 @@ internal sealed class ConflictListRow(ConflictPath path, string sourceBase, stri
     public string DestinationLabel => ConflictResolutionView.Text("ConflictTo", "コピー先");
     public string SourceInformation => Details is { } detail ? $"{ConflictResolutionView.FormatSize(detail.SourceSize)} · {detail.SourceModified:g}" : DetailText;
     public string DestinationInformation => Details is { } detail ? $"{ConflictResolutionView.FormatSize(detail.DestinationSize)} · {detail.DestinationModified:g}" : DetailText;
-    public string Name => System.IO.Path.GetFileName(Path.Source);
+    public string SourceName => System.IO.Path.GetFileName(Path.Source);
+    public string DestinationName => System.IO.Path.GetFileName(Path.Destination);
+    public string Name => SourceName + " → " + DestinationName;
+    public string SourceDisplayPath => ShortPath(sourceBase, Path.Source);
+    public string DestinationDisplayPath => ShortPath(destinationBase, Path.Destination);
     public string Location => ShortLocation(sourceBase, Path.Source) + " → " + ShortLocation(destinationBase, Path.Destination);
     public string AbsolutePaths => Path.Source + "\n→\n" + Path.Destination;
     public string DetailText => Details is { } detail
@@ -66,11 +70,17 @@ internal sealed class ConflictListRow(ConflictPath path, string sourceBase, stri
 
     private static string ShortLocation(string root, string file)
     {
-        var parent = System.IO.Path.GetDirectoryName(file)!;
-        if (string.IsNullOrEmpty(root)) return parent;
-        var relative = System.IO.Path.GetRelativePath(root, parent);
+        return System.IO.Path.GetDirectoryName(ShortPath(root, file)) ?? file;
+    }
+
+    private static string ShortPath(string root, string file)
+    {
+        if (string.IsNullOrEmpty(root)) return file;
+        var relative = System.IO.Path.GetRelativePath(root, file);
+        // A late conflict outside the planned roots must keep its absolute identity.
+        if (System.IO.Path.IsPathRooted(relative) || relative == ".."
+            || relative.StartsWith(".." + System.IO.Path.DirectorySeparatorChar, StringComparison.Ordinal)) return file;
         var name = System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(root));
-        if (name.Length == 0) name = root;
-        return relative == "." ? name : System.IO.Path.Combine(name, relative);
+        return name.Length == 0 ? file : System.IO.Path.Combine(name, relative);
     }
 }

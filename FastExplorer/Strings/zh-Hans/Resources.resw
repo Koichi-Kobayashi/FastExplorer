@@ -1116,7 +1116,7 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="ConflictListSkip" xml:space="preserve"><value>跳过</value></data>
   <data name="ConflictKeepBoth" xml:space="preserve"><value>重命名并保留两者</value></data>
   <data name="ConflictBulkLabel" xml:space="preserve"><value>应用于显示的所有冲突</value></data>
-  <data name="ConflictListCount" xml:space="preserve"><value>发现 {0} 个冲突（检查时）。</value></data>
+  <data name="ConflictListCount" xml:space="preserve"><value>发现 {0} 个冲突。</value></data>
   <data name="ConflictListUnknown" xml:space="preserve"><value>正在显示 {0} 个已知冲突。总数尚未确定，之后可能发现更多冲突。</value></data>
   <data name="ConflictListError" xml:space="preserve"><value>无法验证某些项目。请查看详细信息，然后取消并重试。</value></data>
   <data name="ConflictListStatus" xml:space="preserve"><value>未选择：{0} 个 · 正在检查：{1} 个。仅在选择“继续”后才会应用所选操作。</value></data>
@@ -1124,6 +1124,7 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="ConflictCheckingRemaining" xml:space="preserve"><value>正在检查 {0} 个项目的信息…</value></data>
   <data name="ConflictReadyToContinue" xml:space="preserve"><value>选择“继续”以执行所选操作。</value></data>
   <data name="ConflictSizeBytes" xml:space="preserve"><value>{0:N0} 字节</value></data>
+  <data name="ConflictListCountOne" xml:space="preserve"><value>发现 {0} 个冲突。</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
   <data name="Guide1817Body" xml:space="preserve"><value>• 将复制和移动的覆盖确认改为Windows 11风格，可比较源文件与目标文件的大小、修改日期等信息。

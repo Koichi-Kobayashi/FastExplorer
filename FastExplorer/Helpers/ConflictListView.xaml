@@ -51,7 +51,12 @@
                             FallbackSource="{Binding IconItem, Converter={StaticResource ConflictFileIcon}}"/>
                     </Grid>
                     <StackPanel Grid.Column="1" Margin="0,0,12,0" ToolTip="{Binding AbsolutePaths}">
-                        <TextBlock Text="{Binding Name}" FontSize="15" TextTrimming="CharacterEllipsis"/>
+                        <Grid AutomationProperties.Name="{Binding Name}">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding SourceName}" FontSize="15" TextTrimming="CharacterEllipsis" ToolTip="{Binding SourceName}"/>
+                            <TextBlock Grid.Column="1" Text="→" FontSize="15" Margin="6,0"/>
+                            <TextBlock Grid.Column="2" Text="{Binding DestinationName}" FontSize="15" TextTrimming="CharacterEllipsis" ToolTip="{Binding DestinationName}"/>
+                        </Grid>
                         <Grid Margin="0,2,0,0">
                             <TextBlock Text="{Binding Location}" FontSize="12" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                         </Grid>
@@ -76,10 +81,10 @@
                         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBlock Text="{Binding SourceLabel}" FontWeight="SemiBold" Margin="0,0,12,0"/>
-                        <TextBlock Grid.Column="1" Text="{Binding SourcePath}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SourcePath}"/>
+                        <TextBlock Grid.Column="1" Text="{Binding SourceDisplayPath}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SourcePath}"/>
                         <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SourceInformation}" TextWrapping="Wrap" FontSize="12" Margin="0,2,0,8"/>
                         <TextBlock Grid.Row="2" Text="{Binding DestinationLabel}" FontWeight="SemiBold" Margin="0,0,12,0"/>
-                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding DestinationPath}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DestinationPath}"/>
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding DestinationDisplayPath}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DestinationPath}"/>
                         <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding DestinationInformation}" TextWrapping="Wrap" FontSize="12" Margin="0,2,0,0"/>
                     </Grid>
                 </Grid>

@@ -21,14 +21,18 @@ internal partial class ConflictListView : UserControl, INotifyPropertyChanged
     {
         _prompt = prompt; _finish = finish;
         var paths = prompt.KnownPending;
-        var sourceBase = ConflictListRow.CommonParent(paths.Select(path => path.Source));
-        var destinationBase = ConflictListRow.CommonParent(paths.Select(path => path.Destination));
+        // Planned roots preserve folder context even when only one nested conflict is known.
+        var planned = prompt.Operation.Items;
+        var sourceBase = ConflictListRow.CommonParent(planned.Count > 0
+            ? planned.Select(item => item.SourcePath) : paths.Select(path => path.Source));
+        var destinationBase = ConflictListRow.CommonParent(planned.Count > 0
+            ? planned.Select(item => item.RequestedDestinationPath) : paths.Select(path => path.Destination));
         Rows = paths.Select(path => new ConflictListRow(path, sourceBase, destinationBase)).ToArray();
         InitializeComponent();
         ConflictRows.ItemsSource = Rows;
         BulkAction.ItemsSource = ConflictListRow.CreateActions(); BulkAction.SelectedIndex = 0;
         BulkLabel.Text = ConflictResolutionView.Text("ConflictBulkLabel", "表示中のすべての競合する項目に適用");
-        Summary.Text = string.Format(ConflictResolutionView.Text("ConflictListCount", "{0}件の競合が見つかりました（確認時点）。"), Rows.Count);
+        Summary.Text = string.Format(ConflictResolutionView.Text(Rows.Count == 1 ? "ConflictListCountOne" : "ConflictListCount", "{0}件の競合が見つかりました。"), Rows.Count);
         if (prompt.Operation.Conflicts?.Complete != true)
             Summary.Text = string.Format(ConflictResolutionView.Text("ConflictListUnknown", "確認済みの競合{0}件を表示しています。件数は未確定で、ほかにも競合が見つかる場合があります。"), Rows.Count);
         foreach (var row in Rows) row.PropertyChanged += RowChanged;

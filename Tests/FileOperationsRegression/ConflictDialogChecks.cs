@@ -10,40 +10,58 @@ internal static partial class Program
 {
     private static void CheckConflictDialogs()
     {
-        foreach (bool content in new[] { false, true })
-        foreach (string action in new[] { "Yes", "No", "Close", "Escape", "Dismiss" })
+        var root = Path.Combine(Path.GetTempPath(), "FastExplorer-dialog-" + Guid.NewGuid());
+        Directory.CreateDirectory(root);
+        var from = Path.Combine(root, "source.txt"); var to = Path.Combine(root, "destination.txt");
+        File.WriteAllText(from, "incoming"); File.WriteAllText(to, "original");
+        var previous = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
+        try
         {
-            var operation = new FileTransferContext();
-            var prompt = new ConflictPrompt(operation, @"C:\source\file.txt", @"C:\target\file.txt");
-            object dialog = content ? new OverwriteContentDialog(new Wpf.Ui.Controls.ContentDialogHost()) : new OverwriteMessageBox();
-            var type = content ? typeof(Wpf.Ui.Controls.ContentDialog) : typeof(Wpf.Ui.Controls.MessageBox);
-            var resultType = content ? typeof(Wpf.Ui.Controls.ContentDialogResult) : typeof(Wpf.Ui.Controls.MessageBoxResult);
-            if (content) OverwriteConfirmation.Configure((OverwriteContentDialog)dialog, prompt);
-            else OverwriteConfirmation.Configure((OverwriteMessageBox)dialog, prompt);
-            var view = content ? ((OverwriteContentDialog)dialog).Resolution! : ((OverwriteMessageBox)dialog).Resolution!;
-            Assert((string)type.GetProperty("PrimaryButtonText")!.GetValue(dialog)! == (view.IsListMode ? ConflictResolutionView.Text("ConflictContinue", "続行") : "") &&
-                (string)type.GetProperty("SecondaryButtonText")!.GetValue(dialog)! == "", "Legacy approval footer remained.");
-            var completion = Activator.CreateInstance(typeof(TaskCompletionSource<>).MakeGenericType(resultType))!;
-            type.GetProperty("Tcs", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(dialog, completion);
-            if (action is "Yes" or "No") view.Choose(action);
-            else if (action == "Escape")
+            foreach (bool content in new[] { false, true })
+            foreach (string action in new[] { "Yes", "No", "Close", "Escape", "Dismiss" })
             {
-                using var source = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("conflict-escape") { Width = 1, Height = 1 });
-                var key = new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Escape) { RoutedEvent = UIElement.PreviewKeyDownEvent };
-                dialog.GetType().GetMethod("OnPreviewKeyDown", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(dialog, [key]);
-                Assert(key.Handled, "Root Escape was not consumed.");
+                var operation = new FileTransferContext();
+                var prompt = new ConflictPrompt(operation, from, to);
+                object dialog = content ? new OverwriteContentDialog(new Wpf.Ui.Controls.ContentDialogHost()) : new OverwriteMessageBox();
+                var type = content ? typeof(Wpf.Ui.Controls.ContentDialog) : typeof(Wpf.Ui.Controls.MessageBox);
+                var resultType = content ? typeof(Wpf.Ui.Controls.ContentDialogResult) : typeof(Wpf.Ui.Controls.MessageBoxResult);
+                if (content) OverwriteConfirmation.Configure((OverwriteContentDialog)dialog, prompt);
+                else OverwriteConfirmation.Configure((OverwriteMessageBox)dialog, prompt);
+                var view = content ? ((OverwriteContentDialog)dialog).Resolution! : ((OverwriteMessageBox)dialog).Resolution!;
+                Assert((string)type.GetProperty("PrimaryButtonText")!.GetValue(dialog)! == ConflictResolutionView.Text("ConflictContinue", "続行") &&
+                    (string)type.GetProperty("SecondaryButtonText")!.GetValue(dialog)! == "", "Legacy approval footer remained.");
+                var completion = Activator.CreateInstance(typeof(TaskCompletionSource<>).MakeGenericType(resultType))!;
+                type.GetProperty("Tcs", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(dialog, completion);
+                Assert(view.ListView.Rows.Count == 1 && !view.ListView.CanContinue, "One conflict did not open as an undecided list.");
+                if (action is "Yes" or "No")
+                {
+                    PumpTransfer(view.ListView.InitializeAsync());
+                    view.ListView.SetAll(action == "Yes" ? ConflictAction.Replace : ConflictAction.Skip);
+                    Assert((content ? ((OverwriteContentDialog)dialog).Decision : ((OverwriteMessageBox)dialog).Decision) == "Cancel",
+                        "A selection committed without Continue.");
+                    view.ListView.ApplyChoices();
+                }
+                else if (action == "Escape")
+                {
+                    using var source = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("conflict-escape") { Width = 1, Height = 1 });
+                    var key = new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Escape) { RoutedEvent = UIElement.PreviewKeyDownEvent };
+                    dialog.GetType().GetMethod("OnPreviewKeyDown", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(dialog, [key]);
+                    Assert(key.Handled, "Root Escape was not consumed.");
+                }
+                else if (action == "Close")
+                {
+                    var buttonType = content ? typeof(Wpf.Ui.Controls.ContentDialogButton) : typeof(Wpf.Ui.Controls.MessageBoxButton);
+                    type.GetMethod("OnButtonClick", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(dialog, [Enum.Parse(buttonType, "Close")]);
+                }
+                else if (content) ((OverwriteContentDialog)dialog).Hide();
+                else type.GetMethod("OnClosing", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(dialog, [new System.ComponentModel.CancelEventArgs()]);
+                Assert(((Task)completion.GetType().GetProperty("Task")!.GetValue(completion)!).IsCompleted, "Dialog did not close.");
+                string decision = content ? ((OverwriteContentDialog)dialog).Decision : ((OverwriteMessageBox)dialog).Decision;
+                Assert(decision == (action is "Yes" or "No" ? action : "Cancel"), "Root dismissal confused Skip and Cancel.");
             }
-            else if (action == "Close")
-            {
-                var buttonType = content ? typeof(Wpf.Ui.Controls.ContentDialogButton) : typeof(Wpf.Ui.Controls.MessageBoxButton);
-                type.GetMethod("OnButtonClick", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(dialog, [Enum.Parse(buttonType, "Close")]);
-            }
-            else if (content) ((OverwriteContentDialog)dialog).Hide();
-            else type.GetMethod("OnClosing", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(dialog, [new System.ComponentModel.CancelEventArgs()]);
-            Assert(((Task)completion.GetType().GetProperty("Task")!.GetValue(completion)!).IsCompleted, "Dialog did not close.");
-            string decision = content ? ((OverwriteContentDialog)dialog).Decision : ((OverwriteMessageBox)dialog).Decision;
-            Assert(decision == (action is "Yes" or "No" ? action : "Cancel"), "Root dismissal confused Skip and Cancel.");
         }
+        finally { SynchronizationContext.SetSynchronizationContext(previous); Directory.Delete(root, true); }
     }
 
     private static void CheckConflictTransfers(string root)
@@ -71,26 +89,20 @@ internal static partial class Program
                 Assert(context.Conflicts is { Complete: true } && context.Conflicts.Paths.Count == conflicts, "Target count was mistaken for conflict count.");
                 var first = context.Items[0]; var prompt = new ConflictPrompt(context, first.SourcePath, first.DestinationPath);
                 Assert(prompt.Single == (conflicts == 1) && prompt.Multiple == (conflicts > 1), "Single/multiple classification is wrong.");
-                string? answer = null; var view = new ConflictResolutionView(prompt, value => answer = value) { ApplyAll = true };
-                view.Choose("No"); Assert(answer == (conflicts == 1 ? "No" : "NoToAll"), "Single conflict exposed all-answer semantics.");
-                if (view.ListView is { } list)
-                {
-                    Assert(list.Rows.Count == conflicts && !list.CanContinue, "Known conflicts were not shown immediately or were preapproved.");
-                    PumpTransfer(list.InitializeAsync());
-                    list.SetAll(ConflictAction.Replace);
-                    list.Rows[1].Action = ConflictAction.Skip;
-                    Assert(context.Choices.Count == 0, "Selection committed a transfer decision before Continue.");
-                    list.ApplyChoices();
-                }
-                else
-                {
-                    PumpTransfer(view.ShowComparisonAsync());
-                    Assert(view.IsComparing && view.GoBack() && !context.IsCancellationRequested, "Comparison Back cancelled the operation.");
-                    PumpTransfer(view.ShowComparisonAsync());
-                    view.SelectAll(true, false); view.ApplyChoices();
-                }
+                string? answer = null; var view = new ConflictResolutionView(prompt, value => answer = value);
+                var list = view.ListView;
+                Assert(list.Rows.Count == conflicts && !list.CanContinue, "Known conflicts were not shown immediately or were preapproved.");
+                PumpTransfer(list.InitializeAsync());
+                list.SetAll(ConflictAction.Replace);
+                if (conflicts > 1) list.Rows[1].Action = ConflictAction.Skip;
+                list.Rows[0].DetailsExpanded = true;
+                Assert(view.GoBack() && !list.Rows[0].DetailsExpanded && !context.IsCancellationRequested, "Closing details cancelled the operation.");
+                Assert(context.Choices.Count == 0 && answer == null, "Selection committed a transfer decision before Continue.");
+                list.ApplyChoices();
                 Assert(answer == "Yes" && context.Choices.Count == conflicts - 1, "Individual choices were not queued.");
             }
+
+            CheckUnifiedConflictList(root);
 
             foreach (bool paste in new[] { false, true })
             foreach (bool move in new[] { false, true })

@@ -1116,7 +1116,7 @@ Esta acción no se puede deshacer.</value>
   <data name="ConflictListSkip" xml:space="preserve"><value>Omitir</value></data>
   <data name="ConflictKeepBoth" xml:space="preserve"><value>Cambiar el nombre y conservar ambos</value></data>
   <data name="ConflictBulkLabel" xml:space="preserve"><value>Aplicar a todos los conflictos mostrados</value></data>
-  <data name="ConflictListCount" xml:space="preserve"><value>Se encontraron {0} conflictos (al comprobar).</value></data>
+  <data name="ConflictListCount" xml:space="preserve"><value>Se encontraron {0} conflictos.</value></data>
   <data name="ConflictListUnknown" xml:space="preserve"><value>Se muestran {0} conflictos conocidos. Todavía no se conoce el total; pueden encontrarse más conflictos.</value></data>
   <data name="ConflictListError" xml:space="preserve"><value>No se pudieron verificar algunos elementos. Revise sus detalles, cancele y vuelva a intentarlo.</value></data>
   <data name="ConflictListStatus" xml:space="preserve"><value>Sin decidir: {0} · Comprobando: {1}. Las decisiones solo se aplican al seleccionar Continuar.</value></data>
@@ -1124,6 +1124,7 @@ Esta acción no se puede deshacer.</value>
   <data name="ConflictCheckingRemaining" xml:space="preserve"><value>Comprobando la información de {0} elementos…</value></data>
   <data name="ConflictReadyToContinue" xml:space="preserve"><value>Seleccione Continuar para aplicar sus decisiones.</value></data>
   <data name="ConflictSizeBytes" xml:space="preserve"><value>{0:N0} bytes</value></data>
+  <data name="ConflictListCountOne" xml:space="preserve"><value>Se encontró {0} conflicto.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Cambios de Git desde el 4 de octubre de 2026, agrupados por etiqueta de versión, del más reciente al más antiguo.</value></data>
   <data name="Guide1817Body" xml:space="preserve"><value>• Rediseñada la confirmación de sobrescritura con estilo Windows 11, comparando tamaño, fecha de modificación y otros datos de origen y destino.

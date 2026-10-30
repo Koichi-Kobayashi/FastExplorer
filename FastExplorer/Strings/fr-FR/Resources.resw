@@ -1116,7 +1116,7 @@ Cette action est irréversible.</value>
   <data name="ConflictListSkip" xml:space="preserve"><value>Ignorer</value></data>
   <data name="ConflictKeepBoth" xml:space="preserve"><value>Renommer et conserver les deux</value></data>
   <data name="ConflictBulkLabel" xml:space="preserve"><value>Appliquer à tous les conflits affichés</value></data>
-  <data name="ConflictListCount" xml:space="preserve"><value>{0} conflits ont été trouvés (au moment de la vérification).</value></data>
+  <data name="ConflictListCount" xml:space="preserve"><value>{0} conflits ont été trouvés.</value></data>
   <data name="ConflictListUnknown" xml:space="preserve"><value>{0} conflits connus sont affichés. Le total est encore inconnu ; d&apos;autres conflits peuvent être détectés.</value></data>
   <data name="ConflictListError" xml:space="preserve"><value>Certains éléments n&apos;ont pas pu être vérifiés. Consultez leurs détails, annulez et réessayez.</value></data>
   <data name="ConflictListStatus" xml:space="preserve"><value>Sans choix : {0} · Vérification : {1}. Les décisions ne sont appliquées que lorsque vous sélectionnez Continuer.</value></data>
@@ -1124,6 +1124,7 @@ Cette action est irréversible.</value>
   <data name="ConflictCheckingRemaining" xml:space="preserve"><value>Vérification des informations de {0} éléments…</value></data>
   <data name="ConflictReadyToContinue" xml:space="preserve"><value>Sélectionnez Continuer pour appliquer vos choix.</value></data>
   <data name="ConflictSizeBytes" xml:space="preserve"><value>{0:N0} octets</value></data>
+  <data name="ConflictListCountOne" xml:space="preserve"><value>{0} conflit a été trouvé.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
   <data name="Guide1817Body" xml:space="preserve"><value>• Confirmation d’écrasement repensée dans le style Windows 11, avec comparaison des tailles, dates de modification et autres détails source et cible.

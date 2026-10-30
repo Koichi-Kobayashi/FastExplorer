@@ -10,11 +10,11 @@ namespace FastExplorer.Helpers;
 
 internal static class OverwriteConfirmation
 {
-    internal static string Title => LocalizationHelper.GetString("ConflictTitle", "ファイルの置換またはスキップ");
+    internal static string Title => LocalizationHelper.GetString("ConflictListTitle", "ファイル名が競合しています");
 
     internal static void Configure(OverwriteContentDialog dialog, ConflictPrompt prompt)
     {
-        dialog.Title = prompt.Single ? Title : LocalizationHelper.GetString("ConflictListTitle", "ファイル名が競合しています");
+        dialog.Title = Title;
         dialog.PrimaryButtonText = dialog.SecondaryButtonText = string.Empty;
         dialog.CloseButtonText = LocalizationHelper.GetString("Cancel", "キャンセル");
         dialog.DefaultButton = ContentDialogButton.Close;
@@ -22,31 +22,25 @@ internal static class OverwriteConfirmation
         dialog.DialogMaxHeight = Math.Max(180, (Application.Current?.MainWindow?.ActualHeight ?? 800) - 80);
         dialog.Resolution = new ConflictResolutionView(prompt, answer => { dialog.Decision = answer; dialog.Hide(); });
         dialog.Resolution.MaxWidth = Math.Max(220, dialog.DialogMaxWidth - 80);
-        if (dialog.Resolution.ListView is { } list)
+        var list = dialog.Resolution.ListView;
+        dialog.PrimaryButtonText = LocalizationHelper.GetString("ConflictContinue", "続行");
+        // WPF-UI hides disabled primary buttons. Keep the footer slot and disable only the actual button.
+        dialog.IsPrimaryButtonEnabled = true;
+        dialog.Content = dialog.Resolution;
+        dialog.Resolution.Width = dialog.Resolution.MaxWidth;
+        void Resize() => list.MaxHeight = Math.Max(80, Math.Min(520, (Application.Current?.MainWindow?.ActualHeight ?? 800) - 280));
+        Resize();
+        SizeChangedEventHandler resized = (_, _) => { dialog.Resolution.Width = Math.Max(240, Math.Min(720, (Application.Current?.MainWindow?.ActualWidth ?? 900) - 160)); Resize(); };
+        if (Application.Current?.MainWindow is { } owner)
         {
-            dialog.PrimaryButtonText = LocalizationHelper.GetString("ConflictContinue", "続行");
-            // WPF-UI hides disabled primary buttons. Keep the footer slot and disable only the actual button.
-            dialog.IsPrimaryButtonEnabled = true;
-            dialog.Content = dialog.Resolution;
-            dialog.Resolution.Width = dialog.Resolution.MaxWidth;
-            void Resize() => list.MaxHeight = Math.Max(80, Math.Min(520, (Application.Current?.MainWindow?.ActualHeight ?? 800) - 280));
-            Resize();
-            SizeChangedEventHandler resized = (_, _) => { dialog.Resolution.Width = Math.Max(240, Math.Min(720, (Application.Current?.MainWindow?.ActualWidth ?? 900) - 160)); Resize(); };
-            if (Application.Current?.MainWindow is { } owner)
-            {
-                owner.SizeChanged += resized;
-                dialog.Closed += (_, _) => owner.SizeChanged -= resized;
-            }
+            owner.SizeChanged += resized;
+            dialog.Closed += (_, _) => owner.SizeChanged -= resized;
         }
-        else dialog.Content = new System.Windows.Controls.ScrollViewer { Content = dialog.Resolution,
-            MaxHeight = Math.Max(100, dialog.DialogMaxHeight - 160),
-            VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Disabled };
     }
 
     internal static void Configure(OverwriteMessageBox dialog, ConflictPrompt prompt)
     {
-        dialog.Title = prompt.Single ? Title : LocalizationHelper.GetString("ConflictListTitle", "ファイル名が競合しています");
+        dialog.Title = Title;
         dialog.PrimaryButtonText = dialog.SecondaryButtonText = string.Empty;
         dialog.CloseButtonText = LocalizationHelper.GetString("Cancel", "キャンセル");
         dialog.DefaultFocusedButton = MessageBoxButton.Close;
@@ -54,18 +48,12 @@ internal static class OverwriteConfirmation
         dialog.MaxHeight = Math.Max(240, SystemParameters.WorkArea.Height - 80);
         dialog.Resolution = new ConflictResolutionView(prompt, answer => { dialog.Decision = answer; ((Window)dialog).Close(); });
         dialog.Resolution.MaxWidth = dialog.MaxWidth - 100;
-        if (dialog.Resolution.ListView is { } list)
-        {
-            dialog.PrimaryButtonText = LocalizationHelper.GetString("ConflictContinue", "続行");
-            dialog.IsPrimaryButtonEnabled = true;
-            dialog.Content = dialog.Resolution;
-            dialog.Resolution.Width = dialog.Resolution.MaxWidth;
-            list.MaxHeight = Math.Max(80, Math.Min(520, dialog.MaxHeight - 240));
-        }
-        else dialog.Content = new System.Windows.Controls.ScrollViewer { Content = dialog.Resolution,
-            MaxHeight = Math.Max(100, dialog.MaxHeight - 180),
-            VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Disabled };
+        var list = dialog.Resolution.ListView;
+        dialog.PrimaryButtonText = LocalizationHelper.GetString("ConflictContinue", "続行");
+        dialog.IsPrimaryButtonEnabled = true;
+        dialog.Content = dialog.Resolution;
+        dialog.Resolution.Width = dialog.Resolution.MaxWidth;
+        list.MaxHeight = Math.Max(80, Math.Min(520, dialog.MaxHeight - 240));
     }
 }
 

@@ -1116,7 +1116,7 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="ConflictListSkip" xml:space="preserve"><value>Überspringen</value></data>
   <data name="ConflictKeepBoth" xml:space="preserve"><value>Umbenennen und beide behalten</value></data>
   <data name="ConflictBulkLabel" xml:space="preserve"><value>Auf alle angezeigten Konflikte anwenden</value></data>
-  <data name="ConflictListCount" xml:space="preserve"><value>{0} Konflikte wurden gefunden (zum Prüfzeitpunkt).</value></data>
+  <data name="ConflictListCount" xml:space="preserve"><value>{0} Konflikte wurden gefunden.</value></data>
   <data name="ConflictListUnknown" xml:space="preserve"><value>{0} bekannte Konflikte werden angezeigt. Die Gesamtzahl steht noch nicht fest; weitere Konflikte können gefunden werden.</value></data>
   <data name="ConflictListError" xml:space="preserve"><value>Einige Elemente konnten nicht geprüft werden. Prüfen Sie die Details, brechen Sie ab und versuchen Sie es erneut.</value></data>
   <data name="ConflictListStatus" xml:space="preserve"><value>Ohne Auswahl: {0} · Prüfung läuft: {1}. Ihre Auswahl wird erst mit „Weiter“ übernommen.</value></data>
@@ -1124,6 +1124,7 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="ConflictCheckingRemaining" xml:space="preserve"><value>Informationen zu {0} Elementen werden geprüft…</value></data>
   <data name="ConflictReadyToContinue" xml:space="preserve"><value>Wählen Sie „Weiter“, um Ihre Auswahl anzuwenden.</value></data>
   <data name="ConflictSizeBytes" xml:space="preserve"><value>{0:N0} Bytes</value></data>
+  <data name="ConflictListCountOne" xml:space="preserve"><value>{0} Konflikt wurde gefunden.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
   <data name="Guide1817Body" xml:space="preserve"><value>• Überschreibabfragen im Windows-11-Stil gestaltet. Größe, Änderungsdatum und weitere Angaben von Quelle und Ziel lassen sich vergleichen.
