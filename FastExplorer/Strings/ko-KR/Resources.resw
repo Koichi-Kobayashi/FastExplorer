@@ -1089,6 +1089,41 @@ Ctrl+C, X, V: 복사, 잘라내기, 붙여넣기 / Ctrl+Z, Y: 실행 취소, 다
   <data name="RenameErrorFailed" xml:space="preserve"><value>항목의 이름을 변경할 수 없습니다.</value></data>
   <data name="RenameErrorInProgress" xml:space="preserve"><value>이 항목의 이름을 이미 변경하고 있습니다.</value></data>
 
+  <data name="ConflictExists" xml:space="preserve"><value>대상에 같은 이름의 파일이 이미 있습니다.</value></data>
+  <data name="ConflictSingle" xml:space="preserve"><value>충돌하는 파일: 1개 (확인 시점)</value></data>
+  <data name="ConflictCount" xml:space="preserve"><value>충돌하는 파일: {0}개 (확인 시점)</value></data>
+  <data name="ConflictUnknown" xml:space="preserve"><value>전체 충돌 수는 아직 확정되지 않았습니다. 발견되는 충돌을 순서대로 확인합니다.</value></data>
+  <data name="ConflictFrom" xml:space="preserve"><value>원본</value></data>
+  <data name="ConflictTo" xml:space="preserve"><value>대상</value></data>
+  <data name="ConflictApplyAll" xml:space="preserve"><value>이 작업의 이후 충돌에도 적용</value></data>
+  <data name="ConflictReplace" xml:space="preserve"><value>파일 바꾸기</value></data>
+  <data name="ConflictSkip" xml:space="preserve"><value>이 파일 건너뛰기</value></data>
+  <data name="ConflictCompare" xml:space="preserve"><value>파일 정보 비교</value></data>
+  <data name="ConflictDecide" xml:space="preserve"><value>파일별로 결정</value></data>
+  <data name="ConflictBack" xml:space="preserve"><value>뒤로</value></data>
+  <data name="ConflictLoading" xml:space="preserve"><value>파일 정보를 읽는 중…</value></data>
+  <data name="ConflictSelect" xml:space="preserve"><value>유지할 파일을 선택하세요. 둘 다 선택하면 원본 파일을 다른 이름으로 저장합니다.</value></data>
+  <data name="ConflictBatchLimit" xml:space="preserve"><value>이 화면에서는 최대 {0}개 파일을 결정합니다. 나머지 충돌과 새 충돌은 이후에 확인합니다.</value></data>
+  <data name="ConflictAllSource" xml:space="preserve"><value>모든 원본 파일 선택</value></data>
+  <data name="ConflictAllDestination" xml:space="preserve"><value>모든 대상 파일 선택</value></data>
+  <data name="ConflictAllBoth" xml:space="preserve"><value>모두 둘 다 유지</value></data>
+  <data name="ConflictContinue" xml:space="preserve"><value>계속</value></data>
+  <data name="ConflictReadError" xml:space="preserve"><value>파일 정보를 읽을 수 없습니다. 뒤로 가서 다시 시도하거나 작업을 취소하세요.</value></data>
+  <data name="ConflictTitle" xml:space="preserve"><value>파일 바꾸기 또는 건너뛰기</value></data>
+  <data name="ConflictListTitle" xml:space="preserve"><value>파일 이름이 충돌합니다</value></data>
+  <data name="ConflictDetails" xml:space="preserve"><value>자세히</value></data>
+  <data name="ConflictChooseAction" xml:space="preserve"><value>작업 선택</value></data>
+  <data name="ConflictListSkip" xml:space="preserve"><value>건너뛰기</value></data>
+  <data name="ConflictKeepBoth" xml:space="preserve"><value>이름을 바꾸고 둘 다 유지</value></data>
+  <data name="ConflictBulkLabel" xml:space="preserve"><value>표시된 모든 충돌에 적용</value></data>
+  <data name="ConflictListCount" xml:space="preserve"><value>충돌 {0}개를 찾았습니다 (확인 시점).</value></data>
+  <data name="ConflictListUnknown" xml:space="preserve"><value>확인된 충돌 {0}개를 표시합니다. 전체 수는 아직 확정되지 않았으며 추가 충돌이 발견될 수 있습니다.</value></data>
+  <data name="ConflictListError" xml:space="preserve"><value>일부 항목을 확인할 수 없습니다. 자세한 내용을 확인한 다음 취소하고 다시 시도하세요.</value></data>
+  <data name="ConflictListStatus" xml:space="preserve"><value>미선택: {0}개 · 정보 확인 중: {1}개. 계속을 눌러야 선택한 작업이 적용됩니다.</value></data>
+  <data name="ConflictSelectRemaining" xml:space="preserve"><value>남은 {0}개 항목의 작업을 선택하세요.</value></data>
+  <data name="ConflictCheckingRemaining" xml:space="preserve"><value>{0}개 항목의 정보를 확인하는 중…</value></data>
+  <data name="ConflictReadyToContinue" xml:space="preserve"><value>선택한 작업을 실행하려면 계속을 누르세요.</value></data>
+  <data name="ConflictSizeBytes" xml:space="preserve"><value>{0:N0}바이트</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>2026년 10월 4일 이후의 Git 변경 사항을 버전 태그별로 묶어 최신순으로 표시합니다.</value></data>
   <data name="Guide1817Body" xml:space="preserve"><value>• 복사·이동 덮어쓰기 확인을 Windows 11 스타일로 개선하고 원본과 대상의 크기, 수정 날짜 등을 비교할 수 있게 했습니다.

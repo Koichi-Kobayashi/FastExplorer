@@ -1089,6 +1089,103 @@ Ctrl+C・X・V：コピー・切り取り・貼り付け / Ctrl+Z・Y：元に�
   <data name="RenameErrorFailed" xml:space="preserve"><value>名前を変更できませんでした。</value></data>
   <data name="RenameErrorInProgress" xml:space="preserve"><value>この項目の名前変更は既に処理中です。</value></data>
 
+  <data name="ConflictExists" xml:space="preserve">
+    <value>コピー先に同じ名前のファイルがあります。</value>
+  </data>
+  <data name="ConflictSingle" xml:space="preserve">
+    <value>競合するファイル: 1件（確認時点）</value>
+  </data>
+  <data name="ConflictCount" xml:space="preserve">
+    <value>競合するファイル: {0}件（確認時点）</value>
+  </data>
+  <data name="ConflictUnknown" xml:space="preserve">
+    <value>競合件数は未確定です。見つかった競合から順に確認します。</value>
+  </data>
+  <data name="ConflictFrom" xml:space="preserve">
+    <value>コピー元</value>
+  </data>
+  <data name="ConflictTo" xml:space="preserve">
+    <value>コピー先</value>
+  </data>
+  <data name="ConflictApplyAll" xml:space="preserve">
+    <value>この操作の以降の競合にも適用する</value>
+  </data>
+  <data name="ConflictReplace" xml:space="preserve">
+    <value>ファイルを置き換える</value>
+  </data>
+  <data name="ConflictSkip" xml:space="preserve">
+    <value>ファイルは置き換えずスキップする</value>
+  </data>
+  <data name="ConflictCompare" xml:space="preserve">
+    <value>ファイルの情報を比較する</value>
+  </data>
+  <data name="ConflictDecide" xml:space="preserve">
+    <value>ファイルごとに決定する</value>
+  </data>
+  <data name="ConflictBack" xml:space="preserve">
+    <value>戻る</value>
+  </data>
+  <data name="ConflictLoading" xml:space="preserve">
+    <value>ファイル情報を読み込んでいます…</value>
+  </data>
+  <data name="ConflictSelect" xml:space="preserve">
+    <value>残すファイルを選択してください。両方を選ぶと、コピー元を別の名前で保存します。</value>
+  </data>
+  <data name="ConflictBatchLimit" xml:space="preserve">
+    <value>この画面では最大{0}件を判断します。残りや新しい競合は続けて確認します。</value>
+  </data>
+  <data name="ConflictAllSource" xml:space="preserve">
+    <value>すべてコピー元</value>
+  </data>
+  <data name="ConflictAllDestination" xml:space="preserve">
+    <value>すべてコピー先</value>
+  </data>
+  <data name="ConflictAllBoth" xml:space="preserve">
+    <value>すべて両方保持</value>
+  </data>
+  <data name="ConflictContinue" xml:space="preserve">
+    <value>続行</value>
+  </data>
+  <data name="ConflictReadError" xml:space="preserve">
+    <value>ファイル情報を取得できません。戻って再確認するか、操作をキャンセルしてください。</value>
+  </data>
+  <data name="ConflictTitle" xml:space="preserve">
+    <value>ファイルの置換またはスキップ</value>
+  </data>
+  <data name="ConflictListTitle" xml:space="preserve">
+    <value>ファイル名が競合しています</value>
+  </data>
+  <data name="ConflictDetails" xml:space="preserve">
+    <value>詳細</value>
+  </data>
+  <data name="ConflictChooseAction" xml:space="preserve">
+    <value>操作を選択</value>
+  </data>
+  <data name="ConflictListSkip" xml:space="preserve">
+    <value>スキップする</value>
+  </data>
+  <data name="ConflictKeepBoth" xml:space="preserve">
+    <value>名前を変更して両方保持</value>
+  </data>
+  <data name="ConflictBulkLabel" xml:space="preserve">
+    <value>表示中のすべての競合する項目に適用</value>
+  </data>
+  <data name="ConflictListCount" xml:space="preserve">
+    <value>{0}件の競合が見つかりました（確認時点）。</value>
+  </data>
+  <data name="ConflictListUnknown" xml:space="preserve">
+    <value>確認済みの競合{0}件を表示しています。件数は未確定で、ほかにも競合が見つかる場合があります。</value>
+  </data>
+  <data name="ConflictListError" xml:space="preserve">
+    <value>情報を確認できない項目があります。詳細を確認し、キャンセルして再試行してください。</value>
+  </data>
+  <data name="ConflictListStatus" xml:space="preserve">
+    <value>未選択: {0}件 · 情報確認中: {1}件。続行を押すまで判断は確定しません。</value>
+  </data>
+  <data name="ConflictSelectRemaining" xml:space="preserve"><value>あと{0}件の操作を選択してください。</value></data>
+  <data name="ConflictCheckingRemaining" xml:space="preserve"><value>{0}件のファイル情報を確認しています…</value></data>
+  <data name="ConflictReadyToContinue" xml:space="preserve"><value>「続行」を押すと、選択した操作を実行します。</value></data>
+  <data name="ConflictSizeBytes" xml:space="preserve"><value>{0:N0} バイト</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>2026年10月4日以降のGit履歴を、バージョンタグごとにまとめています。新しい順に表示しています。</value></data>
   <data name="Guide1817Body" xml:space="preserve"><value>• コピー・移動の上書き確認をWindows 11風の画面へ改善し、コピー元とコピー先のサイズ・更新日時などを比較できるようにしました。
@@ -1205,100 +1302,4 @@ Ctrl+C・X・V：コピー・切り取り・貼り付け / Ctrl+Z・Y：元に�
 • ごみ箱の復元・完全削除に失敗した項目を一覧に保持。
 • 名前変更中の入力・タグ更新時の選択・プレビューの同期を改善し、ファイル監視の復旧時に一覧を再読み込み。
 • コマンド補完、タブ終了・分割解除時の監視管理、一覧のバインディング警告とStore更新確認の例外を修正。</value></data>
-  <data name="ConflictExists" xml:space="preserve">
-    <value>コピー先に同じ名前のファイルがあります。</value>
-  </data>
-  <data name="ConflictSingle" xml:space="preserve">
-    <value>競合するファイル: 1件（確認時点）</value>
-  </data>
-  <data name="ConflictCount" xml:space="preserve">
-    <value>競合するファイル: {0}件（確認時点）</value>
-  </data>
-  <data name="ConflictUnknown" xml:space="preserve">
-    <value>競合件数は未確定です。見つかった競合から順に確認します。</value>
-  </data>
-  <data name="ConflictFrom" xml:space="preserve">
-    <value>コピー元</value>
-  </data>
-  <data name="ConflictTo" xml:space="preserve">
-    <value>コピー先</value>
-  </data>
-  <data name="ConflictApplyAll" xml:space="preserve">
-    <value>この操作の以降の競合にも適用する</value>
-  </data>
-  <data name="ConflictReplace" xml:space="preserve">
-    <value>ファイルを置き換える</value>
-  </data>
-  <data name="ConflictSkip" xml:space="preserve">
-    <value>ファイルは置き換えずスキップする</value>
-  </data>
-  <data name="ConflictCompare" xml:space="preserve">
-    <value>ファイルの情報を比較する</value>
-  </data>
-  <data name="ConflictDecide" xml:space="preserve">
-    <value>ファイルごとに決定する</value>
-  </data>
-  <data name="ConflictBack" xml:space="preserve">
-    <value>戻る</value>
-  </data>
-  <data name="ConflictLoading" xml:space="preserve">
-    <value>ファイル情報を読み込んでいます…</value>
-  </data>
-  <data name="ConflictSelect" xml:space="preserve">
-    <value>残すファイルを選択してください。両方を選ぶと、コピー元を別の名前で保存します。</value>
-  </data>
-  <data name="ConflictBatchLimit" xml:space="preserve">
-    <value>この画面では最大{0}件を判断します。残りや新しい競合は続けて確認します。</value>
-  </data>
-  <data name="ConflictAllSource" xml:space="preserve">
-    <value>すべてコピー元</value>
-  </data>
-  <data name="ConflictAllDestination" xml:space="preserve">
-    <value>すべてコピー先</value>
-  </data>
-  <data name="ConflictAllBoth" xml:space="preserve">
-    <value>すべて両方保持</value>
-  </data>
-  <data name="ConflictContinue" xml:space="preserve">
-    <value>続行</value>
-  </data>
-  <data name="ConflictReadError" xml:space="preserve">
-    <value>ファイル情報を取得できません。戻って再確認するか、操作をキャンセルしてください。</value>
-  </data>
-  <data name="ConflictTitle" xml:space="preserve">
-    <value>ファイルの置換またはスキップ</value>
-  </data>
-  <data name="ConflictListTitle" xml:space="preserve">
-    <value>ファイル名が競合しています</value>
-  </data>
-  <data name="ConflictDetails" xml:space="preserve">
-    <value>詳細</value>
-  </data>
-  <data name="ConflictChooseAction" xml:space="preserve">
-    <value>操作を選択</value>
-  </data>
-  <data name="ConflictListSkip" xml:space="preserve">
-    <value>スキップする</value>
-  </data>
-  <data name="ConflictKeepBoth" xml:space="preserve">
-    <value>名前を変更して両方保持</value>
-  </data>
-  <data name="ConflictBulkLabel" xml:space="preserve">
-    <value>表示中のすべての競合する項目に適用</value>
-  </data>
-  <data name="ConflictListCount" xml:space="preserve">
-    <value>{0}件の競合が見つかりました（確認時点）。</value>
-  </data>
-  <data name="ConflictListUnknown" xml:space="preserve">
-    <value>確認済みの競合{0}件を表示しています。件数は未確定で、ほかにも競合が見つかる場合があります。</value>
-  </data>
-  <data name="ConflictListError" xml:space="preserve">
-    <value>情報を確認できない項目があります。詳細を確認し、キャンセルして再試行してください。</value>
-  </data>
-  <data name="ConflictListStatus" xml:space="preserve">
-    <value>未選択: {0}件 · 情報確認中: {1}件。続行を押すまで判断は確定しません。</value>
-  </data>
-  <data name="ConflictSelectRemaining" xml:space="preserve"><value>あと{0}件の操作を選択してください。</value></data>
-  <data name="ConflictCheckingRemaining" xml:space="preserve"><value>{0}件のファイル情報を確認しています…</value></data>
-  <data name="ConflictReadyToContinue" xml:space="preserve"><value>「続行」を押すと、選択した操作を実行します。</value></data>
 </root>

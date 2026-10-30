@@ -1089,6 +1089,41 @@ Ctrl+C, X, V: कॉपी, कट, पेस्ट / Ctrl+Z, Y: पूर्व
   <data name="RenameErrorFailed" xml:space="preserve"><value>आइटम का नाम नहीं बदला जा सका।</value></data>
   <data name="RenameErrorInProgress" xml:space="preserve"><value>इस आइटम का नाम पहले से बदला जा रहा है।</value></data>
 
+  <data name="ConflictExists" xml:space="preserve"><value>गंतव्य पर इस नाम की फ़ाइल पहले से मौजूद है।</value></data>
+  <data name="ConflictSingle" xml:space="preserve"><value>एक ही नाम वाली फ़ाइलें: 1 (जाँच के समय)</value></data>
+  <data name="ConflictCount" xml:space="preserve"><value>एक ही नाम वाली फ़ाइलें: {0} (जाँच के समय)</value></data>
+  <data name="ConflictUnknown" xml:space="preserve"><value>एक ही नाम वाली फ़ाइलों की कुल संख्या अभी ज्ञात नहीं है। मिलने पर उनकी पुष्टि की जाएगी।</value></data>
+  <data name="ConflictFrom" xml:space="preserve"><value>स्रोत</value></data>
+  <data name="ConflictTo" xml:space="preserve"><value>गंतव्य</value></data>
+  <data name="ConflictApplyAll" xml:space="preserve"><value>इस कार्रवाई में आगे मिलने वाली समान नाम की फ़ाइलों पर भी लागू करें</value></data>
+  <data name="ConflictReplace" xml:space="preserve"><value>फ़ाइल बदलें</value></data>
+  <data name="ConflictSkip" xml:space="preserve"><value>इस फ़ाइल को छोड़ें</value></data>
+  <data name="ConflictCompare" xml:space="preserve"><value>फ़ाइलों की जानकारी की तुलना करें</value></data>
+  <data name="ConflictDecide" xml:space="preserve"><value>हर फ़ाइल के लिए तय करें</value></data>
+  <data name="ConflictBack" xml:space="preserve"><value>वापस</value></data>
+  <data name="ConflictLoading" xml:space="preserve"><value>फ़ाइलों की जानकारी पढ़ी जा रही है…</value></data>
+  <data name="ConflictSelect" xml:space="preserve"><value>रखने वाली फ़ाइलें चुनें। दोनों चुनने पर स्रोत फ़ाइल को दूसरे नाम से सहेजा जाएगा।</value></data>
+  <data name="ConflictBatchLimit" xml:space="preserve"><value>यहाँ अधिकतम {0} फ़ाइलों के लिए तय करें। शेष और नई समान नाम वाली फ़ाइलों की पुष्टि बाद में की जाएगी।</value></data>
+  <data name="ConflictAllSource" xml:space="preserve"><value>सभी स्रोत फ़ाइलें चुनें</value></data>
+  <data name="ConflictAllDestination" xml:space="preserve"><value>सभी गंतव्य फ़ाइलें चुनें</value></data>
+  <data name="ConflictAllBoth" xml:space="preserve"><value>सभी के लिए दोनों रखें</value></data>
+  <data name="ConflictContinue" xml:space="preserve"><value>जारी रखें</value></data>
+  <data name="ConflictReadError" xml:space="preserve"><value>फ़ाइलों की जानकारी नहीं पढ़ी जा सकी। वापस जाकर फिर कोशिश करें या कार्रवाई रद्द करें।</value></data>
+  <data name="ConflictTitle" xml:space="preserve"><value>फ़ाइलें बदलें या छोड़ें</value></data>
+  <data name="ConflictListTitle" xml:space="preserve"><value>फ़ाइलों के नाम समान हैं</value></data>
+  <data name="ConflictDetails" xml:space="preserve"><value>विवरण</value></data>
+  <data name="ConflictChooseAction" xml:space="preserve"><value>कार्रवाई चुनें</value></data>
+  <data name="ConflictListSkip" xml:space="preserve"><value>छोड़ें</value></data>
+  <data name="ConflictKeepBoth" xml:space="preserve"><value>नाम बदलकर दोनों रखें</value></data>
+  <data name="ConflictBulkLabel" xml:space="preserve"><value>दिखाई गई सभी समान नाम वाली फ़ाइलों पर लागू करें</value></data>
+  <data name="ConflictListCount" xml:space="preserve"><value>{0} समान नाम वाली फ़ाइलें मिलीं (जाँच के समय)।</value></data>
+  <data name="ConflictListUnknown" xml:space="preserve"><value>{0} ज्ञात समान नाम वाली फ़ाइलें दिखाई जा रही हैं। कुल संख्या अभी ज्ञात नहीं है; और फ़ाइलें मिल सकती हैं।</value></data>
+  <data name="ConflictListError" xml:space="preserve"><value>कुछ आइटम की पुष्टि नहीं हो सकी। उनके विवरण देखें, फिर रद्द करके दोबारा कोशिश करें।</value></data>
+  <data name="ConflictListStatus" xml:space="preserve"><value>चयन बाकी: {0} · जानकारी की जाँच जारी: {1}। आपके विकल्प केवल जारी रखें चुनने पर लागू होंगे।</value></data>
+  <data name="ConflictSelectRemaining" xml:space="preserve"><value>शेष {0} आइटम के लिए कार्रवाई चुनें।</value></data>
+  <data name="ConflictCheckingRemaining" xml:space="preserve"><value>{0} आइटम की जानकारी जाँची जा रही है…</value></data>
+  <data name="ConflictReadyToContinue" xml:space="preserve"><value>अपने विकल्प लागू करने के लिए जारी रखें चुनें।</value></data>
+  <data name="ConflictSizeBytes" xml:space="preserve"><value>{0:N0} बाइट</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>4 अक्टूबर 2026 से Git में हुए बदलाव, संस्करण टैग के अनुसार समूहों में, सबसे नए पहले।</value></data>
   <data name="Guide1817Body" xml:space="preserve"><value>• कॉपी/मूव की ओवरराइट पुष्टि Windows 11 शैली में सुधारी। स्रोत और लक्ष्य का आकार, संशोधन तारीख तथा अन्य विवरण की तुलना कर सकते हैं।

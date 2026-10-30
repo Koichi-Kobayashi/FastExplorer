@@ -22,6 +22,7 @@ internal sealed class ConflictResolutionView : StackPanel
     internal bool IsListMode => !_prompt.Single;
     internal ConflictListView? ListView { get; private set; }
     internal static string Text(string key, string fallback) => LocalizationHelper.GetString(key, fallback);
+    internal static string FormatSize(long bytes) => string.Format(Text("ConflictSizeBytes", "{0:N0} bytes"), bytes);
 
     internal ConflictResolutionView(ConflictPrompt prompt, Action<string> finish)
     {
@@ -156,7 +157,7 @@ internal sealed class ConflictResolutionView : StackPanel
         panel.Children.Add(Label(source ? Text("ConflictFrom", "コピー元") : Text("ConflictTo", "コピー先")));
         panel.Children.Add(Label(Path.GetFileName(path), 16));
         panel.Children.Add(Label(Path.GetDirectoryName(path) ?? path));
-        panel.Children.Add(Label($"{(source ? details.SourceSize : details.DestinationSize):N0} bytes\n{(source ? details.SourceModified : details.DestinationModified):g}\n{Path.GetExtension(path)}"));
+        panel.Children.Add(Label($"{FormatSize(source ? details.SourceSize : details.DestinationSize)}\n{(source ? details.SourceModified : details.DestinationModified):g}\n{Path.GetExtension(path)}"));
         return panel;
     }
 

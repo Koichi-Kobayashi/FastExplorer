@@ -1089,6 +1089,41 @@ Esta acción no se puede deshacer.</value>
   <data name="RenameErrorFailed" xml:space="preserve"><value>No se pudo cambiar el nombre del elemento.</value></data>
   <data name="RenameErrorInProgress" xml:space="preserve"><value>Ya se está cambiando el nombre de este elemento.</value></data>
 
+  <data name="ConflictExists" xml:space="preserve"><value>El destino ya contiene un archivo con este nombre.</value></data>
+  <data name="ConflictSingle" xml:space="preserve"><value>Archivos en conflicto: 1 (al comprobar)</value></data>
+  <data name="ConflictCount" xml:space="preserve"><value>Archivos en conflicto: {0} (al comprobar)</value></data>
+  <data name="ConflictUnknown" xml:space="preserve"><value>Todavía no se conoce el número total de conflictos. Se confirmarán a medida que se encuentren.</value></data>
+  <data name="ConflictFrom" xml:space="preserve"><value>Origen</value></data>
+  <data name="ConflictTo" xml:space="preserve"><value>Destino</value></data>
+  <data name="ConflictApplyAll" xml:space="preserve"><value>Aplicar a los siguientes conflictos de esta operación</value></data>
+  <data name="ConflictReplace" xml:space="preserve"><value>Reemplazar el archivo</value></data>
+  <data name="ConflictSkip" xml:space="preserve"><value>Omitir este archivo</value></data>
+  <data name="ConflictCompare" xml:space="preserve"><value>Comparar la información de los archivos</value></data>
+  <data name="ConflictDecide" xml:space="preserve"><value>Decidir para cada archivo</value></data>
+  <data name="ConflictBack" xml:space="preserve"><value>Atrás</value></data>
+  <data name="ConflictLoading" xml:space="preserve"><value>Leyendo la información de los archivos…</value></data>
+  <data name="ConflictSelect" xml:space="preserve"><value>Seleccione los archivos que desea conservar. Seleccione ambos para guardar el archivo de origen con otro nombre.</value></data>
+  <data name="ConflictBatchLimit" xml:space="preserve"><value>Decida sobre un máximo de {0} archivos aquí. Los conflictos restantes y nuevos se confirmarán después.</value></data>
+  <data name="ConflictAllSource" xml:space="preserve"><value>Seleccionar todos los archivos de origen</value></data>
+  <data name="ConflictAllDestination" xml:space="preserve"><value>Seleccionar todos los archivos de destino</value></data>
+  <data name="ConflictAllBoth" xml:space="preserve"><value>Conservar ambos para todos</value></data>
+  <data name="ConflictContinue" xml:space="preserve"><value>Continuar</value></data>
+  <data name="ConflictReadError" xml:space="preserve"><value>No se pudo leer la información de los archivos. Vuelva atrás e inténtelo de nuevo, o cancele la operación.</value></data>
+  <data name="ConflictTitle" xml:space="preserve"><value>Reemplazar u omitir archivos</value></data>
+  <data name="ConflictListTitle" xml:space="preserve"><value>Hay nombres de archivo en conflicto</value></data>
+  <data name="ConflictDetails" xml:space="preserve"><value>Detalles</value></data>
+  <data name="ConflictChooseAction" xml:space="preserve"><value>Seleccionar una acción</value></data>
+  <data name="ConflictListSkip" xml:space="preserve"><value>Omitir</value></data>
+  <data name="ConflictKeepBoth" xml:space="preserve"><value>Cambiar el nombre y conservar ambos</value></data>
+  <data name="ConflictBulkLabel" xml:space="preserve"><value>Aplicar a todos los conflictos mostrados</value></data>
+  <data name="ConflictListCount" xml:space="preserve"><value>Se encontraron {0} conflictos (al comprobar).</value></data>
+  <data name="ConflictListUnknown" xml:space="preserve"><value>Se muestran {0} conflictos conocidos. Todavía no se conoce el total; pueden encontrarse más conflictos.</value></data>
+  <data name="ConflictListError" xml:space="preserve"><value>No se pudieron verificar algunos elementos. Revise sus detalles, cancele y vuelva a intentarlo.</value></data>
+  <data name="ConflictListStatus" xml:space="preserve"><value>Sin decidir: {0} · Comprobando: {1}. Las decisiones solo se aplican al seleccionar Continuar.</value></data>
+  <data name="ConflictSelectRemaining" xml:space="preserve"><value>Seleccione una acción para {0} elementos más.</value></data>
+  <data name="ConflictCheckingRemaining" xml:space="preserve"><value>Comprobando la información de {0} elementos…</value></data>
+  <data name="ConflictReadyToContinue" xml:space="preserve"><value>Seleccione Continuar para aplicar sus decisiones.</value></data>
+  <data name="ConflictSizeBytes" xml:space="preserve"><value>{0:N0} bytes</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Cambios de Git desde el 4 de octubre de 2026, agrupados por etiqueta de versión, del más reciente al más antiguo.</value></data>
   <data name="Guide1817Body" xml:space="preserve"><value>• Rediseñada la confirmación de sobrescritura con estilo Windows 11, comparando tamaño, fecha de modificación y otros datos de origen y destino.

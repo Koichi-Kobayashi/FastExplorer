@@ -1089,6 +1089,41 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="RenameErrorFailed" xml:space="preserve"><value>无法重命名此项目。</value></data>
   <data name="RenameErrorInProgress" xml:space="preserve"><value>正在重命名此项目。</value></data>
 
+  <data name="ConflictExists" xml:space="preserve"><value>目标位置已包含同名文件。</value></data>
+  <data name="ConflictSingle" xml:space="preserve"><value>冲突文件：1 个（检查时）</value></data>
+  <data name="ConflictCount" xml:space="preserve"><value>冲突文件：{0} 个（检查时）</value></data>
+  <data name="ConflictUnknown" xml:space="preserve"><value>冲突总数尚未确定。将按发现顺序确认冲突。</value></data>
+  <data name="ConflictFrom" xml:space="preserve"><value>源文件</value></data>
+  <data name="ConflictTo" xml:space="preserve"><value>目标文件</value></data>
+  <data name="ConflictApplyAll" xml:space="preserve"><value>应用于此操作后续的冲突</value></data>
+  <data name="ConflictReplace" xml:space="preserve"><value>替换文件</value></data>
+  <data name="ConflictSkip" xml:space="preserve"><value>跳过此文件</value></data>
+  <data name="ConflictCompare" xml:space="preserve"><value>比较文件信息</value></data>
+  <data name="ConflictDecide" xml:space="preserve"><value>逐个文件决定</value></data>
+  <data name="ConflictBack" xml:space="preserve"><value>返回</value></data>
+  <data name="ConflictLoading" xml:space="preserve"><value>正在读取文件信息…</value></data>
+  <data name="ConflictSelect" xml:space="preserve"><value>请选择要保留的文件。选择两者将以其他名称保存源文件。</value></data>
+  <data name="ConflictBatchLimit" xml:space="preserve"><value>在此最多可决定 {0} 个文件。其余冲突和新发现的冲突将在之后确认。</value></data>
+  <data name="ConflictAllSource" xml:space="preserve"><value>选择所有源文件</value></data>
+  <data name="ConflictAllDestination" xml:space="preserve"><value>选择所有目标文件</value></data>
+  <data name="ConflictAllBoth" xml:space="preserve"><value>全部保留两者</value></data>
+  <data name="ConflictContinue" xml:space="preserve"><value>继续</value></data>
+  <data name="ConflictReadError" xml:space="preserve"><value>无法读取文件信息。请返回后重试，或取消此操作。</value></data>
+  <data name="ConflictTitle" xml:space="preserve"><value>替换或跳过文件</value></data>
+  <data name="ConflictListTitle" xml:space="preserve"><value>文件名存在冲突</value></data>
+  <data name="ConflictDetails" xml:space="preserve"><value>详细信息</value></data>
+  <data name="ConflictChooseAction" xml:space="preserve"><value>选择操作</value></data>
+  <data name="ConflictListSkip" xml:space="preserve"><value>跳过</value></data>
+  <data name="ConflictKeepBoth" xml:space="preserve"><value>重命名并保留两者</value></data>
+  <data name="ConflictBulkLabel" xml:space="preserve"><value>应用于显示的所有冲突</value></data>
+  <data name="ConflictListCount" xml:space="preserve"><value>发现 {0} 个冲突（检查时）。</value></data>
+  <data name="ConflictListUnknown" xml:space="preserve"><value>正在显示 {0} 个已知冲突。总数尚未确定，之后可能发现更多冲突。</value></data>
+  <data name="ConflictListError" xml:space="preserve"><value>无法验证某些项目。请查看详细信息，然后取消并重试。</value></data>
+  <data name="ConflictListStatus" xml:space="preserve"><value>未选择：{0} 个 · 正在检查：{1} 个。仅在选择“继续”后才会应用所选操作。</value></data>
+  <data name="ConflictSelectRemaining" xml:space="preserve"><value>请为其余 {0} 个项目选择操作。</value></data>
+  <data name="ConflictCheckingRemaining" xml:space="preserve"><value>正在检查 {0} 个项目的信息…</value></data>
+  <data name="ConflictReadyToContinue" xml:space="preserve"><value>选择“继续”以执行所选操作。</value></data>
+  <data name="ConflictSizeBytes" xml:space="preserve"><value>{0:N0} 字节</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
   <data name="Guide1817Body" xml:space="preserve"><value>• 将复制和移动的覆盖确认改为Windows 11风格，可比较源文件与目标文件的大小、修改日期等信息。

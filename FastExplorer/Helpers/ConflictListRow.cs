@@ -19,13 +19,13 @@ internal sealed class ConflictListRow(ConflictPath path, string sourceBase, stri
     public string DestinationPath => Path.Destination;
     public string SourceLabel => ConflictResolutionView.Text("ConflictFrom", "コピー元");
     public string DestinationLabel => ConflictResolutionView.Text("ConflictTo", "コピー先");
-    public string SourceInformation => Details is { } detail ? $"{detail.SourceSize:N0} bytes · {detail.SourceModified:g}" : DetailText;
-    public string DestinationInformation => Details is { } detail ? $"{detail.DestinationSize:N0} bytes · {detail.DestinationModified:g}" : DetailText;
+    public string SourceInformation => Details is { } detail ? $"{ConflictResolutionView.FormatSize(detail.SourceSize)} · {detail.SourceModified:g}" : DetailText;
+    public string DestinationInformation => Details is { } detail ? $"{ConflictResolutionView.FormatSize(detail.DestinationSize)} · {detail.DestinationModified:g}" : DetailText;
     public string Name => System.IO.Path.GetFileName(Path.Source);
     public string Location => ShortLocation(sourceBase, Path.Source) + " → " + ShortLocation(destinationBase, Path.Destination);
     public string AbsolutePaths => Path.Source + "\n→\n" + Path.Destination;
     public string DetailText => Details is { } detail
-        ? $"{ConflictResolutionView.Text("ConflictFrom", "コピー元")}: {Path.Source}\n{detail.SourceSize:N0} bytes · {detail.SourceModified:g}\n\n{ConflictResolutionView.Text("ConflictTo", "コピー先")}: {Path.Destination}\n{detail.DestinationSize:N0} bytes · {detail.DestinationModified:g}\n{System.IO.Path.GetExtension(Path.Source)}"
+        ? $"{ConflictResolutionView.Text("ConflictFrom", "コピー元")}: {Path.Source}\n{ConflictResolutionView.FormatSize(detail.SourceSize)} · {detail.SourceModified:g}\n\n{ConflictResolutionView.Text("ConflictTo", "コピー先")}: {Path.Destination}\n{ConflictResolutionView.FormatSize(detail.DestinationSize)} · {detail.DestinationModified:g}\n{System.IO.Path.GetExtension(Path.Source)}"
         : Error ?? ConflictResolutionView.Text("ConflictLoading", "ファイル情報を読み込んでいます…");
     public string? Error { get; private set; }
     private ConflictAction _action;
