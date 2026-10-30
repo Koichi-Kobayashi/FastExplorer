@@ -13,6 +13,14 @@ internal sealed class ConflictListRow(ConflictPath path, string sourceBase, stri
 {
     internal ConflictPath Path { get; } = path;
     internal ConflictDetails? Details { get; private set; }
+    public FastExplorer.Models.FileSystemItem IconItem { get; } = new()
+    { FullPath = path.Source, Name = System.IO.Path.GetFileName(path.Source), Extension = System.IO.Path.GetExtension(path.Source) };
+    public string SourcePath => Path.Source;
+    public string DestinationPath => Path.Destination;
+    public string SourceLabel => ConflictResolutionView.Text("ConflictFrom", "コピー元");
+    public string DestinationLabel => ConflictResolutionView.Text("ConflictTo", "コピー先");
+    public string SourceInformation => Details is { } detail ? $"{detail.SourceSize:N0} bytes · {detail.SourceModified:g}" : DetailText;
+    public string DestinationInformation => Details is { } detail ? $"{detail.DestinationSize:N0} bytes · {detail.DestinationModified:g}" : DetailText;
     public string Name => System.IO.Path.GetFileName(Path.Source);
     public string Location => ShortLocation(sourceBase, Path.Source) + " → " + ShortLocation(destinationBase, Path.Destination);
     public string AbsolutePaths => Path.Source + "\n→\n" + Path.Destination;
@@ -35,6 +43,7 @@ internal sealed class ConflictListRow(ConflictPath path, string sourceBase, stri
     {
         Details = details; Error = error;
         Notify(nameof(DetailText)); Notify(nameof(Error));
+        Notify(nameof(SourceInformation)); Notify(nameof(DestinationInformation));
     }
 
     internal static IReadOnlyList<ConflictActionOption> CreateActions() => new[]

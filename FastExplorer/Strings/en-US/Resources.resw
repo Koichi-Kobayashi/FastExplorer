@@ -1298,4 +1298,7 @@ This action cannot be undone.</value>
   <data name="ConflictListStatus" xml:space="preserve">
     <value>Undecided: {0} · Checking: {1}. Decisions are committed only when you select Continue.</value>
   </data>
+  <data name="ConflictSelectRemaining" xml:space="preserve"><value>Choose an action for {0} more items.</value></data>
+  <data name="ConflictCheckingRemaining" xml:space="preserve"><value>Checking information for {0} items…</value></data>
+  <data name="ConflictReadyToContinue" xml:space="preserve"><value>Select Continue to apply your choices.</value></data>
 </root>

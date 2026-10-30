@@ -78,7 +78,12 @@ internal partial class ConflictListView : UserControl, INotifyPropertyChanged
         int loading = Rows.Count(row => row.Details == null && row.Error == null);
         Status.Text = Rows.Any(row => row.Error != null)
             ? ConflictResolutionView.Text("ConflictListError", "情報を確認できない項目があります。詳細を確認し、キャンセルして再試行してください。")
-            : string.Format(ConflictResolutionView.Text("ConflictListStatus", "未選択: {0}件 · 情報確認中: {1}件。続行を押すまで判断は確定しません。"), pending, loading);
+            : pending > 0
+                ? string.Format(ConflictResolutionView.Text("ConflictSelectRemaining", "Choose an action for {0} more items."), pending)
+                    + (loading > 0 ? " " + string.Format(ConflictResolutionView.Text("ConflictCheckingRemaining", "Checking information for {0} items…"), loading) : "")
+                : loading > 0
+                    ? string.Format(ConflictResolutionView.Text("ConflictCheckingRemaining", "Checking information for {0} items…"), loading)
+                    : ConflictResolutionView.Text("ConflictReadyToContinue", "Select Continue to apply your choices.");
         PropertyChanged?.Invoke(this, new(nameof(CanContinue)));
     }
 

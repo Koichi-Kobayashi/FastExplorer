@@ -121,6 +121,27 @@ internal static partial class Program
         Assert(large.Rows.All(row => row.IsCompact), "Narrow list did not adapt its action column.");
         large.StopLoading();
 
+        var smallOperation = new FileTransferContext();
+        foreach (var row in large.Rows.Take(3)) smallOperation.Plan(row.Path.Source, row.Path.Destination, TransferKind.Copy);
+        smallOperation.DiscoverConflicts();
+        var small = new ConflictListView(new(smallOperation, large.Rows[0].Path.Source, large.Rows[0].Path.Destination), _ => { })
+            { Width = 720, MaxHeight = 500 };
+        PumpTransfer(small.InitializeAsync());
+        void LayoutSmall()
+        {
+            small.Measure(new Size(720, double.PositiveInfinity));
+            small.Arrange(new Rect(new Point(), small.DesiredSize)); small.UpdateLayout();
+        }
+        LayoutSmall();
+        double collapsedHeight = small.DesiredSize.Height;
+        Assert(double.IsNaN(small.Height) && collapsedHeight < 450, "Three conflicts retained an oversized fixed-height list.");
+        small.Rows[0].DetailsExpanded = true; LayoutSmall();
+        Assert(small.DesiredSize.Height > collapsedHeight && small.DesiredSize.Height <= 500, "Details did not grow within the bounded list.");
+        foreach (var row in small.Rows) row.DetailsExpanded = true;
+        LayoutSmall();
+        Assert(small.DesiredSize.Height <= 500 && small.Rows.All(row => row.SourcePath == row.Path.Source && row.DestinationPath == row.Path.Destination), "Expanded details exceeded the cap or reversed source/destination.");
+        small.StopLoading();
+
         var pair = new FileTransferContext();
         var sameDestination = large.Rows[0].Path.Destination;
         pair.SetChoice(large.Rows[0].Path.Source, sameDestination, large.Rows[0].Details!.Snapshot);

@@ -29,7 +29,7 @@ internal static class OverwriteConfirmation
             dialog.IsPrimaryButtonEnabled = true;
             dialog.Content = dialog.Resolution;
             dialog.Resolution.Width = dialog.Resolution.MaxWidth;
-            void Resize() => list.Height = Math.Clamp((Application.Current?.MainWindow?.ActualHeight ?? 800) - 300, 180, 520);
+            void Resize() => list.MaxHeight = Math.Max(80, Math.Min(520, (Application.Current?.MainWindow?.ActualHeight ?? 800) - 280));
             Resize();
             SizeChangedEventHandler resized = (_, _) => { dialog.Resolution.Width = Math.Max(240, Math.Min(720, (Application.Current?.MainWindow?.ActualWidth ?? 900) - 160)); Resize(); };
             if (Application.Current?.MainWindow is { } owner)
@@ -60,7 +60,7 @@ internal static class OverwriteConfirmation
             dialog.IsPrimaryButtonEnabled = true;
             dialog.Content = dialog.Resolution;
             dialog.Resolution.Width = dialog.Resolution.MaxWidth;
-            list.Height = Math.Clamp(SystemParameters.WorkArea.Height - 320, 180, 520);
+            list.MaxHeight = Math.Max(80, Math.Min(520, dialog.MaxHeight - 240));
         }
         else dialog.Content = new System.Windows.Controls.ScrollViewer { Content = dialog.Resolution,
             MaxHeight = Math.Max(100, dialog.MaxHeight - 180),
