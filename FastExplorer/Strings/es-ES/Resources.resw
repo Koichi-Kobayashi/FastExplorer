@@ -1127,6 +1127,11 @@ Esta acción no se puede deshacer.</value>
   <data name="ConflictListCountOne" xml:space="preserve"><value>Se encontró {0} conflicto.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Cambios de Git desde el 4 de octubre de 2026, agrupados por etiqueta de versión, del más reciente al más antiguo.</value></data>
+  <data name="Guide1818Body" xml:space="preserve"><value>• Se unificó la confirmación de conflictos al copiar y mover en una misma lista, tanto para uno como para varios archivos. Elija una acción por archivo y confirme con «Continuar».
+• Se redujo el espacio vacío de la lista de conflictos y su altura se ajusta al número de elementos. Las listas largas se desplazan sin ocultar los botones de acción.
+• La lista de conflictos muestra iconos y nombres de origen y destino. Los detalles facilitan la comparación de rutas, tamaños y fechas de modificación. Las ayudas emergentes muestran nombres y rutas completos.
+• Todos los textos y unidades de tamaño de los diálogos de conflictos están disponibles en los ocho idiomas compatibles.
+• Se desactivaron los diagnósticos de investigación en la versión normal para reducir el procesamiento innecesario durante las operaciones con archivos y otras tareas.</value></data>
   <data name="Guide1817Body" xml:space="preserve"><value>• Rediseñada la confirmación de sobrescritura con estilo Windows 11, comparando tamaño, fecha de modificación y otros datos de origen y destino.
 • Los conflictos múltiples se muestran en una lista. Elige Reemplazar, Omitir o Conservar ambos por archivo, aplica una opción a toda la lista y consulta detalles.
 • Conservar ambos guarda con otro nombre sin sobrescribir el archivo existente. Las decisiones se confirman al pulsar Continuar.

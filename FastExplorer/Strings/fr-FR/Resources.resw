@@ -1127,6 +1127,11 @@ Cette action est irréversible.</value>
   <data name="ConflictListCountOne" xml:space="preserve"><value>{0} conflit a été trouvé.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1818Body" xml:space="preserve"><value>• La confirmation des conflits lors de la copie et du déplacement utilise désormais la même liste pour un ou plusieurs fichiers. Choisissez une action par fichier et validez avec « Continuer ».
+• Les espaces vides de la liste des conflits ont été réduits et sa hauteur s’adapte au nombre d’éléments. Les longues listes défilent tout en gardant les boutons d’action visibles.
+• La liste des conflits affiche les icônes et les noms source et destination. Les détails facilitent la comparaison des chemins, tailles et dates de modification. Les infobulles affichent les noms et chemins complets.
+• Tous les textes et unités de taille des boîtes de dialogue de conflits sont disponibles dans les huit langues prises en charge.
+• Les diagnostics d’investigation sont désactivés dans la version standard afin de réduire les traitements inutiles lors des opérations sur les fichiers et d’autres tâches.</value></data>
   <data name="Guide1817Body" xml:space="preserve"><value>• Confirmation d’écrasement repensée dans le style Windows 11, avec comparaison des tailles, dates de modification et autres détails source et cible.
 • Conflits multiples présentés en liste. Choisissez Remplacer, Ignorer ou Conserver les deux par fichier, appliquez à toute la liste et dépliez les détails.
 • Conserver les deux enregistre sous un autre nom sans écraser le fichier existant. Les choix sont validés avec Continuer.

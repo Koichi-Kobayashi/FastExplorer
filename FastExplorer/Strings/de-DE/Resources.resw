@@ -1127,6 +1127,11 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="ConflictListCountOne" xml:space="preserve"><value>{0} Konflikt wurde gefunden.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide1818Body" xml:space="preserve"><value>• Die Bestätigung von Dateikonflikten beim Kopieren und Verschieben verwendet jetzt für einzelne und mehrere Konflikte dieselbe Liste. Wählen Sie pro Datei eine Aktion und bestätigen Sie mit „Weiter“.
+• Der Leerraum in der Konfliktliste wurde reduziert. Die Höhe richtet sich nach der Anzahl der Einträge. Lange Listen lassen sich scrollen, während die Aktionsschaltflächen sichtbar bleiben.
+• Die Konfliktliste zeigt Dateisymbole sowie Quell- und Zielnamen. In den Details lassen sich Pfade, Größen und Änderungsdaten leichter vergleichen. Tooltips zeigen vollständige Namen und Pfade.
+• Alle Texte und Größeneinheiten der Dateikonfliktdialoge sind jetzt in allen acht unterstützten Sprachen verfügbar.
+• Diagnosefunktionen für Untersuchungen werden in der regulären Version nicht mehr ausgeführt, um unnötige Verarbeitung bei Dateioperationen und anderen Aufgaben zu reduzieren.</value></data>
   <data name="Guide1817Body" xml:space="preserve"><value>• Überschreibabfragen im Windows-11-Stil gestaltet. Größe, Änderungsdatum und weitere Angaben von Quelle und Ziel lassen sich vergleichen.
 • Mehrere Dateikonflikte erscheinen als Liste. Pro Datei Ersetzen, Überspringen oder Beide behalten wählen, auf die gesamte Liste anwenden und Details aufklappen.
 • Beide behalten speichert unter anderem Namen, ohne die vorhandene Datei zu überschreiben. Entscheidungen werden mit Fortfahren bestätigt.

@@ -42,6 +42,9 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
           <StackPanel Margin="0,16,12,24">
             <TextBlock Text="{localization:LocalizationHelperExtension GuideHistoryNote}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="1.8.18 · 2026-10-30">
+              <TextBlock Text="{localization:LocalizationHelperExtension Guide1818Body}" TextWrapping="Wrap" />
+            </HeaderedContentControl>
             <HeaderedContentControl Style="{StaticResource SettingsSectionStyle}" Header="1.8.17 · 2026-10-30">
               <TextBlock Text="{localization:LocalizationHelperExtension Guide1817Body}" TextWrapping="Wrap" />
             </HeaderedContentControl>
