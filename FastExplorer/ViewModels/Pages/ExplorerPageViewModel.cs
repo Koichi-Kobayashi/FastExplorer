@@ -968,6 +968,9 @@ namespace FastExplorer.ViewModels.Pages
         private void SetTabLocked(ExplorerTab? tab, bool locked)
         {
             if (tab == null || tab.IsLocked == locked || FindTabCollection(tab) is not { } tabs) return;
+#if DEBUG
+            Logging.TabAutomationDiagnostics.Record($"Lock before target={tab.Id} requested={locked}", this);
+#endif
             var selected = SelectedTab;
             var left = SelectedLeftPaneTab;
             var right = SelectedRightPaneTab;
@@ -983,6 +986,9 @@ namespace FastExplorer.ViewModels.Pages
                 SelectedRightPaneTab = right;
             }
             finally { _isInitializing = wasInitializing; }
+#if DEBUG
+            Logging.TabAutomationDiagnostics.Record($"Lock after target={tab.Id} requested={locked}", this);
+#endif
             Application.Current?.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle,
                 new Action(() => TabLockChanged?.Invoke(tab)));
         }

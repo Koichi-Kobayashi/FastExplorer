@@ -9,6 +9,9 @@
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../../FastExplorer/FastExplorer.csproj" /></ItemGroup>
   <ItemGroup>
+    <Compile Include="../ShellOverlayRegression/AutomationShutdownChecks.cs" Link="AutomationShutdownChecks.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <Resource Include="../../FastExplorer/Assets/Icon/FastExplorer.ico" Link="Assets/Icon/FastExplorer.ico" />
   </ItemGroup>
   <ItemGroup>

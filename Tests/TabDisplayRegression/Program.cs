@@ -56,10 +56,17 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--side-context-only") || args.Contains("--interactive-side-context"))
+            if (args.Contains("--automation-lifetime-only"))
+            {
+                CheckAutomationDiagnostics();
+            }
+            else if (args.Contains("--side-context-only") || args.Contains("--interactive-side-context") ||
+                args.Contains("--side-context-ascending-only") || args.Contains("--interactive-side-context-ascending"))
             {
                 CheckLayout(app, service, "Light"); ConfigurePageResources(app);
-                CheckSideContextMenus(app, service, args.Contains("--interactive-side-context"));
+                CheckSideContextMenus(app, service,
+                    args.Contains("--interactive-side-context") || args.Contains("--interactive-side-context-ascending"),
+                    args.Contains("--side-context-ascending-only") || args.Contains("--interactive-side-context-ascending"));
             }
             else if (args.Contains("--favorite-tooltip-only"))
             {

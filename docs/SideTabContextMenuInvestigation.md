@@ -91,3 +91,85 @@ Mouse.PreviewMouseDownEventをRaiseし、実際のルーティングを通す。
 テストで元の不具合が必ず解消したとまでは立証できない。
 未解決は元環境での再現、完全な例外スタックとHWND破棄元の捕捉、および再現手順不明のグループ脱落。
 今回のコミットにはSideのメニュー表示経路と回帰テスト・調査記録だけを含める。
+
+## 追加報告: 下から上への右クリックとロック、終了時のUI Automation例外
+
+追加の再現手順は「Split左で最下段を選択したまま、上のタブを順に右クリックし、
+先頭のダウンロードをメニューからロック」。報告された型はWin32Exceptionではなく
+PresentationCoreのElementNotAvailableException。終了時には、UI Automationのアクセスを拒否する
+InvalidOperationExceptionの通知も報告された。VS出力のthrow通知だけで未処理例外とは分類しない。
+
+WPFの既定動作を条件制御したテストで確認した:
+
+- 期限切れのAutomationPeerに対するクライアントの参照を16回照会すると、
+  `MS.Internal.Automation.ElementProxy.GetPropertyValue(Int32)` がElementNotAvailableExceptionを返す。
+  SourceはPresentationCoreで、日本語文言は追加報告と一致する。
+- 終了済みDispatcherへの照会を5回行うと、
+  `MS.Internal.Automation.ElementUtil.Invoke(AutomationPeer, DispatcherOperationCallback, Object)` が
+  InvalidOperationExceptionを返す。こちらも日本語文言が追加報告と一致する。
+- 制御テストのクライアントはこれらの例外を明示的に受け取り検証する。
+  実アプリにcatchを追加する対処ではない。外部のUI Automationクライアントを特定するテストでもない。
+- WPFはUIAクライアントにUI消滅・シャットダウンを通知する設計である。
+  文言が一致しても、ユーザー環境での実際の呼び出し履歴を取得したことにはならない。
+
+参照: [ElementProxy](https://github.com/dotnet/wpf/blob/main/src/Microsoft.DotNet.Wpf/src/PresentationCore/MS/internal/Automation/ElementProxy.cs)、
+[ElementUtil](https://github.com/dotnet/wpf/blob/main/src/Microsoft.DotNet.Wpf/src/PresentationCore/MS/internal/Automation/ElementUtil.cs)。
+
+`--side-context-ascending-only` / `--interactive-side-context-ascending` を追加し、
+グループ外2タブと2グループ、最下段選択の構成を用意した（パスは隔離ホスト用で実セッションではない）。
+上昇する右クリックとDownloadsのロックは自動123チェック成功。
+実GUIでも上昇する右クリック、ロック、終了を実施し、選択・モデル所属・表示グループの維持を確認した。
+この操作で元のElementNotAvailableExceptionは再現しなかった。
+
+### 元環境でのスタック採取
+
+DebugビルドにのみTabAutomationDiagnosticsを追加した。VSからデバッグ起動すると自動で有効になり、
+デバッガーなしでは起動前の環境変数 `FASTEXPLORER_TRACE_UI_AUTOMATION=1` で有効になる。
+Releaseにはコードを含めず、例外・UIA・メニュー・ロックの動作を変えない。
+
+- 保存先は既存仕様の `%LOCALAPPDATA%/FastExplorer/logs`、ファイル名は `FastExplorer-UIAutomation*.log`。
+- First-chanceと明記し、型・Exception.ToString・throw時のスタック、PID、スレッド、
+  Dispatcherの終了状態、直近12件のメニュー対象とロック前後の選択・順序・GroupId・ロック状態を記録。
+- 対象はElementNotAvailableException、Win32Exception、Automation経由のInvalidOperationException。
+  1プロセス最大256件。例外ハンドラーでDispatcher.Invokeを呼ばない。
+- Application.Exit後も監視し、ProcessExitで解除する。未処理例外は既存の別ログ経路で記録される。
+- 診断自体も `--automation-lifetime-only` で、両例外の完全なスタックと終了状態が保存されることを検証する。
+  テストの診断出力先だけはリポジトリのlogs/配下へ隔離する。
+
+ロック直後の例外について、終了したメニューの参照なのか、タブ行の参照なのか、別のUIの参照なのかは未確定。
+グループ所属の脱落は今回の追加手順でも観測していないため、グループ処理への修正は行わない。
+
+### 通常のメニュー回帰中にも捕捉した経路
+
+条件注入をしていない `--side-context-only` の連続メニュー操作中にも、
+ElementNotAvailableExceptionを捕捉した（`logs/side-context-20261101-181727-179.log`）。
+UIスレッドの `ElementProxy.InContextGetPropertyValue(Object)` で発生し、
+別スレッドの `ElementUtil.Invoke(...)` でクライアントへ再throwされる経路だった。
+WPFソース上ではInContextGetPropertyValueが保持するpeerを取得できない場合の拒否に該当する。
+照会した外部クライアントと、元のUI要素の種類はこのスタックからは特定できない。
+
+この捕捉時、回帰ホストの古いFirst-chance監視がVisual Treeを直接参照してしまい、
+クライアントスレッドで再throwされた際にテスト診断自体が失敗した。
+これは製品アプリのクラッシュ再現として扱わない。テスト監視からUI参照を除き、
+ログの同時書き込み・終了時の解放を同期化した。実アプリ用の新診断も例外コールバックでVisual Treeを参照しない。
+
+修正後の最終実行:
+
+- Debugビルド成功（警告0・エラー0）、Releaseビルド成功（警告0・エラー0）。
+- `--side-context-only`: 498チェック成功。
+  `logs/side-context-followup-final-20261101-182050-a8e0a266.log`。
+  状態ログ `logs/side-context-20261101-182056-448.log` でFirst-chance通知27件、
+  DispatcherUnhandledException通知0件。27は再throwを含む通知数であり、独立した27障害という意味ではない。
+  スタックにInContextGetPropertyValue、ElementUtil.Invoke、GetRuntimeId等を確認した。
+  例外を握りつぶして成功させたものではなく、クライアントへ返されるWPF既定の例外を観測しつつ、UIの検証が成功した。
+- `--side-context-ascending-only`: 123チェック成功。
+  `logs/ascending-followup-final-20261101-182124-c54f9c10.log`。
+  この実行はWin32=0、UIA=0、未処理通知0。下端選択・所属・表示グループ・順序を維持し、Downloadsだけロック。
+- `--automation-lifetime-only`: 25チェック成功。
+  `logs/automation-lifetime-final-20261101-181637-efeb9213.log`。
+  両例外のWPF経路を条件制御して再現し、Debug診断によるスタック保存も検証した。
+
+以上から、終了時の文言はWPFのAutomationDispatcherShutdown拒否処理で説明でき、
+通常メニュー操作中の同文言は期限切れAutomationPeerへの照会で再現できた。
+ユーザー実環境のロック直後にどの要素・クライアントが関与したかは追加のDebugログで照合する必要がある。
+本追加変更は診断と回帰テストであり、元の例外が必ず消えるとする修正ではない。

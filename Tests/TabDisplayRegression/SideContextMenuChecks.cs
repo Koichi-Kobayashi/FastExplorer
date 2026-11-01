@@ -4,6 +4,8 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
@@ -19,15 +21,17 @@ using TabView = Wpf.Ui.Controls.TabView;
 
 internal static partial class Program
 {
-    private static void CheckSideContextMenus(Application app, WindowSettingsService service, bool interactive)
+    private static void CheckSideContextMenus(Application app, WindowSettingsService service, bool interactive, bool ascending = false)
     {
         var vm = new ExplorerPageViewModel(new FileSystemService(), windowSettingsService: service);
-        foreach (string name in new[] { "KanjiVariants", "FastExplorer", "Outside" })
+        foreach (string name in ascending
+            ? new[] { "ダウンロード", "日本語 folder", "FastExplorer", "AppPackages", "KanjiVariants", "KanjiVariants.Benchmarks" }
+            : new[] { "KanjiVariants", "FastExplorer", "Outside" })
         {
             var tab = Tab(name, service); tab.CurrentPath = ""; tab.ViewModel.CurrentPath = "";
             tab.ViewModel.IsHomePage = false; vm.Tabs.Add(tab);
         }
-        vm.SelectedTab = vm.Tabs[0];
+        vm.SelectedTab = ascending ? vm.Tabs.Last() : vm.Tabs[0];
         vm.ToggleSplitPaneCommand.Execute(null);
         vm.RightPaneTabs.Add(Tab("Right second", service));
         vm.ChangeTabDisplayModeCommand.Execute(TabDisplayMode.Side);
@@ -49,12 +53,16 @@ internal static partial class Program
             Left = 100, Top = 100, ShowActivated = interactive };
 #if DEBUG
         Directory.CreateDirectory("logs");
-        using var trace = new StreamWriter(Path.GetFullPath("logs/side-context-" + DateTime.Now.ToString("yyyyMMdd-HHmmss-fff") + ".log")) { AutoFlush = true };
+        using var trace = TextWriter.Synchronized(new StreamWriter(Path.GetFullPath("logs/side-context-" + DateTime.Now.ToString("yyyyMMdd-HHmmss-fff") + ".log")) { AutoFlush = true });
+        var traceGate = new object();
+        int traceActive = 1;
 #endif
         int win32Exceptions = 0;
+        int automationExceptions = 0;
         void Snapshot(string stage)
         {
 #if DEBUG
+            if (Volatile.Read(ref traceActive) == 0) return;
             foreach (var strip in Descendants<SideTabStrip>(page).Where(s => s.IsVisible))
             {
                 var tabs = strip.Owner.Items.OfType<ExplorerTab>().ToArray();
@@ -71,11 +79,17 @@ internal static partial class Program
         }
         EventHandler<FirstChanceExceptionEventArgs> first = (_, e) =>
         {
-            if (e.Exception is Win32Exception)
+            if (e.Exception is Win32Exception or ElementNotAvailableException ||
+                e.Exception is InvalidOperationException && e.Exception.StackTrace?.Contains("MS.Internal.Automation", StringComparison.Ordinal) == true)
             {
-                win32Exceptions++;
+                if (e.Exception is Win32Exception) Interlocked.Increment(ref win32Exceptions);
+                else Interlocked.Increment(ref automationExceptions);
 #if DEBUG
-                trace.WriteLine("FIRST CHANCE " + e.Exception + "\n" + new StackTrace(true)); Snapshot("first-chance");
+                // UIA may rethrow on a client/RPC thread. Never inspect the visual
+                // tree or invoke the dispatcher from a first-chance callback.
+                lock (traceGate)
+                    if (traceActive != 0)
+                        trace.WriteLine("FIRST CHANCE thread=" + Environment.CurrentManagedThreadId + " " + e.Exception + "\n" + new StackTrace(true));
 #endif
             }
         };
@@ -90,8 +104,16 @@ internal static partial class Program
         {
             window.Show(); Pump();
             var owner = Descendants<TabView>(page).Single(v => v.Name == "LeftPaneTabControl");
-            owner.TryCreateTabGroup(vm.LeftPaneTabs[0], out var group);
-            owner.TryAssignTabToGroup(vm.LeftPaneTabs[1], group!.Id); Pump();
+            int groupStart = ascending ? 2 : 0;
+            owner.TryCreateTabGroup(vm.LeftPaneTabs[groupStart], out var group);
+            owner.TryAssignTabToGroup(vm.LeftPaneTabs[groupStart + 1], group!.Id);
+            if (ascending)
+            {
+                owner.TryCreateTabGroup(vm.LeftPaneTabs[4], out var secondGroup);
+                owner.TryAssignTabToGroup(vm.LeftPaneTabs[5], secondGroup!.Id);
+                vm.ActivePane = 0;
+            }
+            Pump();
             Tool("Collapse / Expand", () => owner.TrySetGroupExpanded(group, !group.IsExpanded));
             foreach (var strip in Descendants<SideTabStrip>(page))
             {
@@ -158,6 +180,34 @@ internal static partial class Program
                 }
                 ListBoxItem Row(SideTabStrip strip, ExplorerTab tab) => Descendants<ListBoxItem>(strip).Single(r => ReferenceEquals(r.DataContext, tab));
                 var strips = Descendants<SideTabStrip>(page).Where(s => s.IsVisible).ToArray();
+                if (ascending)
+                {
+                    var strip = strips.Single(s => !s.IsRightPane);
+                    var original = vm.LeftPaneTabs.ToArray();
+                    var membership = original.Select(t => t.GroupId).ToArray();
+                    // Create the live automation tree too, rather than testing only visuals.
+                    var peer = UIElementAutomationPeer.CreatePeerForElement((ListBox)strip.FindName("TabList"))!;
+                    Assert(peer.GetChildren().Count > 0, "Ascending fixture exposes its automation tree");
+                    foreach (var tab in original.Reverse())
+                    {
+                        var menu = Open(Row(strip, tab), true);
+                        Assert(UIElementAutomationPeer.CreatePeerForElement(menu)!.GetChildren().Count > 0, "Each menu exposes live automation children");
+                        if (tab == original[0])
+                            Invoke(menu.Items.OfType<MenuItem>().Single(i => i.Name == "ToggleTabLockMenuItem"), "OnClick");
+                        else menu.IsOpen = false;
+                        Pump();
+                    }
+                    Assert(original[0].IsLocked && original.Skip(1).All(t => !t.IsLocked), "Ascending right clicks lock only Downloads");
+                    Assert(vm.SelectedLeftPaneTab == original.Last(), "Bottom tab remains selected after Downloads is locked");
+                    Assert(vm.LeftPaneTabs.SequenceEqual(original) && original.Select(t => t.GroupId).SequenceEqual(membership), "Ascending sequence preserves model order and membership");
+                    Assert(peer.GetChildren().Count > 0, "Current automation tree remains accessible after lock");
+                    Snapshot($"ascending-complete Win32={win32Exceptions} UIA={automationExceptions}");
+                    // An external UIA client may query an expired provider. Record
+                    // those first-chance notifications; do not label them unhandled
+                    // app failures or suppress them. UI state is asserted above.
+                    Assert(win32Exceptions == 0, "Ascending sequence has no first-chance Win32 exceptions");
+                    return;
+                }
                 foreach (var strip in strips)
                 {
                     var values = strip.Owner.Items.OfType<ExplorerTab>().ToArray();
@@ -208,6 +258,8 @@ internal static partial class Program
             AppDomain.CurrentDomain.FirstChanceException -= first;
 #if DEBUG
             app.DispatcherUnhandledException -= unhandled;
+            // Drain a concurrent client callback before disposing its writer.
+            lock (traceGate) traceActive = 0;
 #endif
         }
     }

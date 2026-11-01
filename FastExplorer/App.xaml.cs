@@ -253,6 +253,9 @@ namespace FastExplorer
 
         private void InitializeExceptionLogging()
         {
+#if DEBUG
+            TabAutomationDiagnostics.Start();
+#endif
             // UIスレッド例外
             DispatcherUnhandledException += (_, exArgs) =>
             {

@@ -96,6 +96,10 @@ public partial class SideTabStrip : UserControl
                 // rather than MousePoint (which consults the mouse's input HWND).
                 menu.DataContext = tab;
                 menu.Tag = tab;
+#if DEBUG
+                if (_pageViewModel != null)
+                    Logging.TabAutomationDiagnostics.Record("Side context opening target=" + tab.Id, _pageViewModel);
+#endif
             }
         };
     }
