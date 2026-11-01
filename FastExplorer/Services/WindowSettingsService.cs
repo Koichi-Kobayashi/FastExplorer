@@ -190,6 +190,17 @@ namespace FastExplorer.Services
 
         public event EventHandler? TabDisplayModeChanged;
 
+        public event EventHandler? FolderSortModeChanged;
+
+        public void SetFolderSortMode(Models.FolderSortMode mode)
+        {
+            if (!Enum.IsDefined(mode)) mode = Models.FolderSortMode.AlwaysFoldersFirst;
+            if (_settings.FolderSortMode == mode) return;
+            _settings.FolderSortMode = mode;
+            SaveSettings(_settings);
+            FolderSortModeChanged?.Invoke(this, EventArgs.Empty);
+        }
+
         public event EventHandler? SideTabInsertionPositionChanged;
 
         public void SetSideTabInsertionPosition(Models.SideTabInsertionPosition position)
@@ -460,6 +471,13 @@ namespace FastExplorer.Services
         }
 
         private Models.TabDisplayMode _tabDisplayMode = Models.TabDisplayMode.Top;
+        private Models.FolderSortMode _folderSortMode = Models.FolderSortMode.AlwaysFoldersFirst;
+        public Models.FolderSortMode FolderSortMode
+        {
+            get => _folderSortMode;
+            set => _folderSortMode = Enum.IsDefined(value) ? value : Models.FolderSortMode.AlwaysFoldersFirst;
+        }
+
         public Models.TabDisplayMode TabDisplayMode
         {
             get => _tabDisplayMode;

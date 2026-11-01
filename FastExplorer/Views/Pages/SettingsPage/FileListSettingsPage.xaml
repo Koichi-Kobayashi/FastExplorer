@@ -57,6 +57,39 @@
       </HeaderedContentControl>
       <HeaderedContentControl
         Style="{StaticResource SettingsSectionStyle}"
+        Header="{localization:LocalizationHelperExtension FolderSortOrder}">
+        <StackPanel>
+          <ComboBox
+            x:Name="FolderSortModeComboBox"
+            HorizontalAlignment="Left"
+            SelectedValue="{Binding ViewModel.FolderSortMode, Mode=TwoWay}"
+            SelectedValuePath="Tag">
+            <ComboBoxItem
+              Content="{localization:LocalizationHelperExtension FolderSortAlwaysFirst}"
+              Tag="{x:Static models:FolderSortMode.AlwaysFoldersFirst}" />
+            <ComboBoxItem
+              Content="{localization:LocalizationHelperExtension FolderSortExplorer}"
+              Tag="{x:Static models:FolderSortMode.Explorer}" />
+          </ComboBox>
+          <TextBlock
+            Margin="0,8,0,0"
+            TextWrapping="Wrap"
+            Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock">
+                <Setter Property="Text" Value="{localization:LocalizationHelperExtension FolderSortAlwaysFirstDescription}" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding ViewModel.FolderSortMode}" Value="{x:Static models:FolderSortMode.Explorer}">
+                    <Setter Property="Text" Value="{localization:LocalizationHelperExtension FolderSortExplorerDescription}" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
+        </StackPanel>
+      </HeaderedContentControl>
+      <HeaderedContentControl
+        Style="{StaticResource SettingsSectionStyle}"
         Header="{localization:LocalizationHelperExtension DetailsGridLines}">
         <StackPanel>
           <CheckBox

@@ -56,7 +56,12 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--automation-lifetime-only"))
+            if (args.Contains("--folder-sort-only"))
+            {
+                CheckLayout(app, service, "Light"); ConfigurePageResources(app);
+                CheckFolderSortSetting(root, service);
+            }
+            else if (args.Contains("--automation-lifetime-only"))
             {
                 CheckAutomationDiagnostics();
             }

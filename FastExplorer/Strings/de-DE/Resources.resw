@@ -49,6 +49,11 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="FolderSortOrder" xml:space="preserve"><value>Ordnerreihenfolge</value></data>
+  <data name="FolderSortAlwaysFirst" xml:space="preserve"><value>Ordner immer zuerst anzeigen (Standard)</value></data>
+  <data name="FolderSortExplorer" xml:space="preserve"><value>Reihenfolge wie im Datei-Explorer</value></data>
+  <data name="FolderSortAlwaysFirstDescription" xml:space="preserve"><value>Ordner werden bei aufsteigender und absteigender Sortierung zuerst angezeigt.</value></data>
+  <data name="FolderSortExplorerDescription" xml:space="preserve"><value>Bei aufsteigender Sortierung stehen Ordner zuerst, bei absteigender Sortierung Dateien.</value></data>
   <data name="About" xml:space="preserve">
     <value>Über</value>
   </data>

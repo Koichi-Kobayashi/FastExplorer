@@ -55,6 +55,12 @@ namespace FastExplorer.ViewModels.Pages
             set => _windowSettingsService.SetTabDisplayMode(value);
         }
 
+        public FolderSortMode FolderSortMode
+        {
+            get => _windowSettingsService.GetSettings().FolderSortMode;
+            set => _windowSettingsService.SetFolderSortMode(value);
+        }
+
         public SideTabInsertionPosition SideTabInsertionPosition
         {
             get => _windowSettingsService.GetSettings().SideTabInsertionPosition;
@@ -106,6 +112,7 @@ namespace FastExplorer.ViewModels.Pages
             windowSettingsService.DisplayDensityChanged += (_, _) => OnPropertyChanged(nameof(DisplayDensity));
             windowSettingsService.KeepRunningInBackgroundChanged += (_, _) => OnPropertyChanged(nameof(KeepRunningInBackground));
             windowSettingsService.TabDisplayModeChanged += (_, _) => OnPropertyChanged(nameof(TabDisplayMode));
+            windowSettingsService.FolderSortModeChanged += (_, _) => OnPropertyChanged(nameof(FolderSortMode));
             windowSettingsService.SideTabInsertionPositionChanged += (_, _) => OnPropertyChanged(nameof(SideTabInsertionPosition));
             windowSettingsService.BackgroundTabRefreshChanged += (_, _) =>
             {

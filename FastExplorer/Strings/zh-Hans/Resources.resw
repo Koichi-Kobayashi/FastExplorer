@@ -49,6 +49,11 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="FolderSortOrder" xml:space="preserve"><value>文件夹排列顺序</value></data>
+  <data name="FolderSortAlwaysFirst" xml:space="preserve"><value>始终优先显示文件夹（默认）</value></data>
+  <data name="FolderSortExplorer" xml:space="preserve"><value>使用与文件资源管理器相同的顺序</value></data>
+  <data name="FolderSortAlwaysFirstDescription" xml:space="preserve"><value>无论升序还是降序，都优先显示文件夹。</value></data>
+  <data name="FolderSortExplorerDescription" xml:space="preserve"><value>升序时优先显示文件夹，降序时优先显示文件。</value></data>
   <data name="About" xml:space="preserve">
     <value>关于</value>
   </data>

@@ -49,6 +49,11 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="FolderSortOrder" xml:space="preserve"><value>폴더 정렬 순서</value></data>
+  <data name="FolderSortAlwaysFirst" xml:space="preserve"><value>항상 폴더를 먼저 표시(기본값)</value></data>
+  <data name="FolderSortExplorer" xml:space="preserve"><value>파일 탐색기와 같은 순서 사용</value></data>
+  <data name="FolderSortAlwaysFirstDescription" xml:space="preserve"><value>오름차순과 내림차순 모두 폴더를 먼저 표시합니다.</value></data>
+  <data name="FolderSortExplorerDescription" xml:space="preserve"><value>오름차순에서는 폴더를 먼저, 내림차순에서는 파일을 먼저 표시합니다.</value></data>
   <data name="About" xml:space="preserve">
     <value>정보</value>
   </data>

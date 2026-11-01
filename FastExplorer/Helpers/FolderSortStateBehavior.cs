@@ -1,0 +1,114 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Threading;
+using FastExplorer.Models;
+using FastExplorer.ViewModels.Pages;
+
+namespace FastExplorer.Helpers;
+
+/// <summary>設定からの並べ替えにも、通常のソートと同じ操作位置復元を適用する。</summary>
+public static class FolderSortStateBehavior
+{
+    public static readonly DependencyProperty EnabledProperty = DependencyProperty.RegisterAttached(
+        "Enabled", typeof(bool), typeof(FolderSortStateBehavior), new PropertyMetadata(false, Changed));
+    public static bool GetEnabled(DependencyObject target) => (bool)target.GetValue(EnabledProperty);
+    public static void SetEnabled(DependencyObject target, bool value) => target.SetValue(EnabledProperty, value);
+    private static readonly DependencyProperty StateProperty = DependencyProperty.RegisterAttached(
+        "State", typeof(State), typeof(FolderSortStateBehavior));
+
+    private static void Changed(DependencyObject target, DependencyPropertyChangedEventArgs e)
+    {
+        if (target is not ItemsControl list) return;
+        if ((bool)e.NewValue)
+        {
+            list.Loaded += Loaded; list.Unloaded += Unloaded; list.DataContextChanged += ContextChanged;
+            if (list.IsLoaded) Attach(list);
+        }
+        else
+        {
+            list.Loaded -= Loaded; list.Unloaded -= Unloaded; list.DataContextChanged -= ContextChanged;
+            Detach(list);
+        }
+    }
+    private static void Loaded(object sender, RoutedEventArgs e) => Attach((ItemsControl)sender);
+    private static void Unloaded(object sender, RoutedEventArgs e) => Detach((ItemsControl)sender);
+    private static void ContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        var list = (ItemsControl)sender; Detach(list); if (list.IsLoaded) Attach(list);
+    }
+    private static void Attach(ItemsControl list)
+    {
+        if (list.GetValue(StateProperty) == null && list.DataContext is ExplorerTab tab)
+            list.SetValue(StateProperty, new State(list, tab.ViewModel));
+    }
+    private static void Detach(ItemsControl list)
+    {
+        (list.GetValue(StateProperty) as State)?.Dispose(); list.ClearValue(StateProperty);
+    }
+    private sealed class State : IDisposable
+    {
+        private readonly ItemsControl _list;
+        private readonly ExplorerViewModel _model;
+        private Action? _restore;
+        private DataGridCellInfo _cell;
+        private object[] _selected = [];
+        private int _inputRevision, _capturedInputRevision;
+        private bool _disposed;
+        internal State(ItemsControl list, ExplorerViewModel model)
+        {
+            _list = list; _model = model;
+            model.FolderSortModeChanging += Capture;
+            model.FolderSortModeApplied += Restore;
+            list.PreviewKeyDown += InputChanged;
+            list.PreviewMouseDown += InputChanged;
+        }
+        private void InputChanged(object sender, InputEventArgs e) => ++_inputRevision;
+        private System.Collections.IList? Selection => _list switch
+        {
+            DataGrid grid => grid.SelectedItems,
+            ListBox list => list.SelectedItems,
+            _ => null
+        };
+        private void Capture(object? sender, EventArgs e)
+        {
+            _selected = Selection?.Cast<object>().ToArray() ?? [];
+            _capturedInputRevision = _inputRevision;
+            _cell = _list is DataGrid grid ? grid.CurrentCell : default;
+            _restore = FileListDirectionalNavigation.CaptureSort(_list);
+            if (_list.IsKeyboardFocusWithin && Keyboard.FocusedElement is not (TextBoxBase or PasswordBox or ComboBox))
+                Keyboard.Focus(_list);
+        }
+        private void Restore(object? sender, EventArgs e)
+        {
+            var restore = _restore; var cell = _cell; var selected = _selected;
+            int inputRevision = _capturedInputRevision;
+            _list.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+            {
+                if (_disposed || inputRevision != _inputRevision || _list.DataContext is not ExplorerTab tab || tab.ViewModel != _model) return;
+                if (_list is DataGrid grid && cell.IsValid && grid.Items.Contains(cell.Item) &&
+                    !(_list.IsKeyboardFocusWithin && Keyboard.FocusedElement is TextBoxBase or PasswordBox or ComboBox))
+                    grid.CurrentCell = cell;
+                restore?.Invoke();
+                // WPFのセル再フォーカスは複数選択を単一選択へ変える場合がある。
+                // 行の同一性を保ったまま、並べ替え前の選択集合を最後に復元する。
+                if (Selection is { } selection)
+                {
+                    var retained = selected.Where(_list.Items.Contains).ToArray();
+                    if (!selection.Cast<object>().ToHashSet().SetEquals(retained))
+                    {
+                        selection.Clear();
+                        foreach (var item in retained) selection.Add(item);
+                    }
+                }
+            }));
+        }
+        public void Dispose()
+        {
+            _disposed = true;
+            _model.FolderSortModeChanging -= Capture; _model.FolderSortModeApplied -= Restore;
+            _list.PreviewKeyDown -= InputChanged; _list.PreviewMouseDown -= InputChanged;
+        }
+    }
+}

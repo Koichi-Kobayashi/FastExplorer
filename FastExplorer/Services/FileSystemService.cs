@@ -189,10 +189,9 @@ namespace FastExplorer.Services
                 // ディレクトリを先に（boolの比較を直接行うことで高速化）
                 var xIsDir = x.IsDirectory;
                 var yIsDir = y.IsDirectory;
-                if (xIsDir != yIsDir)
-                {
-                    return xIsDir ? -1 : 1;
-                }
+                // 初期列挙は名前昇順。両方式とも同じグループ順になる。
+                int grouping = DisplayItemGrouping.Compare(xIsDir, yIsDir, true, FolderSortMode.AlwaysFoldersFirst);
+                if (grouping != 0) return grouping;
                 
                 // 名前でソート（大文字小文字を区別しない）
                 return DisplayFileNameComparer.Compare(x.Name, y.Name);

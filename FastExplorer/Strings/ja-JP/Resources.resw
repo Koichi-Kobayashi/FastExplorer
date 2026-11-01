@@ -49,6 +49,11 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="FolderSortOrder" xml:space="preserve"><value>フォルダーの並び順</value></data>
+  <data name="FolderSortAlwaysFirst" xml:space="preserve"><value>常にフォルダーを先頭に表示（既定）</value></data>
+  <data name="FolderSortExplorer" xml:space="preserve"><value>エクスプローラーと同じ順序にする</value></data>
+  <data name="FolderSortAlwaysFirstDescription" xml:space="preserve"><value>昇順・降順に関係なく、フォルダーを先頭に表示します。</value></data>
+  <data name="FolderSortExplorerDescription" xml:space="preserve"><value>昇順ではフォルダーを先頭、降順ではファイルを先頭に表示します。</value></data>
   <data name="About" xml:space="preserve">
     <value>について</value>
   </data>

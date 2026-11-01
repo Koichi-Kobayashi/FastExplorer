@@ -49,6 +49,11 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="FolderSortOrder" xml:space="preserve"><value>फ़ोल्डरों का क्रम</value></data>
+  <data name="FolderSortAlwaysFirst" xml:space="preserve"><value>फ़ोल्डर हमेशा पहले दिखाएँ (डिफ़ॉल्ट)</value></data>
+  <data name="FolderSortExplorer" xml:space="preserve"><value>फ़ाइल एक्सप्लोरर जैसा क्रम उपयोग करें</value></data>
+  <data name="FolderSortAlwaysFirstDescription" xml:space="preserve"><value>आरोही और अवरोही, दोनों क्रम में फ़ोल्डर पहले दिखाता है।</value></data>
+  <data name="FolderSortExplorerDescription" xml:space="preserve"><value>आरोही क्रम में फ़ोल्डर पहले और अवरोही क्रम में फ़ाइलें पहले दिखाता है।</value></data>
   <data name="About" xml:space="preserve">
     <value>के बारे में</value>
   </data>

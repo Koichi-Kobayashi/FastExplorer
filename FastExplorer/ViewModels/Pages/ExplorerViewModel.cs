@@ -514,6 +514,7 @@ namespace FastExplorer.ViewModels.Pages
             _fileSystemService = fileSystemService;
             _favoriteService = favoriteService;
             _windowSettingsService = windowSettingsService;
+            if (windowSettingsService != null) windowSettingsService.FolderSortModeChanged += OnFolderSortModeChanged;
             ApplyDisplayDensity(windowSettingsService?.GetSettings().DisplayDensity ?? DisplayDensity.Standard);
 
             // 起動直後などで Dispatcher が未キャッシュのままだと、
@@ -2524,10 +2525,11 @@ namespace FastExplorer.ViewModels.Pages
             // 比較の途中にUI側でソート状態が変わっても、一回のソートでは同じ規則を使用する。
             var column = _sortColumn;
             var ascending = _sortAscending;
+            var folderMode = _windowSettingsService?.GetSettings().FolderSortMode ?? FolderSortMode.AlwaysFoldersFirst;
             return (x, y) =>
             {
-                // ビュー・列・昇降順によらず、フォルダー群は常にファイル群より前に置く。
-                if (x.IsDirectory != y.IsDirectory) return x.IsDirectory ? -1 : 1;
+                int grouping = DisplayItemGrouping.Compare(x.IsDirectory, y.IsDirectory, ascending, folderMode);
+                if (grouping != 0) return grouping;
                 int result = column switch
                 {
                     "Size" => x.Size.CompareTo(y.Size),
@@ -3398,6 +3400,7 @@ namespace FastExplorer.ViewModels.Pages
             _operationChanges.Clear();
             _operationRetries.Clear();
             CleanupGridLines();
+            if (_windowSettingsService != null) _windowSettingsService.FolderSortModeChanged -= OnFolderSortModeChanged;
             NavigationRedirect = null;
             CancelPendingUiWork();
             CleanupStatusBar();

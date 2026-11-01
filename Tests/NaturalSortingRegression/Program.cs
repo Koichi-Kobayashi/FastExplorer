@@ -10,7 +10,7 @@ using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
 
-internal static class Program
+internal static partial class Program
 {
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
     private static int checks;
@@ -33,6 +33,7 @@ internal static class Program
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
         string root = Path.GetFullPath(Path.Combine("logs", "natural-sort-" + Guid.NewGuid().ToString("N")));
         Directory.CreateDirectory(root);
+        CheckFolderSortModes(root);
         var settings = new WindowSettingsService(Path.Combine(root, "settings.json"), new WindowSettings { IsNetworkPlacesWidgetEnabled = false, IsQuickAccessWidgetEnabled = false, IsRecentFilesWidgetEnabled = false });
         var vm = new ExplorerViewModel(new FileSystemService((_, _) => { }), windowSettingsService: settings);
         var other = new ExplorerViewModel(new FileSystemService((_, _) => { }), windowSettingsService: settings);
