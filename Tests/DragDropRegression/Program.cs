@@ -163,6 +163,7 @@ internal static partial class Program
             Assert(((IEnumerable<object>)Get("SavedSelectedItems")!).Count() == 2, "Starting drag on a selected row lost multi-selection.");
             Up(lowerRow);
             CheckDragStartGestures(grid, lowerRow, state, Down, Up);
+            CheckRenameDragSelection(grid, lowerRow, state, Down, Up);
         }
         finally { DataGridDragDropBehavior.SetIsEnabled(grid, false); source.RootVisual = null; }
     }

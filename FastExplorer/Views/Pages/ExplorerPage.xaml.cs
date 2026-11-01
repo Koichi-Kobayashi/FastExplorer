@@ -5271,6 +5271,28 @@ namespace FastExplorer.Views.Pages
         private ListViewItem? _renamingListViewItem = null;
         private DataGridRow? _renamingDataGridRow = null;
         private bool _isRenaming = false;
+        private DataGrid? _renameDragSuspendedGrid;
+
+        private void SuspendFileDragForRename(DataGrid? grid)
+        {
+            // Disabling also clears the shared behavior's pending InputManager
+            // candidate, before TextBox captures the mouse for text selection.
+            _draggedItem = null;
+            _draggedItems = null;
+            if (grid != null && DataGridDragDropBehavior.GetIsEnabled(grid))
+            {
+                _renameDragSuspendedGrid = grid;
+                grid.SetCurrentValue(DataGridDragDropBehavior.IsEnabledProperty, false);
+            }
+        }
+
+        private void ResumeFileDragAfterRename()
+        {
+            var grid = _renameDragSuspendedGrid;
+            _renameDragSuspendedGrid = null;
+            if (grid != null)
+                grid.SetCurrentValue(DataGridDragDropBehavior.IsEnabledProperty, true);
+        }
         private bool _isCommittingRename = false; // リネーム確定処理中のフラグ（重複実行を防ぐ）
         private ExplorerTab? _renamingTab = null;
         private DateTime _renameCompletedTime = DateTime.MinValue;
@@ -5727,6 +5749,11 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスイベント引数</param>
         private void ListViewItem_PreviewMouseMove(object sender, MouseEventArgs e)
         {
+            // Keep both the ListView path and the disabled DataGrid fallback out
+            // of the editor's standard mouse selection/capture processing.
+            if (_isRenaming || _renameTextBox != null ||
+                VirtualTreeUtil.FindAncestor<TextBox>(e.OriginalSource as DependencyObject) != null)
+                return;
             // 詳細表示のD&Dは共有Behaviorに任せ、二重に開始しない。
             if (sender is DataGridRow row && VirtualTreeUtil.FindAncestor<DataGrid>(row) is DataGrid grid &&
                 DataGridDragDropBehavior.GetIsEnabled(grid)) return;
@@ -9872,6 +9899,7 @@ namespace FastExplorer.Views.Pages
             
             _renameTextBox = textBox;
             _renameTextBlock = null; // 編集モードではTextBlockは使用しない
+            SuspendFileDragForRename(VirtualTreeUtil.FindAncestor<DataGrid>(dataGridRow));
             _renamingDataGridRow = dataGridRow;
             _renamingTab = tab ?? GetActiveTab();
 
@@ -10342,6 +10370,7 @@ namespace FastExplorer.Views.Pages
             // ログ出力は不要
             _renameTextBox = textBox;
             _renameTextBlock = textBlock;
+            SuspendFileDragForRename(null);
             _renamingListViewItem = listViewItem;
             _renamingTab = tab ?? GetActiveTab();
 
@@ -10869,6 +10898,7 @@ namespace FastExplorer.Views.Pages
             _originalFullPath = null; // 元のフルパスをクリア
             _renameTextBox = null;
             _renameTextBlock = null;
+            ResumeFileDragAfterRename();
             _renamingListViewItem = null;
             _renamingDataGridRow = null;
             _renamingTab = null;
