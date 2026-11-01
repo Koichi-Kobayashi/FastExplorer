@@ -79,14 +79,23 @@ public partial class SideTabStrip : UserControl
         GotKeyboardFocus += (_, _) => ActivatePane();
         TabList.PreviewMouseRightButtonDown += (_, e) =>
         {
+            if (FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject) is { DataContext: ExplorerTab })
+            {
+                // Suppress ListBoxItem's right-button selection, but leave MouseUp to
+                // ContextMenuService. Do not reopen a popup during the MouseDown
+                // that dismisses it, before its input/capture cleanup completes.
+                e.Handled = true;
+            }
+        };
+        TabList.ContextMenuOpening += (_, e) =>
+        {
             if (FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject) is { DataContext: ExplorerTab tab } row && row.ContextMenu is { } menu)
             {
-                // Keep selection intact; the menu owns the right-clicked tab independently.
+                // ContextMenuService supplies the current row as PlacementTarget and
+                // owns closing/reopening the shared menu. Anchor to that live row,
+                // rather than MousePoint (which consults the mouse's input HWND).
                 menu.DataContext = tab;
                 menu.Tag = tab;
-                menu.PlacementTarget = row;
-                menu.IsOpen = true;
-                e.Handled = true;
             }
         };
     }

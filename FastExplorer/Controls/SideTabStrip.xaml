@@ -138,6 +138,7 @@
           <Setter Property="ToolTip" Value="{Binding TagToolTip}" />
           <Setter Property="ToolTipService.IsEnabled" Value="{Binding HasTabToolTip}" />
           <Setter Property="ContextMenu" Value="{Binding ItemContextMenu, RelativeSource={RelativeSource AncestorType={x:Type local:SideTabStrip}}}" />
+          <Setter Property="ContextMenuService.Placement" Value="Right" />
           <Setter Property="Template">
             <Setter.Value>
               <ControlTemplate TargetType="ListBoxItem">

@@ -56,7 +56,12 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--favorite-tooltip-only"))
+            if (args.Contains("--side-context-only") || args.Contains("--interactive-side-context"))
+            {
+                CheckLayout(app, service, "Light"); ConfigurePageResources(app);
+                CheckSideContextMenus(app, service, args.Contains("--interactive-side-context"));
+            }
+            else if (args.Contains("--favorite-tooltip-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })
                 {
