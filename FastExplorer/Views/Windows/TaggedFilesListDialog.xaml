@@ -31,7 +31,7 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <ui:TitleBar
+    <ui:TitleBar Style="{StaticResource DialogTitleBarStyle}"
       x:Name="TitleBar"
       Title="タグ設定済みファイル一覧"
       Grid.Row="0" />
@@ -119,13 +119,14 @@
       </DataGrid>
 
       <!--  閉じるボタン  -->
-      <ui:Button
-        x:Name="CloseButton"
-        Grid.Row="1"
-        Margin="0,16,0,0"
-        HorizontalAlignment="Right"
-        Click="CloseButton_Click"
-        Content="閉じる" />
+      <Border Grid.Row="1" Style="{StaticResource DialogFooterStyle}" Margin="-20,0,-20,-20" Padding="20,0,20,20">
+        <ui:Button
+          x:Name="CloseButton"
+            Margin="0,16,0,0"
+          HorizontalAlignment="Right"
+          Click="CloseButton_Click"
+          Content="閉じる" />
+      </Border>
     </Grid>
   </Grid>
 </ui:FluentWindow>

@@ -39,7 +39,7 @@ internal static class Program
                     if (mode == "cancel")
                     {
                         var panel = (StackPanel)dialog.Content;
-                        var button = panel.Children.OfType<Button>().Single();
+                        var button = (Button)panel.Children.OfType<Border>().Single().Child;
                         var peer = new ButtonAutomationPeer(button);
                         ((IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)).Invoke();
                     }

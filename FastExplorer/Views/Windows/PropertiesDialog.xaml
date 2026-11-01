@@ -34,7 +34,7 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <ui:TitleBar
+    <ui:TitleBar Style="{StaticResource DialogTitleBarStyle}"
       x:Name="TitleBar"
       Title="{helpers:LocalizationHelperExtension Properties}"
       Grid.Row="0" />
@@ -247,24 +247,25 @@
     </TabControl>
 
     <!--  ボタン  -->
-    <Grid
-      x:Name="ButtonsGrid"
-      Grid.Row="2"
-      Margin="20"
-      HorizontalAlignment="Right">
-      <StackPanel x:Name="ButtonsPanel" Orientation="Horizontal">
-        <ui:Button
-          x:Name="ApplyButton"
-          Margin="0,0,10,0"
-          Appearance="Primary"
-          Command="{Binding ViewModel.SaveAttributesCommand}"
-          Content="{helpers:LocalizationHelperExtension Apply}" />
-        <ui:Button
-          x:Name="CloseButton"
-          Click="CloseButton_Click"
-          Content="{helpers:LocalizationHelperExtension Close}" />
-      </StackPanel>
-    </Grid>
+    <Border Grid.Row="2" Style="{StaticResource DialogFooterStyle}">
+      <Grid
+        x:Name="ButtonsGrid"
+        Margin="20"
+        HorizontalAlignment="Right">
+        <StackPanel x:Name="ButtonsPanel" Orientation="Horizontal">
+          <ui:Button
+            x:Name="ApplyButton"
+            Margin="0,0,10,0"
+            Appearance="Primary"
+            Command="{Binding ViewModel.SaveAttributesCommand}"
+            Content="{helpers:LocalizationHelperExtension Apply}" />
+          <ui:Button
+            x:Name="CloseButton"
+            Click="CloseButton_Click"
+            Content="{helpers:LocalizationHelperExtension Close}" />
+        </StackPanel>
+      </Grid>
+    </Border>
   </Grid>
 </ui:FluentWindow>
 

@@ -26,7 +26,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <ui:TitleBar
+    <ui:TitleBar Style="{StaticResource DialogTitleBarStyle}"
       x:Name="TitleBar"
       Title="色の選択"
       Grid.Row="0" />
@@ -52,21 +52,22 @@
         ToolTipLanguage="ja" />
 
       <!--  ボタン  -->
-      <StackPanel
-        x:Name="ButtonsPanel"
-        Grid.Row="1"
-        HorizontalAlignment="Right"
-        Orientation="Horizontal">
-        <ui:Button
-          x:Name="OkButton"
-          Margin="0,0,8,0"
-          Click="OkButton_Click"
-          Content="OK" />
-        <ui:Button
-          x:Name="CancelButton"
-          Click="CancelButton_Click"
-          Content="キャンセル" />
-      </StackPanel>
+      <Border Grid.Row="1" Style="{StaticResource DialogFooterStyle}" Margin="-24,0,-24,-24" Padding="24,12,24,24">
+        <StackPanel
+          x:Name="ButtonsPanel"
+            HorizontalAlignment="Right"
+          Orientation="Horizontal">
+          <ui:Button
+            x:Name="OkButton"
+            Margin="0,0,8,0"
+            Click="OkButton_Click"
+            Content="OK" />
+          <ui:Button
+            x:Name="CancelButton"
+            Click="CancelButton_Click"
+            Content="キャンセル" />
+        </StackPanel>
+      </Border>
     </Grid>
   </Grid>
 </ui:FluentWindow>

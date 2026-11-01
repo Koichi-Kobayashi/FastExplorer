@@ -36,7 +36,7 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <ui:TitleBar
+    <ui:TitleBar Style="{StaticResource DialogTitleBarStyle}"
       x:Name="TitleBar"
       Title="{helpers:LocalizationHelperExtension Settings}"
       Grid.Row="0"
@@ -55,66 +55,69 @@
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
 
-      <ui:NavigationView
-        x:Name="SettingsNavigationView"
-        Grid.Column="0"
-        Background="{DynamicResource TabAndNavigationBackgroundBrush}"
-        IsBackButtonVisible="Collapsed"
-        IsPaneToggleVisible="False"
-        PaneDisplayMode="Left">
-        <ui:NavigationView.MenuItems>
-          <ui:NavigationViewItem
-            x:Name="GeneralNavItem" Click="SettingsNavigationItem_Click"
-            Content="{helpers:LocalizationHelperExtension General}"
-            IsActive="True"
-            Tag="General">
-            <ui:NavigationViewItem.Icon>
-              <ui:SymbolIcon Symbol="Settings24" />
-            </ui:NavigationViewItem.Icon>
-          </ui:NavigationViewItem>
-          <ui:NavigationViewItem
-            x:Name="AppearanceNavItem" Click="SettingsNavigationItem_Click"
-            Content="{helpers:LocalizationHelperExtension Appearance}"
-            Tag="Appearance">
-            <ui:NavigationViewItem.Icon>
-              <ui:SymbolIcon Symbol="PaintBrush24" />
-            </ui:NavigationViewItem.Icon>
-          </ui:NavigationViewItem>
-          <ui:NavigationViewItem x:Name="FileListNavItem" Content="{helpers:LocalizationHelperExtension FileListAndTabs}" Tag="FileList" Click="SettingsNavigationItem_Click">
-            <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Document24" /></ui:NavigationViewItem.Icon>
-          </ui:NavigationViewItem>
-          <ui:NavigationViewItem x:Name="HomeNavItem" Content="{helpers:LocalizationHelperExtension Home}" Tag="Home" Click="SettingsNavigationItem_Click">
-            <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Home24" /></ui:NavigationViewItem.Icon>
-          </ui:NavigationViewItem>
-          <ui:NavigationViewItem x:Name="ContextMenuNavItem" Content="{helpers:LocalizationHelperExtension ContextMenu}" Tag="ContextMenu" Click="SettingsNavigationItem_Click">
-            <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="MoreHorizontal24" /></ui:NavigationViewItem.Icon>
-          </ui:NavigationViewItem>
-          <ui:NavigationViewItem
-            x:Name="TagsNavItem" Click="SettingsNavigationItem_Click"
-            Content="{helpers:LocalizationHelperExtension Tags}"
-            Tag="Tags">
-            <ui:NavigationViewItem.Icon>
-              <ui:SymbolIcon Symbol="Tag24" />
-            </ui:NavigationViewItem.Icon>
-          </ui:NavigationViewItem>
-          <ui:NavigationViewItem Content="{helpers:LocalizationHelperExtension GuideTitle}" Tag="Guide" Click="SettingsNavigationItem_Click">
-            <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Document24" /></ui:NavigationViewItem.Icon>
-          </ui:NavigationViewItem>
-          <ui:NavigationViewItem
-            x:Name="AboutNavItem" Click="SettingsNavigationItem_Click"
-            Content="{helpers:LocalizationHelperExtension AboutApplication}"
-            Tag="About">
-            <ui:NavigationViewItem.Icon>
-              <ui:SymbolIcon Symbol="Info24" />
-            </ui:NavigationViewItem.Icon>
-          </ui:NavigationViewItem>
-        </ui:NavigationView.MenuItems>
-      </ui:NavigationView>
+      <Border Grid.Column="0" Background="{DynamicResource DialogFooterBackgroundBrush}"
+              BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="0,0,1,0">
+        <ui:NavigationView
+          x:Name="SettingsNavigationView"
+          Background="Transparent"
+          IsBackButtonVisible="Collapsed"
+          IsPaneToggleVisible="False"
+          PaneDisplayMode="Left">
+          <ui:NavigationView.MenuItems>
+            <ui:NavigationViewItem
+              x:Name="GeneralNavItem" Click="SettingsNavigationItem_Click"
+              Content="{helpers:LocalizationHelperExtension General}"
+              IsActive="True"
+              Tag="General">
+              <ui:NavigationViewItem.Icon>
+                <ui:SymbolIcon Symbol="Settings24" />
+              </ui:NavigationViewItem.Icon>
+            </ui:NavigationViewItem>
+            <ui:NavigationViewItem
+              x:Name="AppearanceNavItem" Click="SettingsNavigationItem_Click"
+              Content="{helpers:LocalizationHelperExtension Appearance}"
+              Tag="Appearance">
+              <ui:NavigationViewItem.Icon>
+                <ui:SymbolIcon Symbol="PaintBrush24" />
+              </ui:NavigationViewItem.Icon>
+            </ui:NavigationViewItem>
+            <ui:NavigationViewItem x:Name="FileListNavItem" Content="{helpers:LocalizationHelperExtension FileListAndTabs}" Tag="FileList" Click="SettingsNavigationItem_Click">
+              <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Document24" /></ui:NavigationViewItem.Icon>
+            </ui:NavigationViewItem>
+            <ui:NavigationViewItem x:Name="HomeNavItem" Content="{helpers:LocalizationHelperExtension Home}" Tag="Home" Click="SettingsNavigationItem_Click">
+              <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Home24" /></ui:NavigationViewItem.Icon>
+            </ui:NavigationViewItem>
+            <ui:NavigationViewItem x:Name="ContextMenuNavItem" Content="{helpers:LocalizationHelperExtension ContextMenu}" Tag="ContextMenu" Click="SettingsNavigationItem_Click">
+              <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="MoreHorizontal24" /></ui:NavigationViewItem.Icon>
+            </ui:NavigationViewItem>
+            <ui:NavigationViewItem
+              x:Name="TagsNavItem" Click="SettingsNavigationItem_Click"
+              Content="{helpers:LocalizationHelperExtension Tags}"
+              Tag="Tags">
+              <ui:NavigationViewItem.Icon>
+                <ui:SymbolIcon Symbol="Tag24" />
+              </ui:NavigationViewItem.Icon>
+            </ui:NavigationViewItem>
+            <ui:NavigationViewItem Content="{helpers:LocalizationHelperExtension GuideTitle}" Tag="Guide" Click="SettingsNavigationItem_Click">
+              <ui:NavigationViewItem.Icon><ui:SymbolIcon Symbol="Document24" /></ui:NavigationViewItem.Icon>
+            </ui:NavigationViewItem>
+            <ui:NavigationViewItem
+              x:Name="AboutNavItem" Click="SettingsNavigationItem_Click"
+              Content="{helpers:LocalizationHelperExtension AboutApplication}"
+              Tag="About">
+              <ui:NavigationViewItem.Icon>
+                <ui:SymbolIcon Symbol="Info24" />
+              </ui:NavigationViewItem.Icon>
+            </ui:NavigationViewItem>
+          </ui:NavigationView.MenuItems>
+        </ui:NavigationView>
+      </Border>
 
       <!--  コンテンツエリア  -->
       <Frame
         x:Name="SettingsContentFrame"
         Grid.Column="1"
+        Background="{DynamicResource ApplicationBackgroundBrush}"
         NavigationUIVisibility="Hidden" />
     </Grid>
     <ui:ContentDialogHost

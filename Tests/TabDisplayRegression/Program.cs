@@ -715,6 +715,10 @@ internal static partial class Program
             $"<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"{theme}\" />"));
         app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(
             "<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("pack://application:,,,/FastExplorer;component/Resources/DialogStyles.xaml")
+        });
         var themeType = Type.GetType("Wpf.Ui.Appearance.ApplicationTheme, Wpf.Ui")!;
         Type.GetType("Wpf.Ui.Appearance.ApplicationThemeManager, Wpf.Ui")!.GetMethods()
             .Single(m => m.Name == "Apply" && m.GetParameters().Length == 3)

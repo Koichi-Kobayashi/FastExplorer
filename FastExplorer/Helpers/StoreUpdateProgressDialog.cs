@@ -23,7 +23,14 @@ internal sealed class StoreUpdateProgressDialog : Window
         var panel = new StackPanel { Margin = new Thickness(24) };
         panel.Children.Add(_status);
         panel.Children.Add(_progress);
-        panel.Children.Add(_cancel);
+        var footer = new Border
+        {
+            Margin = new Thickness(-24, 0, -24, -24),
+            Padding = new Thickness(24, 12, 24, 24),
+            Child = _cancel
+        };
+        footer.SetResourceReference(StyleProperty, "DialogFooterStyle");
+        panel.Children.Add(footer);
         Content = panel;
         SetResourceReference(BackgroundProperty, "ApplicationBackgroundBrush");
         SetResourceReference(ForegroundProperty, "TextFillColorPrimaryBrush");

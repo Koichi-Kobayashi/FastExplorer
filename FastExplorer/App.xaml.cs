@@ -660,6 +660,7 @@ namespace FastExplorer
 
                     // リソースを更新（高速化：Contains/Removeを削除して直接インデクサーで上書き）
                     mainDictionary["ApplicationBackgroundBrush"] = mainBrush;
+                    Helpers.DialogSurfaces.UpdatePalette(mainDictionary, mainColor);
                     mainDictionary["TabAndNavigationBackgroundBrush"] = secondaryBrush;
 
                     // アクセントカラー（タブとステータスバー用）を更新
@@ -743,6 +744,7 @@ namespace FastExplorer
 
                     // リソースを更新
                     mainDictionary["ApplicationBackgroundBrush"] = darkMainBrush;
+                    Helpers.DialogSurfaces.UpdatePalette(mainDictionary, darkMainBrush.Color);
                     mainDictionary["TabAndNavigationBackgroundBrush"] = darkSecondaryBrush;
 
                     // アクセントカラー（タブとステータスバー用）を更新
@@ -978,6 +980,7 @@ namespace FastExplorer
                                 var lightAccentSecondaryBrush = new SolidColorBrush(Color.FromRgb(0xE5, 0xE5, 0xE5)); // #E5E5E5
 
                                 mainDictionary["ApplicationBackgroundBrush"] = lightMainBrush;
+                                Helpers.DialogSurfaces.UpdatePalette(mainDictionary, lightMainBrush.Color);
                                 mainDictionary["TabAndNavigationBackgroundBrush"] = lightSecondaryBrush;
                                 mainDictionary["ControlFillColorDefaultBrush"] = lightSecondaryBrush;
                                 mainDictionary["ControlFillColorSecondaryBrush"] = lightControlSecondaryBrush;

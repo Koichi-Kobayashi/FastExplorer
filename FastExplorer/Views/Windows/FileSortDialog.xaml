@@ -76,7 +76,7 @@
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
-    <ui:TitleBar Title="{helpers:LocalizationHelperExtension SortFiles}" ShowMinimize="False" ShowMaximize="False" />
+    <ui:TitleBar Style="{StaticResource DialogTitleBarStyle}" Title="{helpers:LocalizationHelperExtension SortFiles}" ShowMinimize="False" ShowMaximize="False" />
     <Grid Grid.Row="1" Margin="16">
       <Grid.RowDefinitions>
         <RowDefinition Height="*" />
@@ -97,11 +97,13 @@
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
-      <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right">
-        <Button x:Name="MoveButton" Content="{helpers:LocalizationHelperExtension Move}" Margin="0,0,10,0"
-                IsDefault="True" Click="Move_Click" />
-        <Button x:Name="CancelButton" Content="{helpers:LocalizationHelperExtension Cancel}" IsCancel="True" />
-      </StackPanel>
+      <Border Grid.Row="1" Style="{StaticResource DialogFooterStyle}" Margin="-16,0,-16,-16" Padding="16,12,16,16">
+        <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button x:Name="MoveButton" Content="{helpers:LocalizationHelperExtension Move}" Margin="0,0,10,0"
+                  IsDefault="True" Click="Move_Click" />
+          <Button x:Name="CancelButton" Content="{helpers:LocalizationHelperExtension Cancel}" IsCancel="True" />
+        </StackPanel>
+      </Border>
     </Grid>
   </Grid>
 </ui:FluentWindow>

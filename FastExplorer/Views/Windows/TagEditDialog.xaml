@@ -39,7 +39,7 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
-    <ui:TitleBar
+    <ui:TitleBar Style="{StaticResource DialogTitleBarStyle}"
       x:Name="TitleBar"
       Title="{helpers:LocalizationHelperExtension EditTags}"
       Grid.Row="0" />
@@ -120,11 +120,9 @@
     <!--  ボタン  -->
     <Border
       x:Name="ButtonsBorder"
+      Style="{StaticResource DialogFooterStyle}"
       Grid.Row="2"
-      Padding="20"
-      Background="{DynamicResource ControlFillColorDefaultBrush}"
-      BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-      BorderThickness="0,1,0,0">
+      Padding="20">
       <StackPanel
         x:Name="ButtonsPanel"
         HorizontalAlignment="Right"

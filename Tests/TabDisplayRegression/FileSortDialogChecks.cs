@@ -15,6 +15,7 @@ internal static partial class Program
 {
     private static void CheckFileSortDialog(Application app, string root, string theme)
     {
+        UpdateDialogPalette(app);
         var keys = new[] { "ApplicationBackgroundBrush", "TextFillColorPrimaryBrush", "ControlFillColorDefaultBrush",
             "ControlFillColorSecondaryBrush", "ControlStrokeColorDefaultBrush", "AccentFillColorDefaultBrush" };
         var originals = keys.ToDictionary(key => key, key => app.FindResource(key));
@@ -50,13 +51,17 @@ internal static partial class Program
                         var foreground = new SolidColorBrush(theme == "Dark" ? Colors.WhiteSmoke : Colors.DarkSlateGray);
                         var control = new SolidColorBrush(theme == "Dark" ? Color.FromRgb(48, 57, 75) : Colors.AliceBlue);
                         var selected = new SolidColorBrush(theme == "Dark" ? Colors.DarkSlateBlue : Colors.Plum);
-                        app.Resources["ApplicationBackgroundBrush"] = background;
+                        app.Resources["ApplicationBackgroundBrush"] = background; UpdateDialogPalette(app);
                         app.Resources["TextFillColorPrimaryBrush"] = foreground;
                         app.Resources["ControlFillColorDefaultBrush"] = control;
                         app.Resources["AccentFillColorDefaultBrush"] = selected;
                         Pump(); dialog.UpdateLayout();
                         Assert(ReferenceEquals(dialog.Background, background) && ReferenceEquals(((Grid)dialog.Content).Background, background),
                             $"{theme}: dialog follows custom background (window={dialog.Background}, root={((Grid)dialog.Content).Background}, expected={background}, resource={dialog.TryFindResource("ApplicationBackgroundBrush")}, local={dialog.Resources.Contains("ApplicationBackgroundBrush")})");
+                        var titleBar = Descendants<Wpf.Ui.Controls.TitleBar>(dialog).Single();
+                        Assert(ReferenceEquals(titleBar.Background, app.FindResource("DialogTitleBarBackgroundBrush")), "Fluent caption follows the shared palette");
+                        Assert(Descendants<Border>(dialog).Any(b => ReferenceEquals(b.Style, app.FindResource("DialogFooterStyle")) &&
+                            ReferenceEquals(b.Background, app.FindResource("DialogFooterBackgroundBrush"))), "Fluent footer follows the shared palette");
                         Assert(ReferenceEquals(dialog.Foreground, foreground) && ReferenceEquals(list.Background, control), "Text and candidate background follow the custom theme");
                         var item = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(0);
                         Assert(ReferenceEquals(item.Background, selected) && ReferenceEquals(item.Foreground, foreground), "Selected candidate follows theme colours");
