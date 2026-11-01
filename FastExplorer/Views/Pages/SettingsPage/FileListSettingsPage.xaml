@@ -1,6 +1,7 @@
 <UserControl
   x:Class="FastExplorer.Views.Pages.SettingsPage.FileListSettingsPage"
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:controls="clr-namespace:FastExplorer.Controls"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
   xmlns:helpers="clr-namespace:FastExplorer.Helpers"
@@ -40,7 +41,7 @@
         Style="{StaticResource SettingsSectionStyle}"
         Header="{localization:LocalizationHelperExtension FileListDisplayDensity}">
         <StackPanel>
-          <ComboBox
+          <controls:SettingsComboBox
             SelectedValue="{Binding ViewModel.DisplayDensity, Mode=TwoWay}"
             SelectedValuePath="Tag">
             <ComboBoxItem
@@ -52,14 +53,14 @@
             <ComboBoxItem
               Content="{localization:LocalizationHelperExtension DensityComfortable}"
               Tag="{x:Static models:DisplayDensity.Comfortable}" />
-          </ComboBox>
+          </controls:SettingsComboBox>
         </StackPanel>
       </HeaderedContentControl>
       <HeaderedContentControl
         Style="{StaticResource SettingsSectionStyle}"
         Header="{localization:LocalizationHelperExtension FolderSortOrder}">
         <StackPanel>
-          <ComboBox
+          <controls:SettingsComboBox
             x:Name="FolderSortModeComboBox"
             HorizontalAlignment="Left"
             SelectedValue="{Binding ViewModel.FolderSortMode, Mode=TwoWay}"
@@ -70,7 +71,7 @@
             <ComboBoxItem
               Content="{localization:LocalizationHelperExtension FolderSortExplorer}"
               Tag="{x:Static models:FolderSortMode.Explorer}" />
-          </ComboBox>
+          </controls:SettingsComboBox>
           <TextBlock
             Margin="0,8,0,0"
             TextWrapping="Wrap"
@@ -112,7 +113,7 @@
             FontSize="12"
             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
             Text="" />
-          <ComboBox
+          <controls:SettingsComboBox
             x:Name="DateFormatComboBox"
             Width="200"
             Margin="0,0,0,0"
@@ -124,14 +125,14 @@
               Content="{localization:LocalizationHelperExtension System}" />
             <ComboBoxItem
               Content="{localization:LocalizationHelperExtension Universal}" />
-          </ComboBox>
+          </controls:SettingsComboBox>
         </StackPanel>
       </HeaderedContentControl>
       <HeaderedContentControl
         Style="{StaticResource SettingsSectionStyle}"
         Header="{localization:LocalizationHelperExtension TabDisplay}">
         <StackPanel>
-          <ComboBox
+          <controls:SettingsComboBox
             SelectedValue="{Binding ViewModel.TabDisplayMode, Mode=TwoWay}"
             SelectedValuePath="Tag">
             <ComboBoxItem
@@ -140,7 +141,7 @@
             <ComboBoxItem
               Content="{localization:LocalizationHelperExtension SideTabs}"
               Tag="{x:Static models:TabDisplayMode.Side}" />
-          </ComboBox>
+          </controls:SettingsComboBox>
         </StackPanel>
       </HeaderedContentControl>
       <HeaderedContentControl
@@ -151,7 +152,7 @@
             TextWrapping="Wrap"
             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
             Text="{localization:LocalizationHelperExtension SideTabInsertionPositionDescription}" />
-          <ComboBox
+          <controls:SettingsComboBox
             x:Name="SideTabInsertionPositionComboBox"
             HorizontalAlignment="Left"
             MinWidth="280"
@@ -163,7 +164,7 @@
             <ComboBoxItem
               Content="{localization:LocalizationHelperExtension SideTabInsertionPositionAfterSelected}"
               Tag="{x:Static models:SideTabInsertionPosition.AfterSelected}" />
-          </ComboBox>
+          </controls:SettingsComboBox>
         </StackPanel>
       </HeaderedContentControl>
       <HeaderedContentControl
@@ -175,7 +176,7 @@
             TextWrapping="Wrap"
             Foreground="{DynamicResource TextFillColorSecondaryBrush}"
             Text="{localization:LocalizationHelperExtension BackgroundTabRefreshDescription}" />
-          <ComboBox
+          <controls:SettingsComboBox
             x:Name="BackgroundTabRefreshModeComboBox"
             HorizontalAlignment="Left"
             MinWidth="280"
@@ -190,7 +191,7 @@
             <ComboBoxItem
               Content="{localization:LocalizationHelperExtension BackgroundTabAlwaysPause}"
               Tag="{x:Static models:BackgroundTabRefreshMode.AlwaysPause}" />
-          </ComboBox>
+          </controls:SettingsComboBox>
           <StackPanel
             Orientation="Horizontal"
             Margin="0,8,0,0"

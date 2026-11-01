@@ -28,6 +28,43 @@
   <Window.Resources>
     <converter:ThemeColorSelectionConverter x:Key="ThemeColorSelectionConverter" />
     <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+    <!-- Settings has a flat menu. Keep the hovered surface through press and
+         selection, instead of switching between nested border backgrounds. -->
+    <ControlTemplate x:Key="SettingsNavigationItemTemplate" TargetType="ui:NavigationViewItem">
+      <Border x:Name="ItemSurface" MinHeight="40" CornerRadius="{TemplateBinding Border.CornerRadius}"
+              Background="{DynamicResource NavigationViewItemBackground}"
+              BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{DynamicResource NavigationViewItemThickness}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="40" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Rectangle x:Name="SelectionIndicator" Width="3" Height="16" HorizontalAlignment="Left"
+                     RadiusX="2" RadiusY="2" Opacity="0"
+                     Fill="{DynamicResource NavigationViewSelectionIndicatorForeground}" />
+          <ContentPresenter Content="{TemplateBinding Icon}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Focusable="False" TextElement.FontSize="16" />
+          <ContentPresenter Grid.Column="1" Margin="0,0,8,0" Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" RecognizesAccessKey="True"
+                            VerticalAlignment="Center" Focusable="False" />
+        </Grid>
+      </Border>
+      <ControlTemplate.Triggers>
+        <Trigger Property="IsActive" Value="True">
+          <Setter TargetName="SelectionIndicator" Property="Opacity" Value="1" />
+          <Setter TargetName="ItemSurface" Property="Background" Value="{DynamicResource NavigationViewItemBackgroundSelected}" />
+        </Trigger>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter TargetName="ItemSurface" Property="Background" Value="{DynamicResource NavigationViewItemBackgroundPointerOver}" />
+        </Trigger>
+        <Trigger Property="IsPressed" Value="True">
+          <Setter TargetName="ItemSurface" Property="Background" Value="{DynamicResource NavigationViewItemBackgroundPointerOver}" />
+        </Trigger>
+        <Trigger Property="IsEnabled" Value="False">
+          <Setter TargetName="ItemSurface" Property="Opacity" Value="0.5" />
+        </Trigger>
+      </ControlTemplate.Triggers>
+    </ControlTemplate>
   </Window.Resources>
 
   <Grid x:Name="RootGrid" Background="{DynamicResource ApplicationBackgroundBrush}">
@@ -62,6 +99,7 @@
           Background="Transparent"
           IsBackButtonVisible="Collapsed"
           IsPaneToggleVisible="False"
+          ItemTemplate="{StaticResource SettingsNavigationItemTemplate}"
           PaneDisplayMode="Left">
           <ui:NavigationView.MenuItems>
             <ui:NavigationViewItem

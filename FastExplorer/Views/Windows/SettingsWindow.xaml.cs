@@ -178,23 +178,20 @@ namespace FastExplorer.Views.Windows
         }
         private void SetActiveNavigationItem(NavigationViewItem activeItem)
         {
-            // すべてのNavigationViewItemのIsActiveをfalseに設定
+            // Update only changed items. Re-clicking the current page must not
+            // briefly clear its selected background or accessibility state.
             if (SettingsNavigationView != null)
             {
                 foreach (var item in SettingsNavigationView.MenuItems)
                 {
                     if (item is NavigationViewItem navItem)
                     {
-                        navItem.IsActive = false;
+                        bool active = ReferenceEquals(navItem, activeItem);
+                        if (navItem.IsActive != active) navItem.IsActive = active;
                     }
                 }
             }
 
-            // 指定されたNavigationViewItemのIsActiveをtrueに設定
-            if (activeItem != null)
-            {
-                activeItem.IsActive = true;
-            }
         }
 
         /// <summary>
@@ -224,7 +221,8 @@ namespace FastExplorer.Views.Windows
                     }
                     _pageCache[pageType] = page;
                 }
-                SettingsContentFrame.Navigate(page);
+                if (!ReferenceEquals(SettingsContentFrame.Content, page))
+                    SettingsContentFrame.Navigate(page);
             }
             catch (Exception)
             {

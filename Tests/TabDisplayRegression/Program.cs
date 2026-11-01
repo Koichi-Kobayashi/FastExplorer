@@ -56,7 +56,15 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--folder-sort-only"))
+            if (args.Contains("--settings-navigation-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    CheckSettingsNavigation(app, service);
+                }
+            }
+            else if (args.Contains("--folder-sort-only"))
             {
                 CheckLayout(app, service, "Light"); ConfigurePageResources(app);
                 CheckFolderSortSetting(root, service);

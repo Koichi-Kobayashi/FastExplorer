@@ -1,6 +1,7 @@
 <UserControl
   x:Class="FastExplorer.Views.Pages.SettingsPage.ContextMenuSettingsPage"
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:controls="clr-namespace:FastExplorer.Controls"
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
   xmlns:helpers="clr-namespace:FastExplorer.Helpers"
@@ -42,7 +43,7 @@
         Style="{StaticResource SettingsSectionStyle}"
         Header="{localization:LocalizationHelperExtension ContextMenuOptions}">
         <StackPanel>
-          <ComboBox
+          <controls:SettingsComboBox
             x:Name="ContextMenuTypeComboBox"
             Width="300"
             Margin="0"
@@ -53,7 +54,7 @@
               Content="{localization:LocalizationHelperExtension Key=ContextMenuTypeOSStandard}" />
             <ComboBoxItem
               Content="{localization:LocalizationHelperExtension Key=ContextMenuTypeCustom}" />
-          </ComboBox>
+          </controls:SettingsComboBox>
           <TextBlock
             Margin="0,8,0,8"
             Text="{localization:LocalizationHelperExtension ContextMenuSettingsDescription}"
