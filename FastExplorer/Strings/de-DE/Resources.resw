@@ -1132,6 +1132,9 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="ConflictListCountOne" xml:space="preserve"><value>{0} Konflikt wurde gefunden.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide1819Body" xml:space="preserve"><value>• Dateinamen werden jetzt in natürlicher Reihenfolge sortiert, sodass Namen mit Zahlen etwa als file1, file2, file10 erscheinen.
+• Das Kontextmenü seitlich angeordneter Tabs öffnet sich jetzt rechts neben dem angeklickten Tab. Die Menüanzeige bei wiederholten Rechtsklicks und beim Wechsel zu einem anderen Tab wurde überarbeitet.
+• Unter Liste und Tabs lässt sich jetzt die Ordnerreihenfolge wählen: standardmäßig immer Ordner zuerst oder bei aufsteigender Sortierung Ordner und bei absteigender Sortierung Dateien zuerst. Änderungen gelten für alle Tabs und die Einstellung wird gespeichert.</value></data>
   <data name="Guide1818Body" xml:space="preserve"><value>• Die Bestätigung von Dateikonflikten beim Kopieren und Verschieben verwendet jetzt für einzelne und mehrere Konflikte dieselbe Liste. Wählen Sie pro Datei eine Aktion und bestätigen Sie mit „Weiter“.
 • Der Leerraum in der Konfliktliste wurde reduziert. Die Höhe richtet sich nach der Anzahl der Einträge. Lange Listen lassen sich scrollen, während die Aktionsschaltflächen sichtbar bleiben.
 • Die Konfliktliste zeigt Dateisymbole sowie Quell- und Zielnamen. In den Details lassen sich Pfade, Größen und Änderungsdaten leichter vergleichen. Tooltips zeigen vollständige Namen und Pfade.

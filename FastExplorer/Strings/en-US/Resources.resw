@@ -1194,6 +1194,9 @@ This action cannot be undone.</value>
   <data name="ConflictListCountOne" xml:space="preserve"><value>Found {0} conflict.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide1819Body" xml:space="preserve"><value>• Added natural sorting for file names, so names containing numbers appear in an order such as file1, file2, file10.
+• Fixed the context menu for side tabs to open to the right of the clicked tab. Improved menu handling for repeated right-clicks and switching the menu to another tab.
+• Added a folder sort order setting under List and Tabs. Choose the default mode that always lists folders first, or a mode that lists folders first in ascending order and files first in descending order. Changes apply to all tabs and the setting is saved.</value></data>
   <data name="Guide1818Body" xml:space="preserve"><value>• Unified file conflict confirmation for copying and moving into the same list view for both single and multiple conflicts. Choose an action for each file and confirm with Continue.
 • Reduced extra space in the conflict list and adjusted its height to the number of items. Long lists scroll while action buttons remain visible.
 • Added file icons and source and destination names to the conflict list, with clearer path, size, and modification date comparisons in the details. Tooltips show full names and paths.

@@ -1132,6 +1132,9 @@ Cette action est irréversible.</value>
   <data name="ConflictListCountOne" xml:space="preserve"><value>{0} conflit a été trouvé.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1819Body" xml:space="preserve"><value>• Les noms de fichiers utilisent désormais un tri naturel : les noms contenant des chiffres s’affichent dans un ordre tel que file1, file2, file10.
+• Le menu contextuel des onglets latéraux s’ouvre désormais à droite de l’onglet concerné. Son affichage a été amélioré lors de clics droits répétés et du passage du menu à un autre onglet.
+• Un réglage de l’ordre des dossiers a été ajouté dans Liste et onglets. Choisissez le mode par défaut qui place toujours les dossiers en premier, ou celui qui place les dossiers en premier en ordre croissant et les fichiers en premier en ordre décroissant. Le réglage s’applique à tous les onglets et est enregistré.</value></data>
   <data name="Guide1818Body" xml:space="preserve"><value>• La confirmation des conflits lors de la copie et du déplacement utilise désormais la même liste pour un ou plusieurs fichiers. Choisissez une action par fichier et validez avec « Continuer ».
 • Les espaces vides de la liste des conflits ont été réduits et sa hauteur s’adapte au nombre d’éléments. Les longues listes défilent tout en gardant les boutons d’action visibles.
 • La liste des conflits affiche les icônes et les noms source et destination. Les détails facilitent la comparaison des chemins, tailles et dates de modification. Les infobulles affichent les noms et chemins complets.

@@ -1132,6 +1132,9 @@ Esta acción no se puede deshacer.</value>
   <data name="ConflictListCountOne" xml:space="preserve"><value>Se encontró {0} conflicto.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Cambios de Git desde el 4 de octubre de 2026, agrupados por etiqueta de versión, del más reciente al más antiguo.</value></data>
+  <data name="Guide1819Body" xml:space="preserve"><value>• Se añadió la ordenación natural de nombres de archivo para que los nombres con números aparezcan en un orden como file1, file2, file10.
+• Se corrigió el menú contextual de las pestañas laterales para que se abra a la derecha de la pestaña pulsada. Se mejoró su gestión al hacer clic derecho repetidamente o cambiar el menú a otra pestaña.
+• Se añadió una opción de orden de carpetas en Lista y pestañas. Puede mantener las carpetas siempre primero, como opción predeterminada, o mostrar primero las carpetas en orden ascendente y los archivos en descendente. Se aplica a todas las pestañas y se guarda.</value></data>
   <data name="Guide1818Body" xml:space="preserve"><value>• Se unificó la confirmación de conflictos al copiar y mover en una misma lista, tanto para uno como para varios archivos. Elija una acción por archivo y confirme con «Continuar».
 • Se redujo el espacio vacío de la lista de conflictos y su altura se ajusta al número de elementos. Las listas largas se desplazan sin ocultar los botones de acción.
 • La lista de conflictos muestra iconos y nombres de origen y destino. Los detalles facilitan la comparación de rutas, tamaños y fechas de modificación. Las ayudas emergentes muestran nombres y rutas completos.
