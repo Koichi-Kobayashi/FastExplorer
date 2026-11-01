@@ -25,7 +25,7 @@ internal static partial class Program
                 tab.ViewModel.IsHomePage = false; tab.ViewModel.ViewMode = ViewMode.Details;
                 tab.ViewModel.Items.Clear();
                 for (int i = 0; i < 12; i++) tab.ViewModel.Items.Add(new FileSystemItem {
-                    Name = $"file-{i:00}", FullPath = $"C:\\sort\\{i:00}", Size = 12 - i,
+                    Name = $"file-{i}", FullPath = $"C:\\sort\\{i:00}", Size = 12 - i,
                     Extension = i % 2 == 0 ? ".txt" : ".csv", IsDirectory = i < 2,
                     LastModified = new DateTime(2026, 1, 1).AddDays(i),
                     DeletedDate = new DateTime(2026, 2, 1).AddDays(i),
@@ -79,6 +79,13 @@ internal static partial class Program
                             Await(model.PendingSort); Pump();
                             Assert(args.Handled && model.SortAscending == ascending, "Header keeps the existing toggle rule");
                             Assert(model.SelectedItem == selected, "Sorting retains the selected item");
+                            if (model.SortColumn == "Name")
+                            {
+                                var folders = ascending ? new[] { 0, 1 } : new[] { 1, 0 };
+                                var files = ascending ? Enumerable.Range(2, 10) : Enumerable.Range(2, 10).Reverse();
+                                Assert(model.Items.Select(item => item.Name).SequenceEqual(folders.Concat(files).Select(i => $"file-{i}")),
+                                    "Header clicks use natural name order in each pane, retaining folder priority");
+                            }
                             var comparison = (Comparison<FileSystemItem>)typeof(ExplorerViewModel).GetMethod("CreateItemComparison",
                                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(model, null)!;
                             Assert(model.Items.Zip(model.Items.Skip(1), (a, b) => comparison(a, b) <= 0).All(v => v),

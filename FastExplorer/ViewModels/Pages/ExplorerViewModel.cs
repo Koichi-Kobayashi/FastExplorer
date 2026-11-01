@@ -2538,9 +2538,9 @@ namespace FastExplorer.ViewModels.Pages
                     "FullPath" => string.Compare(x.FullPath, y.FullPath, StringComparison.OrdinalIgnoreCase),
                     "OriginalPath" => string.Compare(x.OriginalPath, y.OriginalPath, StringComparison.OrdinalIgnoreCase),
                     "TagsText" => string.Compare(x.TagsText, y.TagsText, StringComparison.OrdinalIgnoreCase),
-                    _ => string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase)
+                    _ => DisplayFileNameComparer.Compare(x.Name, y.Name)
                 };
-                if (result == 0) result = string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
+                if (result == 0) result = DisplayFileNameComparer.Compare(x.Name, y.Name);
                 if (result == 0) result = string.Compare(x.FullPath, y.FullPath, StringComparison.OrdinalIgnoreCase);
                 if (result == 0) result = x.DeletedDate.CompareTo(y.DeletedDate);
                 // フォルダー優先の比較はここに含めず、グループ内の順序だけを反転する。

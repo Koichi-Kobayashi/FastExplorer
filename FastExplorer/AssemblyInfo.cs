@@ -8,6 +8,7 @@
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("StorageTransferPreviewRegression")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("GroupingTabTransferRegression")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("SortingTagHistoryRegression")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("NaturalSortingRegression")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("FileNameDateWindowRegression")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("GuiE2E")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("FileOperationsRegression")]

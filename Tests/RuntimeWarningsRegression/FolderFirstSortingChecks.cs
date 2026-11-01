@@ -42,7 +42,7 @@ internal static partial class Program
         type.GetField("_sortColumn", flags)!.SetValue(vm, "Name"); type.GetField("_sortAscending", flags)!.SetValue(vm, true);
         var legacyNames = new List<FileSystemItem> { new() { Name = "file2" }, new() { Name = "file10" }, new() { Name = "FILE1" } };
         type.GetMethod("SortItemList", flags)!.Invoke(vm, [legacyNames]);
-        Verify(legacyNames.Select(item => item.Name).SequenceEqual(new[] { "FILE1", "file10", "file2" }), "Existing ordinal, case-insensitive name comparison changed.");
+        Verify(legacyNames.Select(item => item.Name).SequenceEqual(new[] { "FILE1", "file2", "file10" }), "Names must use Windows logical ordering.");
         int[] days = [2, 3, 3, 1, 1, 2];
         for (int i = 0; i < rows.Length; i++) rows[i].LastModified = rows[i].DeletedDate = new DateTime(2026, 1, days[i]);
         foreach (var column in new[] { "LastModified", "DeletedDate" })

@@ -195,8 +195,7 @@ namespace FastExplorer.Services
                 }
                 
                 // 名前でソート（大文字小文字を区別しない）
-                // string.Compareを使用して高速化（メモリ割り当てを削減）
-                return string.Compare(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
+                return DisplayFileNameComparer.Compare(x.Name, y.Name);
             });
 
             return items;
