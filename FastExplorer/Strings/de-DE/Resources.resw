@@ -1132,6 +1132,10 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="ConflictListCountOne" xml:space="preserve"><value>{0} Konflikt wurde gefunden.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide1820Body" xml:space="preserve"><value>• Beim Umbenennen von Dateien und Ordnern wird die Textauswahl mit der Maus nicht mehr durch das Ziehen der Datei unterbrochen.
+• Auswahl- und Hover-Markierungen im Einstellungsmenü wurden verbessert. Ein erneuter Klick auf den ausgewählten Eintrag entfernt die Markierung nicht mehr und lädt die Seite nicht erneut.
+• Wiederholte Ausnahmen beim Abrufen von Barrierefreiheitsinformationen aus Dropdown-Listen in den Einstellungen wurden behoben.
+• Hintergründe und Rahmen von Titelleisten und Schaltflächenbereichen in Dialogen wie Einstellungen, Tag-Bearbeitung und Eigenschaften wurden vereinheitlicht. Die Bereiche sind im hellen und dunklen Design leichter zu unterscheiden.</value></data>
   <data name="Guide1819Body" xml:space="preserve"><value>• Dateinamen werden jetzt in natürlicher Reihenfolge sortiert, sodass Namen mit Zahlen etwa als file1, file2, file10 erscheinen.
 • Das Kontextmenü seitlich angeordneter Tabs öffnet sich jetzt rechts neben dem angeklickten Tab. Die Menüanzeige bei wiederholten Rechtsklicks und beim Wechsel zu einem anderen Tab wurde überarbeitet.
 • Unter Liste und Tabs lässt sich jetzt die Ordnerreihenfolge wählen: standardmäßig immer Ordner zuerst oder bei aufsteigender Sortierung Ordner und bei absteigender Sortierung Dateien zuerst. Änderungen gelten für alle Tabs und die Einstellung wird gespeichert.</value></data>

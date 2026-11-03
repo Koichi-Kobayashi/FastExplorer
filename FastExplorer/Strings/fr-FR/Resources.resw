@@ -1132,6 +1132,10 @@ Cette action est irréversible.</value>
   <data name="ConflictListCountOne" xml:space="preserve"><value>{0} conflit a été trouvé.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1820Body" xml:space="preserve"><value>• Correction d’un problème où le glissement de fichiers interrompait la sélection de texte à la souris lors du renommage d’un fichier ou dossier.
+• Amélioration des indicateurs de sélection et de survol dans le menu des paramètres. Cliquer à nouveau sur l’élément sélectionné ne retire plus sa mise en évidence et ne recharge plus la page.
+• Correction d’exceptions répétées lors de la consultation des informations d’accessibilité des listes déroulantes dans les paramètres.
+• Harmonisation des arrière-plans et bordures des barres de titre et zones de boutons des boîtes de dialogue, notamment Paramètres, édition des étiquettes et Propriétés. Leurs sections sont plus faciles à distinguer dans les thèmes clair et sombre.</value></data>
   <data name="Guide1819Body" xml:space="preserve"><value>• Les noms de fichiers utilisent désormais un tri naturel : les noms contenant des chiffres s’affichent dans un ordre tel que file1, file2, file10.
 • Le menu contextuel des onglets latéraux s’ouvre désormais à droite de l’onglet concerné. Son affichage a été amélioré lors de clics droits répétés et du passage du menu à un autre onglet.
 • Un réglage de l’ordre des dossiers a été ajouté dans Liste et onglets. Choisissez le mode par défaut qui place toujours les dossiers en premier, ou celui qui place les dossiers en premier en ordre croissant et les fichiers en premier en ordre décroissant. Le réglage s’applique à tous les onglets et est enregistré.</value></data>

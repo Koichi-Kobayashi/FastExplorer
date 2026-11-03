@@ -1194,6 +1194,10 @@ This action cannot be undone.</value>
   <data name="ConflictListCountOne" xml:space="preserve"><value>Found {0} conflict.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide1820Body" xml:space="preserve"><value>• Fixed file dragging interrupting mouse text selection while renaming a file or folder.
+• Improved selection and hover highlighting in the settings menu. Clicking the selected item again no longer clears its selection highlight or reloads the page.
+• Fixed repeated exceptions when accessibility information is requested from dropdowns in the settings screen.
+• Unified title bar and button area backgrounds and borders in dialogs such as Settings, tag editing, and Properties, making their sections easier to distinguish in light and dark themes.</value></data>
   <data name="Guide1819Body" xml:space="preserve"><value>• Added natural sorting for file names, so names containing numbers appear in an order such as file1, file2, file10.
 • Fixed the context menu for side tabs to open to the right of the clicked tab. Improved menu handling for repeated right-clicks and switching the menu to another tab.
 • Added a folder sort order setting under List and Tabs. Choose the default mode that always lists folders first, or a mode that lists folders first in ascending order and files first in descending order. Changes apply to all tabs and the setting is saved.</value></data>

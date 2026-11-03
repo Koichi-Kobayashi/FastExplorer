@@ -1132,6 +1132,10 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="ConflictListCountOne" xml:space="preserve"><value>发现 {0} 个冲突。</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
+  <data name="Guide1820Body" xml:space="preserve"><value>• 修复了重命名文件或文件夹时，使用鼠标选择文字会被文件拖动操作打断的问题。
+• 改进了设置菜单的选中和悬停效果。再次点击已选中的项目时，不再清除选中效果或重新加载页面。
+• 修复了获取设置界面下拉框的无障碍信息时反复发生异常的问题。
+• 统一了设置、标签编辑、属性等对话框的标题栏及按钮区域的背景色和边框，使浅色和深色主题下的各区域更易区分。</value></data>
   <data name="Guide1819Body" xml:space="preserve"><value>• 文件名排序现已支持自然顺序，包含数字的名称将按“file1、file2、file10”这样的顺序显示。
 • 修正了侧边标签页右键菜单的显示位置，使其显示在所点击标签页的右侧。同时改进了连续右键点击及切换到其他标签页菜单时的显示处理。
 • 在设置的“列表和标签页”中新增文件夹排序方式。可选择默认的“始终优先显示文件夹”，或升序时文件夹优先、降序时文件优先。更改会应用到所有标签页，并保存设置。</value></data>
