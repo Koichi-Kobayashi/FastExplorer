@@ -4340,7 +4340,7 @@ namespace FastExplorer.ViewModels.Pages
                         {
                             return;
                         }
-                        v2?.Refresh();
+                        RefreshItemsView(v2);
                     }
                     catch
                     {
@@ -4353,7 +4353,7 @@ namespace FastExplorer.ViewModels.Pages
 
             try
             {
-                view.Refresh();
+                RefreshItemsView(view);
             }
             catch
             {
@@ -4442,7 +4442,18 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void ApplyFilter()
         {
-            FilteredItemsView?.Refresh();
+            RefreshItemsView(FilteredItemsView);
+        }
+
+        internal event EventHandler? ItemsViewRefreshing;
+        internal event EventHandler? ItemsViewRefreshed;
+
+        private void RefreshItemsView(ICollectionView? view)
+        {
+            if (view == null) return;
+            ItemsViewRefreshing?.Invoke(this, EventArgs.Empty);
+            try { view.Refresh(); }
+            finally { ItemsViewRefreshed?.Invoke(this, EventArgs.Empty); }
         }
 
         /// <summary>

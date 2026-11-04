@@ -14,7 +14,7 @@ internal static class Program
 {
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
-    private sealed record Configuration(string Root, string Id, bool Split = false, string Tabs = "Top", string View = "Details", bool FirstColumnOnly = false);
+    private sealed record Configuration(string Root, string Id, bool Split = false, string Tabs = "Top", string View = "Details", bool FirstColumnOnly = false, string Theme = "Light");
     // File mutations use the production service; only unrelated user tag DB work is excluded.
     private sealed class IsolatedModel(FileSystemService files, WindowSettingsService settings)
         : ExplorerViewModel(files, windowSettingsService: settings)
@@ -46,6 +46,11 @@ internal static class Program
             !File.Exists(Path.Combine(root, "fixture.json"))) throw new InvalidOperationException("A prepared, isolated GUI fixture is required.");
         string statePath = Path.Combine(root, "ui-state.json");
         var app = new FastExplorer.App(); app.InitializeComponent();
+        var themeAssembly = Assembly.Load("Wpf.Ui");
+        var themeType = themeAssembly.GetType("Wpf.Ui.Appearance.ApplicationTheme")!;
+        themeAssembly.GetType("Wpf.Ui.Appearance.ApplicationThemeManager")!.GetMethods()
+            .Single(m => m.Name == "Apply" && m.GetParameters().Length == 3)
+            .Invoke(null, new object[] { Enum.Parse(themeType, config.Theme), Type.Missing, false });
         // Use the compiled production App resources, without resident startup/restore/exit.
         app.Startup -= (StartupEventHandler)Delegate.CreateDelegate(typeof(StartupEventHandler), app,
             typeof(FastExplorer.App).GetMethod("OnStartup", Private | BindingFlags.DeclaredOnly)!);
@@ -90,6 +95,18 @@ internal static class Program
             Width = 1200, Height = 760, Left = 40, Top = 40 };
         app.MainWindow = window;
         bool ready = false;
+        void InputTrace(string stage)
+        {
+            if (!ready) return;
+            File.AppendAllText(Path.Combine(root, "input-events.jsonl"), JsonSerializer.Serialize(new {
+                Time = DateTime.UtcNow, Stage = stage, Focus = Keyboard.FocusedElement?.GetType().Name,
+                Editing = typeof(ExplorerPage).GetField("_isRenaming", Private)!.GetValue(page),
+                Committing = typeof(ExplorerPage).GetField("_isCommittingRename", Private)!.GetValue(page),
+                Selection = source.ViewModel.SelectedItems.Select(i => i.FullPath).ToArray()
+            }) + Environment.NewLine);
+        }
+        window.AddHandler(Keyboard.PreviewKeyDownEvent, new KeyEventHandler((_, e) => InputTrace($"Key:{e.Key},handled={e.Handled}")), true);
+        window.AddHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, _) => InputTrace("Focus")), true);
         int cancellationExceptions = 0, missingExceptions = 0;
         var exceptionGate = new object();
         void ObserveException(object? sender, System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs args)
@@ -128,6 +145,8 @@ internal static class Program
                 FocusName = (Keyboard.FocusedElement as FrameworkElement)?.Name,
                 FocusText = (Keyboard.FocusedElement as System.Windows.Controls.TextBox)?.Text,
                 FocusSelectionLength = (Keyboard.FocusedElement as System.Windows.Controls.TextBox)?.SelectionLength,
+                Renaming = typeof(ExplorerPage).GetField("_isRenaming", Private)!.GetValue(page),
+                CommittingRename = typeof(ExplorerPage).GetField("_isCommittingRename", Private)!.GetValue(page),
                 CancellationExceptions = Volatile.Read(ref cancellationExceptions),
                 MissingExceptions = Volatile.Read(ref missingExceptions),
                 KeyboardModifiers = Keyboard.Modifiers.ToString(),

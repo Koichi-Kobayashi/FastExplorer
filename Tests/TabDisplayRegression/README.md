@@ -154,3 +154,17 @@ dotnet run --no-build --no-restore --project Tests/TabDisplayRegression -- --win
 
 
 ネットワーク機器表示の画像検証は現行のShellIconImageを対象にします。Split右タブの模擬ローダーは、ページのCollectionViewが購読する前に登録したRightPaneTabs.CollectionChangedで設定します。選択後の注入では、既に始まった実ネットワーク列挙が共有され、模擬5件と異なる結果になるためです。件数・グループ・ペイン・要求数は失敗メッセージに含めます。
+
+## DataGrid の名前変更・選択・右クリック
+
+`--grid-rename-only` は Light/Dark、Single/Split左右、Top/Side で実ファイルシステムの名前変更を実行します。編集中の位置・パス保持、変更あり/なしの Enter 確定、2回目の Enter によるフォルダー移動、Esc、Watcher 更新後の選択・CurrentCell・フォーカス、ソート後の右クリック継続とメニュー操作対象を確認します。マウス対象の保持後の継続処理は直接呼び出すため、物理マウスの E2E とは区別してください。
+
+`--cell-click-selection-only` は Light/Dark、Single/Split左右、通常/ごみ箱の一覧で、同じ行のサイズ・種類・更新日時・元のパス列をクリックした際の SelectionChanged が0件であること、別行、Ctrl/Shift、矩形選択、後続操作によるキャンセルを確認します。
+
+```powershell
+./scripts/Invoke-LoggedCommand.ps1 -Name grid-build -Command @('dotnet','build','Tests/TabDisplayRegression','--no-restore','-m:1','-nr:false','-p:UseSharedCompilation=false')
+./scripts/Invoke-LoggedCommand.ps1 -Name grid-rename -Command @('dotnet','Tests/TabDisplayRegression/bin/Debug/net10.0-windows10.0.22621.0/TabDisplayRegression.dll','--grid-rename-only','--test-root','logs')
+./scripts/Invoke-LoggedCommand.ps1 -Name grid-selection -Command @('dotnet','Tests/TabDisplayRegression/bin/Debug/net10.0-windows10.0.22621.0/TabDisplayRegression.dll','--cell-click-selection-only','--test-root','logs')
+```
+
+共有コントロールの `BoxSelectBehavior.DeferRowSelectionClear` と、処理済みキーを尊重する `DataGridEditGuardBehavior` が必要です。先に隣接する Chappy の `Chappy.Wpf.Controls` を Release/net10.0-windows でビルドしてください。

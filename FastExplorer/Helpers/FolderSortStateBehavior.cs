@@ -56,11 +56,15 @@ public static class FolderSortStateBehavior
         private object[] _selected = [];
         private int _inputRevision, _capturedInputRevision;
         private bool _disposed;
+        private bool _hadKeyboardFocus;
+        private bool _skipRestore;
         internal State(ItemsControl list, ExplorerViewModel model)
         {
             _list = list; _model = model;
             model.FolderSortModeChanging += Capture;
             model.FolderSortModeApplied += Restore;
+            model.ItemsViewRefreshing += Capture;
+            model.ItemsViewRefreshed += Restore;
             list.PreviewKeyDown += InputChanged;
             list.PreviewMouseDown += InputChanged;
         }
@@ -73,7 +77,12 @@ public static class FolderSortStateBehavior
         };
         private void Capture(object? sender, EventArgs e)
         {
+            // Inline rename owns its reconciliation until native I/O and the
+            // editor transaction complete (including a captured context menu).
+            _skipRestore = _model.HasPendingSessionEdits;
+            if (_skipRestore) return;
             _selected = Selection?.Cast<object>().ToArray() ?? [];
+            _hadKeyboardFocus = _list.IsKeyboardFocusWithin && Keyboard.FocusedElement is not (TextBoxBase or PasswordBox or ComboBox);
             _capturedInputRevision = _inputRevision;
             _cell = _list is DataGrid grid ? grid.CurrentCell : default;
             _restore = FileListDirectionalNavigation.CaptureSort(_list);
@@ -82,11 +91,17 @@ public static class FolderSortStateBehavior
         }
         private void Restore(object? sender, EventArgs e)
         {
+            if (_skipRestore) return;
             var restore = _restore; var cell = _cell; var selected = _selected;
+            bool hadKeyboardFocus = _hadKeyboardFocus;
             int inputRevision = _capturedInputRevision;
-            _list.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+            _list.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
             {
                 if (_disposed || inputRevision != _inputRevision || _list.DataContext is not ExplorerTab tab || tab.ViewModel != _model) return;
+                // Reset disconnects the focused virtualized cell. Restore only
+                // the list's own operation cursor after WPF focus reevaluation.
+                if (hadKeyboardFocus && (Keyboard.FocusedElement is null or Window) &&
+                    Window.GetWindow(_list)?.IsActive == true) Keyboard.Focus(_list);
                 if (_list is DataGrid grid && cell.IsValid && grid.Items.Contains(cell.Item) &&
                     !(_list.IsKeyboardFocusWithin && Keyboard.FocusedElement is TextBoxBase or PasswordBox or ComboBox))
                     grid.CurrentCell = cell;
@@ -108,6 +123,7 @@ public static class FolderSortStateBehavior
         {
             _disposed = true;
             _model.FolderSortModeChanging -= Capture; _model.FolderSortModeApplied -= Restore;
+            _model.ItemsViewRefreshing -= Capture; _model.ItemsViewRefreshed -= Restore;
             _list.PreviewKeyDown -= InputChanged; _list.PreviewMouseDown -= InputChanged;
         }
     }

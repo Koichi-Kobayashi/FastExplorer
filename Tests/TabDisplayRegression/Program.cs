@@ -143,11 +143,23 @@ internal static partial class Program
             {
                 CheckDeletedRefresh(root);
             }
+            else if (args.Contains("--grid-rename-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    ConfigurePageResources(app);
+                    CheckGridRename(service, root);
+                }
+            }
             else if (args.Contains("--cell-click-selection-only"))
             {
-                CheckLayout(app, service, "Light");
-                ConfigurePageResources(app);
-                CheckCellClickSelection(service);
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    ConfigurePageResources(app);
+                    CheckCellClickSelection(service);
+                }
             }
             else if (args.Contains("--deleted-directional-only"))
             {

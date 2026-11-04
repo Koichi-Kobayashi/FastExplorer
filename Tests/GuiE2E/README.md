@@ -57,3 +57,5 @@ Single / Split左右 × Top / Side × Details / List / Tiles / LargeIcons等を�
 大量一覧では構成に `ExtraFiles: 1001` を追加すると、既定6項目に加えて1,001ファイルを生成します。貼り付け直後の照合を避けるため、例えば `await run.waitForState(state => state.Tabs[1].Rows.length === 1007)` で一覧の完了条件を待ち、その後manifestを照合してください。30秒で完了しなければ状態を確認して待機を続け、同じ貼り付け入力を再送しないでください。
 
 2026-10-21の結果と未解決事項は [実施記録](../../docs/gui-e2e-results-2026-10-21.md) を参照してください。ビルド成功だけで実GUIのPASSにはしません。
+
+名前変更調査では launch.json の `Theme` に `Light` / `Dark` を指定できます。`ui-state.json` に編集中・確定中の状態を出力し、`input-events.jsonl` にキーとフォーカスの順序を記録します。記録先は隔離フィクスチャ配下です。本体のエラーログ保存先には変更を加えません。
