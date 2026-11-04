@@ -100,8 +100,11 @@ internal sealed class FileListCellClickSelection
             anchor.Applying = true;
             try
             {
-                grid.SelectedItems.Clear();
-                foreach (var selectedItem in items.Where(selected.Contains)) grid.SelectedItems.Add(selectedItem);
+                // Equal selections must not emit a deselection/reselection pair.
+                foreach (var removed in grid.SelectedItems.OfType<FileSystemItem>().Where(i => !selected.Contains(i)).ToArray())
+                    grid.SelectedItems.Remove(removed);
+                foreach (var added in items.Where(i => selected.Contains(i) && !grid.SelectedItems.Contains(i)))
+                    grid.SelectedItems.Add(added);
                 FileListDirectionalNavigation.FocusItem(grid, item);
                 anchor.Item = shift ? press.Anchor ?? item : item;
             }

@@ -79,6 +79,12 @@ internal static partial class Program
                         Assert(((DataGridRow)grid.ItemContainerGenerator.ContainerFromItem(Item(4))).IsSelected && nameCell.IsSelected,
                             "Existing name-cell selection trigger receives the real row selection");
                         Assert(grid.SelectionUnit == DataGridSelectionUnit.FullRow && grid.EnableRowVirtualization, "Selection unit and virtualization are unchanged");
+                        int selectionChanges = 0;
+                        SelectionChangedEventHandler observe = (_, _) => selectionChanges++;
+                        grid.SelectionChanged += observe;
+                        try { Click(4, column); }
+                        finally { grid.SelectionChanged -= observe; }
+                        Assert(selectionChanges == 0, $"{split}/{recycle}/{column}: same-row click emits no selection changes");
                     }
                     // Modifier selections use the snapshot from before box selection clears it.
                     var gesture = new FileListCellClickSelection();
