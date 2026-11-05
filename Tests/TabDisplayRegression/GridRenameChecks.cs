@@ -109,6 +109,8 @@ internal static partial class Program
                         string expected = Path.Combine(Path.GetDirectoryName(oldPath)!, name);
                         Assert(Directory.Exists(expected) && item.FullPath == expected && item.Name == name,
                             "Enter commits the native rename before publishing its path");
+                        if (change) Assert(grid.Items.IndexOf(item) < index,
+                            "Rename completion moves the source item into sort order before restoring keyboard focus");
                         Assert(!((IEditableCollectionView)grid.ItemsSource).IsEditingItem && GetField(page, "_renameTextBox") == null &&
                             !(bool)GetField(page, "_isRenaming")! && !(bool)GetField(page, "_isCommittingRename")!, "Commit closes both edit states");
                         Assert(ReferenceEquals(grid.SelectedItem, item) && ReferenceEquals(grid.CurrentCell.Item, item) &&
@@ -136,11 +138,12 @@ internal static partial class Program
                     Invoke(page, "CancelRename"); Pump();
                     Assert(cancelItem.FullPath == cancelPath && Directory.Exists(cancelPath) &&
                         !((IEditableCollectionView)grid.ItemsSource).IsEditingItem, "Escape cancels without a filesystem rename");
-                    // Exercise the captured-target continuation after sorting and
-                    // container recycling, independently of physical mouse input.
+                    // Exercise the captured-target continuation and sort deferral,
+                    // independently of physical mouse input.
                     foreach (int column in new[] { 0 })
                     {
                         var target = (FileSystemItem)grid.Items[190];
+                        int originalIndex = grid.Items.IndexOf(target);
                         grid.SelectedItem = target;
                         typeof(ExplorerPage).GetMethod("StartRename", BindingFlags.Instance | BindingFlags.NonPublic,
                             null, [typeof(DataGrid), typeof(FileSystemItem)], null)!.Invoke(page, [grid, target]);
@@ -162,17 +165,79 @@ internal static partial class Program
                                 menu = PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>()
                                     .Where(s => s.RootVisual != null).SelectMany(s => Descendants<ContextMenu>(s.RootVisual!))
                                     .SingleOrDefault(candidate => candidate.IsOpen);
-                            Assert(menu?.IsOpen == true, $"Captured right click opens a menu after rename/sort: column={column}, menu={menu != null}, loaded={grid.IsLoaded}, target={grid.Items.Contains(target)}, showing={GetField(page, "_isShowingContextMenu")}");
+                            Assert(menu?.IsOpen == true, $"Captured right click opens a menu after rename: column={column}, menu={menu != null}, loaded={grid.IsLoaded}, target={grid.Items.Contains(target)}, showing={GetField(page, "_isShowingContextMenu")}");
+                            Assert(Directory.Exists(target.FullPath) && target.Name.StartsWith("aaa-context-"),
+                                "Right click completes the filesystem rename before showing the menu");
+                            Assert(grid.Items.IndexOf(target) == originalIndex,
+                                "The right-click target stays in its original position while its menu is open");
+                            tab.ViewModel.RefreshItemView(); Pump();
+                            Assert(grid.Items.IndexOf(target) == originalIndex,
+                                "Refresh requests cannot move a target during its context menu");
                             if (column == 0)
                             {
                                 var copy = menu!.Items.OfType<MenuItem>().Single(entry => entry.Uid == "BuiltIn.CopyPath");
                                 copy.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, copy));
                                 if (copy.Command?.CanExecute(copy.CommandParameter) == true) copy.Command.Execute(copy.CommandParameter);
                                 Assert(copied == target.FullPath && Directory.Exists(copied), "Menu commands target the renamed identity, never the recycled row or old path");
+                                menu.IsOpen = false; Pump();
+                                var closedTimeout = DateTime.UtcNow.AddSeconds(5);
+                                while (grid.Items.IndexOf(target) == originalIndex && DateTime.UtcNow < closedTimeout)
+                                { Pump(); Thread.Sleep(5); }
+                                Pump();
+                                Assert(grid.Items.IndexOf(target) < originalIndex && ReferenceEquals(grid.SelectedItem, target),
+                                    $"Closing the menu applies the deferred sort and preserves target selection: index={grid.Items.IndexOf(target)}/{originalIndex}, selected={ReferenceEquals(grid.SelectedItem, target)}, pending={typeof(ExplorerViewModel).GetField("_itemsViewRefreshDeferrals", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(tab.ViewModel)}");
                             }
                             else Assert(tab.ViewModel.SelectedItem == null, "Non-name right click retains existing background-menu selection semantics");
                         }
                         finally { if (menu != null) menu.IsOpen = false; clipboard.SetValue(null, previous); Pump(); }
+                    }
+
+                    // The reported race is also possible AFTER editing: a queued
+                    // watcher refresh must not detach an ordinary row popup.
+                    var postEditTarget = (FileSystemItem)grid.Items[190];
+                    grid.SelectedItem = postEditTarget;
+                    grid.ScrollIntoView(postEditTarget); grid.UpdateLayout(); Pump();
+                    int resets = 0;
+                    var changes = (System.Collections.Specialized.INotifyCollectionChanged)grid.ItemsSource;
+                    System.Collections.Specialized.NotifyCollectionChangedEventHandler observeReset = (_, e) =>
+                    { if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset) resets++; };
+                    changes.CollectionChanged += observeReset;
+                    ContextMenu? postEditMenu = null;
+                    try
+                    {
+                        tab.ViewModel.BeginRename();
+                        try
+                        {
+                            var batch = (Task<bool>)typeof(ExplorerViewModel).GetMethod("ReplaceItemsInPlaceAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
+                                .Invoke(tab.ViewModel, [tab.ViewModel.Items.ToArray(), CancellationToken.None])!;
+                            Await(batch); Pump();
+                            Assert(resets == 0,
+                                "A suspended background batch must not refresh the view from its finally during rename reconciliation");
+                        }
+                        finally { tab.ViewModel.EndRename(); }
+                        Assert(!(bool)GetField(page, "_isRenaming")!, "Ordinary menu fixture is outside inline editing");
+                        var row = (DataGridRow)grid.ItemContainerGenerator.ContainerFromItem(postEditTarget);
+                        Invoke(page, "ShowFileContextMenu", postEditTarget.FullPath, window,
+                            window.PointToScreen(new Point(100, 100)), row, tab);
+                        Pump();
+                        postEditMenu = (ContextMenu?)typeof(FilesContextMenuWrapper).GetField("_currentContextMenu", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null);
+                        Assert(postEditMenu?.IsOpen == true && ReferenceEquals(postEditMenu.PlacementTarget, grid),
+                            "Post-edit right-click menu uses the stable grid, not a virtualized row");
+                        tab.ViewModel.RefreshItemView(); tab.ViewModel.RefreshItemView(); Pump();
+                        Assert(resets == 0 && postEditMenu!.IsOpen && ReferenceEquals(grid.SelectedItem, postEditTarget),
+                            "Queued refreshes keep an ordinary post-edit menu and selection intact");
+                        postEditMenu!.IsOpen = false;
+                        var deadline = DateTime.UtcNow.AddSeconds(5);
+                        while (resets == 0 && DateTime.UtcNow < deadline) { Pump(); Thread.Sleep(5); }
+                        Pump();
+                        Assert(resets >= 1 && ReferenceEquals(grid.SelectedItem, postEditTarget),
+                            "Post-edit menu close resumes pending refreshes and preserves selection");
+                    }
+                    finally
+                    {
+                        if (postEditMenu != null) postEditMenu.IsOpen = false;
+                        changes.CollectionChanged -= observeReset;
+                        Pump();
                     }
                 }
             }

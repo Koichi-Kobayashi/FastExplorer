@@ -1038,6 +1038,15 @@ namespace FastExplorer.Views.Pages
                 };
             }
 
+            // A watcher refresh can recycle the clicked row even after editing
+            // has ended. Anchor the popup to the grid and hold view publication
+            // for the lifetime of the menu, including ordinary right clicks.
+            var menuGrid = placementTarget as DataGrid ?? VirtualTreeUtil.FindAncestor<DataGrid>(placementTarget);
+            if (menuGrid != null) placementTarget = menuGrid;
+            var refreshLease = menuGrid != null ? viewModel?.DeferItemsViewRefresh() : null;
+            var resetMenuState = onClosed;
+            onClosed = () => { resetMenuState?.Invoke(); refreshLease?.Dispose(); };
+
             // FilesContextMenuWrapper内で設定を判定して、適切なメニューを表示する
             try
             {
@@ -1265,6 +1274,10 @@ namespace FastExplorer.Views.Pages
                     _clickedOnEmptyColumnArea = false;
                 };
             }
+
+            var refreshLease = dataGrid != null ? viewModel?.DeferItemsViewRefresh() : null;
+            var resetMenuState = onClosed;
+            onClosed = () => { resetMenuState?.Invoke(); refreshLease?.Dispose(); };
 
             // 設定を取得して、どちらのメニューを表示するか判定
             var contextMenuType = GetContextMenuType();

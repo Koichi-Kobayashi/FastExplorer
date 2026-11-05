@@ -329,7 +329,14 @@ public partial class ExplorerViewModel
             await dispatcher.InvokeAsync(() =>
             {
                 if (revision != _itemsUpdateRevision) return;
-                _isBulkUpdatingItems = false; TryRefreshItemsView(); OnPropertyChanged(nameof(Items));
+                _isBulkUpdatingItems = false;
+                // A batch can stop because an edit/menu started between slices.
+                // Its finally must not refresh the view it just agreed to hold:
+                // a queued refresh can otherwise reset the grid during rename
+                // reconciliation, after the editor has been removed.
+                if (IsItemsViewEditing) ScheduleRefresh();
+                else TryRefreshItemsView();
+                OnPropertyChanged(nameof(Items));
                 StatusBarText = Items.Count + Helpers.LocalizationHelper.GetString("ItemsSuffix", "個の項目");
             }, DispatcherPriority.Background);
         }

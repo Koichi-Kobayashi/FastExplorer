@@ -3299,11 +3299,11 @@ namespace FastExplorer.ViewModels.Pages
             }
         }
 
-        internal bool HasPendingSessionEdits => IsItemsViewEditing;
-
-        private bool IsItemsViewEditing => _isRenaming ||
+        internal bool HasPendingSessionEdits => _isRenaming ||
             (FilteredItemsView is IEditableCollectionView editable &&
              (editable.IsEditingItem || editable.IsAddingNew));
+
+        private bool IsItemsViewEditing => HasPendingSessionEdits || _itemsViewRefreshDeferrals > 0;
 
         /// <summary>
         /// リフレッシュをスケジュールします（スロットリング付き）
@@ -4284,6 +4284,7 @@ namespace FastExplorer.ViewModels.Pages
                 {
                     // アイテムのプロパティを更新
                     item.ApplyRename(newPath, size);
+                    _renamedItemsPendingSort.Add(item);
                     
                     // CollectionViewSourceのViewをリフレッシュして、ソート順序を更新
                     // ※ DataGrid の EditItem トランザクション中は Refresh が例外になるため、必要なら遅延させる
@@ -4448,12 +4449,105 @@ namespace FastExplorer.ViewModels.Pages
         internal event EventHandler? ItemsViewRefreshing;
         internal event EventHandler? ItemsViewRefreshed;
 
+        private int _itemsViewRefreshDeferrals;
+        private ICollectionView? _deferredItemsViewRefresh;
+        private readonly HashSet<FileSystemItem> _renamedItemsPendingSort = [];
+
+        // Keep a right-click target in place until its menu has closed. Unlike
+        // ICollectionView.DeferRefresh, this also permits selection and currency
+        // operations while the menu is open.
+        internal IDisposable DeferItemsViewRefresh()
+        {
+            _itemsViewRefreshDeferrals++;
+            return new ItemsViewRefreshLease(this);
+        }
+
+        private sealed class ItemsViewRefreshLease(ExplorerViewModel owner) : IDisposable
+        {
+            private ExplorerViewModel? _owner = owner;
+            public void Dispose()
+            {
+                var model = Interlocked.Exchange(ref _owner, null);
+                if (model == null || --model._itemsViewRefreshDeferrals != 0) return;
+                var view = model._deferredItemsViewRefresh;
+                model._deferredItemsViewRefresh = null;
+                if (view == null) return;
+                var dispatcher = model._cachedDispatcher ?? Application.Current?.Dispatcher;
+                // Closed may run inside a menu command. Let that command capture
+                // its target before sorting invalidates virtualized containers.
+                dispatcher?.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle, new Action(() =>
+                {
+                    if (!model._isClosed && ReferenceEquals(model.FilteredItemsView, view))
+                        model.TryRefreshItemsView();
+                }));
+            }
+        }
+
         private void RefreshItemsView(ICollectionView? view)
         {
             if (view == null) return;
+            if (_itemsViewRefreshDeferrals > 0)
+            {
+                _deferredItemsViewRefresh = view;
+                return;
+            }
             ItemsViewRefreshing?.Invoke(this, EventArgs.Empty);
-            try { view.Refresh(); }
+            try
+            {
+                RepositionRenamedItems();
+                view.Refresh();
+            }
             finally { ItemsViewRefreshed?.Invoke(this, EventArgs.Empty); }
+        }
+
+        private void RepositionRenamedItems()
+        {
+            if (_renamedItemsPendingSort.Count == 0) return;
+            var renamed = _renamedItemsPendingSort.Where(Items.Contains).ToArray();
+            _renamedItemsPendingSort.Clear();
+            var compare = CreateItemComparison();
+            bool wasBulkUpdating = _isBulkUpdatingItems;
+            _isBulkUpdatingItems = true;
+            try
+            {
+                // The source collection owns ordering; View.Refresh only filters
+                // it. Move a single renamed item before restoring row focus,
+                // rather than leaving its eventual move to a watcher snapshot.
+                if (renamed.Length == 1)
+                {
+                    var item = renamed[0];
+                    int oldIndex = Items.IndexOf(item);
+                    int low = 0, high = Items.Count - 1;
+                    while (low < high)
+                    {
+                        int middle = low + (high - low) / 2;
+                        var other = Items[middle >= oldIndex ? middle + 1 : middle];
+                        if (compare(other, item) < 0) low = middle + 1;
+                        else high = middle;
+                    }
+                    if (oldIndex != low) Items.Move(oldIndex, low);
+                }
+                else if (renamed.Length > 1)
+                {
+                    // Several command-driven renames may share a menu lease.
+                    // Remove their changed keys before binary insertion into the
+                    // unchanged, sorted remainder. Preserve the item instances.
+                    foreach (var item in renamed) Items.Remove(item);
+                    Array.Sort(renamed, compare);
+                    foreach (var item in renamed)
+                    {
+                        int low = 0, high = Items.Count;
+                        while (low < high)
+                        {
+                            int middle = low + (high - low) / 2;
+                            if (compare(Items[middle], item) < 0) low = middle + 1;
+                            else high = middle;
+                        }
+                        Items.Insert(low, item);
+                    }
+                }
+            }
+            finally { _isBulkUpdatingItems = wasBulkUpdating; }
         }
 
         /// <summary>

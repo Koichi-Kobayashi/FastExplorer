@@ -130,6 +130,9 @@ public partial class ExplorerPage
     private async Task CompleteGridRenameRightClickAsync(DataGrid grid, ExplorerTab tab,
         FileSystemItem item, int column, Window window, Point point)
     {
+        // Covers the commit; ShowFile/FolderContextMenu takes its own lease
+        // before this one is released, keeping the target stable through Closed.
+        using var refreshLease = tab.ViewModel.DeferItemsViewRefresh();
         try
         {
             await CommitDataGridRenameAsync();
@@ -147,6 +150,9 @@ public partial class ExplorerPage
                 ShowFileContextMenu(item.FullPath, window, point, grid, tab);
             }
         }
-        finally { _gridRenameContextMenuPending = false; }
+        finally
+        {
+            _gridRenameContextMenuPending = false;
+        }
     }
 }

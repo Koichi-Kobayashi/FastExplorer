@@ -107,7 +107,7 @@ internal static class Program
         }
         window.AddHandler(Keyboard.PreviewKeyDownEvent, new KeyEventHandler((_, e) => InputTrace($"Key:{e.Key},handled={e.Handled}")), true);
         window.AddHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, _) => InputTrace("Focus")), true);
-        int cancellationExceptions = 0, missingExceptions = 0;
+        int cancellationExceptions = 0, missingExceptions = 0, diagnosticExceptions = 0;
         var exceptionGate = new object();
         void ObserveException(object? sender, System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs args)
         {
@@ -115,13 +115,19 @@ internal static class Program
             bool cancellation = args.Exception is OperationCanceledException;
             bool missing = args.Exception is FileNotFoundException or DirectoryNotFoundException &&
                 args.Exception.Message.Contains(root, StringComparison.OrdinalIgnoreCase);
-            if (!cancellation && !missing) return;
+            bool propertyFailure = false;
+#if DEBUG
+            propertyFailure = args.Exception is InvalidOperationException or TargetInvocationException;
+#endif
+            if (!cancellation && !missing && !propertyFailure) return;
             lock (exceptionGate)
             {
-                if (cancellation) cancellationExceptions++; else missingExceptions++;
-                if (cancellationExceptions + missingExceptions <= 40)
+                if (cancellation) cancellationExceptions++;
+                else if (missing) missingExceptions++;
+                if (++diagnosticExceptions <= 40)
                     File.AppendAllText(Path.Combine(root, "exception-diagnostics.txt"),
-                        args.Exception.GetType().Name + Environment.NewLine + new System.Diagnostics.StackTrace(true) + Environment.NewLine);
+                        $"{DateTime.UtcNow:O}; thread={Environment.CurrentManagedThreadId}; apartment={Thread.CurrentThread.GetApartmentState()}" +
+                        Environment.NewLine + args.Exception + Environment.NewLine + new System.Diagnostics.StackTrace(true) + Environment.NewLine);
             }
         }
         AppDomain.CurrentDomain.FirstChanceException += ObserveException;

@@ -157,7 +157,7 @@ dotnet run --no-build --no-restore --project Tests/TabDisplayRegression -- --win
 
 ## DataGrid の名前変更・選択・右クリック
 
-`--grid-rename-only` は Light/Dark、Single/Split左右、Top/Side で実ファイルシステムの名前変更を実行します。編集中の位置・パス保持、変更あり/なしの Enter 確定、2回目の Enter によるフォルダー移動、Esc、Watcher 更新後の選択・CurrentCell・フォーカス、ソート後の右クリック継続とメニュー操作対象を確認します。マウス対象の保持後の継続処理は直接呼び出すため、物理マウスの E2E とは区別してください。
+`--grid-rename-only` は Light/Dark、Single/Split左右、Top/Side で実ファイルシステムの名前変更を実行します。編集中の位置・パス保持、変更あり/なしの Enter 確定、2回目の Enter によるフォルダー移動、Esc、Watcher 更新後の選択・CurrentCell・フォーカス、右クリック中の位置維持とメニュー操作対象、メニュー終了後のソートと選択保持を確認します。マウス対象の保持後の継続処理は直接呼び出すため、物理マウスの E2E とは区別してください。
 
 `--cell-click-selection-only` は Light/Dark、Single/Split左右、通常/ごみ箱の一覧で、同じ行のサイズ・種類・更新日時・元のパス列をクリックした際の SelectionChanged が0件であること、別行、Ctrl/Shift、矩形選択、後続操作によるキャンセルを確認します。
 

@@ -34,6 +34,7 @@ internal static partial class Program
         string root = Path.GetFullPath(Path.Combine("logs", "natural-sort-" + Guid.NewGuid().ToString("N")));
         Directory.CreateDirectory(root);
         CheckFolderSortModes(root);
+        CheckRenameSort(root);
         var settings = new WindowSettingsService(Path.Combine(root, "settings.json"), new WindowSettings { IsNetworkPlacesWidgetEnabled = false, IsQuickAccessWidgetEnabled = false, IsRecentFilesWidgetEnabled = false });
         var vm = new ExplorerViewModel(new FileSystemService((_, _) => { }), windowSettingsService: settings);
         var other = new ExplorerViewModel(new FileSystemService((_, _) => { }), windowSettingsService: settings);
