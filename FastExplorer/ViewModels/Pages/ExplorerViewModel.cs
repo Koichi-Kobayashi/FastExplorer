@@ -789,20 +789,30 @@ namespace FastExplorer.ViewModels.Pages
                 return;
             }
             if (item.IsDirectory) { await NavigateToDirectoryAsync(path); return; }
-            var recent = AddToRecentFilesAsync(path);
+            string? error;
             try
             {
-                await FileOpenWorker.RunAsync(() =>
+                error = await FileOpenWorker.RunAsync<string?>(() =>
                 {
-                    using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    var execute = new Vanara.PInvoke.Shell32.SHELLEXECUTEINFO
                     {
-                        FileName = path, UseShellExecute = true
-                    });
-                    return true;
+                        cbSize = System.Runtime.InteropServices.Marshal.SizeOf<Vanara.PInvoke.Shell32.SHELLEXECUTEINFO>(),
+                        fMask = Vanara.PInvoke.Shell32.ShellExecuteMaskFlags.SEE_MASK_NOASYNC |
+                                Vanara.PInvoke.Shell32.ShellExecuteMaskFlags.SEE_MASK_FLAG_NO_UI,
+                        lpFile = path,
+                        nShellExecuteShow = Vanara.PInvoke.ShowWindowCommand.SW_SHOWNORMAL
+                    };
+                    return Vanara.PInvoke.Shell32.ShellExecuteEx(ref execute) ? null :
+                        new System.ComponentModel.Win32Exception(System.Runtime.InteropServices.Marshal.GetLastWin32Error()).Message;
                 });
             }
-            catch { }
-            await recent;
+            catch (Exception ex) { error = ex.Message; }
+
+            if (error == null)
+                await AddToRecentFilesAsync(path);
+            else if (!_isClosed)
+                await ShowErrorDialogAsync(LocalizationHelper.GetString("Error", "エラー"),
+                    LocalizationHelper.GetString("OpenFileError", "ファイルを開く際にエラーが発生しました。\n{0}", error));
         }
 
         #endregion

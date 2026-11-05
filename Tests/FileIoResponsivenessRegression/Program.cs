@@ -81,6 +81,32 @@ internal static partial class Program
         Task DrainFileWork() => (Task)tracker.GetMethod("WaitForCompletionAsync", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, null)!;
         string FileAt(string name, string content) { var p = Path.Combine(Root, name); Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllText(p, content); return p; }
         try {
+            if (args.Contains("--file-open-only"))
+            {
+                Audit("failed Shell open does not throw or record a recent file", () =>
+                {
+                    var model = Model(Root);
+                    int launchExceptions = 0, recentReads = 0;
+                    typeof(ExplorerViewModel).GetProperty("RecentFileMetadataReader", Private)!.SetValue(model,
+                        (Func<string, FileSystemItem>)(_ => { Interlocked.Increment(ref recentReads); return new(); }));
+                    EventHandler<System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs> observe = (_, e) =>
+                    {
+                        if (e.Exception is System.ComponentModel.Win32Exception)
+                            Interlocked.Increment(ref launchExceptions);
+                    };
+                    AppDomain.CurrentDomain.FirstChanceException += observe;
+                    try
+                    {
+                        Run(model.NavigateToItemCommand.ExecuteAsync(new FileSystemItem
+                            { Name = "missing.zip", FullPath = Path.Combine(Root, "missing.zip") }));
+                    }
+                    finally { AppDomain.CurrentDomain.FirstChanceException -= observe; }
+                    Assert(launchExceptions == 0, "The Shell failure must not throw a managed Win32Exception.");
+                    Assert(recentReads == 0, "An unsuccessful launch must not record a recent file.");
+                });
+                Console.WriteLine($"File open checks: {checks}, failures: {failures}");
+                return failures == 0 ? 0 : 1;
+            }
             if (args.Contains("--rename-baseline"))
             {
                 CheckRenameBaseline();
