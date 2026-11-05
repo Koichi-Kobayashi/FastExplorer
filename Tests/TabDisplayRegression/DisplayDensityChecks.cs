@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Xml.Linq;
@@ -60,6 +61,9 @@ internal static partial class Program
                         var row = (DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(0);
                         Assert(row != null && double.IsNaN(grid.RowHeight), "Rows use content measurement");
                         Assert(Math.Abs(row!.MinHeight - sizes.Item1) < .001 && row.ActualHeight >= sizes.Item1 - .01, "Bound row minimum");
+                        var detachedRow = new DataGridRow { Style = grid.RowStyle };
+                        Assert(Math.Abs(detachedRow.MinHeight - sizes.Item1) < .001,
+                            "A detached details row can resolve its minimum height without a DataGrid ancestor");
                         var simpleRow = (DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(1);
                         Assert(simpleRow != null && Math.Abs(simpleRow.ActualHeight - sizes.Item1) < 1, "Simple row matches base density height");
                         var text = Descendants<TextBlock>(row).First(t => t.Text == "Density item 0");
@@ -86,6 +90,10 @@ internal static partial class Program
                         Assert(last != null && Math.Abs(last.MinHeight - tab.ViewModel.ListViewItemHeight) < .001, "Virtualized row uses current zoom");
                         grid.ScrollIntoView(tab.ViewModel.Items[0]); Pump(); window.UpdateLayout();
                         grid.SelectedItem = tab.ViewModel.Items[0]; grid.CurrentCell = new DataGridCellInfo(tab.ViewModel.Items[0], grid.Columns[0]);
+                        var firstRow = (DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(0);
+                        var nameCell = Descendants<DataGridCell>(firstRow).Single(cell => cell.Column == grid.Columns[0]);
+                        window.Activate();
+                        Keyboard.Focus(nameCell); Pump();
                         Assert(grid.BeginEdit(), "Rename begins"); Pump(); window.UpdateLayout();
                         var editor = Descendants<TextBox>(grid).First(t => t.Name == "FileNameTextBox");
                         Assert(Math.Abs(editor.FontSize - tab.ViewModel.ListViewFontSize) < .001 && editor.ActualHeight >= editor.DesiredSize.Height - 1, "Rename editor measured at zoom font");

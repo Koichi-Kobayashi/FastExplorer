@@ -1611,7 +1611,7 @@
           <DataGrid.RowStyle>
             <Style TargetType="DataGridRow">
               <Setter Property="Background" Value="Transparent" />
-              <Setter Property="MinHeight" Value="{Binding DataContext.ViewModel.ListViewItemHeight, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+              <Setter Property="MinHeight" Value="{Binding Data.ListViewItemHeight, Source={StaticResource CellDensityProxy}}" />
               <!--  BorderThickness はレイアウトに影響して行高が増えやすいので、テンプレート内の Stroke(描画)で罫線を出す  -->
               <Setter Property="Template">
                 <Setter.Value>
@@ -3226,7 +3226,7 @@
               <DataGrid.RowStyle>
                 <Style TargetType="DataGridRow">
                   <Setter Property="Background" Value="Transparent" />
-                  <Setter Property="MinHeight" Value="{Binding DataContext.ViewModel.ListViewItemHeight, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+                  <Setter Property="MinHeight" Value="{Binding Data.ListViewItemHeight, Source={StaticResource CellDensityProxy}}" />
                   <!--  BorderThickness はレイアウトに影響して行高が増えやすいので、テンプレート内の Stroke(描画)で罫線を出す  -->
                   <Setter Property="Template">
                     <Setter.Value>

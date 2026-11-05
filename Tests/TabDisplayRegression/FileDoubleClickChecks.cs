@@ -101,6 +101,16 @@ internal static partial class Program
                 grid.ScrollIntoView(file); grid.UpdateLayout(); Pump();
                 var fileRow = (DataGridRow)grid.ItemContainerGenerator.ContainerFromItem(file);
                 var fileCell = Descendants<DataGridCell>(fileRow).First(c => c.Column.SortMemberPath == "Name");
+                var otherCell = Descendants<DataGridCell>(fileRow).First(c => c.IsVisible && c.Column.DisplayIndex > 0);
+                grid.CurrentCell = new DataGridCellInfo(file, otherCell.Column);
+                Keyboard.Focus(otherCell); Pump();
+                Assert(otherCell.IsKeyboardFocused, name + ": non-name cell owns keyboard focus");
+                int openedBeforeEnter = opened.Count;
+                var openFromOtherCell = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window)!, 0, Key.Enter)
+                    { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                otherCell.RaiseEvent(openFromOtherCell); Pump();
+                Assert(openFromOtherCell.Handled && opened.Count == openedBeforeEnter + 1 && ReferenceEquals(opened.Last(), file),
+                    name + ": Enter on a non-name cell opens the selected file once");
                 // An edit already queued on Dispatcher must also be invalidated by the next press.
                 Invoke(page, "StartRenameForDataGridRow", fileRow, file, tab);
                 Invoke(page, "CancelDelayedRename"); Pump();
