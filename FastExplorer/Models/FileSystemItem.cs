@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using Cysharp.Text;
 using FastExplorer.Helpers;
@@ -305,14 +306,18 @@ namespace FastExplorer.Models
             get
             {
                 if (IsNetworkResource) return string.Empty;
-                // キャッシュが有効な場合はキャッシュを返す（ListView表示の高速化）
-                if (_cachedFormattedSize != null && _cachedSize == Size && IsDirectory == (_cachedFormattedSize == "<DIR>"))
+                if (IsDirectory) return "<DIR>";
+
+                long bytes = Size;
+                if (_cachedFormattedSize != null && _cachedSize == bytes)
                 {
                     return _cachedFormattedSize;
                 }
-                
-                _cachedFormattedSize = IsDirectory ? "<DIR>" : FormatFileSize(Size);
-                _cachedSize = Size;
+
+                // サイズ列は 1024 バイト単位で切り上げる。加算してから除算すると long の上限付近であふれる。
+                long kilobytes = bytes / 1024 + (bytes % 1024 > 0 ? 1 : 0);
+                _cachedFormattedSize = kilobytes.ToString("N0", CultureInfo.CurrentCulture) + " KB";
+                _cachedSize = bytes;
                 return _cachedFormattedSize;
             }
         }

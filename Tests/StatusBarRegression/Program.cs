@@ -77,13 +77,13 @@ internal static class Program
         vm.Items.Add(file); vm.Items.Add(folder); vm.Items.Add(second);
         Assert(vm.StatusBarText == "3個の項目" && vm.StatusSelectionText == "" && vm.StatusSizeText == "", "Unselected state contains empty separators or old information.");
         Select(vm, file);
-        Assert(vm.StatusSelectedPath == file.FullPath && vm.StatusSelectionText == file.FullPath && vm.StatusSizeText == file.FormattedSize, "Single file path/size.");
+        Assert(vm.StatusSelectedPath == file.FullPath && vm.StatusSelectionText == file.FullPath && vm.StatusSizeText == "2.06 MB", "Single file path/size.");
         string? copied = null;
         typeof(ExplorerViewModel).GetProperty("CopyStatusPathToClipboard", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(vm, (Action<string>)(path => copied = path));
         Assert(vm.CopyStatusPathCommand.CanExecute(null), "Single selection cannot copy."); vm.CopyStatusPathCommand.Execute(null);
         Assert(copied == file.FullPath, "Copy must receive complete path.");
         file.FullPath += ".renamed"; Assert(vm.StatusSelectedPath == file.FullPath, "Rename did not update path.");
-        file.Size = 4096; Assert(vm.StatusSizeText == file.FormattedSize, "Size metadata update did not reach status.");
+        file.Size = 4096; Assert(vm.StatusSizeText == "4.00 KB", "Size metadata update did not reach status.");
         Select(vm, folder); Assert(vm.StatusSelectedPath == folder.FullPath && vm.StatusSizeText == "", "Folder must not display size.");
         Select(vm, file, second);
         Assert(vm.StatusSelectionText == "2個の項目を選択" && vm.StatusSelectedPath == "" && !vm.CopyStatusPathCommand.CanExecute(null) && vm.StatusSizeText == "合計 5.00 KB", "Multiple files must show count and total.");

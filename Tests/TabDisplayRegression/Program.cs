@@ -956,6 +956,14 @@ internal static partial class Program
                         CheckListSelectionCommand(page, grid, tabModel, split && current.IsRightPane ? 2 : 0);
                         CheckCommandNavigationDoubleClick(page, grid, tabModel, split && current.IsRightPane ? 2 : 0);
                         var fileGrid = Descendants<DataGrid>(grid).Single(g => ReferenceEquals(g.DataContext, current.Owner.SelectedItem));
+                        var sizeColumn = fileGrid.Columns.OfType<DataGridTemplateColumn>().Single(c => c.SortMemberPath == "Size");
+                        var sizeCell = new ContentPresenter
+                        {
+                            Content = new FileSystemItem { Size = 1025 },
+                            ContentTemplate = sizeColumn.CellTemplate
+                        };
+                        sizeCell.ApplyTemplate();
+                        Assert(Descendants<TextBlock>(sizeCell).Single().Text == "2 KB", $"{theme}/{mode}/{split}: the size column displays rounded-up KB.");
                         foreach (var lines in new[] { (false, false), (true, false), (false, true), (true, true) })
                         {
                             service.SetGridLines(lines.Item1, lines.Item2); Pump();

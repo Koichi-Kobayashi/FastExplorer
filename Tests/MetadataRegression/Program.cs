@@ -98,7 +98,29 @@ internal static class Program
                 var crumbs = (List<BreadcrumbItem>)new PathToBreadcrumbItemsConverter().Convert(path, typeof(object), null!, CultureInfo.InvariantCulture);
                 Assert(crumbs.Count == 1 && crumbs[0].Path == path && crumbs[0].Name == "Work/Plans", "A slash in a tag key must not turn into filesystem breadcrumb segments.");
             }),
-            ("10 dotfile display name", () => {
+            ("10 size column boundaries", () => {
+                var culture = CultureInfo.CurrentCulture;
+                try {
+                    foreach (string locale in new[] { "ja-JP", "en-US", "de-DE" }) {
+                        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(locale);
+                        string group = CultureInfo.CurrentCulture.NumberFormat.NumberGroupSeparator;
+                        var item = new FileSystemItem { Size = 0 };
+                        var cell = Bind(item, nameof(item.FormattedSize));
+                        foreach (var (bytes, display) in new (long, string)[] {
+                            (0, "0"), (1, "1"), (1023, "1"), (1024, "1"), (1025, "2"),
+                            (10000, "10"), (19465, "20"),
+                            (1048575, "1,024"), (1048576, "1,024"), (1048577, "1,025"),
+                            (1073741823, "1,048,576"), (1073741824, "1,048,576"), (1073741825, "1,048,577"),
+                            (5368709121, "5,242,881"), (long.MaxValue, "9,007,199,254,740,992")
+                        }) {
+                            item.Size = bytes;
+                            Assert(cell.Text == display.Replace(",", group) + " KB" && item.Size == bytes,
+                                $"Size column must round up and retain the byte count for {bytes} bytes ({locale}).");
+                        }
+                    }
+                } finally { CultureInfo.CurrentCulture = culture; }
+            }),
+            ("11 dotfile display name", () => {
                 foreach (string name in new[] { ".gitignore", ".env", "." })
                     Assert(new FileSystemItem { Name = name }.DisplayName == name, "A dotfile must not have an empty displayed name: " + name);
                 Assert(new FileSystemItem { Name = "report.txt" }.DisplayName == "report", "Normal extension hiding must remain unchanged.");
@@ -109,7 +131,7 @@ internal static class Program
                 try { audit(); Console.WriteLine("PASS " + name); }
                 catch (Exception ex) { failures++; Console.WriteLine("FAIL " + name + ": " + (ex.InnerException ?? ex).Message); }
             }
-            Console.WriteLine($"{10 - failures}/10 audits passed; {checks} assertions; {failures} failures.");
+            Console.WriteLine($"{audits.Length - failures}/{audits.Length} audits passed; {checks} assertions; {failures} failures.");
             return failures == 0 ? 0 : 1;
         } finally {
             LocalizationHelper.CurrentLanguageCode = language; DateFormatHelper.CurrentDateFormat = format;

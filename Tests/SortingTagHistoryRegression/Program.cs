@@ -71,6 +71,21 @@ internal static class Program
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
         var audits = new (string Name, Action Check)[] {
+            ("サイズ列は表示が同じでもバイト数で並べ替える", () => {
+                var model = Model();
+                var items = new[] {
+                    new FileSystemItem { Name = "z.bin", Size = 1 },
+                    new FileSystemItem { Name = "y.bin", Size = 1023 },
+                    new FileSystemItem { Name = "x.bin", Size = 1024 },
+                    new FileSystemItem { Name = "a.bin", Size = 1025 },
+                    new FileSystemItem { Name = "b.bin", Size = 10000 }
+                };
+                foreach (var item in items.Reverse()) model.Items.Add(item);
+                model.SortByColumn("Size"); Run(model.PendingSort);
+                Assert(model.Items.SequenceEqual(items), "Size ascending must use byte counts, including equal display strings.");
+                model.SortByColumn("Size"); Run(model.PendingSort);
+                Assert(model.Items.SequenceEqual(items.Reverse()), "Size descending must use byte counts, including equal display strings.");
+            }),
             ("01 フルパス列の見出しで並べ替える", () => CheckColumn("FullPath")),
             ("02 元の場所列の見出しで並べ替える", () => CheckColumn("OriginalPath")),
             ("03 タグ列の見出しで並べ替える", () => CheckColumn("TagsText")),

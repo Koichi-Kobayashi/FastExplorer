@@ -92,9 +92,12 @@ internal static partial class Program
                 Assert(ReferenceEquals(selected, grid.SelectedItem), "Tag refresh must preserve the selected row.");
                 Assert(model.Items[0].TagsText == "Home" && model.Items.Skip(1).All(item => item.TagsText == string.Empty), "Tag refresh must apply actual SQLite metadata for the whole folder.");
             });
-            Audit("explicit refresh coalesces requests and rebinds unchanged dates", () => {
+            Audit("explicit refresh coalesces requests and updates size and date bindings", () => {
                 var retained = model.Items[5];
                 var second = model.Items[8];
+                var resized = model.Items[9];
+                Assert(resized.FormattedSize == "1 KB", "Fixture size before refresh.");
+                File.WriteAllBytes(resized.FullPath, new byte[1025]);
                 grid.SelectedItems.Clear(); grid.SelectedItems.Add(retained); grid.SelectedItems.Add(second);
                 var timestamp = retained.LastModified;
                 int dateNotifications = 0;
@@ -105,6 +108,8 @@ internal static partial class Program
                 Assert(ReferenceEquals(refresh, model.Refresh()), "Repeated refresh must share the pending task.");
                 Run(refresh);
                 Assert(model.Items.Contains(retained) && retained.LastModified == timestamp, "Unchanged rows and timestamps must be retained.");
+                var refreshed = model.Items.Single(item => item.FullPath == resized.FullPath);
+                Assert(refreshed.Size == 1025 && refreshed.FormattedSize == "2 KB", "Refresh must update the byte count and size column.");
                 Assert(dateNotifications > 0, "Explicit refresh must rebind relative dates even when timestamps do not change.");
                 typeof(FastExplorer.Views.Pages.ExplorerPage).GetMethod("RestoreRefreshedListSelection",
                     BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, new object[] { grid, new[] { retained, second } });
