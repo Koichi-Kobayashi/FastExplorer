@@ -97,7 +97,8 @@ public static class FolderSortStateBehavior
             int inputRevision = _capturedInputRevision;
             _list.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
             {
-                if (_disposed || inputRevision != _inputRevision || _list.DataContext is not ExplorerTab tab || tab.ViewModel != _model) return;
+                if (_disposed || inputRevision != _inputRevision || _model.HasPendingSessionEdits ||
+                    _list.DataContext is not ExplorerTab tab || tab.ViewModel != _model) return;
                 // Reset disconnects the focused virtualized cell. Restore only
                 // the list's own operation cursor after WPF focus reevaluation.
                 if (hadKeyboardFocus && (Keyboard.FocusedElement is null or Window) &&

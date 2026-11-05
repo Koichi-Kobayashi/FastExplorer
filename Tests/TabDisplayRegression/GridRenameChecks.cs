@@ -83,11 +83,17 @@ internal static partial class Program
                         window.Activate();
                         var item = (FileSystemItem)grid.Items[190];
                         string oldPath = item.FullPath;
+                        // Reproduce a creation/refresh restoration queued before
+                        // the new rename transaction owns selection and focus.
+                        grid.SelectedItem = grid.Items[0];
+                        tab.ViewModel.RefreshItemView();
                         grid.SelectedItem = item;
                         typeof(ExplorerPage).GetMethod("StartRename", BindingFlags.Instance | BindingFlags.NonPublic,
                             null, [typeof(DataGrid), typeof(FileSystemItem)], null)!.Invoke(page, [grid, item]);
                         Pump(); grid.UpdateLayout(); Pump();
                         var editor = (TextBox)GetField(page, "_renameTextBox")!;
+                        Assert(grid.SelectedItems.Count == 1 && ReferenceEquals(grid.SelectedItem, item),
+                            "A queued refresh restore cannot replace the inline rename target with the old selection");
                         Keyboard.Focus(editor); Pump();
                         Assert(editor.IsKeyboardFocusWithin, $"Rename fixture owns keyboard focus: {split}/{placement}/{tab.Title}/{change}");
                         Assert(editor != null && ((IEditableCollectionView)grid.ItemsSource).IsEditingItem,
