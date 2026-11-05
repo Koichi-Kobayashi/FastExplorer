@@ -1132,6 +1132,13 @@ Cette action est irréversible.</value>
   <data name="ConflictListCountOne" xml:space="preserve"><value>{0} conflit a été trouvé.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1821Body" xml:space="preserve"><value>• Les fichiers et dossiers coupés s’affichent désormais en semi-transparence.
+• Dans la liste, la taille des fichiers est arrondie au Ko supérieur, comme dans l’Explorateur de fichiers Windows.
+• La sélection de texte avec Maj et la sélection d’un mot par double-clic fonctionnent correctement lors de la modification d’un nom de fichier.
+• La restauration d’une ancienne sélection n’interrompt plus le renommage et la ligne conserve le focus lors du tri qui suit.
+• Les mises à jour et le tri de la liste sont différés tant que le menu contextuel est ouvert, afin de conserver l’élément visé.
+• Correction du scintillement lors d’un clic dans une autre colonne d’une ligne déjà sélectionnée et d’une erreur de hauteur de ligne dans l’affichage Détails.
+• Si un fichier ne peut pas être ouvert, l’application affiche la raison signalée par Windows. Le fichier n’est alors pas ajouté aux fichiers récents.</value></data>
   <data name="Guide1820Body" xml:space="preserve"><value>• Correction d’un problème où le glissement de fichiers interrompait la sélection de texte à la souris lors du renommage d’un fichier ou dossier.
 • Amélioration des indicateurs de sélection et de survol dans le menu des paramètres. Cliquer à nouveau sur l’élément sélectionné ne retire plus sa mise en évidence et ne recharge plus la page.
 • Correction d’exceptions répétées lors de la consultation des informations d’accessibilité des listes déroulantes dans les paramètres.

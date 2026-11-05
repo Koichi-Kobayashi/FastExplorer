@@ -1194,6 +1194,13 @@ This action cannot be undone.</value>
   <data name="ConflictListCountOne" xml:space="preserve"><value>Found {0} conflict.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide1821Body" xml:space="preserve"><value>• Cut files and folders now appear translucent.
+• File sizes in the list now round up to whole KB, as in Windows File Explorer.
+• Fixed text selection with Shift and word selection by double-clicking while editing file names.
+• Fixed issues where a previous selection could interrupt renaming and sorting after a rename could cause the row to lose focus.
+• List updates and sorting are deferred while a context menu is open so the menu stays on the intended item.
+• Fixed selection flicker when clicking another column in an already selected row and resolved a row height binding error in Details view.
+• If a file cannot be opened, the app displays the reason reported by Windows. Failed opens are no longer added to Recent Files.</value></data>
   <data name="Guide1820Body" xml:space="preserve"><value>• Fixed file dragging interrupting mouse text selection while renaming a file or folder.
 • Improved selection and hover highlighting in the settings menu. Clicking the selected item again no longer clears its selection highlight or reloads the page.
 • Fixed repeated exceptions when accessibility information is requested from dropdowns in the settings screen.

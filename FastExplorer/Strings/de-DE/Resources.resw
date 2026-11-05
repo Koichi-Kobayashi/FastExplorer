@@ -1132,6 +1132,13 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="ConflictListCountOne" xml:space="preserve"><value>{0} Konflikt wurde gefunden.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide1821Body" xml:space="preserve"><value>• Ausgeschnittene Dateien und Ordner werden jetzt halbtransparent angezeigt.
+• Dateigrößen in der Liste werden wie im Windows-Explorer auf ganze KB aufgerundet.
+• Beim Bearbeiten von Dateinamen funktionieren die Textauswahl mit der Umschalttaste und die Wortauswahl per Doppelklick wieder korrekt.
+• Eine frühere Auswahl unterbricht das Umbenennen nicht mehr. Nach dem Umbenennen behält die Zeile beim Sortieren den Fokus.
+• Bei geöffnetem Kontextmenü werden Aktualisierungen und Sortierungen zurückgestellt, damit das Menü auf den gewünschten Eintrag angewendet wird.
+• Das Flackern der Auswahl beim Klick auf eine andere Spalte derselben ausgewählten Zeile sowie ein Fehler bei der Zeilenhöhe in der Detailansicht wurden behoben.
+• Kann eine Datei nicht geöffnet werden, zeigt die App den von Windows gemeldeten Grund an. Fehlgeschlagene Öffnungsversuche werden nicht zu den zuletzt verwendeten Dateien hinzugefügt.</value></data>
   <data name="Guide1820Body" xml:space="preserve"><value>• Beim Umbenennen von Dateien und Ordnern wird die Textauswahl mit der Maus nicht mehr durch das Ziehen der Datei unterbrochen.
 • Auswahl- und Hover-Markierungen im Einstellungsmenü wurden verbessert. Ein erneuter Klick auf den ausgewählten Eintrag entfernt die Markierung nicht mehr und lädt die Seite nicht erneut.
 • Wiederholte Ausnahmen beim Abrufen von Barrierefreiheitsinformationen aus Dropdown-Listen in den Einstellungen wurden behoben.

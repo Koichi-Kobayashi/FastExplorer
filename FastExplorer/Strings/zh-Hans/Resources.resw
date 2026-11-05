@@ -1132,6 +1132,13 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="ConflictListCountOne" xml:space="preserve"><value>发现 {0} 个冲突。</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
+  <data name="Guide1821Body" xml:space="preserve"><value>• 已剪切的文件和文件夹现在以半透明方式显示。
+• 文件列表中的大小现在与 Windows 文件资源管理器一致，向上取整为整数 KB。
+• 修复了编辑文件名时使用 Shift 键选择文字和双击选择单词的问题。
+• 修复了恢复先前的选中状态会中断重命名，以及重命名后重新排序会导致该行失去焦点的问题。
+• 右键菜单打开期间暂缓刷新和排序列表，避免操作对象发生变化。
+• 修复了点击已选中行的其他列时选中效果闪烁的问题，以及详细信息视图中的行高绑定错误。
+• 无法打开文件时，应用会显示 Windows 报告的原因。打开失败的文件不会加入最近使用的文件。</value></data>
   <data name="Guide1820Body" xml:space="preserve"><value>• 修复了重命名文件或文件夹时，使用鼠标选择文字会被文件拖动操作打断的问题。
 • 改进了设置菜单的选中和悬停效果。再次点击已选中的项目时，不再清除选中效果或重新加载页面。
 • 修复了获取设置界面下拉框的无障碍信息时反复发生异常的问题。
