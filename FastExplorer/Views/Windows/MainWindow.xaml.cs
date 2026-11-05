@@ -669,6 +669,7 @@ public partial class MainWindow : INavigationWindow
     /// <param name="e">イベント引数</param>
     protected override void OnClosed(EventArgs e)
     {
+        CutClipboardState.Current.Dispose();
         (Application.Current as App)?.PrepareForExit();
         UiInteractionGate.SetActive(false);
         base.OnClosed(e);
@@ -1430,6 +1431,7 @@ public partial class MainWindow : INavigationWindow
         {
             _wndProcHook = WndProc;
             _hwndSource.AddHook(_wndProcHook);
+            CutClipboardState.Current.Attach(_hwndSource);
         }
     }
 

@@ -3562,6 +3562,7 @@ namespace FastExplorer.ViewModels.Pages
                 
                 // FastExplorer独自の形式も設定（Ctrl+Vでの貼り付け時に使用）
                 dataObject.SetData(FastExplorerCutFormat, true);
+                dataObject.SetData(CutClipboardState.DropEffectFormat, new MemoryStream(BitConverter.GetBytes(2u)));
                 
                 // クリップボードに設定
                 System.Windows.Clipboard.SetDataObject(dataObject, copy: true);
@@ -3596,13 +3597,16 @@ namespace FastExplorer.ViewModels.Pages
         {
             if (IsNetworkContainer) return;
             if (string.IsNullOrEmpty(CurrentPath) || IsHomePage) return;
+            var sequence = CutClipboardState.GetSequence();
             var dataObject = System.Windows.Clipboard.GetDataObject();
-            if (dataObject != null) await PasteItemsAsync(dataObject);
+            if (dataObject != null) await PasteClipboardItemsAsync(dataObject, sequence);
         }
 
         internal FileTransferContext? LastTransferOperation { get; private set; }
 
-        internal async Task PasteItemsAsync(System.Windows.IDataObject dataObject)
+        internal Task PasteItemsAsync(System.Windows.IDataObject dataObject) => PasteClipboardItemsAsync(dataObject, null);
+
+        private async Task PasteClipboardItemsAsync(System.Windows.IDataObject dataObject, uint? clipboardSequence)
         {
             if (IsNetworkContainer) return;
             // 操作開始時の貼り付け先を保持し、途中のタブ移動に影響されないようにする。
@@ -3670,7 +3674,7 @@ namespace FastExplorer.ViewModels.Pages
 
                 // カット操作かどうかを判定
                 // 仕様: Ctrl+X/Vで切り取り貼り付けする場合、ドライブが異なる場合はコピー、同じ場合は移動
-                bool hasCutFormat = dataObject.GetDataPresent(FastExplorerCutFormat);
+                bool hasCutFormat = CutClipboardState.IsCut(dataObject);
 
 
                 // 各ファイル/フォルダを処理
@@ -3840,7 +3844,13 @@ namespace FastExplorer.ViewModels.Pages
                         }
                     }
                 }
-                finally { operation.AddHistory(undoRedoService, "貼り付け"); }
+                finally
+                {
+                    operation.AddHistory(undoRedoService, "貼り付け");
+                    if (clipboardSequence.HasValue)
+                        CutClipboardState.Current.Complete(clipboardSequence.Value, operation);
+                    CutClipboardState.Current.RequestRefresh();
+                }
 
                 // FileTransferの操作完了通知が該当タブへ差分を反映する。
                 // Watcherを受信できない場合も、部分的に完了した項目を含めて更新する。

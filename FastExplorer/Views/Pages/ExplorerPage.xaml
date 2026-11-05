@@ -524,7 +524,7 @@
           Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=ListView}}"
           Margin="0,0,12,0"
           VerticalAlignment="Center"
-          Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
+          Opacity="{helpers:CutOpacity Icon=True}"
           RenderOptions.BitmapScalingMode="HighQuality"
           FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
         <Grid>
@@ -533,6 +533,7 @@
             VerticalAlignment="Center"
             FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+            Opacity="{helpers:CutOpacity}"
             Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
             TextOptions.TextFormattingMode="Display"
             TextOptions.TextRenderingMode="ClearType"
@@ -598,13 +599,14 @@
           Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=ListView}}"
           Margin="0,0,8,0"
           VerticalAlignment="Center"
-          Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
+          Opacity="{helpers:CutOpacity Icon=True}"
           RenderOptions.BitmapScalingMode="HighQuality"
           FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
         <TextBlock
           VerticalAlignment="Center"
           FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+          Opacity="{helpers:CutOpacity}"
           Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
           TextTrimming="CharacterEllipsis" />
       </StackPanel>
@@ -625,7 +627,7 @@
             </MultiBinding>
           </controls:ShellIconImage.FallbackSource>
         </controls:ShellIconImage>
-        <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding Name}"
+        <TextBlock Grid.Column="1" VerticalAlignment="Center" Opacity="{helpers:CutOpacity}" Text="{Binding Name}"
           Foreground="{DynamicResource TextFillColorPrimaryBrush}" TextTrimming="CharacterEllipsis" />
       </Grid>
     </DataTemplate>
@@ -649,7 +651,7 @@
             Height="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
             Margin="0,0,12,0"
             VerticalAlignment="Center"
-            Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
+            Opacity="{helpers:CutOpacity Icon=True}"
             RenderOptions.BitmapScalingMode="HighQuality"
             FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
           <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -657,6 +659,7 @@
               FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
               FontWeight="SemiBold"
               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+              Opacity="{helpers:CutOpacity}"
               Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
               TextTrimming="CharacterEllipsis" />
             <TextBlock
@@ -691,7 +694,7 @@
             Width="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
             Height="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=48}"
             HorizontalAlignment="Center"
-            Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
+            Opacity="{helpers:CutOpacity Icon=True}"
             RenderOptions.BitmapScalingMode="HighQuality"
             SnapsToDevicePixels="True"
             UseLayoutRounding="True">
@@ -708,6 +711,7 @@
             HorizontalAlignment="Center"
             FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
             Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+            Opacity="{helpers:CutOpacity}"
             Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
             TextAlignment="Center"
             TextTrimming="None"
@@ -736,7 +740,7 @@
             Height="{Binding DataContext.ViewModel.IconSize, RelativeSource={RelativeSource AncestorType=ListView}, FallbackValue=128}"
             Margin="0,0,16,0"
             VerticalAlignment="Center"
-            Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
+            Opacity="{helpers:CutOpacity Icon=True}"
             RenderOptions.BitmapScalingMode="HighQuality"
             SnapsToDevicePixels="True"
             UseLayoutRounding="True">
@@ -752,6 +756,7 @@
               FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=ListView}}"
               FontWeight="SemiBold"
               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+              Opacity="{helpers:CutOpacity}"
               Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
               TextTrimming="None"
               TextWrapping="Wrap" />
@@ -890,11 +895,11 @@
             Height="20"
             Margin="0,0,12,0"
             VerticalAlignment="Center"
-            Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
+            Opacity="{helpers:CutOpacity Icon=True}"
             RenderOptions.BitmapScalingMode="HighQuality"
             FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
           <StackPanel Grid.Column="1" VerticalAlignment="Center">
-            <TextBlock Text="{Binding Name, Mode=OneWay}" />
+            <TextBlock Opacity="{helpers:CutOpacity}" Text="{Binding Name, Mode=OneWay}" />
             <TextBlock
               FontSize="11"
               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -1766,7 +1771,7 @@
                       Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                       Margin="4,0,12,0"
                       VerticalAlignment="Center"
-                      Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
+                      Opacity="{helpers:CutOpacity Icon=True}"
                       RenderOptions.BitmapScalingMode="HighQuality"
                       FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                     <Border Style="{StaticResource DebugGridLineBorder}">
@@ -1774,6 +1779,7 @@
                         VerticalAlignment="Center"
                         FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                        Opacity="{helpers:CutOpacity}"
                         Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
                         TextOptions.TextFormattingMode="Display"
                         TextOptions.TextRenderingMode="ClearType"
@@ -1793,7 +1799,7 @@
                       Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                       Margin="4,0,12,0"
                       VerticalAlignment="Center"
-                      Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
+                      Opacity="{helpers:CutOpacity Icon=True}"
                       RenderOptions.BitmapScalingMode="HighQuality"
                       FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                     <TextBox
@@ -1811,6 +1817,7 @@
                       FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                       ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                      Opacity="{helpers:CutOpacity}"
                       Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=Explicit}"
                       TextOptions.TextFormattingMode="Display"
                       TextOptions.TextRenderingMode="ClearType" />
@@ -3371,13 +3378,14 @@
                           Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                           Margin="4,0,12,0"
                           VerticalAlignment="Center"
-                          Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
+                          Opacity="{helpers:CutOpacity Icon=True}"
                           RenderOptions.BitmapScalingMode="HighQuality"
                           FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                         <TextBlock
                           VerticalAlignment="Center"
                           FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                          Opacity="{helpers:CutOpacity}"
                           Text="{Binding Name, Mode=OneWay, FallbackValue=''}"
                           TextOptions.TextFormattingMode="Display"
                           TextOptions.TextRenderingMode="ClearType"
@@ -3396,7 +3404,7 @@
                           Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                           Margin="4,0,12,0"
                           VerticalAlignment="Center"
-                          Opacity="{Binding IsHidden, Converter={StaticResource BoolToHiddenIconOpacityConverter}}"
+                          Opacity="{helpers:CutOpacity Icon=True}"
                           RenderOptions.BitmapScalingMode="HighQuality"
                           FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                         <TextBox
@@ -3413,6 +3421,7 @@
                           FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                           ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                          Opacity="{helpers:CutOpacity}"
                           Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=Explicit}"
                           TextOptions.TextFormattingMode="Display"
                           TextOptions.TextRenderingMode="ClearType" />

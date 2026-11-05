@@ -12,6 +12,7 @@
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("FileNameDateWindowRegression")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("GuiE2E")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("FileOperationsRegression")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CutClipboardRegression")]
 
 [assembly: ThemeInfo(
     ResourceDictionaryLocation.None, //where theme specific resource dictionaries are located
