@@ -4118,18 +4118,24 @@ namespace FastExplorer.Views.Pages
                 IsDebugGridLinesVisible = visible;
         }
 
-        private void FileDataGrid_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        private void FileDataGrid_BeginningEdit(object sender, DataGridBeginningEditEventArgs e)
         {
-            if (sender is not DataGrid dg)
+            // Mouse rename starts only through the page's delayed rename logic.
+            if (e.EditingEventArgs is MouseButtonEventArgs)
+                e.Cancel = true;
+        }
+
+        private void FileDataGrid_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (!_isRenaming || _isCommittingRename || _renamingDataGridRow == null ||
+                sender is not DataGrid grid || VirtualTreeUtil.FindAncestor<DataGrid>(_renamingDataGridRow) != grid)
                 return;
 
-            if (dg.SelectedItem == null)
+            if (VirtualTreeUtil.FindAncestor<DataGrid>(e.NewFocus as DependencyObject) == grid)
                 return;
 
-            // ここでは「即リネーム」は控えめに
-            // （Explorerと同じで、F2 or シングルクリック遅延が基本）
-            // ↓ 試験的にやるなら以下を有効化
-            // DataGridEditGuardBehavior.RequestRename(dg);
+            // CellEditEnding queues the existing rename transaction.
+            grid.CommitEdit(DataGridEditingUnit.Cell, true);
         }
 
         private ExplorerTab? GetTargetTabByElement(DependencyObject element)
@@ -4224,9 +4230,9 @@ namespace FastExplorer.Views.Pages
                     e.Handled = true;
                     return;
                 }
-                else if (dataGrid != null)
+                else if (dataGrid?.SelectedItem is FileSystemItem item)
                 {
-                    DataGridEditGuardBehavior.RequestRename(dataGrid);
+                    StartRename(dataGrid, item);
                     e.Handled = true;
                     return;
                 }
@@ -5261,6 +5267,7 @@ namespace FastExplorer.Views.Pages
         private DataGridRow? _renamingDataGridRow = null;
         private bool _isRenaming = false;
         private DataGrid? _renameDragSuspendedGrid;
+        private DataGrid? _renameSearchSuspendedGrid;
 
         private void SuspendFileDragForRename(DataGrid? grid)
         {
@@ -9890,12 +9897,18 @@ namespace FastExplorer.Views.Pages
             
             _renameTextBox = textBox;
             _renameTextBlock = null; // 編集モードではTextBlockは使用しない
-            SuspendFileDragForRename(VirtualTreeUtil.FindAncestor<DataGrid>(dataGridRow));
+            var dataGrid = VirtualTreeUtil.FindAncestor<DataGrid>(dataGridRow);
+            SuspendFileDragForRename(dataGrid);
+            // A pending type-ahead search can use Backspace to move grid selection.
+            if (dataGrid != null && TypeAheadSearchBehavior.GetIsEnabled(dataGrid))
+            {
+                _renameSearchSuspendedGrid = dataGrid;
+                dataGrid.SetCurrentValue(TypeAheadSearchBehavior.IsEnabledProperty, false);
+            }
             _renamingDataGridRow = dataGridRow;
             _renamingTab = tab ?? GetActiveTab();
 
             // DataGridの列幅に基づいてTextBoxのMaxWidthを更新
-            var dataGrid = VirtualTreeUtil.FindAncestor<DataGrid>(dataGridRow);
             if (dataGrid != null)
             {
                 UpdateTextBoxMaxWidth(textBox, dataGrid);
@@ -9918,10 +9931,8 @@ namespace FastExplorer.Views.Pages
                 }
             }
 
-            // イベントハンドラーを追加
-            // PreviewKeyDownで処理することで、ExplorerPage_PreviewKeyDownより先に処理される
+            // Enter and Escape belong to rename; text editing belongs to WPF.
             textBox.PreviewKeyDown += RenameTextBox_PreviewKeyDown;
-            textBox.LostFocus += RenameTextBox_LostFocus;
 
             // TextBoxが完全にレンダリングされた後にフォーカスを設定
             if (dispatcher != null)
@@ -9938,13 +9949,15 @@ namespace FastExplorer.Views.Pages
                 else
                 {
                     // まだロードされていない場合は、Loadedイベントを待つ
-                    textBox.Loaded += (s, e) =>
+                    textBox.Loaded += InitializeEditor;
+                    void InitializeEditor(object sender, RoutedEventArgs e)
                     {
+                        textBox.Loaded -= InitializeEditor;
                         dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
                         {
                             SetFocusAndSelectText(textBox, item);
                         }));
-                    };
+                    }
                 }
             }
             else
@@ -9959,51 +9972,16 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void SetFocusAndSelectText(TextBox textBox, FileSystemItem item)
         {
-            // フォーカスを設定（Keyboard.Focusも試す）
+            if (!ReferenceEquals(textBox, _renameTextBox) || !_isRenaming)
+                return;
+
             if (!textBox.Focus())
             {
                 Keyboard.Focus(textBox);
             }
 
-            // フォーカスが確実に設定されるまで少し待ってから選択処理を行う
-            var dispatcher = Application.Current?.Dispatcher;
-            if (dispatcher != null)
-            {
-                dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
-                {
-                    // まず右端に移動してスクロール
-                    textBox.CaretIndex = textBox.Text.Length;
-                    
-                    // TextBox内のScrollViewerを取得して右端までスクロール
-                    var scrollViewer = GetScrollViewer(textBox);
-                    if (scrollViewer != null)
-                    {
-                        // 右端までスクロール（大きなオフセット値を設定）
-                        scrollViewer.ScrollToHorizontalOffset(scrollViewer.ExtentWidth);
-                    }
-                    else
-                    {
-                        // ScrollViewerが見つからない場合は、ScrollToEnd()を試す
-                        textBox.ScrollToEnd();
-                    }
-                    
-                    // 右端に移動後、拡張子の前にカーソルを移動して拡張子以外を選択
-                    dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
-                    {
-                        // ファイルの場合、拡張子を除いた部分を選択
-                        if (!item.IsDirectory && item.Name.Contains('.'))
-                        {
-                            var lastDotIndex = item.Name.LastIndexOf('.');
-                            textBox.Select(0, lastDotIndex);
-                        }
-                        else
-                        {
-                            // フォルダーの場合は全選択
-                            textBox.SelectAll();
-                        }
-                    }));
-                }));
-            }
+            int extensionStart = item.IsDirectory ? -1 : item.Name.LastIndexOf('.');
+            textBox.Select(0, extensionStart > 0 ? extensionStart : textBox.Text.Length);
         }
 
         /// <summary>
@@ -10821,6 +10799,11 @@ namespace FastExplorer.Views.Pages
             _renameTextBox = null;
             _renameTextBlock = null;
             ResumeFileDragAfterRename();
+            if (_renameSearchSuspendedGrid is DataGrid searchGrid)
+            {
+                _renameSearchSuspendedGrid = null;
+                searchGrid.SetCurrentValue(TypeAheadSearchBehavior.IsEnabledProperty, true);
+            }
             _renamingListViewItem = null;
             _renamingDataGridRow = null;
             _renamingTab = null;
@@ -11076,7 +11059,7 @@ namespace FastExplorer.Views.Pages
             // 少し遅延させて、別の操作（例：エラーダイアログ）によるフォーカス喪失を処理
             Dispatcher.BeginInvoke(new Action(() =>
             {
-                // DataGrid編集中は DataGridEditGuardBehavior 側の LostFocus 制御に任せる
+                // DataGrid editing uses the grid's LostKeyboardFocus handler.
                 if (_renamingDataGridRow != null)
                 {
                     return;

@@ -4,7 +4,9 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Interop;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
@@ -19,16 +21,16 @@ internal static partial class Program
         protected override Task LoadTagsForItemsAsync(List<FileSystemItem> items, CancellationToken token) => Task.CompletedTask;
     }
 
-    private static void CheckGridRename(WindowSettingsService service, string root)
+    private static void CheckGridRename(WindowSettingsService service, string root, bool editingKeysOnly)
     {
         var loader = typeof(FilesContextMenuWrapper).GetProperty("ShellMenuLoader", BindingFlags.Static | BindingFlags.NonPublic)!;
         var original = loader.GetValue(null);
         loader.SetValue(null, (Func<string[], string?, IntPtr, Task<FilesContextMenu?>>)((_, _, _) => Task.FromResult<FilesContextMenu?>(null)));
-        try { CheckGridRenameCore(service, root); }
+        try { CheckGridRenameCore(service, root, editingKeysOnly); }
         finally { loader.SetValue(null, original); }
     }
 
-    private static void CheckGridRenameCore(WindowSettingsService service, string root)
+    private static void CheckGridRenameCore(WindowSettingsService service, string root, bool editingKeysOnly)
     {
         ExplorerTab RenameTab(string title)
         {
@@ -58,6 +60,14 @@ internal static partial class Program
                 paths[tab] = path;
                 tab.CurrentPath = path; tab.ViewModel.CurrentPath = path;
                 tab.ViewModel.IsHomePage = false; tab.ViewModel.ViewMode = ViewMode.Details;
+                if (editingKeysOnly)
+                {
+                    Directory.CreateDirectory(Path.Combine(path, "日本語 A1.dir"));
+                    File.WriteAllText(Path.Combine(path, "日本語 A1.txt"), "");
+                    File.WriteAllText(Path.Combine(path, "日本語 A1"), "");
+                    File.WriteAllText(Path.Combine(path, ".dotfile"), "");
+                    continue;
+                }
                 for (int i = 0; i < 200; i++)
                 {
                     string folder = Path.Combine(path, $"folder-{i:000}"); Directory.CreateDirectory(folder);
@@ -77,6 +87,11 @@ internal static partial class Program
                     if (split) owner.ActivePane = ReferenceEquals(tab, tabs[0]) ? 0 : 2;
                     Await(tab.ViewModel.NavigateToDirectoryAsync(paths[tab], forceRefresh: true)); Pump();
                     var grid = Descendants<DataGrid>(page).Single(g => g.IsVisible && ReferenceEquals(g.DataContext, tab));
+                    if (editingKeysOnly)
+                    {
+                        CheckRenameEditingEntryPoints(page, window, grid, tab);
+                        continue;
+                    }
                     Assert(grid.Items.Count == 200, $"Fixture is loaded: {split}/{placement}, rows={grid.Items.Count}, path={tab.ViewModel.CurrentPath}, expected={paths[tab]}");
                     foreach (bool change in new[] { true, false })
                     {
@@ -245,9 +260,118 @@ internal static partial class Program
                         changes.CollectionChanged -= observeReset;
                         Pump();
                     }
+
                 }
             }
             finally { window.Close(); Pump(); }
         }
+    }
+
+    private static void CheckRenameEditingEntryPoints(ExplorerPage page, Window window, DataGrid grid, ExplorerTab tab)
+    {
+        void CheckEditor(string path)
+        {
+            var timeout = DateTime.UtcNow.AddSeconds(5);
+            while (GetField(page, "_renameTextBox") == null && DateTime.UtcNow < timeout)
+            { Pump(); Thread.Sleep(5); }
+            Pump();
+            Assert(GetField(page, "_renameTextBox") is TextBox &&
+                grid.SelectedItem is FileSystemItem selected && selected.FullPath == path,
+                $"Inline editing opens in {tab.Title} for {path}");
+            var editor = (TextBox)GetField(page, "_renameTextBox")!;
+            var item = (FileSystemItem)grid.SelectedItem;
+            CheckInlineRenameEditingKeys(grid, editor, item);
+            editor.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(editor)!, 0, Key.Escape)
+                { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+            Pump();
+            Assert(GetField(page, "_renameTextBox") == null && Path.Exists(path),
+                "Escape preserves the item at its original path");
+        }
+
+        Assert(grid.Items.Count == 4, $"Editing key fixtures are loaded in {tab.Title}");
+        window.Activate();
+        foreach (var item in grid.Items.Cast<FileSystemItem>().ToArray())
+        {
+            grid.SelectedItem = item;
+            grid.Focus();
+            var f2 = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(grid)!, 0, Key.F2)
+                { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            grid.RaiseEvent(f2);
+            Assert(f2.Handled, "F2 enters the page's rename route");
+            CheckEditor(item.FullPath);
+        }
+        foreach (bool directory in new[] { false, true })
+        {
+            string path = Path.Combine(tab.CurrentPath, directory ? "New folder" : "New file.txt");
+            if (directory)
+                Directory.CreateDirectory(path);
+            else
+                File.WriteAllText(path, "");
+            Await(tab.ViewModel.NavigateToDirectoryAsync(tab.CurrentPath, forceRefresh: true));
+            Pump();
+            Assert(grid.Items.Cast<FileSystemItem>().Any(item => item.FullPath == path), $"Creation fixture appears in {tab.Title}");
+            // Exercise the page's post-creation continuation with a loaded row.
+            Invoke(page, "StartRenameForNewItem", path, null!, grid, tab);
+            CheckEditor(path);
+        }
+    }
+
+    private static void CheckInlineRenameEditingKeys(DataGrid grid, TextBox editor, FileSystemItem item)
+    {
+        int extensionStart = item.IsDirectory ? -1 : item.Name.LastIndexOf('.');
+        int nameLength = extensionStart > 0 ? extensionStart : item.Name.Length;
+        var standard = new TextBox { Text = item.Name };
+        using var standardHost = new HwndSource(new HwndSourceParameters("Standard rename editor")
+            { Width = 300, Height = 30, WindowStyle = unchecked((int)0x80000000) });
+        standardHost.RootVisual = standard;
+        standard.ApplyTemplate();
+        standard.Measure(new Size(300, 30));
+        standard.Arrange(new Rect(0, 0, 300, 30));
+        standard.UpdateLayout();
+        standard.Select(0, nameLength);
+        var currentCell = grid.CurrentCell;
+        var selected = grid.SelectedItems.Cast<object>().ToArray();
+        var source = PresentationSource.FromVisual(editor)!;
+
+        static (int Start, int Length, int Caret, string Text) State(TextBox box) =>
+            (box.SelectionStart, box.SelectionLength, box.CaretIndex, box.Text);
+
+        Assert(State(editor) == State(standard), $"Initial rename selection: {item.Name}, {State(editor)}");
+        foreach (var (key, command) in new (Key, RoutedCommand)[]
+        {
+            (Key.Left, EditingCommands.SelectLeftByCharacter),
+            (Key.Left, EditingCommands.SelectLeftByCharacter),
+            (Key.Right, EditingCommands.SelectRightByCharacter),
+            (Key.Left, EditingCommands.MoveLeftByCharacter),
+            (Key.Right, EditingCommands.MoveRightByCharacter),
+            (Key.Left, EditingCommands.MoveLeftByWord),
+            (Key.Right, EditingCommands.MoveRightByWord),
+            (Key.Left, EditingCommands.SelectLeftByWord),
+            (Key.Right, EditingCommands.SelectRightByWord),
+            (Key.Home, EditingCommands.MoveToLineStart),
+            (Key.End, EditingCommands.MoveToLineEnd),
+            (Key.Home, EditingCommands.SelectToLineStart),
+            (Key.End, EditingCommands.SelectToLineEnd),
+            (Key.A, ApplicationCommands.SelectAll),
+            (Key.Back, EditingCommands.Backspace),
+            (Key.Delete, EditingCommands.Delete),
+        })
+        {
+            // Route the preview separately, then execute the command WPF maps
+            // the chord to. This does not depend on the desktop modifier state.
+            var preview = new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key)
+                { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            var before = State(editor);
+            editor.RaiseEvent(preview);
+            Assert(!preview.Handled && State(editor) == before,
+                $"Preview leaves {key} to the TextBox: {item.Name}, {before} -> {State(editor)}");
+            command.Execute(null, editor);
+            command.Execute(null, standard);
+            Pump();
+            Assert(State(editor) == State(standard) && grid.CurrentCell == currentCell &&
+                grid.SelectedItems.Cast<object>().SequenceEqual(selected),
+                $"{command.Name}: {item.Name}, inline={State(editor)}, WPF={State(standard)}");
+        }
+        editor.Text = item.Name;
     }
 }

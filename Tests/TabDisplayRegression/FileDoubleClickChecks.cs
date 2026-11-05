@@ -95,9 +95,6 @@ internal static partial class Program
                     Assert(GetField(page, "_renameDelayTimer") == null && !(bool)GetField(page, "_renameCandidate")!, name + ": second release cannot resurrect a rename candidate");
                 }
                 WaitPastRenameDelay();
-                var guard = Assembly.Load("Chappy.Wpf.Controls").GetType("Chappy.Wpf.Controls.Behaviors.DataGridEditGuardBehavior")!;
-                Assert((bool)guard.GetMethod("GetIsEnabled")!.Invoke(null, [grid])! &&
-                    !(bool)guard.GetMethod("GetIsDelayedRenameEnabled")!.Invoke(null, [grid])!, name + ": one delayed rename owner, edit guard retained");
                 Assert(!(bool)GetField(page, "_isRenaming")! && !Descendants<DataGridCell>(grid).Any(c => c.IsEditing), name + ": repeated double clicks leave no late editor");
 
                 var file = tab.ViewModel.Items.First(i => !i.IsDirectory); grid.SelectedItem = file; grid.Focus();
@@ -126,6 +123,9 @@ internal static partial class Program
                 Assert(escape.Handled && !fileCell.IsEditing && System.IO.File.Exists(file.FullPath), name + ": Esc cancels the explicit rename");
 
                 typeof(ExplorerPage).GetMethod("StartRename", hidden, null, [typeof(DataGrid), typeof(FileSystemItem)], null)!.Invoke(page, [grid, file]); Pump();
+                // Cancel can refresh the view and replace the row container.
+                fileRow = (DataGridRow)grid.ItemContainerGenerator.ContainerFromItem(file);
+                fileCell = Descendants<DataGridCell>(fileRow).Single(c => c.Column.SortMemberPath == "Name");
                 editor = Descendants<TextBox>(fileCell).Single(t => t.Name == "FileNameTextBox");
                 var enter = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window)!, 0, Key.Enter) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
                 editor.RaiseEvent(enter); Pump();
@@ -133,6 +133,8 @@ internal static partial class Program
 
                 SetField(page, "_renameCompletedTime", DateTime.MinValue);
                 grid.SelectedItem = file; grid.Focus(); Keyboard.Focus(grid); Pump();
+                fileRow = (DataGridRow)grid.ItemContainerGenerator.ContainerFromItem(file);
+                fileCell = Descendants<DataGridCell>(fileRow).Single(c => c.Column.SortMemberPath == "Name");
                 var single = MouseArgs(fileCell, 1);
                 Invoke(page, "ExplorerPage_PreviewMouseLeftButtonDown_PrepareFileListInput", page, single);
                 Invoke(page, "ListViewItem_PreviewMouseLeftButtonDown", fileRow, single);
