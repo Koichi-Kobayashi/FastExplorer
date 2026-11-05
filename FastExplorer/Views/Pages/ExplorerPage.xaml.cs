@@ -2956,7 +2956,8 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ListView_PreviewMouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
-            if (e.ChangedButton != MouseButton.Left || e.Handled) return;
+            if (e.ChangedButton != MouseButton.Left || e.Handled ||
+                IsOnRenameTextBox(e.OriginalSource as DependencyObject)) return;
             // Handle background double clicks before focus, selection and capture handlers.
             if (sender is ItemsControl view && BoxSelectionHitTest.IsEmptyArea(view,
                 e.OriginalSource as DependencyObject, e.GetPosition(view)))
@@ -3004,6 +3005,9 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスボタンイベント引数</param>
         private void ListView_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
+            if (IsOnRenameTextBox(e.OriginalSource as DependencyObject))
+                return;
+
             CancelDelayedRename();
             // Preview で既に処理済み（2 列目以降で親へ移動した）場合は何もしない
             if (e.Handled)
@@ -11426,7 +11430,7 @@ namespace FastExplorer.Views.Pages
 
         private bool IsOnRenameTextBox(DependencyObject? source)
         {
-            return source != null &&
+            return _renameTextBox != null && source != null &&
                    (ReferenceEquals(source, _renameTextBox) ||
                     ReferenceEquals(VirtualTreeUtil.FindAncestor<TextBox>(source), _renameTextBox));
         }

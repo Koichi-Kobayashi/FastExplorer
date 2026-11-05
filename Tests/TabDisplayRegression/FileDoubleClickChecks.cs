@@ -117,6 +117,20 @@ internal static partial class Program
                 typeof(ExplorerPage).GetMethod("StartRename", hidden, null, [typeof(DataGrid), typeof(FileSystemItem)], null)!.Invoke(page, [grid, file]); Pump();
                 Assert(fileCell.IsEditing && (bool)GetField(page, "_isRenaming")!, name + ": explicit menu rename still starts");
                 var editor = Descendants<TextBox>(fileCell).Single(t => t.Name == "FileNameTextBox");
+                foreach (var (handler, route) in new[]
+                {
+                    ("ListView_PreviewMouseDoubleClick", Control.PreviewMouseDoubleClickEvent),
+                    ("ListView_MouseDoubleClick", Control.MouseDoubleClickEvent),
+                })
+                {
+                    var doubleClick = MouseArgs(editor, 2);
+                    doubleClick.RoutedEvent = route;
+                    int openCount = opened.Count;
+                    Invoke(page, handler, grid, doubleClick);
+                    Assert(!doubleClick.Handled && fileCell.IsEditing &&
+                        ReferenceEquals(GetField(page, "_renameTextBox"), editor) && opened.Count == openCount,
+                        name + ": double click in the name editor belongs to the TextBox");
+                }
                 editor.Text = "cancelled.txt";
                 var escape = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window)!, 0, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
                 editor.RaiseEvent(escape); Pump();
