@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using Wpf.Ui.Controls;
 
 namespace FastExplorer.Controls;
@@ -27,5 +28,26 @@ public sealed class StartupNavigationView : NavigationView
             if (group.Name == "PaneStates")
                 group.CurrentState?.Storyboard?.SkipToFill(root);
         }
+    }
+
+    protected override void OnToggleButtonClick(object sender, RoutedEventArgs e)
+    {
+        base.OnToggleButtonClick(sender, e);
+
+        // WPF-UI also invokes this for a click on the pane background, which
+        // cannot receive focus itself. The toggle stays visible in both states.
+        ToggleButton?.Focus();
+    }
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+
+        if (e.Handled || ToggleButton?.IsKeyboardFocused != true ||
+            Keyboard.Modifiers != ModifierKeys.None || e.Key is not (Key.Left or Key.Right))
+            return;
+
+        SetCurrentValue(IsPaneOpenProperty, e.Key == Key.Right);
+        e.Handled = true;
     }
 }
