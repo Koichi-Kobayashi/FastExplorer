@@ -111,13 +111,14 @@
                                 Height="32"
                                 Padding="0"
                                 Appearance="Transparent"
-                                AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
                                 Click="PinClicked">
                                 <ui:Button.Style>
                                     <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                        <Setter Property="AutomationProperties.Name" Value="{loc:LocalizationHelper Key=PinFavorite}" />
                                         <Setter Property="ToolTip" Value="{loc:LocalizationHelper Key=PinFavorite}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                                                <Setter Property="AutomationProperties.Name" Value="{loc:LocalizationHelper Key=UnpinFavorite}" />
                                                 <Setter Property="ToolTip" Value="{loc:LocalizationHelper Key=UnpinFavorite}" />
                                             </DataTrigger>
                                         </Style.Triggers>
