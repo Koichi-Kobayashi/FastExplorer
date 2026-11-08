@@ -90,6 +90,7 @@ namespace FastExplorer.Services
                 Path = path,
                 IsPinned = false
             };
+            ApplyStandardNameResource(favorite);
 
             _favorites.Add(favorite);
             OnFavoritesChanged();
@@ -232,7 +233,7 @@ namespace FastExplorer.Services
                         }
                         if (string.IsNullOrWhiteSpace(favorite.Name)) favorite.Name = GetFavoriteName(favorite.Path);
                         if (favorite.NameResourceKey == null)
-                            RestoreStandardNameResource(favorite);
+                            ApplyStandardNameResource(favorite);
                         _favorites.Add(favorite);
                     }
                 }
@@ -269,13 +270,14 @@ namespace FastExplorer.Services
 
         #region 初期化
 
-        private static void RestoreStandardNameResource(FavoriteItem favorite)
+        private static void ApplyStandardNameResource(FavoriteItem favorite)
         {
             var key = favorite.Path.Equals(RecycleBinPath, StringComparison.OrdinalIgnoreCase)
                 ? "RecycleBin"
                 : KnownFolderDisplayNames.FindResourceKey(favorite.Path, KnownFolderDisplayNames.Paths);
-            // 旧形式で既定の翻訳名と一致する場合だけ、言語を切り替えられる名前として扱う。
-            if (key != null && (favorite.Name == LocalizationHelper.GetString(key) ||
+            // パスから自動生成された名前と既定の翻訳名を認識し、独自の表示名は維持する。
+            if (key != null && (favorite.Name.Equals(GetFavoriteName(favorite.Path), StringComparison.OrdinalIgnoreCase) ||
+                favorite.Name == LocalizationHelper.GetString(key) ||
                 StandardFolderTranslations.Value[key].Contains(favorite.Name)))
                 favorite.NameResourceKey = key;
         }

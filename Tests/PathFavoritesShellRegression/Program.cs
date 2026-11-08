@@ -30,7 +30,8 @@ internal static class Program
             ("09 破損したお気に入りデータを保全する", CheckCorruptFavorites),
             ("10 PATH上のPowerShell 7を優先する", CheckPowerShellPreference),
             ("11 旧形式のお気に入りとピン留めの変更を保持する", CheckFavoritePins),
-            ("12 標準ピンと翻訳名を保持する", CheckStandardPins)
+            ("12 標準ピンと翻訳名を保持する", CheckStandardPins),
+            ("13 手動登録した標準フォルダーの表示名を翻訳する", CheckManualStandardFavorites)
         };
         int failures = 0;
         try
@@ -280,6 +281,58 @@ internal static class Program
                 LocalizationHelper.CurrentLanguageCode = language;
                 Assert(keys.All(key => !string.IsNullOrWhiteSpace(LocalizationHelper.GetString(key, string.Empty))),
                     $"Every standard pin must have a localized name in {language}.");
+            }
+        }
+        finally { LocalizationHelper.CurrentLanguageCode = previousLanguage; }
+    }
+
+    private static void CheckManualStandardFavorites()
+    {
+        const string recycleBin = "shell:RecycleBinFolder";
+        var keys = new[] { "Desktop", "Downloads", "Documents", "Pictures", "Music", "Videos", "RecycleBin" };
+        var paths = keys.Take(6).Select(KnownFolderDisplayNames.GetPath).Append(recycleBin);
+        var standard = keys.Zip(paths).Where(pair => !string.IsNullOrWhiteSpace(pair.Second))
+            .DistinctBy(pair => pair.Second, StringComparer.OrdinalIgnoreCase).ToArray();
+        string previousLanguage = LocalizationHelper.CurrentLanguageCode;
+        try
+        {
+            LocalizationHelper.CurrentLanguageCode = "ja-JP";
+            var service = Favorites("manual-standard");
+            foreach (var (_, path) in standard)
+                service.AddFavorite(Path.GetFileName(Path.TrimEndingDirectorySeparator(path)), path);
+
+            Assert(service.GetFavorites().Select(f => f.NameResourceKey).SequenceEqual(standard.Select(pair => pair.First)),
+                "Manually added standard folders must receive resource keys immediately.");
+            Assert(service.GetFavorites().All(f => !f.IsPinned), "Manual registration remains unpinned.");
+            Assert(service.GetFavorites().Last().DisplayName == "ごみ箱", "The Recycle Bin shell path must use its Japanese label.");
+
+            var legacyEntries = standard.Select((pair, index) => new FavoriteItem
+            {
+                Id = $"legacy-{index}",
+                Path = pair.Second,
+                Name = Path.GetFileName(Path.TrimEndingDirectorySeparator(pair.Second)),
+                IsPinned = index % 2 == 0
+            }).ToArray();
+            var legacy = Favorites("manual-standard-legacy", JsonSerializer.Serialize(legacyEntries));
+            Assert(legacy.GetFavorites().Select(f => (f.Id, f.Name, f.IsPinned)).SequenceEqual(
+                legacyEntries.Select(f => (f.Id, f.Name, f.IsPinned))), "Migration must preserve saved labels, IDs, order and pins.");
+            Assert(legacy.GetFavorites().Select(f => f.NameResourceKey).SequenceEqual(standard.Select(pair => pair.First)),
+                "Existing generated labels for standard folders must also become localizable.");
+
+            var unrelated = Favorites("manual-standard-custom");
+            unrelated.AddFavorite("My recycle bin", recycleBin);
+            unrelated.AddFavorite("Desktop", Path.Combine(Root, "Desktop"));
+            Assert(unrelated.GetFavorites().All(f => f.NameResourceKey == null),
+                "Custom labels and folders that only share a standard name must remain literal.");
+
+            var reloaded = LoadFavorites(Path.Combine(Root, "manual-standard.json"));
+            foreach (var language in new[] { "ja-JP", "en-US", "es-ES", "de-DE", "fr-FR", "ko-KR", "hi-IN", "zh-Hans" })
+            {
+                LocalizationHelper.CurrentLanguageCode = language;
+                var names = standard.Select(pair => LocalizationHelper.GetString(pair.First)).ToArray();
+                Assert(reloaded.GetFavorites().Select(f => f.DisplayName).SequenceEqual(names) &&
+                    legacy.GetFavorites().Select(f => f.DisplayName).SequenceEqual(names),
+                    $"Both new and previously registered standard folders must display the names for {language}.");
             }
         }
         finally { LocalizationHelper.CurrentLanguageCode = previousLanguage; }

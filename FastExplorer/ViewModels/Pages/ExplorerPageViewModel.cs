@@ -1222,7 +1222,7 @@ namespace FastExplorer.ViewModels.Pages
                 return;
             
             // ドライブのルートの場合、Path.GetFileNameは空文字列を返すため、ドライブ名を使用
-            var name = Path.GetFileName(path);
+            var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
             if (string.IsNullOrEmpty(name))
             {
                 // ルートディレクトリの場合は、ドライブ名を使用
