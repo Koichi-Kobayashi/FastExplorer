@@ -7,7 +7,6 @@ using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
-using FastExplorer.ViewModels.Windows;
 using FastExplorer.Views.Pages;
 
 internal static partial class Program
@@ -19,8 +18,6 @@ internal static partial class Program
         SetField(favorites, "_favoritesFilePath", Path.Combine(root, "favorites-" + theme + ".json"));
         SetField(favorites, "_favorites", new List<FavoriteItem>());
         var vm = new ExplorerPageViewModel(new FileSystemService(), favorites, settings);
-        // A navigation view is not hosted here; avoid resolving a real user window.
-        SetField(vm, "_cachedMainWindowViewModel", RuntimeHelpers.GetUninitializedObject(typeof(MainWindowViewModel)));
         var first = Tab("Favorite target", settings); vm.Tabs.Add(first); vm.SelectedTab = first;
         var page = new ExplorerPage(vm);
         SetField(page, "_cachedWindowSettingsService", settings);

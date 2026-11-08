@@ -50,9 +50,11 @@ public partial class MainWindowViewModel : ObservableObject
 
     // ウィンドウ再アクティブ化時のホーム再読込を間引く（Activatedは連続で発火することがある）
     private long _lastHomeRefreshTick;
-    private readonly System.Threading.SemaphoreSlim _favoritesReloadSemaphore = new(1, 1);
 
     #endregion
+
+    internal FavoriteService Favorites => _favoriteService;
+    internal event Action<NavigationViewItem>? FavoritesRequested;
 
     #region プロパティ
 
@@ -76,7 +78,7 @@ public partial class MainWindowViewModel : ObservableObject
 
     /// <summary>
     /// <see cref="MainWindowViewModel"/>クラスの新しいインスタンスを初期化します。
-    /// 意図：FavoriteService・FileSystemService を受け取り、InitializeMenuStructure でメニュー骨格を作り、LoadFavoritesAsync 等で非同期に項目を追加する。
+    /// 意図：FavoriteService・FileSystemService を受け取り、InitializeMenuStructure でメニューを構築する。
     /// 必要性：ドライブ・タグ等は Background 優先度で遅延読み込みし、起動直後の UI 応答性を保つ。TagChangeNotifier を購読してタグ一覧を更新する。
     /// </summary>
     /// <param name="favoriteService">お気に入りサービス</param>
@@ -90,8 +92,8 @@ public partial class MainWindowViewModel : ObservableObject
         // 起動時の高速化のため、基本的なメニュー構造のみ先に追加
         InitializeMenuStructure();
         
-        // お気に入りを読み込み（標準フォルダーの後にカスタムお気に入りを追加）
-        _ = LoadFavoritesAsync();
+        RefreshPinnedFavorites();
+        _favoriteService.FavoritesChanged += (_, _) => RefreshPinnedFavorites();
         
         // ドライブやクラウドドライブの読み込みはBackground優先度で遅延実行
         var app = _cachedApplication ?? (_cachedApplication = System.Windows.Application.Current);
@@ -146,6 +148,14 @@ public partial class MainWindowViewModel : ObservableObject
         _homeMenuItem.Click += (s, e) => NavigateToHome();
         MenuItems.Add(_homeMenuItem);
 
+        var favoritesItem = new NavigationViewItem
+        {
+            Content = LocalizationHelper.GetString("Favorites", "Favorites"),
+            Icon = new SymbolIcon { Symbol = SymbolRegular.Star24 }
+        };
+        favoritesItem.Click += (_, _) => FavoritesRequested?.Invoke(favoritesItem);
+        MenuItems.Add(favoritesItem);
+
         // ピン留めグループ（展開可能）
         _pinnedGroup = new NavigationViewItem()
         {
@@ -155,9 +165,6 @@ public partial class MainWindowViewModel : ObservableObject
             IsExpanded = true // デフォルトで展開
         };
         MenuItems.Add(_pinnedGroup);
-
-        // ピン留めされたフォルダーを追加
-        AddPinnedFolders();
 
         // ドライブグループ（展開可能）
         _drivesGroup = new NavigationViewItem()
@@ -343,43 +350,6 @@ public partial class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// ピン留めされたフォルダーを追加します
-    /// </summary>
-    private void AddPinnedFolders()
-    {
-        if (_pinnedGroup == null)
-            return;
-
-        // 標準的なWindowsフォルダーを追加
-        var pinnedFolders = new[]
-        {
-            new { Name = LocalizationHelper.GetString("Desktop", "デスクトップ"), Path = KnownFolderDisplayNames.GetPath("Desktop"), Icon = SymbolRegular.Desktop24 },
-            new { Name = LocalizationHelper.GetString("Downloads", "ダウンロード"), Path = KnownFolderDisplayNames.GetPath("Downloads"), Icon = SymbolRegular.ArrowDownload24 },
-            new { Name = LocalizationHelper.GetString("Documents", "ドキュメント"), Path = KnownFolderDisplayNames.GetPath("Documents"), Icon = SymbolRegular.Document24 },
-            new { Name = LocalizationHelper.GetString("Pictures", "ピクチャ"), Path = KnownFolderDisplayNames.GetPath("Pictures"), Icon = SymbolRegular.Image24 },
-            new { Name = LocalizationHelper.GetString("Music", "ミュージック"), Path = KnownFolderDisplayNames.GetPath("Music"), Icon = SymbolRegular.MusicNote124 },
-            new { Name = LocalizationHelper.GetString("Videos", "ビデオ"), Path = KnownFolderDisplayNames.GetPath("Videos"), Icon = SymbolRegular.Video24 },
-            new { Name = LocalizationHelper.GetString("RecycleBin", "ごみ箱"), Path = "shell:RecycleBinFolder", Icon = SymbolRegular.Delete24 }
-        };
-
-        foreach (var folder in pinnedFolders)
-        {
-            // パスが存在する場合のみ追加
-            if (folder.Path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) || Directory.Exists(folder.Path))
-            {
-                var item = new NavigationViewItem()
-                {
-                    Content = folder.Name,
-                    Icon = new SymbolIcon { Symbol = folder.Icon },
-                    Tag = folder.Path
-                };
-                item.Click += (s, e) => NavigateToPathInActivePane(folder.Path);
-                _pinnedGroup.MenuItems.Add(item);
-            }
-        }
-    }
-
-    /// <summary>
     /// ドライブを読み込みます
     /// </summary>
     private async Task LoadDrivesAsync()
@@ -539,7 +509,9 @@ public partial class MainWindowViewModel : ObservableObject
     /// 指定されたパスにナビゲートします（分割ペインの場合はアクティブなペインのタブを使用）
     /// </summary>
     /// <param name="path">ナビゲートするパス</param>
-    public async void NavigateToPathInActivePane(string path)
+    public void NavigateToPathInActivePane(string path) => NavigateToPathInActivePane(path, reportError: false);
+
+    private async void NavigateToPathInActivePane(string path, bool reportError, bool openInNewTab = false)
     {
         if (_navigationService != null)
         {
@@ -553,7 +525,7 @@ public partial class MainWindowViewModel : ObservableObject
             {
                 await app.Dispatcher.InvokeAsync(async () =>
                 {
-                    await NavigateToPathInternal(pathCopy);
+                    await NavigateToPathInternal(pathCopy, reportError, openInNewTab);
                 }, System.Windows.Threading.DispatcherPriority.Loaded).Task.Unwrap();
             }
         }
@@ -563,7 +535,7 @@ public partial class MainWindowViewModel : ObservableObject
     /// パスにナビゲートする内部処理
     /// </summary>
     /// <param name="path">ナビゲートするパス</param>
-    private async Task NavigateToPathInternal(string path)
+    private async Task NavigateToPathInternal(string path, bool reportError, bool openInNewTab)
     {
         if (_cachedExplorerPageViewModel == null)
         {
@@ -572,13 +544,22 @@ public partial class MainWindowViewModel : ObservableObject
         
         if (_cachedExplorerPageViewModel != null)
         {
+            if (openInNewTab)
+            {
+                var (opened, errorReported) = await _cachedExplorerPageViewModel.TryOpenFavoriteInNewTabAsync(path);
+                if (!opened && !errorReported) await ShowFavoritePathErrorAsync(path);
+                return;
+            }
+
             // アクティブなペインのタブを取得
-            Models.ExplorerTab? targetTab = GetOrCreateTargetTab(_cachedExplorerPageViewModel, path);
+            var targetTab = GetOrCreateTargetTab(_cachedExplorerPageViewModel, path);
             
             // タブが存在する場合、パスにナビゲート
             if (targetTab != null && targetTab.ViewModel != null)
             {
-                await targetTab.ViewModel.TryNavigateToPathAsync(path);
+                bool success = await targetTab.ViewModel.TryNavigateToPathAsync(path);
+                if (reportError && !success && !targetTab.ViewModel.NavigationErrorReported)
+                    await ShowFavoritePathErrorAsync(path);
             }
         }
     }
@@ -686,130 +667,60 @@ public partial class MainWindowViewModel : ObservableObject
 
     #region お気に入り管理
 
-    /// <summary>
-    /// お気に入りを読み込みます
-    /// </summary>
-    public void LoadFavorites()
+    private void RefreshPinnedFavorites()
     {
-        _ = LoadFavoritesAsync();
-    }
+        if (_pinnedGroup == null) return;
 
-    private async Task LoadFavoritesAsync()
-    {
-        if (_pinnedGroup == null)
-            return;
-
-        await _favoritesReloadSemaphore.WaitAsync().ConfigureAwait(false);
-        try
+        var favorites = _favoriteService.GetFavorites().Where(item => item.IsPinned).ToArray();
+        var paths = favorites.Select(item => item.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var items = _pinnedGroup.MenuItems;
+        for (int index = items.Count - 1; index >= 0; index--)
         {
-            // FavoriteServiceから取得したお気に入りをスナップショット化
-            var favoritesSnapshot = _favoriteService.GetFavorites().ToList();
-
-            // 標準フォルダーのパスリスト（重複を防ぐため）
-            var standardPaths = new HashSet<string>(KnownFolderDisplayNames.Paths.Values, StringComparer.OrdinalIgnoreCase)
-            { "shell:RecycleBinFolder" };
-
-            var validCustomFavorites = await Task.Run(() =>
-            {
-                var result = new List<FavoriteItem>();
-                foreach (var favorite in favoritesSnapshot)
-                {
-                    if (standardPaths.Contains(favorite.Path))
-                    {
-                        continue;
-                    }
-
-                    if (favorite.Path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) || Directory.Exists(favorite.Path))
-                    {
-                        result.Add(favorite);
-                    }
-                }
-
-                return result;
-            }).ConfigureAwait(false);
-
-            var app = _cachedApplication ?? (_cachedApplication = System.Windows.Application.Current);
-            app?.Dispatcher.Invoke(() =>
-            {
-                if (_pinnedGroup == null)
-                {
-                    return;
-                }
-
-                // 既存のカスタムお気に入りアイテムを削除（標準フォルダー以外）
-                var itemsToRemove = new List<NavigationViewItem>();
-                foreach (NavigationViewItem item in _pinnedGroup.MenuItems)
-                {
-                    if (item.Tag is string path && !standardPaths.Contains(path))
-                    {
-                        itemsToRemove.Add(item);
-                    }
-                }
-                foreach (var item in itemsToRemove)
-                {
-                    _pinnedGroup.MenuItems.Remove(item);
-                }
-
-                // カスタムお気に入りを追加（重複チェックあり）
-                foreach (var favorite in validCustomFavorites)
-                {
-                    var alreadyExists = false;
-                    foreach (NavigationViewItem existingItem in _pinnedGroup.MenuItems)
-                    {
-                        if (existingItem.Tag is string existingPath &&
-                            existingPath.Equals(favorite.Path, StringComparison.OrdinalIgnoreCase))
-                        {
-                            alreadyExists = true;
-                            break;
-                        }
-                    }
-
-                    if (!alreadyExists)
-                    {
-                        var item = CreateFavoriteNavigationItem(favorite);
-                        _pinnedGroup.MenuItems.Add(item);
-                    }
-                }
-            });
+            if (items[index] is NavigationViewItem { Tag: string path } && !paths.Contains(path))
+                items.RemoveAt(index);
         }
-        finally
+
+        // 登録順で差分を挿入し、残る項目のインスタンスと展開状態を保つ。
+        for (int index = 0; index < favorites.Length; index++)
         {
-            _favoritesReloadSemaphore.Release();
+            var favorite = favorites[index];
+            if (index == items.Count || !Equals(((NavigationViewItem)items[index]!).Tag, favorite.Path))
+                items.Insert(index, CreateFavoriteNavigationItem(favorite));
         }
     }
 
-    /// <summary>
-    /// お気に入りからNavigationViewItemを作成します
-    /// </summary>
-    /// <param name="favorite">お気に入りアイテム</param>
-    /// <returns>NavigationViewItem</returns>
     private NavigationViewItem CreateFavoriteNavigationItem(FavoriteItem favorite)
     {
-        var item = new NavigationViewItem()
+        var item = new NavigationViewItem
         {
             Content = favorite.Name,
             Icon = new SymbolIcon { Symbol = SymbolRegular.Folder24 },
-            Tag = favorite.Path // パスをTagに保存
+            Tag = favorite.Path,
+            ToolTip = favorite.Path
         };
+        item.Click += (_, _) => NavigateToFavorite(favorite.Path);
 
-        // クリックイベントを設定（ItemInvokedイベントが発火しない場合のフォールバック）
-        item.Click += (s, e) =>
-        {
-            NavigateToFavorite(favorite.Path);
-        };
-
-        // コンテキストメニューを追加（右クリックで削除）
         var contextMenu = new System.Windows.Controls.ContextMenu();
-        var deleteMenuItem = new System.Windows.Controls.MenuItem
+        var unpin = new System.Windows.Controls.MenuItem
         {
-            Header = "削除",
+            Header = LocalizationHelper.GetString("UnpinFavorite", "Unpin from sidebar"),
+            Icon = new SymbolIcon { Symbol = SymbolRegular.PinOff24 }
+        };
+        unpin.Click += (_, _) => _favoriteService.SetPinned(favorite.Id, false);
+        var openInNewTab = new System.Windows.Controls.MenuItem
+        {
+            Header = LocalizationHelper.GetString("OpenFavoriteInNewTab", "Open in new tab")
+        };
+        openInNewTab.Click += (_, _) => OpenFavoriteInNewTab(favorite.Path);
+        var remove = new System.Windows.Controls.MenuItem
+        {
+            Header = LocalizationHelper.GetString("RemoveFavorite", "Remove from favorites"),
             Icon = new SymbolIcon { Symbol = SymbolRegular.Delete24 }
         };
-        deleteMenuItem.Click += (s, e) =>
-        {
-            RemoveFavoriteByPath(favorite.Path);
-        };
-        contextMenu.Items.Add(deleteMenuItem);
+        remove.Click += (_, _) => _favoriteService.RemoveFavorite(favorite.Id);
+        contextMenu.Items.Add(openInNewTab);
+        contextMenu.Items.Add(unpin);
+        contextMenu.Items.Add(remove);
         item.ContextMenu = contextMenu;
 
         return item;
@@ -895,49 +806,20 @@ public partial class MainWindowViewModel : ObservableObject
         }
     }
 
-    /// <summary>
-    /// お気に入りのパスにナビゲートします
-    /// </summary>
-    /// <param name="path">ナビゲートするパス</param>
-    private async void NavigateToFavorite(string path)
+    internal void NavigateToFavorite(string path) => NavigateToPathInActivePane(path, reportError: true);
+
+    internal void OpenFavoriteInNewTab(string path) =>
+        NavigateToPathInActivePane(path, reportError: true, openInNewTab: true);
+
+    private static async Task ShowFavoritePathErrorAsync(string path)
     {
-        // NavigateToPathと同じロジックを使用（分割ペインモードを考慮）
-        NavigateToPathInActivePane(path);
-    }
-
-    #endregion
-
-    #region お気に入り操作
-
-    /// <summary>
-    /// お気に入りを追加します
-    /// </summary>
-    /// <param name="name">表示名</param>
-    /// <param name="path">パス</param>
-    public void AddFavorite(string name, string path)
-    {
-        _favoriteService.AddFavorite(name, path);
-        LoadFavorites();
-    }
-
-    /// <summary>
-    /// お気に入りを削除します
-    /// </summary>
-    /// <param name="id">削除するお気に入りのID</param>
-    public void RemoveFavorite(string id)
-    {
-        _favoriteService.RemoveFavorite(id);
-        LoadFavorites();
-    }
-
-    /// <summary>
-    /// パスでお気に入りを削除します
-    /// </summary>
-    /// <param name="path">削除するお気に入りのパス</param>
-    private void RemoveFavoriteByPath(string path)
-    {
-        _favoriteService.RemoveFavoriteByPath(path);
-        LoadFavorites();
+        var dialog = new Wpf.Ui.Controls.MessageBox
+        {
+            Title = LocalizationHelper.GetString("Error", "Error"),
+            Content = LocalizationHelper.GetString("PathNotFoundError", "The specified path was not found.\n{0}", path),
+            PrimaryButtonText = LocalizationHelper.GetString("OK", "OK")
+        };
+        await dialog.ShowCenteredAsync();
     }
 
     #endregion

@@ -1265,4 +1265,14 @@ Esta acción no se puede deshacer.</value>
 • Los elementos de la Papelera siguen visibles si falla la restauración o la eliminación definitiva.
 • Mejoradas la entrada al renombrar, la selección durante actualizaciones de etiquetas y la sincronización de la vista previa; recargadas las listas tras recuperar la supervisión de archivos.
 • Corregidos el autocompletado de comandos, la liberación de supervisores al cerrar pestañas o salir de la vista dividida, las advertencias de enlace de listas y las excepciones al buscar actualizaciones en la Store.</value></data>
+  <data name="Favorites" xml:space="preserve"><value>Favoritos</value></data>
+  <data name="SearchFavorites" xml:space="preserve"><value>Buscar en favoritos</value></data>
+  <data name="OtherFavorites" xml:space="preserve"><value>Otros favoritos</value></data>
+  <data name="NoFavorites" xml:space="preserve"><value>Todavía no hay favoritos.</value></data>
+  <data name="NoFavoriteMatches" xml:space="preserve"><value>No hay favoritos que coincidan.</value></data>
+  <data name="PinFavorite" xml:space="preserve"><value>Anclar a la barra lateral</value></data>
+  <data name="UnpinFavorite" xml:space="preserve"><value>Desanclar de la barra lateral</value></data>
+  <data name="FavoriteActions" xml:space="preserve"><value>Acciones de favoritos</value></data>
+  <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>Abrir en una pestaña nueva</value></data>
+  <data name="RemoveFavorite" xml:space="preserve"><value>Quitar de favoritos</value></data>
 </root>

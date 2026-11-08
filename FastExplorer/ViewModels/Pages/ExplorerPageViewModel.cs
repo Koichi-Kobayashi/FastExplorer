@@ -29,7 +29,6 @@ namespace FastExplorer.ViewModels.Pages
         private readonly WindowSettingsService? _windowSettingsService;
 
         // MainWindowViewModelをキャッシュ（パフォーマンス向上）
-        private ViewModels.Windows.MainWindowViewModel? _cachedMainWindowViewModel;
 
         // サービス取得の最適化（キャッシュ）
         private SettingsViewModel? _cachedSettingsViewModel;
@@ -44,7 +43,6 @@ namespace FastExplorer.ViewModels.Pages
         // 型をキャッシュ（パフォーマンス向上）
         private static readonly Type WindowSettingsServiceType = typeof(WindowSettingsService);
         private static readonly Type SettingsViewModelType = typeof(SettingsViewModel);
-        private static readonly Type MainWindowViewModelType = typeof(ViewModels.Windows.MainWindowViewModel);
 
         // PropertyChangedイベントのプロパティ名を定数化（メモリ割り当てを削減）
         private const string CurrentPathPropertyName = "CurrentPath";
@@ -1260,13 +1258,6 @@ namespace FastExplorer.ViewModels.Pages
                 return;
 
             _favoriteService.AddFavorite(name, path);
-
-            // MainWindowViewModelを更新（キャッシュを使用）
-            if (_cachedMainWindowViewModel == null)
-            {
-                _cachedMainWindowViewModel = App.Services.GetService(MainWindowViewModelType) as ViewModels.Windows.MainWindowViewModel;
-            }
-            _cachedMainWindowViewModel?.LoadFavorites();
         }
 
         #endregion

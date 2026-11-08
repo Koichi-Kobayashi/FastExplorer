@@ -1,0 +1,163 @@
+<Popup
+    x:Class="FastExplorer.Controls.FavoritesPopup"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="clr-namespace:FastExplorer.Helpers"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    AllowsTransparency="True"
+    Placement="Right"
+    StaysOpen="False">
+    <Border
+        Width="380"
+        Padding="10"
+        Background="{DynamicResource FlyoutBackground}"
+        BorderBrush="{DynamicResource FlyoutBorderBrush}"
+        BorderThickness="1"
+        CornerRadius="8"
+        KeyboardNavigation.TabNavigation="Cycle"
+        IsKeyboardFocusWithinChanged="PopupFocusChanged"
+        PreviewKeyDown="PopupKeyDown">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <ui:TextBox
+                x:Name="SearchBox"
+                Margin="0,0,0,6"
+                AutomationProperties.Name="{loc:LocalizationHelper Key=SearchFavorites}"
+                PlaceholderText="{loc:LocalizationHelper Key=SearchFavorites}"
+                TextChanged="SearchChanged" />
+            <TextBlock
+                x:Name="EmptyMessage"
+                Grid.Row="1"
+                Margin="8,10"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                TextWrapping="Wrap" />
+            <ListBox
+                x:Name="Results"
+                Grid.Row="1"
+                MaxHeight="360"
+                AutomationProperties.Name="{loc:LocalizationHelper Key=Favorites}"
+                Background="Transparent"
+                BorderThickness="0"
+                IsSynchronizedWithCurrentItem="False"
+                IsTextSearchEnabled="False"
+                KeyboardNavigation.DirectionalNavigation="Contained"
+                ScrollViewer.CanContentScroll="True"
+                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                VirtualizingPanel.IsVirtualizing="True"
+                VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                VirtualizingPanel.ScrollUnit="Pixel"
+                VirtualizingPanel.VirtualizationMode="Recycling">
+                <ListBox.Resources>
+                    <SolidColorBrush x:Key="ListBoxItemSelectedBackgroundThemeBrush" Color="{DynamicResource SubtleFillColorSecondary}" />
+                    <SolidColorBrush x:Key="ListBoxItemSelectedForegroundThemeBrush" Color="{DynamicResource TextFillColorPrimary}" />
+                </ListBox.Resources>
+                <ListBox.GroupStyle>
+                    <GroupStyle>
+                        <GroupStyle.HeaderTemplate>
+                            <DataTemplate>
+                                <TextBlock Margin="8,8,0,2" FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="{loc:LocalizationHelper Key=OtherFavorites}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Name}" Value="True">
+                                                    <Setter Property="Text" Value="{loc:LocalizationHelper Key=Pinned}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </DataTemplate>
+                        </GroupStyle.HeaderTemplate>
+                    </GroupStyle>
+                </ListBox.GroupStyle>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                        <Setter Property="Border.CornerRadius" Value="4" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Padding" Value="0" />
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="4,1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid Background="Transparent" PreviewMouseLeftButtonUp="OpenClicked" ToolTip="{Binding Path}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="32" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ui:SymbolIcon Symbol="Folder24" />
+                                <StackPanel Grid.Column="1" Margin="0,3,4,3">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        FontSize="11"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        Text="{Binding Path}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Grid>
+                            <ui:Button
+                                Grid.Column="1"
+                                Width="32"
+                                Height="32"
+                                Padding="0"
+                                Appearance="Transparent"
+                                AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}"
+                                Click="PinClicked">
+                                <ui:Button.Style>
+                                    <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                                        <Setter Property="ToolTip" Value="{loc:LocalizationHelper Key=PinFavorite}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                                                <Setter Property="ToolTip" Value="{loc:LocalizationHelper Key=UnpinFavorite}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ui:Button.Style>
+                                <ui:SymbolIcon>
+                                    <ui:SymbolIcon.Style>
+                                        <Style TargetType="ui:SymbolIcon">
+                                            <Setter Property="Symbol" Value="Pin24" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                                                    <Setter Property="Symbol" Value="PinOff24" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ui:SymbolIcon.Style>
+                                </ui:SymbolIcon>
+                            </ui:Button>
+                            <ui:Button
+                                Grid.Column="2"
+                                Width="32"
+                                Height="32"
+                                Padding="0"
+                                Appearance="Transparent"
+                                AutomationProperties.Name="{loc:LocalizationHelper Key=FavoriteActions}"
+                                Click="ActionsClicked"
+                                ToolTip="{loc:LocalizationHelper Key=FavoriteActions}">
+                                <ui:SymbolIcon Symbol="MoreHorizontal24" />
+                                <ui:Button.ContextMenu>
+                                    <ContextMenu Opened="ActionsOpened" Placement="Bottom">
+                                        <MenuItem Click="OpenInNewTabClicked" Header="{loc:LocalizationHelper Key=OpenFavoriteInNewTab}" />
+                                        <Separator />
+                                        <MenuItem Click="RemoveClicked" Header="{loc:LocalizationHelper Key=RemoveFavorite}" />
+                                    </ContextMenu>
+                                </ui:Button.ContextMenu>
+                            </ui:Button>
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+    </Border>
+</Popup>

@@ -19,6 +19,9 @@
         /// お気に入りのパスを取得または設定します
         /// </summary>
         public string Path { get; set; } = string.Empty;
+
+        // 旧形式の JSON にはこのプロパティがないため、従来の表示を引き継ぐ。
+        public bool IsPinned { get; set; } = true;
     }
 }
 

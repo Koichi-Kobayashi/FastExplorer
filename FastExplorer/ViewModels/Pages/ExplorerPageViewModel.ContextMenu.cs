@@ -8,8 +8,34 @@ public partial class ExplorerPageViewModel
     {
         if (!System.IO.Directory.Exists(path)) return;
         var tab = CreateTabInternal(path);
+        AddOpenedFolderTab(tab, sourceTab != null && RightPaneTabs.Contains(sourceTab));
+    }
+
+    internal async Task<(bool Opened, bool ErrorReported)> TryOpenFavoriteInNewTabAsync(string path)
+    {
+        bool preferRight = IsSplitPaneEnabled && ActivePane == 2;
+        var tab = CreateTabInternal(skipInitialNavigation: true);
+        bool opened = false;
+        try
+        {
+            if (!await tab.ViewModel.TryNavigateToPathAsync(path))
+                return (false, tab.ViewModel.NavigationErrorReported);
+
+            tab.IsItemsLoaded = true;
+            AddOpenedFolderTab(tab, preferRight);
+            opened = true;
+            return (true, false);
+        }
+        finally
+        {
+            if (!opened) CleanupTab(tab);
+        }
+    }
+
+    private void AddOpenedFolderTab(ExplorerTab tab, bool preferRight)
+    {
         if (!IsSplitPaneEnabled) { Tabs.Add(tab); SelectedTab = tab; }
-        else if (sourceTab != null && RightPaneTabs.Contains(sourceTab)) { RightPaneTabs.Add(tab); SelectedRightPaneTab = tab; }
+        else if (preferRight) { RightPaneTabs.Add(tab); SelectedRightPaneTab = tab; }
         else { LeftPaneTabs.Add(tab); SelectedLeftPaneTab = tab; }
         UpdateTabTitle(tab);
     }

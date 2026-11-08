@@ -1265,4 +1265,14 @@ Ctrl+C, X, V: कॉपी, कट, पेस्ट / Ctrl+Z, Y: पूर्व
 • पुनर्स्थापन या स्थायी रूप से हटाना विफल होने पर रीसायकल बिन के आइटम दिखाई देते रहते हैं।
 • नाम बदलने का इनपुट, टैग अपडेट के दौरान चयन और पूर्वावलोकन समन्वय सुधारा; फ़ाइल निगरानी बहाल होने पर सूचियाँ फिर लोड कीं।
 • कमांड पूर्णता, टैब बंद करने या विभाजित दृश्य छोड़ने पर निगरानी संसाधन मुक्त करना, सूची बाइंडिंग चेतावनियाँ और Store अपडेट जाँच के अपवाद ठीक किए।</value></data>
+  <data name="Favorites" xml:space="preserve"><value>पसंदीदा</value></data>
+  <data name="SearchFavorites" xml:space="preserve"><value>पसंदीदा खोजें</value></data>
+  <data name="OtherFavorites" xml:space="preserve"><value>अन्य पसंदीदा</value></data>
+  <data name="NoFavorites" xml:space="preserve"><value>अभी कोई पसंदीदा नहीं है।</value></data>
+  <data name="NoFavoriteMatches" xml:space="preserve"><value>कोई मेल खाता पसंदीदा नहीं मिला।</value></data>
+  <data name="PinFavorite" xml:space="preserve"><value>साइडबार पर पिन करें</value></data>
+  <data name="UnpinFavorite" xml:space="preserve"><value>साइडबार से अनपिन करें</value></data>
+  <data name="FavoriteActions" xml:space="preserve"><value>पसंदीदा की कार्रवाइयाँ</value></data>
+  <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>नए टैब में खोलें</value></data>
+  <data name="RemoveFavorite" xml:space="preserve"><value>पसंदीदा से हटाएँ</value></data>
 </root>

@@ -1265,4 +1265,14 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
 • 恢复或永久删除失败时，回收站项目保持可见。
 • 改进重命名输入、标记更新时的选择和预览同步；文件监视恢复后重新加载文件列表。
 • 修复命令补全、关闭标签页或退出分栏视图时的文件监视清理、列表绑定警告和 Store 更新检查异常。</value></data>
+  <data name="Favorites" xml:space="preserve"><value>收藏夹</value></data>
+  <data name="SearchFavorites" xml:space="preserve"><value>搜索收藏夹</value></data>
+  <data name="OtherFavorites" xml:space="preserve"><value>其他收藏</value></data>
+  <data name="NoFavorites" xml:space="preserve"><value>暂无收藏。</value></data>
+  <data name="NoFavoriteMatches" xml:space="preserve"><value>没有匹配的收藏。</value></data>
+  <data name="PinFavorite" xml:space="preserve"><value>固定到侧边栏</value></data>
+  <data name="UnpinFavorite" xml:space="preserve"><value>从侧边栏取消固定</value></data>
+  <data name="FavoriteActions" xml:space="preserve"><value>收藏操作</value></data>
+  <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>在新选项卡中打开</value></data>
+  <data name="RemoveFavorite" xml:space="preserve"><value>从收藏夹中移除</value></data>
 </root>

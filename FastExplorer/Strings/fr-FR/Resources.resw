@@ -1265,4 +1265,14 @@ Cette action est irréversible.</value>
 • Les éléments de la Corbeille restent visibles si la restauration ou la suppression définitive échoue.
 • Amélioration de la saisie de renommage, de la sélection pendant les mises à jour d’étiquettes et de la synchronisation de l’aperçu ; rechargement des listes après rétablissement de la surveillance des fichiers.
 • Correction de la complétion des commandes, de la libération des surveillances à la fermeture des onglets ou à la sortie de la vue divisée, des avertissements de liaison des listes et des exceptions de recherche de mises à jour du Store.</value></data>
+  <data name="Favorites" xml:space="preserve"><value>Favoris</value></data>
+  <data name="SearchFavorites" xml:space="preserve"><value>Rechercher dans les favoris</value></data>
+  <data name="OtherFavorites" xml:space="preserve"><value>Autres favoris</value></data>
+  <data name="NoFavorites" xml:space="preserve"><value>Aucun favori pour le moment.</value></data>
+  <data name="NoFavoriteMatches" xml:space="preserve"><value>Aucun favori correspondant.</value></data>
+  <data name="PinFavorite" xml:space="preserve"><value>Épingler à la barre latérale</value></data>
+  <data name="UnpinFavorite" xml:space="preserve"><value>Détacher de la barre latérale</value></data>
+  <data name="FavoriteActions" xml:space="preserve"><value>Actions du favori</value></data>
+  <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>Ouvrir dans un nouvel onglet</value></data>
+  <data name="RemoveFavorite" xml:space="preserve"><value>Retirer des favoris</value></data>
 </root>

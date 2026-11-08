@@ -1265,4 +1265,14 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
 • Papierkorbeinträge bleiben sichtbar, wenn Wiederherstellung oder endgültiges Löschen fehlschlägt.
 • Umbenennungseingabe, Auswahl bei Tag-Aktualisierungen und Synchronisierung der Vorschau verbessert; Dateilisten nach Wiederherstellung der Dateiüberwachung neu geladen.
 • Befehlsvervollständigung, Freigabe der Dateiüberwachung beim Schließen von Registerkarten oder Verlassen der geteilten Ansicht, Listenbindungswarnungen und Ausnahmen bei Store-Updateprüfungen korrigiert.</value></data>
+  <data name="Favorites" xml:space="preserve"><value>Favoriten</value></data>
+  <data name="SearchFavorites" xml:space="preserve"><value>Favoriten durchsuchen</value></data>
+  <data name="OtherFavorites" xml:space="preserve"><value>Weitere Favoriten</value></data>
+  <data name="NoFavorites" xml:space="preserve"><value>Noch keine Favoriten.</value></data>
+  <data name="NoFavoriteMatches" xml:space="preserve"><value>Keine passenden Favoriten.</value></data>
+  <data name="PinFavorite" xml:space="preserve"><value>An Seitenleiste anheften</value></data>
+  <data name="UnpinFavorite" xml:space="preserve"><value>Von Seitenleiste lösen</value></data>
+  <data name="FavoriteActions" xml:space="preserve"><value>Favoritenaktionen</value></data>
+  <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>In neuem Tab öffnen</value></data>
+  <data name="RemoveFavorite" xml:space="preserve"><value>Aus Favoriten entfernen</value></data>
 </root>

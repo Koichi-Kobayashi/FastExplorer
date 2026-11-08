@@ -1327,4 +1327,14 @@ This action cannot be undone.</value>
 • Kept Recycle Bin items visible when restore or permanent deletion fails.
 • Improved rename input, selection during tag updates and preview synchronization; reloaded file lists after watcher recovery.
 • Fixed command completion, watcher cleanup when closing tabs or leaving split view, list binding warnings and Store update check exceptions.</value></data>
+  <data name="Favorites" xml:space="preserve"><value>Favorites</value></data>
+  <data name="SearchFavorites" xml:space="preserve"><value>Search favorites</value></data>
+  <data name="OtherFavorites" xml:space="preserve"><value>Other favorites</value></data>
+  <data name="NoFavorites" xml:space="preserve"><value>No favorites yet.</value></data>
+  <data name="NoFavoriteMatches" xml:space="preserve"><value>No matching favorites.</value></data>
+  <data name="PinFavorite" xml:space="preserve"><value>Pin to sidebar</value></data>
+  <data name="UnpinFavorite" xml:space="preserve"><value>Unpin from sidebar</value></data>
+  <data name="FavoriteActions" xml:space="preserve"><value>Favorite actions</value></data>
+  <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>Open in new tab</value></data>
+  <data name="RemoveFavorite" xml:space="preserve"><value>Remove from favorites</value></data>
 </root>

@@ -1265,4 +1265,14 @@ Ctrl+C, X, V: 복사, 잘라내기, 붙여넣기 / Ctrl+Z, Y: 실행 취소, 다
 • 복원이나 영구 삭제에 실패하면 휴지통 항목이 계속 표시되도록 했습니다.
 • 이름 바꾸기 입력, 태그 갱신 중 선택 및 미리 보기 동기화를 개선하고 파일 감시 복구 후 파일 목록을 다시 불러오도록 했습니다.
 • 명령 자동 완성, 탭 닫기 또는 분할 보기 종료 시 파일 감시 해제, 목록 바인딩 경고 및 Store 업데이트 확인 예외를 수정했습니다.</value></data>
+  <data name="Favorites" xml:space="preserve"><value>즐겨찾기</value></data>
+  <data name="SearchFavorites" xml:space="preserve"><value>즐겨찾기 검색</value></data>
+  <data name="OtherFavorites" xml:space="preserve"><value>기타 즐겨찾기</value></data>
+  <data name="NoFavorites" xml:space="preserve"><value>아직 즐겨찾기가 없습니다.</value></data>
+  <data name="NoFavoriteMatches" xml:space="preserve"><value>일치하는 즐겨찾기가 없습니다.</value></data>
+  <data name="PinFavorite" xml:space="preserve"><value>사이드바에 고정</value></data>
+  <data name="UnpinFavorite" xml:space="preserve"><value>사이드바에서 고정 해제</value></data>
+  <data name="FavoriteActions" xml:space="preserve"><value>즐겨찾기 작업</value></data>
+  <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>새 탭에서 열기</value></data>
+  <data name="RemoveFavorite" xml:space="preserve"><value>즐겨찾기에서 제거</value></data>
 </root>

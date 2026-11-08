@@ -53,6 +53,7 @@ public partial class MainWindow : INavigationWindow
     private bool _isPaneOpenedOrClosedFromCode;
     private bool _closeAfterFileWorkRequested;
     private int _backgroundImageRevision;
+    private Controls.FavoritesPopup? _favoritesPopup;
 
     #endregion
 
@@ -100,6 +101,12 @@ public partial class MainWindow : INavigationWindow
         DebugKeyEventTracer.Attach(this);
 
         ViewModel = viewModel;
+        ViewModel.FavoritesRequested += ShowFavorites;
+        Deactivated += (_, _) =>
+        {
+            if (_favoritesPopup != null) _favoritesPopup.IsOpen = false;
+        };
+        Closed += (_, _) => ViewModel.FavoritesRequested -= ShowFavorites;
         DataContext = this;
         _windowSettingsService = windowSettingsService;
         _navigationService = navigationService;
@@ -1003,6 +1010,13 @@ public partial class MainWindow : INavigationWindow
     #endregion
 
     #region ナビゲーションイベント
+
+    private void ShowFavorites(NavigationViewItem anchor)
+    {
+        _favoritesPopup ??= new Controls.FavoritesPopup(ViewModel.Favorites,
+            ViewModel.NavigateToFavorite, ViewModel.OpenFavoriteInNewTab);
+        _favoritesPopup.ShowAt(anchor);
+    }
 
     /// <summary>
     /// ナビゲーションビューのアイテムが選択されたときに呼び出されます

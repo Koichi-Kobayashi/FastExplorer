@@ -28,7 +28,8 @@ internal static class Program
             ("07 空のお気に入り名を補完する", CheckFavoriteLabels),
             ("08 不正な保存済みお気に入りを処理する", CheckInvalidFavorites),
             ("09 破損したお気に入りデータを保全する", CheckCorruptFavorites),
-            ("10 PATH上のPowerShell 7を優先する", CheckPowerShellPreference)
+            ("10 PATH上のPowerShell 7を優先する", CheckPowerShellPreference),
+            ("11 旧形式のお気に入りとピン留めの変更を保持する", CheckFavoritePins)
         };
         int failures = 0;
         try
@@ -193,6 +194,44 @@ internal static class Program
         Assert(service.GetFavorites().Single().Name == Path.GetFileName(Root), "A trailing separator must not produce a blank favorite label.");
         service.AddFavorite("", Path.GetPathRoot(Root)!);
         Assert(service.GetFavorites().All(f => !string.IsNullOrWhiteSpace(f.Name)), "A drive root must have a visible fallback label.");
+    }
+
+    private static void CheckFavoritePins()
+    {
+        const string oldJson = """
+            [
+              {"Id":"legacy-first","Name":"Custom name","Path":"C:\\Archives"},
+              {"Id":"legacy-second","Name":"Recycle bin","Path":"shell:RecycleBinFolder"},
+              {"Id":"already-unpinned","Name":"Reference","Path":"C:\\Reference","IsPinned":false}
+            ]
+            """;
+        var service = Favorites("pins", oldJson);
+        var file = Path.Combine(Root, "pins.json");
+        Assert(File.ReadAllText(file) == oldJson, "Loading legacy data must leave the original file intact.");
+        Assert(service.GetFavorites().Select(f => (f.Id, f.Name, f.Path, f.IsPinned)).SequenceEqual(new[]
+        {
+            ("legacy-first", "Custom name", @"C:\Archives", true),
+            ("legacy-second", "Recycle bin", "shell:RecycleBinFolder", true),
+            ("already-unpinned", "Reference", @"C:\Reference", false)
+        }), "Legacy entries must remain in registration order with their original identities, names and paths.");
+
+        service.AddFavorite("New favorite", Root);
+        var added = service.GetFavorites().Last();
+        Assert(!added.IsPinned, "New favorites must start unpinned.");
+        service.SetPinned(added.Id, true);
+        service.SetPinned("legacy-first", false);
+
+        var reloaded = LoadFavorites(file);
+        Assert(reloaded.GetFavorites().Select(f => (f.Id, f.IsPinned)).SequenceEqual(new[]
+        {
+            ("legacy-first", false), ("legacy-second", true), ("already-unpinned", false), (added.Id, true)
+        }), "Pinning and unpinning must survive restart without removing or reordering registrations.");
+        reloaded.AddFavorite("Different name", Root);
+        Assert(reloaded.GetFavorites().Last().Name == "New favorite" && reloaded.GetFavorites().Last().IsPinned,
+            "Registering the same folder again must retain the name and pin state.");
+        reloaded.RemoveFavorite(added.Id);
+        Assert(LoadFavorites(file).GetFavorites().Select(f => f.Id).SequenceEqual(
+            new[] { "legacy-first", "legacy-second", "already-unpinned" }), "Only explicit removal deletes the registration.");
     }
 
     private static void CheckInvalidFavorites()

@@ -10,7 +10,7 @@ namespace FastExplorer.Services
 {
     /// <summary>
     /// お気に入りの管理を行うサービス。
-    /// 意図：ピン留めフォルダー（お気に入り）を favorites.json に永続化し、ExplorerViewModel のホームやサイドバーに表示する。
+    /// お気に入りとナビゲーションへのピン留め状態を favorites.json に永続化する。
     /// 必要性：ExplorerPageViewModel がオプションで受け取り、各 ExplorerViewModel が GetFavorites 等で参照する。null の場合はお気に入り機能を無効にする。
     /// </summary>
     public class FavoriteService
@@ -20,6 +20,8 @@ namespace FastExplorer.Services
         private readonly string _favoritesFilePath;
         private List<FavoriteItem> _favorites = new();
         private bool _preserveUnreadFavorites;
+
+        public event EventHandler? FavoritesChanged;
 
         #endregion
 
@@ -80,11 +82,21 @@ namespace FastExplorer.Services
             var favorite = new FavoriteItem
             {
                 Name = string.IsNullOrWhiteSpace(name) ? GetFavoriteName(path) : name,
-                Path = path
+                Path = path,
+                IsPinned = false
             };
 
             _favorites.Add(favorite);
-            SaveFavorites();
+            OnFavoritesChanged();
+        }
+
+        public void SetPinned(string id, bool isPinned)
+        {
+            var favorite = _favorites.Find(item => item.Id == id);
+            if (favorite == null || favorite.IsPinned == isPinned) return;
+
+            favorite.IsPinned = isPinned;
+            OnFavoritesChanged();
         }
 
         /// <summary>
@@ -106,7 +118,7 @@ namespace FastExplorer.Services
             if (favoriteToRemove != null)
             {
                 _favorites.Remove(favoriteToRemove);
-                SaveFavorites();
+                OnFavoritesChanged();
             }
         }
 
@@ -131,8 +143,14 @@ namespace FastExplorer.Services
             if (favoriteToRemove != null)
             {
                 _favorites.Remove(favoriteToRemove);
-                SaveFavorites();
+                OnFavoritesChanged();
             }
+        }
+
+        private void OnFavoritesChanged()
+        {
+            SaveFavorites();
+            FavoritesChanged?.Invoke(this, EventArgs.Empty);
         }
 
         #endregion
