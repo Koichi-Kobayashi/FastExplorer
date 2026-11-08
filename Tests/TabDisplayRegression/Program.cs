@@ -73,6 +73,12 @@ internal static partial class Program
             {
                 CheckAutomationDiagnostics();
             }
+            else if (args.Contains("--home-automation-only"))
+            {
+                CheckLayout(app, service, "Light");
+                ConfigurePageResources(app);
+                CheckHomeItemAutomation(service, root);
+            }
             else if (args.Contains("--side-context-only") || args.Contains("--interactive-side-context") ||
                 args.Contains("--side-context-ascending-only") || args.Contains("--interactive-side-context-ascending"))
             {
@@ -493,6 +499,7 @@ internal static partial class Program
                     CheckMessageBoxPresentation(app, theme);
                     ConfigurePageResources(app);
                     CheckMouseHistoryNavigation(app, root, theme);
+                    CheckHomeItemAutomation(service, root);
                     CheckPage(app, service, theme);
                     CheckNetworkDevices(app, root, theme);
                     CheckDisplayDensity(app, root);
