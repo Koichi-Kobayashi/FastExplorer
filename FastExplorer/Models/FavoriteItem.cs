@@ -1,5 +1,8 @@
 ﻿namespace FastExplorer.Models
 {
+    using System.Text.Json.Serialization;
+    using FastExplorer.Helpers;
+
     /// <summary>
     /// お気に入りアイテムを表すクラス
     /// </summary>
@@ -14,6 +17,12 @@
         /// お気に入りの表示名を取得または設定します
         /// </summary>
         public string Name { get; set; } = string.Empty;
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? NameResourceKey { get; set; }
+
+        [JsonIgnore]
+        public string DisplayName => NameResourceKey is { } key ? LocalizationHelper.GetString(key, Name) : Name;
 
         /// <summary>
         /// お気に入りのパスを取得または設定します

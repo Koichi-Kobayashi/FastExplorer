@@ -454,7 +454,7 @@
           <TextBlock
             HorizontalAlignment="Center"
             FontSize="14"
-            Text="{Binding Name, Mode=OneWay}"
+            Text="{Binding DisplayName, Mode=OneWay}"
             TextAlignment="Center"
             TextTrimming="CharacterEllipsis"
             TextWrapping="Wrap" />

@@ -15,6 +15,11 @@ namespace FastExplorer.Services
     /// </summary>
     public class FavoriteService
     {
+        private const string RecycleBinPath = "shell:RecycleBinFolder";
+        private static readonly string[] StandardFolderKeys = ["Desktop", "Downloads", "Documents", "Pictures", "Music", "Videos"];
+        private static readonly Lazy<Dictionary<string, HashSet<string>>> StandardFolderTranslations =
+            new(() => LocalizationHelper.GetTranslations(StandardFolderKeys.Append("RecycleBin")));
+
         #region フィールド
 
         private readonly string _favoritesFilePath;
@@ -226,6 +231,8 @@ namespace FastExplorer.Services
                             ids.Add(favorite.Id);
                         }
                         if (string.IsNullOrWhiteSpace(favorite.Name)) favorite.Name = GetFavoriteName(favorite.Path);
+                        if (favorite.NameResourceKey == null)
+                            RestoreStandardNameResource(favorite);
                         _favorites.Add(favorite);
                     }
                 }
@@ -262,6 +269,17 @@ namespace FastExplorer.Services
 
         #region 初期化
 
+        private static void RestoreStandardNameResource(FavoriteItem favorite)
+        {
+            var key = favorite.Path.Equals(RecycleBinPath, StringComparison.OrdinalIgnoreCase)
+                ? "RecycleBin"
+                : KnownFolderDisplayNames.FindResourceKey(favorite.Path, KnownFolderDisplayNames.Paths);
+            // 旧形式で既定の翻訳名と一致する場合だけ、言語を切り替えられる名前として扱う。
+            if (key != null && (favorite.Name == LocalizationHelper.GetString(key) ||
+                StandardFolderTranslations.Value[key].Contains(favorite.Name)))
+                favorite.NameResourceKey = key;
+        }
+
         /// <summary>
         /// デフォルトのお気に入りを初期化します
         /// </summary>
@@ -269,16 +287,9 @@ namespace FastExplorer.Services
         {
             _favorites.Clear();
 
-            // 標準的なWindowsフォルダを追加
-            AddDefaultFolder(LocalizationHelper.GetString("Desktop"), Environment.GetFolderPath(Environment.SpecialFolder.Desktop));
-            AddDefaultFolder(LocalizationHelper.GetString("Downloads"), KnownFolderDisplayNames.GetPath("Downloads"));
-            AddDefaultFolder(LocalizationHelper.GetString("Documents"), Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
-            AddDefaultFolder(LocalizationHelper.GetString("Pictures"), Environment.GetFolderPath(Environment.SpecialFolder.MyPictures));
-            AddDefaultFolder(LocalizationHelper.GetString("Music"), Environment.GetFolderPath(Environment.SpecialFolder.MyMusic));
-            AddDefaultFolder(LocalizationHelper.GetString("Videos"), Environment.GetFolderPath(Environment.SpecialFolder.MyVideos));
-
-            // ごみ箱（特殊なパス）
-            AddDefaultFolder(LocalizationHelper.GetString("RecycleBin"), "shell:RecycleBinFolder");
+            foreach (var key in StandardFolderKeys)
+                AddDefaultFolder(LocalizationHelper.GetString(key), KnownFolderDisplayNames.GetPath(key), key, isPinned: true);
+            AddDefaultFolder(LocalizationHelper.GetString("RecycleBin"), RecycleBinPath, "RecycleBin", isPinned: true);
 
             // ドライブを追加
             try
@@ -319,38 +330,28 @@ namespace FastExplorer.Services
             }
 
             // ネットワークを追加
-            AddDefaultFolder(LocalizationHelper.GetString("Network"), "shell:NetworkPlacesFolder");
+            AddDefaultFolder(LocalizationHelper.GetString("Network"), "shell:NetworkPlacesFolder", "Network");
 
             if (save) SaveFavorites();
         }
 
         /// <summary>
-        /// デフォルトフォルダを追加します（存在する場合のみ）
+        /// 既定のお気に入りを追加します。標準ピンはパスを解決できれば登録します。
         /// </summary>
-        /// <param name="name">フォルダ名</param>
-        /// <param name="path">フォルダパス</param>
-        private void AddDefaultFolder(string name, string path)
+        private void AddDefaultFolder(string name, string path, string? nameResourceKey = null, bool isPinned = false)
         {
-            // shell:で始まるパスは常に追加（ごみ箱、ネットワークなど）
-            if (path.StartsWith("shell:"))
-            {
-                _favorites.Add(new FavoriteItem
-                {
-                    Name = name,
-                    Path = path
-                });
-                return;
-            }
+            if (string.IsNullOrWhiteSpace(path)) return;
+            if (!isPinned && !path.StartsWith("shell:", StringComparison.OrdinalIgnoreCase) && !Directory.Exists(path)) return;
+            path = NormalizeFavoritePath(path);
+            if (_favorites.Any(item => item.Path.Equals(path, StringComparison.OrdinalIgnoreCase))) return;
 
-            // 通常のパスの場合は存在確認
-            if (Directory.Exists(path))
+            _favorites.Add(new FavoriteItem
             {
-                _favorites.Add(new FavoriteItem
-                {
-                    Name = name,
-                    Path = path
-                });
-            }
+                Name = name,
+                NameResourceKey = nameResourceKey,
+                Path = path,
+                IsPinned = isPinned
+            });
         }
 
         #endregion

@@ -76,7 +76,7 @@
                 </ListBox.GroupStyle>
                 <ListBox.ItemContainerStyle>
                     <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
-                        <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                        <Setter Property="AutomationProperties.Name" Value="{Binding DisplayName}" />
                         <Setter Property="Border.CornerRadius" Value="4" />
                         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                         <Setter Property="Padding" Value="0" />
@@ -97,7 +97,7 @@
                                 </Grid.ColumnDefinitions>
                                 <ui:SymbolIcon Symbol="Folder24" />
                                 <StackPanel Grid.Column="1" Margin="0,3,4,3">
-                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
                                     <TextBlock
                                         FontSize="11"
                                         Foreground="{DynamicResource TextFillColorSecondaryBrush}"

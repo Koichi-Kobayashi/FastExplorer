@@ -15,6 +15,7 @@ namespace FastExplorer.Helpers
         private static Dictionary<string, string>? _currentLanguage;
         private static string _currentLanguageCode = "ja-JP";
         private static readonly object _loadLock = new object();
+        private static readonly string[] SupportedLanguages = ["ja-JP", "en-US", "zh-Hans", "es-ES", "de-DE", "fr-FR", "ko-KR", "hi-IN"];
 
         /// <summary>
         /// 言語が変更されたときに発火するイベント
@@ -84,16 +85,12 @@ namespace FastExplorer.Helpers
                 if (_currentLanguage != null && _currentLanguageCode == languageCode)
                     return;
 
-                var assemblyDirectory = Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
-                if (string.IsNullOrEmpty(assemblyDirectory))
-                    assemblyDirectory = AppDomain.CurrentDomain.BaseDirectory;
-
                 Dictionary<string, string>? loaded = null;
                 foreach (var code in new[] { languageCode, "en-US" }.Distinct())
                 {
                     try
                     {
-                        var path = Path.Combine(assemblyDirectory, "Strings", code, "Resources.resw");
+                        var path = GetLanguageResourcePath(code);
                         if (File.Exists(path)) loaded = LoadFromReswFile(path);
                         if (loaded is { Count: > 0 }) break;
                     }
@@ -106,6 +103,28 @@ namespace FastExplorer.Helpers
                 _currentLanguageCode = languageCode;
                 _currentLanguage = loaded;
             }
+        }
+
+        internal static Dictionary<string, HashSet<string>> GetTranslations(IEnumerable<string> keys)
+        {
+            var translations = keys.ToDictionary(key => key, _ => new HashSet<string>(StringComparer.Ordinal));
+            foreach (var code in SupportedLanguages)
+            {
+                var language = LoadFromReswFile(GetLanguageResourcePath(code));
+                if (language == null) continue;
+                foreach (var (key, values) in translations)
+                {
+                    if (language.TryGetValue(key, out var value)) values.Add(value);
+                }
+            }
+            return translations;
+        }
+
+        private static string GetLanguageResourcePath(string code)
+        {
+            var directory = Path.GetDirectoryName(typeof(LocalizationHelper).Assembly.Location);
+            if (string.IsNullOrEmpty(directory)) directory = AppDomain.CurrentDomain.BaseDirectory;
+            return Path.Combine(directory, "Strings", code, "Resources.resw");
         }
 
         /// <summary>
@@ -217,11 +236,8 @@ namespace FastExplorer.Helpers
             var culture = CultureInfo.CurrentUICulture;
             var cultureName = culture.Name; // 例: "ja-JP", "en-US"
             
-            // サポートされている言語のみを読み込む
-            var supportedLanguages = new[] { "ja-JP", "en-US", "zh-Hans", "es-ES", "de-DE", "fr-FR", "ko-KR", "hi-IN" };
-            
             // 完全一致を試す
-            if (supportedLanguages.Contains(cultureName))
+            if (SupportedLanguages.Contains(cultureName))
             {
                 CurrentLanguageCode = cultureName;
             }

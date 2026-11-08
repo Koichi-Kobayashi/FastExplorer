@@ -29,7 +29,8 @@ internal static class Program
             ("08 不正な保存済みお気に入りを処理する", CheckInvalidFavorites),
             ("09 破損したお気に入りデータを保全する", CheckCorruptFavorites),
             ("10 PATH上のPowerShell 7を優先する", CheckPowerShellPreference),
-            ("11 旧形式のお気に入りとピン留めの変更を保持する", CheckFavoritePins)
+            ("11 旧形式のお気に入りとピン留めの変更を保持する", CheckFavoritePins),
+            ("12 標準ピンと翻訳名を保持する", CheckStandardPins)
         };
         int failures = 0;
         try
@@ -232,6 +233,56 @@ internal static class Program
         reloaded.RemoveFavorite(added.Id);
         Assert(LoadFavorites(file).GetFavorites().Select(f => f.Id).SequenceEqual(
             new[] { "legacy-first", "legacy-second", "already-unpinned" }), "Only explicit removal deletes the registration.");
+    }
+
+    private static void CheckStandardPins()
+    {
+        string previousLanguage = LocalizationHelper.CurrentLanguageCode;
+        try
+        {
+            LocalizationHelper.CurrentLanguageCode = "ja-JP";
+            var keys = new[] { "Desktop", "Downloads", "Documents", "Pictures", "Music", "Videos", "RecycleBin" };
+            var paths = keys.Take(6).Select(KnownFolderDisplayNames.GetPath).Append("shell:RecycleBinFolder");
+            var expected = keys.Zip(paths).Where(pair => !string.IsNullOrWhiteSpace(pair.Second))
+                .DistinctBy(pair => pair.Second, StringComparer.OrdinalIgnoreCase).Select(pair => pair.First);
+            var file = Path.Combine(Root, "default-pins.json");
+            var service = LoadFavorites(file);
+            Assert(service.GetFavorites().Where(f => f.IsPinned).Select(f => f.NameResourceKey).SequenceEqual(expected),
+                "Only the standard folders and Recycle Bin are pinned in a fresh profile.");
+
+            var recycleBin = service.GetFavorites().Single(f => f.NameResourceKey == "RecycleBin");
+            string japaneseName = recycleBin.Name;
+            Assert(japaneseName == "ごみ箱", "The initial name uses the configured language.");
+            service.SetPinned(recycleBin.Id, false);
+            var toRemove = service.GetFavorites().First(f => f.IsPinned);
+            service.RemoveFavorite(toRemove.Id);
+
+            LocalizationHelper.CurrentLanguageCode = "en-US";
+            var reloaded = LoadFavorites(file);
+            var restored = reloaded.GetFavorites().Single(f => f.Id == recycleBin.Id);
+            Assert(restored.DisplayName == "Recycle Bin" && restored.Name == japaneseName && !restored.IsPinned,
+                "Language changes must translate the display without changing saved names or pin choices.");
+            Assert(reloaded.GetFavorites().All(f => f.Id != toRemove.Id), "Removed default pins must stay removed.");
+
+            var legacy = Favorites("legacy-standard-label", """
+                [{"Id":"legacy-bin","Name":"ごみ箱","Path":"shell:RecycleBinFolder","IsPinned":false}]
+                """).GetFavorites().Single();
+            Assert(legacy.DisplayName == "Recycle Bin" && legacy.Name == japaneseName && !legacy.IsPinned,
+                "A legacy standard name must be recognized even if saved in a different language.");
+            var custom = Favorites("custom-standard-label", """
+                [{"Id":"custom-bin","Name":"My custom label","Path":"shell:RecycleBinFolder"}]
+                """).GetFavorites().Single();
+            Assert(custom.DisplayName == "My custom label", "Custom labels on a standard path must be preserved.");
+            Assert(Favorites("no-default-reseed").GetFavorites().Count == 0, "An existing empty list must stay empty.");
+
+            foreach (var language in new[] { "ja-JP", "en-US", "es-ES", "de-DE", "fr-FR", "ko-KR", "hi-IN", "zh-Hans" })
+            {
+                LocalizationHelper.CurrentLanguageCode = language;
+                Assert(keys.All(key => !string.IsNullOrWhiteSpace(LocalizationHelper.GetString(key, string.Empty))),
+                    $"Every standard pin must have a localized name in {language}.");
+            }
+        }
+        finally { LocalizationHelper.CurrentLanguageCode = previousLanguage; }
     }
 
     private static void CheckInvalidFavorites()

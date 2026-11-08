@@ -356,7 +356,7 @@ public partial class ExplorerViewModel
         if (!quick) { PinnedFolders.Clear(); RecentFoldersList.Clear(); }
         if (!recent) RecentFilesList.Clear();
         if (!quick && !recent) return;
-        var favorites = (_favoriteService?.GetFavorites() ?? []).Select(f => new FavoriteItem { Id = f.Id, Name = f.Name, Path = f.Path }).ToArray();
+        var favorites = (_favoriteService?.GetFavorites() ?? []).Select(f => new FavoriteItem { Id = f.Id, Name = f.Name, NameResourceKey = f.NameResourceKey, Path = f.Path }).ToArray();
         var usages = GetQuickAccessRecentFolderPathsSnapshot();
         var history = _recentFiles.ToArray();
         string directory = RecentItemsDirectoryOverride ?? Environment.GetFolderPath(Environment.SpecialFolder.Recent);

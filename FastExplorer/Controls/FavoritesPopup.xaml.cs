@@ -52,7 +52,7 @@ public partial class FavoritesPopup : Popup
         var favorites = _favorites.GetFavorites();
         var query = SearchBox.Text.Trim();
         var matches = favorites.Where(item =>
-            item.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+            item.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
             item.Path.Contains(query, StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(item => item.IsPinned)
             .ToArray();

@@ -80,7 +80,7 @@ namespace FastExplorer.ViewModels.Pages
                 {
                     SortFolders.Add(new SortFolderItem
                     {
-                        Name = favorite.Name,
+                        Name = favorite.DisplayName,
                         Path = favorite.Path,
                         Category = LocalizationHelper.GetString("FrequentlyUsedFolders", "よく使うフォルダー")
                     });

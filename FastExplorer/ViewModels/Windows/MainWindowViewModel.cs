@@ -693,7 +693,7 @@ public partial class MainWindowViewModel : ObservableObject
     {
         var item = new NavigationViewItem
         {
-            Content = favorite.Name,
+            Content = favorite.DisplayName,
             Icon = new SymbolIcon { Symbol = SymbolRegular.Folder24 },
             Tag = favorite.Path,
             ToolTip = favorite.Path
