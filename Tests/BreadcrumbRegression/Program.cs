@@ -184,6 +184,7 @@ internal static class Program
         Assert(menu.Items.Cast<MenuItem>().Select(i => i.CommandParameter).SequenceEqual(hidden.Select(i => i.Path)), "Menu paths are not in hierarchy order.");
         Assert(menu.Items.Cast<MenuItem>().Select(i => ((TextBlock)i.Header).Text).SequenceEqual(hidden.Select(i => i.Name)), "Menu labels changed folder names.");
         var target = (MenuItem)menu.Items[^1];
+        Assert(ReferenceEquals(target.CommandTarget, bar), "The popup targets the breadcrumb in its owning pane.");
         target.Command.Execute(target.CommandParameter); menu.IsOpen = false; Pump(); Layout(host, 320);
         Assert(state.Path == hidden[^1].Path && command.LastPath == hidden[^1].Path, "Overflow navigation passed the wrong full path.");
         Assert(Items(bar, "FullItems")[^1].Path == state.Path, "Path navigation did not regenerate breadcrumbs.");
@@ -220,7 +221,8 @@ internal static class Program
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         var bars = source.Descendants().Where(e => e.Name.LocalName == nameof(OverflowBreadcrumbBar)).ToArray();
         Assert(bars.Length == 2, "Normal and split templates do not both use overflow breadcrumbs.");
-        Assert(bars.All(e => (string?)e.Attribute("NavigationCommand") == "{Binding NavigateToPathCommand}"), "Existing navigation command was replaced.");
+        Assert(bars.All(e => (string?)e.Attribute("NavigationCommand") == "{x:Static local:ExplorerPage.NavigateBreadcrumbCommand}"),
+            "Both breadcrumb layouts use the page's focus-aware navigation command.");
         Assert(bars.All(e => e.Parent!.Name.LocalName == "Grid" && (string?)e.Attribute("Grid.Column") == "1"), "Breadcrumb receives unbounded horizontal StackPanel width.");
         Assert(source.Descendants().Count(e => (string?)e.Attribute(x + "Name") is "PathTextBox" or "PathTextBoxNormal") == 2, "Address editing elements changed.");
     }

@@ -18,6 +18,7 @@ using FastExplorer.Controls;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
+using FastExplorer.Views.Pages;
 
 internal static partial class Program
 {
@@ -1019,7 +1020,7 @@ internal static partial class Program
                         }
                         ClickButtonWithDiagnostics(Descendants<System.Windows.Controls.Button>(breadcrumb).Single(b => b.Name.StartsWith("HomeButton")), executeClick: false);
                         ClickButtonWithDiagnostics(up, executeClick: false);
-                        Assert(ReferenceEquals(up.DataContext, current.Owner.SelectedItem) && ReferenceEquals(pathBar.NavigationCommand, tabModel.NavigateToPathCommand),
+                        Assert(ReferenceEquals(up.DataContext, current.Owner.SelectedItem) && ReferenceEquals(pathBar.NavigationCommand, ExplorerPage.NavigateBreadcrumbCommand),
                             "Toolbar and breadcrumb retain the selected pane's navigation target");
                         var status = grid.Children.OfType<Border>().Single(b => Grid.GetRow(b) == 3);
                         Assert(Descendants<ContentPresenter>(status).Any(p => ReferenceEquals(p.Content, tabModel)), "Status bar retains the selected pane's ViewModel");

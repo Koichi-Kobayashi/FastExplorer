@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
+using FastExplorer.Controls;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
@@ -13,6 +14,8 @@ namespace FastExplorer.Views.Pages;
 
 public partial class ExplorerPage
 {
+    public static RoutedCommand NavigateBreadcrumbCommand { get; } = new();
+
     private int _navigationFocusRevision;
     private sealed record ListNavigation(string Origin, int Version, Task Completion);
     private readonly Dictionary<ExplorerTab, ListNavigation> _listNavigations = new();
@@ -60,11 +63,10 @@ public partial class ExplorerPage
         (ReferenceEquals(Keyboard.FocusedElement, origin) || Keyboard.FocusedElement is Window);
 
     private async Task NavigateWithListFocusAsync(ExplorerTab tab, Func<Task> navigate,
-        bool selectFirst = false, bool scrollToTop = false, FrameworkElement? toolbarButton = null)
+        bool selectFirst = false, bool scrollToTop = false, bool requestListFocus = false)
     {
         var focus = Keyboard.FocusedElement;
-        bool keepListFocus = GetFileList(focus as DependencyObject) != null ||
-            (toolbarButton != null && ReferenceEquals(focus, toolbarButton));
+        bool keepListFocus = requestListFocus || GetFileList(focus as DependencyObject) != null;
         if (keepListFocus && FindNavigationList(tab) is { } list && !list.IsKeyboardFocused)
         {
             // Focus the durable list before the asynchronous update removes its current row.
@@ -150,7 +152,31 @@ public partial class ExplorerPage
             "ForwardButton" or "ForwardButtonNormal" => model.NavigateForwardCommand,
             _ => model.NavigateToParentDirectoryCommand
         };
-        _ = NavigateWithListFocusAsync(tab, () => command.ExecuteAsync(null), toolbarButton: button);
+        _ = NavigateWithListFocusAsync(tab, () => command.ExecuteAsync(null), requestListFocus: button.IsKeyboardFocused);
+    }
+
+    private static ExplorerTab? GetBreadcrumbTab(object source) =>
+        source is OverflowBreadcrumbBar { Parent: FrameworkElement { DataContext: ExplorerTab tab } } ? tab : null;
+
+    private void BreadcrumbNavigate_CanExecute(object sender, CanExecuteRoutedEventArgs e)
+    {
+        e.CanExecute = e.Parameter is string path &&
+            GetBreadcrumbTab(e.OriginalSource)?.ViewModel.NavigateToPathCommand.CanExecute(path) == true;
+        e.Handled = true;
+    }
+
+    private async void BreadcrumbNavigate_Executed(object sender, ExecutedRoutedEventArgs e)
+    {
+        if (e.Parameter is not string path || e.OriginalSource is not OverflowBreadcrumbBar bar ||
+            GetBreadcrumbTab(bar) is not { } tab) return;
+        e.Handled = true;
+        if (ViewModel.IsSplitPaneEnabled) ViewModel.ActivePane = GetPaneForElement(bar);
+        try
+        {
+            await NavigateWithListFocusAsync(tab, () => tab.ViewModel.NavigateToPathCommand.ExecuteAsync(path),
+                requestListFocus: !IsTextInput(Keyboard.FocusedElement as DependencyObject));
+        }
+        finally { CommandManager.InvalidateRequerySuggested(); }
     }
 
     private async Task PasteFromKeyboardAsync(ExplorerTab tab)

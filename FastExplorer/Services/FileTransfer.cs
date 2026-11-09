@@ -69,13 +69,12 @@ internal static class FileTransfer
     {
         for (string? current = Path.GetFullPath(path); current != null; current = Path.GetDirectoryName(current))
         {
-            try
-            {
-                if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
-                    throw new IOException("リンクを経由した書き込みはできません。");
-            }
-            catch (FileNotFoundException) { }
-            catch (DirectoryNotFoundException) { }
+            // A new destination is normally absent. Continue checking its parents.
+            int error = FilePathProbe.ReadAttributes(current, out var attributes);
+            if (error is 2 or 3) continue;
+            if (error != 0) attributes = File.GetAttributes(current);
+            if ((attributes & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("リンクを経由した書き込みはできません。");
         }
     }
 

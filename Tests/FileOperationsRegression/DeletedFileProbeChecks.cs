@@ -43,4 +43,31 @@ internal static partial class Program
         foreach (var stack in stacks) Console.WriteLine(stack);
         Assert(missingExceptions == 0, "Routine deleted-file probes must not throw missing-file exceptions.");
     }
+
+    private static void CheckNewCopyDestinationProbe(string root)
+    {
+        var downloads = Path.Combine(root, "Downloads");
+        Directory.CreateDirectory(downloads);
+        var source = Path.Combine(downloads, "copy-fixture.exe");
+        var destination = Path.Combine(root, Path.GetFileName(source));
+        File.WriteAllText(source, "copy destination probe");
+        var exceptions = new List<string>();
+        void Observe(object? sender, FirstChanceExceptionEventArgs args)
+        {
+            if (args.Exception is FileNotFoundException missing &&
+                string.Equals(missing.FileName, destination, StringComparison.OrdinalIgnoreCase))
+                exceptions.Add(missing.ToString());
+        }
+        var service = new FileSystemService((_, _) => { });
+        AppDomain.CurrentDomain.FirstChanceException += Observe;
+        try
+        {
+            Assert(service.CopyItemAsync(source, root).GetAwaiter().GetResult(), "Copy to a new destination completes.");
+            Assert(File.ReadAllText(destination) == File.ReadAllText(source), "The new file matches the source.");
+        }
+        finally { AppDomain.CurrentDomain.FirstChanceException -= Observe; }
+        Console.WriteLine($"Missing-path first-chance exceptions for new copy destination: {exceptions.Count}");
+        if (exceptions.Count > 0) Console.WriteLine(exceptions[0]);
+        Assert(exceptions.Count == 0, "The expected absence of the destination must not throw during copy.");
+    }
 }

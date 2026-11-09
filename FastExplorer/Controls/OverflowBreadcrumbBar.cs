@@ -123,7 +123,7 @@ public sealed class OverflowBreadcrumbBar : Panel
     }
     private Button MakeButton() => new()
     {
-        Style = ItemButtonStyle, Margin = new Thickness(2, 0, 2, 0), Padding = new Thickness(4, 2, 4, 2),
+        Style = ItemButtonStyle, CommandTarget = this, Margin = new Thickness(2, 0, 2, 0), Padding = new Thickness(4, 2, 4, 2),
         Cursor = Cursors.Hand, VerticalAlignment = VerticalAlignment.Center, MinWidth = 0
     };
     private static TextBlock MakeText(string value)
@@ -209,7 +209,8 @@ public sealed class OverflowBreadcrumbBar : Panel
     {
         var menu = new ContextMenu();
         foreach (var item in OverflowItems)
-            menu.Items.Add(new MenuItem { Header = new TextBlock { Text = item.Name }, ToolTip = item.Path, Command = NavigationCommand, CommandParameter = item.Path });
+            menu.Items.Add(new MenuItem { Header = new TextBlock { Text = item.Name }, ToolTip = item.Path,
+                Command = NavigationCommand, CommandParameter = item.Path, CommandTarget = this });
         return menu;
     }
     private void OpenOverflowMenu()

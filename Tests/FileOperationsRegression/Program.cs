@@ -94,10 +94,12 @@ internal static partial class Program
             if (args.Contains("--deleted-probe-only"))
             {
                 CheckDeletedFileProbes(root);
-                Console.WriteLine($"PASS: {assertions} deleted-file probe assertions.");
+                CheckNewCopyDestinationProbe(root);
+                Console.WriteLine($"PASS: {assertions} file-path probe assertions.");
                 return;
             }
             CheckDeletedFileProbes(root);
+            CheckNewCopyDestinationProbe(root);
             if (args.Contains("--grouped-delete-only"))
             {
                 CheckGroupedDeletion(root);

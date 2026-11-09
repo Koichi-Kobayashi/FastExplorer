@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using FastExplorer.Controls;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
@@ -96,6 +97,28 @@ internal static partial class Program
                 DoubleClick(Grid(), parent);
                 DoubleClick(FocusRow(), child);
 
+                var breadcrumbs = Descendants<OverflowBreadcrumbBar>(page).Single(bar =>
+                    bar.IsVisible && ReferenceEquals(bar.DataContext, model));
+                var crumb = breadcrumbs.Children.OfType<Button>().Single(button => Equals(button.CommandParameter, parent));
+                if (crumb.IsVisible)
+                {
+                    Keyboard.Focus(crumb);
+                    Assert(ReferenceEquals(Keyboard.FocusedElement, crumb), "The parent breadcrumb initially owns focus");
+                    Invoke(crumb, "OnClick");
+                }
+                else
+                {
+                    var overflow = breadcrumbs.Children.OfType<Button>().Single(button => button.CommandParameter == null);
+                    overflow.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    var menu = overflow.ContextMenu!;
+                    var parentItem = menu.Items.OfType<MenuItem>().Single(item => Equals(item.CommandParameter, parent));
+                    Assert(parentItem.CommandTarget == breadcrumbs, "Overflow navigation routes to the owning breadcrumb");
+                    menu.IsOpen = false;
+                    Invoke(parentItem, "OnClick");
+                }
+                Complete(parent, "parent breadcrumb");
+                Await(model.NavigateToDirectoryAsync(child)); Pump();
+
                 // Hold the completion after publishing the new rows, then move focus to the editor.
                 var release = new TaskCompletionSource();
                 async Task Navigate()
@@ -105,7 +128,7 @@ internal static partial class Program
                 }
                 FocusRow();
                 var method = typeof(ExplorerPage).GetMethod("NavigateWithListFocusAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
-                var pending = (Task)method.Invoke(page, [target, (Func<Task>)Navigate, true, false, null])!;
+                var pending = (Task)method.Invoke(page, [target, (Func<Task>)Navigate, true, false, false])!;
                 WaitForTags(() => model.CurrentPath == parent && !(bool)GetField(model, "_isNavigating")!);
                 var edit = Descendants<Button>(page).Single(b => b.IsVisible && b.Name.StartsWith("EditPathButton") &&
                     ReferenceEquals(b.DataContext, target));

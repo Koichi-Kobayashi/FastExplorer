@@ -32,6 +32,10 @@
   SnapsToDevicePixels="True"
   UseLayoutRounding="True"
   mc:Ignorable="d">
+  <UserControl.CommandBindings>
+    <CommandBinding Command="{x:Static local:ExplorerPage.NavigateBreadcrumbCommand}"
+      CanExecute="BreadcrumbNavigate_CanExecute" Executed="BreadcrumbNavigate_Executed" />
+  </UserControl.CommandBindings>
   <UserControl.Resources>
     <converter:TabTagWidthConverter x:Key="TabTagWidthConverter" />
     <!--  各タブのViewModelを直接参照し、通常・分割ペインで同じ一行表示を使う。  -->
@@ -982,7 +986,7 @@
                   DataContext="{Binding ViewModel}"
                   ItemButtonStyle="{StaticResource BreadcrumbButtonStyle}"
                   ItemsSource="{Binding CurrentPath, Mode=OneWay, Converter={StaticResource PathToBreadcrumbItemsConverter}}"
-                  NavigationCommand="{Binding NavigateToPathCommand}" />
+                  NavigationCommand="{x:Static local:ExplorerPage.NavigateBreadcrumbCommand}" />
               </Grid>
             </ScrollViewer>
             <!--  パス編集ボタン（右端固定）  -->
@@ -2608,7 +2612,7 @@
                       DataContext="{Binding ViewModel}"
                       ItemButtonStyle="{StaticResource BreadcrumbButtonStyle}"
                       ItemsSource="{Binding CurrentPath, Mode=OneWay, Converter={StaticResource PathToBreadcrumbItemsConverter}}"
-                      NavigationCommand="{Binding NavigateToPathCommand}" />
+                      NavigationCommand="{x:Static local:ExplorerPage.NavigateBreadcrumbCommand}" />
                   </Grid>
                 </ScrollViewer>
                 <!--  パス編集ボタン（右端固定）  -->
