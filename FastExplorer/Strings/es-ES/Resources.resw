@@ -1130,8 +1130,26 @@ Esta acción no se puede deshacer.</value>
   <data name="ConflictReadyToContinue" xml:space="preserve"><value>Seleccione Continuar para aplicar sus decisiones.</value></data>
   <data name="ConflictSizeBytes" xml:space="preserve"><value>{0:N0} bytes</value></data>
   <data name="ConflictListCountOne" xml:space="preserve"><value>Se encontró {0} conflicto.</value></data>
+  <data name="Favorites" xml:space="preserve"><value>Favoritos</value></data>
+  <data name="SearchFavorites" xml:space="preserve"><value>Buscar en favoritos</value></data>
+  <data name="OtherFavorites" xml:space="preserve"><value>Otros favoritos</value></data>
+  <data name="NoFavorites" xml:space="preserve"><value>Todavía no hay favoritos.</value></data>
+  <data name="NoFavoriteMatches" xml:space="preserve"><value>No hay favoritos que coincidan.</value></data>
+  <data name="PinFavorite" xml:space="preserve"><value>Anclar a la barra lateral</value></data>
+  <data name="UnpinFavorite" xml:space="preserve"><value>Desanclar de la barra lateral</value></data>
+  <data name="FavoriteActions" xml:space="preserve"><value>Acciones de favoritos</value></data>
+  <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>Abrir en una pestaña nueva</value></data>
+  <data name="RemoveFavorite" xml:space="preserve"><value>Quitar de favoritos</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Cambios de Git desde el 4 de octubre de 2026, agrupados por etiqueta de versión, del más reciente al más antiguo.</value></data>
+  <data name="Guide1822Body" xml:space="preserve"><value>• Ahora puede buscar favoritos en una lista propia. La barra lateral muestra solo los favoritos anclados.
+• Las carpetas estándar como Escritorio y Descargas, así como la Papelera, se anclan de forma predeterminada. Las carpetas estándar añadidas manualmente también muestran su nombre en el idioma de la aplicación.
+• Cuando el botón del panel de navegación tiene el foco, la flecha derecha abre el panel y la izquierda lo cierra.
+• Se corrigió un error de accesibilidad al actualizar los elementos de Inicio.
+• La lista de archivos recupera el foco al cambiar de carpeta para poder seguir usando el teclado.
+• Se corrigió el pegado tras navegar por la ruta de navegación y se mejoró la comprobación del destino al pegar archivos nuevos.
+• Los elementos pegados se seleccionan después de actualizar la lista. Se corrigió el parpadeo de la barra de estado al restaurar una selección múltiple.
+• Se actualizó la biblioteca de iconos FluentIcons.Wpf.</value></data>
   <data name="Guide1821Body" xml:space="preserve"><value>• Los archivos y carpetas cortados ahora se muestran semitransparentes.
 • Los tamaños de archivo en la lista se redondean hacia arriba a KB enteros, como en el Explorador de archivos de Windows.
 • Se corrigieron la selección de texto con Mayús y la selección de palabras con doble clic al editar nombres de archivo.
@@ -1265,14 +1283,4 @@ Esta acción no se puede deshacer.</value>
 • Los elementos de la Papelera siguen visibles si falla la restauración o la eliminación definitiva.
 • Mejoradas la entrada al renombrar, la selección durante actualizaciones de etiquetas y la sincronización de la vista previa; recargadas las listas tras recuperar la supervisión de archivos.
 • Corregidos el autocompletado de comandos, la liberación de supervisores al cerrar pestañas o salir de la vista dividida, las advertencias de enlace de listas y las excepciones al buscar actualizaciones en la Store.</value></data>
-  <data name="Favorites" xml:space="preserve"><value>Favoritos</value></data>
-  <data name="SearchFavorites" xml:space="preserve"><value>Buscar en favoritos</value></data>
-  <data name="OtherFavorites" xml:space="preserve"><value>Otros favoritos</value></data>
-  <data name="NoFavorites" xml:space="preserve"><value>Todavía no hay favoritos.</value></data>
-  <data name="NoFavoriteMatches" xml:space="preserve"><value>No hay favoritos que coincidan.</value></data>
-  <data name="PinFavorite" xml:space="preserve"><value>Anclar a la barra lateral</value></data>
-  <data name="UnpinFavorite" xml:space="preserve"><value>Desanclar de la barra lateral</value></data>
-  <data name="FavoriteActions" xml:space="preserve"><value>Acciones de favoritos</value></data>
-  <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>Abrir en una pestaña nueva</value></data>
-  <data name="RemoveFavorite" xml:space="preserve"><value>Quitar de favoritos</value></data>
 </root>

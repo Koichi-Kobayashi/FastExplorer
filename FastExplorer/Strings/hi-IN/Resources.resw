@@ -1130,8 +1130,26 @@ Ctrl+C, X, V: कॉपी, कट, पेस्ट / Ctrl+Z, Y: पूर्व
   <data name="ConflictReadyToContinue" xml:space="preserve"><value>अपने विकल्प लागू करने के लिए जारी रखें चुनें।</value></data>
   <data name="ConflictSizeBytes" xml:space="preserve"><value>{0:N0} बाइट</value></data>
   <data name="ConflictListCountOne" xml:space="preserve"><value>{0} समान नाम वाली फ़ाइल मिली।</value></data>
+  <data name="Favorites" xml:space="preserve"><value>पसंदीदा</value></data>
+  <data name="SearchFavorites" xml:space="preserve"><value>पसंदीदा खोजें</value></data>
+  <data name="OtherFavorites" xml:space="preserve"><value>अन्य पसंदीदा</value></data>
+  <data name="NoFavorites" xml:space="preserve"><value>अभी कोई पसंदीदा नहीं है।</value></data>
+  <data name="NoFavoriteMatches" xml:space="preserve"><value>कोई मेल खाता पसंदीदा नहीं मिला।</value></data>
+  <data name="PinFavorite" xml:space="preserve"><value>साइडबार पर पिन करें</value></data>
+  <data name="UnpinFavorite" xml:space="preserve"><value>साइडबार से अनपिन करें</value></data>
+  <data name="FavoriteActions" xml:space="preserve"><value>पसंदीदा की कार्रवाइयाँ</value></data>
+  <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>नए टैब में खोलें</value></data>
+  <data name="RemoveFavorite" xml:space="preserve"><value>पसंदीदा से हटाएँ</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>4 अक्टूबर 2026 से Git में हुए बदलाव, संस्करण टैग के अनुसार समूहों में, सबसे नए पहले।</value></data>
+  <data name="Guide1822Body" xml:space="preserve"><value>• पसंदीदा आइटम अब उनकी अलग सूची में खोजे जा सकते हैं। साइडबार में केवल पिन किए गए पसंदीदा आइटम दिखते हैं।
+• डेस्कटॉप और डाउनलोड जैसे मानक फ़ोल्डर और रीसायकल बिन डिफ़ॉल्ट रूप से पिन होते हैं। मैन्युअल रूप से जोड़े गए मानक फ़ोल्डर भी ऐप की भाषा में दिखते हैं।
+• नेविगेशन पेन के बटन पर फ़ोकस होने पर दायाँ तीर पेन खोलता है और बायाँ तीर उसे बंद करता है।
+• होम के आइटम अपडेट होने पर आने वाली सुलभता संबंधी त्रुटि ठीक की गई है।
+• फ़ोल्डर बदलने के बाद फ़ोकस फ़ाइल सूची पर लौटता है, ताकि कीबोर्ड से काम जारी रखा जा सके।
+• ब्रेडक्रंब से फ़ोल्डर बदलने के बाद पेस्ट करने की समस्या ठीक की गई है। नई फ़ाइलें पेस्ट करते समय गंतव्य की जाँच भी सुधारी गई है।
+• सूची अपडेट होने के बाद पेस्ट किए गए आइटम चुने जाते हैं। कई आइटम का चयन लौटाते समय स्थिति पट्टी के झिलमिलाने की समस्या ठीक की गई है।
+• FluentIcons.Wpf आइकन लाइब्रेरी अपडेट की गई है।</value></data>
   <data name="Guide1821Body" xml:space="preserve"><value>• कट की गई फ़ाइलें और फ़ोल्डर अब अर्धपारदर्शी दिखते हैं।
 • सूची में फ़ाइल का आकार अब Windows फ़ाइल एक्सप्लोरर की तरह अगले पूरे KB तक बढ़ाकर दिखाया जाता है।
 • फ़ाइल का नाम संपादित करते समय Shift से पाठ चुनने और डबल-क्लिक से शब्द चुनने की समस्याएँ ठीक की गई हैं।
@@ -1265,14 +1283,4 @@ Ctrl+C, X, V: कॉपी, कट, पेस्ट / Ctrl+Z, Y: पूर्व
 • पुनर्स्थापन या स्थायी रूप से हटाना विफल होने पर रीसायकल बिन के आइटम दिखाई देते रहते हैं।
 • नाम बदलने का इनपुट, टैग अपडेट के दौरान चयन और पूर्वावलोकन समन्वय सुधारा; फ़ाइल निगरानी बहाल होने पर सूचियाँ फिर लोड कीं।
 • कमांड पूर्णता, टैब बंद करने या विभाजित दृश्य छोड़ने पर निगरानी संसाधन मुक्त करना, सूची बाइंडिंग चेतावनियाँ और Store अपडेट जाँच के अपवाद ठीक किए।</value></data>
-  <data name="Favorites" xml:space="preserve"><value>पसंदीदा</value></data>
-  <data name="SearchFavorites" xml:space="preserve"><value>पसंदीदा खोजें</value></data>
-  <data name="OtherFavorites" xml:space="preserve"><value>अन्य पसंदीदा</value></data>
-  <data name="NoFavorites" xml:space="preserve"><value>अभी कोई पसंदीदा नहीं है।</value></data>
-  <data name="NoFavoriteMatches" xml:space="preserve"><value>कोई मेल खाता पसंदीदा नहीं मिला।</value></data>
-  <data name="PinFavorite" xml:space="preserve"><value>साइडबार पर पिन करें</value></data>
-  <data name="UnpinFavorite" xml:space="preserve"><value>साइडबार से अनपिन करें</value></data>
-  <data name="FavoriteActions" xml:space="preserve"><value>पसंदीदा की कार्रवाइयाँ</value></data>
-  <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>नए टैब में खोलें</value></data>
-  <data name="RemoveFavorite" xml:space="preserve"><value>पसंदीदा से हटाएँ</value></data>
 </root>

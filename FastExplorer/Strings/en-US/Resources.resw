@@ -1192,8 +1192,26 @@ This action cannot be undone.</value>
   <data name="ConflictReadyToContinue" xml:space="preserve"><value>Select Continue to apply your choices.</value></data>
   <data name="ConflictSizeBytes" xml:space="preserve"><value>{0:N0} bytes</value></data>
   <data name="ConflictListCountOne" xml:space="preserve"><value>Found {0} conflict.</value></data>
+  <data name="Favorites" xml:space="preserve"><value>Favorites</value></data>
+  <data name="SearchFavorites" xml:space="preserve"><value>Search favorites</value></data>
+  <data name="OtherFavorites" xml:space="preserve"><value>Other favorites</value></data>
+  <data name="NoFavorites" xml:space="preserve"><value>No favorites yet.</value></data>
+  <data name="NoFavoriteMatches" xml:space="preserve"><value>No matching favorites.</value></data>
+  <data name="PinFavorite" xml:space="preserve"><value>Pin to sidebar</value></data>
+  <data name="UnpinFavorite" xml:space="preserve"><value>Unpin from sidebar</value></data>
+  <data name="FavoriteActions" xml:space="preserve"><value>Favorite actions</value></data>
+  <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>Open in new tab</value></data>
+  <data name="RemoveFavorite" xml:space="preserve"><value>Remove from favorites</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide1822Body" xml:space="preserve"><value>• Search favorites in a dedicated list. The sidebar displays only favorites you pin.
+• Standard folders such as Desktop and Downloads, along with the Recycle Bin, are pinned by default. Manually added standard folders also display names in the app’s language.
+• When the navigation pane toggle has focus, press Right Arrow to open the pane or Left Arrow to close it.
+• Fixed an accessibility exception when items on Home are updated.
+• Restored focus to the file list after folder navigation so keyboard commands can continue to work.
+• Fixed pasting after navigating with breadcrumbs and improved destination checks when pasting new files.
+• Pasted items are selected after the list updates. The status bar no longer flickers while a multiple selection is restored.
+• Updated the FluentIcons.Wpf icon library.</value></data>
   <data name="Guide1821Body" xml:space="preserve"><value>• Cut files and folders now appear translucent.
 • File sizes in the list now round up to whole KB, as in Windows File Explorer.
 • Fixed text selection with Shift and word selection by double-clicking while editing file names.
@@ -1327,14 +1345,4 @@ This action cannot be undone.</value>
 • Kept Recycle Bin items visible when restore or permanent deletion fails.
 • Improved rename input, selection during tag updates and preview synchronization; reloaded file lists after watcher recovery.
 • Fixed command completion, watcher cleanup when closing tabs or leaving split view, list binding warnings and Store update check exceptions.</value></data>
-  <data name="Favorites" xml:space="preserve"><value>Favorites</value></data>
-  <data name="SearchFavorites" xml:space="preserve"><value>Search favorites</value></data>
-  <data name="OtherFavorites" xml:space="preserve"><value>Other favorites</value></data>
-  <data name="NoFavorites" xml:space="preserve"><value>No favorites yet.</value></data>
-  <data name="NoFavoriteMatches" xml:space="preserve"><value>No matching favorites.</value></data>
-  <data name="PinFavorite" xml:space="preserve"><value>Pin to sidebar</value></data>
-  <data name="UnpinFavorite" xml:space="preserve"><value>Unpin from sidebar</value></data>
-  <data name="FavoriteActions" xml:space="preserve"><value>Favorite actions</value></data>
-  <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>Open in new tab</value></data>
-  <data name="RemoveFavorite" xml:space="preserve"><value>Remove from favorites</value></data>
 </root>

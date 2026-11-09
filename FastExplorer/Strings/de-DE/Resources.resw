@@ -1130,8 +1130,26 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="ConflictReadyToContinue" xml:space="preserve"><value>Wählen Sie „Weiter“, um Ihre Auswahl anzuwenden.</value></data>
   <data name="ConflictSizeBytes" xml:space="preserve"><value>{0:N0} Bytes</value></data>
   <data name="ConflictListCountOne" xml:space="preserve"><value>{0} Konflikt wurde gefunden.</value></data>
+  <data name="Favorites" xml:space="preserve"><value>Favoriten</value></data>
+  <data name="SearchFavorites" xml:space="preserve"><value>Favoriten durchsuchen</value></data>
+  <data name="OtherFavorites" xml:space="preserve"><value>Weitere Favoriten</value></data>
+  <data name="NoFavorites" xml:space="preserve"><value>Noch keine Favoriten.</value></data>
+  <data name="NoFavoriteMatches" xml:space="preserve"><value>Keine passenden Favoriten.</value></data>
+  <data name="PinFavorite" xml:space="preserve"><value>An Seitenleiste anheften</value></data>
+  <data name="UnpinFavorite" xml:space="preserve"><value>Von Seitenleiste lösen</value></data>
+  <data name="FavoriteActions" xml:space="preserve"><value>Favoritenaktionen</value></data>
+  <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>In neuem Tab öffnen</value></data>
+  <data name="RemoveFavorite" xml:space="preserve"><value>Aus Favoriten entfernen</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide1822Body" xml:space="preserve"><value>• Favoriten lassen sich in einer eigenen Liste durchsuchen. Die Seitenleiste zeigt nur angeheftete Favoriten.
+• Standardordner wie Desktop und Downloads sowie der Papierkorb sind standardmäßig angeheftet. Auch manuell hinzugefügte Standardordner werden in der Sprache der App angezeigt.
+• Wenn die Schaltfläche des Navigationsbereichs den Fokus hat, öffnet die rechte Pfeiltaste den Bereich und die linke schließt ihn.
+• Ein Barrierefreiheitsfehler beim Aktualisieren von Einträgen auf der Startseite wurde behoben.
+• Nach dem Wechsel eines Ordners erhält die Dateiliste wieder den Fokus, sodass die Tastaturbedienung fortgesetzt werden kann.
+• Das Einfügen nach der Navigation über die Pfadleiste wurde korrigiert. Die Prüfung des Ziels beim Einfügen neuer Dateien wurde verbessert.
+• Eingefügte Einträge werden nach der Aktualisierung der Liste ausgewählt. Das Flackern der Statusleiste beim Wiederherstellen einer Mehrfachauswahl wurde behoben.
+• Die Symbolbibliothek FluentIcons.Wpf wurde aktualisiert.</value></data>
   <data name="Guide1821Body" xml:space="preserve"><value>• Ausgeschnittene Dateien und Ordner werden jetzt halbtransparent angezeigt.
 • Dateigrößen in der Liste werden wie im Windows-Explorer auf ganze KB aufgerundet.
 • Beim Bearbeiten von Dateinamen funktionieren die Textauswahl mit der Umschalttaste und die Wortauswahl per Doppelklick wieder korrekt.
@@ -1265,14 +1283,4 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
 • Papierkorbeinträge bleiben sichtbar, wenn Wiederherstellung oder endgültiges Löschen fehlschlägt.
 • Umbenennungseingabe, Auswahl bei Tag-Aktualisierungen und Synchronisierung der Vorschau verbessert; Dateilisten nach Wiederherstellung der Dateiüberwachung neu geladen.
 • Befehlsvervollständigung, Freigabe der Dateiüberwachung beim Schließen von Registerkarten oder Verlassen der geteilten Ansicht, Listenbindungswarnungen und Ausnahmen bei Store-Updateprüfungen korrigiert.</value></data>
-  <data name="Favorites" xml:space="preserve"><value>Favoriten</value></data>
-  <data name="SearchFavorites" xml:space="preserve"><value>Favoriten durchsuchen</value></data>
-  <data name="OtherFavorites" xml:space="preserve"><value>Weitere Favoriten</value></data>
-  <data name="NoFavorites" xml:space="preserve"><value>Noch keine Favoriten.</value></data>
-  <data name="NoFavoriteMatches" xml:space="preserve"><value>Keine passenden Favoriten.</value></data>
-  <data name="PinFavorite" xml:space="preserve"><value>An Seitenleiste anheften</value></data>
-  <data name="UnpinFavorite" xml:space="preserve"><value>Von Seitenleiste lösen</value></data>
-  <data name="FavoriteActions" xml:space="preserve"><value>Favoritenaktionen</value></data>
-  <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>In neuem Tab öffnen</value></data>
-  <data name="RemoveFavorite" xml:space="preserve"><value>Aus Favoriten entfernen</value></data>
 </root>

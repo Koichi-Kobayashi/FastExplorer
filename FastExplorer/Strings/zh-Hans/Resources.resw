@@ -1130,8 +1130,26 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="ConflictReadyToContinue" xml:space="preserve"><value>选择“继续”以执行所选操作。</value></data>
   <data name="ConflictSizeBytes" xml:space="preserve"><value>{0:N0} 字节</value></data>
   <data name="ConflictListCountOne" xml:space="preserve"><value>发现 {0} 个冲突。</value></data>
+  <data name="Favorites" xml:space="preserve"><value>收藏夹</value></data>
+  <data name="SearchFavorites" xml:space="preserve"><value>搜索收藏夹</value></data>
+  <data name="OtherFavorites" xml:space="preserve"><value>其他收藏</value></data>
+  <data name="NoFavorites" xml:space="preserve"><value>暂无收藏。</value></data>
+  <data name="NoFavoriteMatches" xml:space="preserve"><value>没有匹配的收藏。</value></data>
+  <data name="PinFavorite" xml:space="preserve"><value>固定到侧边栏</value></data>
+  <data name="UnpinFavorite" xml:space="preserve"><value>从侧边栏取消固定</value></data>
+  <data name="FavoriteActions" xml:space="preserve"><value>收藏操作</value></data>
+  <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>在新选项卡中打开</value></data>
+  <data name="RemoveFavorite" xml:space="preserve"><value>从收藏夹中移除</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
+  <data name="Guide1822Body" xml:space="preserve"><value>• 可以在专用列表中搜索收藏项。侧边栏只显示已固定的收藏项。
+• 桌面、下载等标准文件夹和回收站默认固定。手动添加的标准文件夹也会按应用的显示语言显示名称。
+• 导航窗格的切换按钮获得焦点时，可按右箭头键打开窗格，按左箭头键关闭窗格。
+• 修复了主页项目更新时发生的辅助功能异常。
+• 切换文件夹后，焦点会回到文件列表，以便继续使用键盘操作。
+• 修复了通过面包屑导航切换文件夹后粘贴的问题，并改进了粘贴新文件时的目标位置检查。
+• 粘贴的项目会在列表更新后被选中，并修复了恢复多选时状态栏闪烁的问题。
+• 更新了 FluentIcons.Wpf 图标库。</value></data>
   <data name="Guide1821Body" xml:space="preserve"><value>• 已剪切的文件和文件夹现在以半透明方式显示。
 • 文件列表中的大小现在与 Windows 文件资源管理器一致，向上取整为整数 KB。
 • 修复了编辑文件名时使用 Shift 键选择文字和双击选择单词的问题。
@@ -1265,14 +1283,4 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
 • 恢复或永久删除失败时，回收站项目保持可见。
 • 改进重命名输入、标记更新时的选择和预览同步；文件监视恢复后重新加载文件列表。
 • 修复命令补全、关闭标签页或退出分栏视图时的文件监视清理、列表绑定警告和 Store 更新检查异常。</value></data>
-  <data name="Favorites" xml:space="preserve"><value>收藏夹</value></data>
-  <data name="SearchFavorites" xml:space="preserve"><value>搜索收藏夹</value></data>
-  <data name="OtherFavorites" xml:space="preserve"><value>其他收藏</value></data>
-  <data name="NoFavorites" xml:space="preserve"><value>暂无收藏。</value></data>
-  <data name="NoFavoriteMatches" xml:space="preserve"><value>没有匹配的收藏。</value></data>
-  <data name="PinFavorite" xml:space="preserve"><value>固定到侧边栏</value></data>
-  <data name="UnpinFavorite" xml:space="preserve"><value>从侧边栏取消固定</value></data>
-  <data name="FavoriteActions" xml:space="preserve"><value>收藏操作</value></data>
-  <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>在新选项卡中打开</value></data>
-  <data name="RemoveFavorite" xml:space="preserve"><value>从收藏夹中移除</value></data>
 </root>

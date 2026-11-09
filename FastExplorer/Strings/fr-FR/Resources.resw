@@ -1130,8 +1130,26 @@ Cette action est irréversible.</value>
   <data name="ConflictReadyToContinue" xml:space="preserve"><value>Sélectionnez Continuer pour appliquer vos choix.</value></data>
   <data name="ConflictSizeBytes" xml:space="preserve"><value>{0:N0} octets</value></data>
   <data name="ConflictListCountOne" xml:space="preserve"><value>{0} conflit a été trouvé.</value></data>
+  <data name="Favorites" xml:space="preserve"><value>Favoris</value></data>
+  <data name="SearchFavorites" xml:space="preserve"><value>Rechercher dans les favoris</value></data>
+  <data name="OtherFavorites" xml:space="preserve"><value>Autres favoris</value></data>
+  <data name="NoFavorites" xml:space="preserve"><value>Aucun favori pour le moment.</value></data>
+  <data name="NoFavoriteMatches" xml:space="preserve"><value>Aucun favori correspondant.</value></data>
+  <data name="PinFavorite" xml:space="preserve"><value>Épingler à la barre latérale</value></data>
+  <data name="UnpinFavorite" xml:space="preserve"><value>Détacher de la barre latérale</value></data>
+  <data name="FavoriteActions" xml:space="preserve"><value>Actions du favori</value></data>
+  <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>Ouvrir dans un nouvel onglet</value></data>
+  <data name="RemoveFavorite" xml:space="preserve"><value>Retirer des favoris</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1822Body" xml:space="preserve"><value>• Recherchez vos favoris dans une liste dédiée. La barre latérale affiche uniquement les favoris épinglés.
+• Les dossiers standard comme Bureau et Téléchargements, ainsi que la Corbeille, sont épinglés par défaut. Les dossiers standard ajoutés manuellement s’affichent aussi dans la langue de l’application.
+• Lorsque le bouton du volet de navigation a le focus, la flèche droite ouvre le volet et la flèche gauche le ferme.
+• Correction d’une erreur d’accessibilité lors de la mise à jour des éléments de l’accueil.
+• Après un changement de dossier, le focus revient à la liste de fichiers pour permettre de poursuivre au clavier.
+• Correction du collage après un déplacement via le fil d’Ariane et amélioration de la vérification de la destination pour les nouveaux fichiers collés.
+• Les éléments collés sont sélectionnés après l’actualisation de la liste. La barre d’état ne scintille plus lors de la restauration d’une sélection multiple.
+• Mise à jour de la bibliothèque d’icônes FluentIcons.Wpf.</value></data>
   <data name="Guide1821Body" xml:space="preserve"><value>• Les fichiers et dossiers coupés s’affichent désormais en semi-transparence.
 • Dans la liste, la taille des fichiers est arrondie au Ko supérieur, comme dans l’Explorateur de fichiers Windows.
 • La sélection de texte avec Maj et la sélection d’un mot par double-clic fonctionnent correctement lors de la modification d’un nom de fichier.
@@ -1265,14 +1283,4 @@ Cette action est irréversible.</value>
 • Les éléments de la Corbeille restent visibles si la restauration ou la suppression définitive échoue.
 • Amélioration de la saisie de renommage, de la sélection pendant les mises à jour d’étiquettes et de la synchronisation de l’aperçu ; rechargement des listes après rétablissement de la surveillance des fichiers.
 • Correction de la complétion des commandes, de la libération des surveillances à la fermeture des onglets ou à la sortie de la vue divisée, des avertissements de liaison des listes et des exceptions de recherche de mises à jour du Store.</value></data>
-  <data name="Favorites" xml:space="preserve"><value>Favoris</value></data>
-  <data name="SearchFavorites" xml:space="preserve"><value>Rechercher dans les favoris</value></data>
-  <data name="OtherFavorites" xml:space="preserve"><value>Autres favoris</value></data>
-  <data name="NoFavorites" xml:space="preserve"><value>Aucun favori pour le moment.</value></data>
-  <data name="NoFavoriteMatches" xml:space="preserve"><value>Aucun favori correspondant.</value></data>
-  <data name="PinFavorite" xml:space="preserve"><value>Épingler à la barre latérale</value></data>
-  <data name="UnpinFavorite" xml:space="preserve"><value>Détacher de la barre latérale</value></data>
-  <data name="FavoriteActions" xml:space="preserve"><value>Actions du favori</value></data>
-  <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>Ouvrir dans un nouvel onglet</value></data>
-  <data name="RemoveFavorite" xml:space="preserve"><value>Retirer des favoris</value></data>
 </root>
