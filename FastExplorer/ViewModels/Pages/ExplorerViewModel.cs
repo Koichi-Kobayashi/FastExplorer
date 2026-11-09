@@ -658,19 +658,12 @@ namespace FastExplorer.ViewModels.Pages
             var trimmedPath = path.Trim();
             trimmedPath = NavigationPathIdentity.ExpandNavigationVariables(trimmedPath);
 
-            bool isShellPath = trimmedPath.StartsWith(ShellPrefix, StringComparison.OrdinalIgnoreCase);
-            bool isTagPath = trimmedPath.StartsWith(TagPrefix, StringComparison.OrdinalIgnoreCase);
-
-            if (!isShellPath && !isTagPath && !NetworkBrowserService.IsUnc(trimmedPath))
-            {
-                var isValid = await Task.Run(() => _fileSystemService.IsValidPath(trimmedPath));
-                if (!isValid)
-                    return false;
-            }
-
+            // Claim the navigation version before asynchronous path validation.
             var navigation = NavigateToDirectoryAsync(trimmedPath, addToHistory: true);
+            int version = NavigationRequestVersion;
             await navigation;
-            return !NavigationErrorReported && (navigation is not Task<bool> outcome || outcome.Result) &&
+            return version == NavigationRequestVersion && !NavigationErrorReported &&
+                (navigation is not Task<bool> outcome || outcome.Result) &&
                 NavigationPathIdentity.Equals((LastNavigationDestination ?? this).CurrentPath, trimmedPath);
         }
 
@@ -720,8 +713,8 @@ namespace FastExplorer.ViewModels.Pages
         /// <summary>
         /// 親ディレクトリに直接移動します（履歴を使わない）
         /// </summary>
-        [RelayCommand]
-        private void NavigateToParentDirectory()
+        [RelayCommand(AllowConcurrentExecutions = true)]
+        private async Task NavigateToParentDirectory()
         {
             if (string.IsNullOrEmpty(CurrentPath))
             {
@@ -732,7 +725,7 @@ namespace FastExplorer.ViewModels.Pages
             var parentPath = NetworkBrowserService.GetParent(CurrentPath) ?? _fileSystemService.GetParentPath(CurrentPath);
             if (!string.IsNullOrEmpty(parentPath))
             {
-                NavigateToDirectory(parentPath, addToHistory: true);
+                await NavigateToDirectoryAsync(parentPath, addToHistory: true);
             }
             else
             {

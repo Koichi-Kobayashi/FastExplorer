@@ -36,6 +36,8 @@ internal static partial class Program
             InputManager.Current.ProcessInput(enter);
             WaitForTags(() => !editor.IsVisible); Pump();
             Assert(tab.CurrentPath == next && !editor.IsVisible, theme + ": routed Enter commits the latest input and returns to breadcrumbs");
+            Assert(Descendants<DataGrid>(page).Any(g => g.IsKeyboardFocusWithin && ReferenceEquals(g.DataContext, tab)),
+                theme + ": committing the address returns keyboard focus to the file list");
 
             const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
             object State(TextBox text) => typeof(ExplorerPage).GetMethod("GetPathEditState", hidden)!.Invoke(page, [text])!;

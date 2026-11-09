@@ -306,6 +306,12 @@ internal static partial class Program
                     CheckNetworkDevices(app, root, theme);
                 }
             }
+            else if (args.Contains("--navigation-focus-only"))
+            {
+                CheckLayout(app, service, "Light");
+                ConfigurePageResources(app);
+                CheckNavigationFocusLayouts(root, service);
+            }
             else if (args.Contains("--mouse-history-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })
@@ -499,6 +505,7 @@ internal static partial class Program
                     CheckMessageBoxPresentation(app, theme);
                     ConfigurePageResources(app);
                     CheckMouseHistoryNavigation(app, root, theme);
+                    if (theme == "Light") CheckNavigationFocusLayouts(root, service);
                     CheckHomeItemAutomation(service, root);
                     CheckPage(app, service, theme);
                     CheckNetworkDevices(app, root, theme);
@@ -1012,8 +1019,8 @@ internal static partial class Program
                         }
                         ClickButtonWithDiagnostics(Descendants<System.Windows.Controls.Button>(breadcrumb).Single(b => b.Name.StartsWith("HomeButton")), executeClick: false);
                         ClickButtonWithDiagnostics(up, executeClick: false);
-                        Assert(ReferenceEquals(up.Command, tabModel.NavigateToParentDirectoryCommand) && ReferenceEquals(pathBar.NavigationCommand, tabModel.NavigateToPathCommand),
-                            "Toolbar and breadcrumb commands retain the selected pane's ViewModel");
+                        Assert(ReferenceEquals(up.DataContext, current.Owner.SelectedItem) && ReferenceEquals(pathBar.NavigationCommand, tabModel.NavigateToPathCommand),
+                            "Toolbar and breadcrumb retain the selected pane's navigation target");
                         var status = grid.Children.OfType<Border>().Single(b => Grid.GetRow(b) == 3);
                         Assert(Descendants<ContentPresenter>(status).Any(p => ReferenceEquals(p.Content, tabModel)), "Status bar retains the selected pane's ViewModel");
                     }

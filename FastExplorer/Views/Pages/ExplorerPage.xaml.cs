@@ -396,7 +396,7 @@ namespace FastExplorer.Views.Pages
                 }
 
                 // タブ切り替え時にListViewにフォーカスを設定（操作可能にする）
-                FocusListViewForActivePane();
+                FocusSelectedTabList();
             }
             else
             {
@@ -419,7 +419,7 @@ namespace FastExplorer.Views.Pages
                 }
 
                 // タブ切り替え時にListViewにフォーカスを設定（操作可能にする）
-                FocusListViewForSinglePane();
+                FocusSelectedTabList();
             }
         }
 
@@ -546,82 +546,6 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 分割ペインモードでアクティブなペインのListViewにフォーカスを設定します。
-        /// 意図：タブ切り替えやペイン切り替え後に、キーボード操作がそのペインの一覧に効くようにする。必要性：フォーカスが外れたままだと
-        /// 矢印キー等が効かず、ユーザーが毎回クリックする必要が出る。初期化中は右ペインにフォーカスが飛ぶのを防ぐためスキップする。
-        /// </summary>
-        private void FocusListViewForActivePane()
-        {
-            // 起動時の初期化中はフォーカスを設定しない（右ペインにフォーカスが移るのを防ぐ）
-            if (_isInitializing)
-                return;
-
-            var activePane = ViewModel.ActivePane;
-            ListView? listView = null;
-
-            if (activePane == 0)
-            {
-                // 左ペイン
-                listView = _cachedLeftListView ?? FindListViewInPane(0);
-                if (listView != null && _cachedLeftListView == null)
-                {
-                    _cachedLeftListView = listView;
-                }
-            }
-            else if (activePane == 2)
-            {
-                // 右ペイン
-                listView = _cachedRightListView ?? FindListViewInPane(2);
-                if (listView != null && _cachedRightListView == null)
-                {
-                    _cachedRightListView = listView;
-                }
-            }
-
-            // ListViewが見つかった場合、非同期でフォーカスを設定（UIの応答性を保つ）
-            if (listView != null)
-            {
-                Dispatcher.BeginInvoke(
-                    DispatcherPriority.Input,
-                    new System.Action(() =>
-                    {
-                        if (listView.IsVisible && listView.IsLoaded)
-                        {
-                            listView.Focus();
-                        }
-                    }));
-            }
-        }
-
-        /// <summary>
-        /// 単一ペインモードでListViewにフォーカスを設定します。
-        /// 意図：FocusListViewForActivePane と同様に、タブ切り替え後に一覧にフォーカスを当ててキーボード操作を有効にする。
-        /// 必要性：単一ペイン時は選択タブが 1 つなので、そのタブの ListView を取得してフォーカスする。
-        /// </summary>
-        private void FocusListViewForSinglePane()
-        {
-            var listView = _cachedSinglePaneListView ?? FindListViewInSinglePane();
-            if (listView != null && _cachedSinglePaneListView == null)
-            {
-                _cachedSinglePaneListView = listView;
-            }
-
-            // ListViewが見つかった場合、非同期でフォーカスを設定（UIの応答性を保つ）
-            if (listView != null)
-            {
-                Dispatcher.BeginInvoke(
-                    DispatcherPriority.Input,
-                    new System.Action(() =>
-                    {
-                        if (listView.IsVisible && listView.IsLoaded)
-                        {
-                            listView.Focus();
-                        }
-                    }));
-            }
-        }
-
-        /// <summary>
         /// 初期表示時に左ペイン（またはシングルペイン）の最初のアイテムにフォーカスを当てます（リトライあり）。
         /// 意図：起動直後やフォルダ移動直後に一覧の先頭が選択されキーボード操作が効くようにする。必要性：DataGrid/ListView の生成や
         /// アイテムの準備が非同期のため、準備できていなければ DispatcherTimer でリトライする。
@@ -664,95 +588,6 @@ namespace FastExplorer.Views.Pages
             });
         }
 
-        // Keep the source selection intact until navigation has published the destination rows.
-        private async Task OpenFolderAndFocusAsync(ExplorerTab targetTab, FileSystemItem item)
-        {
-            var model = targetTab.ViewModel;
-            var navigation = model.NavigateToItemCommand.ExecuteAsync(item);
-            int version = model.NavigationRequestVersion;
-            await navigation;
-            await Dispatcher.InvokeAsync(() =>
-            {
-                if (version != model.NavigationRequestVersion) return;
-                var actual = ViewModel.Tabs.Concat(ViewModel.LeftPaneTabs).Concat(ViewModel.RightPaneTabs)
-                    .FirstOrDefault(t => t.ViewModel == model.LastNavigationDestination) ?? targetTab;
-                var active = ViewModel.IsSplitPaneEnabled
-                    ? (ViewModel.ActivePane == 2 ? ViewModel.SelectedRightPaneTab : ViewModel.SelectedLeftPaneTab)
-                    : ViewModel.SelectedTab;
-                if (active != actual ||
-                    !NavigationPathIdentity.Equals(actual.ViewModel.CurrentPath, item.FullPath)) return;
-                FocusFileListFirstItem(actual);
-            }, DispatcherPriority.Loaded);
-        }
-
-        /// <summary>
-        /// アドレスバーで Enter を押してナビゲーションに成功した後、DataGrid/ListView の先頭セルにフォーカスを移動します。
-        /// 意図：アドレスバーからフォルダ移動したあと、一覧の先頭にフォーカスを移してすぐキーボードで操作できるようにする。
-        /// 必要性：Details ビューでは先頭セルを CurrentCell にし、ListView では先頭アイテムを選択してからフォーカスする。
-        /// </summary>
-        /// <param name="targetTab">フォーカス対象のタブ</param>
-        private void FocusFileListFirstItem(ExplorerTab targetTab)
-        {
-            if (targetTab?.ViewModel == null)
-                return;
-
-            DataGrid? dataGrid = null;
-            ListView? listView = null;
-
-            if (ViewModel.IsSplitPaneEnabled)
-            {
-                var pane = targetTab == ViewModel.SelectedLeftPaneTab ? 0 : 2;
-                dataGrid = pane == 0 ? (_cachedLeftDataGrid ?? FindDataGridInPane(0)) : (_cachedRightDataGrid ?? FindDataGridInPane(2));
-                listView = pane == 0 ? (_cachedLeftListView ?? FindListViewInPane(0)) : (_cachedRightListView ?? FindListViewInPane(2));
-            }
-            else
-            {
-                dataGrid = _cachedSinglePaneDataGrid ?? FindDataGridInSinglePane();
-                listView = _cachedSinglePaneListView ?? FindListViewInSinglePane();
-            }
-
-            var viewMode = targetTab.ViewModel.ViewMode;
-            var isDetailsView = viewMode == Models.ViewMode.Details && !targetTab.ViewModel.IsNetworkRoot;
-            if (targetTab.ViewModel.IsNetworkRoot)
-                listView = FindChild<ListView>(this, list => list.IsVisible && ReferenceEquals(list.DataContext, targetTab));
-
-            if (isDetailsView && dataGrid != null && dataGrid.Items.Count > 0)
-            {
-                var firstItem = dataGrid.Items[0];
-                dataGrid.SelectedItem = firstItem;
-                dataGrid.ScrollIntoView(firstItem);
-                dataGrid.CurrentCell = new DataGridCellInfo(firstItem, dataGrid.Columns[0]);
-                // DataGridCell にフォーカスを当てる（DataGrid だけではセルにフォーカスが当たらない）
-                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
-                {
-                    if (!dataGrid.IsVisible || !dataGrid.IsLoaded) return;
-                    dataGrid.Focus();
-                    var row = dataGrid.ItemContainerGenerator.ContainerFromItem(firstItem) as DataGridRow;
-                    if (row != null)
-                    {
-                        row.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
-                    }
-                });
-            }
-            else if (!isDetailsView && listView != null && listView.Items.Count > 0)
-            {
-                listView.SelectedIndex = 0;
-                listView.ScrollIntoView(listView.Items[0]);
-                Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
-                {
-                    if (listView.IsVisible && listView.IsLoaded)
-                        listView.Focus();
-                });
-            }
-            else if (dataGrid != null)
-            {
-                dataGrid.Focus();
-            }
-            else if (listView != null)
-            {
-                listView.Focus();
-            }
-        }
 
         /// <summary>
         /// タブのViewModelのPropertyChangedイベントを処理します。
@@ -973,6 +808,9 @@ namespace FastExplorer.Views.Pages
             _hostWindow.RemoveHandler(UIElement.PreviewKeyDownEvent,
                 new KeyEventHandler(HostWindow_PreviewKeyDown));
 
+            _hostWindow.RemoveHandler(Keyboard.GotKeyboardFocusEvent,
+                new KeyboardFocusChangedEventHandler(HostWindow_GotNavigationFocus));
+            ++_navigationFocusRevision;
             _hostWindow = null;
         }
 
@@ -1609,6 +1447,8 @@ namespace FastExplorer.Views.Pages
                 new MouseButtonEventHandler(HostWindow_PreviewMouseDown), true);
             _hostWindow.AddHandler(UIElement.PreviewKeyDownEvent,
                 new KeyEventHandler(HostWindow_PreviewKeyDown), true);
+            _hostWindow.AddHandler(Keyboard.GotKeyboardFocusEvent,
+                new KeyboardFocusChangedEventHandler(HostWindow_GotNavigationFocus), true);
         }
 
         /// <summary>
@@ -1618,6 +1458,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void HostWindow_PreviewMouseDown(object sender, MouseButtonEventArgs e)
         {
+            ++_navigationFocusRevision;
             if (TryCommitGridRenameRightClick(e)) return;
             // クリック元
             var source = e.OriginalSource as DependencyObject;
@@ -1678,7 +1519,7 @@ namespace FastExplorer.Views.Pages
                     targetTab ??= GetActiveTab() ?? ViewModel.SelectedTab;
                     if (targetTab?.ViewModel != null)
                     {
-                        targetTab.ViewModel.NavigateToParentCommand.Execute(null);
+                        _ = NavigateWithListFocusAsync(targetTab, () => targetTab.ViewModel.NavigateToParentCommand.ExecuteAsync(null));
                         e.Handled = true;
                         return;
                     }
@@ -1710,6 +1551,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void HostWindow_Deactivated(object? sender, EventArgs e)
         {
+            ++_navigationFocusRevision;
             EndBoxSelection();
             var focusedGrid = VirtualTreeUtil.FindAncestor<DataGrid>(
                 Keyboard.FocusedElement as DependencyObject);
@@ -1747,6 +1589,10 @@ namespace FastExplorer.Views.Pages
         {
             // プロパティ名をキャッシュ（高速化）
             var propertyName = e.PropertyName;
+            if (propertyName is nameof(ExplorerPageViewModel.SelectedTab) or nameof(ExplorerPageViewModel.SelectedLeftPaneTab)
+                or nameof(ExplorerPageViewModel.SelectedRightPaneTab) or nameof(ExplorerPageViewModel.ActivePane)
+                or nameof(ExplorerPageViewModel.TabDisplayMode) or nameof(ExplorerPageViewModel.IsSplitPaneEnabled))
+                ++_navigationFocusRevision;
             if (propertyName == nameof(ExplorerPageViewModel.TabDisplayMode) || propertyName == nameof(ExplorerPageViewModel.IsSplitPaneEnabled))
                 PaneTabDrop.ClearAll();
             if (propertyName == nameof(ExplorerPageViewModel.TabDisplayMode))
@@ -2743,6 +2589,7 @@ namespace FastExplorer.Views.Pages
             }
             viewer.Visibility = Visibility.Collapsed;
             text.Visibility = Visibility.Visible;
+            if (ViewModel.IsSplitPaneEnabled) ViewModel.ActivePane = GetPaneForElement(grid);
             text.Focus();
             text.SelectAll();
         }
@@ -2785,19 +2632,34 @@ namespace FastExplorer.Views.Pages
             if (!CanEditBreadcrumbPath(targetTab)) { HidePathTextBox(textBox); return; }
             // OneWay is intentional: typing must not change CurrentPath before successful navigation.
             var pathToNavigate = textBox.Text;
+            int focusRevision = ++_navigationFocusRevision;
             int version = state.Version;
             state.Committing = true;
             try
             {
-                bool success = await targetTab.ViewModel.TryNavigateToPathAsync(pathToNavigate);
+                var navigation = targetTab.ViewModel.TryNavigateToPathAsync(pathToNavigate);
+                int navigationVersion = targetTab.ViewModel.NavigationRequestVersion;
+                bool success = await navigation;
                 if (version != state.Version || !textBox.IsLoaded) return;
-                if (success)
+                if (navigationVersion != targetTab.ViewModel.NavigationRequestVersion)
                 {
                     HidePathTextBox(textBox);
+                    return;
+                }
+                if (success)
+                {
                     var actual = ViewModel.Tabs.Concat(ViewModel.LeftPaneTabs).Concat(ViewModel.RightPaneTabs)
                         .FirstOrDefault(t => t.ViewModel == targetTab.ViewModel.LastNavigationDestination) ?? targetTab;
                     actual.IsItemsLoaded = true;
-                    await Dispatcher.InvokeAsync(() => FocusFileListFirstItem(actual), DispatcherPriority.Loaded);
+                    await Dispatcher.InvokeAsync(() =>
+                    {
+                        if (version != state.Version || !textBox.IsLoaded) return;
+                        if (navigationVersion == targetTab.ViewModel.NavigationRequestVersion &&
+                            SelectedNavigationTab == actual && CanFinishNavigationFocus(focusRevision, textBox) &&
+                            FindNavigationList(actual) is { } list)
+                            FocusFileListFirstItem(list);
+                        HidePathTextBox(textBox);
+                    }, DispatcherPriority.Loaded);
                 }
                 else
                 {
@@ -2813,9 +2675,12 @@ namespace FastExplorer.Views.Pages
                     }
                     if (version == state.Version && textBox.IsLoaded)
                     {
-                        textBox.SetCurrentValue(TextBox.TextProperty, pathToNavigate);
-                        textBox.Focus();
-                        textBox.SelectAll();
+                        if (textBox.IsKeyboardFocused)
+                        {
+                            textBox.SetCurrentValue(TextBox.TextProperty, pathToNavigate);
+                            textBox.SelectAll();
+                        }
+                        else HidePathTextBox(textBox);
                     }
                 }
             }
@@ -2994,7 +2859,7 @@ namespace FastExplorer.Views.Pages
             if (targetTab == null)
                 return;
 
-            targetTab.ViewModel.NavigateToParentDirectoryCommand.Execute(null);
+            _ = NavigateWithListFocusAsync(targetTab, () => targetTab.ViewModel.NavigateToParentDirectoryCommand.ExecuteAsync(null));
             e.Handled = true;
         }
 
@@ -3105,7 +2970,7 @@ namespace FastExplorer.Views.Pages
             // 行上であってもアイテムを開かずに親フォルダーへ移動する（Explorer 互換）
             if (dataGrid != null && IsRightEmptyArea(dataGrid, e))
             {
-                targetTab.ViewModel.NavigateToParentDirectoryCommand.Execute(null);
+                _ = NavigateWithListFocusAsync(targetTab, () => targetTab.ViewModel.NavigateToParentDirectoryCommand.ExecuteAsync(null));
                 e.Handled = true;
                 return;
             }
@@ -3117,7 +2982,7 @@ namespace FastExplorer.Views.Pages
             // Empty space always goes to the parent, even when a file or folder is selected.
             if (clickedDataItem == null)
             {
-                targetTab.ViewModel.NavigateToParentDirectoryCommand.Execute(null);
+                _ = NavigateWithListFocusAsync(targetTab, () => targetTab.ViewModel.NavigateToParentDirectoryCommand.ExecuteAsync(null));
                 e.Handled = true;
                 return;
             }
@@ -3125,20 +2990,7 @@ namespace FastExplorer.Views.Pages
             // ディレクトリの場合は、新しいディレクトリに移動した後にスクロール位置を0に戻す
             if (clickedDataItem.IsDirectory)
             {
-                targetTab.ViewModel.NavigateToItemCommand.Execute(clickedDataItem);
-
-                // 少し遅延してからスクロール位置を0に戻す（ItemsSourceが更新されるのを待つ）
-                Dispatcher.BeginInvoke(new System.Action(() =>
-                {
-                    if (listView != null)
-                    {
-                        var scrollViewer = GetScrollViewer(listView);
-                        if (scrollViewer != null)
-                        {
-                            scrollViewer.ScrollToTop();
-                        }
-                    }
-                }), DispatcherPriority.Loaded);
+                _ = NavigateWithListFocusAsync(targetTab, () => targetTab.ViewModel.NavigateToItemCommand.ExecuteAsync(clickedDataItem), scrollToTop: true);
             }
             else
             {
@@ -3573,7 +3425,7 @@ namespace FastExplorer.Views.Pages
 
                 if (targetTab?.ViewModel != null)
                 {
-                    targetTab.ViewModel.NavigateToParentCommand.Execute(null);
+                    _ = NavigateWithListFocusAsync(targetTab, () => targetTab.ViewModel.NavigateToParentCommand.ExecuteAsync(null));
                     e.Handled = true;
                     return;
                 }
@@ -3681,53 +3533,17 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            // Ctrl+Vが押された場合、ペースト操作を実行
             if (e.Key == Key.V && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
             {
+                if (e.Handled) return;
+                var source = e.OriginalSource as DependencyObject;
+                if (IsTextInput(source)) return;
 
-                // テキストボックスにフォーカスがある場合は処理しない
-                var source = e.OriginalSource;
-                if (source is TextBox or
-                    System.Windows.Controls.RichTextBox)
+                var tab = GetFileList(source)?.DataContext as ExplorerTab ?? SelectedNavigationTab;
+                if (tab?.ViewModel.CanPaste() == true)
                 {
-                    return;
-                }
-
-                // アクティブなタブのViewModelを取得
-                ExplorerTab? targetTab = null;
-                if (ViewModel.IsSplitPaneEnabled)
-                {
-                    // ActivePaneを使用して正しいタブを取得
-                    if (ViewModel.ActivePane == 0)
-                    {
-                        targetTab = ViewModel.SelectedLeftPaneTab;
-                    }
-                    else if (ViewModel.ActivePane == 2)
-                    {
-                        targetTab = ViewModel.SelectedRightPaneTab;
-                    }
-                    else
-                    {
-                        targetTab = GetActiveTab();
-                    }
-                }
-                else
-                {
-                    targetTab = ViewModel.SelectedTab;
-                }
-
-
-                if (targetTab?.ViewModel != null)
-                {
-                    var canPaste = targetTab.ViewModel.CanPaste();
-                    if (canPaste)
-                    {
-                        _ = targetTab.ViewModel.PasteItemsCommand.ExecuteAsync(null);
-                        e.Handled = true;
-                    }
-                }
-                else
-                {
+                    e.Handled = true;
+                    await PasteFromKeyboardAsync(tab);
                 }
                 return;
             }
@@ -3793,7 +3609,7 @@ namespace FastExplorer.Views.Pages
                             if (selectedItem.IsDirectory)
                             {
                                 e.Handled = true;
-                                await OpenFolderAndFocusAsync(targetTab, selectedItem);
+                                await NavigateWithListFocusAsync(targetTab, () => targetTab.ViewModel.NavigateToItemCommand.ExecuteAsync(selectedItem), selectFirst: true);
                             }
                             else
                             {
@@ -4368,59 +4184,6 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            // Ctrl+Vが押された場合、ペースト操作を実行
-            if (e.Key == Key.V && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
-            {
-                // テキストボックスにフォーカスがある場合は処理しない
-                var source = e.OriginalSource;
-                if (source is TextBox or
-                    System.Windows.Controls.RichTextBox)
-                {
-                    return;
-                }
-
-                // 分割ペインモードの場合、アクティブなペインのコントロールのみ処理する
-                if (ViewModel.IsSplitPaneEnabled)
-                {
-                    var pane = GetPaneForElement(control as FrameworkElement);
-                    if (pane != ViewModel.ActivePane)
-                    {
-                        // アクティブでないペインのコントロールの場合は処理しない
-                        return;
-                    }
-                }
-
-                // アクティブなタブのViewModelを取得
-                ExplorerTab? targetTab = null;
-                if (ViewModel.IsSplitPaneEnabled)
-                {
-                    var pane = GetPaneForElement(control as FrameworkElement);
-                    if (pane == 0)
-                    {
-                        targetTab = ViewModel.SelectedLeftPaneTab;
-                    }
-                    else if (pane == 2)
-                    {
-                        targetTab = ViewModel.SelectedRightPaneTab;
-                    }
-                    else
-                    {
-                        targetTab = GetActiveTab();
-                    }
-                }
-                else
-                {
-                    targetTab = ViewModel.SelectedTab;
-                }
-
-                if (targetTab?.ViewModel != null && targetTab.ViewModel.CanPaste())
-                {
-                    _ = targetTab.ViewModel.PasteItemsCommand.ExecuteAsync(null);
-                    e.Handled = true;
-                }
-                return;
-            }
-
             // Enterキーで選択されているアイテムを開く
             if (e.Key == Key.Enter)
             {
@@ -4475,7 +4238,7 @@ namespace FastExplorer.Views.Pages
                         if (selectedItem.IsDirectory)
                         {
                             e.Handled = true;
-                            await OpenFolderAndFocusAsync(targetTab, selectedItem);
+                            await NavigateWithListFocusAsync(targetTab, () => targetTab.ViewModel.NavigateToItemCommand.ExecuteAsync(selectedItem), selectFirst: true);
                         }
                         else
                         {
@@ -4730,7 +4493,7 @@ namespace FastExplorer.Views.Pages
 
             if (targetTab2 != null)
             {
-                targetTab2.ViewModel.NavigateToParentCommand.Execute(null);
+                _ = NavigateWithListFocusAsync(targetTab2, () => targetTab2.ViewModel.NavigateToParentCommand.ExecuteAsync(null));
                 e.Handled = true;
             }
         }
@@ -11405,9 +11168,9 @@ namespace FastExplorer.Views.Pages
             if (_isRenaming) CommitRename();
             if (e.ChangedButton == MouseButton.XButton1)
             {
-                if (tab.ViewModel.CanGoBack) tab.ViewModel.NavigateToParentCommand.Execute(null);
+                if (tab.ViewModel.CanGoBack) _ = NavigateWithListFocusAsync(tab, () => tab.ViewModel.NavigateToParentCommand.ExecuteAsync(null));
             }
-            else if (tab.ViewModel.CanGoForward) tab.ViewModel.NavigateForwardCommand.Execute(null);
+            else if (tab.ViewModel.CanGoForward) _ = NavigateWithListFocusAsync(tab, () => tab.ViewModel.NavigateForwardCommand.ExecuteAsync(null));
             return true;
         }
 

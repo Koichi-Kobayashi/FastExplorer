@@ -1042,7 +1042,7 @@
               Grid.Column="0"
               Margin="0,0,4,0"
               Appearance="Secondary"
-              Command="{Binding ViewModel.NavigateToParentCommand, Mode=OneWay}"
+              Click="NavigationButton_Click"
               IsEnabled="{Binding ViewModel.CanGoBack, Mode=OneWay}"
               Style="{StaticResource HoverableButtonStyle}"
               ToolTip="{localization:LocalizationHelperExtension GoBack}">
@@ -1056,7 +1056,7 @@
               Grid.Column="1"
               Margin="0,0,4,0"
               Appearance="Secondary"
-              Command="{Binding ViewModel.NavigateToParentDirectoryCommand, Mode=OneWay}"
+              Click="NavigationButton_Click"
               Style="{StaticResource HoverableButtonStyle}"
               ToolTip="{localization:LocalizationHelperExtension GoToParentDirectory}">
               <ui:Button.Icon>
@@ -1069,7 +1069,7 @@
               Grid.Column="2"
               Margin="0,0,4,0"
               Appearance="Secondary"
-              Command="{Binding ViewModel.NavigateForwardCommand, Mode=OneWay}"
+              Click="NavigationButton_Click"
               IsEnabled="{Binding ViewModel.CanGoForward, Mode=OneWay}"
               Style="{StaticResource HoverableButtonStyle}"
               ToolTip="{localization:LocalizationHelperExtension GoForward}">
@@ -2668,7 +2668,7 @@
                   Grid.Column="0"
                   Margin="0,0,4,0"
                   Appearance="Secondary"
-                  Command="{Binding ViewModel.NavigateToParentCommand, Mode=OneWay}"
+                  Click="NavigationButton_Click"
                   IsEnabled="{Binding ViewModel.CanGoBack, Mode=OneWay}"
                   Style="{StaticResource HoverableButtonStyle}"
                   ToolTip="{localization:LocalizationHelperExtension GoBack}">
@@ -2682,7 +2682,7 @@
                   Grid.Column="1"
                   Margin="0,0,4,0"
                   Appearance="Secondary"
-                  Command="{Binding ViewModel.NavigateToParentDirectoryCommand, Mode=OneWay}"
+                  Click="NavigationButton_Click"
                   Style="{StaticResource HoverableButtonStyle}"
                   ToolTip="{localization:LocalizationHelperExtension GoToParentDirectory}">
                   <ui:Button.Icon>
@@ -2695,7 +2695,7 @@
                   Grid.Column="2"
                   Margin="0,0,4,0"
                   Appearance="Secondary"
-                  Command="{Binding ViewModel.NavigateForwardCommand, Mode=OneWay}"
+                  Click="NavigationButton_Click"
                   IsEnabled="{Binding ViewModel.CanGoForward, Mode=OneWay}"
                   Style="{StaticResource HoverableButtonStyle}"
                   ToolTip="{localization:LocalizationHelperExtension GoForward}">
