@@ -12,6 +12,14 @@ public partial class ExplorerViewModel
     private DispatcherTimer? _operationChangesTimer;
     private bool _applyingOperationChanges;
     private bool _atomicOperationChanges;
+    private sealed record PasteRowsRequest(HashSet<string> Remaining, Action Published);
+    private PasteRowsRequest? _pasteRowsRequest;
+
+    internal void AfterPasteRowsPublished(string[] paths, Action published)
+    {
+        _pasteRowsRequest = new(new HashSet<string>(paths, StringComparer.OrdinalIgnoreCase), published);
+        QueueFileOperationChanges(paths);
+    }
 
     internal void QueueFileOperationChanges(string[] paths, bool atomic = false)
     {
@@ -58,6 +66,7 @@ public partial class ExplorerViewModel
         var parent = CurrentPath;
         var revision = _navigationUiRevision;
         var token = _navigationCancellationTokenSource?.Token ?? CancellationToken.None;
+        var pasteAtStart = _pasteRowsRequest;
         var paths = _operationChanges.Where(path => string.Equals(Path.GetDirectoryName(path), Path.TrimEndingDirectorySeparator(parent), StringComparison.OrdinalIgnoreCase)).ToArray();
         _operationChanges.Clear();
         try
@@ -99,6 +108,17 @@ public partial class ExplorerViewModel
                 _atomicOperationChanges = false;
             }
             else if (!await ReplaceItemsInPlaceAsync(result, token)) return;
+            if (_pasteRowsRequest is { } paste &&
+                ReferenceEquals(paste, pasteAtStart) && !IsItemsViewEditing &&
+                !token.IsCancellationRequested && revision == _navigationUiRevision)
+            {
+                paste.Remaining.ExceptWith(paths);
+                if (paste.Remaining.Count == 0)
+                {
+                    _pasteRowsRequest = null;
+                    paste.Published();
+                }
+            }
             foreach (var path in updates.Keys) _operationRetries.Remove(path);
             foreach (var path in paths.Except(updates.Keys, StringComparer.OrdinalIgnoreCase))
             {
@@ -108,10 +128,17 @@ public partial class ExplorerViewModel
             }
         }
         catch (OperationCanceledException) { }
-        catch (Exception error) { System.Diagnostics.Trace.TraceError("操作後の一覧反映に失敗: " + error); }
+        catch (Exception error)
+        {
+            if (ReferenceEquals(_pasteRowsRequest, pasteAtStart)) _pasteRowsRequest = null;
+            System.Diagnostics.Trace.TraceError("操作後の一覧反映に失敗: " + error);
+        }
         finally
         {
             _applyingOperationChanges = false;
+            // A watcher refresh can supersede this publication between slices.
+            if (!_isClosed && _pasteRowsRequest is { } pending && ReferenceEquals(pending, pasteAtStart))
+                _operationChanges.UnionWith(pending.Remaining);
             if (_operationChanges.Count == 0) _atomicOperationChanges = false;
             if (!_isClosed && _operationChanges.Count > 0) _operationChangesTimer?.Start();
         }

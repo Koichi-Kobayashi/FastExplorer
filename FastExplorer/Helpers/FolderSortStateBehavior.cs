@@ -58,12 +58,13 @@ public static class FolderSortStateBehavior
         private bool _disposed;
         private bool _hadKeyboardFocus;
         private bool _skipRestore;
+        private bool _statusDeferred;
         internal State(ItemsControl list, ExplorerViewModel model)
         {
             _list = list; _model = model;
             model.FolderSortModeChanging += Capture;
             model.FolderSortModeApplied += Restore;
-            model.ItemsViewRefreshing += Capture;
+            model.ItemsViewRefreshing += CaptureRefresh;
             model.ItemsViewRefreshed += Restore;
             list.PreviewKeyDown += InputChanged;
             list.PreviewMouseDown += InputChanged;
@@ -75,6 +76,16 @@ public static class FolderSortStateBehavior
             ListBox list => list.SelectedItems,
             _ => null
         };
+        private void CaptureRefresh(object? sender, EventArgs e)
+        {
+            if (!_model.HasPendingSessionEdits && !_statusDeferred)
+            {
+                _model.BeginSelectionStatusUpdate();
+                _statusDeferred = true;
+            }
+            Capture(sender, e);
+        }
+
         private void Capture(object? sender, EventArgs e)
         {
             // Inline rename owns its reconciliation until native I/O and the
@@ -92,39 +103,55 @@ public static class FolderSortStateBehavior
         private void Restore(object? sender, EventArgs e)
         {
             if (_skipRestore) return;
+            bool statusDeferred = _statusDeferred;
+            _statusDeferred = false;
             var restore = _restore; var cell = _cell; var selected = _selected;
             bool hadKeyboardFocus = _hadKeyboardFocus;
             int inputRevision = _capturedInputRevision;
             _list.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
             {
-                if (_disposed || inputRevision != _inputRevision || _model.HasPendingSessionEdits ||
-                    _list.DataContext is not ExplorerTab tab || tab.ViewModel != _model) return;
-                // Reset disconnects the focused virtualized cell. Restore only
-                // the list's own operation cursor after WPF focus reevaluation.
-                if (hadKeyboardFocus && (Keyboard.FocusedElement is null or Window) &&
-                    Window.GetWindow(_list)?.IsActive == true) Keyboard.Focus(_list);
-                if (_list is DataGrid grid && cell.IsValid && grid.Items.Contains(cell.Item) &&
-                    !(_list.IsKeyboardFocusWithin && Keyboard.FocusedElement is TextBoxBase or PasswordBox or ComboBox))
-                    grid.CurrentCell = cell;
-                restore?.Invoke();
-                // WPFのセル再フォーカスは複数選択を単一選択へ変える場合がある。
-                // 行の同一性を保ったまま、並べ替え前の選択集合を最後に復元する。
-                if (Selection is { } selection)
+                try
                 {
-                    var retained = selected.Where(_list.Items.Contains).ToArray();
-                    if (!selection.Cast<object>().ToHashSet().SetEquals(retained))
+                    if (_disposed || inputRevision != _inputRevision || _model.HasPendingSessionEdits ||
+                        _list.DataContext is not ExplorerTab tab || tab.ViewModel != _model) return;
+                    if (!statusDeferred)
                     {
-                        selection.Clear();
-                        foreach (var item in retained) selection.Add(item);
+                        _model.BeginSelectionStatusUpdate();
+                        statusDeferred = true;
                     }
+                    // Reset disconnects the focused virtualized cell. Restore only
+                    // the list's own operation cursor after WPF focus reevaluation.
+                    if (hadKeyboardFocus && (Keyboard.FocusedElement is null or Window) &&
+                        Window.GetWindow(_list)?.IsActive == true) Keyboard.Focus(_list);
+                    if (_list is DataGrid grid && cell.IsValid && grid.Items.Contains(cell.Item) &&
+                        !(_list.IsKeyboardFocusWithin && Keyboard.FocusedElement is TextBoxBase or PasswordBox or ComboBox))
+                        grid.CurrentCell = cell;
+                    restore?.Invoke();
+                    // WPFのセル再フォーカスは複数選択を単一選択へ変える場合がある。
+                    // 行の同一性を保ったまま、並べ替え前の選択集合を最後に復元する。
+                    if (Selection is { } selection)
+                    {
+                        var retained = selected.Where(_list.Items.Contains).ToArray();
+                        if (!selection.Cast<object>().ToHashSet().SetEquals(retained))
+                        {
+                            selection.Clear();
+                            foreach (var item in retained) selection.Add(item);
+                        }
+                    }
+                }
+                finally
+                {
+                    if (statusDeferred) _model.EndSelectionStatusUpdate();
                 }
             }));
         }
         public void Dispose()
         {
             _disposed = true;
+            if (_statusDeferred) _model.EndSelectionStatusUpdate();
+            _statusDeferred = false;
             _model.FolderSortModeChanging -= Capture; _model.FolderSortModeApplied -= Restore;
-            _model.ItemsViewRefreshing -= Capture; _model.ItemsViewRefreshed -= Restore;
+            _model.ItemsViewRefreshing -= CaptureRefresh; _model.ItemsViewRefreshed -= Restore;
             _list.PreviewKeyDown -= InputChanged; _list.PreviewMouseDown -= InputChanged;
         }
     }

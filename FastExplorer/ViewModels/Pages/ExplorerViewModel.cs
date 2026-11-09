@@ -156,7 +156,9 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         partial void OnCurrentPathChanged(string value)
         {
+            ++FolderPathRevision;
             _operationChangesTimer?.Stop();
+            _pasteRowsRequest = null;
             _operationChanges.Clear();
             _operationRetries.Clear();
             CloudPathChanged();
@@ -171,6 +173,8 @@ namespace FastExplorer.ViewModels.Pages
                 .Any(group => group.PropertyName == nameof(FileSystemItem.NetworkCategoryLabel)) == true)
                 UpdateGrouping();
         }
+
+        internal int FolderPathRevision { get; private set; }
 
         public void UpdatePathsAfterRename(string oldPath, string newPath)
         {
@@ -3399,6 +3403,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         internal void CleanupTabResources()
         {
+            _pasteRowsRequest = null;
             _operationChangesTimer?.Stop();
             _operationChanges.Clear();
             _operationRetries.Clear();

@@ -82,7 +82,10 @@ internal static class Program
         typeof(ExplorerViewModel).GetProperty("CopyStatusPathToClipboard", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(vm, (Action<string>)(path => copied = path));
         Assert(vm.CopyStatusPathCommand.CanExecute(null), "Single selection cannot copy."); vm.CopyStatusPathCommand.Execute(null);
         Assert(copied == file.FullPath, "Copy must receive complete path.");
-        file.FullPath += ".renamed"; Assert(vm.StatusSelectedPath == file.FullPath, "Rename did not update path.");
+        var renamedPath = file.FullPath + ".renamed";
+        using (var stream = System.IO.File.Create(renamedPath)) stream.SetLength(2160067);
+        file.FullPath = renamedPath; Assert(vm.StatusSelectedPath == file.FullPath, "Rename did not update path.");
+        Wait(() => vm.StatusSizeText == "2.06 MB");
         file.Size = 4096; Assert(vm.StatusSizeText == "4.00 KB", "Size metadata update did not reach status.");
         Select(vm, folder); Assert(vm.StatusSelectedPath == folder.FullPath && vm.StatusSizeText == "", "Folder must not display size.");
         Select(vm, file, second);

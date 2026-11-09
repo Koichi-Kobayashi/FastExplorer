@@ -1153,6 +1153,7 @@ namespace FastExplorer.Views.Pages
                         addToFavoritesCommand: ViewModel?.AddCurrentPathToFavoritesCommand, // AddCurrentPathToFavoritesCommandを渡す（ExplorerPageViewModelから取得）
                         currentPath: folderPath,
                         explorerViewModel: viewModel, // ExplorerViewModelを渡す（ファイル作成などの操作に使用）
+                        pasteCommand: targetTab == null ? null : new AsyncRelayCommand(() => PasteAndRevealAsync(targetTab)),
                         sortByColumnAction: (columnName) =>
                         {
                             if (viewModel != null)
@@ -1459,6 +1460,7 @@ namespace FastExplorer.Views.Pages
         private void HostWindow_PreviewMouseDown(object sender, MouseButtonEventArgs e)
         {
             ++_navigationFocusRevision;
+            ++_pasteInputRevision;
             if (TryCommitGridRenameRightClick(e)) return;
             // クリック元
             var source = e.OriginalSource as DependencyObject;
@@ -1480,6 +1482,7 @@ namespace FastExplorer.Views.Pages
 
         private void HostWindow_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            ++_pasteInputRevision;
             if (e.Key == Key.Escape && _renamingDataGridRow != null)
             {
                 CancelRename();
@@ -1592,7 +1595,10 @@ namespace FastExplorer.Views.Pages
             if (propertyName is nameof(ExplorerPageViewModel.SelectedTab) or nameof(ExplorerPageViewModel.SelectedLeftPaneTab)
                 or nameof(ExplorerPageViewModel.SelectedRightPaneTab) or nameof(ExplorerPageViewModel.ActivePane)
                 or nameof(ExplorerPageViewModel.TabDisplayMode) or nameof(ExplorerPageViewModel.IsSplitPaneEnabled))
+            {
                 ++_navigationFocusRevision;
+                ++_pasteInputRevision;
+            }
             if (propertyName == nameof(ExplorerPageViewModel.TabDisplayMode) || propertyName == nameof(ExplorerPageViewModel.IsSplitPaneEnabled))
                 PaneTabDrop.ClearAll();
             if (propertyName == nameof(ExplorerPageViewModel.TabDisplayMode))

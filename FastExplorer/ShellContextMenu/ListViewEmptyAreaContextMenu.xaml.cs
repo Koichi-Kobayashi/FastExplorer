@@ -62,7 +62,8 @@ namespace FastExplorer.ShellContextMenu
             Action<string>? openWithAction = null,
             Action<string>? showPropertiesAction = null,
             Func<Models.ViewMode>? getCurrentViewMode = null,
-            ViewModels.Pages.ExplorerViewModel? explorerViewModel = null)
+            ViewModels.Pages.ExplorerViewModel? explorerViewModel = null,
+            ICommand? pasteCommand = null)
         {
             InitializeComponent();
 
@@ -296,7 +297,7 @@ namespace FastExplorer.ShellContextMenu
             FilesContextMenuWrapper.RegisterBuiltIn(PasteShortcutMenuItem, "BuiltIn.PasteShortcut");
             if (_explorerViewModel != null)
             {
-                var paste = new MenuItem { Header = LocalizationHelper.GetString("Paste", "貼り付け"), Command = _explorerViewModel.PasteItemsCommand, IsEnabled = _explorerViewModel.CanPaste(), Background = _backgroundBrush, Foreground = _foregroundBrush };
+                var paste = new MenuItem { Header = LocalizationHelper.GetString("Paste", "貼り付け"), Command = pasteCommand ?? _explorerViewModel.PasteItemsCommand, IsEnabled = _explorerViewModel.CanPaste(), Background = _backgroundBrush, Foreground = _foregroundBrush };
                 FilesContextMenuWrapper.RegisterBuiltIn(paste, "BuiltIn.Paste");
                 Items.Insert(Items.IndexOf(PasteShortcutMenuItem), paste);
             }

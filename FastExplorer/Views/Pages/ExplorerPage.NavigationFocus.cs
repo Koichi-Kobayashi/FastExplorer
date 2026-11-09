@@ -17,6 +17,7 @@ public partial class ExplorerPage
     public static RoutedCommand NavigateBreadcrumbCommand { get; } = new();
 
     private int _navigationFocusRevision;
+    private int _pasteInputRevision;
     private sealed record ListNavigation(string Origin, int Version, Task Completion);
     private readonly Dictionary<ExplorerTab, ListNavigation> _listNavigations = new();
 
@@ -181,6 +182,7 @@ public partial class ExplorerPage
 
     private async Task PasteFromKeyboardAsync(ExplorerTab tab)
     {
+        int inputRevision = _pasteInputRevision;
         var model = tab.ViewModel;
         if (_listNavigations.TryGetValue(tab, out var request) && !request.Completion.IsCompleted &&
             NavigationPathIdentity.Equals(request.Origin, model.CurrentPath))
@@ -192,6 +194,52 @@ public partial class ExplorerPage
                 NavigationPathIdentity.Equals(request.Origin, model.CurrentPath) ||
                 CutClipboardState.GetSequence() != sequence) return;
         }
-        if (model.PasteItemsCommand.CanExecute(null)) await model.PasteItemsCommand.ExecuteAsync(null);
+        if (inputRevision == _pasteInputRevision) await PasteAndRevealAsync(tab);
+    }
+
+    private async Task PasteAndRevealAsync(ExplorerTab tab)
+    {
+        var model = tab.ViewModel;
+        if (!model.PasteItemsCommand.CanExecute(null)) return;
+        var origin = Keyboard.FocusedElement;
+        int inputRevision = ++_pasteInputRevision;
+        int pathRevision = model.FolderPathRevision;
+        var previous = model.LastTransferOperation;
+        await model.PasteItemsCommand.ExecuteAsync(null);
+        bool IsCurrent() => inputRevision == _pasteInputRevision &&
+            pathRevision == model.FolderPathRevision && SelectedNavigationTab == tab;
+        if (!IsCurrent() || model.IsTagView || model.IsRecycleBinView ||
+            model.LastTransferOperation is not { } operation || ReferenceEquals(operation, previous)) return;
+        var paths = operation.Items
+            .Where(item => item.Status is TransferStatus.Success or TransferStatus.PartialSuccess)
+            .Select(item => item.DestinationPath).ToArray();
+        if (paths.Length == 0) return;
+
+        model.AfterPasteRowsPublished(paths, () => Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () =>
+        {
+            var focus = Keyboard.FocusedElement;
+            if (!IsCurrent() || Window.GetWindow(this)?.IsActive != true ||
+                FindNavigationList(tab) is not { } list || IsTextInput(focus as DependencyObject) ||
+                !(list.IsKeyboardFocusWithin || ReferenceEquals(focus, origin) || focus is null or Window)) return;
+            SelectPastedRows(list, model, paths);
+        }));
+    }
+
+    private static void SelectPastedRows(ItemsControl list, ExplorerViewModel model, string[] paths)
+    {
+        var destinations = paths.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var items = list.Items.OfType<FileSystemItem>().Where(item => destinations.Contains(item.FullPath)).ToArray();
+        if (items.Length == 0) return;
+        var selected = list is DataGrid grid ? grid.SelectedItems : ((ListView)list).SelectedItems;
+        model.BeginSelectionStatusUpdate();
+        try
+        {
+            Keyboard.Focus(list);
+            FileListDirectionalNavigation.FocusItem(list, items[0]);
+            // Focusing a cell may change WPF selection. Apply the complete set last.
+            selected.Clear();
+            foreach (var item in items) selected.Add(item);
+        }
+        finally { model.EndSelectionStatusUpdate(); }
     }
 }

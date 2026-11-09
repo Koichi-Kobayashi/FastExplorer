@@ -12,6 +12,7 @@ public partial class ExplorerViewModel
     private readonly HashSet<FileSystemItem> _statusObservedItems = new();
     private int _statusSizeRevision;
     private bool _statusRefreshPending;
+    private int _selectionStatusDeferrals;
     internal Action<string> CopyStatusPathToClipboard { get; set; } = Clipboard.SetText;
 
     [ObservableProperty]
@@ -38,6 +39,7 @@ public partial class ExplorerViewModel
     internal void RefreshStatusBar()
     {
         if (!_isBulkUpdatingItems) StatusBarText = Items.Count + LocalizationHelper.GetString("ItemsSuffix", "個の項目");
+        if (_selectionStatusDeferrals > 0) return;
         var selected = SelectedItems.Count > 0 ? SelectedItems.Distinct().ToArray()
             : SelectedItem != null ? new[] { SelectedItem } : Array.Empty<FileSystemItem>();
         var observed = selected.ToHashSet();
@@ -70,6 +72,13 @@ public partial class ExplorerViewModel
             StatusSizeText = string.Empty;
             _ = ResolveStatusSizesAsync(files, selected.Length > 1, revision);
         }
+    }
+
+    internal void BeginSelectionStatusUpdate() => ++_selectionStatusDeferrals;
+
+    internal void EndSelectionStatusUpdate()
+    {
+        if (--_selectionStatusDeferrals == 0 && !_isClosed) RefreshStatusBar();
     }
 
     private static string FormatStatusSize(double bytes, bool multiple)

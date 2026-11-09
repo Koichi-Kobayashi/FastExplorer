@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using FastExplorer.Controls;
 using FastExplorer.Models;
 using FastExplorer.Services;
@@ -24,6 +25,7 @@ internal static partial class Program
         string child = Path.Combine(parent, "child");
         Directory.CreateDirectory(child);
         File.WriteAllText(Path.Combine(child, "fixture.txt"), "test");
+        File.WriteAllText(Path.Combine(child, "second.txt"), "test");
         var owner = new ExplorerPageViewModel(new FileSystemService(), windowSettingsService: service);
         var tab = Tab("Navigation focus", service);
         owner.Tabs.Add(tab); owner.SelectedTab = tab;
@@ -118,6 +120,47 @@ internal static partial class Program
                 }
                 Complete(parent, "parent breadcrumb");
                 Await(model.NavigateToDirectoryAsync(child)); Pump();
+
+                if (!split && mode == TabDisplayMode.Top)
+                {
+                    var grid = Grid();
+                    FocusRow();
+                    grid.SelectedItems.Add(grid.Items[1]);
+                    var status = model.StatusSelectionText;
+                    var observed = new List<string>();
+                    void TrackStatus(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+                    {
+                        if (e.PropertyName == nameof(model.StatusSelectionText)) observed.Add(model.StatusSelectionText);
+                    }
+                    // Simulate WPF dropping secondary selection during a view reset.
+                    void ResetSelection(object? sender, EventArgs e) => grid.SelectedItems.Remove(grid.Items[1]);
+                    model.PropertyChanged += TrackStatus;
+                    model.ItemsViewRefreshing += ResetSelection;
+                    try { Invoke(model, "RefreshItemsView", model.FilteredItemsView!); Pump(); }
+                    finally
+                    {
+                        model.ItemsViewRefreshing -= ResetSelection;
+                        model.PropertyChanged -= TrackStatus;
+                    }
+                    Assert(grid.SelectedItems.Count == 2 && model.StatusSelectionText == status && observed.Count == 0,
+                        "Refreshing a multi-selection never publishes an intermediate single-file path");
+
+                    string pastedPath = Path.Combine(child, "newly-pasted.txt");
+                    File.WriteAllText(pastedPath, "published paste");
+                    bool revealed = false;
+                    model.AfterPasteRowsPublished([pastedPath], () => page.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () =>
+                    {
+                        typeof(ExplorerPage).GetMethod("SelectPastedRows", BindingFlags.Static | BindingFlags.NonPublic)!
+                            .Invoke(null, [grid, model, new[] { pastedPath, Path.Combine(child, "fixture.txt") }]);
+                        revealed = true;
+                    }));
+                    WaitForTags(() => revealed);
+                    Pump();
+                    var pastedNames = grid.SelectedItems.Cast<FileSystemItem>().Select(item => item.Name).ToHashSet();
+                    Assert(revealed && pastedNames.SetEquals(["newly-pasted.txt", "fixture.txt"]) &&
+                        grid.IsKeyboardFocusWithin && grid.CurrentItem is FileSystemItem focused && pastedNames.Contains(focused.Name),
+                        "Paste reveal waits for published rows and focuses one of the two selected destinations");
+                }
 
                 // Hold the completion after publishing the new rows, then move focus to the editor.
                 var release = new TaskCompletionSource();
