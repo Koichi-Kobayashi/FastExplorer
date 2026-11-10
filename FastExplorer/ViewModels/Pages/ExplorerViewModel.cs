@@ -4240,13 +4240,8 @@ namespace FastExplorer.ViewModels.Pages
 
                 // All probes, identity/history capture, native I/O and tag updates
                 // run on a tracked worker, including for slow SMB paths.
-                var result = await _fileSystemService.RenameItemWithHistoryAsync(oldPath, newName);
-                
-                if (!result.Success)
-                {
-                    await ShowErrorMessageAsync(result.Error ?? LocalizationHelper.GetString("RenameFailed"));
-                    return; // エラーを表示して終了（例外はスローしない）
-                }
+                var result = await RenameFeedback.RunAsync(_fileSystemService, oldPath, newName, DialogPresentation.ActiveOwner());
+                if (!result.Success) return;
 
                 // Undo/Redo操作を記録
                 var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;

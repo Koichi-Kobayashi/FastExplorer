@@ -1086,8 +1086,13 @@ Cette action est irréversible.</value>
   <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>Toujours ajouter à la fin</value></data>
   <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>Ajouter après l&apos;onglet sélectionné</value></data>
   <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>Ajouter le dossier actuel aux favoris</value></data>
-  <data name="RenameErrorInUse" xml:space="preserve"><value>Le fichier ou le dossier est utilisé. Fermez l&apos;application qui l&apos;utilise et réessayez.</value></data>
-  <data name="RenameErrorAccessDenied" xml:space="preserve"><value>Vous n&apos;avez pas l&apos;autorisation de renommer cet élément.</value></data>
+  <data name="RenameErrorInUse" xml:space="preserve"><value>Un autre programme utilise ce fichier ou ce dossier. Fermez ce programme et réessayez.</value></data>
+  <data name="RenameErrorLocked" xml:space="preserve"><value>Ce fichier ou ce dossier est verrouillé. Réessayez après son déverrouillage.</value></data>
+  <data name="RenameErrorAccessDenied" xml:space="preserve"><value>L’accès à ce fichier ou à ce dossier a été refusé.</value></data>
+  <data name="RenameErrorDirectoryAccessDenied" xml:space="preserve"><value>L’accès à ce dossier a été refusé.&#10;&#10;Si un programme utilise un élément du dossier, fermez-le et réessayez.</value></data>
+  <data name="RenameErrorInvalidPath" xml:space="preserve"><value>Le chemin utilisé pour le renommage est incorrect.</value></data>
+  <data name="RenameErrorNetwork" xml:space="preserve"><value>Une erreur réseau a empêché le renommage.</value></data>
+  <data name="RenameRetry" xml:space="preserve"><value>Réessayer</value></data>
   <data name="RenameErrorAlreadyExists" xml:space="preserve"><value>Un fichier ou un dossier du même nom existe déjà.</value></data>
   <data name="RenameErrorNotFound" xml:space="preserve"><value>L&apos;élément à renommer est introuvable.</value></data>
   <data name="RenameErrorPathTooLong" xml:space="preserve"><value>Le chemin ou le nom du fichier est trop long.</value></data>

@@ -535,16 +535,7 @@ namespace FastExplorer.Services
             if (string.Equals(oldPath, newPath, StringComparison.Ordinal))
                 return false;
 
-            // 移動先に既に同じ名前のファイル/フォルダーが存在する場合はエラー
-            if (!string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase) &&
-                (File.Exists(newPath) || Directory.Exists(newPath)))
-                throw new IOException("The rename destination already exists.", unchecked((int)0x800700B7));
-
-            // GetAttributes preserves access/sharing errors which Exists would hide as "missing".
-            var directory = File.GetAttributes(oldPath).HasFlag(FileAttributes.Directory);
-            var identity = FileIdentity.CaptureRequired(oldPath);
-            RenameExpectedItem(oldPath, newPath, directory, identity);
-
+            ExecuteRename(CaptureRename(oldPath, newPath));
             return true;
         }
 

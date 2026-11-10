@@ -32,6 +32,26 @@ namespace FastExplorer.Models
         internal static RenameOperation FromPending(string source, string destination, bool directory, FastExplorer.Services.FileSystemService service)
             => new(source, destination, directory, service, FastExplorer.Services.FileIdentity.CaptureRequired(source));
 
+        internal bool IsDirectory => _isDirectory;
+
+        internal void ExecutePending()
+        {
+            if (_oldLocation is not { IsCurrent: true } || _newLocation is not { IsCurrent: true } ||
+                _identity is not { } identity)
+                throw new IOException("The rename source or destination folder could not be verified.");
+
+            if (!string.Equals(_oldPath, _newPath, StringComparison.OrdinalIgnoreCase))
+            {
+                int error = FastExplorer.Services.FilePathProbe.ReadAttributes(_newPath, out _);
+                if (error == 0) error = 183; // ERROR_ALREADY_EXISTS
+                if (error is not (2 or 3)) throw new System.ComponentModel.Win32Exception(error);
+            }
+
+            // The move opens and validates the original identity, then renames that
+            // same handle without replacing a destination created after the probe.
+            _identity = _fileSystemService.RenameExpectedItem(_oldPath, _newPath, _isDirectory, identity);
+        }
+
         private RenameOperation(string oldPath, string newPath, bool isDirectory, FastExplorer.Services.FileSystemService? fileSystemService, FastExplorer.Services.FileIdentity? identity)
         {
             _fileSystemService = fileSystemService ?? new FastExplorer.Services.FileSystemService();

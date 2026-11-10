@@ -7,6 +7,7 @@ using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
@@ -159,6 +160,7 @@ internal static partial class Program
                     Invoke(page, "CancelRename"); Pump();
                     Assert(cancelItem.FullPath == cancelPath && Directory.Exists(cancelPath) &&
                         !((IEditableCollectionView)grid.ItemsSource).IsEditingItem, "Escape cancels without a filesystem rename");
+                    CheckLockedRenameCancellation(page, window, grid, cancelItem);
                     // Exercise the captured-target continuation and sort deferral,
                     // independently of physical mouse input.
                     foreach (int column in new[] { 0 })
@@ -265,6 +267,47 @@ internal static partial class Program
             }
             finally { window.Close(); Pump(); }
         }
+    }
+
+    private static void CheckLockedRenameCancellation(ExplorerPage page, Window window, DataGrid grid, FileSystemItem item)
+    {
+        var source = item.FullPath;
+        var originalName = item.Name;
+        var draft = "must-not-be-displayed-" + Guid.NewGuid().ToString("N");
+        using var held = File.Create(Path.Combine(source, "open-child.txt"));
+        typeof(ExplorerPage).GetMethod("StartRename", BindingFlags.Instance | BindingFlags.NonPublic,
+            null, [typeof(DataGrid), typeof(FileSystemItem)], null)!.Invoke(page, [grid, item]);
+        Pump();
+        var editor = (TextBox)GetField(page, "_renameTextBox")!;
+        Keyboard.Focus(editor);
+        editor.Text = draft;
+
+        bool originalDuringDialog = false;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(25) };
+        timer.Tick += (_, _) =>
+        {
+            var dialog = Application.Current.Windows.OfType<Wpf.Ui.Controls.MessageBox>()
+                .FirstOrDefault(w => w.IsVisible && w.Owner == window);
+            if (dialog == null) return;
+            originalDuringDialog = item.Name == originalName && !((IEditableCollectionView)grid.ItemsSource).IsEditingItem;
+            ((Window)dialog).Close();
+        };
+        timer.Start();
+        try
+        {
+            var enter = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(editor)!, 0, Key.Enter)
+                { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            editor.RaiseEvent(enter);
+            Await((Task)GetField(page, "_pendingGridRename")!);
+            Pump();
+        }
+        finally { timer.Stop(); }
+        Assert(originalDuringDialog && item.Name == originalName && item.FullPath == source &&
+            Directory.Exists(source) && !Directory.Exists(Path.Combine(Path.GetDirectoryName(source)!, draft)),
+            "The error dialog and cancellation must leave the grid and disk on the original name");
+        Assert(ReferenceEquals(grid.SelectedItem, item) && ReferenceEquals(grid.CurrentCell.Item, item) &&
+            grid.IsKeyboardFocusWithin && Keyboard.FocusedElement is DataGridCell,
+            "Cancelling after a failed rename returns focus to the original row");
     }
 
     private static void CheckRenameEditingEntryPoints(ExplorerPage page, Window window, DataGrid grid, ExplorerTab tab)

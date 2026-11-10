@@ -1086,8 +1086,13 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>Immer am Ende hinzufügen</value></data>
   <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>Nach dem ausgewählten Tab hinzufügen</value></data>
   <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>Aktuellen Ordner zu Favoriten hinzufügen</value></data>
-  <data name="RenameErrorInUse" xml:space="preserve"><value>Die Datei oder der Ordner wird verwendet. Schließen Sie die entsprechende App und versuchen Sie es erneut.</value></data>
-  <data name="RenameErrorAccessDenied" xml:space="preserve"><value>Sie haben keine Berechtigung zum Umbenennen dieses Elements.</value></data>
+  <data name="RenameErrorInUse" xml:space="preserve"><value>Ein anderes Programm verwendet diese Datei oder diesen Ordner. Schließen Sie das Programm und versuchen Sie es erneut.</value></data>
+  <data name="RenameErrorLocked" xml:space="preserve"><value>Die Datei oder der Ordner ist gesperrt. Versuchen Sie es erneut, sobald die Sperre aufgehoben wurde.</value></data>
+  <data name="RenameErrorAccessDenied" xml:space="preserve"><value>Der Zugriff auf diese Datei oder diesen Ordner wurde verweigert.</value></data>
+  <data name="RenameErrorDirectoryAccessDenied" xml:space="preserve"><value>Der Zugriff auf diesen Ordner wurde verweigert.&#10;&#10;Wenn ein Programm ein Element im Ordner verwendet, schließen Sie es und versuchen Sie es erneut.</value></data>
+  <data name="RenameErrorInvalidPath" xml:space="preserve"><value>Der zum Umbenennen verwendete Pfad ist ungültig.</value></data>
+  <data name="RenameErrorNetwork" xml:space="preserve"><value>Ein Netzwerkfehler hat das Umbenennen verhindert.</value></data>
+  <data name="RenameRetry" xml:space="preserve"><value>Erneut versuchen</value></data>
   <data name="RenameErrorAlreadyExists" xml:space="preserve"><value>Eine Datei oder ein Ordner mit diesem Namen ist bereits vorhanden.</value></data>
   <data name="RenameErrorNotFound" xml:space="preserve"><value>Das umzubenennende Element wurde nicht gefunden.</value></data>
   <data name="RenameErrorPathTooLong" xml:space="preserve"><value>Der Pfad oder Dateiname ist zu lang.</value></data>

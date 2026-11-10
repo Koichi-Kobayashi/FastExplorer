@@ -1086,8 +1086,13 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>始终添加到末尾</value></data>
   <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>添加到所选标签页之后</value></data>
   <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>将当前文件夹添加到收藏夹</value></data>
-  <data name="RenameErrorInUse" xml:space="preserve"><value>文件或文件夹正在使用中。请关闭使用它的应用后重试。</value></data>
-  <data name="RenameErrorAccessDenied" xml:space="preserve"><value>没有重命名此项目的权限。</value></data>
+  <data name="RenameErrorInUse" xml:space="preserve"><value>另一个程序正在使用此文件或文件夹。请关闭该程序，然后重试。</value></data>
+  <data name="RenameErrorLocked" xml:space="preserve"><value>此文件或文件夹已被锁定。请在解除锁定后重试。</value></data>
+  <data name="RenameErrorAccessDenied" xml:space="preserve"><value>对此文件或文件夹的访问被拒绝。</value></data>
+  <data name="RenameErrorDirectoryAccessDenied" xml:space="preserve"><value>对此文件夹的访问被拒绝。&#10;&#10;如果某个程序正在使用文件夹中的项目，请关闭该程序后重试。</value></data>
+  <data name="RenameErrorInvalidPath" xml:space="preserve"><value>用于重命名的路径无效。</value></data>
+  <data name="RenameErrorNetwork" xml:space="preserve"><value>由于网络错误，无法重命名。</value></data>
+  <data name="RenameRetry" xml:space="preserve"><value>重试</value></data>
   <data name="RenameErrorAlreadyExists" xml:space="preserve"><value>已存在同名的文件或文件夹。</value></data>
   <data name="RenameErrorNotFound" xml:space="preserve"><value>找不到要重命名的项目。</value></data>
   <data name="RenameErrorPathTooLong" xml:space="preserve"><value>路径或文件名过长，无法重命名。</value></data>

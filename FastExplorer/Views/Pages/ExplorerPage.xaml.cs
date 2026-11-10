@@ -10239,7 +10239,6 @@ namespace FastExplorer.Views.Pages
                         renamingTab.ViewModel.BeginRename();
 
                         bool renameSuccess = false;
-                        string? renameError = null;
                         long? renamedSize = null;
                         try
                         {
@@ -10247,9 +10246,8 @@ namespace FastExplorer.Views.Pages
                             var fileSystemService = App.Services.GetService(typeof(FileSystemService)) as FileSystemService;
                             if (fileSystemService != null)
                             {
-                                var renameResult = await fileSystemService.RenameItemWithHistoryAsync(oldPath, newName);
+                                var renameResult = await RenameFeedback.RunAsync(fileSystemService, oldPath, newName, Window.GetWindow(this));
                                 renameSuccess = renameResult.Success;
-                                renameError = renameResult.Error;
                                 renamedSize = renameResult.Size;
                                 
                                 if (renameSuccess)
@@ -10265,9 +10263,6 @@ namespace FastExplorer.Views.Pages
 
                             if (!renameSuccess)
                             {
-                                // エラーメッセージを表示
-                                await ShowRenameErrorMessageAsync(renameError ?? LocalizationHelper.GetString("RenameFailed"));
-                                
                                 // エラーが発生した場合は、TextBoxの値を元の名前に戻す
                                 if (_renameTextBox != null && _originalItemName != null)
                                 {
@@ -10396,17 +10391,8 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="message">表示するメッセージ</param>
         /// <returns>メッセージボックスの結果</returns>
-        private async Task<Wpf.Ui.Controls.MessageBoxResult> ShowRenameErrorMessageAsync(string message)
-        {
-            var messageBox = new Wpf.Ui.Controls.MessageBox
-            {
-                Title = LocalizationHelper.GetString("RenameTitle", "名前の変更"),
-                Content = message,
-                CloseButtonText = "OK",
-                Owner = Window.GetWindow(this)
-            };
-            return await messageBox.ShowCenteredAsync();
-        }
+        private Task<Wpf.Ui.Controls.MessageBoxResult> ShowRenameErrorMessageAsync(string message)
+            => RenameFeedback.ShowAsync(Window.GetWindow(this), message);
 
         /// <summary>
         /// DataGridにCellEditEndingイベントハンドラーを登録します

@@ -26,6 +26,10 @@ internal sealed class RenameDiagnostics : EventSource
     public void Stage(string operation, string stage, string phase, long elapsedMilliseconds, int thread, string apartment) =>
         WriteEvent(1, operation, stage, phase, elapsedMilliseconds, thread, apartment);
 
+    [Event(2, Level = EventLevel.Error)]
+    public void Failure(string stage, string exceptionType, int hresult, int win32Code) =>
+        WriteEvent(2, stage, exceptionType, hresult, win32Code);
+
     private sealed class Scope : IDisposable
     {
         private readonly string _stage, _operation;

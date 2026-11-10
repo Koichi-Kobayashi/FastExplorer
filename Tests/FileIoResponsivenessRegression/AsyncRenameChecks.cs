@@ -12,13 +12,13 @@ internal static partial class Program
         internal bool Fail, InputReplied;
         internal int Calls, WorkerThread;
         internal SlowRenameService() : base((_, _) => { }) { }
-        protected override bool RenameItemCore(string path, string name)
+        protected override void ExecuteRename(RenameOperation operation)
         {
             Interlocked.Increment(ref Calls); WorkerThread = Environment.CurrentManagedThreadId;
             InputReplied = InputGate(); Entered.Set();
             if (!Release.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException("Rename test did not release I/O.");
-            if (Fail) throw new IOException("injected SMB sharing violation");
-            return base.RenameItemCore(path, name);
+            if (Fail) throw new IOException("injected I/O failure");
+            base.ExecuteRename(operation);
         }
     }
     private static void CheckAsyncRename()
@@ -49,7 +49,7 @@ internal static partial class Program
             Assert(Property<bool>(result, "Success") == !fail, "Rename success/failure result is wrong.");
             if (fail)
             {
-                Assert(Property<string>(result, "Error") == FastExplorer.Helpers.LocalizationHelper.GetString("RenameErrorFailed") &&
+                Assert(Property<string>(result, "Error").Contains("injected I/O failure (HRESULT 0x80131620)") &&
                     (File.Exists(old) || Directory.Exists(old)), "Unknown I/O failures must keep data and use a neutral rename error.");
                 Assert(result.GetType().GetProperty("History")!.GetValue(result) == null, "Failed rename registered undo history.");
             }

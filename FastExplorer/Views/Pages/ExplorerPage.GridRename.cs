@@ -36,13 +36,26 @@ public partial class ExplorerPage
         CancelDelayedRename();
         tab.ViewModel.BeginRename();
         LogRenameInputState("GridCommit:begin");
+        bool editorClosed = false;
+        void CloseEditor()
+        {
+            if (editorClosed) return;
+            editorClosed = true;
+            // The modal can move focus and commit the binding group. Discard the
+            // draft before it opens; the captured name remains available for Retry.
+            editor.SetCurrentValue(TextBox.TextProperty, oldName);
+            if (restoreFocus && editor.IsKeyboardFocusWithin) Keyboard.Focus(grid);
+            grid.CancelEdit(DataGridEditingUnit.Cell);
+            grid.CancelEdit(DataGridEditingUnit.Row);
+        }
+
         try
         {
             FileSystemService.RenameResult? result = null;
             if (!string.IsNullOrWhiteSpace(name) && name != oldName)
             {
                 var service = (FileSystemService)App.Services.GetService(typeof(FileSystemService))!;
-                result = await service.RenameItemWithHistoryAsync(oldPath, name);
+                result = await RenameFeedback.RunAsync(service, oldPath, name, Window.GetWindow(this), CloseEditor);
                 LogRenameInputState(result.Success ? "GridCommit:filesystem-success" : "GridCommit:filesystem-failure");
             }
 
@@ -51,9 +64,7 @@ public partial class ExplorerPage
             // Remove keyboard focus from the editor BEFORE its visual is removed.
             // Otherwise WPF queues its orphan-focus recovery to the Window, which
             // can override the new row focus after the transaction has completed.
-            if (restoreFocus && editor.IsKeyboardFocusWithin) Keyboard.Focus(grid);
-            grid.CancelEdit(DataGridEditingUnit.Cell);
-            grid.CancelEdit(DataGridEditingUnit.Row);
+            CloseEditor();
             bool sameContext = ReferenceEquals(context, grid.DataContext) && tab.ViewModel.Items.Contains(item);
             if (result?.Success == true)
             {
@@ -87,13 +98,10 @@ public partial class ExplorerPage
             }
             EndRename(success: result?.Success == true, endGridEdit: false);
             LogRenameInputState("GridCommit:reconciled");
-            if (result is { Success: false })
-                await ShowRenameErrorMessageAsync(result.Error ?? LocalizationHelper.GetString("RenameFailed"));
         }
         catch (Exception error)
         {
-            grid.CancelEdit(DataGridEditingUnit.Cell);
-            grid.CancelEdit(DataGridEditingUnit.Row);
+            CloseEditor();
             EndRename(endGridEdit: false);
             await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailedWithError", new object[] { error.Message }));
         }

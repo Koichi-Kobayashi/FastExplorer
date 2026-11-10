@@ -1086,8 +1086,13 @@ Esta acción no se puede deshacer.</value>
   <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>Añadir siempre al final</value></data>
   <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>Añadir después de la pestaña seleccionada</value></data>
   <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>Añadir la carpeta actual a favoritos</value></data>
-  <data name="RenameErrorInUse" xml:space="preserve"><value>El archivo o la carpeta está en uso. Cierra la aplicación que lo utiliza e inténtalo de nuevo.</value></data>
-  <data name="RenameErrorAccessDenied" xml:space="preserve"><value>No tienes permiso para cambiar el nombre de este elemento.</value></data>
+  <data name="RenameErrorInUse" xml:space="preserve"><value>Otro programa está usando este archivo o carpeta. Cierra ese programa y vuelve a intentarlo.</value></data>
+  <data name="RenameErrorLocked" xml:space="preserve"><value>El archivo o la carpeta está bloqueado. Vuelve a intentarlo cuando se quite el bloqueo.</value></data>
+  <data name="RenameErrorAccessDenied" xml:space="preserve"><value>Se denegó el acceso a este archivo o carpeta.</value></data>
+  <data name="RenameErrorDirectoryAccessDenied" xml:space="preserve"><value>Se denegó el acceso a esta carpeta.&#10;&#10;Si un programa está usando algún elemento de la carpeta, ciérralo y vuelve a intentarlo.</value></data>
+  <data name="RenameErrorInvalidPath" xml:space="preserve"><value>La ruta usada para cambiar el nombre no es válida.</value></data>
+  <data name="RenameErrorNetwork" xml:space="preserve"><value>Un error de red impidió cambiar el nombre.</value></data>
+  <data name="RenameRetry" xml:space="preserve"><value>Reintentar</value></data>
   <data name="RenameErrorAlreadyExists" xml:space="preserve"><value>Ya existe un archivo o una carpeta con el mismo nombre.</value></data>
   <data name="RenameErrorNotFound" xml:space="preserve"><value>No se encontró el elemento cuyo nombre se quería cambiar.</value></data>
   <data name="RenameErrorPathTooLong" xml:space="preserve"><value>La ruta o el nombre del archivo es demasiado largo.</value></data>

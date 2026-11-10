@@ -1259,7 +1259,7 @@ namespace FastExplorer.Services
                     return _fileSystemService.RenameExpectedItem(oldPath, newPath, directory, identity);
                 });
             }
-            catch (Exception error) { return CommandResult.Fail(RenameErrors.Message(error)); }
+            catch (Exception error) { return CommandResult.Fail(RenameErrors.Describe(error, directory: false).Message); }
 
             RefreshRequested?.Invoke(context.TargetPane);
             return CommandResult.Ok($"名前を変更しました: {oldName} → {newName}");

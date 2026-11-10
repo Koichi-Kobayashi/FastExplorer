@@ -1086,8 +1086,13 @@ Ctrl+C, X, V: कॉपी, कट, पेस्ट / Ctrl+Z, Y: पूर्व
   <data name="SideTabInsertionPositionEnd" xml:space="preserve"><value>हमेशा अंत में जोड़ें</value></data>
   <data name="SideTabInsertionPositionAfterSelected" xml:space="preserve"><value>चुने हुए टैब के बाद जोड़ें</value></data>
   <data name="AddCurrentFolderToFavorites" xml:space="preserve"><value>वर्तमान फ़ोल्डर को पसंदीदा में जोड़ें</value></data>
-  <data name="RenameErrorInUse" xml:space="preserve"><value>फ़ाइल या फ़ोल्डर उपयोग में है। उसका उपयोग कर रहे ऐप को बंद करके पुनः प्रयास करें।</value></data>
-  <data name="RenameErrorAccessDenied" xml:space="preserve"><value>आपको इस आइटम का नाम बदलने की अनुमति नहीं है।</value></data>
+  <data name="RenameErrorInUse" xml:space="preserve"><value>कोई दूसरा प्रोग्राम इस फ़ाइल या फ़ोल्डर का उपयोग कर रहा है। उस प्रोग्राम को बंद करके फिर से कोशिश करें।</value></data>
+  <data name="RenameErrorLocked" xml:space="preserve"><value>यह फ़ाइल या फ़ोल्डर लॉक है। लॉक हटने के बाद फिर से कोशिश करें।</value></data>
+  <data name="RenameErrorAccessDenied" xml:space="preserve"><value>इस फ़ाइल या फ़ोल्डर का ऐक्सेस अस्वीकार कर दिया गया।</value></data>
+  <data name="RenameErrorDirectoryAccessDenied" xml:space="preserve"><value>इस फ़ोल्डर का ऐक्सेस अस्वीकार कर दिया गया।&#10;&#10;अगर कोई प्रोग्राम फ़ोल्डर में किसी आइटम का उपयोग कर रहा है, तो उसे बंद करके फिर से कोशिश करें।</value></data>
+  <data name="RenameErrorInvalidPath" xml:space="preserve"><value>नाम बदलने के लिए इस्तेमाल किया गया पाथ अमान्य है।</value></data>
+  <data name="RenameErrorNetwork" xml:space="preserve"><value>नेटवर्क की गड़बड़ी के कारण नाम नहीं बदला जा सका।</value></data>
+  <data name="RenameRetry" xml:space="preserve"><value>फिर से कोशिश करें</value></data>
   <data name="RenameErrorAlreadyExists" xml:space="preserve"><value>इसी नाम की फ़ाइल या फ़ोल्डर पहले से मौजूद है।</value></data>
   <data name="RenameErrorNotFound" xml:space="preserve"><value>नाम बदलने वाला आइटम नहीं मिला।</value></data>
   <data name="RenameErrorPathTooLong" xml:space="preserve"><value>पथ या फ़ाइल का नाम बहुत लंबा है।</value></data>
