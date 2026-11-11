@@ -1147,6 +1147,9 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="RemoveFavorite" xml:space="preserve"><value>从收藏夹中移除</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
+  <data name="Guide1823Body" xml:space="preserve"><value>• 修复了按 F2 开始重命名时应用可能无响应的问题。
+• 改进了重命名失败时的提示，可区分项目正在使用、已锁定、访问被拒绝、路径无效和网络错误等原因。
+• 如果项目正在使用或已锁定等临时问题导致无法重命名，可在解决问题后直接从对话框重试。</value></data>
   <data name="Guide1822Body" xml:space="preserve"><value>• 可以在专用列表中搜索收藏项。侧边栏只显示已固定的收藏项。
 • 桌面、下载等标准文件夹和回收站默认固定。手动添加的标准文件夹也会按应用的显示语言显示名称。
 • 导航窗格的切换按钮获得焦点时，可按右箭头键打开窗格，按左箭头键关闭窗格。

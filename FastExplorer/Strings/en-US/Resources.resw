@@ -1209,6 +1209,9 @@ This action cannot be undone.</value>
   <data name="RemoveFavorite" xml:space="preserve"><value>Remove from favorites</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide1823Body" xml:space="preserve"><value>• Fixed an issue where the app could freeze when starting a rename with F2.
+• Improved rename error messages to distinguish causes such as items in use, locks, access denied, invalid paths, and network errors.
+• When a rename is blocked by a temporary condition such as an item being in use or locked, you can resolve it and retry from the dialog.</value></data>
   <data name="Guide1822Body" xml:space="preserve"><value>• Search favorites in a dedicated list. The sidebar displays only favorites you pin.
 • Standard folders such as Desktop and Downloads, along with the Recycle Bin, are pinned by default. Manually added standard folders also display names in the app’s language.
 • When the navigation pane toggle has focus, press Right Arrow to open the pane or Left Arrow to close it.

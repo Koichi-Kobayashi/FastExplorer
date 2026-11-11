@@ -1147,6 +1147,9 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="RemoveFavorite" xml:space="preserve"><value>Aus Favoriten entfernen</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide1823Body" xml:space="preserve"><value>• Ein Problem wurde behoben, bei dem die App beim Starten der Umbenennung mit F2 nicht mehr reagierte.
+• Die Fehlermeldungen beim Umbenennen unterscheiden jetzt genauer zwischen verwendeten oder gesperrten Elementen, verweigertem Zugriff, ungültigen Pfaden und Netzwerkfehlern.
+• Ist ein Element in Verwendung oder gesperrt, können Sie nach Behebung der Ursache den Vorgang im Dialog erneut versuchen.</value></data>
   <data name="Guide1822Body" xml:space="preserve"><value>• Favoriten lassen sich in einer eigenen Liste durchsuchen. Die Seitenleiste zeigt nur angeheftete Favoriten.
 • Standardordner wie Desktop und Downloads sowie der Papierkorb sind standardmäßig angeheftet. Auch manuell hinzugefügte Standardordner werden in der Sprache der App angezeigt.
 • Wenn die Schaltfläche des Navigationsbereichs den Fokus hat, öffnet die rechte Pfeiltaste den Bereich und die linke schließt ihn.

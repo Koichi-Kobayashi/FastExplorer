@@ -1147,6 +1147,9 @@ Cette action est irréversible.</value>
   <data name="RemoveFavorite" xml:space="preserve"><value>Retirer des favoris</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1823Body" xml:space="preserve"><value>• Correction d’un blocage possible de l’application lors du lancement d’un renommage avec F2.
+• Les messages d’échec du renommage distinguent mieux les éléments en cours d’utilisation ou verrouillés, les accès refusés, les chemins non valides et les erreurs réseau.
+• Lorsqu’un problème temporaire empêche le renommage, par exemple si un élément est utilisé ou verrouillé, vous pouvez le résoudre puis réessayer depuis la boîte de dialogue.</value></data>
   <data name="Guide1822Body" xml:space="preserve"><value>• Recherchez vos favoris dans une liste dédiée. La barre latérale affiche uniquement les favoris épinglés.
 • Les dossiers standard comme Bureau et Téléchargements, ainsi que la Corbeille, sont épinglés par défaut. Les dossiers standard ajoutés manuellement s’affichent aussi dans la langue de l’application.
 • Lorsque le bouton du volet de navigation a le focus, la flèche droite ouvre le volet et la flèche gauche le ferme.

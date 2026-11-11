@@ -1147,6 +1147,9 @@ Ctrl+C, X, V: 복사, 잘라내기, 붙여넣기 / Ctrl+Z, Y: 실행 취소, 다
   <data name="RemoveFavorite" xml:space="preserve"><value>즐겨찾기에서 제거</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>2026년 10월 4일 이후의 Git 변경 사항을 버전 태그별로 묶어 최신순으로 표시합니다.</value></data>
+  <data name="Guide1823Body" xml:space="preserve"><value>• F2 키로 이름 변경을 시작할 때 앱이 응답하지 않는 문제를 수정했습니다.
+• 이름 변경에 실패하면 사용 중, 잠김, 액세스 거부, 잘못된 경로, 네트워크 오류 등 원인에 맞는 메시지를 표시하도록 개선했습니다.
+• 사용 중이거나 잠긴 항목 등 일시적인 문제로 이름을 변경할 수 없는 경우, 문제를 해결한 뒤 대화 상자에서 다시 시도할 수 있습니다.</value></data>
   <data name="Guide1822Body" xml:space="preserve"><value>• 전용 목록에서 즐겨찾기를 검색할 수 있습니다. 사이드바에는 고정한 즐겨찾기만 표시됩니다.
 • 바탕 화면과 다운로드 등 표준 폴더와 휴지통을 기본으로 고정합니다. 수동으로 추가한 표준 폴더도 앱의 표시 언어에 맞는 이름으로 표시됩니다.
 • 탐색 창의 전환 버튼에 포커스가 있을 때 오른쪽 화살표 키로 열고 왼쪽 화살표 키로 닫을 수 있습니다.

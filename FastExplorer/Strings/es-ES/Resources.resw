@@ -1147,6 +1147,9 @@ Esta acción no se puede deshacer.</value>
   <data name="RemoveFavorite" xml:space="preserve"><value>Quitar de favoritos</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Cambios de Git desde el 4 de octubre de 2026, agrupados por etiqueta de versión, del más reciente al más antiguo.</value></data>
+  <data name="Guide1823Body" xml:space="preserve"><value>• Se corrigió un problema que podía bloquear la aplicación al iniciar un cambio de nombre con F2.
+• Se mejoraron los mensajes de error al cambiar nombres para distinguir causas como elementos en uso o bloqueados, acceso denegado, rutas no válidas y errores de red.
+• Si una causa temporal impide cambiar el nombre, como un elemento en uso o bloqueado, puede resolverla y volver a intentarlo desde el cuadro de diálogo.</value></data>
   <data name="Guide1822Body" xml:space="preserve"><value>• Ahora puede buscar favoritos en una lista propia. La barra lateral muestra solo los favoritos anclados.
 • Las carpetas estándar como Escritorio y Descargas, así como la Papelera, se anclan de forma predeterminada. Las carpetas estándar añadidas manualmente también muestran su nombre en el idioma de la aplicación.
 • Cuando el botón del panel de navegación tiene el foco, la flecha derecha abre el panel y la izquierda lo cierra.
