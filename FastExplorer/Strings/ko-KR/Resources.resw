@@ -1147,6 +1147,8 @@ Ctrl+C, X, V: 복사, 잘라내기, 붙여넣기 / Ctrl+Z, Y: 실행 취소, 다
   <data name="RemoveFavorite" xml:space="preserve"><value>즐겨찾기에서 제거</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>2026년 10월 4일 이후의 Git 변경 사항을 버전 태그별로 묶어 최신순으로 표시합니다.</value></data>
+  <data name="Guide1824Body" xml:space="preserve"><value>• 자세히 보기에서 이름을 편집하는 중 다른 항목을 클릭하면 편집을 확정하고 선택과 키보드 포커스를 클릭한 항목으로 옮기도록 수정했습니다.
+• 새로 선택한 항목의 이름을 다시 클릭하면 직전 이름 변경 직후에도 편집을 시작할 수 있습니다.</value></data>
   <data name="Guide1823Body" xml:space="preserve"><value>• F2 키로 이름 변경을 시작할 때 앱이 응답하지 않는 문제를 수정했습니다.
 • 이름 변경에 실패하면 사용 중, 잠김, 액세스 거부, 잘못된 경로, 네트워크 오류 등 원인에 맞는 메시지를 표시하도록 개선했습니다.
 • 사용 중이거나 잠긴 항목 등 일시적인 문제로 이름을 변경할 수 없는 경우, 문제를 해결한 뒤 대화 상자에서 다시 시도할 수 있습니다.</value></data>

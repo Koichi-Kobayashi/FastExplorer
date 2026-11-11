@@ -1147,6 +1147,8 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="RemoveFavorite" xml:space="preserve"><value>Aus Favoriten entfernen</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide1824Body" xml:space="preserve"><value>• Wenn Sie in der Detailansicht beim Bearbeiten eines Namens auf ein anderes Element klicken, wird die Bearbeitung übernommen. Auswahl und Tastaturfokus wechseln zum angeklickten Element.
+• Ein weiterer Klick auf den Namen des neu ausgewählten Elements startet die Bearbeitung auch direkt nach dem vorherigen Umbenennen.</value></data>
   <data name="Guide1823Body" xml:space="preserve"><value>• Ein Problem wurde behoben, bei dem die App beim Starten der Umbenennung mit F2 nicht mehr reagierte.
 • Die Fehlermeldungen beim Umbenennen unterscheiden jetzt genauer zwischen verwendeten oder gesperrten Elementen, verweigertem Zugriff, ungültigen Pfaden und Netzwerkfehlern.
 • Ist ein Element in Verwendung oder gesperrt, können Sie nach Behebung der Ursache den Vorgang im Dialog erneut versuchen.</value></data>

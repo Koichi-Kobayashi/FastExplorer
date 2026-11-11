@@ -1147,6 +1147,8 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="RemoveFavorite" xml:space="preserve"><value>从收藏夹中移除</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
+  <data name="Guide1824Body" xml:space="preserve"><value>• 在详细信息视图中编辑名称时，点击其他项目会确认当前编辑，并将选中状态和键盘焦点移到所点击的项目。
+• 再次点击新选中项目的名称即可开始编辑，即使刚完成上一次重命名也可以。</value></data>
   <data name="Guide1823Body" xml:space="preserve"><value>• 修复了按 F2 开始重命名时应用可能无响应的问题。
 • 改进了重命名失败时的提示，可区分项目正在使用、已锁定、访问被拒绝、路径无效和网络错误等原因。
 • 如果项目正在使用或已锁定等临时问题导致无法重命名，可在解决问题后直接从对话框重试。</value></data>
