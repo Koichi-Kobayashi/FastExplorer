@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using Chappy.Wpf.Controls.Behaviors;
 using Chappy.Wpf.Controls.Util;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
@@ -15,9 +16,10 @@ public partial class ExplorerPage
     private Task? _pendingGridRename;
     private bool _gridRenameContextMenuPending;
 
-    private Task CommitDataGridRenameAsync() => _pendingGridRename ??= CompleteDataGridRenameAsync();
+    private Task CommitDataGridRenameAsync(bool itemClick = false) =>
+        _pendingGridRename ??= CompleteDataGridRenameAsync(itemClick);
 
-    private async Task CompleteDataGridRenameAsync()
+    private async Task CompleteDataGridRenameAsync(bool itemClick)
     {
         var item = _renamingItem;
         var tab = _renamingTab;
@@ -30,11 +32,14 @@ public partial class ExplorerPage
         var name = editor.Text.Trim();
         // Only an editor which owned focus may restore it. Clicking elsewhere
         // (including the other pane) must keep the user's new focus destination.
-        bool restoreFocus = editor.IsKeyboardFocusWithin;
+        bool restoreFocus = !itemClick && editor.IsKeyboardFocusWithin;
         _isCommittingRename = true;
         editor.IsReadOnly = true;
         CancelDelayedRename();
         tab.ViewModel.BeginRename();
+        // Refresh must capture the clicked row after the model leaves rename
+        // mode, when the list can preserve selection and keyboard focus again.
+        using var clickRefreshLease = itemClick ? tab.ViewModel.DeferItemsViewRefresh() : null;
         LogRenameInputState("GridCommit:begin");
         bool editorClosed = false;
         void CloseEditor()
@@ -44,13 +49,22 @@ public partial class ExplorerPage
             // The modal can move focus and commit the binding group. Discard the
             // draft before it opens; the captured name remains available for Retry.
             editor.SetCurrentValue(TextBox.TextProperty, oldName);
-            if (restoreFocus && editor.IsKeyboardFocusWithin) Keyboard.Focus(grid);
+            if (editor.IsKeyboardFocusWithin && (restoreFocus || itemClick)) Keyboard.Focus(grid);
             grid.CancelEdit(DataGridEditingUnit.Cell);
             grid.CancelEdit(DataGridEditingUnit.Row);
         }
 
         try
         {
+            if (itemClick)
+            {
+                CloseEditor();
+                _isRenaming = false;
+                // Let the original click select/focus its row before any sort or
+                // refresh replaces the containers on the mouse event route.
+                await Dispatcher.Yield(DispatcherPriority.Input);
+            }
+
             FileSystemService.RenameResult? result = null;
             if (!string.IsNullOrWhiteSpace(name) && name != oldName)
             {
@@ -73,10 +87,10 @@ public partial class ExplorerPage
                 if (sameContext) item = tab.ViewModel.UpdateRenamedItem(oldPath, newPath, result.Size) ?? item;
                 if (item.IsDirectory) ViewModel.UpdateTabPathsAfterRename(oldPath, newPath, tab);
             }
-            else if (sameContext)
+            else if (sameContext && (!itemClick || result != null))
             {
-                // A new item must also assume its sorted position on unchanged
-                // Enter/Escape. Refresh only after the view edit has closed.
+                // Explicit completion still refreshes after the edit closes.
+                // An unchanged click-away keeps the selected row's visual in place.
                 tab.ViewModel.RefreshItemView();
             }
             if (sameContext && !_gridRenameContextMenuPending && restoreFocus &&
@@ -110,6 +124,22 @@ public partial class ExplorerPage
             tab.ViewModel.EndRename();
             _isCommittingRename = false;
         }
+    }
+
+    private bool TryCommitGridRenameOnItemClick(MouseButtonEventArgs e)
+    {
+        if (e.Handled || e.ChangedButton != MouseButton.Left || !_isRenaming || _isCommittingRename ||
+            _renamingDataGridRow == null || e.OriginalSource is not DependencyObject source ||
+            BoxSelectionHitTest.IsInteractiveSource(source))
+            return false;
+
+        var item = VirtualTreeUtil.FindAncestor<DataGridRow>(source)?.Item as FileSystemItem ??
+            VirtualTreeUtil.FindAncestor<ListViewItem>(source)?.Content as FileSystemItem;
+        if (item == null || ReferenceEquals(item, _renamingItem)) return false;
+
+        _suppressDelayedRenameOnMouseUp = true;
+        _ = CommitDataGridRenameAsync(itemClick: true);
+        return true;
     }
 
     // Capture item identity, column semantics and screen position BEFORE closing

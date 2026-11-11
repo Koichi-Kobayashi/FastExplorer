@@ -141,7 +141,7 @@ internal static partial class Program
                             $"Sorted item retains selection, currency and keyboard focus: split={split}, tabs={placement}, pane={tab.Title}, change={change}, selected={ReferenceEquals(grid.SelectedItem, item)}, current={ReferenceEquals(grid.CurrentCell.Item, item)}, within={grid.IsKeyboardFocusWithin}, focus={Keyboard.FocusedElement?.GetType().Name}, active={window.IsActive}, visible={grid.IsVisible}");
                         if (change) Assert(!Directory.Exists(oldPath), "Old filesystem name is gone at commit completion");
                         // Repeated commit requests must refer to the same completed operation.
-                        var duplicate = (Task)typeof(ExplorerPage).GetMethod("CommitDataGridRenameAsync", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(page, null)!;
+                        var duplicate = (Task)typeof(ExplorerPage).GetMethod("CommitDataGridRenameAsync", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(page, [false])!;
                         Assert(ReferenceEquals(duplicate, pending), "Enter/LostFocus cannot execute native rename twice");
                         var focusedCell = (DataGridCell)Keyboard.FocusedElement!;
                         var open = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(focusedCell)!, 0, Key.Enter)
@@ -151,6 +151,8 @@ internal static partial class Program
                         Assert(open.Handled && tab.ViewModel.CurrentPath == expected, "Second Enter opens the renamed/unchanged folder");
                         Await(tab.ViewModel.NavigateToDirectoryAsync(paths[tab])); Pump();
                     }
+                    CheckRenameItemClick(page, grid, change: false);
+                    CheckRenameItemClick(page, grid, change: true);
                     // Escape must discard text and leave the real path intact.
                     var cancelItem = (FileSystemItem)grid.Items[190];
                     grid.SelectedItem = cancelItem;
@@ -268,6 +270,81 @@ internal static partial class Program
             }
             finally { window.Close(); Pump(); }
         }
+    }
+
+    private static void CheckRenameItemClick(ExplorerPage page, DataGrid grid, bool change)
+    {
+        var source = (FileSystemItem)grid.Items[185];
+        var target = (FileSystemItem)grid.Items[186];
+        var oldPath = source.FullPath;
+        grid.SelectedItem = source;
+        typeof(ExplorerPage).GetMethod("StartRename", BindingFlags.Instance | BindingFlags.NonPublic,
+            null, [typeof(DataGrid), typeof(FileSystemItem)], null)!.Invoke(page, [grid, source]);
+        Pump();
+        var editor = (TextBox)GetField(page, "_renameTextBox")!;
+        var draft = change ? "aaa-click-" + Guid.NewGuid().ToString("N") : source.Name;
+        editor.Text = draft;
+        grid.ScrollIntoView(target); grid.UpdateLayout();
+        var row = (DataGridRow)grid.ItemContainerGenerator.ContainerFromItem(target);
+        var cell = Descendants<DataGridCell>(row).Single(c => c.Column.SortMemberPath == "Name");
+
+        var preview = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+            { RoutedEvent = Mouse.PreviewMouseDownEvent };
+        cell.RaiseEvent(preview);
+        var commit = (Task?)GetField(page, "_pendingGridRename");
+        Assert(!preview.Handled && !((IEditableCollectionView)grid.ItemsSource).IsEditingItem &&
+            commit is { IsCompleted: false } && Directory.Exists(oldPath),
+            "The click closes the editor and reaches the target before native rename");
+        cell.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+            { RoutedEvent = Mouse.MouseDownEvent });
+        Assert(ReferenceEquals(grid.SelectedItem, target) && cell.IsKeyboardFocused,
+            "The original click selects and focuses the other row before rename completion");
+        cell.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+            { RoutedEvent = Mouse.PreviewMouseUpEvent });
+        Assert(GetField(page, "_renameDelayTimer") == null, "The selection click does not also start editing");
+        int resets = 0;
+        var itemsView = (System.Collections.Specialized.INotifyCollectionChanged)grid.ItemsSource;
+        void CountReset(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        {
+            if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset) resets++;
+        }
+        itemsView.CollectionChanged += CountReset;
+        try { Await(commit!); Pump(); }
+        finally { itemsView.CollectionChanged -= CountReset; }
+        if (!change)
+        {
+            Assert(resets == 0, $"Closing an unchanged editor on another row keeps the view stable (resets={resets})");
+            Assert(ReferenceEquals(grid.ItemContainerGenerator.ContainerFromItem(target), row) && cell.IsKeyboardFocused,
+                "The clicked row and cell retain their visual identity and focus");
+        }
+        Assert(source.Name == draft && Directory.Exists(source.FullPath) && Directory.Exists(oldPath) == !change,
+            "Clicking another item commits the pending filesystem rename");
+        Assert(ReferenceEquals(grid.SelectedItem, target) && ReferenceEquals(grid.CurrentCell.Item, target) &&
+            grid.IsKeyboardFocusWithin && Keyboard.FocusedElement is DataGridCell,
+            "Rename completion and sorting preserve the clicked row's selection and focus");
+
+        var selectedRow = (DataGridRow)grid.ItemContainerGenerator.ContainerFromItem(target);
+        var selectedCell = Descendants<DataGridCell>(selectedRow).Single(c => c.Column.SortMemberPath == "Name");
+        SetField(page, "_renameCompletedTime", DateTime.Now);
+        var secondPress = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+            { RoutedEvent = Mouse.PreviewMouseDownEvent };
+        typeof(MouseButtonEventArgs).GetProperty(nameof(MouseButtonEventArgs.ClickCount))!.SetValue(secondPress, 1);
+        selectedCell.RaiseEvent(secondPress);
+        bool hadCandidate = (bool)GetField(page, "_renameCandidate")!;
+        bool suppressMouseUp = (bool)GetField(page, "_suppressDelayedRenameOnMouseUp")!;
+        selectedCell.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+            { RoutedEvent = Mouse.PreviewMouseUpEvent });
+        Assert(GetField(page, "_renameDelayTimer") is DispatcherTimer { IsEnabled: true },
+            $"A separate click on the selected name schedules rename just after the previous edit " +
+            $"(candidate={hadCandidate}, handled={secondPress.Handled}, suppress release={suppressMouseUp})");
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (!(bool)GetField(page, "_isRenaming")! && DateTime.UtcNow < deadline)
+        { Pump(); Thread.Sleep(5); }
+        Pump();
+        Assert((bool)GetField(page, "_isRenaming")! && ReferenceEquals(GetField(page, "_renamingItem"), target) &&
+            Keyboard.FocusedElement is TextBox { IsKeyboardFocused: true },
+            "The second click opens the selected item's editor");
+        Invoke(page, "CancelRename"); Pump();
     }
 
     private static void CheckLockedRenameCancellation(ExplorerPage page, Window window, DataGrid grid, FileSystemItem item)

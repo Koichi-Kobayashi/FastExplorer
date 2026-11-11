@@ -205,7 +205,6 @@ namespace FastExplorer.Views.Pages
         private bool _isInitializing = true;
 
         private bool _renameCandidate;
-        private bool _renamePressWasSelected;
         private int _renameRequestVersion;
         private FileSystemItem? _renameCandidateItem;
         private DataGrid? _renameCandidateGrid;
@@ -260,7 +259,7 @@ namespace FastExplorer.Views.Pages
             AddHandler(Mouse.LostMouseCaptureEvent,
                 (MouseEventHandler)ExplorerPage_LostBoxSelectionCapture, handledEventsToo: true);
             AddHandler(UIElement.PreviewMouseMoveEvent,
-                new MouseEventHandler((_, e) => _cellClickSelection.Move(e)), handledEventsToo: true);
+                (MouseEventHandler)ExplorerPage_PreviewMouseMove_TrackFileListInput, handledEventsToo: true);
 
             // CommandBarにサービスを設定
             if (_commandBarService != null)
@@ -1460,7 +1459,9 @@ namespace FastExplorer.Views.Pages
         {
             ++_navigationFocusRevision;
             ++_pasteInputRevision;
+            if (e.ChangedButton == MouseButton.Left) _suppressDelayedRenameOnMouseUp = false;
             if (TryCommitGridRenameRightClick(e)) return;
+            if (TryCommitGridRenameOnItemClick(e)) return;
             // クリック元
             var source = e.OriginalSource as DependencyObject;
 
@@ -5081,9 +5082,6 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">マウスボタンイベント引数</param>
         private void ListViewItem_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            // A new press consumes the previous candidate, including the second
-            // press of a double click. MouseUp must not re-arm an old candidate.
-            CancelDelayedRename();
             _dragStartPoint = e.GetPosition(null);
             _isDragging = false;
             _draggedItem = null;
@@ -5106,21 +5104,12 @@ namespace FastExplorer.Views.Pages
 
             if (isMultiSelectMode)
             {
-                CancelDelayedRename();
                 return;
             }
 
             // ダブルクリックは遅延リネームしない（1発目で予約→2発目で誤爆しないよう必ずキャンセル）
             if (e.ClickCount >= 2)
             {
-                CancelDelayedRename();
-                return;
-            }
-
-            // リネーム直後は遅延リネームを発火させない
-            if ((DateTime.Now - _renameCompletedTime).TotalMilliseconds < 500)
-            {
-                CancelDelayedRename();
                 return;
             }
 
@@ -5139,7 +5128,6 @@ namespace FastExplorer.Views.Pages
 
             if (item == null)
             {
-                CancelDelayedRename();
                 return;
             }
 
@@ -5148,7 +5136,6 @@ namespace FastExplorer.Views.Pages
             // リネーム中は何もしない（遅延予約もキャンセル）
             if (_isRenaming)
             {
-                CancelDelayedRename();
                 return;
             }
 
@@ -5162,7 +5149,6 @@ namespace FastExplorer.Views.Pages
 
             if (itemForParent == null)
             {
-                CancelDelayedRename();
                 return;
             }
 
@@ -5274,21 +5260,6 @@ namespace FastExplorer.Views.Pages
                 parentUiListView?.Focus();
             }
 
-            // すでに選択されている行をクリックした → リネーム候補
-            if (_renamePressWasSelected && parentDataGrid != null && parentDataGrid.SelectedItems.Count == 1 && Equals(parentDataGrid.SelectedItem, item))
-            {
-                _renameCandidate = true;
-                _renameCandidateItem = item;
-                _renameCandidateGrid = parentDataGrid;
-            }
-            else
-            {
-                _renameCandidate = false;
-                _renameCandidateItem = null;
-                _renameCandidateGrid = null;
-                CancelDelayedRename();
-            }
-
         }
 
         private void CancelDelayedRename()
@@ -5305,25 +5276,34 @@ namespace FastExplorer.Views.Pages
         private void ScheduleDelayedRename(DataGrid grid, FileSystemItem item)
         {
             CancelDelayedRename();
+            var context = grid.DataContext;
 
             _renameDelayTimer = new DispatcherTimer
             {
                 Interval = RenameDelay
             };
 
-            _renameDelayTimer.Tick += (s, e) =>
+            _renameDelayTimer.Tick += async (s, e) =>
             {
                 // 1回だけ発火
                 CancelDelayedRename();
+                int requestVersion = _renameRequestVersion;
 
-                // リネーム中なら何もしない
                 if (_isRenaming) return;
 
-                // リネーム完了直後は誤爆防止（あなたの既存変数を利用）
-                if ((DateTime.Now - _renameCompletedTime).TotalMilliseconds < 500) return;
+                // An earlier edit may already be closed while its filesystem
+                // rename is still pending. Wait for its sort and focus recovery.
+                if (_isCommittingRename && _pendingGridRename is { IsCompleted: false } pending)
+                {
+                    await pending.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+                    if (!pending.IsCompletedSuccessfully) return;
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                }
 
                 // 選択が変わっていたらキャンセル（誤爆防止）
-                if (!grid.IsVisible || !grid.IsKeyboardFocusWithin || grid.SelectedItems.Count != 1 ||
+                if (requestVersion != _renameRequestVersion || _isRenaming || _isCommittingRename ||
+                    !ReferenceEquals(context, grid.DataContext) || !grid.IsVisible ||
+                    !grid.IsKeyboardFocusWithin || grid.SelectedItems.Count != 1 ||
                     Mouse.LeftButton == MouseButtonState.Pressed || !Equals(grid.SelectedItem, item)) return;
 
                 // ここでリネーム開始（あなたの overload）
@@ -5501,11 +5481,11 @@ namespace FastExplorer.Views.Pages
                 _renameCandidateGrid != null &&
                 _renameCandidateItem != null)
             {
-                // リネーム直後は誤爆防止
-                if ((DateTime.Now - _renameCompletedTime).TotalMilliseconds < 500)
-                    return;
-
-                ScheduleDelayedRename(_renameCandidateGrid, _renameCandidateItem);
+                var releasedRow = VirtualTreeUtil.FindAncestor<DataGridRow>(e.OriginalSource as DependencyObject);
+                if (ReferenceEquals(sender, _renameCandidateGrid) && ReferenceEquals(releasedRow?.Item, _renameCandidateItem))
+                    ScheduleDelayedRename(_renameCandidateGrid, _renameCandidateItem);
+                else
+                    CancelDelayedRename();
             }
         }
 
@@ -6469,7 +6449,19 @@ namespace FastExplorer.Views.Pages
                 pressedRow?.Item is FileSystemItem clickItem && !BoxSelectionHitTest.IsInteractiveSource(source))
             {
                 bool deferred = ViewModel.IsRowSelectionFirstColumnOnly && !BoxSelectBehavior.IsRowSelectionPrimaryArea(pressedGrid, source);
-                _cellClickSelection.Begin(pressedGrid, clickItem, e.GetPosition(pressedGrid), Keyboard.Modifiers, deferred);
+                var modifiers = Keyboard.Modifiers;
+                _cellClickSelection.Begin(pressedGrid, clickItem, e.GetPosition(pressedGrid), modifiers, deferred);
+                // Capture the selected name before grid handlers change selection.
+                // The split-pane row style has no left-button event setter.
+                if (!e.Handled && !_suppressDelayedRenameOnMouseUp && modifiers == ModifierKeys.None &&
+                    VirtualTreeUtil.FindAncestor<DataGridCell>(source)?.Column.SortMemberPath == "Name" &&
+                    pressedGrid.SelectedItems.Count == 1 && ReferenceEquals(pressedGrid.SelectedItem, clickItem))
+                {
+                    _renameCandidate = true;
+                    _renameCandidateItem = clickItem;
+                    _renameCandidateGrid = pressedGrid;
+                    _dragStartPoint = e.GetPosition(null);
+                }
             }
             ItemsControl? pressedList = pressedGrid;
             pressedList ??= VirtualTreeUtil.FindAncestor<ListView>(source);
@@ -6484,8 +6476,6 @@ namespace FastExplorer.Views.Pages
                     VirtualTreeUtil.FindAncestor<ListViewItem>(source)?.Content as FileSystemItem;
                 FileListDirectionalNavigation.PrepareMouse(pressedList, headerPress, pressedItem);
             }
-            _renamePressWasSelected = pressedRow != null && pressedGrid?.SelectedItems.Count == 1 &&
-                Equals(pressedGrid.SelectedItem, pressedRow.Item);
             // The grid's box-selection handler can consume the button event before
             // even its PreviewMouseDown handler runs. Focus at the page ancestor.
             if (!_isShowingContextMenu && e.ClickCount == 1 && !BoxSelectionHitTest.IsInteractiveSource(source))
@@ -6510,6 +6500,16 @@ namespace FastExplorer.Views.Pages
             _suppressDragFromNonPrimaryColumn = true;
             _draggedItem = null;
             _draggedItems = new List<FileSystemItem>();
+        }
+
+        private void ExplorerPage_PreviewMouseMove_TrackFileListInput(object sender, MouseEventArgs e)
+        {
+            _cellClickSelection.Move(e);
+            if (!_renameCandidate || e.LeftButton != MouseButtonState.Pressed) return;
+            var movement = e.GetPosition(null) - _dragStartPoint;
+            if (Math.Abs(movement.X) >= SystemParameters.MinimumHorizontalDragDistance ||
+                Math.Abs(movement.Y) >= SystemParameters.MinimumVerticalDragDistance)
+                CancelDelayedRename();
         }
 
         /// <summary>
