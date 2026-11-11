@@ -67,6 +67,7 @@ internal static partial class Program
                     File.WriteAllText(Path.Combine(path, "日本語 A1.txt"), "");
                     File.WriteAllText(Path.Combine(path, "日本語 A1"), "");
                     File.WriteAllText(Path.Combine(path, ".dotfile"), "");
+                    File.WriteAllText(Path.Combine(path, $"project.{new string('x', 120)}.backup.txt"), "");
                     continue;
                 }
                 for (int i = 0; i < 200; i++)
@@ -320,9 +321,12 @@ internal static partial class Program
             Pump();
             Assert(GetField(page, "_renameTextBox") is TextBox &&
                 grid.SelectedItem is FileSystemItem selected && selected.FullPath == path,
-                $"Inline editing opens in {tab.Title} for {path}");
+                $"Inline editing opens in {tab.Title} for {path}. " +
+                $"Selected={grid.SelectedItem}, currentColumn={grid.CurrentColumn?.SortMemberPath}, " +
+                $"focus={Keyboard.FocusedElement?.GetType().Name}, trackedEditor={GetField(page, "_renameTextBox") != null}");
             var editor = (TextBox)GetField(page, "_renameTextBox")!;
             var item = (FileSystemItem)grid.SelectedItem;
+            Assert(editor.IsKeyboardFocused, $"Inline editor owns keyboard focus before typing: {tab.Title}/{item.Name}");
             CheckInlineRenameEditingKeys(grid, editor, item);
             editor.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(editor)!, 0, Key.Escape)
                 { RoutedEvent = Keyboard.PreviewKeyDownEvent });
@@ -331,10 +335,15 @@ internal static partial class Program
                 "Escape preserves the item at its original path");
         }
 
-        Assert(grid.Items.Count == 4, $"Editing key fixtures are loaded in {tab.Title}");
+        Assert(grid.Items.Count == 5, $"Editing key fixtures are loaded in {tab.Title}");
         window.Activate();
+        var nameColumn = grid.Columns.Single(column => column.SortMemberPath == "Name");
+        var originalWidth = nameColumn.Width;
         foreach (var item in grid.Items.Cast<FileSystemItem>().ToArray())
         {
+            // Force horizontal scrolling when the base name does not fit.
+            nameColumn.Width = item.Name.Length > 100 ? new DataGridLength(200) : originalWidth;
+            Pump();
             grid.SelectedItem = item;
             grid.Focus();
             var f2 = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(grid)!, 0, Key.F2)
@@ -343,6 +352,8 @@ internal static partial class Program
             Assert(f2.Handled, "F2 enters the page's rename route");
             CheckEditor(item.FullPath);
         }
+        nameColumn.Width = originalWidth;
+        Pump();
         foreach (bool directory in new[] { false, true })
         {
             string path = Path.Combine(tab.CurrentPath, directory ? "New folder" : "New file.txt");

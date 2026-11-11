@@ -166,7 +166,6 @@ namespace FastExplorer.Views.Pages
         private TabControl? _cachedRightTabControl;
         private TabControl? _cachedSingleTabControl;
         // DataGridの列幅変更ハンドラーを追跡（メモリリークを防ぐため）
-        private readonly Dictionary<DataGrid, EventHandler> _columnWidthChangedHandlers = new();
 
         // 選択タブのViewModelのPropertyChangedイベントハンドラーを追跡
         private System.ComponentModel.PropertyChangedEventHandler? _selectedTabViewModelPropertyChangedHandler;
@@ -9681,29 +9680,6 @@ namespace FastExplorer.Views.Pages
             _renamingDataGridRow = dataGridRow;
             _renamingTab = tab ?? GetActiveTab();
 
-            // DataGridの列幅に基づいてTextBoxのMaxWidthを更新
-            if (dataGrid != null)
-            {
-                UpdateTextBoxMaxWidth(textBox, dataGrid);
-                
-                // 列幅変更を監視（初回のみ）
-                if (!_columnWidthChangedHandlers.ContainsKey(dataGrid))
-                {
-                    var handler = new EventHandler((s, e) =>
-                    {
-                        // リネーム中の場合、TextBoxのMaxWidthを更新
-                        if (_isRenaming && _renameTextBox != null)
-                        {
-                            UpdateTextBoxMaxWidth(_renameTextBox, dataGrid);
-                        }
-                    });
-                    
-                    // DataGridのLayoutUpdatedイベントで列幅変更を監視
-                    dataGrid.LayoutUpdated += handler;
-                    _columnWidthChangedHandlers[dataGrid] = handler;
-                }
-            }
-
             // Enter and Escape belong to rename; text editing belongs to WPF.
             textBox.PreviewKeyDown += RenameTextBox_PreviewKeyDown;
 
@@ -9755,35 +9731,6 @@ namespace FastExplorer.Views.Pages
 
             int extensionStart = item.IsDirectory ? -1 : item.Name.LastIndexOf('.');
             textBox.Select(0, extensionStart > 0 ? extensionStart : textBox.Text.Length);
-        }
-
-        /// <summary>
-        /// DataGridの列幅に基づいてTextBoxのMaxWidthを更新します
-        /// </summary>
-        private void UpdateTextBoxMaxWidth(TextBox textBox, DataGrid dataGrid)
-        {
-            // 名前列（DisplayIndex == 0）を探す
-            DataGridColumn? nameColumn = null;
-            foreach (DataGridColumn column in dataGrid.Columns)
-            {
-                if (column.DisplayIndex == 0)
-                {
-                    nameColumn = column;
-                    break;
-                }
-            }
-
-            if (nameColumn != null)
-            {
-                // 列幅を取得（ActualWidthまたはWidth）
-                double columnWidth = nameColumn.ActualWidth > 0 ? nameColumn.ActualWidth : 
-                                    (nameColumn.Width.IsAbsolute ? nameColumn.Width.Value : 
-                                     (nameColumn.Width.IsStar ? 350 : 350)); // デフォルト値
-
-                // Imageの幅（20px）+ マージン（4px + 12px = 16px）= 36pxを引く
-                double maxWidth = Math.Max(200, columnWidth - 36);
-                textBox.MaxWidth = maxWidth;
-            }
         }
 
         private DataGridCell? FindNameCellInRow(DataGridRow row)

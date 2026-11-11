@@ -1792,9 +1792,8 @@
               </DataGridTemplateColumn.CellTemplate>
               <DataGridTemplateColumn.CellEditingTemplate>
                 <DataTemplate>
-                  <StackPanel
+                  <DockPanel
                     VerticalAlignment="Center"
-                    Orientation="Horizontal"
                     UseLayoutRounding="True">
                     <controls:ShellIconImage Item="{Binding IconItem}"
                       Width="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
@@ -1807,8 +1806,6 @@
                     <TextBox
                       x:Name="FileNameTextBox"
                       MinHeight="0"
-                      MinWidth="200"
-                      MaxWidth="314"
                       Padding="2,0"
                       HorizontalAlignment="Stretch"
                       VerticalAlignment="Center"
@@ -1823,7 +1820,7 @@
                       Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=Explicit}"
                       TextOptions.TextFormattingMode="Display"
                       TextOptions.TextRenderingMode="ClearType" />
-                  </StackPanel>
+                  </DockPanel>
                 </DataTemplate>
               </DataGridTemplateColumn.CellEditingTemplate>
             </DataGridTemplateColumn>
@@ -3396,9 +3393,8 @@
                   </DataGridTemplateColumn.CellTemplate>
                   <DataGridTemplateColumn.CellEditingTemplate>
                     <DataTemplate>
-                      <StackPanel
+                      <DockPanel
                         VerticalAlignment="Center"
-                        Orientation="Horizontal"
                         UseLayoutRounding="True">
                         <controls:ShellIconImage Item="{Binding IconItem}"
                           Width="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
@@ -3411,8 +3407,6 @@
                         <TextBox
                           x:Name="FileNameTextBox"
                           MinHeight="0"
-                          MinWidth="200"
-                          MaxWidth="314"
                           Padding="2,0"
                           HorizontalAlignment="Stretch"
                           VerticalAlignment="Center"
@@ -3426,7 +3420,7 @@
                           Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=Explicit}"
                           TextOptions.TextFormattingMode="Display"
                           TextOptions.TextRenderingMode="ClearType" />
-                      </StackPanel>
+                      </DockPanel>
                     </DataTemplate>
                   </DataGridTemplateColumn.CellEditingTemplate>
                 </DataGridTemplateColumn>
