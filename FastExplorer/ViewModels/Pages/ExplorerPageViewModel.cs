@@ -2373,7 +2373,11 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="isCopy">trueなら全項目をコピー。falseなら各項目のドライブに応じて移動またはコピー。</param>
         /// <param name="forceMove">Shift等で明示された移動。isCopyがtrueの場合はコピーを優先する。</param>
         /// <returns>成功した場合はtrue、それ以外の場合はfalse</returns>
-        public async Task<bool> DropItemsAsync(List<string> sourcePaths, string destinationPath, bool isCopy, bool forceMove = false)
+        public Task<bool> DropItemsAsync(List<string> sourcePaths, string destinationPath, bool isCopy, bool forceMove = false)
+            => DropItemsAsync(sourcePaths, destinationPath, isCopy, forceMove, null);
+
+        internal async Task<bool> DropItemsAsync(List<string> sourcePaths, string destinationPath, bool isCopy,
+            bool forceMove, FileLocation? destinationLocation)
         {
             if (sourcePaths == null || sourcePaths.Count == 0 || string.IsNullOrEmpty(destinationPath))
                 return false;
@@ -2383,7 +2387,8 @@ namespace FastExplorer.ViewModels.Pages
                 return false;
 
             var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
-            return await DropItemsWithIntentCoreAsync(sourcePaths, destinationPath, isCopy, fileSystemService, undoRedoService, forceMove);
+            return await DropItemsWithIntentCoreAsync(sourcePaths, destinationPath, isCopy, fileSystemService, undoRedoService,
+                forceMove, destinationLocation: destinationLocation);
         }
 
         internal static Task<bool> DropItemsCoreAsync(List<string> sourcePaths, string destinationPath,
@@ -2392,10 +2397,18 @@ namespace FastExplorer.ViewModels.Pages
 
         internal static async Task<bool> DropItemsWithIntentCoreAsync(List<string> sourcePaths, string destinationPath,
             bool forceCopy, FileSystemService fileSystemService, UndoRedoService? undoRedoService, bool forceMove = false,
-            FileTransferContext? operation = null)
+            FileTransferContext? operation = null, FileLocation? destinationLocation = null)
         {
             operation ??= new FileTransferContext();
-            var sources = TransferSource.Capture(sourcePaths);
+            var sources = destinationLocation == null ? TransferSource.Capture(sourcePaths)
+                : await BackgroundFileWork.Run(() => TransferSource.Capture(sourcePaths));
+            Action? validateDestination = null;
+            if (destinationLocation != null)
+                validateDestination = () =>
+                {
+                    if (!destinationLocation.IsCurrent)
+                        throw new IOException("ドロップ先のフォルダーが変更されました。");
+                };
             var planned = sources.Select(source => operation.Plan(source.FullPath,
                 Path.Combine(destinationPath, Path.GetFileName(source.FullPath)),
                 ShouldCopyDropWithIntent(source.FullPath, destinationPath, forceCopy, forceMove) ? TransferKind.Copy : TransferKind.Move)).ToArray();
@@ -2414,9 +2427,11 @@ namespace FastExplorer.ViewModels.Pages
                     }
                     if (IsNoOpDrop(source.FullPath, destinationPath)) { item.Status = TransferStatus.Skipped; continue; }
                     if (item.Kind == TransferKind.Copy)
-                        await fileSystemService.CopyItemWithResultAsync(source.FullPath, item.DestinationPath, operation, undoRedoService != null, item);
+                        await fileSystemService.CopyItemWithResultAsync(source.FullPath, item.DestinationPath, operation,
+                            undoRedoService != null, item, validateDestination);
                     else
-                        await fileSystemService.MoveItemWithResultAsync(source.FullPath, destinationPath, operation, undoRedoService != null, item);
+                        await fileSystemService.MoveItemWithResultAsync(source.FullPath, destinationPath, operation,
+                            undoRedoService != null, item, validateDestination);
                 }
             }
             finally { operation.AddHistory(undoRedoService, "ドラッグ＆ドロップ"); }

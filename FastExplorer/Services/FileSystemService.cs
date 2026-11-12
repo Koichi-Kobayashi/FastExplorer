@@ -296,13 +296,14 @@ namespace FastExplorer.Services
         }
 
         internal Task<TransferItemResult> CopyItemWithResultAsync(string source, string destination, FileTransferContext operation,
-            bool recordHistory = false, TransferItemResult? item = null)
-            => BackgroundFileWork.RunAsync(() => TransferItemCoreAsync(source, destination, TransferKind.Copy, operation, recordHistory, item));
+            bool recordHistory = false, TransferItemResult? item = null, Action? validateDestination = null)
+            => BackgroundFileWork.RunAsync(() => TransferItemCoreAsync(source, destination, TransferKind.Copy, operation, recordHistory, item, validateDestination));
 
         internal Task<TransferItemResult> MoveItemWithResultAsync(string source, string destinationDirectory, FileTransferContext operation,
-            bool recordHistory = false, TransferItemResult? item = null)
+            bool recordHistory = false, TransferItemResult? item = null, Action? validateDestination = null)
             => BackgroundFileWork.RunAsync(() => TransferItemCoreAsync(source,
-                Path.Combine(destinationDirectory, Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(source)))), TransferKind.Move, operation, recordHistory, item));
+                Path.Combine(destinationDirectory, Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetFullPath(source)))),
+                TransferKind.Move, operation, recordHistory, item, validateDestination));
 
         private Task<TransferItemResult> TransferItemCoreAsync(string source, string destination, TransferKind kind,
             FileTransferContext operation, bool recordHistory, TransferItemResult? item = null, Action? validateMerge = null)
@@ -337,6 +338,7 @@ namespace FastExplorer.Services
                 FileTransfer.EnsureNoReparseAncestors(destination);
                 if (directory && Directory.Exists(destination)) FileTransfer.ValidateDirectoryMerge(source, destination, isMove: move);
                 operation.ThrowIfCancellationRequested();
+                validateMerge?.Invoke();
                 Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
                 if (!directory)
                 {

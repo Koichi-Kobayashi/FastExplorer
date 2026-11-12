@@ -65,6 +65,15 @@ internal static partial class Program
                     CheckSettingsNavigation(app, service);
                 }
             }
+            else if (args.Contains("--tab-file-drop-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    ConfigurePageResources(app);
+                    CheckTabFileDrops(root, theme);
+                }
+            }
             else if (args.Contains("--folder-sort-only"))
             {
                 CheckLayout(app, service, "Light"); ConfigurePageResources(app);
@@ -511,6 +520,7 @@ internal static partial class Program
                     CheckPage(app, service, theme);
                     CheckNetworkDevices(app, root, theme);
                     CheckDisplayDensity(app, root);
+                    CheckTabFileDrops(root, theme);
                     CheckTabGroups(app, root, theme);
                     CheckSideDropFixes(app, service, theme);
                     CheckGroupDropMembershipMove(app, service, theme);

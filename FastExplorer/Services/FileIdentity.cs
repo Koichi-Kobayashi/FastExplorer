@@ -50,6 +50,14 @@ internal readonly record struct FileIdentity(uint Volume, ulong Index)
 
     internal bool Matches(string path) => Capture(path) is { } current && current == this;
 
+    internal static bool CanAddChildren(string directory, bool files, bool folders)
+    {
+        const uint addFile = 2, addSubdirectory = 4, backupSemantics = 0x02000000;
+        uint access = (files ? addFile : 0) | (folders ? addSubdirectory : 0);
+        using var handle = CreateFile(NativePath(directory), access, 7, IntPtr.Zero, 3, backupSemantics, IntPtr.Zero);
+        return !handle.IsInvalid;
+    }
+
     internal static string NativePath(string path)
     {
         var full = Path.GetFullPath(path);

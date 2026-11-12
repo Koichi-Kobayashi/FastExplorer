@@ -4,6 +4,7 @@
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:local="clr-namespace:FastExplorer.Controls"
   xmlns:converter="clr-namespace:FastExplorer.Helpers.Converter"
+  xmlns:pages="clr-namespace:FastExplorer.Views.Pages"
   xmlns:localization="clr-namespace:FastExplorer.Helpers"
   xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
   x:Name="Strip"
@@ -167,8 +168,13 @@
                       </Style>
                     </Border.Style>
                   </Border>
+                  <Border x:Name="FileDropOutline" BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                    BorderThickness="1" CornerRadius="3" IsHitTestVisible="False" Visibility="Collapsed" />
                 </Grid>
                 <ControlTemplate.Triggers>
+                  <Trigger Property="pages:ExplorerPage.IsTabFileDropTarget" Value="True">
+                    <Setter TargetName="FileDropOutline" Property="Visibility" Value="Visible" />
+                  </Trigger>
                   <Trigger Property="IsMouseOver" Value="True">
                     <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
                   </Trigger>

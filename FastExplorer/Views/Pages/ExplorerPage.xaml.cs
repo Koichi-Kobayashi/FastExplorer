@@ -739,6 +739,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ExplorerPage_Unloaded(object sender, RoutedEventArgs e)
         {
+            ClearTabFileHover();
             UnsubscribeFromNewItemCreatedEvent();
             EndBoxSelection();
             if (Window.GetWindow(this) is Windows.MainWindow mainWindow)
@@ -6094,6 +6095,7 @@ namespace FastExplorer.Views.Pages
             // 受理したD&DはOS標準処理にフォールバックさせない（(1)(2)…の別名コピー等が発生し得るため）
             // 以降で失敗しても、FastExplorer側で一貫した動作（統合/上書き確認）を担保する。
             e.Handled = true;
+            e.Effects = DragDropEffects.None;
 
             // Wpf.Ui.Controls.ListView、ListView、またはDataGridのいずれかを受け入れる
             ListView? listView = sender as ListView;
@@ -6216,6 +6218,7 @@ namespace FastExplorer.Views.Pages
             // ドライブが異なる場合はコピー、同じ場合は移動
             e.Effects = FileDropInput.GetEffect(firstSourcePath, destinationPath, e.KeyStates, e.AllowedEffects);
             if (e.Effects == DragDropEffects.None) return;
+            if (!FileDropInput.HasInternalItems(e.Data)) e.Effects = DragDropEffects.None;
             bool forceCopy = FileDropInput.ForceCopy(e.KeyStates, e.AllowedEffects);
 
 #if DEBUG
@@ -8976,6 +8979,7 @@ namespace FastExplorer.Views.Pages
 
         private void TabControl_DragLeave(object sender, DragEventArgs e)
         {
+            if (sender is TabControl owner) DeferTabFileDragLeave(owner);
             if (sender is FrameworkElement surface) PaneTabDrop.Clear(surface);
         }
 
@@ -8999,19 +9003,12 @@ namespace FastExplorer.Views.Pages
         }
         private void TabControl_DragOver(object sender, DragEventArgs e)
         {
+            if (sender is TabControl fileOwner && HandleTabFileDrag(fileOwner, e, false)) return;
             if (HandleWindowTabDrop(sender, e, false)) return;
             if (HandleCrossPaneTabDrop(sender, e, false)) return;
             if (sender is TabControl groupOwner && TabGroupPresentation.HandleDrop(groupOwner, e, TabDragData.GetData(e.Data, PaneTabDrop.Format) as ExplorerTab, false)) return;
             // Side drags belong to the nested strip, even if a prior Top gesture left state.
             if (e.Data.GetDataPresent(SideTabStrip.DragFormat)) return;
-            // ファイルのドラッグ＆ドロップの場合は処理しない（ListViewで処理する）
-            if (e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("FileSystemItem"))
-            {
-                // ファイルのドラッグ＆ドロップの場合は、TabControlでは処理せず、ListViewに伝播させる
-                e.Handled = false;
-                return;
-            }
-
             if (TabDragData.GetData(e.Data, PaneTabDrop.Format) is not ExplorerTab dragged || !ReferenceEquals(dragged, _draggedTab)) { e.Effects = DragDropEffects.None; return; }
 
             // タブの並び替えの場合のみ処理
@@ -9042,20 +9039,13 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">ドラッグイベント引数</param>
         private void TabControl_Drop(object sender, DragEventArgs e)
         {
+            if (sender is TabControl fileOwner && HandleTabFileDrag(fileOwner, e, true)) return;
             if (HandleWindowTabDrop(sender, e, true)) return;
             if (HandleCrossPaneTabDrop(sender, e, true)) return;
             if (sender is TabControl groupOwner && TabGroupPresentation.HandleDrop(groupOwner, e, TabDragData.GetData(e.Data, PaneTabDrop.Format) as ExplorerTab, true)) return;
             if (e.Data.GetDataPresent(SideTabStrip.DragFormat)) return;
             try
             {
-                // ファイルのドラッグ＆ドロップの場合は処理しない（ListViewで処理する）
-                if (e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("FileSystemItem"))
-                {
-                    // ファイルのドラッグ＆ドロップの場合は、TabControlでは処理せず、ListViewに伝播させる
-                    e.Handled = false;
-                    return;
-                }
-
                 if (TabDragData.GetData(e.Data, PaneTabDrop.Format) is not ExplorerTab dragged || !ReferenceEquals(dragged, _draggedTab)) { e.Effects = DragDropEffects.None; return; }
 
                 // 早期リターン: 必要な変数がnullの場合は処理しない

@@ -110,6 +110,12 @@ public partial class SideTabStrip : UserControl
             page.ViewModel.ActivePane = IsRightPane ? 2 : 0;
     }
 
+    internal ListBoxItem? GetFileDropHeader(DependencyObject? hit)
+    {
+        var row = FindAncestor<ListBoxItem>(hit);
+        return row != null && ItemsControl.ItemsControlFromItemContainer(row) == TabList ? row : null;
+    }
+
     private void TabLockChanged(ExplorerTab tab)
     {
         // セッション復元によるスクロール位置の復元後に、明示的に移動した選択タブを表示する。

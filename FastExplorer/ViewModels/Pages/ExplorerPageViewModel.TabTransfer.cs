@@ -30,7 +30,7 @@ public partial class ExplorerPageViewModel
         TabOrderRules.NormalizeLocks(tabs);
         try
         {
-            SelectTransferredTab(tabs, tab);
+            SelectTabInCollection(tabs, tab);
             NavigateTabToPath(tab, transfer.Path);
             UpdateTabTitle(tab);
         }
@@ -49,7 +49,7 @@ public partial class ExplorerPageViewModel
         tabs.Remove(tab);
         if (tabs.Count == 0) tabs.Add(CreateTabInternal());
         var retainSelection = selected != null && tabs.Contains(selected);
-        SelectTransferredTab(tabs, retainSelection ? selected! : tabs[Math.Min(index, tabs.Count - 1)]);
+        SelectTabInCollection(tabs, retainSelection ? selected! : tabs[Math.Min(index, tabs.Count - 1)]);
         if (retainSelection) ActivePane = activePane;
     }
 
@@ -58,7 +58,7 @@ public partial class ExplorerPageViewModel
         if (tab.CanClose) RemoveTransferredTab(tab);
     }
 
-    private void SelectTransferredTab(ObservableCollection<ExplorerTab> tabs, ExplorerTab tab)
+    internal void SelectTabInCollection(ObservableCollection<ExplorerTab> tabs, ExplorerTab tab)
     {
         if (tabs == Tabs) SelectedTab = tab;
         else if (tabs == RightPaneTabs) { SelectedRightPaneTab = tab; ActivePane = 2; }

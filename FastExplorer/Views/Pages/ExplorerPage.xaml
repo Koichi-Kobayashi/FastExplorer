@@ -2286,8 +2286,13 @@
             </controls:TabActionArea>
           </Grid>
         </Border>
+        <Border x:Name="FileDropOutline" BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+          BorderThickness="1" CornerRadius="8,8,0,0" IsHitTestVisible="False" Visibility="Collapsed" />
       </Grid>
       <ControlTemplate.Triggers>
+        <Trigger Property="local:ExplorerPage.IsTabFileDropTarget" Value="True">
+          <Setter TargetName="FileDropOutline" Property="Visibility" Value="Visible" />
+        </Trigger>
         <Trigger Property="IsSelected" Value="True">
           <Setter Property="Panel.ZIndex" Value="100" />
           <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource TabViewItemHeaderBackgroundSelected}" />
