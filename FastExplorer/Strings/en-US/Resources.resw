@@ -1209,6 +1209,9 @@ This action cannot be undone.</value>
   <data name="RemoveFavorite" xml:space="preserve"><value>Remove from favorites</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide1825Body" xml:space="preserve"><value>• Drop files or folders onto a tab to copy or move them into the folder open in that tab.
+• While dragging files or folders, hover briefly over another tab to switch to it.
+• Fixed an issue where newly created folders on network shares could be missing from the list. Improved F5 refresh to fetch an up-to-date list.</value></data>
   <data name="Guide1824Body" xml:space="preserve"><value>• In Details view, clicking another item while editing a name now commits the edit and moves selection and keyboard focus to the clicked item.
 • Clicking the newly selected item’s name again now starts editing, even immediately after the previous rename.</value></data>
   <data name="Guide1823Body" xml:space="preserve"><value>• Fixed an issue where the app could freeze when starting a rename with F2.

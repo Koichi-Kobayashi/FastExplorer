@@ -1147,6 +1147,9 @@ Esta acción no se puede deshacer.</value>
   <data name="RemoveFavorite" xml:space="preserve"><value>Quitar de favoritos</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Cambios de Git desde el 4 de octubre de 2026, agrupados por etiqueta de versión, del más reciente al más antiguo.</value></data>
+  <data name="Guide1825Body" xml:space="preserve"><value>• Suelte archivos o carpetas sobre una pestaña para copiarlos o moverlos a la carpeta abierta en ella.
+• Mientras arrastra archivos o carpetas, mantenga el puntero un momento sobre otra pestaña para cambiar a ella.
+• Se corrigió un problema por el que las carpetas recién creadas en recursos compartidos de red no aparecían en la lista. También se mejoró la actualización con F5 para obtener la lista más reciente.</value></data>
   <data name="Guide1824Body" xml:space="preserve"><value>• En la vista Detalles, al hacer clic en otro elemento mientras se edita un nombre, se confirma la edición y tanto la selección como el foco del teclado pasan al elemento pulsado.
 • Al volver a hacer clic en el nombre del elemento recién seleccionado, se inicia la edición incluso justo después del cambio de nombre anterior.</value></data>
   <data name="Guide1823Body" xml:space="preserve"><value>• Se corrigió un problema que podía bloquear la aplicación al iniciar un cambio de nombre con F2.

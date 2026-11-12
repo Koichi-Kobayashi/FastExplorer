@@ -1147,6 +1147,9 @@ Cette action est irréversible.</value>
   <data name="RemoveFavorite" xml:space="preserve"><value>Retirer des favoris</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1825Body" xml:space="preserve"><value>• Déposez des fichiers ou des dossiers sur un onglet pour les copier ou les déplacer vers le dossier ouvert dans cet onglet.
+• Pendant un glisser-déposer, survolez brièvement un autre onglet pour y basculer.
+• Correction d’un problème qui empêchait l’affichage des dossiers nouvellement créés sur les partages réseau. L’actualisation par F5 récupère mieux la liste à jour.</value></data>
   <data name="Guide1824Body" xml:space="preserve"><value>• Dans l’affichage Détails, cliquer sur un autre élément pendant la modification d’un nom valide la modification et transfère la sélection et le focus clavier vers l’élément cliqué.
 • Cliquer de nouveau sur le nom de l’élément sélectionné lance sa modification, même juste après le renommage précédent.</value></data>
   <data name="Guide1823Body" xml:space="preserve"><value>• Correction d’un blocage possible de l’application lors du lancement d’un renommage avec F2.
