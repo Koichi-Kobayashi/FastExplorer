@@ -1,3 +1,5 @@
+using FastExplorer.Services;
+
 namespace FastExplorer.ViewModels.Pages;
 
 public partial class ExplorerViewModel
@@ -30,6 +32,11 @@ public partial class ExplorerViewModel
         if (wasEnabled == IsAutomaticRefreshEnabled) return;
         if (!IsAutomaticRefreshEnabled)
         {
+            if (_watcherPath != null && NetworkBrowserService.IsRemoteFileSystemPath(_watcherPath))
+            {
+                CleanupFileSystemWatcher();
+                _deferredFolderRefresh = true;
+            }
             if (_refreshPending) _deferredFolderRefresh = true;
             _refreshTimer?.Stop();
             _refreshPending = false;

@@ -22,16 +22,16 @@ internal static partial class Program
         protected override Task LoadTagsForItemsAsync(List<FileSystemItem> items, CancellationToken token) => Task.CompletedTask;
     }
 
-    private static void CheckGridRename(WindowSettingsService service, string root, bool editingKeysOnly)
+    private static void CheckGridRename(WindowSettingsService service, string root, bool editingKeysOnly, bool newFolderOnly)
     {
         var loader = typeof(FilesContextMenuWrapper).GetProperty("ShellMenuLoader", BindingFlags.Static | BindingFlags.NonPublic)!;
         var original = loader.GetValue(null);
         loader.SetValue(null, (Func<string[], string?, IntPtr, Task<FilesContextMenu?>>)((_, _, _) => Task.FromResult<FilesContextMenu?>(null)));
-        try { CheckGridRenameCore(service, root, editingKeysOnly); }
+        try { CheckGridRenameCore(service, root, editingKeysOnly, newFolderOnly); }
         finally { loader.SetValue(null, original); }
     }
 
-    private static void CheckGridRenameCore(WindowSettingsService service, string root, bool editingKeysOnly)
+    private static void CheckGridRenameCore(WindowSettingsService service, string root, bool editingKeysOnly, bool newFolderOnly)
     {
         ExplorerTab RenameTab(string title)
         {
@@ -95,6 +95,11 @@ internal static partial class Program
                         continue;
                     }
                     Assert(grid.Items.Count == 200, $"Fixture is loaded: {split}/{placement}, rows={grid.Items.Count}, path={tab.ViewModel.CurrentPath}, expected={paths[tab]}");
+                    if (newFolderOnly)
+                    {
+                        CheckNewFolderRename(page, window, tab, grid);
+                        continue;
+                    }
                     foreach (bool change in new[] { true, false })
                     {
                         window.Activate();
@@ -270,6 +275,61 @@ internal static partial class Program
             }
             finally { window.Close(); Pump(); }
         }
+    }
+
+    private static void CheckNewFolderRename(ExplorerPage page, Window window, ExplorerTab tab, DataGrid grid)
+    {
+        tab.ViewModel.CleanupFileSystemWatcher();
+        var menu = new ListViewEmptyAreaContextMenu(currentPath: tab.CurrentPath, explorerViewModel: tab.ViewModel);
+        var created = new TaskCompletionSource<string>();
+        void OnCreated(object? _, string path) => created.TrySetResult(path);
+        tab.ViewModel.NewItemCreated += OnCreated;
+        window.Activate();
+        try
+        {
+            Invoke(menu, "NewFolderMenuItem_Click", menu, new RoutedEventArgs());
+            Await(created.Task.WaitAsync(TimeSpan.FromSeconds(8)));
+            Pump();
+        }
+        finally { tab.ViewModel.NewItemCreated -= OnCreated; }
+
+        var path = created.Task.Result;
+        var folder = tab.ViewModel.Items.Single(item => item.FullPath == path);
+        var editor = (TextBox?)GetField(page, "_renameTextBox");
+        Assert(Directory.Exists(path) && editor?.IsVisible == true &&
+            ReferenceEquals(grid.SelectedItem, folder) && ReferenceEquals(GetField(page, "_renamingTab"), tab),
+            $"The new folder menu must start inline rename without watcher delivery: selected={ReferenceEquals(grid.SelectedItem, folder)}, editor={editor?.IsVisible}, tab={ReferenceEquals(GetField(page, "_renamingTab"), tab)}, inGrid={grid.Items.Contains(folder)}, row={grid.ItemContainerGenerator.ContainerFromItem(folder) != null}, edit={((IEditableCollectionView)grid.ItemsSource).IsEditingItem}, focus={Keyboard.FocusedElement?.GetType().Name}.");
+        Assert(((IEditableCollectionView)grid.ItemsSource).IsEditingItem, "The new folder uses the tracked DataGrid edit.");
+
+        const string name = "日本語 フォルダー";
+        editor!.Text = name;
+        var enter = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(editor)!, 0, Key.Enter)
+            { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+        var service = (FileSystemService)FastExplorer.App.Services.GetService(typeof(FileSystemService))!;
+        var updateTags = GetField(service, "_updateMovedTags");
+        try
+        {
+            SetField(service, "_updateMovedTags", (Action<string, string>)((_, _) => { }));
+            editor.RaiseEvent(enter);
+            Assert(enter.Handled, "Enter commits the new folder name.");
+            Await((Task)GetField(page, "_pendingGridRename")!);
+        }
+        finally { SetField(service, "_updateMovedTags", updateTags); }
+        Pump();
+        var expected = Path.Combine(tab.CurrentPath, name);
+        Assert(!Directory.Exists(path) && Directory.Exists(expected) && folder.FullPath == expected,
+            "The edited folder name is published and saved.");
+        Assert(ReferenceEquals(grid.SelectedItem, folder) && grid.IsKeyboardFocusWithin,
+            "The renamed folder retains selection and keyboard focus.");
+
+        var f5 = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(grid)!, 0, Key.F5)
+            { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+        grid.RaiseEvent(f5);
+        Assert(f5.Handled, "F5 routes through the page after folder rename.");
+        Await((Task)typeof(ExplorerViewModel).GetField("_pendingExplicitRefresh", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(tab.ViewModel)!);
+        Pump();
+        Assert(grid.Items.Cast<FileSystemItem>().Count(item => item.FullPath == expected) == 1 &&
+            ReferenceEquals(grid.SelectedItem, folder), "F5 retains the renamed and selected row exactly once.");
     }
 
     private static void CheckRenameItemClick(ExplorerPage page, DataGrid grid, bool change)

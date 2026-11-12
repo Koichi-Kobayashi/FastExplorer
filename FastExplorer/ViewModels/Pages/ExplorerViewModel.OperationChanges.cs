@@ -11,6 +11,7 @@ public partial class ExplorerViewModel
     private readonly Dictionary<string, int> _operationRetries = new(StringComparer.OrdinalIgnoreCase);
     private DispatcherTimer? _operationChangesTimer;
     private bool _applyingOperationChanges;
+    private Task? _activeOperationChanges;
     private bool _atomicOperationChanges;
     private sealed record PasteRowsRequest(HashSet<string> Remaining, Action Published);
     private PasteRowsRequest? _pasteRowsRequest;
@@ -54,7 +55,7 @@ public partial class ExplorerViewModel
             // until the transaction finishes, including when watcher input is lost.
             if (FileOperationChanges.IsBatchActive || IsItemsViewEditing || IsNavigationPending || _isBulkUpdatingItems) return;
             timer.Stop();
-            await ApplyFileOperationChangesAsync();
+            await (_activeOperationChanges = ApplyFileOperationChangesAsync());
         };
         return timer;
     }

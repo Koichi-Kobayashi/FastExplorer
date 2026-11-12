@@ -709,13 +709,7 @@ namespace FastExplorer.ShellContextMenu
         {
             if (_explorerViewModel != null)
             {
-                // ViewModelのメソッドを使用
-                var newFolderPath = await _explorerViewModel.CreateNewFolderAsync();
-                if (!string.IsNullOrEmpty(newFolderPath))
-                {
-                    // NewItemCreatedが拾えない場合のフォールバックとして直接リネーム開始
-                    StartRenameForNewItem(newFolderPath);
-                }
+                await _explorerViewModel.CreateNewFolderAsync();
             }
             else
             {

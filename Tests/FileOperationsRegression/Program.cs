@@ -187,7 +187,7 @@ internal static partial class Program
             CheckRecycleMatching();
             CheckStaQueue();
             CheckTags().GetAwaiter().GetResult();
-            CheckRenameDuringEditing();
+            CheckRenameDuringEditing(root);
             CheckBatch(root);
             CheckCaseRename(root);
             CheckTransfers(root).GetAwaiter().GetResult();
@@ -775,21 +775,24 @@ internal static partial class Program
         await TagAssignmentsRepository.UpdatePathAsync(conn, @"C:\new\child.txt", @"C:\new\CHILD.txt");
         Assert((await TagAssignmentsRepository.GetTagsForPathAsync(conn, @"C:\new\CHILD.txt")).Count == 1, "Case-only rename lost tags.");
     }
-    private static void CheckRenameDuringEditing()
+    private static void CheckRenameDuringEditing(string root)
     {
         using var conn = NewDatabase().GetAwaiter().GetResult();
-        TagAssignmentsRepository.AssignTagAsync(conn, @"C:\watched\old.txt", "work").GetAwaiter().GetResult();
-        var vm = new TestExplorerViewModel(conn) { CurrentPath = @"C:\watched" };
+        var folder = Directory.CreateDirectory(Path.Combine(root, "watched-rename-during-edit")).FullName;
+        var oldPath = Path.Combine(folder, "old.txt");
+        var newPath = Path.Combine(folder, "new.txt");
+        File.WriteAllText(oldPath, "tagged");
+        TagAssignmentsRepository.AssignTagAsync(conn, oldPath, "work").GetAwaiter().GetResult();
+        var vm = new TestExplorerViewModel(conn) { CurrentPath = folder };
         vm.BeginRename();
         try
         {
-            typeof(ExplorerViewModel).GetMethod("OnFileSystemRenamed", BindingFlags.NonPublic | BindingFlags.Instance)!
-                .Invoke(vm, [new object(), new RenamedEventArgs(WatcherChangeTypes.Renamed, @"C:\watched", "new.txt", "old.txt")]);
+            File.Move(oldPath, newPath);
             vm.Updated.Task.WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
-            Assert(TagAssignmentsRepository.GetTagsForPathAsync(conn, @"C:\watched\new.txt").GetAwaiter().GetResult().Count == 1,
+            Assert(TagAssignmentsRepository.GetTagsForPathAsync(conn, newPath).GetAwaiter().GetResult().Count == 1,
                 "Rename while editing skipped tag update.");
         }
-        finally { vm.EndRename(); }
+        finally { vm.EndRename(); vm.CleanupFileSystemWatcher(); }
     }
     private sealed class TestExplorerViewModel(SqliteConnection conn) : ExplorerViewModel(new FileSystemService())
     {

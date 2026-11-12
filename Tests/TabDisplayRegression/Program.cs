@@ -150,13 +150,13 @@ internal static partial class Program
             {
                 CheckDeletedRefresh(root);
             }
-            else if (args.Contains("--grid-rename-only") || args.Contains("--rename-editing-keys-only"))
+            else if (args.Contains("--grid-rename-only") || args.Contains("--rename-editing-keys-only") || args.Contains("--new-folder-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })
                 {
                     CheckLayout(app, service, theme);
                     ConfigurePageResources(app);
-                    CheckGridRename(service, root, args.Contains("--rename-editing-keys-only"));
+                    CheckGridRename(service, root, args.Contains("--rename-editing-keys-only"), args.Contains("--new-folder-only"));
                 }
             }
             else if (args.Contains("--cell-click-selection-only"))

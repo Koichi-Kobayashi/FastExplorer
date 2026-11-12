@@ -115,6 +115,77 @@ internal static partial class Program
                     BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, new object[] { grid, new[] { retained, second } });
                 Assert(grid.SelectedItems.Contains(retained) && grid.SelectedItems.Contains(second), "The refresh view must restore multiple selection after a collection view reset.");
             });
+            Audit("folder creation publishes a sorted DataGrid row without watcher delivery", () => {
+                typeof(ExplorerViewModel).GetMethod("CleanupFileSystemWatcher", Private)!.Invoke(model, null);
+                string? notified = null;
+                void OnCreated(object? sender, string path) => notified = path;
+                model.NewItemCreated += OnCreated;
+                var create = model.CreateNewFolderAsync();
+                try { Run(create); }
+                finally { model.NewItemCreated -= OnCreated; }
+                var path = create.Result!;
+                Assert(path != null && Directory.Exists(path), "A: The folder must exist on disk.");
+                CheckFolderRow(model, grid, path!);
+                Assert(notified == path && model.Items[0].FullPath == path, "Notify for the published folder, sorted before files.");
+                Run(model.Refresh());
+                CheckFolderRow(model, grid, path!);
+            });
+            Audit("manual refresh takes a new snapshot during an older automatic refresh", () => {
+                var path = Path.Combine(folder, "外部 フォルダー");
+                Task? manual = null;
+                model.OnInput = () => {
+                    model.OnInput = null;
+                    Directory.CreateDirectory(path);
+                    manual = model.Refresh();
+                };
+                var automatic = model.Refresh(showProgressRing: false);
+                try { Run(automatic); }
+                finally { model.OnInput = null; }
+                Assert(manual != null && !ReferenceEquals(automatic, manual), "F5 must not join an automatic snapshot read before the new folder existed.");
+                Run(manual!);
+                CheckFolderRow(model, grid, path);
+                Directory.Delete(path);
+                Run(model.Refresh());
+                Assert(!grid.Items.Cast<FileSystemItem>().Any(item => item.FullPath == path), "F5 must remove externally deleted entries.");
+            });
+            Audit("watcher reconciles external folder create, rename and delete", () => {
+                var path = Path.Combine(folder, "外部 作成");
+                var renamed = Path.Combine(folder, "外部 名前変更");
+                Directory.CreateDirectory(path);
+                WaitForFolderChange(() => model.Items.Any(item => item.FullPath == path));
+                CheckFolderRow(model, grid, path);
+                Directory.Move(path, renamed);
+                WaitForFolderChange(() => model.Items.All(item => item.FullPath != path) &&
+                    model.Items.Any(item => item.FullPath == renamed));
+                CheckFolderRow(model, grid, renamed);
+                Directory.Delete(renamed);
+                WaitForFolderChange(() => model.Items.All(item => item.FullPath != renamed));
+                Assert(grid.Items.Cast<FileSystemItem>().All(item => item.FullPath != renamed), "The deleted row must disappear from the DataGrid.");
+            });
+            Audit("consecutive creates survive a pending snapshot and descending name order", () => {
+                model.SortByColumn("Descending");
+                Run((Task)typeof(ExplorerViewModel).GetProperty("PendingSort", Private)!.GetValue(model)!);
+                Task<string?>[]? creates = null;
+                model.OnInput = () => {
+                    model.OnInput = null;
+                    creates = [model.CreateNewFolderAsync(), model.CreateNewFolderAsync()];
+                };
+                try { Run(model.Refresh(showProgressRing: false)); }
+                finally { model.OnInput = null; }
+                Assert(creates != null, "The create requests must start during refresh.");
+                Run(Task.WhenAll(creates!));
+                var first = creates![0].Result!;
+                var second = creates[1].Result!;
+                Assert(first != second && Directory.Exists(first) && Directory.Exists(second), "Two creates must use distinct names.");
+                CheckFolderRow(model, grid, first);
+                CheckFolderRow(model, grid, second);
+                var ordered = model.Items.Where(item => item.IsDirectory && (item.FullPath == first || item.FullPath == second))
+                    .Select(item => item.FullPath);
+                Assert(ordered.SequenceEqual(new[] { first, second }.OrderDescending(StringComparer.OrdinalIgnoreCase)),
+                    "Both numbered additions must follow descending name order.");
+                model.SortByColumn("Ascending");
+                Run((Task)typeof(ExplorerViewModel).GetProperty("PendingSort", Private)!.GetValue(model)!);
+            });
             Audit("cancelled refresh discards late worker results", () => {
                 using var cancellation = new CancellationTokenSource();
                 model.IgnoreCancellation = true; model.OnInput = cancellation.Cancel;
@@ -152,8 +223,35 @@ internal static partial class Program
             Directory.Delete(Root, true); app.Shutdown();
         }
     }
+
+    private static void CheckFolderRow(ExplorerViewModel model, DataGrid grid, string path)
+    {
+        var enumerated = new FileSystemService().GetItems(model.CurrentPath, throwOnError: true).ToArray();
+        Console.WriteLine($"A exists={Directory.Exists(path)}, B={enumerated.Length}, C={model.Items.Count}, D={model.FilteredItemsView!.Cast<FileSystemItem>().Count()}, E={grid.Items.Count} | {path}");
+        Assert(enumerated.Count(item => item.FullPath == path && item.IsDirectory) == 1, "B: Enumeration must return one directory.");
+        var row = model.Items.SingleOrDefault(item => item.FullPath == path);
+        Assert(row != null, "C: The ViewModel must publish the directory exactly once.");
+        Assert(model.FilteredItemsView!.Contains(row), "D: The collection view must include the directory.");
+        grid.ScrollIntoView(row);
+        grid.UpdateLayout();
+        Assert(grid.ItemContainerGenerator.ContainerFromItem(row) is DataGridRow, "E: The DataGrid must realize the folder row.");
+    }
+
+    private static void WaitForFolderChange(Func<bool> condition)
+    {
+        var timeout = Stopwatch.StartNew();
+        while (!condition())
+        {
+            if (timeout.Elapsed > TimeSpan.FromSeconds(10)) throw new TimeoutException("Watcher did not reconcile the external change.");
+            Run(Dispatcher.CurrentDispatcher.InvokeAsync(() => { }, DispatcherPriority.Background).Task);
+            Thread.Sleep(1);
+        }
+    }
+
     private sealed class ProbeModel(WindowSettingsService settings, Dispatcher dispatcher) : ExplorerViewModel(new FileSystemService((_, _) => { }), windowSettingsService: settings)
     {
+        protected override Task UpdateTagsAfterRenameAsync(string oldPath, string newPath) => Task.CompletedTask;
+
         public int WorkerThread, LoadCount;
         public int MetadataDelay;
         public long MetadataDelayStarted, MetadataFinished;

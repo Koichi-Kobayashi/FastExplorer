@@ -11,7 +11,7 @@ public partial class ExplorerViewModel
     private static readonly StaWorkScheduler HomeWorker = new(2);
     private static readonly SemaphoreSlim NewItemWorker = new(1, 1);
 
-    private static Task<string?> RunNewItemWorkAsync(Func<string?> create)
+    private static Task<T> RunNewItemWorkAsync<T>(Func<T> create)
         => BackgroundFileWork.RunAsync(async () =>
     {
         // 同名候補の検査と作成を、別タブからの作成要求とも直列に実行する。
@@ -29,9 +29,9 @@ public partial class ExplorerViewModel
     internal Func<string, string?> RecentShortcutResolver { get; set; } = Helpers.ShellLinkResolver.TryResolveTargetPath;
     private bool _initialAppendFilterDirty;
 
-    private async Task<IEnumerable<FileSystemItem>> LoadDirectoryItemsAsync(string path, CancellationToken ct)
+    private async Task<IEnumerable<FileSystemItem>> LoadDirectoryItemsAsync(string path, CancellationToken ct, bool forceRefresh)
     {
-        if (StartupDirectoryPrefetch.Shared.TryTake(path, out var prefetch))
+        if (!forceRefresh && StartupDirectoryPrefetch.Shared.TryTake(path, out var prefetch))
         {
             StartupDirectoryPrefetch.Snapshot? snapshot;
             try { snapshot = await prefetch!.WaitAsync(ct); }
@@ -43,7 +43,7 @@ public partial class ExplorerViewModel
             var items = snapshot?.TakeItemsIfUnchanged();
             if (items != null) return items;
         }
-        return await Task.Run(() => _fileSystemService.GetItems(path, throwOnError: true), ct);
+        return await Task.Run(() => _fileSystemService.GetItems(path, throwOnError: true, ct), ct);
     }
 
     private async Task RefreshInitialTagsAsync(CancellationToken ct)

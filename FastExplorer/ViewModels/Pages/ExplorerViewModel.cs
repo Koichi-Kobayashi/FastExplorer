@@ -822,12 +822,15 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="showProgressRing">プログレスリングを表示するかどうか</param>
         private Task? _pendingExplicitRefresh;
         private string? _pendingExplicitRefreshPath;
+        private bool _pendingRefreshShowsProgress;
 
         public Task Refresh(bool showProgressRing = true)
         {
             if (_pendingExplicitRefresh is { IsCompleted: false } &&
-                NavigationPathIdentity.Equals(_pendingExplicitRefreshPath, CurrentPath)) return _pendingExplicitRefresh;
+                NavigationPathIdentity.Equals(_pendingExplicitRefreshPath, CurrentPath) &&
+                (!showProgressRing || _pendingRefreshShowsProgress)) return _pendingExplicitRefresh;
             _pendingExplicitRefreshPath = CurrentPath;
+            _pendingRefreshShowsProgress = showProgressRing;
             return _pendingExplicitRefresh = RefreshCoreAsync(showProgressRing);
         }
 
@@ -926,6 +929,8 @@ namespace FastExplorer.ViewModels.Pages
             // shell:で始まる特殊なパス（ごみ箱、ネットワークなど）の場合は、パス検証をスキップ
             bool isShellPath = path.StartsWith(ShellPrefix, StringComparison.OrdinalIgnoreCase);
             bool isTagPath = path.StartsWith(TagPrefix, StringComparison.OrdinalIgnoreCase);
+            bool isRemoteDirectory = !isNetworkContainer && !isShellPath && !isTagPath &&
+                NetworkBrowserService.IsRemoteFileSystemPath(path);
             bool isRecycleBinPath = string.Equals(path, "shell:RecycleBinFolder", StringComparison.OrdinalIgnoreCase);
             var userProfilePath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             var downloadsPath = Path.Combine(userProfilePath, "Downloads");
@@ -935,47 +940,16 @@ namespace FastExplorer.ViewModels.Pages
             
             // パス検証を非同期で実行（ネットワークドライブなどの場合にUIをブロックしないようにする）
             // 高速化：IsValidPath内で既にDirectory.Existsを呼び出しているため、重複チェックを削除
-            if (!isShellPath && !isTagPath && !isNetworkContainer)
+            if (!isShellPath && !isTagPath && !isNetworkContainer && !isRemoteDirectory)
             {
-                if (NetworkBrowserService.IsUnc(path))
-                {
-                    _isNavigating = true;
-                    _showProgressRing = showProgressRing;
-                    if (showProgressRing) StartLoadingIndicatorDelay(cancellationToken);
-                }
                 bool isValid;
                 try
                 {
                     var validation = Task.Run(() => _fileSystemService.IsValidPath(path));
-                    isValid = NetworkBrowserService.IsUnc(path)
-                        ? await validation.WaitAsync(NetworkBrowserService.EnumerationTimeout, cancellationToken)
-                        : await validation.WaitAsync(cancellationToken);
+                    isValid = await validation.WaitAsync(cancellationToken);
                 }
                 catch (OperationCanceledException) { return false; }
-                catch (TimeoutException)
-                {
-                    if (!cancellationToken.IsCancellationRequested)
-                    {
-                        _loadingIndicatorNonce++;
-                        IsLoading = false;
-                        _isNavigating = false;
-                        NavigationErrorReported = true;
-                        await NetworkErrorNotifier("ネットワークへの接続がタイムアウトしました。");
-                    }
-                    return false;
-                }
-                if (!isValid)
-                {
-                    if (NetworkBrowserService.IsUnc(path) && !cancellationToken.IsCancellationRequested)
-                    {
-                        _loadingIndicatorNonce++;
-                        IsLoading = false;
-                        _isNavigating = false;
-                        NavigationErrorReported = true;
-                        await NetworkErrorNotifier("共有フォルダーへアクセスできません。接続状態とアクセス権を確認してください。");
-                    }
-                    return false;
-                }
+                if (!isValid) return false;
             }
 
             if (_isClosed || cancellationToken.IsCancellationRequested) return false;
@@ -1066,8 +1040,8 @@ namespace FastExplorer.ViewModels.Pages
                     else
                     {
                         // GetItemsは同期的なメソッドなので、Task.Runでラップして非同期化
-                        var load = LoadDirectoryItemsAsync(path, cancellationToken);
-                        fileItems = NetworkBrowserService.IsUnc(path)
+                        var load = LoadDirectoryItemsAsync(path, cancellationToken, forceRefresh);
+                        fileItems = isRemoteDirectory
                             ? await load.WaitAsync(NetworkBrowserService.EnumerationTimeout, cancellationToken)
                             : await load;
                     }
@@ -1085,16 +1059,18 @@ namespace FastExplorer.ViewModels.Pages
                 NavigationErrorReported = true;
                 await NetworkErrorNotifier(ex.Message);
             }
-            catch (Exception ex) when (isNetworkContainer || NetworkBrowserService.IsUnc(path) || ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (isNetworkContainer || isRemoteDirectory || ex is IOException or UnauthorizedAccessException)
             {
                 if (cancellationToken.IsCancellationRequested) return false;
                 _loadingIndicatorNonce++;
                 IsLoading = false;
                 _isNavigating = false;
-                if (isNetworkContainer || NetworkBrowserService.IsUnc(path))
+                if ((isNetworkContainer || isRemoteDirectory) && (showProgressRing || !forceRefresh))
                 {
                     NavigationErrorReported = true;
-                    await NetworkErrorNotifier(ex.Message);
+                    await NetworkErrorNotifier(ex is TimeoutException
+                        ? "ネットワークへの接続がタイムアウトしました。"
+                        : ex.Message);
                 }
                 return false;
             }
@@ -3141,10 +3117,12 @@ namespace FastExplorer.ViewModels.Pages
         }
 
         private bool _watcherSuspendedForPathChange;
+        private string? _watcherPath;
+        private int _watcherRevision;
 
         internal bool SuspendForPathChange()
         {
-            var watched = _fileSystemWatcher != null;
+            var watched = _watcherPath != null;
             _watcherSuspendedForPathChange = true;
             _navigationCancellationTokenSource?.Cancel();
             CleanupFileSystemWatcher();
@@ -3165,55 +3143,74 @@ namespace FastExplorer.ViewModels.Pages
         private void UpdateFileSystemWatcher(string? path)
         {
             if (_isClosed || _watcherSuspendedForPathChange) return;
-            // 既存のFileSystemWatcherを停止して破棄
-            if (_fileSystemWatcher != null)
+            if (string.Equals(path, _watcherPath, StringComparison.OrdinalIgnoreCase)) return;
+            CleanupFileSystemWatcher();
+            if (string.IsNullOrEmpty(path) || NetworkBrowserService.IsNetworkContainer(path) ||
+                path.StartsWith(ShellPrefix, StringComparison.OrdinalIgnoreCase) ||
+                path.StartsWith(TagPrefix, StringComparison.OrdinalIgnoreCase)) return;
+
+            if (NetworkBrowserService.IsRemoteFileSystemPath(path))
             {
-                _fileSystemWatcher.EnableRaisingEvents = false;
-                _fileSystemWatcher.Dispose();
-                _fileSystemWatcher = null;
+                if (!IsAutomaticRefreshEnabled) return;
+                _watcherPath = path;
+                _ = StartRemoteWatcherAsync(path, _watcherRevision);
+                return;
             }
 
-            // パスが空の場合は監視しない
-            if (string.IsNullOrEmpty(path))
-                return;
-            if (NetworkBrowserService.IsNetworkContainer(path) || NetworkBrowserService.IsUnc(path)) return;
-            
-            // パスが空でない場合は、IsHomePageの状態に関係なく監視する
-            // これは、NavigateToHome()が呼ばれた直後にCurrentPathが変更された場合のタイミング問題を回避するため
-            // ホームページの場合は、NavigateToHome()内でCleanupFileSystemWatcher()が呼ばれるため、ここでは監視を開始する
+            _fileSystemWatcher = OpenFileSystemWatcher(path);
+            if (_fileSystemWatcher != null) _watcherPath = path;
+        }
 
-            // パスが存在しない場合は監視しない
-            if (!Directory.Exists(path))
-                return;
-
+        private async Task StartRemoteWatcherAsync(string path, int revision)
+        {
+            var dispatcher = _cachedDispatcher ?? Application.Current?.Dispatcher;
+            if (dispatcher == null) { _watcherPath = null; return; }
+            var watcher = await Task.Run(() => OpenFileSystemWatcher(path)).ConfigureAwait(false);
             try
             {
-                // 新しいFileSystemWatcherを作成
-                _fileSystemWatcher = new FileSystemWatcher(path)
+                await dispatcher.InvokeAsync(() =>
+                {
+                    if (revision != _watcherRevision) return;
+                    if (watcher?.EnableRaisingEvents != true)
+                    {
+                        _watcherPath = null;
+                        return;
+                    }
+                    _fileSystemWatcher = watcher;
+                    watcher = null;
+                }, System.Windows.Threading.DispatcherPriority.Background);
+            }
+            catch (OperationCanceledException) { }
+            finally { watcher?.Dispose(); }
+        }
+
+        private FileSystemWatcher? OpenFileSystemWatcher(string path)
+        {
+            FileSystemWatcher? watcher = null;
+            try
+            {
+                watcher = new FileSystemWatcher(path)
                 {
                     // 内容・属性の変更も一覧のサイズ、更新日時、プレビューに反映する。
                     NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName |
                                    NotifyFilters.Size | NotifyFilters.LastWrite | NotifyFilters.Attributes,
                     IncludeSubdirectories = false,
-                    EnableRaisingEvents = true,
-                    // バッファサイズを増やしてイベントの損失を防ぐ（デフォルトは8KB、最大64KB）
-                    InternalBufferSize = 32768 // 32KB
+                    InternalBufferSize = 32 * 1024 // SMB 上の上限は 64 KB
                 };
 
                 // イベントハンドラーを登録
-                _fileSystemWatcher.Created += OnFileSystemChanged;
-                _fileSystemWatcher.Deleted += OnFileSystemChanged;
-                _fileSystemWatcher.Renamed += OnFileSystemRenamed;
-                _fileSystemWatcher.Changed += OnFileSystemChanged;
-                
-                // エラーイベントも処理（ネットワークドライブなどで発生する可能性がある）
-                _fileSystemWatcher.Error += OnFileSystemWatcherError;
+                watcher.Created += OnFileSystemChanged;
+                watcher.Deleted += OnFileSystemChanged;
+                watcher.Renamed += OnFileSystemRenamed;
+                watcher.Changed += OnFileSystemChanged;
+                watcher.Error += OnFileSystemWatcherError;
+                watcher.EnableRaisingEvents = true;
+                return watcher;
             }
-            catch
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.ComponentModel.Win32Exception)
             {
-                // エラーが発生した場合は監視を無効化
-                _fileSystemWatcher?.Dispose();
-                _fileSystemWatcher = null;
+                watcher?.Dispose();
+                return null;
             }
         }
 
@@ -3222,6 +3219,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void OnFileSystemChanged(object sender, FileSystemEventArgs e)
         {
+            if (!ReferenceEquals(sender, _fileSystemWatcher)) return;
             CloudStatusCache.Shared.Invalidate(e.FullPath);
             // FileSystemWatcherは既にCurrentPathを監視しているので、
             // イベントが発生したということは、そのディレクトリ内で何かが変更されたということ
@@ -3240,6 +3238,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void OnFileSystemRenamed(object sender, RenamedEventArgs e)
         {
+            if (!ReferenceEquals(sender, _fileSystemWatcher)) return;
             CloudStatusCache.Shared.Invalidate(e.OldFullPath);
             CloudStatusCache.Shared.Invalidate(e.FullPath);
             // リネーム編集中もDB更新は必要。一覧の更新だけを末尾で抑制する。
@@ -3297,9 +3296,11 @@ namespace FastExplorer.ViewModels.Pages
                         // キュー待ちの間にタブ終了・移動・監視の交換があった場合は旧通知を無視する。
                         if (_isClosed || !ReferenceEquals(sender, _fileSystemWatcher) ||
                             !string.Equals(CurrentPath, currentPath, StringComparison.OrdinalIgnoreCase)) return;
-                        // FileSystemWatcherを再初期化
-                        UpdateFileSystemWatcher(currentPath);
-                        // バッファ超過などで取りこぼした変更も、一覧の再読み込みで回収する。
+                        // SMB は再列挙の成功後に張り直し、切断中の再接続ループを避ける。
+                        // ローカルは編集中も通知を受けられるよう、その場で監視を復旧する。
+                        CleanupFileSystemWatcher();
+                        if (!NetworkBrowserService.IsRemoteFileSystemPath(currentPath))
+                            UpdateFileSystemWatcher(currentPath);
                         ScheduleRefresh();
                     }), System.Windows.Threading.DispatcherPriority.Background);
                 }
@@ -3429,6 +3430,8 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         internal void CleanupFileSystemWatcher()
         {
+            ++_watcherRevision;
+            _watcherPath = null;
             if (_fileSystemWatcher != null)
             {
                 // イベントハンドラーを解除
@@ -3904,39 +3907,7 @@ namespace FastExplorer.ViewModels.Pages
         /// 現在のディレクトリに新しいフォルダーを作成します
         /// </summary>
         [RelayCommand]
-        private async Task CreateNewFolder()
-        {
-            if (IsRecycleBinView || IsNetworkContainer) return;
-            // ホームページの場合は作成できない
-            if (IsHomePage || string.IsNullOrEmpty(CurrentPath))
-                return;
-
-            var parent = CurrentPath;
-            var revision = _navigationUiRevision;
-
-            try
-            {
-                // 新しいフォルダーを作成
-                var folderPath = await RunNewItemWorkAsync(() => _fileSystemService.CreateFolder(parent));
-                if (folderPath == null || !CanPublishNewItem(parent, revision))
-                    return;
-
-                // リフレッシュして新しいフォルダーを表示
-                var refresh = Refresh();
-                revision = _navigationUiRevision;
-                await refresh;
-
-                if (!CanPublishNewItem(parent, revision)) return;
-
-                // 作成されたフォルダーを選択してリネームモードを開始するためのイベントを発火
-                // 実際のリネーム開始はExplorerPage.xaml.csで処理される
-                OnNewItemCreated(folderPath);
-            }
-            catch (Exception)
-            {
-                // エラーハンドリング
-            }
-        }
+        private async Task CreateNewFolder() => await CreateNewFolderAsync();
 
         /// <summary>
         /// 現在のディレクトリに新しいファイルを作成します
@@ -4980,43 +4951,41 @@ namespace FastExplorer.ViewModels.Pages
         /// <returns>作成されたフォルダーのパス。失敗した場合はnull</returns>
         public async Task<string?> CreateNewFolderAsync()
         {
-            if (IsRecycleBinView || IsNetworkContainer) return null;
-            if (string.IsNullOrEmpty(CurrentPath))
-            {
+            if (_isClosed || IsHomePage || IsRecycleBinView || IsNetworkContainer || string.IsNullOrEmpty(CurrentPath))
                 return null;
-            }
 
             var parent = CurrentPath;
-            var revision = _navigationUiRevision;
+            var revision = FolderPathRevision;
             try
             {
-                var newFolderPath = await RunNewItemWorkAsync(() =>
+                var item = await RunNewItemWorkAsync(() =>
                 {
-                    if (!Directory.Exists(parent)) return null;
-                    // 新しいフォルダー名を生成（既存のフォルダー名と重複しないようにする）
-                    string newFolderName = LocalizationHelper.GetString("NewFolder", "新しいフォルダー");
-                    string newFolderPath = Path.Combine(parent, newFolderName);
-                    int counter = 1;
-
-                    while (Directory.Exists(newFolderPath) || File.Exists(newFolderPath))
+                    var created = _fileSystemService.CreateFolderInfo(parent);
+                    return new FileSystemItem
                     {
-                        var format = LocalizationHelper.GetString("NewFolderWithNumber", "新しいフォルダー ({0})");
-                        newFolderName = string.Format(format, counter);
-                        newFolderPath = Path.Combine(parent, newFolderName);
-                        counter++;
-                    }
-
-                    // フォルダーを作成
-                    Directory.CreateDirectory(newFolderPath);
-                    return newFolderPath;
+                        FullPath = created.FullName,
+                        Name = created.Name,
+                        IsDirectory = true,
+                        Attributes = created.Attributes,
+                        DateCreated = created.CreationTime,
+                        LastModified = created.LastWriteTime
+                    };
                 });
-                if (newFolderPath == null || !CanPublishNewItem(parent, revision)) return null;
-
-                // FileSystemWatcher が自動更新するため、ここで強制 Refresh しない（チラつき防止）
-                // 作成完了を通知して、UI側で選択/リネームを開始できるようにする
-                OnNewItemCreated(newFolderPath);
-
-                return newFolderPath;
+                // A snapshot already being published can predate the create. Let it finish
+                // before inserting, and discard the UI result if the folder was left.
+                while (!_isClosed && !IsHomePage && revision == FolderPathRevision)
+                {
+                    if (_activeNavigationTask is { IsCompleted: false } navigation) await navigation;
+                    else if (!PendingSort.IsCompleted) await PendingSort;
+                    else if (_activeOperationChanges is { IsCompleted: false } changes) await changes;
+                    else
+                    {
+                        PublishCreatedFolder(item);
+                        OnNewItemCreated(item.FullPath);
+                        return item.FullPath;
+                    }
+                }
+                return null;
             }
             catch (Exception ex)
             {
@@ -5026,6 +4995,23 @@ namespace FastExplorer.ViewModels.Pages
                     $"{LocalizationHelper.GetString("FailedToCreateFolder", "フォルダーの作成に失敗しました。")}\n{ex.Message}");
                 return null;
             }
+        }
+
+        private void PublishCreatedFolder(FileSystemItem item)
+        {
+            if (Items.Any(row => string.Equals(row.FullPath, item.FullPath, StringComparison.OrdinalIgnoreCase))) return;
+
+            var compare = CreateItemComparison();
+            int start = 0, end = Items.Count;
+            while (start < end)
+            {
+                int middle = start + (end - start) / 2;
+                if (compare(Items[middle], item) <= 0) start = middle + 1;
+                else end = middle;
+            }
+            Items.Insert(start, item);
+            StatusBarText = Items.Count + LocalizationHelper.GetString("ItemsSuffix", "個の項目");
+            OnPropertyChanged(nameof(Items));
         }
 
         /// <summary>

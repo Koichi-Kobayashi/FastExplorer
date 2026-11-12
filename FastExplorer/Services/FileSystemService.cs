@@ -102,13 +102,10 @@ namespace FastExplorer.Services
         /// <param name="path">取得するパス</param>
         /// <returns>ディレクトリを先に、その後ファイルを名前順でソートしたアイテムのコレクション</returns>
         public IEnumerable<FileSystemItem> GetItems(string path, bool throwOnError = false)
-        {
-            if (!Directory.Exists(path))
-            {
-                if (throwOnError) throw new DirectoryNotFoundException($"フォルダーへアクセスできません: {path}");
-                return Enumerable.Empty<FileSystemItem>();
-            }
+            => GetItems(path, throwOnError, CancellationToken.None);
 
+        internal IEnumerable<FileSystemItem> GetItems(string path, bool throwOnError, CancellationToken cancellationToken)
+        {
             // リストの容量を事前に推定（平均的なディレクトリサイズを想定）
             // 実際の数がわからないため、初期容量を512に設定（必要に応じて拡張される）
             // 256から512に増やすことで、メモリ再割り当てをさらに削減（高速化）
@@ -132,6 +129,7 @@ namespace FastExplorer.Services
                 // DirectoryInfoの作成を避けて、直接EnumerateFileSystemInfosを使用（高速化）
                 foreach (var info in new DirectoryInfo(path).EnumerateFileSystemInfos("*", options))
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
                     try
                     {
                         var attributes = info.Attributes;
@@ -172,7 +170,7 @@ namespace FastExplorer.Services
                     }
                 }
             }
-            catch (Exception) when (!throwOnError)
+            catch (Exception ex) when (!throwOnError && ex is not OperationCanceledException)
             {
                 return Enumerable.Empty<FileSystemItem>();
             }
@@ -628,45 +626,28 @@ namespace FastExplorer.Services
         /// <returns>作成されたフォルダーのパス。作成に失敗した場合はnull</returns>
         public string? CreateFolder(string parentDirectory, string? folderName = null)
         {
-            if (string.IsNullOrEmpty(parentDirectory))
-                return null;
-
             try
             {
-                // 親ディレクトリが存在しない場合はエラー
-                if (!Directory.Exists(parentDirectory))
-                    return null;
-
-                // フォルダー名が指定されていない場合はデフォルト名を使用
-                if (string.IsNullOrWhiteSpace(folderName))
-                {
-                    folderName = GetUniqueFolderName(parentDirectory, LocalizationHelper.GetString("NewFolder", "新しいフォルダー"));
-                }
-                else
-                {
-                    // フォルダー名が無効な文字を含んでいる場合はエラー
-                    if (!IsValidNewItemName(folderName))
-                        return null;
-                }
-
-                // フォルダーパスを構築
-                var folderPath = Path.Combine(parentDirectory, folderName);
-
-                // 既に存在する場合は一意な名前を生成
-                if (Directory.Exists(folderPath) || File.Exists(folderPath))
-                {
-                    folderPath = Path.Combine(parentDirectory, GetUniqueFolderName(parentDirectory, folderName));
-                }
-
-                // フォルダーを作成
-                Directory.CreateDirectory(folderPath);
-
-                return folderPath;
+                return CreateFolderInfo(parentDirectory, folderName).FullName;
             }
             catch
             {
                 return null;
             }
+        }
+
+        internal DirectoryInfo CreateFolderInfo(string parentDirectory, string? folderName = null)
+        {
+            if (!Directory.Exists(parentDirectory))
+                throw new DirectoryNotFoundException($"フォルダーへアクセスできません: {parentDirectory}");
+
+            if (string.IsNullOrWhiteSpace(folderName))
+                folderName = LocalizationHelper.GetString("NewFolder", "新しいフォルダー");
+            else if (!IsValidNewItemName(folderName))
+                throw new ArgumentException("フォルダー名が無効です。", nameof(folderName));
+
+            var uniqueName = GetUniqueFolderName(parentDirectory, folderName);
+            return Directory.CreateDirectory(Path.Combine(parentDirectory, uniqueName));
         }
 
         /// <summary>

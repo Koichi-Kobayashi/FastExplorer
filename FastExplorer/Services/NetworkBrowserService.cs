@@ -1,3 +1,4 @@
+using System.IO;
 using FastExplorer.Models;
 using Vanara.Windows.Shell;
 using static Vanara.PInvoke.Shell32;
@@ -31,6 +32,15 @@ public sealed class NetworkBrowserService
     public static bool IsServer(string? path) => TryGetUncParts(path, out var parts) && parts.Length == 1;
     public static bool IsNetworkContainer(string? path) => IsRoot(path) || IsServer(path);
     public static bool IsUnc(string? path) => TryGetUncParts(path, out _);
+
+    internal static bool IsRemoteFileSystemPath(string path)
+    {
+        if (IsUnc(path) || path.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) return true;
+        if (!Path.IsPathFullyQualified(path)) return false;
+        var root = Path.GetPathRoot(path);
+        return root is { Length: 3 } && char.IsAsciiLetter(root[0]) && root[1] == ':' &&
+            new DriveInfo(root).DriveType == DriveType.Network;
+    }
 
     public static bool TryGetUncParts(string? path, out string[] parts)
     {

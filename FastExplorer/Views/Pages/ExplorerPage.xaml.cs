@@ -277,7 +277,8 @@ namespace FastExplorer.Views.Pages
             {
                 if (e.PropertyName == nameof(ExplorerPageViewModel.SelectedLeftPaneTab) ||
                     e.PropertyName == nameof(ExplorerPageViewModel.SelectedRightPaneTab) ||
-                    e.PropertyName == nameof(ExplorerPageViewModel.SelectedTab))
+                    e.PropertyName == nameof(ExplorerPageViewModel.SelectedTab) ||
+                    e.PropertyName == nameof(ExplorerPageViewModel.IsSplitPaneEnabled))
                 {
                     // 非同期で実行してUIの応答性を保つ
                     Dispatcher.BeginInvoke(
@@ -302,9 +303,6 @@ namespace FastExplorer.Views.Pages
 
             // 初期の選択タブのViewModelのPropertyChangedイベントを購読
             SubscribeToSelectedTabViewModel();
-
-            // 選択タブのViewModelのNewItemCreatedイベントを購読
-            SubscribeToNewItemCreatedEvent();
 
             // 選択タブのViewModelのItemsDeletedイベントを購読
             SubscribeToItemsDeletedEvent();
@@ -426,53 +424,28 @@ namespace FastExplorer.Views.Pages
         /// 意図：「新しいフォルダ」等でアイテム作成後に、そのタブで作成されたアイテムを選択してリネームモードに入るため。
         /// 必要性：タブ切り替えのたびに購読先を新しい選択タブに付け替えないと、別タブで作成されたときに誤ったタブにフォーカスする。
         /// </summary>
+        private readonly HashSet<ExplorerViewModel> _newItemSources = [];
+
         private void SubscribeToNewItemCreatedEvent()
         {
-            if (ViewModel.IsSplitPaneEnabled)
+            UnsubscribeFromNewItemCreatedEvent();
+            if (!IsLoaded) return;
+            foreach (var tab in SelectedNewItemTabs())
             {
-                // 分割ペインの場合、左右両方のペインのタブのViewModelのNewItemCreatedイベントを購読
-                
-                // 以前の左ペインのタブのイベントを解除
-                if (_previousSelectedLeftPaneTab?.ViewModel != null)
-                {
-                    _previousSelectedLeftPaneTab.ViewModel.NewItemCreated -= OnNewItemCreated;
-                }
-
-                var leftTab = ViewModel.SelectedLeftPaneTab;
-                if (leftTab?.ViewModel != null)
-                {
-                    leftTab.ViewModel.NewItemCreated += OnNewItemCreated;
-                }
-
-                // 以前の右ペインのタブのイベントを解除
-                if (_previousSelectedRightPaneTab?.ViewModel != null)
-                {
-                    _previousSelectedRightPaneTab.ViewModel.NewItemCreated -= OnNewItemCreated;
-                }
-
-                var rightTab = ViewModel.SelectedRightPaneTab;
-                if (rightTab?.ViewModel != null)
-                {
-                    rightTab.ViewModel.NewItemCreated += OnNewItemCreated;
-                }
-            }
-            else
-            {
-                // 単一ペインの場合、選択タブのViewModelのNewItemCreatedイベントを購読
-                
-                // 以前のタブのイベントを解除
-                if (_previousSelectedTab?.ViewModel != null)
-                {
-                    _previousSelectedTab.ViewModel.NewItemCreated -= OnNewItemCreated;
-                }
-
-                var tab = ViewModel.SelectedTab;
-                if (tab?.ViewModel != null)
-                {
-                    tab.ViewModel.NewItemCreated += OnNewItemCreated;
-                }
+                if (tab?.ViewModel is { } model && _newItemSources.Add(model))
+                    model.NewItemCreated += OnNewItemCreated;
             }
         }
+
+        private void UnsubscribeFromNewItemCreatedEvent()
+        {
+            foreach (var model in _newItemSources) model.NewItemCreated -= OnNewItemCreated;
+            _newItemSources.Clear();
+        }
+
+        private ExplorerTab?[] SelectedNewItemTabs() => ViewModel.IsSplitPaneEnabled
+            ? [ViewModel.SelectedLeftPaneTab, ViewModel.SelectedRightPaneTab]
+            : [ViewModel.SelectedTab];
 
         /// <summary>
         /// 現在の選択タブのViewModelのItemsDeletedイベントを購読します。
@@ -501,46 +474,25 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void OnNewItemCreated(object? sender, string itemPath)
         {
-            // 作成されたアイテムを選択してリネームモードを開始
-            ExplorerTab? targetTab = null;
-            ListView? targetListView = null;
-            DataGrid? targetDataGrid = null;
+            var targetTab = SelectedNewItemTabs().FirstOrDefault(tab => ReferenceEquals(sender, tab?.ViewModel));
+            if (targetTab?.ViewModel == null) return;
 
-            if (ViewModel.IsSplitPaneEnabled)
+            // Resolve the visible control after the layout has applied any pending tab change.
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
             {
-                // 分割ペインモードの場合、アクティブなペインのタブとListViewを取得
-                var activePane = ViewModel.ActivePane;
-                if (activePane == 0)
-                {
-                    targetTab = ViewModel.SelectedLeftPaneTab;
-                    targetListView = _cachedLeftListView ?? FindListViewInPane(0);
-                    targetDataGrid = _cachedLeftDataGrid ?? FindDataGridInPane(0);
-                }
-                else if (activePane == 2)
-                {
-                    targetTab = ViewModel.SelectedRightPaneTab;
-                    targetListView = _cachedRightListView ?? FindListViewInPane(2);
-                    targetDataGrid = _cachedRightDataGrid ?? FindDataGridInPane(2);
-                }
-            }
-            else
-            {
-                // 通常モード
-                targetTab = ViewModel.SelectedTab;
-                targetListView = _cachedSinglePaneListView ?? FindListViewInSinglePane();
-                targetDataGrid = _cachedSinglePaneDataGrid ?? FindDataGridInSinglePane();
-            }
+                if (!IsNewItemTabSelected(targetTab)) return;
+                var list = FindVisibleFileList(targetTab);
+                if (list != null) StartRenameForNewItem(itemPath, list as ListView, list as DataGrid, targetTab);
+            }));
+        }
 
-            if (targetTab?.ViewModel != null)
-            {
-                // 少し待ってからリネームを開始（リフレッシュが完了するまで待つ）
-                Dispatcher.BeginInvoke(
-                    DispatcherPriority.Loaded,
-                    new System.Action(() =>
-                    {
-                        StartRenameForNewItem(itemPath, targetListView, targetDataGrid, targetTab);
-                    }));
-            }
+        private ItemsControl? FindVisibleFileList(ExplorerTab tab)
+        {
+            var host = !ViewModel.IsSplitPaneEnabled ? SinglePaneTabControl
+                : tab == ViewModel.SelectedLeftPaneTab ? LeftPaneTabControl : RightPaneTabControl;
+            return FindChild<ItemsControl>(host, control => control is DataGrid or ListView &&
+                control.IsVisible && ReferenceEquals(control.DataContext, tab) &&
+                ReferenceEquals(control.ItemsSource, tab.ViewModel.FilteredItemsView));
         }
 
         /// <summary>
@@ -703,6 +655,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ExplorerPage_Loaded(object sender, RoutedEventArgs e)
         {
+            SubscribeToNewItemCreatedEvent();
             TagAssignmentsChangeNotifier.TagAssignmentsChanged -= TagAssignmentsChangeNotifier_TagAssignmentsChanged;
             TagAssignmentsChangeNotifier.TagAssignmentsChanged += TagAssignmentsChangeNotifier_TagAssignmentsChanged;
             TagChangeNotifier.TagsChanged -= TagAssignmentsChangeNotifier_TagAssignmentsChanged;
@@ -786,6 +739,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ExplorerPage_Unloaded(object sender, RoutedEventArgs e)
         {
+            UnsubscribeFromNewItemCreatedEvent();
             EndBoxSelection();
             if (Window.GetWindow(this) is Windows.MainWindow mainWindow)
                 mainWindow.DetachTitleBarCommandBar(CommandBarControl);
@@ -9837,7 +9791,7 @@ namespace FastExplorer.Views.Pages
         /// <summary>
         /// 新規作成したアイテムの名前変更モードを開始します。
         /// 意図：「新しいフォルダ」等で作成した直後に、そのアイテムを選択してインラインリネーム（F2）状態に入る。Details の場合は DataGrid、それ以外は ListView 経由で開始する。
-        /// 必要性：作成直後は一覧にまだ反映されていない場合があるため、呼び出し元で Dispatcher 遅延や FileSystemWatcher 待ちをしたうえで呼ぶ。DataGrid/ListView が null の場合はペインから検索する。
+        /// DataGrid/ListView が null の場合は対象ペインから検索する。
         /// </summary>
         /// <param name="itemPath">作成したアイテムのパス</param>
         /// <param name="listView">対象のListView（Detailsの場合はnullでもよい）</param>
@@ -9845,7 +9799,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="tab">対象のタブ</param>
         private void StartRenameForNewItem(string itemPath, ListView? listView, DataGrid? dataGrid, ExplorerTab? tab)
         {
-            if (tab?.ViewModel == null)
+            if (tab?.ViewModel == null || !IsNewItemTabSelected(tab))
                 return;
 
             // Details表示は DataGrid 経由でリネーム開始（ListView前提だとコンテナが生成されず失敗する）
@@ -9871,6 +9825,14 @@ namespace FastExplorer.Views.Pages
 
                 if (targetGrid != null)
                 {
+                    var folder = tab.ViewModel.Items.FirstOrDefault(item => item.IsDirectory &&
+                        string.Equals(item.FullPath, itemPath, StringComparison.OrdinalIgnoreCase));
+                    if (folder != null && !_isRenaming && !_isCommittingRename)
+                    {
+                        if (!targetGrid.Items.Contains(folder)) return;
+                        StartRenamePublishedItem(targetGrid, folder);
+                        return;
+                    }
                     StartRenameForNewItemInDataGrid(itemPath, targetGrid, tab);
                 }
                 return;
@@ -9900,6 +9862,21 @@ namespace FastExplorer.Views.Pages
             }
         }
 
+        private bool IsNewItemTabSelected(ExplorerTab tab) => ViewModel.IsSplitPaneEnabled
+            ? tab == ViewModel.SelectedLeftPaneTab || tab == ViewModel.SelectedRightPaneTab
+            : tab == ViewModel.SelectedTab;
+
+        private void StartRenamePublishedItem(DataGrid grid, FileSystemItem item)
+        {
+            _renameCandidate = false;
+            _renameCandidateItem = null;
+            _renameCandidateGrid = null;
+            CancelDelayedRename();
+            grid.UnselectAll();
+            grid.Focus();
+            StartRename(grid, item);
+        }
+
         private void StartRenameForNewItemInDataGrid(string itemPath, DataGrid dataGrid, ExplorerTab tab)
         {
             if (tab?.ViewModel == null || dataGrid == null)
@@ -9915,7 +9892,7 @@ namespace FastExplorer.Views.Pages
             var remaining = 25; // 約3秒
             timer.Tick += (s, e) =>
             {
-                if (remaining-- <= 0)
+                if (remaining-- <= 0 || !IsNewItemTabSelected(tab))
                 {
                     timer.Stop();
                     return;
@@ -9937,23 +9914,11 @@ namespace FastExplorer.Views.Pages
                 var item = tab.ViewModel.Items.FirstOrDefault(i =>
                     string.Equals(i.FullPath, itemPath, StringComparison.OrdinalIgnoreCase));
 
-                if (item == null)
+                if (item == null || !dataGrid.Items.Contains(item))
                     return;
 
                 timer.Stop();
-                _renameCandidate = false;
-                _renameCandidateItem = null;
-                _renameCandidateGrid = null;
-                CancelDelayedRename();
-
-                try
-                {
-                    dataGrid.UnselectAll();
-                }
-                catch { }
-
-                dataGrid.Focus();
-                StartRename(dataGrid, item);
+                StartRenamePublishedItem(dataGrid, item);
             };
 
             timer.Start();
@@ -9976,7 +9941,7 @@ namespace FastExplorer.Views.Pages
             var remaining = 25; // 約3秒
             timer.Tick += (s, e) =>
             {
-                if (remaining-- <= 0)
+                if (remaining-- <= 0 || !IsNewItemTabSelected(tab))
                 {
                     timer.Stop();
                     return;
@@ -9998,7 +9963,7 @@ namespace FastExplorer.Views.Pages
                 var item = tab.ViewModel.Items.FirstOrDefault(i =>
                     string.Equals(i.FullPath, itemPath, StringComparison.OrdinalIgnoreCase));
 
-                if (item == null)
+                if (item == null || !listView.Items.Contains(item))
                     return;
 
                 // まず選択とスクロールでコンテナ生成を促す
@@ -10979,10 +10944,7 @@ namespace FastExplorer.Views.Pages
             if (tab?.ViewModel == null) return;
             var model = tab.ViewModel;
             var path = model.CurrentPath;
-            int pane = tab == ViewModel.SelectedRightPaneTab ? 2 : 0;
-            ItemsControl? list = model.ViewMode == Models.ViewMode.Details
-                ? (ViewModel.IsSplitPaneEnabled ? FindDataGridInPane(pane) : FindDataGridInSinglePane())
-                : (ViewModel.IsSplitPaneEnabled ? FindListViewInPane(pane) : FindListViewInSinglePane());
+            var list = FindVisibleFileList(tab);
             System.Collections.IList? selection = list is DataGrid grid ? grid.SelectedItems
                 : (list as ListView)?.SelectedItems;
             var selected = selection?.OfType<FileSystemItem>().ToArray() ?? Array.Empty<FileSystemItem>();

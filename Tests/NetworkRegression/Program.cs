@@ -265,9 +265,8 @@ internal static class Program
         await pendingA; await pendingB;
         Check(tabA.IsNetworkRoot && !tabA.IsNetworkSearchPending && tabA.CanGoBack && !tabB.IsNetworkRoot,
             "Shared discovery completion cannot move a canceled tab; successful navigation retains Back history.");
-        tabA.NavigateToParentCommand.Execute(null);
-        await Until(() => tabA.CurrentPath == TempRoot);
-        Check(tabA.CanGoForward, "Back from the completed network view records Forward history.");
+        await tabA.NavigateToParentCommand.ExecuteAsync(null);
+        Check(tabA.CurrentPath == TempRoot && tabA.CanGoForward, "Back from the completed network view records Forward history.");
         var homeResult = new TaskCompletionSource<IReadOnlyList<FileSystemItem>>(TaskCreationOptions.RunContinuationsAsynchronously);
         var homeSearch = Model((_, _) => homeResult.Task);
         var homeLoad = homeSearch.NavigateToDirectoryAsync(NetworkBrowserService.RootPath);
