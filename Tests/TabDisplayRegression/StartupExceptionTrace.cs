@@ -25,7 +25,8 @@ internal static partial class Program
         }
         private void Capture(object? sender, FirstChanceExceptionEventArgs args)
         {
-            if (args.Exception is not (OperationCanceledException or InvalidOperationException or System.Reflection.TargetInvocationException)) return;
+            if (args.Exception is not (OperationCanceledException or InvalidOperationException or System.Reflection.TargetInvocationException
+                or System.Runtime.InteropServices.COMException { HResult: unchecked((int)0x80040206) })) return;
             string type = args.Exception.GetType().FullName!;
             _counts.AddOrUpdate(type, 1, (_, count) => count + 1);
             string stack = args.Exception.StackTrace ?? "";

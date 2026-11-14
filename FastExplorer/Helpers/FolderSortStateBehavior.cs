@@ -47,6 +47,12 @@ public static class FolderSortStateBehavior
     {
         (list.GetValue(StateProperty) as State)?.Dispose(); list.ClearValue(StateProperty);
     }
+
+    internal static void InvalidateRestore(ItemsControl list)
+    {
+        if (list.GetValue(StateProperty) is State state) state.InvalidateRestore();
+    }
+
     private sealed class State : IDisposable
     {
         private readonly ItemsControl _list;
@@ -66,10 +72,11 @@ public static class FolderSortStateBehavior
             model.FolderSortModeApplied += Restore;
             model.ItemsViewRefreshing += CaptureRefresh;
             model.ItemsViewRefreshed += Restore;
-            list.PreviewKeyDown += InputChanged;
-            list.PreviewMouseDown += InputChanged;
+            list.AddHandler(Keyboard.PreviewKeyDownEvent, new KeyEventHandler(InputChanged), true);
+            list.AddHandler(Mouse.PreviewMouseDownEvent, new MouseButtonEventHandler(InputChanged), true);
         }
-        private void InputChanged(object sender, InputEventArgs e) => ++_inputRevision;
+        internal void InvalidateRestore() => ++_inputRevision;
+        private void InputChanged(object sender, InputEventArgs e) => InvalidateRestore();
         private System.Collections.IList? Selection => _list switch
         {
             DataGrid grid => grid.SelectedItems,
@@ -78,7 +85,7 @@ public static class FolderSortStateBehavior
         };
         private void CaptureRefresh(object? sender, EventArgs e)
         {
-            if (!_model.HasPendingSessionEdits && !_statusDeferred)
+            if (_list.IsVisible && !_model.HasPendingSessionEdits && !_statusDeferred)
             {
                 _model.BeginSelectionStatusUpdate();
                 _statusDeferred = true;
@@ -90,11 +97,14 @@ public static class FolderSortStateBehavior
         {
             // Inline rename owns its reconciliation until native I/O and the
             // editor transaction complete (including a captured context menu).
-            _skipRestore = _model.HasPendingSessionEdits;
+            // The tab's hidden alternative view shares SelectedItem with the
+            // visible view. It must not publish its own stale selection.
+            _skipRestore = !_list.IsVisible || _model.HasPendingSessionEdits;
             if (_skipRestore) return;
             _selected = Selection?.Cast<object>().ToArray() ?? [];
             _hadKeyboardFocus = _list.IsKeyboardFocusWithin && Keyboard.FocusedElement is not (TextBoxBase or PasswordBox or ComboBox);
-            _capturedInputRevision = _inputRevision;
+            // A newer snapshot supersedes any earlier restoration still queued.
+            _capturedInputRevision = ++_inputRevision;
             _cell = _list is DataGrid grid ? grid.CurrentCell : default;
             _restore = FileListDirectionalNavigation.CaptureSort(_list);
             if (_list.IsKeyboardFocusWithin && Keyboard.FocusedElement is not (TextBoxBase or PasswordBox or ComboBox))
@@ -112,7 +122,7 @@ public static class FolderSortStateBehavior
             {
                 try
                 {
-                    if (_disposed || inputRevision != _inputRevision || _model.HasPendingSessionEdits ||
+                    if (_disposed || !_list.IsVisible || inputRevision != _inputRevision || _model.HasPendingSessionEdits ||
                         _list.DataContext is not ExplorerTab tab || tab.ViewModel != _model) return;
                     if (!statusDeferred)
                     {
@@ -152,7 +162,8 @@ public static class FolderSortStateBehavior
             _statusDeferred = false;
             _model.FolderSortModeChanging -= Capture; _model.FolderSortModeApplied -= Restore;
             _model.ItemsViewRefreshing -= CaptureRefresh; _model.ItemsViewRefreshed -= Restore;
-            _list.PreviewKeyDown -= InputChanged; _list.PreviewMouseDown -= InputChanged;
+            _list.RemoveHandler(Keyboard.PreviewKeyDownEvent, new KeyEventHandler(InputChanged));
+            _list.RemoveHandler(Mouse.PreviewMouseDownEvent, new MouseButtonEventHandler(InputChanged));
         }
     }
 }

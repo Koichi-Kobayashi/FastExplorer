@@ -41,6 +41,18 @@ internal static partial class Program
         var root = Path.Combine(testBase, "FastExplorer-tabs-" + Guid.NewGuid());
         Directory.CreateDirectory(root);
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        if (args.Contains("--without-chappy-grid-behaviors"))
+            EventManager.RegisterClassHandler(typeof(DataGrid), FrameworkElement.LoadedEvent,
+                new RoutedEventHandler((sender, _) =>
+                {
+                    var grid = (DataGrid)sender;
+                    foreach (var typeName in new[] { "BoxSelectBehavior", "DataGridDragDropBehavior", "TypeAheadSearchBehavior" })
+                    {
+                        var behavior = Type.GetType($"Chappy.Wpf.Controls.Behaviors.{typeName}, Chappy.Wpf.Controls", throwOnError: true)!;
+                        var enabled = (DependencyProperty)behavior.GetField("IsEnabledProperty")!.GetValue(null)!;
+                        grid.SetCurrentValue(enabled, false);
+                    }
+                }));
         if (args.Contains("--without-details-columns"))
             EventManager.RegisterClassHandler(typeof(DataGrid), FrameworkElement.LoadedEvent,
                 new RoutedEventHandler((sender, _) => FastExplorer.Helpers.DetailsColumnBehavior.SetEnabled((DataGrid)sender, false)));
@@ -159,7 +171,8 @@ internal static partial class Program
             {
                 CheckDeletedRefresh(root);
             }
-            else if (args.Contains("--grid-rename-only") || args.Contains("--rename-editing-keys-only") || args.Contains("--new-folder-only"))
+            else if (args.Contains("--grid-rename-only") || args.Contains("--rename-editing-keys-only") ||
+                args.Contains("--new-folder-only") || args.Contains("--rename-pending-input-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })
                 {

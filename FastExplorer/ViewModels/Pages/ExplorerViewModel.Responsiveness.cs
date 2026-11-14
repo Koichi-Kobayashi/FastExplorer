@@ -247,11 +247,16 @@ public partial class ExplorerViewModel
         }
     }
 
-    private async Task<bool> ReplaceItemsInPlaceAsync(IReadOnlyList<FileSystemItem> newItems, CancellationToken ct)
+    private Task<bool> ReplaceItemsInPlaceAsync(IReadOnlyList<FileSystemItem> newItems, CancellationToken ct)
+        => ApplyItemsSnapshotAsync(newItems, ct, preserveView: false);
+
+    private async Task<bool> ApplyItemsSnapshotAsync(IReadOnlyList<FileSystemItem> newItems, CancellationToken ct,
+        bool preserveView, int? renameRevision = null)
     {
         var dispatcher = _cachedDispatcher;
         if (dispatcher == null) return false;
         int revision = 0, index = 0, removalIndex = -1;
+        bool filterChanged = false;
         Dictionary<string, FileSystemItem> existing = null!;
         HashSet<FileSystemItem> membership = null!;
         HashSet<FileSystemItem> retainedItems = null!;
@@ -282,7 +287,12 @@ public partial class ExplorerViewModel
                     // Do not throw through Dispatcher and each awaiting Task for one cancellation.
                     if (ct.IsCancellationRequested || _isClosed || revision != _itemsUpdateRevision) return null;
                     if (UiInteractionGate.IsActive) return false;
-                    if (IsItemsViewEditing) { ScheduleRefresh(); return true; }
+                    if (IsItemsViewEditing || (preserveView && IsFileListArrowInputRecent) ||
+                        (renameRevision.HasValue && renameRevision.Value != _itemsRenameRevision))
+                    {
+                        ScheduleRefresh();
+                        return true;
+                    }
                     var budget = Stopwatch.StartNew(); int count = 0;
                     // 並べ替えより先に消えた行を除去し、削除対象が末尾へ押し出されるのを防ぐ。
                     // 大量削除も通常の更新と同じ時間枠に収め、入力を処理できるようにする。
@@ -302,7 +312,11 @@ public partial class ExplorerViewModel
                         var next = newItems[index];
                         if (existing.TryGetValue(next.FullPath, out var retained) && retained.IsDirectory == next.IsDirectory)
                         {
-                            if (!ReferenceEquals(retained, next)) retained.RefreshFrom(next);
+                            if (!ReferenceEquals(retained, next))
+                            {
+                                if (preserveView) filterChanged |= RefreshRetainedItem(retained, next);
+                                else retained.RefreshFrom(next);
+                            }
                             next = retained;
                         }
                         if (index >= Items.Count || !ReferenceEquals(Items[index], next))
@@ -334,8 +348,9 @@ public partial class ExplorerViewModel
                 // Its finally must not refresh the view it just agreed to hold:
                 // a queued refresh can otherwise reset the grid during rename
                 // reconciliation, after the editor has been removed.
-                if (IsItemsViewEditing) ScheduleRefresh();
-                else TryRefreshItemsView();
+                if (IsItemsViewEditing || (renameRevision.HasValue && renameRevision.Value != _itemsRenameRevision))
+                    ScheduleRefresh();
+                else RefreshAfterItemsSnapshot(preserveView, filterChanged);
                 OnPropertyChanged(nameof(Items));
                 StatusBarText = Items.Count + Helpers.LocalizationHelper.GetString("ItemsSuffix", "個の項目");
             }, DispatcherPriority.Background);
