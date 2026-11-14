@@ -37,16 +37,21 @@ internal static class Program
     {
         var model = new ExplorerViewModel(new FileSystemService((_, _) => { }), windowSettingsService: settings ?? Service());
         Models.Add(model); model.IsHomePage = false;
-        typeof(ExplorerViewModel).GetProperty("RecentItemsDirectoryOverride", Private)!.SetValue(model, Path.Combine(Root, "empty-recent"));
+        typeof(ExplorerViewModel).GetProperty("WindowsRecentFilePaths", Private)!.SetValue(model, (Func<CancellationToken, IEnumerable<string>>)(_ => []));
         return model;
     }
     private static List<FileSystemItem> Recent(ExplorerViewModel model) => (List<FileSystemItem>)typeof(ExplorerViewModel).GetField("_recentFiles", Private)!.GetValue(model)!;
+    private static void RefreshHome(ExplorerViewModel model)
+    {
+        model.NavigateToHome();
+        Run((Task)typeof(ExplorerViewModel).GetProperty("PendingHomeWidgets", Private)!.GetValue(model)!);
+    }
     private static string FilePath(string name, string text = "content") { string path = Path.Combine(Root, name); File.WriteAllText(path, text); return path; }
 
     [STAThread]
     private static int Main()
     {
-        Directory.CreateDirectory(Path.Combine(Root, "empty-recent"));
+        Directory.CreateDirectory(Root);
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
         string language = LocalizationHelper.CurrentLanguageCode;
@@ -66,10 +71,11 @@ internal static class Program
                 var vm = Model();
                 for (int i = 0; i < 12; i++) Recent(vm).Add(new FileSystemItem { FullPath = Path.Combine(Root, "deleted-" + i), IsDirectory = false });
                 string valid = FilePath("surviving.txt"); vm.AddToRecentFiles(valid);
-                Recent(vm).Reverse(); Call(vm, "LoadRecentFiles");
+                Recent(vm).Reverse(); RefreshHome(vm);
                 Assert(vm.RecentFilesList.Any(item => item.FullPath == valid), "Deleted history must not prevent later valid session entries from being displayed.");
+                vm.IsHomePage = false;
                 for (int i = 0; i < 11; i++) vm.AddToRecentFiles(FilePath("valid-" + i));
-                Call(vm, "LoadRecentFiles");
+                RefreshHome(vm);
                 Assert(vm.RecentFilesList.Count == 10 && vm.RecentFilesList.All(item => File.Exists(item.FullPath)), "The display limit applies to surviving files.");
             }),
             ("03 shared quick-access updates across panes", () => {

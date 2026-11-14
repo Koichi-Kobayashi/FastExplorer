@@ -37,15 +37,16 @@ internal static class Program
     {
         var service = (WindowSettingsService)Activator.CreateInstance(typeof(WindowSettingsService), Private, null, [Path.Combine(Root, Guid.NewGuid() + ".json"), null], null)!;
         var model = new ExplorerViewModel(new FileSystemService((_, _) => { }), windowSettingsService: service); model.IsHomePage = false;
-        typeof(ExplorerViewModel).GetProperty("RecentItemsDirectoryOverride", Private)!.SetValue(model, Path.Combine(Root, "recent"));
+        SetWindowsRecentFiles(model, _ => []);
         Models.Add(model); return model;
     }
     private static FileSystemItem Row(int i) => new() { Name = $"item-{i:00000}.txt", FullPath = Path.Combine(Root, $"item-{i:00000}.txt"), Size = i, Extension = ".txt" };
-    private static void Resolver(ExplorerViewModel model, Func<string, string?> resolver) => typeof(ExplorerViewModel).GetProperty("RecentShortcutResolver", Private)!.SetValue(model, resolver);
+    private static void SetWindowsRecentFiles(ExplorerViewModel model, Func<CancellationToken, IEnumerable<string>> enumerate)
+        => typeof(ExplorerViewModel).GetProperty("WindowsRecentFilePaths", Private)!.SetValue(model, enumerate);
     [STAThread]
     private static int Main()
     {
-        Directory.CreateDirectory(Path.Combine(Root, "recent"));
+        Directory.CreateDirectory(Root);
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
         int failures = 0, audits = 0;
@@ -103,12 +104,12 @@ internal static class Program
                 var task = (Task)typeof(ExplorerViewModel).GetMethod("ReplaceItemsInPlaceAsync", Private)!.Invoke(model, [original.Reverse().ToArray(), CancellationToken.None])!;
                 Run(task); Assert(movedAfterInput && model.Items.SequenceEqual(original.Reverse()), "Replacement must yield between slices and retain source objects.");
             });
-            string target = Path.Combine(Root, "recent-target.txt"); File.WriteAllText(target, "content"); File.WriteAllText(Path.Combine(Root, "recent", "target.lnk"), "fixture");
-            Audit("startup quick access does not wait for slow recent shortcuts", () => {
+            string target = Path.Combine(Root, "recent-target.txt"); File.WriteAllText(target, "content");
+            Audit("startup quick access does not wait for Windows recent files", () => {
                 var model = Model();
                 typeof(ExplorerViewModel).GetMethod("AddToRecentFolders", Private)!.Invoke(model, [Root]);
                 using var release = new ManualResetEventSlim();
-                Resolver(model, _ => { if (!release.Wait(TimeSpan.FromSeconds(5))) throw new TimeoutException(); return target; });
+                SetWindowsRecentFiles(model, _ => { if (!release.Wait(TimeSpan.FromSeconds(5))) throw new TimeoutException(); return [target]; });
                 bool shownBeforeRelease = false; long firstMs = -1;
                 var watch = Stopwatch.StartNew();
                 model.RecentFoldersList.CollectionChanged += (_, _) => {
@@ -119,20 +120,20 @@ internal static class Program
                 timer.Start();
                 try {
                     model.NavigateToHome(); Run(Pending(model, "PendingHomeWidgets"));
-                    Console.WriteLine($"Startup quick access: first={firstMs} ms, all widgets={watch.ElapsedMilliseconds} ms (recent shortcut delayed 600 ms).");
+                    Console.WriteLine($"Startup quick access: first={firstMs} ms, all widgets={watch.ElapsedMilliseconds} ms (Windows recent files delayed 600 ms).");
                     Assert(shownBeforeRelease && model.RecentFoldersList.Single().Path == Root, "Ready quick access must be visible before the recent-file provider finishes.");
                     Assert(model.RecentFilesList.Single().FullPath == target, "Delayed recent files must still be published.");
                 } finally { release.Set(); timer.Stop(); Run(Pending(model, "PendingHomeWidgets")); }
             });
-            Audit("home shortcut work runs on a separate STA", () => {
+            Audit("Windows recent files are read on a separate STA", () => {
                 var model = Model(); int worker = 0; ApartmentState apartment = ApartmentState.Unknown; bool input = false;
-                Resolver(model, _ => { worker = Environment.CurrentManagedThreadId; apartment = Thread.CurrentThread.GetApartmentState(); input = InputGate(); return target; });
+                SetWindowsRecentFiles(model, _ => { worker = Environment.CurrentManagedThreadId; apartment = Thread.CurrentThread.GetApartmentState(); input = InputGate(); return [Root, Path.Combine(Root, "missing.txt"), target, Path.Combine(Root, ".", Path.GetFileName(target))]; });
                 model.NavigateToHome(); Run(Pending(model, "PendingHomeWidgets"));
-                Assert(worker != Environment.CurrentManagedThreadId && apartment == ApartmentState.STA && input, "Home file checks and shortcut resolution must not occupy UI, and COM must retain STA.");
-                Assert(model.RecentFilesList.Single().FullPath == target, "The resolved recent file must be published on the home page.");
+                Assert(worker != Environment.CurrentManagedThreadId && apartment == ApartmentState.STA && input, "Home file checks and Shell enumeration must not occupy UI, and COM must retain STA.");
+                Assert(model.RecentFilesList.Single().FullPath == target, "A new Home tab must show Windows recent files while excluding directories, missing files, and duplicates.");
             });
             Audit("late home result cannot restore a disabled widget", () => {
-                var model = Model(); Resolver(model, _ => { InputGate(() => model.SetRecentFilesWidgetEnabled(false)); return target; });
+                var model = Model(); SetWindowsRecentFiles(model, _ => { InputGate(() => model.SetRecentFilesWidgetEnabled(false)); return [target]; });
                 model.NavigateToHome(); var old = Pending(model, "PendingHomeWidgets"); Run(old); Run(Pending(model, "PendingHomeWidgets"));
                 Assert(model.RecentFilesList.Count == 0, "A cancelled home read must not repopulate a disabled widget.");
             });

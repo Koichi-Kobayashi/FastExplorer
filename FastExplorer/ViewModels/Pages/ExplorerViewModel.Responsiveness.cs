@@ -26,7 +26,7 @@ public partial class ExplorerViewModel
     internal Task PendingSort { get; private set; } = Task.CompletedTask;
     internal Task PendingHomeWidgets { get; private set; } = Task.CompletedTask;
     internal Task PendingInitialTags { get; private set; } = Task.CompletedTask;
-    internal Func<string, string?> RecentShortcutResolver { get; set; } = Helpers.ShellLinkResolver.TryResolveTargetPath;
+    internal Func<CancellationToken, IEnumerable<string>> WindowsRecentFilePaths { get; set; } = WindowsRecentFiles.EnumeratePaths;
     private bool _initialAppendFilterDirty;
 
     private async Task<IEnumerable<FileSystemItem>> LoadDirectoryItemsAsync(string path, CancellationToken ct, bool forceRefresh)
@@ -359,8 +359,8 @@ public partial class ExplorerViewModel
         var favorites = (_favoriteService?.GetFavorites() ?? []).Select(f => new FavoriteItem { Id = f.Id, Name = f.Name, NameResourceKey = f.NameResourceKey, Path = f.Path }).ToArray();
         var usages = GetQuickAccessRecentFolderPathsSnapshot();
         var history = _recentFiles.ToArray();
-        string directory = RecentItemsDirectoryOverride ?? Environment.GetFolderPath(Environment.SpecialFolder.Recent);
-        var resolver = RecentShortcutResolver; int maxCount = GetQuickAccessRecentFoldersMaxCount();
+        var windowsRecentFilePaths = WindowsRecentFilePaths;
+        int maxCount = GetQuickAccessRecentFoldersMaxCount();
         // 各ウィジェットは取得できたものから表示する。遅いリンク・共有フォルダーが
         // 他のウィジェットの初回表示まで止めないよう、まとめて公開しない。
         async Task ReadAndPublishAsync<T>(Func<List<T>> read, System.Collections.ObjectModel.ObservableCollection<T> target)
@@ -381,6 +381,6 @@ public partial class ExplorerViewModel
         await Task.WhenAll(
             quick ? ReadAndPublishAsync(() => ReadPinnedFolders(favorites, ct), PinnedFolders) : Task.CompletedTask,
             quick ? ReadAndPublishAsync(() => ReadRecentFolders(usages, maxCount, ct), RecentFoldersList) : Task.CompletedTask,
-            recent ? ReadAndPublishAsync(() => ReadRecentFiles(history, directory, resolver, ct), RecentFilesList) : Task.CompletedTask);
+            recent ? ReadAndPublishAsync(() => ReadRecentFiles(history, windowsRecentFilePaths, ct), RecentFilesList) : Task.CompletedTask);
     }
 }

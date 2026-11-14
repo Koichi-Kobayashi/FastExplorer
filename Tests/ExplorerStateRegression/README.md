@@ -23,7 +23,7 @@ dotnet build Tests/ExplorerStateRegression --no-restore --disable-build-servers 
 dotnet run --no-build --no-restore --project Tests/ExplorerStateRegression
 ```
 
-各設定サービスはGUID付きの一時フォルダーへ保存します。最近使用したWindowsショートカットの読み込み先も同じ一時領域の空フォルダーへ切り替え、テスト用ファイルは終了時に削除します。
+各設定サービスはGUID付きの一時フォルダーへ保存します。Windowsの最近使用したファイルの取得元は空の一覧に差し替え、テスト用ファイルは終了時に削除します。
 
 翻訳移行時は、変更前の復号結果と変更後のXML値を全8言語・2,504項目で比較し、表示の一致を確認しました。
 

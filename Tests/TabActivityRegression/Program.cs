@@ -179,13 +179,11 @@ internal static partial class Program
     private static void CheckHiddenHome()
     {
         var vm = Model("home");
-        var recent = Path.Combine(Root, "recent"); Directory.CreateDirectory(recent); File.WriteAllText(Path.Combine(recent, "one.lnk"), "fixture");
         string target = vm.Items.Single().FullPath; int reads = 0;
-        typeof(ExplorerViewModel).GetProperty("RecentItemsDirectoryOverride", Private)!.SetValue(vm, recent);
-        typeof(ExplorerViewModel).GetProperty("RecentShortcutResolver", Private)!.SetValue(vm,
-            (Func<string, string?>)(_ => { Interlocked.Increment(ref reads); return target; }));
+        typeof(ExplorerViewModel).GetProperty("WindowsRecentFilePaths", Private)!.SetValue(vm,
+            (Func<CancellationToken, IEnumerable<string>>)(_ => { Interlocked.Increment(ref reads); return [target]; }));
         SetVisible(vm, false); vm.NavigateToHome(); Run(Task.Delay(150));
-        Assert(reads == 0, "A hidden Home tab resolved recent shortcuts.");
+        Assert(reads == 0, "A hidden Home tab read Windows recent files.");
         SetVisible(vm, true);
         var pending = (Task)typeof(ExplorerViewModel).GetProperty("PendingHomeWidgets", Private)!.GetValue(vm)!;
         Run(pending);

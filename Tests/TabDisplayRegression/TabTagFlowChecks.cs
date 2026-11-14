@@ -143,7 +143,7 @@ internal static partial class Program
         {
             Models.Add(tab.ViewModel);
             typeof(ExplorerViewModel).GetProperty("TagDatabase", hidden)!.SetValue(tab.ViewModel, database);
-            typeof(ExplorerViewModel).GetProperty("RecentItemsDirectoryOverride", hidden)!.SetValue(tab.ViewModel, Path.Combine(root, "restored-recent"));
+            typeof(ExplorerViewModel).GetProperty("WindowsRecentFilePaths", hidden)!.SetValue(tab.ViewModel, (Func<CancellationToken, IEnumerable<string>>)(_ => []));
         }
         WaitForTags(() => restored.Tabs.Count == 3 && restored.Tabs[0].FolderTagLabel == left.FolderTagLabel &&
             restored.Tabs[1].FolderTagLabel == "[作業中]" && restored.Tabs[2].FolderTagLabel == left.FolderTagLabel);

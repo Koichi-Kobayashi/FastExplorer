@@ -113,7 +113,7 @@ internal static partial class Program
         {
             var tab = Tab(title, service);
             typeof(ExplorerViewModel).GetProperty("TagDatabase", hidden)!.SetValue(tab.ViewModel, database);
-            typeof(ExplorerViewModel).GetProperty("RecentItemsDirectoryOverride", hidden)!.SetValue(tab.ViewModel, Path.Combine(root, "recent-fixture"));
+            typeof(ExplorerViewModel).GetProperty("WindowsRecentFilePaths", hidden)!.SetValue(tab.ViewModel, (Func<CancellationToken, IEnumerable<string>>)(_ => []));
             tab.ViewModel.CurrentPath = path; tab.CurrentPath = path; tab.ViewModel.IsHomePage = false;
             return tab;
         }

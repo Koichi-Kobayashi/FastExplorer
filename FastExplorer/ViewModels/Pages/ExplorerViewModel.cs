@@ -2288,109 +2288,49 @@ namespace FastExplorer.ViewModels.Pages
             }
         }
 
-        internal string? RecentItemsDirectoryOverride { get; set; }
-
-        /// <summary>
-        /// 最近使用したファイルを読み込みます
-        /// </summary>
-        private void LoadRecentFiles()
+        private static List<FileSystemItem> ReadRecentFiles(
+            IReadOnlyList<FileSystemItem> recentHistory,
+            Func<CancellationToken, IEnumerable<string>> enumerateWindowsRecentFiles,
+            CancellationToken ct)
         {
-            RecentFilesList.Clear();
-            if (!IsRecentFilesWidgetEnabled) return;
-            foreach (var item in ReadRecentFiles(_recentFiles.ToArray(), RecentItemsDirectoryOverride ?? Environment.GetFolderPath(Environment.SpecialFolder.Recent), RecentShortcutResolver, CancellationToken.None)) RecentFilesList.Add(item);
-        }
-
-        private static List<FileSystemItem> ReadRecentFiles(IReadOnlyList<FileSystemItem> recentHistory, string recentDirectory, Func<string, string?> resolveShortcut, CancellationToken ct)
-        {
-            var recentFilesList = new List<FileSystemItem>();
             const int maxItems = 10;
+            var recentFiles = new List<FileSystemItem>(maxItems);
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            // 1) アプリ内の最近使用（セッション内）
-            var recentFilesCount = recentHistory.Count;
-            var validFiles = new List<FileSystemItem>(maxItems);
-            for (int i = 0; i < recentFilesCount && validFiles.Count < maxItems; i++)
+            foreach (var item in recentHistory)
             {
                 ct.ThrowIfCancellationRequested();
-                var file = recentHistory[i];
-                var fullPath = file.FullPath;
-                if (string.IsNullOrWhiteSpace(fullPath))
-                    continue;
-
-                // ファイルのみ表示（RecentFiles なのでディレクトリは除外）
-                if (file.IsDirectory)
-                    continue;
-
-                if (File.Exists(fullPath))
-                {
-                    if (seen.Add(fullPath))
-                        validFiles.Add(file);
-                }
-            }
-            foreach (var file in validFiles)
-            {
-                recentFilesList.Add(file);
+                if (!item.IsDirectory && File.Exists(item.FullPath) && seen.Add(item.FullPath))
+                    recentFiles.Add(item);
+                if (recentFiles.Count == maxItems) return recentFiles;
             }
 
-            // 2) Windows の「最近使った項目」（Recent Items フォルダー）から補完
-            if (recentFilesList.Count < maxItems)
+            try
             {
-                try
+                foreach (var path in enumerateWindowsRecentFiles(ct))
                 {
-                    var recentDir = recentDirectory;
-                    if (!string.IsNullOrWhiteSpace(recentDir) && Directory.Exists(recentDir))
+                    ct.ThrowIfCancellationRequested();
+                    if (!Path.IsPathFullyQualified(path) || !File.Exists(path)) continue;
+
+                    try
                     {
-                        // .lnk の更新日時が新しい順で拾う（必要件数より多めに見て欠損を吸収）
-                        var candidates = new DirectoryInfo(recentDir)
-                            .EnumerateFiles("*.lnk", SearchOption.TopDirectoryOnly)
-                            .OrderByDescending(f => f.LastWriteTimeUtc)
-                            .Take(maxItems * 6);
-
-                        foreach (var lnk in candidates)
-                        {
-                            ct.ThrowIfCancellationRequested();
-                            if (recentFilesList.Count >= maxItems)
-                                break;
-
-                            var targetPath = resolveShortcut(lnk.FullName);
-                            if (string.IsNullOrWhiteSpace(targetPath))
-                                continue;
-                            targetPath = Environment.ExpandEnvironmentVariables(targetPath);
-
-                            if (!File.Exists(targetPath))
-                                continue;
-
-                            if (!seen.Add(targetPath))
-                                continue;
-
-                            try
-                            {
-                                var fi = new FileInfo(targetPath);
-                                recentFilesList.Add(new FileSystemItem
-                                {
-                                    Name = fi.Name,
-                                    FullPath = fi.FullName,
-                                    Extension = fi.Extension,
-                                    Size = fi.Length,
-                                    LastModified = fi.LastWriteTime,
-                                    DateCreated = fi.CreationTime,
-                                    IsDirectory = false,
-                                    Attributes = fi.Attributes
-                                });
-                            }
-                            catch
-                            {
-                                // ignore invalid entry
-                            }
-                        }
+                        var item = ReadRecentFileMetadata(path);
+                        if (seen.Add(item.FullPath)) recentFiles.Add(item);
                     }
-                }
-                catch
-                {
-                    // ignore
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        // 履歴を取得している間にファイルが削除・移動されることがある。
+                    }
+
+                    if (recentFiles.Count == maxItems) break;
                 }
             }
-            return recentFilesList;
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                System.Diagnostics.Trace.TraceWarning($"Windows の最近使用したファイルの取得に失敗: {ex}");
+            }
+
+            return recentFiles;
         }
 
         #endregion
