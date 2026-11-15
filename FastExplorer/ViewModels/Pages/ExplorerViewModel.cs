@@ -1262,7 +1262,7 @@ namespace FastExplorer.ViewModels.Pages
                             renameRevision: forceRefresh ? renameRevision : null)) return false;
                     }
                     else if (forceRefresh && renameRevision != _itemsRenameRevision) ScheduleRefresh();
-                    else ApplyItemsSnapshot(itemList, cancellationToken, preserveView: false);
+                    else ReplaceItemsInPlace(itemList, cancellationToken);
                 }
                 catch (OperationCanceledException) { return false; }
                 if (cancellationToken.IsCancellationRequested) return false;
@@ -4514,14 +4514,10 @@ namespace FastExplorer.ViewModels.Pages
         /// DataGrid/ListView の「一瞬空になる」ちらつきを避けるため、Items をクリアせずに差し替えます。
         /// </summary>
         private void ReplaceItemsInPlace(IReadOnlyList<FileSystemItem> newItems, CancellationToken ct)
-            => ApplyItemsSnapshot(newItems, ct, preserveView: false);
-
-        private void ApplyItemsSnapshot(IReadOnlyList<FileSystemItem> newItems, CancellationToken ct, bool preserveView)
         {
             if (ct.IsCancellationRequested)
                 return;
 
-            bool filterChanged = false;
             _isBulkUpdatingItems = true;
             try
             {
@@ -4545,11 +4541,7 @@ namespace FastExplorer.ViewModels.Pages
                     var next = newItems[i];
                     if (existing.TryGetValue(next.FullPath, out var retained) && retained.IsDirectory == next.IsDirectory)
                     {
-                        if (!ReferenceEquals(retained, next))
-                        {
-                            if (preserveView) filterChanged |= RefreshRetainedItem(retained, next);
-                            else retained.RefreshFrom(next);
-                        }
+                        if (!ReferenceEquals(retained, next)) retained.RefreshFrom(next);
                         next = retained;
                     }
                     if (i < items.Count && ReferenceEquals(items[i], next)) continue;
@@ -4562,7 +4554,7 @@ namespace FastExplorer.ViewModels.Pages
             finally
             {
                 _isBulkUpdatingItems = false;
-                RefreshAfterItemsSnapshot(preserveView, filterChanged);
+                RefreshAfterItemsSnapshot(preserveView: false, filterChanged: false);
                 StatusBarText = Items.Count + LocalizationHelper.GetString("ItemsSuffix", "個の項目");
                 // ExplorerPageViewModel は Items の PropertyChanged でステータスバーを更新しているため、
                 // コレクション内容変更後に明示的に通知する（Items.Count が 0 のままに見えるのを防ぐ）
