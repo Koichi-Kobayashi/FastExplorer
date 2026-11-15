@@ -1147,6 +1147,10 @@ Cette action est irréversible.</value>
   <data name="RemoveFavorite" xml:space="preserve"><value>Retirer des favoris</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1826Body" xml:space="preserve"><value>• L’accueil affiche désormais les fichiers récents de l’Accès rapide de l’Explorateur de fichiers Windows, en plus de l’historique de l’application.
+• Les flèches haut et bas permettent de passer d’un élément à l’autre dès la validation d’un renommage. L’actualisation de la liste n’interrompt plus les appuis répétés.
+• À la fermeture, l’application libère les connexions UI Automation utilisées par les fonctions d’accessibilité.
+• Les packages NuGet de l’application ont été mis à jour.</value></data>
   <data name="Guide1825Body" xml:space="preserve"><value>• Déposez des fichiers ou des dossiers sur un onglet pour les copier ou les déplacer vers le dossier ouvert dans cet onglet.
 • Pendant un glisser-déposer, survolez brièvement un autre onglet pour y basculer.
 • Correction d’un problème qui empêchait l’affichage des dossiers nouvellement créés sur les partages réseau. L’actualisation par F5 récupère mieux la liste à jour.</value></data>

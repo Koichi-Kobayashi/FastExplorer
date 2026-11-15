@@ -1147,6 +1147,10 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="RemoveFavorite" xml:space="preserve"><value>Aus Favoriten entfernen</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide1826Body" xml:space="preserve"><value>• Auf der Startseite werden neben dem appinternen Verlauf auch zuletzt verwendete Dateien aus dem Schnellzugriff des Windows-Explorers angezeigt.
+• Mit der Pfeiltaste nach oben oder unten können Sie direkt nach dem Bestätigen einer Umbenennung zum nächsten oder vorherigen Eintrag wechseln. Listenaktualisierungen unterbrechen wiederholtes Drücken der Pfeiltasten nicht mehr.
+• Beim Beenden gibt die App die von Bedienungshilfen genutzten UI-Automation-Verbindungen frei.
+• Die NuGet-Pakete der App wurden aktualisiert.</value></data>
   <data name="Guide1825Body" xml:space="preserve"><value>• Dateien und Ordner lassen sich auf einen Tab ziehen, um sie in den dort geöffneten Ordner zu kopieren oder zu verschieben.
 • Wenn Sie beim Ziehen von Dateien oder Ordnern kurz über einem anderen Tab verweilen, wird zu diesem Tab gewechselt.
 • Neu erstellte Ordner auf Netzwerkfreigaben werden wieder in der Liste angezeigt. Die Aktualisierung mit F5 wurde verbessert, damit sie die aktuelle Liste abruft.</value></data>
