@@ -14,10 +14,34 @@ namespace FastExplorer.Views.Pages;
 public partial class ExplorerPage
 {
     private Task? _pendingGridRename;
-    private bool _gridRenameContextMenuPending;
+    private (DataGrid Grid, ExplorerTab Tab, FileSystemItem Item, Action Close)? _renameHandoff;
+
+    private bool TryMoveDuringRenameHandoff(KeyEventArgs e)
+    {
+        if (_renameHandoff is not { } handoff || e.Handled || Keyboard.Modifiers != ModifierKeys.None ||
+            e.Key is not (Key.Up or Key.Down)) return false;
+        if (!handoff.Grid.IsVisible || !ReferenceEquals(handoff.Grid.DataContext, handoff.Tab)) return false;
+        if (!handoff.Grid.IsKeyboardFocusWithin &&
+            !ReferenceEquals(Keyboard.FocusedElement, Window.GetWindow(handoff.Grid))) return false;
+        handoff.Close();
+        FileListDirectionalNavigation.MoveGridCursor(handoff.Grid, e.Key, handoff.Item);
+        handoff.Tab.ViewModel.RecordFileListArrowInput();
+        return true;
+    }
 
     private Task CommitDataGridRenameAsync(bool itemClick = false) =>
         _pendingGridRename ??= CompleteDataGridRenameAsync(itemClick);
+
+    private async Task StartGridRenameAfterCommitAsync(DataGrid grid, FileSystemItem item, Task pending)
+    {
+        var context = grid.DataContext;
+        int inputRevision = _pasteInputRevision;
+        await pending;
+        await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+        if (inputRevision == _pasteInputRevision && ReferenceEquals(context, grid.DataContext) &&
+            grid.IsVisible && grid.IsKeyboardFocusWithin && ReferenceEquals(grid.SelectedItem, item))
+            StartRename(grid, item);
+    }
 
     private async Task CompleteDataGridRenameAsync(bool itemClick)
     {
@@ -30,11 +54,11 @@ public partial class ExplorerPage
         var oldPath = _originalFullPath ?? item.FullPath;
         var oldName = _originalItemName ?? item.Name;
         var name = editor.Text.Trim();
+        bool nameChanged = !string.IsNullOrWhiteSpace(name) && name != oldName;
         // Only an editor which owned focus may restore it. Clicking elsewhere
         // (including the other pane) must keep the user's new focus destination.
         bool restoreFocus = !itemClick && editor.IsKeyboardFocusWithin;
         _isCommittingRename = true;
-        editor.IsReadOnly = true;
         CancelDelayedRename();
         tab.ViewModel.BeginRename();
         // Refresh must capture the clicked row after the model leaves rename
@@ -46,81 +70,103 @@ public partial class ExplorerPage
         {
             if (editorClosed) return;
             editorClosed = true;
-            // The modal can move focus and commit the binding group. Discard the
-            // draft before it opens; the captured name remains available for Retry.
-            editor.SetCurrentValue(TextBox.TextProperty, oldName);
-            if (editor.IsKeyboardFocusWithin && (restoreFocus || itemClick)) Keyboard.Focus(grid);
+            _renameHandoff = null;
             grid.CancelEdit(DataGridEditingUnit.Cell);
             grid.CancelEdit(DataGridEditingUnit.Row);
+            _isRenaming = false;
+            if (nameChanged) item.SetPendingRenameName(name);
+            ResumeFileDragAfterRename();
+            ResumeFileSearchAfterRename();
         }
 
         try
         {
+            // Leave the editor before starting asynchronous I/O so subsequent
+            // input reaches the list even while the filesystem result is pending.
+            if (editor.IsKeyboardFocusWithin && (restoreFocus || itemClick)) Keyboard.Focus(grid);
+            if (restoreFocus)
+            {
+                // Keep the editor attached for the IME until the dispatcher
+                // reaches idle work, or finish in the next arrow's own route.
+                var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                void FinishHandoff()
+                {
+                    try
+                    {
+                        CloseEditor();
+                        closed.TrySetResult();
+                    }
+                    catch (Exception error) { closed.TrySetException(error); }
+                }
+                _renameHandoff = (grid, tab, item, FinishHandoff);
+                _ = Dispatcher.InvokeAsync(FinishHandoff, DispatcherPriority.Background);
+                await closed.Task;
+            }
+            else CloseEditor();
+            if (restoreFocus && grid.IsKeyboardFocusWithin &&
+                (Keyboard.FocusedElement == grid || ReferenceEquals(grid.CurrentCell.Item, item)))
+            {
+                FileListDirectionalNavigation.FocusItem(grid, item);
+            }
             if (itemClick)
             {
-                CloseEditor();
-                _isRenaming = false;
                 // Let the original click select/focus its row before any sort or
                 // refresh replaces the containers on the mouse event route.
                 await Dispatcher.Yield(DispatcherPriority.Input);
             }
 
             FileSystemService.RenameResult? result = null;
-            if (!string.IsNullOrWhiteSpace(name) && name != oldName)
+            if (nameChanged)
             {
                 var service = (FileSystemService)App.Services.GetService(typeof(FileSystemService))!;
-                result = await RenameFeedback.RunAsync(service, oldPath, name, Window.GetWindow(this), CloseEditor);
+                result = await RenameFeedback.RunAsync(service, oldPath, name, Window.GetWindow(this),
+                    beforeFirstError: () => item.SetPendingRenameName(null));
                 LogRenameInputState(result.Success ? "GridCommit:filesystem-success" : "GridCommit:filesystem-failure");
             }
 
-            // Name uses an Explicit binding: discard the edit transaction without
-            // ever publishing an unconfirmed path/name to the collection view.
-            // Remove keyboard focus from the editor BEFORE its visual is removed.
-            // Otherwise WPF queues its orphan-focus recovery to the Window, which
-            // can override the new row focus after the transaction has completed.
-            CloseEditor();
             bool sameContext = ReferenceEquals(context, grid.DataContext) && tab.ViewModel.Items.Contains(item);
+            bool movedCursor = grid.CurrentCell.Item is FileSystemItem current && !ReferenceEquals(current, item);
+            var cursorBeforeUpdate = grid.CurrentCell.Item as FileSystemItem ?? item;
+            bool listOwnedFocus = grid.IsKeyboardFocusWithin;
+            bool preserveContainers = tab.ViewModel.CanRepositionRenameWithoutReset;
+            // The editor is closed and the worker has returned. Any collection
+            // reset now belongs to the normal list refresh, with its current
+            // cursor and input revision, even if it was triggered by a rename.
+            tab.ViewModel.EndRename();
             if (result?.Success == true)
             {
                 (App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService)?.AddOperation(result.History!);
                 var newPath = Path.Combine(Path.GetDirectoryName(oldPath)!, name);
-                if (sameContext) item = tab.ViewModel.UpdateRenamedItem(oldPath, newPath, result.Size) ?? item;
+                if (sameContext)
+                    item = tab.ViewModel.UpdateRenamedItem(oldPath, newPath, result.Size, preserveContainers,
+                        keepRowPosition: preserveContainers && movedCursor) ?? item;
                 if (item.IsDirectory) ViewModel.UpdateTabPathsAfterRename(oldPath, newPath, tab);
             }
-            else if (sameContext && (!itemClick || result != null))
+            if (result?.Success == true && sameContext && preserveContainers && listOwnedFocus && grid.IsVisible &&
+                ReferenceEquals(context, grid.DataContext) && grid.Items.Contains(cursorBeforeUpdate) &&
+                (grid.IsKeyboardFocusWithin || Keyboard.FocusedElement is null ||
+                    ReferenceEquals(Keyboard.FocusedElement, Window.GetWindow(grid))) &&
+                !ReferenceEquals(VirtualTreeUtil.FindAncestor<DataGridRow>(
+                    Keyboard.FocusedElement as DependencyObject)?.Item, cursorBeforeUpdate))
             {
-                // Explicit completion still refreshes after the edit closes.
-                // An unchanged click-away keeps the selected row's visual in place.
-                tab.ViewModel.RefreshItemView();
+                // A Move can recycle the focused cell even without a view reset.
+                // Reattach to the captured item before the next arrow reaches WPF.
+                FileListDirectionalNavigation.FocusItem(grid, cursorBeforeUpdate);
             }
-            if (sameContext && !_gridRenameContextMenuPending && restoreFocus &&
-                (grid.IsKeyboardFocusWithin || Keyboard.FocusedElement is null or Window))
-            {
-                grid.ScrollIntoView(item);
-                // Refresh invalidates virtualized containers. WPF queues keyboard
-                // focus reevaluation at Input priority when the editor/row is
-                // removed. Run after that callback and binding/layout, otherwise
-                // it overrides the new cell focus with Window focus.
-                await Dispatcher.InvokeAsync(() =>
-                {
-                    if (!ReferenceEquals(context, grid.DataContext) || !grid.Items.Contains(item) ||
-                        _gridRenameContextMenuPending ||
-                        !(grid.IsKeyboardFocusWithin || Keyboard.FocusedElement is null or Window)) return;
-                    grid.UpdateLayout();
-                    RestoreRenameItemFocus(grid, item);
-                }, DispatcherPriority.ContextIdle);
-            }
+
             EndRename(success: result?.Success == true, endGridEdit: false);
             LogRenameInputState("GridCommit:reconciled");
         }
         catch (Exception error)
         {
-            CloseEditor();
+            item.SetPendingRenameName(null);
             EndRename(endGridEdit: false);
             await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailedWithError", new object[] { error.Message }));
         }
         finally
         {
+            _renameHandoff = null;
+            item.SetPendingRenameName(null);
             tab.ViewModel.EndRename();
             _isCommittingRename = false;
         }
@@ -160,7 +206,6 @@ public partial class ExplorerPage
         e.Handled = true;
         _previewMouseRightButtonDownHandled = true;
         _clickedOnEmptyColumnArea = false;
-        _gridRenameContextMenuPending = true;
         _ = CompleteGridRenameRightClickAsync(grid, tab, item, column, window, point);
         return true;
     }
@@ -171,26 +216,19 @@ public partial class ExplorerPage
         // Covers the commit; ShowFile/FolderContextMenu takes its own lease
         // before this one is released, keeping the target stable through Closed.
         using var refreshLease = tab.ViewModel.DeferItemsViewRefresh();
-        try
+        await CommitDataGridRenameAsync();
+        // Do not reuse a row container after Refresh or navigation.
+        if (!grid.IsLoaded || !ReferenceEquals(grid.DataContext, tab) || !tab.ViewModel.Items.Contains(item)) return;
+        _isShowingContextMenu = true;
+        if (column >= 1)
         {
-            await CommitDataGridRenameAsync();
-            // Do not reuse a row container after Refresh or navigation.
-            if (!grid.IsLoaded || !ReferenceEquals(grid.DataContext, tab) || !tab.ViewModel.Items.Contains(item)) return;
-            _isShowingContextMenu = true;
-            if (column >= 1)
-            {
-                tab.ViewModel.SelectedItem = null;
-                ShowFolderContextMenu(tab.ViewModel.CurrentPath, window, point, tab, null, grid);
-            }
-            else
-            {
-                SelectItemForContextMenu(grid.SelectedItems, item, tab);
-                ShowFileContextMenu(item.FullPath, window, point, grid, tab);
-            }
+            tab.ViewModel.SelectedItem = null;
+            ShowFolderContextMenu(tab.ViewModel.CurrentPath, window, point, tab, null, grid);
         }
-        finally
+        else
         {
-            _gridRenameContextMenuPending = false;
+            SelectItemForContextMenu(grid.SelectedItems, item, tab);
+            ShowFileContextMenu(item.FullPath, window, point, grid, tab);
         }
     }
 }

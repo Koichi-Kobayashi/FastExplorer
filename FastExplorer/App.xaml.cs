@@ -15,6 +15,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -1150,6 +1151,12 @@ namespace FastExplorer
         /// <param name="e">終了イベント引数</param>
         private async void OnExit(object sender, ExitEventArgs e)
         {
+            // WPF has closed its windows and the dispatcher still accepts calls.
+            // Release cached native UIA providers before it stops processing them.
+            int automationResult = UiaDisconnectAllProviders();
+            if (automationResult < 0)
+                (Services.GetService(typeof(ILogger<App>)) as ILogger<App>)?.LogError(
+                    "UI Automation provider cleanup failed (HRESULT 0x{HResult:X8})", automationResult);
             StopStoreRestart();
             if (_restartActivationRejected) { _host.Dispose(); return; }
             // Exit handlers cannot rely on an async continuation after WPF shuts down.
@@ -1165,6 +1172,9 @@ namespace FastExplorer
 
             _host.Dispose();
         }
+
+        [DllImport("UIAutomationCore.dll", ExactSpelling = true)]
+        private static extern int UiaDisconnectAllProviders();
 
         /// <summary>
         /// 現在のテーマを保存します

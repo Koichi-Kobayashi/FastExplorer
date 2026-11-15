@@ -899,6 +899,7 @@ namespace FastExplorer.ViewModels.Pages
         private async Task<bool> NavigateToDirectoryCoreAsync(string path, bool addToHistory, bool forceRefresh, bool showProgressRing)
         {
             var operationBatchRevision = FileOperationChanges.BatchRevision;
+            int renameRevision = _itemsRenameRevision;
             NavigationErrorReported = false;
             if (_isClosed) return false;
             bool navigationFinalized = false;
@@ -1233,7 +1234,7 @@ namespace FastExplorer.ViewModels.Pages
 
                     // 編集中や一括操作をまたいだ自動更新では、途中のスナップショットを公開しない。
                     if (forceRefresh && (IsItemsViewEditing || FileOperationChanges.IsBatchActive || _atomicOperationChanges ||
-                        operationBatchRevision != FileOperationChanges.BatchRevision))
+                        operationBatchRevision != FileOperationChanges.BatchRevision || renameRevision != _itemsRenameRevision))
                     {
                         ScheduleRefresh();
                         return true;
@@ -1255,10 +1256,12 @@ namespace FastExplorer.ViewModels.Pages
                 try
                 {
                     if (publishNavigationSnapshot) await PublishNavigationItemsAsync(itemList, cancellationToken);
-                    else if (Items.Count >= 500 || itemList.Count >= 500)
+                    else if ((forceRefresh && !showProgressRing) || Items.Count >= 500 || itemList.Count >= 500)
                     {
-                        if (!await ReplaceItemsInPlaceAsync(itemList, cancellationToken)) return false;
+                        if (!await ApplyItemsSnapshotAsync(itemList, cancellationToken, preserveView: forceRefresh && !showProgressRing,
+                            renameRevision: forceRefresh ? renameRevision : null)) return false;
                     }
+                    else if (forceRefresh && renameRevision != _itemsRenameRevision) ScheduleRefresh();
                     else ReplaceItemsInPlace(itemList, cancellationToken);
                 }
                 catch (OperationCanceledException) { return false; }
@@ -3253,6 +3256,10 @@ namespace FastExplorer.ViewModels.Pages
 
         private bool IsItemsViewEditing => HasPendingSessionEdits || _itemsViewRefreshDeferrals > 0;
 
+        private long _lastFileListArrowInput = -1000;
+        internal void RecordFileListArrowInput() => _lastFileListArrowInput = Environment.TickCount64;
+        private bool IsFileListArrowInputRecent => Environment.TickCount64 - _lastFileListArrowInput < 250;
+
         /// <summary>
         /// リフレッシュをスケジュールします（スロットリング付き）
         /// </summary>
@@ -3305,7 +3312,8 @@ namespace FastExplorer.ViewModels.Pages
                             return;
                         }
                         // 編集中はタイマーと保留状態を維持し、終了後にまとめて反映する。
-                        if (FileOperationChanges.IsBatchActive || _atomicOperationChanges || IsItemsViewEditing || IsNavigationPending) return;
+                        if (FileOperationChanges.IsBatchActive || _atomicOperationChanges || IsItemsViewEditing ||
+                            IsNavigationPending || IsFileListArrowInputRecent) return;
                         _refreshTimer.Stop();
                         _refreshPending = false;
                         
@@ -4180,6 +4188,18 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="newPath">リネーム後のパス</param>
         /// <returns>更新されたアイテム、見つからない場合はnull</returns>
         public FileSystemItem? UpdateRenamedItem(string oldPath, string newPath, long? size = null)
+            => UpdateRenamedItem(oldPath, newPath, size, preserveContainers: false);
+
+        internal bool CanRepositionRenameWithoutReset =>
+            CanUpdateItemsWithoutReset && string.IsNullOrWhiteSpace(SearchText);
+
+        private bool CanUpdateItemsWithoutReset =>
+            _itemsViewRefreshDeferrals == 0 && _renamedItemsPendingSort.Count == 0 &&
+            _itemsViewSource?.View is { } view && view.GroupDescriptions.Count == 0 &&
+            view.Filter == FilterItem;
+
+        internal FileSystemItem? UpdateRenamedItem(string oldPath, string newPath, long? size, bool preserveContainers,
+            bool keepRowPosition = false)
         {
 #if DEBUG
             using var timing = RenameDiagnostics.Measure("ui.reconcile");
@@ -4207,12 +4227,27 @@ namespace FastExplorer.ViewModels.Pages
                 if (item != null)
                 {
                     // アイテムのプロパティを更新
+                    // A listing read before this rename must never put the old
+                    // path back or replace the row the user is navigating from.
+                    ++_itemsRenameRevision;
                     item.ApplyRename(newPath, size);
+                    if (keepRowPosition && CanRepositionRenameWithoutReset)
+                    {
+                        // The user has already started navigating. Publish the
+                        // new path now and let the scheduled refresh sort after input.
+                        ScheduleRefresh();
+                        updatedItem = item;
+                        return;
+                    }
+                    bool repositionOnly = preserveContainers && CanRepositionRenameWithoutReset;
                     _renamedItemsPendingSort.Add(item);
                     
                     // CollectionViewSourceのViewをリフレッシュして、ソート順序を更新
                     // ※ DataGrid の EditItem トランザクション中は Refresh が例外になるため、必要なら遅延させる
-                    TryRefreshItemsView();
+                    if (repositionOnly)
+                        RepositionRenamedItems();
+                    else
+                        TryRefreshItemsView();
                     
                     updatedItem = item;
                 }
@@ -4376,6 +4411,7 @@ namespace FastExplorer.ViewModels.Pages
         private int _itemsViewRefreshDeferrals;
         private ICollectionView? _deferredItemsViewRefresh;
         private readonly HashSet<FileSystemItem> _renamedItemsPendingSort = [];
+        private int _itemsRenameRevision;
 
         // Keep a right-click target in place until its menu has closed. Unlike
         // ICollectionView.DeferRefresh, this also permits selection and currency
@@ -4518,12 +4554,27 @@ namespace FastExplorer.ViewModels.Pages
             finally
             {
                 _isBulkUpdatingItems = false;
-                ApplyFilter(); // 最後に1回だけ
+                RefreshAfterItemsSnapshot(preserveView: false, filterChanged: false);
                 StatusBarText = Items.Count + LocalizationHelper.GetString("ItemsSuffix", "個の項目");
                 // ExplorerPageViewModel は Items の PropertyChanged でステータスバーを更新しているため、
                 // コレクション内容変更後に明示的に通知する（Items.Count が 0 のままに見えるのを防ぐ）
                 OnPropertyChanged(nameof(Items));
             }
+        }
+
+        private bool RefreshRetainedItem(FileSystemItem retained, FileSystemItem next)
+        {
+            if (retained.HasSameSnapshot(next)) return false;
+            bool filterChanged = FilterItem(retained) != FilterItem(next);
+            retained.RefreshFrom(next);
+            return filterChanged;
+        }
+
+        private void RefreshAfterItemsSnapshot(bool preserveView, bool filterChanged)
+        {
+            bool needsReset = !preserveView || filterChanged || _initialAppendFilterDirty || !CanUpdateItemsWithoutReset;
+            _initialAppendFilterDirty = false;
+            if (needsReset) TryRefreshItemsView();
         }
 
         /// <summary>

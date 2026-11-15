@@ -20,6 +20,7 @@ namespace FastExplorer.Models
         public string NetworkCategoryLabel => NetworkDeviceCategories.Label(NetworkCategory);
         public string? ShellParsingName { get; set; }
         private string _name = string.Empty;
+        private string? _pendingRenameName;
         private string _fullPath = string.Empty;
         private string _extension = string.Empty;
         private long _size;
@@ -49,9 +50,21 @@ namespace FastExplorer.Models
                 {
                     _name = value;
                     OnPropertyChanged(nameof(Name));
+                    OnPropertyChanged(nameof(VisibleName));
                     OnPropertyChanged(nameof(DisplayName));
                 }
             }
+        }
+
+        // Keep the submitted name visible while the rename is pending. File
+        // operations, sorting and filtering still use the confirmed Name and FullPath.
+        public string VisibleName => _pendingRenameName ?? Name;
+
+        internal void SetPendingRenameName(string? name)
+        {
+            if (_pendingRenameName == name) return;
+            _pendingRenameName = name;
+            OnPropertyChanged(nameof(VisibleName));
         }
 
         /// <summary>
@@ -73,6 +86,22 @@ namespace FastExplorer.Models
                 OnPropertyChanged(nameof(FormattedSize));
             }
         }
+
+        internal bool HasSameSnapshot(FileSystemItem source) =>
+            _name == source._name && _fullPath == source._fullPath &&
+            (!source._isSizeResolved || (_isSizeResolved && _size == source._size)) &&
+            _extension == source._extension && _lastModified == source._lastModified &&
+            _dateCreated == source._dateCreated && _isDirectory == source._isDirectory &&
+            _attributes == source._attributes && Kind == source.Kind && NetworkCategory == source.NetworkCategory &&
+            ShellParsingName == source.ShellParsingName && OriginalPath == source.OriginalPath &&
+            DeletedDate == source.DeletedDate && DeletedDateText == source.DeletedDateText &&
+            Equals(RecycleBinShellItem, source.RecycleBinShellItem) && TagsText == source.TagsText &&
+            (ReferenceEquals(Tags, source.Tags) || Tags.Count == source.Tags.Count &&
+                Tags.Zip(source.Tags).All(pair => pair.First.Key == pair.Second.Key &&
+                    pair.First.DisplayName == pair.Second.DisplayName &&
+                    (ReferenceEquals(pair.First.Brush, pair.Second.Brush) ||
+                        pair.First.Brush is System.Windows.Media.SolidColorBrush first &&
+                        pair.Second.Brush is System.Windows.Media.SolidColorBrush second && first.Color == second.Color)));
 
         internal void RefreshFrom(FileSystemItem source)
         {

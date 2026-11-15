@@ -53,7 +53,8 @@ public partial class ExplorerViewModel
             if (_isClosed) { timer.Stop(); _operationChanges.Clear(); return; }
             // Do not erase an editor or race a navigation snapshot. Keep the batch
             // until the transaction finishes, including when watcher input is lost.
-            if (FileOperationChanges.IsBatchActive || IsItemsViewEditing || IsNavigationPending || _isBulkUpdatingItems) return;
+            if (FileOperationChanges.IsBatchActive || IsItemsViewEditing || IsNavigationPending ||
+                _isBulkUpdatingItems || IsFileListArrowInputRecent) return;
             timer.Stop();
             await (_activeOperationChanges = ApplyFileOperationChangesAsync());
         };
@@ -66,6 +67,7 @@ public partial class ExplorerViewModel
         var batchRevision = FileOperationChanges.BatchRevision;
         var parent = CurrentPath;
         var revision = _navigationUiRevision;
+        var renameRevision = _itemsRenameRevision;
         var token = _navigationCancellationTokenSource?.Token ?? CancellationToken.None;
         var pasteAtStart = _pasteRowsRequest;
         var paths = _operationChanges.Where(path => string.Equals(Path.GetDirectoryName(path), Path.TrimEndingDirectorySeparator(parent), StringComparison.OrdinalIgnoreCase)).ToArray();
@@ -86,7 +88,12 @@ public partial class ExplorerViewModel
                 return changed;
             }, token);
             if (_isClosed || token.IsCancellationRequested || revision != _navigationUiRevision || CurrentPath != parent) return;
-            if (FileOperationChanges.IsBatchActive || IsItemsViewEditing) { foreach (var path in paths) _operationChanges.Add(path); return; }
+            if (FileOperationChanges.IsBatchActive || IsItemsViewEditing || IsFileListArrowInputRecent ||
+                renameRevision != _itemsRenameRevision)
+            {
+                _operationChanges.UnionWith(paths);
+                return;
+            }
             var merged = Items.GroupBy(item => item.FullPath, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
             foreach (var (path, item) in updates)
@@ -98,9 +105,13 @@ public partial class ExplorerViewModel
             var comparison = CreateItemComparison();
             await Task.Run(() => result.Sort(comparison), token);
             if (_isClosed || token.IsCancellationRequested || revision != _navigationUiRevision || CurrentPath != parent) return;
-            if (sortRevision != _sortRevision) { foreach (var path in paths) _operationChanges.Add(path); return; }
-            if (FileOperationChanges.IsBatchActive || batchRevision != FileOperationChanges.BatchRevision)
-            { foreach (var path in paths) _operationChanges.Add(path); return; }
+            if (sortRevision != _sortRevision || FileOperationChanges.IsBatchActive ||
+                batchRevision != FileOperationChanges.BatchRevision || IsItemsViewEditing || IsFileListArrowInputRecent ||
+                renameRevision != _itemsRenameRevision)
+            {
+                _operationChanges.UnionWith(paths);
+                return;
+            }
             if (_atomicOperationChanges)
             {
                 // One dispatcher turn: retain row identity/selection without
@@ -108,7 +119,12 @@ public partial class ExplorerViewModel
                 ReplaceItemsInPlace(result, token);
                 _atomicOperationChanges = false;
             }
-            else if (!await ReplaceItemsInPlaceAsync(result, token)) return;
+            else if (!await ApplyItemsSnapshotAsync(result, token, preserveView: true, renameRevision: renameRevision))
+            {
+                if (!_isClosed && !token.IsCancellationRequested && revision == _navigationUiRevision)
+                    _operationChanges.UnionWith(paths);
+                return;
+            }
             if (_pasteRowsRequest is { } paste &&
                 ReferenceEquals(paste, pasteAtStart) && !IsItemsViewEditing &&
                 !token.IsCancellationRequested && revision == _navigationUiRevision)

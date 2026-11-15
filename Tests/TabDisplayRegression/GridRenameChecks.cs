@@ -3,11 +3,13 @@ using System.ComponentModel;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
@@ -19,7 +21,9 @@ internal static partial class Program
     private sealed class RenameTestModel(WindowSettingsService settings)
         : ExplorerViewModel(new FileSystemService((_, _) => { }), windowSettingsService: settings)
     {
-        protected override Task LoadTagsForItemsAsync(List<FileSystemItem> items, CancellationToken token) => Task.CompletedTask;
+        internal Func<List<FileSystemItem>, Task>? BeforeListingPublished { get; set; }
+        protected override Task LoadTagsForItemsAsync(List<FileSystemItem> items, CancellationToken token) =>
+            BeforeListingPublished?.Invoke(items) ?? Task.CompletedTask;
     }
 
     private static void CheckGridRename(WindowSettingsService service, string root, bool editingKeysOnly, bool newFolderOnly)
@@ -100,6 +104,14 @@ internal static partial class Program
                         CheckNewFolderRename(page, window, tab, grid);
                         continue;
                     }
+                    if (Environment.GetCommandLineArgs().Contains("--rename-pending-input-only"))
+                    {
+                        CheckRenameFollowedByDown(page, grid);
+                        CheckRenameDuringRefresh(page, tab, grid);
+                        foreach (bool click in new[] { false, true })
+                            CheckInputWhileRenameFinishes(page, tab, grid, click);
+                        continue;
+                    }
                     foreach (bool change in new[] { true, false })
                     {
                         window.Activate();
@@ -156,6 +168,10 @@ internal static partial class Program
                         Assert(open.Handled && tab.ViewModel.CurrentPath == expected, "Second Enter opens the renamed/unchanged folder");
                         Await(tab.ViewModel.NavigateToDirectoryAsync(paths[tab])); Pump();
                     }
+                    CheckRenameFollowedByDown(page, grid);
+                    // Drain the watcher from the preceding successful rename.
+                    // The unchanged edit below should only measure its own work.
+                    tab.ViewModel.CleanupFileSystemWatcher();
                     CheckRenameItemClick(page, grid, change: false);
                     CheckRenameItemClick(page, grid, change: true);
                     // Escape must discard text and leave the real path intact.
@@ -187,7 +203,6 @@ internal static partial class Program
                         ContextMenu? menu = null;
                         try
                         {
-                            SetField(page, "_gridRenameContextMenuPending", true);
                             var task = (Task)typeof(ExplorerPage).GetMethod("CompleteGridRenameRightClickAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
                                 .Invoke(page, [grid, tab, target, column, window, window.PointToScreen(new Point(100, 100))])!;
                             Await(task); Pump();
@@ -247,9 +262,12 @@ internal static partial class Program
                         }
                         finally { tab.ViewModel.EndRename(); }
                         Assert(!(bool)GetField(page, "_isRenaming")!, "Ordinary menu fixture is outside inline editing");
+                        grid.ScrollIntoView(postEditTarget);
+                        grid.UpdateLayout();
                         var row = (DataGridRow)grid.ItemContainerGenerator.ContainerFromItem(postEditTarget);
+                        Assert(row != null, "The ordinary context-menu target has a realized row after background work");
                         Invoke(page, "ShowFileContextMenu", postEditTarget.FullPath, window,
-                            window.PointToScreen(new Point(100, 100)), row, tab);
+                            window.PointToScreen(new Point(100, 100)), row!, tab);
                         Pump();
                         postEditMenu = (ContextMenu?)typeof(FilesContextMenuWrapper).GetField("_currentContextMenu", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null);
                         Assert(postEditMenu?.IsOpen == true && ReferenceEquals(postEditMenu.PlacementTarget, grid),
@@ -330,6 +348,366 @@ internal static partial class Program
         Pump();
         Assert(grid.Items.Cast<FileSystemItem>().Count(item => item.FullPath == expected) == 1 &&
             ReferenceEquals(grid.SelectedItem, folder), "F5 retains the renamed and selected row exactly once.");
+    }
+
+    private static void CheckRenameDuringRefresh(ExplorerPage page, ExplorerTab tab, DataGrid grid)
+    {
+        var parent = tab.CurrentPath;
+        var directory = Path.Combine(parent, "rename-during-refresh");
+        Directory.CreateDirectory(directory);
+        for (int i = 1; i <= 20; i++)
+            File.WriteAllText(Path.Combine(directory, $"{i:000}.txt"), "");
+        Await(tab.ViewModel.NavigateToDirectoryAsync(directory));
+        Pump();
+        var model = (RenameTestModel)tab.ViewModel;
+        var source = model.Items.Single(item => item.Name == "011.txt");
+        var oldPath = source.FullPath;
+        var captured = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        model.BeforeListingPublished = items =>
+        {
+            if (!items.Any(item => item.FullPath == oldPath)) return Task.CompletedTask;
+            captured.TrySetResult();
+            return resume.Task;
+        };
+        var refresh = model.Refresh(showProgressRing: false);
+        try
+        {
+            Await(captured.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+            grid.SelectedItem = source;
+            FileListDirectionalNavigation.FocusItem(grid, source);
+            var presentation = PresentationSource.FromVisual(grid)!;
+            void Press(Key key)
+            {
+                var focused = (UIElement)Keyboard.FocusedElement;
+                var args = new KeyEventArgs(Keyboard.PrimaryDevice, presentation, 0, key)
+                    { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                focused.RaiseEvent(args);
+                if (!args.Handled)
+                {
+                    args.RoutedEvent = Keyboard.KeyDownEvent;
+                    focused.RaiseEvent(args);
+                }
+            }
+            Press(Key.F2);
+            Pump();
+            ((TextBox)GetField(page, "_renameTextBox")!).Text = "011aaa.txt";
+            Press(Key.Enter);
+            Await(((Task)GetField(page, "_pendingGridRename")!).WaitAsync(TimeSpan.FromSeconds(10)));
+            Pump();
+            var next = grid.Items[grid.Items.IndexOf(source) + 1];
+            Press(Key.Down);
+            Assert(ReferenceEquals(grid.CurrentCell.Item, next), "Down starts at the renamed row while the earlier listing is held");
+            var alternateList = Descendants<ListView>(page).Single(list => ReferenceEquals(list.DataContext, tab) && !list.IsVisible);
+            alternateList.SetCurrentValue(Selector.SelectedItemProperty, source);
+            Assert(ReferenceEquals(model.SelectedItem, next) && ReferenceEquals(grid.SelectedItem, next),
+                "The hidden view cannot replace the active grid selection");
+            resume.TrySetResult();
+            Await(refresh.WaitAsync(TimeSpan.FromSeconds(10)));
+            Pump();
+            Assert(model.Items.Contains(source) && model.Items.All(item => item.FullPath != oldPath) &&
+                ReferenceEquals(grid.CurrentCell.Item, next),
+                "A listing captured before 011.txt was renamed cannot replace the renamed row or move the cursor");
+        }
+        finally
+        {
+            model.BeforeListingPublished = null;
+            resume.TrySetResult();
+        }
+        Await(model.NavigateToDirectoryAsync(parent));
+        Pump();
+    }
+
+    private static void CheckInputWhileRenameFinishes(ExplorerPage page, ExplorerTab tab, DataGrid grid, bool click)
+    {
+        var directory = Path.Combine(tab.CurrentPath, click ? "rename-with-mouse" : "rename-with-keyboard");
+        Directory.CreateDirectory(directory);
+        var oldPath = Path.Combine(directory, "abc.txt");
+        var nextPath = Path.Combine(directory, "def.txt");
+        var newPath = Path.Combine(directory, click ? "abc-edited.txt" : "zzz-edited.txt");
+        File.WriteAllText(oldPath, "");
+        File.WriteAllText(nextPath, "");
+        var lastPath = Path.Combine(directory, "ghi.txt");
+        File.WriteAllText(lastPath, "");
+        var parent = tab.CurrentPath;
+        Await(tab.ViewModel.NavigateToDirectoryAsync(directory));
+        Pump();
+        var source = (FileSystemItem)grid.Items[0];
+        var next = (FileSystemItem)grid.Items[1];
+        Assert(source.FullPath == oldPath && next.FullPath == nextPath, "Two adjacent files are loaded");
+        grid.SelectedItem = source;
+        FileListDirectionalNavigation.FocusItem(grid, source);
+        var presentation = PresentationSource.FromVisual(grid)!;
+        void Press(Key key)
+        {
+            var focused = (UIElement)Keyboard.FocusedElement;
+            var preview = new KeyEventArgs(Keyboard.PrimaryDevice, presentation, 0, key)
+                { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            focused.RaiseEvent(preview);
+            if (!preview.Handled && Keyboard.FocusedElement is Window)
+                preview.Handled = FileListDirectionalNavigation.RecoverFromWindow(grid, preview);
+            if (!preview.Handled)
+                focused.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, presentation, 0, key)
+                    { RoutedEvent = Keyboard.KeyDownEvent });
+        }
+
+        Press(Key.F2);
+        Pump();
+        var editor = (TextBox)GetField(page, "_renameTextBox")!;
+        Assert(editor.IsKeyboardFocused, "F2 focuses the filename editor");
+        editor.Text = Path.GetFileName(newPath);
+
+        // Pause the worker after the physical rename, before the UI receives
+        // its result, so the edit completion and watcher refresh can overlap input.
+        var fs = (FileSystemService)FastExplorer.App.Services.GetService(typeof(FileSystemService))!;
+        var updateTags = GetField(fs, "_updateMovedTags");
+        var renamedOnDisk = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var release = new ManualResetEventSlim();
+        Task? commit = null;
+        SetField(fs, "_updateMovedTags", (Action<string, string>)((_, _) =>
+        {
+            renamedOnDisk.TrySetResult();
+            release.Wait(TimeSpan.FromSeconds(15));
+        }));
+        try
+        {
+            Press(Key.Enter);
+            commit = (Task)GetField(page, "_pendingGridRename")!;
+            if (!click)
+            {
+                // This host uses a plain Window. Invoke the production host
+                // handler before the dispatcher has a chance to close the editor.
+                var host = Window.GetWindow(grid)!;
+                FocusManager.SetFocusedElement(host, host);
+                Keyboard.Focus(host);
+                Assert(Keyboard.FocusedElement == host, "The edit handoff temporarily leaves focus on the window");
+                var down = new KeyEventArgs(Keyboard.PrimaryDevice, presentation, 0, Key.Down)
+                    { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                Invoke(page, "HostWindow_PreviewKeyDown", host, down);
+                Assert(down.Handled && !((IEditableCollectionView)grid.ItemsSource).IsEditingItem &&
+                    ReferenceEquals(grid.CurrentCell.Item, next) && ReferenceEquals(grid.SelectedItem, next),
+                    "The first Down closes the editor and advances one row before the handler returns");
+            }
+            Await(renamedOnDisk.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+            var sourceRow = (DataGridRow)grid.ItemContainerGenerator.ContainerFromItem(source);
+            Assert(Descendants<TextBlock>(sourceRow).Any(text => text.Text == Path.GetFileName(newPath)) &&
+                source.Name == Path.GetFileName(oldPath) && source.FullPath == oldPath,
+                "The submitted filename stays visible immediately after Enter while the model retains the confirmed path");
+            var watcherProbe = Path.Combine(directory, "watcher.txt");
+            File.WriteAllText(watcherProbe, "");
+            if (click)
+            {
+                var row = (DataGridRow)grid.ItemContainerGenerator.ContainerFromItem(next);
+                var cell = Descendants<DataGridCell>(row).Single(c => c.Column.SortMemberPath == "Name");
+                cell.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+                    { RoutedEvent = Mouse.PreviewMouseDownEvent });
+                cell.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+                    { RoutedEvent = Mouse.MouseDownEvent });
+                cell.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+                    { RoutedEvent = Mouse.PreviewMouseUpEvent });
+            }
+            Pump();
+            Assert(!commit.IsCompleted && ReferenceEquals(grid.SelectedItem, next) &&
+                Keyboard.FocusedElement is DataGridCell moved && ReferenceEquals(moved.DataContext, next),
+                $"The {(click ? "click" : "Down key")} moves focus to def.txt while the rename result is pending");
+
+            Press(Key.F2);
+            release.Set();
+            Await(commit.WaitAsync(TimeSpan.FromSeconds(10)));
+            Assert(source.FullPath == newPath && grid.Items.IndexOf(source) == 0,
+                "Rename completion publishes the path without moving rows under ongoing arrow navigation");
+            Pump();
+            Assert(ReferenceEquals(GetField(page, "_renamingItem"), next), "F2 pressed during the prior commit opens def.txt");
+            Press(Key.Escape);
+            Pump();
+            if (click)
+            {
+                Press(Key.Up);
+                Press(Key.Down);
+            }
+            Assert(ReferenceEquals(grid.CurrentCell.Item, next), "Repeated arrows establish def.txt before the refresh");
+            DispatcherOperation? navigation = null;
+            FileSystemItem? finalItem = null;
+            void ObserveRefresh(object? sender, EventArgs e)
+            {
+                if (!tab.ViewModel.Items.Any(i => i.FullPath == watcherProbe) ||
+                    finalItem != null) return;
+                var last = tab.ViewModel.Items.Single(i => i.FullPath == lastPath);
+                finalItem = last;
+                navigation = grid.Dispatcher.InvokeAsync(() =>
+                {
+                    // WPF can temporarily move focus to the window after a reset.
+                    // Its arrow recovery bypasses the list's preview input route.
+                    var window = Window.GetWindow(grid)!;
+                    grid.UpdateLayout();
+                    FocusManager.SetFocusedElement(window, window);
+                    Keyboard.Focus(window);
+                    Assert(Keyboard.FocusedElement == window, "The refresh input starts at the window");
+                    Press(Key.Down);
+                    Assert(ReferenceEquals(grid.CurrentCell.Item, last),
+                        $"The arrow moves from def.txt to the new row during refresh (actual={((FileSystemItem?)grid.CurrentCell.Item)?.Name})");
+                    Assert(ReferenceEquals(grid.SelectedItem, last), $"The arrow selects ghi.txt (actual={(grid.SelectedItem as FileSystemItem)?.Name})");
+                }, DispatcherPriority.Input);
+            }
+            tab.ViewModel.ItemsViewRefreshed += ObserveRefresh;
+            try
+            {
+                Await(tab.ViewModel.Refresh().WaitAsync(TimeSpan.FromSeconds(10)));
+                Assert(navigation != null, "The refresh publishes the new file and queues arrow navigation");
+                Await(navigation!.Task);
+                Pump();
+            }
+            finally { tab.ViewModel.ItemsViewRefreshed -= ObserveRefresh; }
+            Assert(source.FullPath == newPath && File.Exists(newPath), "The finished rename is reflected in the list");
+            if (!click)
+                Assert(grid.Items.IndexOf(source) > grid.Items.IndexOf(next), "The deferred refresh applies the new filename order");
+            Assert(finalItem != null && ReferenceEquals(grid.SelectedItem, finalItem) && ReferenceEquals(grid.CurrentCell.Item, finalItem) &&
+                Keyboard.FocusedElement is DataGridCell focused && ReferenceEquals(focused.DataContext, finalItem),
+                $"The watcher refresh preserves the latest row reached by repeated arrow navigation " +
+                $"(selected={(grid.SelectedItem as FileSystemItem)?.Name}, current={(grid.CurrentCell.Item as FileSystemItem)?.Name}, " +
+                $"focus={Keyboard.FocusedElement?.GetType().Name}/{((Keyboard.FocusedElement as FrameworkElement)?.DataContext as FileSystemItem)?.Name})");
+
+            var rowBefore = grid.ItemContainerGenerator.ContainerFromItem(finalItem);
+            var cellBefore = Keyboard.FocusedElement;
+            var viewChanges = (System.Collections.Specialized.INotifyCollectionChanged)grid.ItemsSource;
+            var updated = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var externalPath = Path.Combine(directory, "zz-external.txt");
+            int resets = 0;
+            void ObserveWatcher(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+            {
+                if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset &&
+                    grid.Items.OfType<FileSystemItem>().Any(i => i.FullPath == externalPath)) resets++;
+                if (grid.Items.OfType<FileSystemItem>().Any(i => i.FullPath == externalPath)) updated.TrySetResult();
+            }
+            viewChanges.CollectionChanged += ObserveWatcher;
+            try
+            {
+                var repeat = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(50) };
+                repeat.Tick += (_, _) => tab.ViewModel.RecordFileListArrowInput();
+                tab.ViewModel.RecordFileListArrowInput();
+                repeat.Start();
+                try
+                {
+                    File.WriteAllText(externalPath, "");
+                    FileOperationChanges.Notify(externalPath);
+                    Await(Task.Delay(350));
+                    Assert(!updated.Task.IsCompleted && ReferenceEquals(Keyboard.FocusedElement, cellBefore),
+                        "Explicit file operation notifications wait while arrows are repeating");
+                }
+                finally { repeat.Stop(); }
+                Await(updated.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+                Await(((Task)typeof(ExplorerViewModel).GetField("_pendingExplicitRefresh", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .GetValue(tab.ViewModel)!).WaitAsync(TimeSpan.FromSeconds(10)));
+                Pump();
+                Assert(resets == 0 && rowBefore != null &&
+                    ReferenceEquals(grid.ItemContainerGenerator.ContainerFromItem(finalItem), rowBefore) &&
+                    ReferenceEquals(Keyboard.FocusedElement, cellBefore),
+                    $"Automatic refresh adds external changes without rebuilding the focused row (resets={resets}, " +
+                    $"sameRow={ReferenceEquals(grid.ItemContainerGenerator.ContainerFromItem(finalItem), rowBefore)}, " +
+                    $"focus={Keyboard.FocusedElement?.GetType().Name}, selected={(grid.SelectedItem as FileSystemItem)?.Name})");
+            }
+            finally { viewChanges.CollectionChanged -= ObserveWatcher; }
+        }
+        finally
+        {
+            release.Set();
+            if (commit != null) Await(commit.WaitAsync(TimeSpan.FromSeconds(10)));
+            SetField(fs, "_updateMovedTags", updateTags);
+        }
+        Await(tab.ViewModel.NavigateToDirectoryAsync(parent));
+        Pump();
+    }
+
+    private static void CheckRenameFollowedByDown(ExplorerPage page, DataGrid grid)
+    {
+        var source = (FileSystemItem)grid.Items[10];
+        grid.SelectedItem = source;
+        FileListDirectionalNavigation.FocusItem(grid, source);
+        var f2 = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(grid)!, 0, Key.F2)
+            { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+        ((UIElement)Keyboard.FocusedElement).RaiseEvent(f2);
+        Pump();
+        var editor = (TextBox)GetField(page, "_renameTextBox")!;
+        Assert(f2.Handled && editor.IsKeyboardFocused, "F2 opens the focused row's editor");
+        editor.Text = source.Name + "-renamed";
+
+        FileSystemItem? next = null;
+        string originalPath = source.FullPath;
+        int resets = 0;
+        var view = (System.Collections.Specialized.INotifyCollectionChanged)grid.ItemsSource;
+        void CountReset(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        {
+            if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset) resets++;
+        }
+        void QueueDown(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName != string.Empty || source.FullPath == originalPath || next != null) return;
+            source.PropertyChanged -= QueueDown;
+            // Start as soon as the confirmed name is published. Queue each
+            // key separately so layout and other dispatcher work can interleave.
+            _ = WalkDownAsync();
+        }
+        async Task WalkDownAsync()
+        {
+            var start = grid.Items.IndexOf(source);
+            for (int step = 1; step <= 6; step++)
+            {
+                await Dispatcher.Yield(DispatcherPriority.Input);
+                if (step == 1) start = grid.Items.IndexOf(source);
+                var previousGrid = GetField(page, "_cachedSinglePaneDataGrid");
+                // A cell-to-cell move must not invalidate all pane caches or
+                // schedule a full repaint of the split view on each arrow.
+                SetField(page, "_cachedSinglePaneDataGrid", grid);
+                var expected = (FileSystemItem)grid.Items[start + step];
+                if (Keyboard.FocusedElement is not UIElement focused) return;
+                var down = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(grid)!, 0, Key.Down)
+                    { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                focused.RaiseEvent(down);
+                if (!down.Handled && Keyboard.FocusedElement is Window)
+                    down.Handled = FileListDirectionalNavigation.RecoverFromWindow(grid, down);
+                if (!down.Handled)
+                {
+                    down.RoutedEvent = Keyboard.KeyDownEvent;
+                    focused.RaiseEvent(down);
+                }
+                bool paneCachePreserved = ReferenceEquals(GetField(page, "_cachedSinglePaneDataGrid"), grid);
+                SetField(page, "_cachedSinglePaneDataGrid", previousGrid);
+                if (!paneCachePreserved) return;
+                if (!ReferenceEquals(grid.CurrentCell.Item, expected)) return;
+                next = expected;
+            }
+        }
+
+        source.PropertyChanged += QueueDown;
+        view.CollectionChanged += CountReset;
+        try
+        {
+            editor.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(editor)!, 0, Key.Enter)
+                { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+            Await((Task)GetField(page, "_pendingGridRename")!);
+        }
+        finally
+        {
+            source.PropertyChanged -= QueueDown;
+            view.CollectionChanged -= CountReset;
+        }
+        Pump();
+        Assert(resets == 0, "Publishing the rename in an unfiltered view keeps the existing row containers");
+        Assert(next == grid.Items[grid.Items.IndexOf(source) + 6], "Six Down presses move exactly six rows after rename");
+        Assert(Directory.Exists(source.FullPath) && source.Name.EndsWith("-renamed", StringComparison.Ordinal),
+            "Enter applies the rename before the next edit");
+        Assert(next != null && ReferenceEquals(grid.SelectedItem, next) &&
+            ReferenceEquals(grid.CurrentCell.Item, next) && Keyboard.FocusedElement is DataGridCell cell &&
+            ReferenceEquals(cell.DataContext, next), $"Down immediately after Enter keeps focus and selection on the next row " +
+            $"(expected={next?.Name}, selected={(grid.SelectedItem as FileSystemItem)?.Name}, " +
+            $"current={(grid.CurrentCell.Item as FileSystemItem)?.Name}, focus={Keyboard.FocusedElement?.GetType().Name})");
+
+        ((UIElement)Keyboard.FocusedElement!).RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice,
+            PresentationSource.FromVisual(grid)!, 0, Key.F2) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+        Pump();
+        Assert(ReferenceEquals(GetField(page, "_renamingItem"), next), "The next F2 edits the row reached by Down");
+        Invoke(page, "CancelRename");
+        Pump();
     }
 
     private static void CheckRenameItemClick(ExplorerPage page, DataGrid grid, bool change)
@@ -427,7 +805,8 @@ internal static partial class Program
             var dialog = Application.Current.Windows.OfType<Wpf.Ui.Controls.MessageBox>()
                 .FirstOrDefault(w => w.IsVisible && w.Owner == window);
             if (dialog == null) return;
-            originalDuringDialog = item.Name == originalName && !((IEditableCollectionView)grid.ItemsSource).IsEditingItem;
+            originalDuringDialog = item.Name == originalName && item.VisibleName == originalName &&
+                !((IEditableCollectionView)grid.ItemsSource).IsEditingItem;
             ((Window)dialog).Close();
         };
         timer.Start();

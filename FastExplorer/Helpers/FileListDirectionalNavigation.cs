@@ -191,6 +191,10 @@ internal static class FileListDirectionalNavigation
             if (element == scope)
             {
                 if (list == null) return false;
+                FolderSortStateBehavior.InvalidateRestore(list);
+                if (input != null && modifiers == ModifierKeys.None && list is DataGrid grid &&
+                    MoveGridCursor(grid, key))
+                    return true;
                 var originalFocus = Keyboard.FocusedElement;
                 if (StartWithoutCursor(list, key, modifiers)) return true;
                 // Changing focus during preview does not change the original key
@@ -213,6 +217,10 @@ internal static class FileListDirectionalNavigation
     {
         if (e.Key is not (Key.Up or Key.Down) || (Keyboard.Modifiers & ModifierKeys.Alt) != 0 ||
             Keyboard.FocusedElement is not Window window || Window.GetWindow(list) != window || !list.IsVisible) return false;
+        // This key's preview route never reaches the list.
+        FolderSortStateBehavior.InvalidateRestore(list);
+        if (Keyboard.Modifiers == ModifierKeys.None && list is DataGrid grid && MoveGridCursor(grid, e.Key))
+            return true;
         Keyboard.Focus(list);
         if (!StartWithoutCursor(list, e.Key, Keyboard.Modifiers) && Keyboard.FocusedElement is UIElement target && target != list)
         {
@@ -222,6 +230,35 @@ internal static class FileListDirectionalNavigation
                 { RoutedEvent = Keyboard.KeyDownEvent });
         }
         return true;
+    }
+
+    internal static bool MoveGridCursor(DataGrid grid, Key key, FileSystemItem? origin = null)
+    {
+        var state = GetState(grid);
+        RepairRemoval(grid, state);
+        if (grid.Items.Count == 0) return true;
+        var cursor = origin != null && grid.Items.Contains(origin) ? origin : Cursor(grid, state);
+        int index = cursor == null
+            ? (key == Key.Down ? 0 : grid.Items.Count - 1)
+            : Math.Clamp(grid.Items.IndexOf(cursor) + (key == Key.Down ? 1 : -1), 0, grid.Items.Count - 1);
+        if (grid.Items[index] is not FileSystemItem target) return false;
+        SelectGridCursor(grid, state, target);
+        return true;
+    }
+
+    private static void SelectGridCursor(DataGrid grid, State state, object target)
+    {
+        ++state.Revision;
+        FolderSortStateBehavior.InvalidateRestore(grid);
+        FocusItem(grid, target);
+        if (grid.SelectedItems.Count != 1 || !ReferenceEquals(grid.SelectedItem, target))
+        {
+            // CurrentCell/focus changes can restore the old WPF selection.
+            // Publish the intended selection after establishing the new cell.
+            if (!grid.SelectedItems.Contains(target)) grid.SelectedItems.Add(target);
+            foreach (var selected in grid.SelectedItems.Cast<object>().ToArray())
+                if (!ReferenceEquals(selected, target)) grid.SelectedItems.Remove(selected);
+        }
     }
 
     private static bool StartWithoutCursor(ItemsControl list, Key key, ModifierKeys modifiers)
@@ -253,9 +290,13 @@ internal static class FileListDirectionalNavigation
             var column = Column(grid);
             if (column == null) return;
             grid.CurrentCell = new DataGridCellInfo(item, column);
-            grid.ScrollIntoView(item, column);
-            grid.UpdateLayout();
             DependencyObject? content = column.GetCellContent(item);
+            if (content == null)
+            {
+                grid.ScrollIntoView(item, column);
+                grid.UpdateLayout();
+                content = column.GetCellContent(item);
+            }
             while (content != null && content is not DataGridCell) content = Parent(content);
             if (content is DataGridCell cell) cell.Focus();
         }

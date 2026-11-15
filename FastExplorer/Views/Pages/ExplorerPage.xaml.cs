@@ -1438,6 +1438,11 @@ namespace FastExplorer.Views.Pages
         private void HostWindow_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             ++_pasteInputRevision;
+            if (TryMoveDuringRenameHandoff(e))
+            {
+                e.Handled = true;
+                return;
+            }
             if (e.Key == Key.Escape && _renamingDataGridRow != null)
             {
                 CancelRename();
@@ -3025,60 +3030,14 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">ルーティングイベント引数</param>
-        private void ListView_GotFocus(object sender, RoutedEventArgs e)
+        private void FileList_KeyboardFocusWithinChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
-            if (!ViewModel.IsSplitPaneEnabled)
-                return;
+            if (!ViewModel.IsSplitPaneEnabled || !(bool)e.NewValue ||
+                sender is not ItemsControl list || !list.IsVisible) return;
 
-            var dataGrid = sender as DataGrid;
-            if (dataGrid != null)
-            {
-                // フォーカスが取得されたListViewがどのペインに属しているかを判定
-                var pane = GetPaneForElement(dataGrid);
-                if (pane == 0 || pane == 2)
-                {
-                    // ViewModelのActivePaneプロパティを更新（これによりPropertyChangedが発火し、背景色が更新される）
-                    var previousActivePane = ViewModel.ActivePane;
-                    ViewModel.ActivePane = pane;
-
-                    // ActivePaneが変更されなかった場合（既に同じ値の場合）、手動で背景色を更新
-                    if (previousActivePane == pane)
-                    {
-                        _cachedLeftListView = null;
-                        _cachedRightListView = null;
-                        _cachedSinglePaneListView = null;
-                        _cachedLeftDataGrid = null;
-                        _cachedRightDataGrid = null;
-                        _cachedSinglePaneDataGrid = null;
-                        UpdateListViewBackgroundColorsDelayed();
-                    }
-                }
-            }
-
-            var listView = sender as ListView;
-            if (listView != null)
-            {
-                // フォーカスが取得されたListViewがどのペインに属しているかを判定
-                var pane = GetPaneForElement(listView);
-                if (pane == 0 || pane == 2)
-                {
-                    // ViewModelのActivePaneプロパティを更新（これによりPropertyChangedが発火し、背景色が更新される）
-                    var previousActivePane = ViewModel.ActivePane;
-                    ViewModel.ActivePane = pane;
-
-                    // ActivePaneが変更されなかった場合（既に同じ値の場合）、手動で背景色を更新
-                    if (previousActivePane == pane)
-                    {
-                        _cachedLeftListView = null;
-                        _cachedRightListView = null;
-                        _cachedSinglePaneListView = null;
-                        _cachedLeftDataGrid = null;
-                        _cachedRightDataGrid = null;
-                        _cachedSinglePaneDataGrid = null;
-                        UpdateListViewBackgroundColorsDelayed();
-                    }
-                }
-            }
+            // Moving between cells within this list leaves its pane active.
+            int pane = GetPaneForElement(list);
+            if (pane is 0 or 2) ViewModel.ActivePane = pane;
         }
 
         /// <summary>
@@ -3238,6 +3197,9 @@ namespace FastExplorer.Views.Pages
 
             UpdateDebugGridLinesState();
             var shortcutKey = e.Key == Key.System ? e.SystemKey : e.Key;
+            if (!e.Handled && shortcutKey is Key.Up or Key.Down &&
+                GetFileList(Keyboard.FocusedElement as DependencyObject)?.DataContext is ExplorerTab arrowTab)
+                arrowTab.ViewModel.RecordFileListArrowInput();
             if (!e.Handled && TrySelectAllShortcut(shortcutKey, Keyboard.Modifiers)) { e.Handled = true; return; }
             if (!e.Handled && TryBeginPathEditingShortcut(shortcutKey, Keyboard.Modifiers)) { e.Handled = true; return; }
 
@@ -3260,7 +3222,14 @@ namespace FastExplorer.Views.Pages
 
             if (e.Key == Key.F2)
             {
-                if (_isCommittingRename) { e.Handled = true; return; }
+                if (_isCommittingRename)
+                {
+                    if (!_isRenaming && _pendingGridRename is { IsCompleted: false } pending &&
+                        GetFocusedDataGrid() is { SelectedItem: FileSystemItem item } grid)
+                        _ = StartGridRenameAfterCommitAsync(grid, item, pending);
+                    e.Handled = true;
+                    return;
+                }
                 var targetTab = Keyboard.FocusedElement is DependencyObject focused
                     ? GetTargetTabByElement(focused) : GetActiveTab();
                 if (targetTab?.ViewModel.IsRecycleBinView == true)
@@ -3950,7 +3919,8 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (sender is ItemsControl list) FileListDirectionalNavigation.Track(list, e);
+            if (sender is not ItemsControl { IsVisible: true } list || !ReferenceEquals(e.OriginalSource, list)) return;
+            FileListDirectionalNavigation.Track(list, e);
             var listView = sender as ListView;
             var dataGrid = sender as DataGrid;
             if (listView == null && dataGrid == null)
@@ -3960,6 +3930,7 @@ namespace FastExplorer.Views.Pages
             var selectedItems = listView != null ? listView.SelectedItems : dataGrid?.SelectedItems;
             if (targetTab is not null && selectedItems != null)
             {
+                targetTab.ViewModel.SelectedItem = (list as Selector)?.SelectedItem as FileSystemItem;
                 UpdateViewModelSelectedItems(targetTab, selectedItems);
             }
         }
@@ -10460,11 +10431,7 @@ namespace FastExplorer.Views.Pages
             _renameTextBox = null;
             _renameTextBlock = null;
             ResumeFileDragAfterRename();
-            if (_renameSearchSuspendedGrid is DataGrid searchGrid)
-            {
-                _renameSearchSuspendedGrid = null;
-                searchGrid.SetCurrentValue(TypeAheadSearchBehavior.IsEnabledProperty, true);
-            }
+            ResumeFileSearchAfterRename();
             _renamingListViewItem = null;
             _renamingDataGridRow = null;
             _renamingTab = null;
@@ -10473,6 +10440,13 @@ namespace FastExplorer.Views.Pages
             // リネーム完了時刻を記録（直後のダブルクリック誤動作防止）
             _renameCompletedTime = DateTime.Now;
             LogRenameInputState("EndRename");
+        }
+
+        private void ResumeFileSearchAfterRename()
+        {
+            var grid = _renameSearchSuspendedGrid;
+            _renameSearchSuspendedGrid = null;
+            grid?.SetCurrentValue(TypeAheadSearchBehavior.IsEnabledProperty, true);
         }
 
         [Conditional("DEBUG")]
@@ -11101,7 +11075,9 @@ namespace FastExplorer.Views.Pages
                 ? FindDataGridInPane(ViewModel.ActivePane == 2 ? 2 : 0)
                 : FindDataGridInSinglePane();
 
-            return dataGrid != null && FileListDirectionalNavigation.RecoverFromWindow(dataGrid, e);
+            if (dataGrid == null || !FileListDirectionalNavigation.RecoverFromWindow(dataGrid, e)) return false;
+            if (dataGrid.DataContext is ExplorerTab tab) tab.ViewModel.RecordFileListArrowInput();
+            return true;
         }
 
         private static void CommitEditIfOpen(DataGrid? grid)
