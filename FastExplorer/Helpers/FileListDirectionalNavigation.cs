@@ -232,27 +232,12 @@ internal static class FileListDirectionalNavigation
         return true;
     }
 
-    internal static void ApplyQueuedArrows(DataGrid grid, FileSystemItem editedItem, IReadOnlyList<Key> arrows)
-    {
-        var state = GetState(grid);
-        var cursor = Cursor(grid, state) ?? editedItem;
-        int index = grid.Items.IndexOf(cursor);
-        if (index < 0) return;
-
-        // The editor's visual may have detached and left WPF with no viable
-        // key route or selection anchor. Apply the plain arrows to row identity.
-        foreach (var key in arrows)
-            index = Math.Clamp(index + (key == Key.Down ? 1 : -1), 0, grid.Items.Count - 1);
-
-        SelectGridCursor(grid, state, grid.Items[index]);
-    }
-
-    private static bool MoveGridCursor(DataGrid grid, Key key)
+    internal static bool MoveGridCursor(DataGrid grid, Key key, FileSystemItem? origin = null)
     {
         var state = GetState(grid);
         RepairRemoval(grid, state);
         if (grid.Items.Count == 0) return true;
-        var cursor = Cursor(grid, state);
+        var cursor = origin != null && grid.Items.Contains(origin) ? origin : Cursor(grid, state);
         int index = cursor == null
             ? (key == Key.Down ? 0 : grid.Items.Count - 1)
             : Math.Clamp(grid.Items.IndexOf(cursor) + (key == Key.Down ? 1 : -1), 0, grid.Items.Count - 1);

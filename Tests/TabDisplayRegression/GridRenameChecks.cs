@@ -481,19 +481,12 @@ internal static partial class Program
                 FocusManager.SetFocusedElement(host, host);
                 Keyboard.Focus(host);
                 Assert(Keyboard.FocusedElement == host, "The edit handoff temporarily leaves focus on the window");
-                foreach (var direction in new[] { Key.Up, Key.Down })
-                {
-                    var buffered = new KeyEventArgs(Keyboard.PrimaryDevice, presentation, 0, direction)
-                        { RoutedEvent = Keyboard.PreviewKeyDownEvent };
-                    Invoke(page, "HostWindow_PreviewKeyDown", host, buffered);
-                    Assert(buffered.Handled, "Arrows during editor handoff are accepted");
-                }
-                Await(grid.Dispatcher.InvokeAsync(() =>
-                {
-                    Assert(!((IEditableCollectionView)grid.ItemsSource).IsEditingItem &&
-                        ReferenceEquals(grid.CurrentCell.Item, next),
-                        "The edit closes and queued movement is applied at input priority");
-                }, DispatcherPriority.Input).Task);
+                var down = new KeyEventArgs(Keyboard.PrimaryDevice, presentation, 0, Key.Down)
+                    { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                Invoke(page, "HostWindow_PreviewKeyDown", host, down);
+                Assert(down.Handled && !((IEditableCollectionView)grid.ItemsSource).IsEditingItem &&
+                    ReferenceEquals(grid.CurrentCell.Item, next) && ReferenceEquals(grid.SelectedItem, next),
+                    "The first Down closes the editor and advances one row before the handler returns");
             }
             Await(renamedOnDisk.Task.WaitAsync(TimeSpan.FromSeconds(10)));
             var sourceRow = (DataGridRow)grid.ItemContainerGenerator.ContainerFromItem(source);
@@ -589,7 +582,19 @@ internal static partial class Program
             viewChanges.CollectionChanged += ObserveWatcher;
             try
             {
-                File.WriteAllText(externalPath, "");
+                var repeat = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(50) };
+                repeat.Tick += (_, _) => tab.ViewModel.RecordFileListArrowInput();
+                tab.ViewModel.RecordFileListArrowInput();
+                repeat.Start();
+                try
+                {
+                    File.WriteAllText(externalPath, "");
+                    FileOperationChanges.Notify(externalPath);
+                    Await(Task.Delay(350));
+                    Assert(!updated.Task.IsCompleted && ReferenceEquals(Keyboard.FocusedElement, cellBefore),
+                        "Explicit file operation notifications wait while arrows are repeating");
+                }
+                finally { repeat.Stop(); }
                 Await(updated.Task.WaitAsync(TimeSpan.FromSeconds(10)));
                 Await(((Task)typeof(ExplorerViewModel).GetField("_pendingExplicitRefresh", BindingFlags.Instance | BindingFlags.NonPublic)!
                     .GetValue(tab.ViewModel)!).WaitAsync(TimeSpan.FromSeconds(10)));
@@ -597,7 +602,9 @@ internal static partial class Program
                 Assert(resets == 0 && rowBefore != null &&
                     ReferenceEquals(grid.ItemContainerGenerator.ContainerFromItem(finalItem), rowBefore) &&
                     ReferenceEquals(Keyboard.FocusedElement, cellBefore),
-                    $"Automatic refresh adds external changes without rebuilding the focused row (resets={resets})");
+                    $"Automatic refresh adds external changes without rebuilding the focused row (resets={resets}, " +
+                    $"sameRow={ReferenceEquals(grid.ItemContainerGenerator.ContainerFromItem(finalItem), rowBefore)}, " +
+                    $"focus={Keyboard.FocusedElement?.GetType().Name}, selected={(grid.SelectedItem as FileSystemItem)?.Name})");
             }
             finally { viewChanges.CollectionChanged -= ObserveWatcher; }
         }

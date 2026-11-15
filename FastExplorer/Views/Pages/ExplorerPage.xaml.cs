@@ -1438,7 +1438,7 @@ namespace FastExplorer.Views.Pages
         private void HostWindow_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             ++_pasteInputRevision;
-            if (QueueRenameHandoffArrow(e))
+            if (TryMoveDuringRenameHandoff(e))
             {
                 e.Handled = true;
                 return;

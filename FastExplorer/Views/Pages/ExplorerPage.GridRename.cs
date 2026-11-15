@@ -14,17 +14,18 @@ namespace FastExplorer.Views.Pages;
 public partial class ExplorerPage
 {
     private Task? _pendingGridRename;
-    private (DataGrid Grid, List<Key> Keys, DispatcherOperation Close)? _renameHandoffArrows;
+    private (DataGrid Grid, ExplorerTab Tab, FileSystemItem Item, Action Close)? _renameHandoff;
 
-    private bool QueueRenameHandoffArrow(KeyEventArgs e)
+    private bool TryMoveDuringRenameHandoff(KeyEventArgs e)
     {
-        if (_renameHandoffArrows is not { } handoff || e.Handled || Keyboard.Modifiers != ModifierKeys.None ||
+        if (_renameHandoff is not { } handoff || e.Handled || Keyboard.Modifiers != ModifierKeys.None ||
             e.Key is not (Key.Up or Key.Down)) return false;
+        if (!handoff.Grid.IsVisible || !ReferenceEquals(handoff.Grid.DataContext, handoff.Tab)) return false;
         if (!handoff.Grid.IsKeyboardFocusWithin &&
             !ReferenceEquals(Keyboard.FocusedElement, Window.GetWindow(handoff.Grid))) return false;
-        handoff.Keys.Add(e.Key);
-        if (handoff.Close.Status == DispatcherOperationStatus.Pending)
-            handoff.Close.Priority = DispatcherPriority.Input;
+        handoff.Close();
+        FileListDirectionalNavigation.MoveGridCursor(handoff.Grid, e.Key, handoff.Item);
+        handoff.Tab.ViewModel.RecordFileListArrowInput();
         return true;
     }
 
@@ -64,25 +65,16 @@ public partial class ExplorerPage
         // mode, when the list can preserve selection and keyboard focus again.
         using var clickRefreshLease = itemClick ? tab.ViewModel.DeferItemsViewRefresh() : null;
         LogRenameInputState("GridCommit:begin");
-        async Task CloseEditorAsync()
+        bool editorClosed = false;
+        void CloseEditor()
         {
-            if (editor.IsKeyboardFocusWithin && (restoreFocus || itemClick))
-            {
-                Keyboard.Focus(grid);
-                // Give text services a turn to finish the keyboard-focus handoff
-                // while the editor still has a presentation source.
-                if (!itemClick)
-                {
-                    // Allow the IME to finish its handoff. If the user starts
-                    // navigating, promote completion so the arrows can run.
-                    var close = Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background);
-                    _renameHandoffArrows = (grid, [], close);
-                    await close;
-                }
-            }
+            if (editorClosed) return;
+            editorClosed = true;
+            _renameHandoff = null;
             grid.CancelEdit(DataGridEditingUnit.Cell);
             grid.CancelEdit(DataGridEditingUnit.Row);
             _isRenaming = false;
+            if (nameChanged) item.SetPendingRenameName(name);
             ResumeFileDragAfterRename();
             ResumeFileSearchAfterRename();
         }
@@ -91,17 +83,27 @@ public partial class ExplorerPage
         {
             // Leave the editor before starting asynchronous I/O so subsequent
             // input reaches the list even while the filesystem result is pending.
-            await CloseEditorAsync();
-            if (nameChanged) item.SetPendingRenameName(name);
-            var arrows = _renameHandoffArrows;
-            _renameHandoffArrows = null;
-            if (arrows is { Keys.Count: > 0 } handoff && grid.IsVisible && ReferenceEquals(context, grid.DataContext) &&
-                (grid.IsKeyboardFocusWithin || ReferenceEquals(Keyboard.FocusedElement, Window.GetWindow(grid))))
+            if (editor.IsKeyboardFocusWithin && (restoreFocus || itemClick)) Keyboard.Focus(grid);
+            if (restoreFocus)
             {
-                tab.ViewModel.RecordFileListArrowInput();
-                FileListDirectionalNavigation.ApplyQueuedArrows(grid, item, handoff.Keys);
+                // Keep the editor attached for the IME until the dispatcher
+                // reaches idle work, or finish in the next arrow's own route.
+                var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                void FinishHandoff()
+                {
+                    try
+                    {
+                        CloseEditor();
+                        closed.TrySetResult();
+                    }
+                    catch (Exception error) { closed.TrySetException(error); }
+                }
+                _renameHandoff = (grid, tab, item, FinishHandoff);
+                _ = Dispatcher.InvokeAsync(FinishHandoff, DispatcherPriority.Background);
+                await closed.Task;
             }
-            else if (restoreFocus && grid.IsKeyboardFocusWithin &&
+            else CloseEditor();
+            if (restoreFocus && grid.IsKeyboardFocusWithin &&
                 (Keyboard.FocusedElement == grid || ReferenceEquals(grid.CurrentCell.Item, item)))
             {
                 FileListDirectionalNavigation.FocusItem(grid, item);
@@ -163,7 +165,7 @@ public partial class ExplorerPage
         }
         finally
         {
-            _renameHandoffArrows = null;
+            _renameHandoff = null;
             item.SetPendingRenameName(null);
             tab.ViewModel.EndRename();
             _isCommittingRename = false;

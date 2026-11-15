@@ -275,9 +275,9 @@ public partial class ExplorerViewModel
             return true;
         }, DispatcherPriority.Background);
         if (!started) return false;
+        bool done = false;
         try
         {
-            bool done = false;
             while (!done)
             {
                 if (!await UiInteractionGate.TryWaitAsync(ct)) return false;
@@ -291,7 +291,7 @@ public partial class ExplorerViewModel
                         (renameRevision.HasValue && renameRevision.Value != _itemsRenameRevision))
                     {
                         ScheduleRefresh();
-                        return true;
+                        return null;
                     }
                     var budget = Stopwatch.StartNew(); int count = 0;
                     // 並べ替えより先に消えた行を除去し、削除対象が末尾へ押し出されるのを防ぐ。
@@ -348,7 +348,9 @@ public partial class ExplorerViewModel
                 // Its finally must not refresh the view it just agreed to hold:
                 // a queued refresh can otherwise reset the grid during rename
                 // reconciliation, after the editor has been removed.
-                if (IsItemsViewEditing || (renameRevision.HasValue && renameRevision.Value != _itemsRenameRevision))
+                if (ct.IsCancellationRequested || _isClosed) return;
+                if (!done || IsItemsViewEditing || (preserveView && IsFileListArrowInputRecent) ||
+                    (renameRevision.HasValue && renameRevision.Value != _itemsRenameRevision))
                     ScheduleRefresh();
                 else RefreshAfterItemsSnapshot(preserveView, filterChanged);
                 OnPropertyChanged(nameof(Items));
