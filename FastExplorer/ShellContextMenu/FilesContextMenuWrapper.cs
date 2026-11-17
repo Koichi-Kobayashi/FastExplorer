@@ -2413,18 +2413,18 @@ namespace FastExplorer.ShellContextMenu
                     }
                 }
 
-                foreach (var (entry, destinationPath) in entries)
+                foreach (var (_, destinationPath) in entries)
                 {
                     // Existing junctions and symbolic links must not redirect writes outside the root.
                     for (string? current = destinationPath; current is not null; current = Path.GetDirectoryName(current))
                     {
-                        try
+                        int error = FilePathProbe.ReadAttributes(current, out var attributes);
+                        if (error is not (2 or 3))
                         {
-                            if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                            if (error != 0) attributes = File.GetAttributes(current);
+                            if ((attributes & FileAttributes.ReparsePoint) != 0)
                                 throw new InvalidDataException("ZIP extraction through a symbolic link is not allowed.");
                         }
-                        catch (FileNotFoundException) { }
-                        catch (DirectoryNotFoundException) { }
                         if (string.Equals(current, extractionRoot, StringComparison.OrdinalIgnoreCase))
                             break;
                     }

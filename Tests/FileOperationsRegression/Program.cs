@@ -91,15 +91,14 @@ internal static partial class Program
                 Console.WriteLine($"PASS: {assertions} transfer cancellation, batch answers and publication safety assertions.");
                 return;
             }
+            CheckDeletedFileProbes(root);
+            CheckNewCopyDestinationProbe(root);
+            CheckNewZipDestinationProbe(root);
             if (args.Contains("--deleted-probe-only"))
             {
-                CheckDeletedFileProbes(root);
-                CheckNewCopyDestinationProbe(root);
                 Console.WriteLine($"PASS: {assertions} file-path probe assertions.");
                 return;
             }
-            CheckDeletedFileProbes(root);
-            CheckNewCopyDestinationProbe(root);
             if (args.Contains("--grouped-delete-only"))
             {
                 CheckGroupedDeletion(root);

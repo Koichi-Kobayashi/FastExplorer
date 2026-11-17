@@ -1,4 +1,5 @@
 using System.IO;
+using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using FastExplorer.Services;
@@ -6,6 +7,46 @@ using FastExplorer.ViewModels.Pages;
 
 internal static partial class Program
 {
+    private static void CheckNewZipDestinationProbe(string root)
+    {
+        var downloads = Path.Combine(root, "zip-downloads");
+        Directory.CreateDirectory(downloads);
+        var zip = Path.Combine(downloads, "archive.zip");
+        var entries = new[] { "bundle.msixupload", "nested/file.txt" };
+        using (var archive = ZipFile.Open(zip, ZipArchiveMode.Create))
+        {
+            foreach (var name in entries)
+            {
+                using var writer = new StreamWriter(archive.CreateEntry(name).Open());
+                writer.Write(name);
+            }
+        }
+
+        var extract = typeof(FastExplorer.ShellContextMenu.FilesContextMenuWrapper)
+            .GetMethod("ExtractZipFileWithConfirmation", BindingFlags.Static | BindingFlags.NonPublic)!;
+        int prompts = 0;
+        Func<string[], bool> confirm = _ => { prompts++; return false; };
+        int missingExceptions = 0;
+        void Observe(object? sender, FirstChanceExceptionEventArgs args)
+        {
+            if (args.Exception is FileNotFoundException or DirectoryNotFoundException &&
+                args.Exception.Message.Contains(downloads, StringComparison.OrdinalIgnoreCase))
+                missingExceptions++;
+        }
+
+        AppDomain.CurrentDomain.FirstChanceException += Observe;
+        try
+        {
+            Assert((bool)extract.Invoke(null, [zip, downloads, confirm])!, "Extract Here must succeed for new destinations.");
+        }
+        finally { AppDomain.CurrentDomain.FirstChanceException -= Observe; }
+
+        Assert(prompts == 0, "New ZIP destinations must not prompt for overwrite.");
+        Assert(missingExceptions == 0, "Missing ZIP destinations must not throw during preflight.");
+        foreach (var name in entries)
+            Assert(File.ReadAllText(Path.Combine(downloads, name)) == name, "Extract Here must write each ZIP entry.");
+    }
+
     private static void CheckDeletedFileProbes(string root)
     {
         string folder = Path.Combine(root, "seven-deleted-csv"); Directory.CreateDirectory(folder);
