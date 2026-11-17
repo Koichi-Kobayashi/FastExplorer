@@ -3458,11 +3458,6 @@ namespace FastExplorer.ViewModels.Pages
                     fileArray[i] = fileList[i] ?? string.Empty;
                 }
                 
-                // クリップボードの内容を確認
-                var clipboardData = System.Windows.Clipboard.GetDataObject();
-                var hasFileDrop = clipboardData?.GetDataPresent(System.Windows.DataFormats.FileDrop);
-                _ = hasFileDrop;
-                
                 // FastExplorer独自の形式も設定（Ctrl+Vでの貼り付け時に使用）
                 // ただし、SetFileDropListの後に設定すると、Windows標準のシェルコンテキストメニューで
                 // 認識されなくなる可能性があるため、コメントアウト
