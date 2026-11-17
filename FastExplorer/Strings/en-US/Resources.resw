@@ -1209,6 +1209,8 @@ This action cannot be undone.</value>
   <data name="RemoveFavorite" xml:space="preserve"><value>Remove from favorites</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide1827Body" xml:space="preserve"><value>• Removed an unnecessary clipboard read immediately after copying files.
+• Resolved exceptions when checking whether ZIP extraction destinations exist and updated the compression library.</value></data>
   <data name="Guide1826Body" xml:space="preserve"><value>• Home now shows recent files from Windows File Explorer’s Quick Access alongside the app’s own history.
 • The Up and Down arrow keys now move between items immediately after you confirm a rename. List updates no longer interrupt repeated key presses.
 • The app now releases UI Automation connections used by accessibility features when it exits.

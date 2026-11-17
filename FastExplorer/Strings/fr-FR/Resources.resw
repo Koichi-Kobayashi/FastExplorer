@@ -1147,6 +1147,8 @@ Cette action est irréversible.</value>
   <data name="RemoveFavorite" xml:space="preserve"><value>Retirer des favoris</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1827Body" xml:space="preserve"><value>• Suppression d’une lecture inutile du presse-papiers juste après la copie de fichiers.
+• Correction des exceptions lors de la vérification de l’existence des destinations d’extraction ZIP et mise à jour de la bibliothèque de compression.</value></data>
   <data name="Guide1826Body" xml:space="preserve"><value>• L’accueil affiche désormais les fichiers récents de l’Accès rapide de l’Explorateur de fichiers Windows, en plus de l’historique de l’application.
 • Les flèches haut et bas permettent de passer d’un élément à l’autre dès la validation d’un renommage. L’actualisation de la liste n’interrompt plus les appuis répétés.
 • À la fermeture, l’application libère les connexions UI Automation utilisées par les fonctions d’accessibilité.

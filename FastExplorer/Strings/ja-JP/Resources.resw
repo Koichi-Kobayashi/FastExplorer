@@ -1209,6 +1209,8 @@ Ctrl+C・X・V：コピー・切り取り・貼り付け / Ctrl+Z・Y：元に�
   <data name="RemoveFavorite" xml:space="preserve"><value>お気に入りから削除</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>2026年10月4日以降のGit履歴を、バージョンタグごとにまとめています。新しい順に表示しています。</value></data>
+  <data name="Guide1827Body" xml:space="preserve"><value>• ファイルをコピーした直後にクリップボードを読み直す不要な処理を削除しました。
+• ZIPの展開先の存在確認で発生する例外を解消し、圧縮・展開ライブラリを更新しました。</value></data>
   <data name="Guide1826Body" xml:space="preserve"><value>• ホームの「最近使用したファイル」に、アプリ内の履歴に加えて、Windows エクスプローラーのクイックアクセスから取得したファイルを表示するようにしました。
 • 名前変更の確定直後に上下キーで項目を移動できるようにしました。キーを続けて押したときも、一覧の更新で操作が途切れないように改善しました。
 • アプリの終了時に、アクセシビリティ機能が使う UI オートメーションの接続を解放するようにしました。

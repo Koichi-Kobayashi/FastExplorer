@@ -1147,6 +1147,8 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="RemoveFavorite" xml:space="preserve"><value>从收藏夹中移除</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
+  <data name="Guide1827Body" xml:space="preserve"><value>• 移除了复制文件后立即重新读取剪贴板的多余操作。
+• 解决了检查 ZIP 解压目标是否存在时发生的异常，并更新了压缩解压库。</value></data>
   <data name="Guide1826Body" xml:space="preserve"><value>• 主页的“最近使用的文件”现在除了应用内的历史记录，还显示来自 Windows 文件资源管理器“快速访问”的文件。
 • 确认重命名后，可以立即使用上、下方向键在项目之间移动。连续按键时，列表刷新不再打断操作。
 • 应用退出时会释放辅助功能使用的 UI 自动化连接。
