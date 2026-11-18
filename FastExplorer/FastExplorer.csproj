@@ -87,16 +87,16 @@
       <HintPath>..\..\Chappy\Chappy.Wpf.Controls\bin\Release\net10.0-windows\Chappy.Wpf.Controls.dll</HintPath>
     </Reference>
     <Reference Include="Wpf.Ui">
-      <HintPath>..\..\wpfui\src\Wpf.Ui\bin\Debug\net10.0-windows\Wpf.Ui.dll</HintPath>
+      <HintPath>..\..\wpfui\src\Wpf.Ui\bin\Release\net10.0-windows\Wpf.Ui.dll</HintPath>
     </Reference>
     <Reference Include="Wpf.Ui.Tray">
-      <HintPath>..\..\wpfui\src\Wpf.Ui.Tray\bin\Debug\net10.0-windows\Wpf.Ui.Tray.dll</HintPath>
+      <HintPath>..\..\wpfui\src\Wpf.Ui.Tray\bin\Release\net10.0-windows\Wpf.Ui.Tray.dll</HintPath>
     </Reference>
     <Reference Include="Wpf.Ui.Abstractions">
-      <HintPath>..\..\wpfui\src\Wpf.Ui.DependencyInjection\bin\Debug\net10.0\Wpf.Ui.Abstractions.dll</HintPath>
+      <HintPath>..\..\wpfui\src\Wpf.Ui.DependencyInjection\bin\Release\net10.0\Wpf.Ui.Abstractions.dll</HintPath>
     </Reference>
     <Reference Include="Wpf.Ui.DependencyInjection">
-      <HintPath>..\..\wpfui\src\Wpf.Ui.DependencyInjection\bin\Debug\net10.0\Wpf.Ui.DependencyInjection.dll</HintPath>
+      <HintPath>..\..\wpfui\src\Wpf.Ui.DependencyInjection\bin\Release\net10.0\Wpf.Ui.DependencyInjection.dll</HintPath>
     </Reference>
   </ItemGroup>
 
