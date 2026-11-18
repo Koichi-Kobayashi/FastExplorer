@@ -9,7 +9,7 @@
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
-        <ui:ThemesDictionary Theme="Light" />
+        <ui:ThemesDictionary />
         <ui:ControlsDictionary />
         <ResourceDictionary Source="Resources/DialogStyles.xaml" />
         <ResourceDictionary Source="Resources/ControlAnimationStyles.xaml" />

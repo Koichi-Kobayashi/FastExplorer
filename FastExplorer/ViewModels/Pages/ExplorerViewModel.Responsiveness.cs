@@ -155,12 +155,57 @@ public partial class ExplorerViewModel
     {
         ct.ThrowIfCancellationRequested();
         var path = CurrentPath;
-        var original = Items.ToArray();
+        var source = Items;
+        var original = source.ToArray();
         if (original.Length == 0) return;
+
+        // 計算中は旧順序を表示し、確定した順序を一度の通知で反映する。
+        bool Publish(Func<IReadOnlyList<FileSystemItem>> getSorted, Func<bool>? metadataIsCurrent = null)
+        {
+            if (_isClosed || ct.IsCancellationRequested || revision != _sortRevision || CurrentPath != path ||
+                !ReferenceEquals(Items, source) || !source.SequenceEqual(original) || metadataIsCurrent?.Invoke() == false)
+                return false;
+            if (UiInteractionGate.IsActive) return true;
+            if (IsItemsViewEditing)
+            {
+                ScheduleRefresh();
+                return false;
+            }
+            var sorted = getSorted();
+            if (original.SequenceEqual(sorted)) return false;
+            if (source is not FileSystemItemCollection collection)
+            {
+                ReplaceItemsInPlace(sorted, ct);
+                return false;
+            }
+
+            ItemsViewRefreshing?.Invoke(this, EventArgs.Empty);
+            try
+            {
+                if (!ct.IsCancellationRequested && !_isClosed && revision == _sortRevision && ReferenceEquals(Items, source))
+                    collection.ReplaceSnapshot(sorted, reordered: true);
+            }
+            finally { ItemsViewRefreshed?.Invoke(this, EventArgs.Empty); }
+            return false;
+        }
+
+        async Task PublishAsync(Func<IReadOnlyList<FileSystemItem>> getSorted, Func<bool>? metadataIsCurrent = null)
+        {
+            while (await UiInteractionGate.TryWaitAsync(ct))
+                if (!await dispatcher.InvokeAsync(() => Publish(getSorted, metadataIsCurrent), DispatcherPriority.Background))
+                    return;
+        }
+
         if (original.Length <= 128 && (_sortColumn != "Size" || original.All(i => i.IsDirectory || i.HasCachedSize)))
         {
-            var small = original.ToList(); SortItemList(small);
-            ReplaceItemsInPlace(small, ct); return;
+            IReadOnlyList<FileSystemItem> SortSmall()
+            {
+                var small = original.ToList();
+                SortItemList(small);
+                return small;
+            }
+            if (IsItemsViewEditing || Publish(SortSmall)) await PublishAsync(SortSmall);
+            return;
         }
         // 比較中にUIで名前やパスが変わっても、一回の並べ替えの規則・データを固定する。
         var entries = original.Select(item => (Original: item, SizeKnown: item.HasCachedSize, Metadata: new FileSystemItem
@@ -186,15 +231,12 @@ public partial class ExplorerViewModel
             ct.ThrowIfCancellationRequested();
             Array.Sort(entries, (x, y) => comparison(x.Metadata, y.Metadata));
         }, ct);
-        var valid = await dispatcher.InvokeAsync(() => !_isClosed && !ct.IsCancellationRequested && revision == _sortRevision &&
-            CurrentPath == path && Items.SequenceEqual(original) && entries.All(e => e.Original.FullPath == e.Metadata.FullPath &&
+        await PublishAsync(() => entries.Select(e => e.Original).ToArray(), () => entries.All(e => e.Original.FullPath == e.Metadata.FullPath &&
                 e.Original.Name == e.Metadata.Name && e.Original.Extension == e.Metadata.Extension &&
                 e.Original.LastModified == e.Metadata.LastModified && e.Original.DeletedDate == e.Metadata.DeletedDate &&
                 e.Original.DateCreated == e.Metadata.DateCreated &&
                 e.Original.OriginalPath == e.Metadata.OriginalPath && e.Original.TagsText == e.Metadata.TagsText &&
                 e.Original.IsDirectory == e.Metadata.IsDirectory));
-        if (!valid) return;
-        await ReplaceItemsInPlaceAsync(entries.Select(e => e.Original).ToArray(), ct);
     }
 
     private async Task PublishNavigationItemsAsync(IReadOnlyList<FileSystemItem> newItems, CancellationToken ct)

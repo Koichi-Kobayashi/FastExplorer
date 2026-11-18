@@ -23,6 +23,7 @@ using Wpf.Ui;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 using Wpf.Ui.DependencyInjection;
+using Wpf.Ui.Markup;
 using FastExplorer.Logging;
 
 namespace FastExplorer
@@ -35,10 +36,6 @@ namespace FastExplorer
     public partial class App
     {
         private ResourceDictionary? _darkThemeResources = null;
-
-        // テーマ適用時のリフレクション結果をキャッシュ（起動・テーマ切替の高速化）
-        private static Type? _cachedThemesDictionaryType;
-        private static PropertyInfo? _cachedThemeProperty;
 
         // The.NET Generic Host provides dependency injection, configuration, logging, and other services.
         // https://docs.microsoft.com/dotnet/core/extensions/generic-host
@@ -137,34 +134,28 @@ namespace FastExplorer
         private static bool _isSingleTabMode = false;
         // ウィンドウの位置（ドロップ位置）
         private static System.Windows.Point? _windowPosition = null;
+        private bool _launchPrepared;
+        private Services.WindowSettings? _launchSettings;
 
-        /// <summary>
-        /// アプリケーションが読み込まれるときに呼び出されます
-        /// </summary>
-        /// <param name="sender">イベントの送信元</param>
-        /// <param name="e">スタートアップイベント引数</param>
-        private async void OnStartup(object sender, StartupEventArgs e)
+        internal void PrepareLaunch(string[] args)
         {
-            InitializeExceptionLogging();
+            if (_launchPrepared) return;
+            _launchPrepared = true;
 
-            // DLLの先読み（初回使用時の遅延を防ぐ）
-            PreloadRequiredDlls();
-
-            // 設定ファイルを同期的に読み込み（ウィンドウ表示前に確実に完了させる）
             var startupSettings = LoadStartupSettings();
-            if (!InitializeStoreRestart(e.Args, ref startupSettings))
+            if (!InitializeStoreRestart(args, ref startupSettings))
             {
                 _restartActivationRejected = true;
-                Shutdown();
                 return;
             }
-            bool storeRestartActivation = e.Args.Length > 0 && e.Args[0] == StoreRestartSession.Argument;
+            _launchSettings = startupSettings;
+            bool storeRestartActivation = args.Length > 0 && args[0] == StoreRestartSession.Argument;
             if (storeRestartActivation) _startupSettingsForService = startupSettings;
 
             // コマンドライン引数を処理
-            if (!storeRestartActivation && e.Args != null && e.Args.Length > 0)
+            if (!storeRestartActivation && args.Length > 0)
             {
-                var firstArg = e.Args[0];
+                var firstArg = args[0];
                 if (!string.IsNullOrEmpty(firstArg))
                 {
                     // "--single-tab"フラグをチェック
@@ -173,16 +164,16 @@ namespace FastExplorer
                         _isSingleTabMode = true;
                         
                         // 引数を順番に処理
-                        for (int i = 1; i < e.Args.Length; i++)
+                        for (int i = 1; i < args.Length; i++)
                         {
-                            var arg = e.Args[i];
+                            var arg = args[i];
                             if (string.IsNullOrEmpty(arg))
                                 continue;
                             
                             // "--position"フラグをチェック
-                            if (arg == "--position" && i + 1 < e.Args.Length)
+                            if (arg == "--position" && i + 1 < args.Length)
                             {
-                                var positionArg = e.Args[i + 1];
+                                var positionArg = args[i + 1];
                                 if (FastExplorer.Services.WindowLaunchPosition.TryParse(positionArg, out var position))
                                 {
                                     _windowPosition = position;
@@ -212,8 +203,24 @@ namespace FastExplorer
                 }
             }
 
-            // ウィンドウやページの生成と、表示予定のファイル列挙を並行する。
+            // アプリのリソース・ウィンドウ・ページの生成と同時に一覧を列挙する。
             StartupDirectoryPrefetch.Shared.Prepare(startupSettings, _startupPath, _isSingleTabMode);
+        }
+
+        private async void OnStartup(object sender, StartupEventArgs e)
+        {
+            InitializeExceptionLogging();
+            PrepareLaunch(e.Args);
+            if (_restartActivationRejected)
+            {
+                Shutdown();
+                return;
+            }
+
+            PreloadRequiredDlls();
+            var startupSettings = _launchSettings;
+            _launchSettings = null;
+            bool storeRestartActivation = e.Args.Length > 0 && e.Args[0] == StoreRestartSession.Argument;
 
             // 言語・テーマを適用
 
@@ -446,37 +453,13 @@ namespace FastExplorer
                         themeToApply = ApplicationTheme.Light;
                 }
 
-                // ThemesDictionaryのThemeプロパティを先に更新（ApplicationThemeManager.Apply()の前に）
-                if (Current.Resources is ResourceDictionary mainDictionary)
+                // 明示テーマは Apply が辞書を読み込む。システム設定では既定の Light を使い、
+                // Dark の場合だけ切り替える。
+                if (themeToApply == ApplicationTheme.Unknown &&
+                    ApplicationThemeManager.GetSystemTheme() == SystemTheme.Dark)
                 {
-                    var mergedDictionaries = mainDictionary.MergedDictionaries;
-                    ResourceDictionary? themesDict = null;
-                    for (int i = 0; i < mergedDictionaries.Count; i++)
-                    {
-                        var dict = mergedDictionaries[i];
-                        if (dict == null) continue;
-                        var dictType = dict.GetType();
-                        if (_cachedThemesDictionaryType != null ? dictType == _cachedThemesDictionaryType : dictType.Name == "ThemesDictionary")
-                        {
-                            if (_cachedThemesDictionaryType == null) _cachedThemesDictionaryType = dictType;
-                            themesDict = dict;
-                            break;
-                        }
-                    }
-
-                    if (themesDict != null)
-                    {
-                        var themeProperty = _cachedThemeProperty ??= themesDict.GetType().GetProperty("Theme");
-                        if (themeProperty != null)
-                        {
-                            var themeType = themeProperty.PropertyType;
-                            string themeName = themeToApply == ApplicationTheme.Unknown
-                                ? (ApplicationThemeManager.GetSystemTheme() == SystemTheme.Dark ? "Dark" : "Light")
-                                : (themeToApply == ApplicationTheme.Dark ? "Dark" : "Light");
-                            var themeValue = Enum.Parse(themeType, themeName);
-                            themeProperty.SetValue(themesDict, themeValue);
-                        }
-                    }
+                    var dictionary = Current.Resources.MergedDictionaries.OfType<ThemesDictionary>().FirstOrDefault();
+                    if (dictionary != null) dictionary.Theme = ApplicationTheme.Dark;
                 }
 
                 // テーマを適用
@@ -596,15 +579,6 @@ namespace FastExplorer
                             navigationView.Background = secondaryBrush;
                         }
 
-                        // ウィンドウのリソースを無効化
-                        if (window is System.Windows.FrameworkElement fe)
-                        {
-                            fe.InvalidateProperty(System.Windows.FrameworkElement.StyleProperty);
-                            fe.InvalidateProperty(System.Windows.Controls.Control.BackgroundProperty);
-                        }
-
-                        // タブとListViewの選択中の色を更新するため、スタイルを無効化してDynamicResourceの再評価を強制
-                        Views.Windows.MainWindow.InvalidateTabAndListViewStyles(window);
                     }
                 }
             }), System.Windows.Threading.DispatcherPriority.Background);
