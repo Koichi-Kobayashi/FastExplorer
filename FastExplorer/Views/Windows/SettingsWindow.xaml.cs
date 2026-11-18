@@ -75,7 +75,7 @@ namespace FastExplorer.Views.Windows
             _pageFactories[typeof(HomeSettingsPage)] = () => new HomeSettingsPage(ViewModel);
             _pageFactories[typeof(ContextMenuSettingsPage)] = () => new ContextMenuSettingsPage(ViewModel);
             _pageFactories[typeof(GuideSettingsPage)] = () => new GuideSettingsPage();
-            _pageFactories[typeof(AboutSettingsPage)] = () => new AboutSettingsPage(ViewModel);
+            _pageFactories[typeof(AboutSettingsPage)] = () => new AboutSettingsPage(ViewModel, this);
         }
 
         /// <summary>

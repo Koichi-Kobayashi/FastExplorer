@@ -123,6 +123,8 @@ namespace FastExplorer
         public static async Task<bool> ShowUpdateAvailableDialogAsync(Window? owner = null)
         {
             if (_updatePromptActive || !IsPackaged()) return false;
+            owner ??= DialogPresentation.ActiveOwner();
+            if (owner is { IsVisible: false }) return false;
             _updatePromptActive = true;
             try
             {
@@ -131,10 +133,10 @@ namespace FastExplorer
                     Title = LocalizationHelper.GetString("UpdateAvailableTitle", "Update Available"),
                     Content = LocalizationHelper.GetString("InstallUpdateMessage"),
                     PrimaryButtonText = LocalizationHelper.GetString("InstallUpdateNow"),
-                    CloseButtonText = LocalizationHelper.GetString("Later", "Later"),
-                    Owner = owner
+                    CloseButtonText = LocalizationHelper.GetString("Later", "Later")
                 };
-                if (await messageBox.ShowCenteredAsync() != Wpf.Ui.Controls.MessageBoxResult.Primary)
+                if (await messageBox.ShowCenteredOnOwnerAsync(owner) != Wpf.Ui.Controls.MessageBoxResult.Primary ||
+                    owner is { IsVisible: false })
                     return false;
 
                 var state = await InstallUpdatesAsync(owner);
@@ -146,10 +148,9 @@ namespace FastExplorer
                     Title = LocalizationHelper.GetString("UpdateAvailableTitle", "Update Available"),
                     Content = LocalizationHelper.GetString("InstallUpdateFailedMessage"),
                     PrimaryButtonText = LocalizationHelper.GetString("OpenMicrosoftStore", "Open Microsoft Store"),
-                    CloseButtonText = LocalizationHelper.GetString("Later", "Later"),
-                    Owner = owner
+                    CloseButtonText = LocalizationHelper.GetString("Later", "Later")
                 };
-                if (await errorBox.ShowCenteredAsync() == Wpf.Ui.Controls.MessageBoxResult.Primary && OpenStorePage())
+                if (await errorBox.ShowCenteredOnOwnerAsync(owner) == Wpf.Ui.Controls.MessageBoxResult.Primary && OpenStorePage())
                 {
                     (Application.Current as App)?.PrepareForExit();
                     Application.Current?.MainWindow?.Close();

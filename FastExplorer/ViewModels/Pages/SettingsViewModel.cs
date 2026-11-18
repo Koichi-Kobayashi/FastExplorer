@@ -2171,9 +2171,9 @@ namespace FastExplorer.ViewModels.Pages
         /// 最新版の確認を行います
         /// </summary>
         [RelayCommand]
-        private async Task CheckForUpdatesAsync()
+        private async Task CheckForUpdatesAsync(Views.Windows.SettingsWindow? ownerWindow)
         {
-            if (IsCheckingForUpdates)
+            if (IsCheckingForUpdates || ownerWindow is not { IsVisible: true })
             {
                 return;
             }
@@ -2181,7 +2181,6 @@ namespace FastExplorer.ViewModels.Pages
             IsCheckingForUpdates = true;
             try
             {
-                var ownerWindow = GetDialogOwnerWindow();
                 var status = await StoreAutoUpdater.CheckForUpdatesAsync(ownerWindow);
                 // 確認後の通知・インストール中まで「確認中」の表示を残さない。
                 IsCheckingForUpdates = false;
@@ -2211,28 +2210,7 @@ namespace FastExplorer.ViewModels.Pages
             }
         }
 
-        private static Window? GetDialogOwnerWindow()
-        {
-            foreach (Window window in Application.Current.Windows)
-            {
-                if (window.IsLoaded && window.IsVisible && window.IsActive)
-                {
-                    return window;
-                }
-            }
-
-            foreach (Window window in Application.Current.Windows)
-            {
-                if (window.IsLoaded && window.IsVisible)
-                {
-                    return window;
-                }
-            }
-
-            return Application.Current.MainWindow;
-        }
-
-        private static async Task ShowInformationMessageAsync(string contentKey, Window? owner)
+        private static async Task ShowInformationMessageAsync(string contentKey, Window owner)
         {
             try
             {
@@ -2255,12 +2233,7 @@ namespace FastExplorer.ViewModels.Pages
                 CloseButtonText = LocalizationHelper.GetString("OK")
             };
 
-            if (owner != null)
-            {
-                messageBox.Owner = owner;
-            }
-
-            await messageBox.ShowCenteredAsync();
+            await messageBox.ShowCenteredOnOwnerAsync(owner);
         }
 
         #endregion

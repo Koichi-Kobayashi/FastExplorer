@@ -88,6 +88,7 @@
             <ui:Button
               x:Name="CheckForUpdatesButton"
               Command="{Binding ViewModel.CheckForUpdatesCommand}"
+              CommandParameter="{Binding OwnerWindow}"
               Content="{localization:LocalizationHelperExtension CheckLatestVersion}" />
             <StackPanel
               x:Name="CheckForUpdatesProgressPanel"

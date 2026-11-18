@@ -360,6 +360,7 @@ internal static partial class Program
                 {
                     CheckLayout(app, service, theme);
                     CheckMessageBoxPresentation(app, theme);
+                    CheckUpdateMessageBoxes(app, service);
                 }
             }
             else if (args.Contains("--breadcrumb-edit-only"))

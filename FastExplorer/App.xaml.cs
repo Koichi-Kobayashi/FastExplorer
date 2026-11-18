@@ -242,10 +242,11 @@ namespace FastExplorer
             {
                 // Do not immediately start the same update again after a Store restart.
                 if (storeRestartActivation) return;
+                var owner = Current.MainWindow;
                 var status = await StoreAutoUpdater.CheckForUpdatesAsync();
                 if (status == StoreAutoUpdater.UpdateCheckStatus.UpdateAvailable)
                 {
-                    await StoreAutoUpdater.ShowUpdateAvailableDialogAsync(Current.MainWindow);
+                    await StoreAutoUpdater.ShowUpdateAvailableDialogAsync(owner);
                 }
                 // エラーの場合は何も表示せず続行
             }, DispatcherPriority.ApplicationIdle);

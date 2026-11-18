@@ -1,13 +1,109 @@
 using System.Reflection;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using CommunityToolkit.Mvvm.Input;
+using FastExplorer.Helpers;
+using FastExplorer.Services;
+using FastExplorer.ViewModels.Pages;
+using FastExplorer.Views.Windows;
 using MessageBox = Wpf.Ui.Controls.MessageBox;
 using MessageBoxButton = Wpf.Ui.Controls.MessageBoxButton;
 using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
 
 internal static partial class Program
 {
+    private static void CheckUpdateMessageBoxes(Application app, WindowSettingsService service)
+    {
+        ConfigurePageResources(app);
+        var originalMain = app.MainWindow;
+        var main = new Window
+        {
+            Style = new Style(typeof(Window)), Width = 500, Height = 450, Left = 25, Top = 25, ShowInTaskbar = false
+        };
+        var settings = new SettingsWindow(new SettingsViewModel(service)) { ShowInTaskbar = false };
+        try
+        {
+            main.Show();
+            app.MainWindow = main;
+            settings.Owner = main;
+            settings.Show();
+            Pump();
+            Invoke(settings.FindName("AboutNavItem"), "OnClick");
+            Pump();
+            var frame = (Frame)settings.FindName("SettingsContentFrame");
+            var button = (Wpf.Ui.Controls.Button)((FrameworkElement)frame.Content).FindName("CheckForUpdatesButton");
+            Assert(ReferenceEquals(button.CommandParameter, settings), "Update button passes its own settings window");
+
+            settings.Left = main.Left + 180;
+            settings.Top = main.Top + 90;
+            Pump();
+            VerifyUpdateBox(() =>
+            {
+                var command = (IAsyncRelayCommand)button.Command;
+                Assert(command.CanExecute(button.CommandParameter), "The update button command can execute");
+                Await(command.ExecuteAsync(button.CommandParameter).WaitAsync(TimeSpan.FromSeconds(5)));
+            }, LocalizationHelper.GetString("UpdateCheckUnpackagedMessage"));
+
+            settings.Left += 85;
+            settings.Top += 45;
+            Pump();
+            var notice = new MessageBox
+            {
+                Title = LocalizationHelper.GetString("UpdateAvailableTitle", "Update Available"),
+                Content = LocalizationHelper.GetString("InstallUpdateMessage"),
+                CloseButtonText = LocalizationHelper.GetString("Later", "Later")
+            };
+            VerifyUpdateBox(() => Await(notice.ShowCenteredOnOwnerAsync(settings)), (string)notice.Content);
+
+            settings.Close();
+            var lateNotice = new MessageBox();
+            Assert(lateNotice.ShowCenteredOnOwnerAsync(settings).GetAwaiter().GetResult() == MessageBoxResult.None
+                && !lateNotice.IsVisible, "An update notification is skipped after its settings window closes");
+            Console.WriteLine("PASS update message boxes: settings button, moved owner, native ownership and closed owner.");
+        }
+        finally
+        {
+            settings.Close();
+            main.Close();
+            app.MainWindow = originalMain;
+        }
+
+        void VerifyUpdateBox(Action show, string expectedContent)
+        {
+            bool observed = false;
+            Exception? failure = null;
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+            timer.Tick += (_, _) =>
+            {
+                var box = app.Windows.OfType<MessageBox>().SingleOrDefault(window => window.IsVisible && window.IsLoaded);
+                if (box is null) return;
+                timer.Stop();
+                observed = true;
+                try
+                {
+                    Assert(Equals(box.Content, expectedContent), "Expected update message was shown");
+                    Assert(box.Owner == settings && new WindowInteropHelper(box).Owner == new WindowInteropHelper(settings).Handle,
+                        "The settings window owns the update box in WPF and Win32");
+                    Assert(box.WindowStartupLocation == WindowStartupLocation.CenterOwner && !box.Topmost,
+                        "Update boxes use owner centering and native owned-window stacking");
+                    Assert(Math.Abs((box.Left + box.ActualWidth / 2) - (settings.Left + settings.ActualWidth / 2)) < 3 &&
+                        Math.Abs((box.Top + box.ActualHeight / 2) - (settings.Top + settings.ActualHeight / 2)) < 3,
+                        "The update box is centered over the settings window at its current position");
+                }
+                catch (Exception ex) { failure = ex; }
+                finally { box.TemplateButtonCommand.Execute(MessageBoxButton.Close); }
+            };
+            timer.Start();
+            try { show(); }
+            finally { timer.Stop(); }
+            if (failure is not null) throw failure;
+            Assert(observed, "The update message box opened");
+        }
+    }
+
     private static void CheckMessageBoxPresentation(Application app, string theme)
     {
         if (theme == "Dark") FastExplorer.App.ResetToDefaultDarkThemeColors();
