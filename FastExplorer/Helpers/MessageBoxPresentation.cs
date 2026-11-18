@@ -8,10 +8,26 @@ internal static class MessageBoxPresentation
 {
     internal static Task<MessageBoxResult> ShowCenteredAsync(this MessageBox messageBox)
     {
-        messageBox.Title = ResolveTitle(messageBox.Title);
         // Center on the originating application window, including nested editors.
         var owner = messageBox.Owner ?? DialogPresentation.ActiveOwner();
         while (owner?.Owner is { } parent) owner = parent;
+        return ShowAsync(messageBox, owner);
+    }
+
+    internal static Task<MessageBoxResult> ShowCenteredOnOwnerAsync(this MessageBox messageBox, Window? owner)
+    {
+        // A window can close while its update check is in flight.
+        if (owner is { IsVisible: false })
+            return Task.FromResult(MessageBoxResult.None);
+
+        // The Wpf.Ui constructor sets Topmost; modal ownership provides the stacking here.
+        messageBox.Topmost = false;
+        return ShowAsync(messageBox, owner);
+    }
+
+    private static Task<MessageBoxResult> ShowAsync(MessageBox messageBox, Window? owner)
+    {
+        messageBox.Title = ResolveTitle(messageBox.Title);
         messageBox.Owner = owner;
         messageBox.WindowStartupLocation = owner is null
             ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
