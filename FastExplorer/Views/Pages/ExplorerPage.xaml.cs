@@ -1438,6 +1438,11 @@ namespace FastExplorer.Views.Pages
         private void HostWindow_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             ++_pasteInputRevision;
+            if (!e.Handled && TryExtractShortcut(ShellContextMenu.FilesContextMenuWrapper.ExtractionShortcutKey(e), Keyboard.Modifiers))
+            {
+                e.Handled = true;
+                return;
+            }
             if (TryMoveDuringRenameHandoff(e))
             {
                 e.Handled = true;
@@ -3197,6 +3202,11 @@ namespace FastExplorer.Views.Pages
 
             UpdateDebugGridLinesState();
             var shortcutKey = e.Key == Key.System ? e.SystemKey : e.Key;
+            if (!e.Handled && TryExtractShortcut(ShellContextMenu.FilesContextMenuWrapper.ExtractionShortcutKey(e), Keyboard.Modifiers))
+            {
+                e.Handled = true;
+                return;
+            }
             if (!e.Handled && shortcutKey is Key.Up or Key.Down &&
                 GetFileList(Keyboard.FocusedElement as DependencyObject)?.DataContext is ExplorerTab arrowTab)
                 arrowTab.ViewModel.RecordFileListArrowInput();

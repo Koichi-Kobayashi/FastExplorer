@@ -1145,6 +1145,24 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="FavoriteActions" xml:space="preserve"><value>Favoritenaktionen</value></data>
   <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>In neuem Tab öffnen</value></data>
   <data name="RemoveFavorite" xml:space="preserve"><value>Aus Favoriten entfernen</value></data>
+  <data name="Extract" xml:space="preserve">
+    <value>Entpacken</value>
+  </data>
+  <data name="ExtractFiles" xml:space="preserve">
+    <value>Dateien entpacken</value>
+  </data>
+  <data name="ExtractHereSmart" xml:space="preserve">
+    <value>Hier entpacken (Smart)</value>
+  </data>
+  <data name="ExtractToChildFolder" xml:space="preserve">
+    <value>Nach {0} entpacken</value>
+  </data>
+  <data name="ExtractionDestination" xml:space="preserve">
+    <value>Zielordner</value>
+  </data>
+  <data name="ArchivePassword" xml:space="preserve">
+    <value>Passwort</value>
+  </data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
   <data name="Guide1827Body" xml:space="preserve"><value>• Ein unnötiger Lesezugriff auf die Zwischenablage direkt nach dem Kopieren von Dateien wurde entfernt.

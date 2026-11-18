@@ -10,7 +10,7 @@
 
 ## 1. 対象・環境・作業区分
 
-- リポジトリ：`C:\Users\kobayashi\source\repos\FastExplorer`
+- リポジトリ：`%USERPROFILE%\source\repos\FastExplorer`
 - ブランチ：`main`
 - 修正前HEAD：`5f455d284b9c157749081c71734a48fd186a3e58`
 - 監査対象HEAD：`057cdc28643c8101168731c2576b31de3b5a82c5`

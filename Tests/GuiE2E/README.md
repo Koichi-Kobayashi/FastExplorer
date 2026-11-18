@@ -15,8 +15,8 @@ Windows / .NET 10 SDKで、リポジトリ直下からビルドします。
 Computer UseのSKILL.mdに従って `node_repl` で `sky` を初期化した後、次を実行します。通常のNodeだけでは実入力クライアントを利用できません。
 
 ```javascript
-globalThis.gui = await import('file:///C:/Users/kobayashi/source/repos/FastExplorer/Tests/GuiE2E/driver.mjs');
-globalThis.run = new gui.GuiRun(sky, 'C:\\Users\\kobayashi\\source\\repos\\FastExplorer',
+globalThis.gui = await import((await import('node:url')).pathToFileURL(nodeRepl.cwd + '/Tests/GuiE2E/driver.mjs').href);
+globalThis.run = new gui.GuiRun(sky, nodeRepl.cwd,
   { Split: false, Tabs: 'Top', View: 'Details' });
 nodeRepl.write(await run.prepare());
 await sky.launch_app({ app: 'process:' + run.exe });

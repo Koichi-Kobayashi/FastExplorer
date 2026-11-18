@@ -15,6 +15,40 @@ internal sealed class FileListDialogFocus(ItemsControl list, ExplorerTab tab, Wi
 {
     internal Window Owner => owner;
 
+    internal static void RevealFolders(Window owner, ExplorerViewModel model, string[] paths)
+    {
+        ItemsControl? Find(DependencyObject root)
+        {
+            if (root is ItemsControl { IsVisible: true, IsLoaded: true, DataContext: ExplorerTab tab } control &&
+                control is DataGrid or ListView && ReferenceEquals(tab.ViewModel, model)) return control;
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+                if (Find(VisualTreeHelper.GetChild(root, i)) is { } match) return match;
+            return null;
+        }
+        if (Find(owner) is not { } list || model.HasPendingSessionEdits) return;
+        var items = list.Items.OfType<FileSystemItem>().Where(item => item.IsDirectory &&
+            paths.Contains(item.FullPath, StringComparer.OrdinalIgnoreCase)).ToArray();
+        if (items.Length == 0) return;
+        // Supersede a sort/refresh restoration queued before this completion.
+        FolderSortStateBehavior.InvalidateRestore(list);
+        model.BeginSelectionStatusUpdate();
+        try
+        {
+            if (list is DataGrid grid) grid.ScrollIntoView(items[0]);
+            else ((ListView)list).ScrollIntoView(items[0]);
+            if (owner.IsActive)
+            {
+                System.Windows.Input.Keyboard.Focus(list);
+                FileListDirectionalNavigation.FocusItem(list, items[0]);
+            }
+            var selection = list is DataGrid data ? data.SelectedItems : ((ListView)list).SelectedItems;
+            selection.Clear();
+            foreach (var item in items) selection.Add(item);
+            model.SelectedItem = items[0];
+        }
+        finally { model.EndSelectionStatusUpdate(); }
+    }
+
     internal static FileListDialogFocus? Capture(ExplorerViewModel model)
     {
         for (DependencyObject? element = Keyboard.FocusedElement as DependencyObject; element != null;

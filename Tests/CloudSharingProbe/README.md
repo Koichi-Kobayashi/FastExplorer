@@ -13,7 +13,7 @@
 )
 ./scripts/Invoke-LoggedCommand.ps1 -Name sharing-items -Command @(
   'dotnet', 'Tests/CloudSharingProbe/bin/Debug/net10.0-windows/CloudSharingProbe.dll',
-  'C:\Users\User\OneDrive\SharedItem', 'C:\Users\User\OneDrive\ControlItem'
+  "$env:USERPROFILE\OneDrive\SharedItem", "$env:USERPROFILE\OneDrive\ControlItem"
 )
 ```
 

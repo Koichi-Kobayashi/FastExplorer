@@ -802,7 +802,6 @@ namespace FastExplorer.ShellContextMenu
             // カスタムメニュー項目を追加
             // 単一ファイル・単一フォルダー・複数選択で共通の生成処理を使う。
             var firstPath = filePaths.Length > 0 ? filePaths[0] : string.Empty;
-            var isZipFile = filePaths.Length == 1 && !string.IsNullOrEmpty(firstPath) && File.Exists(firstPath) && IsZipFile(firstPath);
             var isDirectory = !string.IsNullOrEmpty(firstPath) && Directory.Exists(firstPath);
             var hasFilesOrFolders = filePaths.Length > 0 && filePaths.All(p => File.Exists(p) || Directory.Exists(p));
 
@@ -864,75 +863,10 @@ namespace FastExplorer.ShellContextMenu
                 wpfContextMenu.Items.Add(new System.Windows.Controls.Separator());
             }
 
-            // 解凍メニュー項目（ZIPファイルの場合のみ）
-            if (isZipFile)
-            {
-                var extractMenuItem = new MenuItem
-                {
-                    Header = LocalizationHelper.GetString("ExtractHere", "ここに展開"),
-                    Icon = new SymbolIcon { Symbol = SymbolRegular.Document24 },
-                    Padding = new Thickness(8, 6, 8, 6),
-                    MinHeight = 32,
-                    Background = backgroundBrush,
-                    Foreground = foregroundBrush
-                };
-                extractMenuItem.Click += async (s, e) =>
-                {
-                    e.Handled = true;
-                    onMenuItemClicked?.Invoke();
-                    wpfContextMenu.IsOpen = false;
-
-                    await Task.Run(async () =>
-                    {
-                        try
-                        {
-                            if (!ExtractZipFileWithConfirmation(firstPath, Path.GetDirectoryName(firstPath) ?? string.Empty, paths =>
-                                Application.Current!.Dispatcher.InvokeAsync(async () =>
-                                {
-                                    var dialog = new Wpf.Ui.Controls.MessageBox
-                                    {
-                                        Title = LocalizationHelper.GetString("FileOverwriteConfirmTitle", "ファイルの上書き確認"),
-                                        Content = string.Format(LocalizationHelper.GetString("FileOverwriteConfirmMessageFallback",
-                                            "同じ名前のファイルが存在します。上書きしますか？\n\n送り側: {0}\n受け側: {1}"), firstPath, string.Join(Environment.NewLine, paths)),
-                                        PrimaryButtonText = LocalizationHelper.GetString("Yes", "はい"),
-                                        CloseButtonText = LocalizationHelper.GetString("No", "いいえ"),
-                                        DefaultFocusedButton = Wpf.Ui.Controls.MessageBoxButton.Close,
-                                        Owner = ownerWindow
-                                    };
-                                    return await dialog.ShowCenteredAsync() == Wpf.Ui.Controls.MessageBoxResult.Primary;
-                                }).Task.Unwrap().GetAwaiter().GetResult())) return;
-                            await Application.Current!.Dispatcher.InvokeAsync(async () =>
-                            {
-                                var messageBox = new Wpf.Ui.Controls.MessageBox
-                                {
-                                    Title = LocalizationHelper.GetString("Information", "情報"),
-                                    Content = LocalizationHelper.GetString("ExtractionCompleted", "展開が完了しました。"),
-                                    CloseButtonText = "OK",
-                                    Owner = ownerWindow
-                                };
-                                await messageBox.ShowCenteredAsync();
-                            });
-                        }
-                        catch (Exception ex)
-                        {
-                            await Application.Current!.Dispatcher.InvokeAsync(async () =>
-                            {
-                                var messageBox = new Wpf.Ui.Controls.MessageBox
-                                {
-                                    Title = LocalizationHelper.GetString("Error", "エラー"),
-                                    Content = LocalizationHelper.GetString("ExtractionError", "展開中にエラーが発生しました。\n{0}", ex.Message),
-                                    CloseButtonText = "OK",
-                                    Owner = ownerWindow
-                                };
-                                await messageBox.ShowCenteredAsync();
-                            });
-                        }
-                    });
-                };
-                RegisterBuiltIn(extractMenuItem, "BuiltIn.Extract");
-                wpfContextMenu.Items.Add(extractMenuItem);
-            }
-
+            // Files と同じ順序の展開サブメニュー。ショートカットと処理を共用する。
+            if (CanExtractArchives(filePaths))
+                wpfContextMenu.Items.Add(CreateExtractionMenu(filePaths, ownerWindow, explorerViewModel,
+                    backgroundBrush, borderBrush, foregroundBrush, onMenuItemClicked, wpfContextMenu));
             // 圧縮メニュー項目（ファイルまたはフォルダーが選択されている場合）
             if (hasFilesOrFolders)
             {
@@ -2371,7 +2305,12 @@ namespace FastExplorer.ShellContextMenu
             => ExtractZipArchiveCore(archive, extractToPath, null);
 
         private static bool ExtractZipArchiveCore(SharpCompress.Archives.IArchive archive, string extractToPath, Func<string[], bool>? confirm)
+            => ExtractZipArchiveCancellable(archive, extractToPath, confirm, CancellationToken.None, null);
+
+        private static bool ExtractZipArchiveCancellable(SharpCompress.Archives.IArchive archive, string extractToPath,
+            Func<string[], bool>? confirm, CancellationToken cancellationToken, Action<long, long>? progress)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var extractionRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(extractToPath));
             var rootPrefix = Path.EndsInDirectorySeparator(extractionRoot)
                 ? extractionRoot : extractionRoot + Path.DirectorySeparatorChar;
@@ -2435,15 +2374,19 @@ namespace FastExplorer.ShellContextMenu
                 // 確認前に版を記録し、ダイアログ中の保存も後段の検証で保護する。
                 var overwrites = publications.Keys.Where(File.Exists).ToArray();
                 if (overwrites.Length > 0 && confirm != null && !confirm(overwrites)) return false;
+                cancellationToken.ThrowIfCancellationRequested();
                 Directory.CreateDirectory(extractionRoot);
                 var stagingRoot = Path.Combine(extractionRoot, ".fastexplorer-extract-" + Guid.NewGuid() + ".tmp");
                 Directory.CreateDirectory(stagingRoot);
                 var prepared = new List<(string Staging, string Destination)>();
                 try
                 {
+                    long processed = 0;
+                    long total = entries.Where(e => !e.Entry.IsDirectory).Sum(e => e.Entry.Size);
                     // 後半の破損で前半の既存ファイルを失わないよう、全件を検証してから公開する。
                     foreach (var (entry, destinationPath) in entries)
                     {
+                        cancellationToken.ThrowIfCancellationRequested();
                         if (entry.IsDirectory) continue;
                         var staging = Path.Combine(stagingRoot, prepared.Count.ToString());
                         // ストリームを開くとライブラリの値がローカルヘッダーで更新されるため、
@@ -2452,7 +2395,9 @@ namespace FastExplorer.ShellContextMenu
                         using (var entryStream = entry.OpenEntryStream())
                         using (var fileStream = new FileStream(staging, FileMode.CreateNew, FileAccess.Write))
                         {
-                            var crc = new SharpCompress.Compressors.Deflate.CRC32().GetCrc32AndCopy(entryStream, fileStream);
+                            using var cancellable = new ExtractionReadStream(entryStream, cancellationToken,
+                                bytes => { processed += bytes; progress?.Invoke(processed, total); });
+                            var crc = new SharpCompress.Compressors.Deflate.CRC32().GetCrc32AndCopy(cancellable, fileStream);
                             if (fileStream.Length != entry.Size)
                                 throw new InvalidDataException("ZIP entry did not expand to its declared size.");
                             if (crc != expectedCrc)
@@ -2460,6 +2405,8 @@ namespace FastExplorer.ShellContextMenu
                         }
                         prepared.Add((staging, destinationPath));
                     }
+                    // Honor cancellation before publication. Finish publication without interruption.
+                    cancellationToken.ThrowIfCancellationRequested();
                     // 後続の保存先が変更されていた場合も、先頭からの部分上書きを始めない。
                     foreach (var publication in publications.Values) publication.EnsureUnchanged();
                     foreach (var (entry, destination) in entries)

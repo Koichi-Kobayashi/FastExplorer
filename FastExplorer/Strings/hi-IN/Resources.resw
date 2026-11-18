@@ -1145,6 +1145,24 @@ Ctrl+C, X, V: कॉपी, कट, पेस्ट / Ctrl+Z, Y: पूर्व
   <data name="FavoriteActions" xml:space="preserve"><value>पसंदीदा की कार्रवाइयाँ</value></data>
   <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>नए टैब में खोलें</value></data>
   <data name="RemoveFavorite" xml:space="preserve"><value>पसंदीदा से हटाएँ</value></data>
+  <data name="Extract" xml:space="preserve">
+    <value>निकाल</value>
+  </data>
+  <data name="ExtractFiles" xml:space="preserve">
+    <value>Extract files</value>
+  </data>
+  <data name="ExtractHereSmart" xml:space="preserve">
+    <value>Extract here (Smart)</value>
+  </data>
+  <data name="ExtractToChildFolder" xml:space="preserve">
+    <value>Extract to {0}</value>
+  </data>
+  <data name="ExtractionDestination" xml:space="preserve">
+    <value>गंतव्य</value>
+  </data>
+  <data name="ArchivePassword" xml:space="preserve">
+    <value>पासवर्ड</value>
+  </data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>4 अक्टूबर 2026 से Git में हुए बदलाव, संस्करण टैग के अनुसार समूहों में, सबसे नए पहले।</value></data>
   <data name="Guide1827Body" xml:space="preserve"><value>• फ़ाइलें कॉपी करने के तुरंत बाद क्लिपबोर्ड को दोबारा पढ़ने की अनावश्यक प्रक्रिया हटा दी गई है।

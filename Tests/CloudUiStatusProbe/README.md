@@ -17,21 +17,21 @@ $probe = 'Tests/CloudUiStatusProbe/bin/Debug/net10.0-windows/CloudUiStatusProbe.
 ```powershell
 # 基本取得: BLOB はサイズ・SHA256 のみ。未知の形式の独自解析はしない。
 ./scripts/Invoke-LoggedCommand.ps1 -Name uistatus-read -Command @(
-  $dotnet, $probe, 'C:\Users\User\OneDrive\Shared.png', 'C:\Users\User\OneDrive\Control'
+  $dotnet, $probe, "$env:USERPROFILE\OneDrive\Shared.png", "$env:USERPROFILE\OneDrive\Control"
 )
 # 公開 API による形式適合の実験。Windows パーサーの成功と完全な往復一致後のみ列挙。
 ./scripts/Invoke-LoggedCommand.ps1 -Name uistatus-roundtrip -Command @(
   $dotnet, $probe, '--validate-public-roundtrip',
-  'C:\Users\User\OneDrive\Shared.png', 'C:\Users\User\OneDrive\Control'
+  "$env:USERPROFILE\OneDrive\Shared.png", "$env:USERPROFILE\OneDrive\Control"
 )
 # 同じ実験結果から独立 WPF DataGrid を描画。6 PNG を logs/ へ保存。
 ./scripts/Invoke-LoggedCommand.ps1 -Name uistatus-render -Command @(
   $dotnet, $probe, '--render',
-  'C:\Users\User\OneDrive\Shared.png', 'C:\Users\User\OneDrive\Control'
+  "$env:USERPROFILE\OneDrive\Shared.png", "$env:USERPROFILE\OneDrive\Control"
 )
 # 独立 IExplorerBrowser。第2引数以降の項目名はそのフォルダーの直下名。
 ./scripts/Invoke-LoggedCommand.ps1 -Name uistatus-view -Command @(
-  $dotnet, $probe, '--view', 'C:\Users\User\OneDrive', 'Shared.png', 'Control'
+  $dotnet, $probe, '--view', "$env:USERPROFILE\OneDrive", 'Shared.png', 'Control'
 )
 ```
 

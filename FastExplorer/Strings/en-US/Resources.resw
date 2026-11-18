@@ -1207,6 +1207,24 @@ This action cannot be undone.</value>
   <data name="FavoriteActions" xml:space="preserve"><value>Favorite actions</value></data>
   <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>Open in new tab</value></data>
   <data name="RemoveFavorite" xml:space="preserve"><value>Remove from favorites</value></data>
+  <data name="Extract" xml:space="preserve">
+    <value>Extract</value>
+  </data>
+  <data name="ExtractFiles" xml:space="preserve">
+    <value>Extract files</value>
+  </data>
+  <data name="ExtractHereSmart" xml:space="preserve">
+    <value>Extract here (Smart)</value>
+  </data>
+  <data name="ExtractToChildFolder" xml:space="preserve">
+    <value>Extract to {0}</value>
+  </data>
+  <data name="ExtractionDestination" xml:space="preserve">
+    <value>Destination</value>
+  </data>
+  <data name="ArchivePassword" xml:space="preserve">
+    <value>Password</value>
+  </data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
   <data name="Guide1827Body" xml:space="preserve"><value>• Removed an unnecessary clipboard read immediately after copying files.

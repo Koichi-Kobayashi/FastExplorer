@@ -83,7 +83,7 @@ TextBox.TextをEnter時に直接取得し、await前に文字列を保持する�
 
 専用検査とタブ全体検査は一部重複する。タブ全体検査の後、ショートカットのKeyUp側への不要な二重接続を削除し、専用・関連検査を再実行した。さらに任意の実パスを環境変数FASTEXPLORER_BREADCRUMB_TEST_PATHで指定できる検査を追加し、専用検査291項目を再実行した。
 
-提示された `C:\Users\kobayashi\source\repos\KanjiVariants\.local\final-release-1.2.1-b4bab26c457a\pack` は実在フォルダーだった。このパスを右側余白から既存TextBoxに入力してEnterを送り、現在パスの一致と編集欄の終了をLight／Dark両方で確認した。対象フォルダーには書き込みを行っていない。
+提示された `%USERPROFILE%\source\repos\KanjiVariants\.local\final-release-1.2.1-b4bab26c457a\pack` は実在フォルダーだった。このパスを右側余白から既存TextBoxに入力してEnterを送り、現在パスの一致と編集欄の終了をLight／Dark両方で確認した。対象フォルダーには書き込みを行っていない。
 
 専用検査は実在する日本語・空白入りフォルダー、同じパス、無効パス、通常ファイルをフォルダーとして入力した場合、Escape、IMEイベント、Enter連打、3ペインの全開始方法、ロック、遅延復元との競合を扱う。UNCの待機・成功・アクセス拒否は既存の共通ローダーへの注入で再現した。
 
