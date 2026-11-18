@@ -1165,6 +1165,12 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   </data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
+  <data name="Guide1828Body" xml:space="preserve"><value>• 加快了启动和首次显示文件列表的速度，并改进了启动代码的预编译及标签页恢复处理。
+• 按列排序时一次性应用新顺序，提高了列表更新效率。
+• “解压”子菜单提供四种方式：指定目标位置、智能解压到此处、解压到此处，以及解压到与压缩包同名的文件夹。Ctrl+E 可指定目标位置，Ctrl+Shift+E 可智能解压。
+• 解压时支持输入密码、显示进度和取消。完成后会自动选中新建的文件夹。
+• 更新相关对话框现在显示在打开它的窗口中央。
+• 修复了在下载文件夹中解压压缩包后，列表刷新时无法保留所选排序方式的问题。</value></data>
   <data name="Guide1827Body" xml:space="preserve"><value>• 移除了复制文件后立即重新读取剪贴板的多余操作。
 • 解决了检查 ZIP 解压目标是否存在时发生的异常，并更新了压缩解压库。</value></data>
   <data name="Guide1826Body" xml:space="preserve"><value>• 主页的“最近使用的文件”现在除了应用内的历史记录，还显示来自 Windows 文件资源管理器“快速访问”的文件。

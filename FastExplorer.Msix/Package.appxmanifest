@@ -1,6 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" xmlns:uap18="http://schemas.microsoft.com/appx/manifest/uap/windows10/18" IgnorableNamespaces="uap rescap uap18">
-  <Identity Name="FastExplorerStudio.FastExplorer" Publisher="CN=9006F72B-0B3B-47AD-BF23-A0D351017457" Version="1.8.27.0" />
+  <Identity Name="FastExplorerStudio.FastExplorer" Publisher="CN=9006F72B-0B3B-47AD-BF23-A0D351017457" Version="1.8.28.0" />
   <Properties>
     <DisplayName>Fast Explorer</DisplayName>
     <PublisherDisplayName>Fast Explorer Studio</PublisherDisplayName>

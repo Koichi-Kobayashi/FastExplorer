@@ -1165,6 +1165,12 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   </data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide1828Body" xml:space="preserve"><value>• Der Start und die erste Anzeige der Dateiliste wurden beschleunigt. Auch die Vorkompilierung des Startcodes und die Wiederherstellung von Tabs wurden verbessert.
+• Beim Sortieren nach einer Spalte wird die neue Reihenfolge gesammelt übernommen, wodurch Listen effizienter aktualisiert werden.
+• Das Untermenü zum Entpacken bietet vier Aktionen: Ziel wählen, hier intelligent entpacken, hier entpacken und in einen nach dem Archiv benannten Ordner entpacken. Strg+E öffnet die Zielauswahl, Strg+Umschalt+E startet das intelligente Entpacken.
+• Passworteingabe, Fortschrittsanzeige und Abbrechen beim Entpacken wurden hinzugefügt. Neu erstellte Ordner werden anschließend automatisch ausgewählt.
+• Dialoge zu Updates werden jetzt zentriert über dem Fenster angezeigt, das sie geöffnet hat.
+• Der Downloadordner behält beim Aktualisieren der Liste nach dem Entpacken eines Archivs die gewählte Sortierreihenfolge bei.</value></data>
   <data name="Guide1827Body" xml:space="preserve"><value>• Ein unnötiger Lesezugriff auf die Zwischenablage direkt nach dem Kopieren von Dateien wurde entfernt.
 • Ausnahmen bei der Prüfung, ob ZIP-Entpackziele vorhanden sind, wurden behoben. Die Komprimierungsbibliothek wurde aktualisiert.</value></data>
   <data name="Guide1826Body" xml:space="preserve"><value>• Auf der Startseite werden neben dem appinternen Verlauf auch zuletzt verwendete Dateien aus dem Schnellzugriff des Windows-Explorers angezeigt.

@@ -1165,6 +1165,12 @@ Cette action est irréversible.</value>
   </data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1828Body" xml:space="preserve"><value>• Le démarrage et le premier affichage de la liste de fichiers ont été accélérés, notamment grâce à la précompilation du code de démarrage et à une meilleure restauration des onglets.
+• Le tri par colonne applique désormais le nouvel ordre en une seule opération pour actualiser la liste plus efficacement.
+• Le sous-menu Extraire regroupe quatre actions : choisir la destination, extraire ici intelligemment, extraire ici et extraire dans un dossier portant le nom de l’archive. Ctrl+E choisit la destination et Ctrl+Maj+E lance l’extraction intelligente.
+• Ajout de la saisie du mot de passe, de la progression et de l’annulation lors de l’extraction. Les dossiers créés sont sélectionnés automatiquement à la fin.
+• Les boîtes de dialogue liées aux mises à jour sont désormais centrées sur la fenêtre qui les a ouvertes.
+• Le dossier Téléchargements conserve désormais l’ordre de tri choisi lorsque la liste s’actualise après l’extraction d’une archive.</value></data>
   <data name="Guide1827Body" xml:space="preserve"><value>• Suppression d’une lecture inutile du presse-papiers juste après la copie de fichiers.
 • Correction des exceptions lors de la vérification de l’existence des destinations d’extraction ZIP et mise à jour de la bibliothèque de compression.</value></data>
   <data name="Guide1826Body" xml:space="preserve"><value>• L’accueil affiche désormais les fichiers récents de l’Accès rapide de l’Explorateur de fichiers Windows, en plus de l’historique de l’application.

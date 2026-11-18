@@ -1165,6 +1165,12 @@ Esta acción no se puede deshacer.</value>
   </data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Cambios de Git desde el 4 de octubre de 2026, agrupados por etiqueta de versión, del más reciente al más antiguo.</value></data>
+  <data name="Guide1828Body" xml:space="preserve"><value>• Se aceleraron el inicio y la primera visualización de la lista de archivos, incluida la compilación anticipada del código de inicio y la restauración de pestañas.
+• La ordenación por columnas aplica ahora el nuevo orden en un solo lote para actualizar la lista con mayor eficiencia.
+• El submenú Extraer reúne cuatro acciones: elegir destino, extraer aquí de forma inteligente, extraer aquí y extraer en una carpeta con el nombre del archivo comprimido. Ctrl+E permite elegir destino y Ctrl+Mayús+E realiza la extracción inteligente.
+• Se añadieron entrada de contraseña, progreso y cancelación al extraer. Las carpetas nuevas se seleccionan automáticamente al finalizar.
+• Los diálogos de actualización se muestran centrados sobre la ventana que los abrió.
+• La carpeta Descargas conserva el orden elegido al actualizarse la lista después de extraer un archivo comprimido.</value></data>
   <data name="Guide1827Body" xml:space="preserve"><value>• Se eliminó una lectura innecesaria del portapapeles justo después de copiar archivos.
 • Se corrigieron las excepciones al comprobar si existen los destinos de extracción ZIP y se actualizó la biblioteca de compresión.</value></data>
   <data name="Guide1826Body" xml:space="preserve"><value>• Inicio ahora muestra los archivos recientes de Acceso rápido del Explorador de archivos de Windows junto con el historial de la aplicación.

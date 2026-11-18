@@ -1227,6 +1227,12 @@ This action cannot be undone.</value>
   </data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide1828Body" xml:space="preserve"><value>• Improved startup speed and initial file list display, including precompilation of startup code and tab restoration.
+• Column sorting now applies the reordered list in one batch for more efficient list updates.
+• The Extract submenu now offers four actions: choose a destination, extract here with smart folder creation, extract here, and extract to a folder named after the archive. Use Ctrl+E to choose a destination or Ctrl+Shift+E for smart extraction.
+• Added password entry, progress display, and cancellation for extraction. Newly created folders are selected automatically when extraction finishes.
+• Update-related dialogs now appear centered over the window that opened them.
+• Fixed the Downloads folder so it keeps your chosen sort order when the list refreshes after extracting an archive.</value></data>
   <data name="Guide1827Body" xml:space="preserve"><value>• Removed an unnecessary clipboard read immediately after copying files.
 • Resolved exceptions when checking whether ZIP extraction destinations exist and updated the compression library.</value></data>
   <data name="Guide1826Body" xml:space="preserve"><value>• Home now shows recent files from Windows File Explorer’s Quick Access alongside the app’s own history.
