@@ -8,6 +8,22 @@ namespace FastExplorer.ViewModels.Pages;
 
 public partial class ExplorerViewModel
 {
+    private bool _restoringInitialPath;
+
+    internal void RestoreInitialPath(string path)
+    {
+        // 復元時はパスだけを反映し、まだ開いていないフォルダーの監視を始めない。
+        _restoringInitialPath = true;
+        try
+        {
+            CurrentPath = path;
+            IsHomePage = false;
+        }
+        finally { _restoringInitialPath = false; }
+    }
+
+    internal void StartWatchingInitialFolder() => UpdateFileSystemWatcher(CurrentPath);
+
     internal bool TryDisplayStartupItems(string path)
     {
         // 復元された空の詳細一覧だけに使う。表示形式や順序を変更済みのタブは

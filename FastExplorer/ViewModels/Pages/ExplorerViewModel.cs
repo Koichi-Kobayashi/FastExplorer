@@ -166,7 +166,7 @@ namespace FastExplorer.ViewModels.Pages
             _deferredTagRefresh = false;
             _deferredHomeRefresh = false;
             // FileSystemWatcherを更新
-            UpdateFileSystemWatcher(value);
+            if (!_restoringInitialPath) UpdateFileSystemWatcher(value);
             OnPropertyChanged(nameof(IsNetworkRoot));
             OnPropertyChanged(nameof(IsNetworkContainer));
             if (IsNetworkRoot || _itemsViewSource?.View?.GroupDescriptions.OfType<PropertyGroupDescription>()
@@ -1195,23 +1195,17 @@ namespace FastExplorer.ViewModels.Pages
 
             NotifySortStateChanged();
 
-            // アイテムをソート（ListView表示の高速化：ソート処理を非同期化しつつ、UI表示をブロックしない）
-            // 大量のアイテムがある場合は並列ソートを使用
-            // ソート処理を開始しつつ、UI更新を先に開始してListViewの表示を高速化
-            Task? sortTask = null;
-            if (itemList.Count > 1000)
+            // 通常のフォルダー列挙と先読みは、フォルダーを先にした名前昇順で返す。
+            // ネットワークの部分結果や、表示の並べ替え条件が異なる場合は再ソートする。
+            bool alreadySorted = !isNetworkContainer && !isRemoteDirectory && !isShellPath && !isTagPath &&
+                _sortColumn == nameof(FileSystemItem.Name) && _sortAscending;
+            if (!alreadySorted && itemList.Count > 1000)
             {
-                sortTask = Task.Run(() => SortItemListParallel(itemList));
+                await Task.Run(() => SortItemListParallel(itemList));
             }
-            else if (itemList.Count > 0)
+            else if (!alreadySorted && itemList.Count > 1)
             {
-                sortTask = Task.Run(() => SortItemList(itemList));
-            }
-            
-            // ソート処理が完了するまで待機（コレクション変更エラーを防ぐ）
-            if (sortTask != null)
-            {
-                await sortTask;
+                await Task.Run(() => SortItemList(itemList));
             }
 
             // キャンセルされた場合は処理を中断
@@ -1258,8 +1252,10 @@ namespace FastExplorer.ViewModels.Pages
                     if (publishNavigationSnapshot) await PublishNavigationItemsAsync(itemList, cancellationToken);
                     else if ((forceRefresh && !showProgressRing) || Items.Count >= 500 || itemList.Count >= 500)
                     {
-                        if (!await ApplyItemsSnapshotAsync(itemList, cancellationToken, preserveView: forceRefresh && !showProgressRing,
-                            renameRevision: forceRefresh ? renameRevision : null)) return false;
+                        bool applied = forceRefresh
+                            ? await ApplyItemsSnapshotAsync(itemList, cancellationToken, preserveView: !showProgressRing, renameRevision)
+                            : await ReplaceItemsInPlaceAsync(itemList, cancellationToken);
+                        if (!applied) return false;
                     }
                     else if (forceRefresh && renameRevision != _itemsRenameRevision) ScheduleRefresh();
                     else ReplaceItemsInPlace(itemList, cancellationToken);
@@ -2425,7 +2421,7 @@ namespace FastExplorer.ViewModels.Pages
         }
 
         /// <summary>
-        /// アイテムリストを並列でソートします（超高速化：大量のアイテム用）
+        /// 大量の項目を配列に移してからソートします。
         /// </summary>
         /// <param name="itemList">ソートするアイテムリスト</param>
         private void SortItemListParallel(List<FileSystemItem> itemList)

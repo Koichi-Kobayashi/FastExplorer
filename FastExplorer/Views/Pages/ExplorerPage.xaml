@@ -914,6 +914,120 @@
       </Border>
     </DataTemplate>
 
+    <DataTemplate x:Key="ExplorerHomeContentTemplate" DataType="{x:Type models:ExplorerTab}">
+      <ScrollViewer
+        x:Name="HomePageScrollViewer"
+        Background="Transparent"
+        HorizontalScrollBarVisibility="Disabled"
+        PreviewMouseDown="HomePageScrollViewer_PreviewMouseDown"
+        VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="16">
+          <!--  クイックアクセス  -->
+          <StackPanel Margin="0,0,0,24" Visibility="{Binding ViewModel.IsQuickAccessWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <TextBlock
+              Margin="0,0,0,12"
+              FontSize="16"
+              FontWeight="SemiBold"
+              Text="{localization:LocalizationHelperExtension QuickAccess}" />
+
+            <!--  ピン留めされたフォルダー  -->
+            <controls:HomeItemsControl ItemsSource="{Binding ViewModel.PinnedFolders, Mode=OneWay}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Columns="6" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <StaticResource ResourceKey="PinnedFolderTemplate" />
+              </ItemsControl.ItemTemplate>
+            </controls:HomeItemsControl>
+
+            <!--  最近使用したフォルダー  -->
+            <controls:HomeItemsControl Margin="0,16,0,0" ItemsSource="{Binding ViewModel.RecentFoldersList, Mode=OneWay}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Columns="6" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <StaticResource ResourceKey="PinnedFolderTemplate" />
+              </ItemsControl.ItemTemplate>
+            </controls:HomeItemsControl>
+          </StackPanel>
+
+          <!--  ドライブ  -->
+          <StackPanel Margin="0,0,0,24">
+            <TextBlock
+              Margin="0,0,0,12"
+              FontSize="16"
+              FontWeight="SemiBold"
+              Text="{localization:LocalizationHelperExtension Drives}" />
+            <controls:HomeItemsControl ItemsSource="{Binding ViewModel.Drives, Mode=OneWay}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Columns="{Binding ElementName=HomePageScrollViewer, Path=ActualWidth, Converter={StaticResource DriveColumnsConverter}}" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <StaticResource ResourceKey="DriveTemplate" />
+              </ItemsControl.ItemTemplate>
+            </controls:HomeItemsControl>
+          </StackPanel>
+
+          <!--  ネットワークの場所  -->
+          <StackPanel Margin="0,0,0,24" Visibility="{Binding ViewModel.IsNetworkPlacesWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <TextBlock
+              Margin="0,0,0,12"
+              FontSize="16"
+              FontWeight="SemiBold"
+              Text="{localization:LocalizationHelperExtension NetworkPlaces}" />
+            <Border
+              Padding="12"
+              Background="{DynamicResource ControlFillColorDefaultBrush}"
+              BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+              BorderThickness="1"
+              CornerRadius="4">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                  Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                  Text="{localization:LocalizationHelperExtension NoNetworkPlaces}"
+                  TextWrapping="Wrap" />
+                <ui:Button
+                  Grid.Column="1"
+                  Margin="12,0,0,0"
+                  Appearance="Secondary"
+                  Command="{Binding ViewModel.DisableNetworkPlacesWidgetCommand, Mode=OneWay}"
+                  Content="{localization:LocalizationHelperExtension Disable}" />
+              </Grid>
+            </Border>
+          </StackPanel>
+
+          <!--  最近使用したファイル  -->
+          <StackPanel Margin="0,0,0,0" Visibility="{Binding ViewModel.IsRecentFilesWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <TextBlock
+              Margin="0,0,0,12"
+              FontSize="16"
+              FontWeight="SemiBold"
+              Text="{localization:LocalizationHelperExtension RecentFiles}" />
+            <controls:HomeItemsControl ItemsSource="{Binding ViewModel.RecentFilesList, Mode=OneWay}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Vertical" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <StaticResource ResourceKey="RecentFileTemplate" />
+              </ItemsControl.ItemTemplate>
+            </controls:HomeItemsControl>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </DataTemplate>
+
     <DataTemplate x:Key="ExplorerTabContentTemplate" DataType="{x:Type models:ExplorerTab}">
       <Grid AllowDrop="True" PreviewMouseDown="SplitPaneContent_PreviewMouseDown">
         <Grid.RowDefinitions>
@@ -1212,121 +1326,14 @@
           </Grid>
         </Border>
 
-        <!--  ホームページ  -->
-        <ScrollViewer
-          x:Name="SinglePaneHomePageScrollViewer"
+        <controls:DeferredContentControl
           Grid.Row="2"
           Grid.Column="1"
-          Background="Transparent"
-          HorizontalScrollBarVisibility="Disabled"
-          PreviewMouseDown="HomePageScrollViewer_PreviewMouseDown"
-          VerticalScrollBarVisibility="Auto"
-          Visibility="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-          <StackPanel Margin="16">
-            <!--  クイックアクセス  -->
-            <StackPanel Margin="0,0,0,24" Visibility="{Binding ViewModel.IsQuickAccessWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-              <TextBlock
-                Margin="0,0,0,12"
-                FontSize="16"
-                FontWeight="SemiBold"
-                Text="{localization:LocalizationHelperExtension QuickAccess}" />
-
-              <!--  ピン留めされたフォルダー  -->
-              <controls:HomeItemsControl ItemsSource="{Binding ViewModel.PinnedFolders, Mode=OneWay}">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <UniformGrid Columns="6" />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <StaticResource ResourceKey="PinnedFolderTemplate" />
-                </ItemsControl.ItemTemplate>
-              </controls:HomeItemsControl>
-
-              <!--  最近使用したフォルダー  -->
-              <controls:HomeItemsControl Margin="0,16,0,0" ItemsSource="{Binding ViewModel.RecentFoldersList, Mode=OneWay}">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <UniformGrid Columns="6" />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <StaticResource ResourceKey="PinnedFolderTemplate" />
-                </ItemsControl.ItemTemplate>
-              </controls:HomeItemsControl>
-            </StackPanel>
-
-            <!--  ドライブ  -->
-            <StackPanel Margin="0,0,0,24">
-              <TextBlock
-                Margin="0,0,0,12"
-                FontSize="16"
-                FontWeight="SemiBold"
-                Text="{localization:LocalizationHelperExtension Drives}" />
-              <controls:HomeItemsControl ItemsSource="{Binding ViewModel.Drives, Mode=OneWay}">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <UniformGrid Columns="{Binding ElementName=SinglePaneHomePageScrollViewer, Path=ActualWidth, Converter={StaticResource DriveColumnsConverter}}" />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <StaticResource ResourceKey="DriveTemplate" />
-                </ItemsControl.ItemTemplate>
-              </controls:HomeItemsControl>
-            </StackPanel>
-
-            <!--  ネットワークの場所  -->
-            <StackPanel Margin="0,0,0,24" Visibility="{Binding ViewModel.IsNetworkPlacesWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-              <TextBlock
-                Margin="0,0,0,12"
-                FontSize="16"
-                FontWeight="SemiBold"
-                Text="{localization:LocalizationHelperExtension NetworkPlaces}" />
-              <Border
-                Padding="12"
-                Background="{DynamicResource ControlFillColorDefaultBrush}"
-                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                BorderThickness="1"
-                CornerRadius="4">
-                <Grid>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
-                  <TextBlock
-                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                    Text="{localization:LocalizationHelperExtension NoNetworkPlaces}"
-                    TextWrapping="Wrap" />
-                  <ui:Button
-                    Grid.Column="1"
-                    Margin="12,0,0,0"
-                    Appearance="Secondary"
-                    Command="{Binding ViewModel.DisableNetworkPlacesWidgetCommand, Mode=OneWay}"
-                    Content="{localization:LocalizationHelperExtension Disable}" />
-                </Grid>
-              </Border>
-            </StackPanel>
-
-            <!--  最近使用したファイル  -->
-            <StackPanel Margin="0,0,0,0" Visibility="{Binding ViewModel.IsRecentFilesWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-              <TextBlock
-                Margin="0,0,0,12"
-                FontSize="16"
-                FontWeight="SemiBold"
-                Text="{localization:LocalizationHelperExtension RecentFiles}" />
-              <controls:HomeItemsControl ItemsSource="{Binding ViewModel.RecentFilesList, Mode=OneWay}">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <StackPanel Orientation="Vertical" />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <StaticResource ResourceKey="RecentFileTemplate" />
-                </ItemsControl.ItemTemplate>
-              </controls:HomeItemsControl>
-            </StackPanel>
-          </StackPanel>
-        </ScrollViewer>
+          Content="{Binding}"
+          DeferredTemplate="{StaticResource ExplorerHomeContentTemplate}"
+          HorizontalContentAlignment="Stretch"
+          VerticalContentAlignment="Stretch"
+          Visibility="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}" />
 
         <!--  ファイルリスト  -->
         <ListView
@@ -2840,121 +2847,14 @@
               </Grid>
             </Border>
 
-            <!--  ホームページ  -->
-            <ScrollViewer
-              x:Name="SplitPaneHomePageScrollViewer"
+            <controls:DeferredContentControl
               Grid.Row="2"
               Grid.Column="1"
-              Background="Transparent"
-              HorizontalScrollBarVisibility="Disabled"
-              PreviewMouseDown="HomePageScrollViewer_PreviewMouseDown"
-              VerticalScrollBarVisibility="Auto"
-              Visibility="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-              <StackPanel Margin="16">
-                <!--  クイックアクセス  -->
-                <StackPanel Margin="0,0,0,24" Visibility="{Binding ViewModel.IsQuickAccessWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-                  <TextBlock
-                    Margin="0,0,0,12"
-                    FontSize="16"
-                    FontWeight="SemiBold"
-                    Text="{localization:LocalizationHelperExtension QuickAccess}" />
-
-                  <!--  ピン留めされたフォルダー  -->
-                  <controls:HomeItemsControl ItemsSource="{Binding ViewModel.PinnedFolders, Mode=OneWay}">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate>
-                        <UniformGrid Columns="6" />
-                      </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <StaticResource ResourceKey="PinnedFolderTemplate" />
-                    </ItemsControl.ItemTemplate>
-                  </controls:HomeItemsControl>
-
-                  <!--  最近使用したフォルダー  -->
-                  <controls:HomeItemsControl Margin="0,16,0,0" ItemsSource="{Binding ViewModel.RecentFoldersList, Mode=OneWay}">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate>
-                        <UniformGrid Columns="6" />
-                      </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <StaticResource ResourceKey="PinnedFolderTemplate" />
-                    </ItemsControl.ItemTemplate>
-                  </controls:HomeItemsControl>
-                </StackPanel>
-
-                <!--  ドライブ  -->
-                <StackPanel Margin="0,0,0,24">
-                  <TextBlock
-                    Margin="0,0,0,12"
-                    FontSize="16"
-                    FontWeight="SemiBold"
-                    Text="{localization:LocalizationHelperExtension Drives}" />
-                  <controls:HomeItemsControl ItemsSource="{Binding ViewModel.Drives, Mode=OneWay}">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate>
-                        <UniformGrid Columns="{Binding ElementName=SplitPaneHomePageScrollViewer, Path=ActualWidth, Converter={StaticResource DriveColumnsConverter}}" />
-                      </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <StaticResource ResourceKey="DriveTemplate" />
-                    </ItemsControl.ItemTemplate>
-                  </controls:HomeItemsControl>
-                </StackPanel>
-
-                <!--  ネットワークの場所  -->
-                <StackPanel Margin="0,0,0,24" Visibility="{Binding ViewModel.IsNetworkPlacesWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-                  <TextBlock
-                    Margin="0,0,0,12"
-                    FontSize="16"
-                    FontWeight="SemiBold"
-                    Text="{localization:LocalizationHelperExtension NetworkPlaces}" />
-                  <Border
-                    Padding="12"
-                    Background="{DynamicResource ControlFillColorDefaultBrush}"
-                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="4">
-                    <Grid>
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                      </Grid.ColumnDefinitions>
-                      <TextBlock
-                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                        Text="{localization:LocalizationHelperExtension NoNetworkPlaces}"
-                        TextWrapping="Wrap" />
-                      <ui:Button
-                        Grid.Column="1"
-                        Margin="12,0,0,0"
-                        Appearance="Secondary"
-                        Command="{Binding ViewModel.DisableNetworkPlacesWidgetCommand, Mode=OneWay}"
-                        Content="{localization:LocalizationHelperExtension Disable}" />
-                    </Grid>
-                  </Border>
-                </StackPanel>
-
-                <!--  最近使用したファイル  -->
-                <StackPanel Margin="0,0,0,0" Visibility="{Binding ViewModel.IsRecentFilesWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-                  <TextBlock
-                    Margin="0,0,0,12"
-                    FontSize="16"
-                    FontWeight="SemiBold"
-                    Text="{localization:LocalizationHelperExtension RecentFiles}" />
-                  <controls:HomeItemsControl ItemsSource="{Binding ViewModel.RecentFilesList, Mode=OneWay}">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate>
-                        <StackPanel Orientation="Vertical" />
-                      </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <StaticResource ResourceKey="RecentFileTemplate" />
-                    </ItemsControl.ItemTemplate>
-                  </controls:HomeItemsControl>
-                </StackPanel>
-              </StackPanel>
-            </ScrollViewer>
+              Content="{Binding}"
+              DeferredTemplate="{StaticResource ExplorerHomeContentTemplate}"
+              HorizontalContentAlignment="Stretch"
+              VerticalContentAlignment="Stretch"
+              Visibility="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}" />
 
             <!--  ファイルリスト  -->
             <ListView

@@ -1926,7 +1926,7 @@ namespace FastExplorer.Views.Pages
                 }
 
                 // 単一ペインモードの場合、ホームページScrollViewerの背景色も更新
-                // SinglePaneHomePageScrollViewerはDataTemplate内にあるため、ビジュアルツリーを走査して検索
+                // HomePageScrollViewerはDataTemplate内にあるため、ビジュアルツリーを走査して検索
                 var singlePaneTabControl = _cachedSingleTabControl ?? FindChild<TabControl>(this, null);
                 if (singlePaneTabControl != null && _cachedSingleTabControl == null)
                 {
@@ -2029,12 +2029,7 @@ namespace FastExplorer.Views.Pages
             // ScrollViewerを確認
             if (element is System.Windows.Controls.ScrollViewer scrollViewer)
             {
-                // VisibilityがIsHomePageにバインドされているScrollViewerを探す
-                // または、名前がSinglePaneHomePageScrollViewerまたはSplitPaneHomePageScrollViewerのScrollViewerを探す
-                if (scrollViewer.Name == "SinglePaneHomePageScrollViewer" ||
-                    scrollViewer.Name == "SplitPaneHomePageScrollViewer" ||
-                    (scrollViewer.Visibility == System.Windows.Visibility.Visible &&
-                     BindingOperations.GetBinding(scrollViewer, System.Windows.UIElement.VisibilityProperty) != null))
+                if (scrollViewer.Name == "HomePageScrollViewer" && scrollViewer.IsVisible)
                 {
                     return scrollViewer;
                 }
@@ -7352,7 +7347,7 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         /// <param name="sender">イベントの送信元</param>
         /// <param name="e">ルーティングイベント引数</param>
-        private async void GridViewColumnHeader_Click(object sender, RoutedEventArgs e)
+        private void GridViewColumnHeader_Click(object sender, RoutedEventArgs e)
         {
             if (sender is not System.Windows.Controls.GridViewColumnHeader header)
                 return;
@@ -7370,18 +7365,15 @@ namespace FastExplorer.Views.Pages
             var columnName = GetColumnNameFromHeader(header);
             if (!string.IsNullOrEmpty(columnName))
             {
-                var restore = FileListDirectionalNavigation.CaptureSort(listView);
                 PrepareFileListSortFocus(listView, header.IsMouseOver || header.IsKeyboardFocusWithin);
                 targetTab.ViewModel.SortByColumn(columnName);
-                await targetTab.ViewModel.PendingSort;
-                await Dispatcher.InvokeAsync(restore, DispatcherPriority.Loaded);
             }
         }
 
         /// <summary>
         /// DataGridの列ヘッダーソートをViewModel側のソートに委譲します。
         /// </summary>
-        private async void FileDataGrid_Sorting(object sender, DataGridSortingEventArgs e)
+        private void FileDataGrid_Sorting(object sender, DataGridSortingEventArgs e)
         {
             if (sender is not DataGrid dataGrid)
                 return;
@@ -7400,12 +7392,9 @@ namespace FastExplorer.Views.Pages
 
             var header = Mouse.DirectlyOver as DataGridColumnHeader
                 ?? VirtualTreeUtil.FindAncestor<DataGridColumnHeader>(Mouse.DirectlyOver as DependencyObject);
-            var restore = FileListDirectionalNavigation.CaptureSort(dataGrid);
             PrepareFileListSortFocus(dataGrid, header != null && VirtualTreeUtil.FindAncestor<DataGrid>(header) == dataGrid);
-            targetTab.ViewModel.SortByColumn(columnName);
             e.Handled = true;
-            await targetTab.ViewModel.PendingSort;
-            await Dispatcher.InvokeAsync(restore, DispatcherPriority.Loaded);
+            targetTab.ViewModel.SortByColumn(columnName);
         }
 
         private void PrepareFileListSortFocus(ItemsControl list, bool headerInteraction)

@@ -100,11 +100,16 @@ internal static partial class Program
                                 var cell = Descendants<DataGridCell>(sortedGrid).First(c => c.IsVisible);
                                 Keyboard.Focus(cell); Pump();
                                 Assert(sortedGrid.IsKeyboardFocusWithin, "Sort starts with focus inside the actual grid");
+                                var selectedRows = new[] { sortedGrid.Items[0], sortedGrid.Items[2] };
+                                sortedGrid.SelectedItems.Clear();
+                                foreach (var row in selectedRows) sortedGrid.SelectedItems.Add(row);
                                 var args = new DataGridSortingEventArgs(sortedGrid.Columns.First(c => c.SortMemberPath == path));
                                 typeof(ExplorerPage).GetMethod("FileDataGrid_Sorting", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
                                     .Invoke(page, [sortedGrid, args]);
                                 Await((Task)typeof(ExplorerViewModel).GetProperty("PendingSort", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(tab.ViewModel)!); Pump();
                                 Assert(sortedGrid.IsKeyboardFocusWithin, $"{split}/{placement}/{path}/{direction}: sorting retains list keyboard focus");
+                                Assert(sortedGrid.SelectedItems.Count == selectedRows.Length && selectedRows.All(sortedGrid.SelectedItems.Contains),
+                                    $"{split}/{placement}/{path}/{direction}: sorting retains both selected rows");
                                 Assert(SelectAll(page) && Selection(control).Count == control.Items.Count,
                                     "Ctrl+A immediately after actual ViewModel sorting selects all 1,005 items");
                             }

@@ -7,6 +7,7 @@ public partial class ExplorerPageViewModel
     private readonly HashSet<ExplorerViewModel> _visibleTabModels = new();
     private readonly HashSet<ExplorerViewModel> _managedTabModels = new();
     private bool _isWindowSuspended;
+    private bool _isRestoringTabs;
 
     internal void SetWindowSuspended(bool suspended)
     {
@@ -32,7 +33,7 @@ public partial class ExplorerPageViewModel
                     foreach (ExplorerTab tab in e.NewItems)
                         if (!_visibleTabModels.Contains(tab.ViewModel)) tab.ViewModel.SetTabVisible(false);
                 UpdateTabActivity();
-                UpdateBackgroundTabRefreshPolicy();
+                if (!_isRestoringTabs) UpdateBackgroundTabRefreshPolicy();
             };
         if (_windowSettingsService != null)
             _windowSettingsService.BackgroundTabRefreshChanged += (_, _) => UpdateBackgroundTabRefreshPolicy();

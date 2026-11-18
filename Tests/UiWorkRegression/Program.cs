@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Collections.Specialized;
 using System.IO;
 using System.Reflection;
 using System.Windows;
@@ -74,18 +75,29 @@ internal static class Program
                     Assert(!File.Exists(item.FullPath), "Unchanged edit must not require a filesystem operation.");
                 }
             });
-            Audit("large sort allows input and retains multiple selection", () => {
+            Audit("large sort publishes once after input and retains multiple selection", () => {
                 var model = Model(); foreach (var row in Enumerable.Range(0, 4000).Select(Row)) model.Items.Add(row);
                 var grid = new DataGrid { ItemsSource = model.FilteredItemsView, CanUserAddRows = false, SelectionMode = DataGridSelectionMode.Extended };
                 var one = model.Items[10]; var two = model.Items[2000]; grid.SelectedItems.Add(one); grid.SelectedItems.Add(two);
-                bool input = false, inputDuringMoves = false; int resets = 0;
-                model.Items.CollectionChanged += (_, e) => { inputDuringMoves |= input; if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset) resets++; };
-                app.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => input = true));
+                bool input = false, wasUnchangedAtInput = false, publishedCompleteOrder = false;
+                var changes = new List<NotifyCollectionChangedAction>();
+                NotifyCollectionChangedEventHandler observe = (_, e) => {
+                    changes.Add(e.Action);
+                    publishedCompleteOrder = model.Items.Select(item => item.Name)
+                        .SequenceEqual(Enumerable.Range(0, 4000).Reverse().Select(i => $"item-{i:00000}.txt"));
+                };
+                model.Items.CollectionChanged += observe;
+                app.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => {
+                    input = true;
+                    wasUnchangedAtInput = changes.Count == 0 && model.Items[0].Name == "item-00000.txt";
+                }));
                 var timer = Stopwatch.StartNew(); model.SortByColumn("Descending"); Run(Pending(model, "PendingSort"));
-                Assert(inputDuringMoves, "Input must run before the final source reorder completes.");
-                Assert(model.Items[0].Name == "item-03999.txt" && model.Items[^1].Name == "item-00000.txt", "Descending source order.");
-                Assert(grid.SelectedItems.Count == 2 && grid.SelectedItems.Contains(one) && grid.SelectedItems.Contains(two) && resets == 0, "Sorting must retain selected references without a reset.");
-                Console.WriteLine($"4,000-row descending sort: {timer.ElapsedMilliseconds} ms, input processed during reorder.");
+                model.Items.CollectionChanged -= observe;
+                Assert(input && wasUnchangedAtInput, "Input must run while the original order is still displayed.");
+                Assert(changes.SequenceEqual([NotifyCollectionChangedAction.Reset]) && publishedCompleteOrder,
+                    "The only notification must expose the complete descending order.");
+                Assert(grid.SelectedItems.Count == 2 && grid.SelectedItems.Contains(one) && grid.SelectedItems.Contains(two), "Sorting must retain both selected references.");
+                Console.WriteLine($"4,000-row descending sort: {timer.ElapsedMilliseconds} ms, one reset after input.");
             });
             Audit("latest sort request wins", () => {
                 var model = Models[0]; model.SortByColumn("Descending"); model.SortByColumn("Ascending"); Run(Pending(model, "PendingSort"));

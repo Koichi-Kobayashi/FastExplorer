@@ -1530,6 +1530,7 @@ namespace FastExplorer.ViewModels.Pages
                     await Task.Yield();
                     if (!viewModel.IsTabVisible || requestVersion != viewModel.NavigationRequestVersion || viewModel.IsNavigationPending || tab.IsItemsLoaded || FindTabCollection(tab) == null) return;
 
+                    viewModel.StartWatchingInitialFolder();
                     if (viewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
                     {
                         await asyncCommand.ExecuteAsync(currentPath);
@@ -1725,6 +1726,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         private void RestoreTabs()
         {
+            _isRestoringTabs = true;
             try
             {
                 // WindowSettingsServiceを取得（コンストラクタで取得できなかった場合はApp.Servicesから取得）
@@ -1758,6 +1760,12 @@ namespace FastExplorer.ViewModels.Pages
             catch
             {
                 // エラーハンドリング：復元に失敗した場合は新しいタブを作成
+            }
+            finally
+            {
+                // 復元された全タブが揃ってからバックグラウンド更新設定を適用する。
+                _isRestoringTabs = false;
+                UpdateBackgroundTabRefreshPolicy();
             }
         }
 
@@ -1811,12 +1819,7 @@ namespace FastExplorer.ViewModels.Pages
                 // これにより、タブが復元されたときとクリックされたときの二重読み込みを防ぐ
                 if (!string.IsNullOrEmpty(path))
                 {
-                    viewModel.CurrentPath = path;
-                    // IsHomePageをfalseに設定して、ホームページが表示されないようにする
-                    if (viewModel.IsHomePage)
-                    {
-                        viewModel.IsHomePage = false;
-                    }
+                    viewModel.RestoreInitialPath(path);
                 }
 
                 return tab;

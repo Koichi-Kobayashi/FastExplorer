@@ -14,13 +14,14 @@ internal static class Program
         // 常駐先へ渡せた場合は、WPFのリソースやDIを初期化する前に終了する。
         try { if (ResidentActivation.TryForwardAsync(args).GetAwaiter().GetResult()) return; }
         catch { /* 常駐先の検出に失敗しても通常起動できるようにする。 */ }
-        RunApplication();
+        RunApplication(args);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void RunApplication()
+    private static void RunApplication(string[] args)
     {
         var app = new App();
+        app.PrepareLaunch(args);
         app.InitializeComponent();
         app.Run();
     }

@@ -139,7 +139,7 @@ public partial class ExplorerViewModel
 
     private void OnStatusItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        if (e.Action == NotifyCollectionChangedAction.Reset)
+        if (e.Action == NotifyCollectionChangedAction.Reset && !ReferenceEquals(e, FileSystemItemCollection.ReorderNotification))
         {
             SelectedItem = null;
             SelectedItems.Clear();

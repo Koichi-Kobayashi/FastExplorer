@@ -159,22 +159,6 @@ public partial class MainWindow : INavigationWindow
                 _ = LoadBackgroundImageAsync();
             }));
             
-            // テーマカラーはApp.xaml.csのApplyThemeColorOnStartupで適用されるため、
-            // ここではタブとListViewのスタイルを無効化するだけ（起動時のテーマ復元を確実にするため）
-            // タブとListViewの選択中の色を更新するため、スタイルを無効化してDynamicResourceの再評価を強制
-            // ContentRenderedイベントで実行（確実にExplorerPageが読み込まれた後）
-            void ContentRenderedHandler(object? s, EventArgs e)
-            {
-                ContentRendered -= ContentRenderedHandler;
-                // 遅延実行して起動を高速化（静的メソッド参照を使用してメモリアロケーションを削減）
-                var window = this;
-                _ = Dispatcher.BeginInvoke(DispatcherPriority.Background, new System.Action(() =>
-                {
-                    InvalidateTabAndListViewStyles(window);
-                }));
-            }
-            ContentRendered += ContentRenderedHandler;
-            
             // コマンドライン引数で指定されたウィンドウ位置を設定
             var windowPosition = App.GetWindowPosition();
             if (windowPosition.HasValue)

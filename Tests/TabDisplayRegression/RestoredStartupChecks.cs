@@ -19,10 +19,16 @@ internal static partial class Program
         app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(
             "<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
         ConfigurePageResources(app);
+        var watcher = typeof(ExplorerViewModel).GetField("_fileSystemWatcher", hidden)!;
+        bool IsWatching(ExplorerTab tab) =>
+            watcher.GetValue(tab.ViewModel) is FileSystemWatcher { EnableRaisingEvents: true };
         var prefetchType = typeof(FileSystemService).Assembly.GetType("FastExplorer.Services.StartupDirectoryPrefetch")!;
         var prefetch = prefetchType.GetProperty("Shared", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
-        foreach (int count in new[] { 10, 3000 })
-        foreach (bool split in new[] { false, true })
+        foreach (var (count, split, prefetchReady) in new[]
+        {
+            (10, false, true), (10, true, true), (3000, false, true), (3000, true, true),
+            (3000, true, false)
+        })
         {
             string left = Path.Combine(root, "restore-left-" + count), right = Path.Combine(root, "restore-right-" + count), dormant = Path.Combine(root, "restore-hidden");
             foreach (string path in new[] { left, right, dormant }) Directory.CreateDirectory(path);
@@ -30,13 +36,22 @@ internal static partial class Program
                 for (int i = 0; i < count; i++) File.WriteAllText(Path.Combine(path, $"file-{i:0000}.txt"), "data");
             var settings = service.GetSettings();
             settings.IsSplitPaneEnabled = split; settings.TabDisplayMode = TabDisplayMode.Side;
+            settings.BackgroundTabRefreshMode = BackgroundTabRefreshMode.WhenManyTabs;
+            settings.BackgroundTabRefreshThreshold = 5;
             settings.TabPaths = [dormant, left]; settings.SelectedTabIndex = 1;
             settings.LeftPaneTabPaths = split ? [dormant, left] : []; settings.SelectedLeftPaneTabIndex = 1;
             settings.RightPaneTabPaths = split ? [right] : []; settings.SelectedRightPaneTabIndex = 0;
-            prefetchType.GetMethod("Prepare", hidden)!.Invoke(prefetch, [settings, null, false]);
-            // 実際の起動と同じくページ作成前に開始し、この比較では準備済みの条件を固定する。
-            var pending = (System.Collections.IDictionary)prefetchType.GetField("_pending", hidden)!.GetValue(prefetch)!;
-            Task.WhenAll(pending.Values.Cast<Task>()).GetAwaiter().GetResult();
+            if (prefetchReady)
+            {
+                prefetchType.GetMethod("Prepare", hidden)!.Invoke(prefetch, [settings, null, false]);
+                var pending = (System.Collections.IDictionary)prefetchType.GetField("_pending", hidden)!.GetValue(prefetch)!;
+                Task.WhenAll(pending.Values.Cast<Task>()).GetAwaiter().GetResult();
+            }
+            else
+            {
+                // 先読みを使えない場合も、保存済みタブの復元と通常の列挙で表示する。
+                settings.LeftPaneTabPaths.AddRange(Enumerable.Repeat(dormant, 100));
+            }
             var watch = Stopwatch.StartNew();
             var owner = new ExplorerPageViewModel(new FileSystemService((_, _) => { }), windowSettingsService: service);
             void Isolate(object? sender, NotifyCollectionChangedEventArgs e)
@@ -66,8 +81,11 @@ internal static partial class Program
             {
                 var initialization = owner.OnNavigatedToAsync();
                 var initialTabs = split ? new[] { owner.SelectedLeftPaneTab, owner.SelectedRightPaneTab } : new[] { owner.SelectedTab };
-                Assert(initialization.IsCompleted && initialTabs.All(tab => tab is { IsItemsLoaded: true } && tab.ViewModel.Items.Count == count),
-                    "Ready restored tabs must contain their complete lists before the first window layout.");
+                Assert(owner.Tabs.Concat(owner.LeftPaneTabs).Concat(owner.RightPaneTabs).All(tab => !IsWatching(tab)),
+                    "Restoring saved paths must not open folder watchers before the first layout.");
+                if (prefetchReady)
+                    Assert(initialization.IsCompleted && initialTabs.All(tab => tab is { IsItemsLoaded: true } && tab.ViewModel.Items.Count == count),
+                        "Ready restored tabs must contain their complete lists before the first window layout.");
                 window.Show(); shown = watch.ElapsedMilliseconds;
                 StartupPumpUntil(() => initialization.IsCompleted && firstLeft >= 0 && (!split || firstRight >= 0));
                 initialization.GetAwaiter().GetResult();
@@ -75,11 +93,34 @@ internal static partial class Program
                 StartupPumpUntil(() => visible.All(tab => tab.IsItemsLoaded && tab.ViewModel.Items.Count == count));
                 Assert(visible[0].CurrentPath == left && (!split || visible[1].CurrentPath == right), "Restoration must keep selected paths in both panes.");
                 Assert(visible.All(tab => tab.ViewModel.Items.Count == count), "Restoration must publish every selected folder item.");
-                Assert(owner.Tabs.Concat(owner.LeftPaneTabs).Concat(owner.RightPaneTabs).Where(tab => tab.CurrentPath == dormant).All(tab => !tab.IsItemsLoaded && tab.ViewModel.Items.Count == 0), "Restoration must leave the hidden tab unloaded.");
+                Assert(visible.All(tab => tab.ViewModel.Items.Select(item => item.Name)
+                    .SequenceEqual(Enumerable.Range(0, count).Select(i => $"file-{i:0000}.txt"))), "Restoration must publish files in name order.");
+                var hiddenTabs = owner.Tabs.Concat(owner.LeftPaneTabs).Concat(owner.RightPaneTabs)
+                    .Where(tab => tab.CurrentPath == dormant).ToArray();
+                Assert(hiddenTabs.Length == (prefetchReady ? 1 : 101) &&
+                    hiddenTabs.All(tab => !tab.IsItemsLoaded && tab.ViewModel.Items.Count == 0 && !IsWatching(tab)),
+                    "Never-opened tabs must have no folder listing or watcher even after both panes are ready.");
+                Assert(Descendants<DataGrid>(page).All(grid => grid.DataContext is not ExplorerTab tab || !hiddenTabs.Contains(tab)),
+                    "The page must not construct grids for never-opened tabs.");
+                var canRefresh = typeof(ExplorerViewModel).GetProperty("IsAutomaticRefreshEnabled", hidden)!;
+                Assert(hiddenTabs.All(tab => (bool)canRefresh.GetValue(tab.ViewModel)! == prefetchReady),
+                    "Restored hidden tabs must use the refresh policy for the final tab count.");
                 Assert(Descendants<DataGridRow>(page).Count() < 200, "Restored pages must realize only visible rows.");
+                Assert(!Descendants<ScrollViewer>(page).Any(viewer => viewer.Name.EndsWith("HomePageScrollViewer", StringComparison.Ordinal)),
+                    "Restoring folder tabs must leave the unused Home views unconstructed.");
                 var metadata = Task.WhenAll(visible.Select(tab => (Task)typeof(ExplorerViewModel).GetProperty("PendingInitialTags", hidden)!.GetValue(tab.ViewModel)!));
                 StartupPumpUntil(() => metadata.IsCompleted); metadata.GetAwaiter().GetResult();
-                Console.WriteLine($"RESTORED {(split ? "Split" : "Single")} {count}: page-to-left {firstLeft} ms; page-to-right {firstRight} ms; Show returned {shown} ms; left after Show {Math.Max(0, firstLeft - shown)} ms; total {watch.ElapsedMilliseconds} ms.");
+                StartupPumpUntil(() => visible.All(IsWatching));
+                Console.WriteLine($"RESTORED {(split ? "Split" : "Single")} {count} ({(prefetchReady ? "prefetched" : "no prefetch, 103 tabs")}): page-to-left {firstLeft} ms; page-to-right {firstRight} ms; Show returned {shown} ms; left after Show {Math.Max(0, firstLeft - shown)} ms; total {watch.ElapsedMilliseconds} ms.");
+                if (!prefetchReady)
+                {
+                    File.WriteAllText(Path.Combine(dormant, "first-open.txt"), "data");
+                    var firstOpened = hiddenTabs[0];
+                    owner.SelectedLeftPaneTab = firstOpened;
+                    StartupPumpUntil(() => firstOpened.IsItemsLoaded && IsWatching(firstOpened));
+                    Assert(firstOpened.ViewModel.Items.Single().Name == "first-open.txt" && hiddenTabs.Skip(1).All(tab => !IsWatching(tab)),
+                        "Only the newly selected tab should load and watch its folder.");
+                }
             }
             finally { window.Close(); prefetchType.GetMethod("Clear", hidden)!.Invoke(prefetch, null); }
         }

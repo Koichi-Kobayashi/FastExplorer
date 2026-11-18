@@ -93,7 +93,8 @@ internal static partial class Program
         var navigation = new FastExplorer.Controls.StartupNavigationView
         {
             PaneDisplayMode = NavigationViewPaneDisplayMode.Left,
-            IsPaneOpen = isOpen, OpenPaneLength = 250, IsGridSplitterEnabled = true
+            IsPaneOpen = isOpen, OpenPaneLength = 250, IsGridSplitterEnabled = true,
+            TransitionDuration = 350
         };
         var window = new Window { Style = new Style(typeof(Window)), Content = navigation,
             Width = 800, Height = 600, Left = -10000, Top = -10000,
@@ -105,6 +106,15 @@ internal static partial class Program
             var expected = isOpen ? 250 : navigation.CompactPaneLength;
             Assert(Math.Abs(pane.ActualWidth - expected) < 0.1,
                 $"{theme}: first layout uses restored pane width (open={isOpen}, width={pane.ActualWidth})");
+            var presenter = (NavigationViewContentPresenter)navigation.Template.FindName("PART_NavigationViewContentPresenter", navigation);
+            Assert(presenter.TransitionDuration == 0, $"{theme}: startup content bypasses the page transition");
+            var firstPage = new Border();
+            Assert(navigation.ReplaceContent(firstPage), "First navigation starts");
+            Pump();
+            Assert(ReferenceEquals(presenter.Content, firstPage) && firstPage.Opacity == 1 &&
+                !DependencyPropertyHelper.GetValueSource(firstPage, UIElement.OpacityProperty).IsAnimated,
+                $"{theme}: the first page is fully visible on its first layout");
+            Assert(presenter.TransitionDuration == 350, $"{theme}: subsequent navigation uses the configured transition duration");
             Await(Task.Delay(50)); Pump(); window.UpdateLayout();
             Assert(Math.Abs(pane.ActualWidth - expected) < 0.1,
                 $"{theme}: startup pane stays at restored width during the animation interval");

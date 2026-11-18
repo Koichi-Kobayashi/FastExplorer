@@ -8,7 +8,7 @@ using FastExplorer.ViewModels.Pages;
 
 namespace FastExplorer.Helpers;
 
-/// <summary>設定からの並べ替えにも、通常のソートと同じ操作位置復元を適用する。</summary>
+/// <summary>一覧の並べ替え・再表示時に選択と操作位置を復元する。</summary>
 public static class FolderSortStateBehavior
 {
     public static readonly DependencyProperty EnabledProperty = DependencyProperty.RegisterAttached(
@@ -61,6 +61,7 @@ public static class FolderSortStateBehavior
         private DataGridCellInfo _cell;
         private object[] _selected = [];
         private int _inputRevision, _capturedInputRevision;
+        private int _refreshDepth;
         private bool _disposed;
         private bool _hadKeyboardFocus;
         private bool _skipRestore;
@@ -68,8 +69,6 @@ public static class FolderSortStateBehavior
         internal State(ItemsControl list, ExplorerViewModel model)
         {
             _list = list; _model = model;
-            model.FolderSortModeChanging += Capture;
-            model.FolderSortModeApplied += Restore;
             model.ItemsViewRefreshing += CaptureRefresh;
             model.ItemsViewRefreshed += Restore;
             list.AddHandler(Keyboard.PreviewKeyDownEvent, new KeyEventHandler(InputChanged), true);
@@ -85,6 +84,9 @@ public static class FolderSortStateBehavior
         };
         private void CaptureRefresh(object? sender, EventArgs e)
         {
+            // A refresh during Reset can observe a partially updated selection.
+            // Keep the selection captured before the outermost notification.
+            if (_refreshDepth++ != 0) return;
             if (_list.IsVisible && !_model.HasPendingSessionEdits && !_statusDeferred)
             {
                 _model.BeginSelectionStatusUpdate();
@@ -112,7 +114,7 @@ public static class FolderSortStateBehavior
         }
         private void Restore(object? sender, EventArgs e)
         {
-            if (_skipRestore) return;
+            if (_refreshDepth == 0 || --_refreshDepth != 0 || _skipRestore) return;
             bool statusDeferred = _statusDeferred;
             _statusDeferred = false;
             var restore = _restore; var cell = _cell; var selected = _selected;
@@ -160,7 +162,6 @@ public static class FolderSortStateBehavior
             _disposed = true;
             if (_statusDeferred) _model.EndSelectionStatusUpdate();
             _statusDeferred = false;
-            _model.FolderSortModeChanging -= Capture; _model.FolderSortModeApplied -= Restore;
             _model.ItemsViewRefreshing -= CaptureRefresh; _model.ItemsViewRefreshed -= Restore;
             _list.RemoveHandler(Keyboard.PreviewKeyDownEvent, new KeyEventHandler(InputChanged));
             _list.RemoveHandler(Mouse.PreviewMouseDownEvent, new MouseButtonEventHandler(InputChanged));
