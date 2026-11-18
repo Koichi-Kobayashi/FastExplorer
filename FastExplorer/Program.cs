@@ -1,4 +1,7 @@
+using System.IO;
+using System.Runtime;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using FastExplorer.Services;
 
 namespace FastExplorer;
@@ -14,7 +17,28 @@ internal static class Program
         // 常駐先へ渡せた場合は、WPFのリソースやDIを初期化する前に終了する。
         try { if (ResidentActivation.TryForwardAsync(args).GetAwaiter().GetResult()) return; }
         catch { /* 常駐先の検出に失敗しても通常起動できるようにする。 */ }
+        // WPF の初期化と並行して、前回の起動で使ったメソッドをコンパイルする。
+        StartStartupProfile();
         RunApplication(args);
+    }
+
+    private static void StartStartupProfile()
+    {
+        if (Environment.ProcessorCount < 2) return;
+
+        try
+        {
+            var localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if (string.IsNullOrEmpty(localData)) return;
+            var directory = Path.Combine(localData, "FastExplorer", "startup");
+            Directory.CreateDirectory(directory);
+            ProfileOptimization.SetProfileRoot(directory);
+            ProfileOptimization.StartProfile($"gui-{RuntimeInformation.ProcessArchitecture}.prof");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // キャッシュが書き込めない環境でも通常起動を続ける。
+        }
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
