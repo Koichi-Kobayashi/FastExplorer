@@ -144,7 +144,11 @@ internal static class Program
         Pump();
         Check(ReferenceEquals(grid.SelectedItem, model.Items[3]), "Successive extraction replaces selection");
         FolderSortStateBehavior.SetEnabled(grid, true);
+        CheckDownloadsRefreshSort(model);
         Wait(model.TryNavigateToPathAsync(root));
+        model.SortByColumn("Name");
+        model.SortByColumn("Ascending");
+        Wait(model.PendingSort);
         int notifications = 0;
         var monitor = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
         monitor.Tick += (_, _) =>
@@ -164,6 +168,7 @@ internal static class Program
         Wait(model.Refresh(false));
         Pump();
         Check((grid.SelectedItem as FileSystemItem)?.FullPath == Path.Combine(root, "Integration"), "Selection survives subsequent watcher-style refresh");
+        Check(model.SortColumn == "Name" && model.SortAscending, "Extraction and refresh retain name sort");
         Wait(RunExtractionAsync([integration], ExtractionMode.ChildFolder, owner, model));
         Until(() => (grid.SelectedItem as FileSystemItem)?.FullPath == Path.Combine(root, "Integration (2)"));
         Check(notifications == 0, "Successive UI extraction remains silent");
@@ -182,6 +187,28 @@ internal static class Program
         owner.Close();
         app.Shutdown();
     }
+
+    private static void CheckDownloadsRefreshSort(ExplorerViewModel model)
+    {
+        var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+        if (!Directory.Exists(downloads))
+        {
+            Console.WriteLine("SKIP: no local Downloads folder for refresh sort assertions");
+            return;
+        }
+
+        Wait(model.TryNavigateToPathAsync(downloads));
+        Check(model.SortColumn == "LastModified" && !model.SortAscending, "Downloads opens in its default order");
+        model.SortByColumn("Name");
+        Wait(model.PendingSort);
+        Wait(model.Refresh(showProgressRing: false));
+        Check(model.SortColumn == "Name" && model.SortAscending, "Downloads watcher refresh retains ascending name sort");
+        model.SortByColumn("Descending");
+        Wait(model.PendingSort);
+        Wait(model.Refresh(showProgressRing: true));
+        Check(model.SortColumn == "Name" && !model.SortAscending, "Downloads manual refresh retains descending name sort");
+    }
+
     private static void Pump() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
     private static void CheckShortcuts(string root, Window owner, ExplorerViewModel model, WindowSettingsService settings,
         ExplorerTab tab, ListView list, Func<int> notifications)

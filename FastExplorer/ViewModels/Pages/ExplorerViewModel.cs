@@ -938,6 +938,8 @@ namespace FastExplorer.ViewModels.Pages
             // パスの末尾のバックスラッシュを削除して比較（ユーザーが手動でパスを入力した場合などに対応）
             var normalizedPath = path.TrimEnd('\\', '/');
             bool isDownloadsPath = string.Equals(normalizedPath, downloadsPath, StringComparison.OrdinalIgnoreCase);
+            bool refreshingDownloadsView = forceRefresh && IsDownloadsView &&
+                NavigationPathIdentity.Equals(networkOriginPath, path);
             
             // パス検証を非同期で実行（ネットワークドライブなどの場合にUIをブロックしないようにする）
             // 高速化：IsValidPath内で既にDirectory.Existsを呼び出しているため、重複チェックを削除
@@ -1179,11 +1181,14 @@ namespace FastExplorer.ViewModels.Pages
                 IsRecycleBinView = true;
                 IsDownloadsView = false;
             }
-            // ダウンロードは更新日時の降順を初期ソートとして適用（フォルダー優先を無効化してファイル・フォルダー混在で表示）
             else if (isDownloadsPath)
             {
-                _sortColumn = "LastModified";
-                _sortAscending = false;
+                // ダウンロードを開くときだけ初期ソートを適用し、表示中の一覧更新では選択した順序を使う。
+                if (!refreshingDownloadsView)
+                {
+                    _sortColumn = "LastModified";
+                    _sortAscending = false;
+                }
                 IsRecycleBinView = false;
                 IsDownloadsView = true;
             }
