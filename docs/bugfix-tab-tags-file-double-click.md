@@ -35,7 +35,7 @@ SideにはListBox.ActualWidthを160pxと比較し、幅が小さいとタグをC
 
 - `FastExplorer/Views/Pages/ExplorerPage.xaml.cs`: ページ祖先で選択前状態を記録。各押下・ダブルクリックでタイマーと候補を消去。セルからの行処理の再呼び出しを撤去。待機時間をmax(500ms, Windows設定+50ms)に変更。発火時の表示・フォーカス・単一選択・マウス状態を確認。Dispatcher上の編集開始も世代で失効させます。
 - `FastExplorer/Views/Pages/ExplorerPage.xaml`: Single／Split共通の詳細表示で、Chappy側の遅延名前変更だけを無効にします。編集・キー・確定処理は継続使用します。
-- **参照先リポジトリ** `C:/Users/kobayashi/source/repos/Chappy/Chappy.Wpf.Controls/Behavior/DataGridEditGuardBehavior.cs`: IsDelayedRenameEnabledを追加し、既定値はtrueのままにします。BeginningEditはMouseButtonEventArgsを判定して拒否し、F2／明示的なBeginEditを許可します。WPF-UI本体は変更していません。
+- **参照先リポジトリ** `%USERPROFILE%/source/repos/Chappy/Chappy.Wpf.Controls/Behavior/DataGridEditGuardBehavior.cs`: IsDelayedRenameEnabledを追加し、既定値はtrueのままにします。BeginningEditはMouseButtonEventArgsを判定して拒否し、F2／明示的なBeginEditを許可します。WPF-UI本体は変更していません。
 - `Tests/TabDisplayRegression/FileDoubleClickChecks.cs` と `Program.cs`: `--file-double-click-only` を追加。
 - `Tests/TabDisplayRegression/README.md`: 検証範囲とChappyの事前ビルド手順を記載。
 

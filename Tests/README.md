@@ -6,6 +6,7 @@
 
 | プロジェクト | 何をテストするか |
 | --- | --- |
+| [ArchiveExtractionRegression](ArchiveExtractionRegression/README.md) | 展開サブメニュー・4種類の展開・パスワード・キャンセル・更新後のフォルダー選択 |
 | [BreadcrumbRegression](BreadcrumbRegression/README.md) | パンくずリストの表示・パス入力・移動 |
 | [CloudStatusRegression](CloudStatusRegression/README.md) | クラウド同期状態の表示・キャッシュ・アイコン更新 |
 | [ColorDateNavigationRegression](ColorDateNavigationRegression/README.md) | 色の変換・日時表示・パス移動・キャッシュと保存の再試行 |

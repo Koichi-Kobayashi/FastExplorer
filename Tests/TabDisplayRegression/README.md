@@ -7,7 +7,7 @@
 `--sort-indicators-only` はLight／Dark × Single／Split左右 × Top／Sideで、全ソート可能列の昇降順と実際の比較順、非対象列の消去、FluentIconの方向、選択保持、左右の独立性、列幅・列順変更、タブのDataContext差し替えと再表示、フォルダー移動、フィルター解除、名前変更・削除後の明示更新を確認します。WPFページ上の回帰テストであり、Windowsのマウス実入力検証とは区別します。
 
 ```powershell
-./scripts/Invoke-LoggedCommand.ps1 -Name sort-indicators -Command @('dotnet','Tests/TabDisplayRegression/bin/Debug/net10.0-windows10.0.22621.0/TabDisplayRegression.dll','--sort-indicators-only','--test-root','C:/Users/kobayashi/source/repos/FastExplorer/Tests/TabDisplayRegression/bin/test-data')
+./scripts/Invoke-LoggedCommand.ps1 -Name sort-indicators -Command @('dotnet','Tests/TabDisplayRegression/bin/Debug/net10.0-windows10.0.22621.0/TabDisplayRegression.dll','--sort-indicators-only','--test-root','Tests/TabDisplayRegression/bin/test-data')
 ```
 
 `--favorite-tooltip-only` は☆ボタンの説明と登録対象を、Light／Dark × Single／Split左右 × Top／Side × 選択なし／ファイル／フォルダー／複数／混在選択で確認します。反対のペインをアクティブにしてもボタンのタブの現在フォルダーを登録すること、重複防止と解除も検証します。お気に入りと設定は専用の試験フォルダーに隔離します。
@@ -18,14 +18,14 @@
 
 ```powershell
 ./scripts/Invoke-LoggedCommand.ps1 -Name side-insertion-build -Command @('dotnet','build','Tests/TabDisplayRegression','--no-restore','-m:1','-nr:false','-p:UseSharedCompilation=false')
-./scripts/Invoke-LoggedCommand.ps1 -Name side-insertion-tests -Command @('dotnet','run','--no-build','--no-restore','--project','Tests/TabDisplayRegression','--','--side-insertion-only','--test-root','C:/Users/kobayashi/source/repos/FastExplorer/Tests/TabDisplayRegression/bin/test-data')
+./scripts/Invoke-LoggedCommand.ps1 -Name side-insertion-tests -Command @('dotnet','run','--no-build','--no-restore','--project','Tests/TabDisplayRegression','--','--side-insertion-only','--test-root','Tests/TabDisplayRegression/bin/test-data')
 ```
 
 `--side-add-only` はサイドの＋配置を実際のExplorerPageで確認します。Light／Dark、Single／Split左右、1・4・12・36件、ウィンドウ高さ420／780、グループ展開／折りたたみ、Top／Side切り替え、スクロール両端での＋の表示、未所属タブの末尾追加と自動スクロール、末尾余白へのグループ外ドロップ、＋上のドロップ無効、保存済みスクロール位置の復元を対象にします。既存のコピー操作との互換性は `--tab-interactions-only` で確認します。
 
 ```powershell
 ./scripts/Invoke-LoggedCommand.ps1 -Name side-add-build -Command @('dotnet','build','Tests/TabDisplayRegression','--no-restore','-m:1','-nr:false','-p:UseSharedCompilation=false')
-./scripts/Invoke-LoggedCommand.ps1 -Name side-add-tests -Command @('dotnet','run','--no-build','--no-restore','--project','Tests/TabDisplayRegression','--','--side-add-only','--test-root','C:/Users/kobayashi/source/repos/FastExplorer/Tests/TabDisplayRegression/bin/test-data')
+./scripts/Invoke-LoggedCommand.ps1 -Name side-add-tests -Command @('dotnet','run','--no-build','--no-restore','--project','Tests/TabDisplayRegression','--','--side-add-only','--test-root','Tests/TabDisplayRegression/bin/test-data')
 ```
 
 `--interactive-side-add` は同じ本番ページを隔離設定の可視ウィンドウで開きます。上部の試験用ボタンで件数、グループ、Single／Split、Top／Side、高さ、テーマを切り替え、サイドの＋・スクロール・ドラッグを実入力で確認できます。通常のユーザー設定は変更しません。通常起動のMainWindow復元とは区別してください。
@@ -52,7 +52,7 @@ FastExplorerの詳細表示はChappyの編集ガードを使い、遅延名前�
 画像の出力先を共有するため、この回帰テストの各実行とビルドは直列で行ってください。
 
 ```powershell
-./scripts/Invoke-LoggedCommand.ps1 -Name folder-tags -Command @('dotnet','run','--no-build','--no-restore','--project','Tests/TabDisplayRegression','--','--folder-tags-only','--test-root','C:/Users/kobayashi/source/repos/FastExplorer/Tests/TabDisplayRegression/bin/test-data')
+./scripts/Invoke-LoggedCommand.ps1 -Name folder-tags -Command @('dotnet','run','--no-build','--no-restore','--project','Tests/TabDisplayRegression','--','--folder-tags-only','--test-root','Tests/TabDisplayRegression/bin/test-data')
 ```
 
 `--side-drop-fixes-only` には、グループ末尾の挿入線と実際のドロップ位置の一致も含まれます。「ホーム」のグループにグループ外の「ScreenCapture」を追加する配置、複数メンバー、すでに末尾にいるタブ、次のグループ、折りたたみ、一覧末尾をLight／Darkで確認します。ドラッグ中のタブや次のグループ外タブの位置を基準に線がずれないことを、描画座標で検証します。
@@ -89,7 +89,7 @@ dotnet run --no-build --no-restore --project Tests/TabDisplayRegression -- --res
 ### 一覧読み込み部分の検証
 
 ```powershell
-dotnet run --no-build --no-restore --project Tests/TabDisplayRegression -- --split-startup-only --test-root C:/Users/kobayashi/source/repos/FastExplorer/Tests/TabDisplayRegression/bin/test-data
+dotnet run --no-build --no-restore --project Tests/TabDisplayRegression -- --split-startup-only --test-root Tests/TabDisplayRegression/bin/test-data
 ```
 
 本物のExplorerPage・Sideタブ・詳細表示を、画面外のウィンドウで計測します。単一ペインは3,000件、分割ペインは左右それぞれ別の3,000件を読み込みます。ファイルと設定は隔離し、タグ照会は代替処理にします。表示時間、最初の行、入力タイマー、実体化された行数を記録し、左右の読み込みが各1回であることと、表示後の選択を保持することを確認します。
@@ -111,7 +111,7 @@ Build serially, then run the density checks with an explicit isolated settings d
 
 ```powershell
 dotnet build Tests/TabDisplayRegression --no-restore -m:1 -nr:false
-dotnet run --no-build --project Tests/TabDisplayRegression -- --density-only --test-root C:/Users/kobayashi/source/repos/FastExplorer/Tests/TabDisplayRegression/bin/test-data
+dotnet run --no-build --project Tests/TabDisplayRegression -- --density-only --test-root Tests/TabDisplayRegression/bin/test-data
 ```
 
 The test creates a unique child directory under `--test-root`, redirects the shared settings service and every test service there, verifies that the real user settings bytes and modification time are unchanged, and removes its child directory on completion. `--test-root` may be changed to another writable test directory. Without that argument the existing system temporary directory is used.
@@ -146,7 +146,7 @@ dotnet run --no-build --no-restore --project Tests/TabDisplayRegression -- --win
 
 ```powershell
 ./scripts/Invoke-LoggedCommand.ps1 -Name select-all-build -Command @('dotnet','build','Tests/TabDisplayRegression','--no-restore','-m:1','-nr:false','-p:UseSharedCompilation=false')
-./scripts/Invoke-LoggedCommand.ps1 -Name select-all-tests -Command @('dotnet','run','--no-build','--no-restore','--project','Tests/TabDisplayRegression','--','--select-all-only','--test-root','C:/Users/kobayashi/source/repos/FastExplorer/Tests/TabDisplayRegression/bin/test-data')
+./scripts/Invoke-LoggedCommand.ps1 -Name select-all-tests -Command @('dotnet','run','--no-build','--no-restore','--project','Tests/TabDisplayRegression','--','--select-all-only','--test-root','Tests/TabDisplayRegression/bin/test-data')
 ```
 
 

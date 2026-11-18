@@ -4,7 +4,7 @@
 
 ## 実装結果と確認範囲
 
-成功した CloudUiStatusProbe の処理を、本体の CloudStatusNative / CloudStatusImage に統合しました。指定の `C:\Users\kobayashi\OneDrive\図1.png` から同期状態 2 と順序付きの画像参照 2 件を取得し、本体 ExplorerPage の実際の DataGrid / CloudStatusImage で緑チェック＋人型を描画しました。対照の aws は緑チェック 1 個、Microsoft File Share は雲 1 個でした。人型の意味をリソース番号から推測していません。
+成功した CloudUiStatusProbe の処理を、本体の CloudStatusNative / CloudStatusImage に統合しました。指定の `%USERPROFILE%\OneDrive\図1.png` から同期状態 2 と順序付きの画像参照 2 件を取得し、本体 ExplorerPage の実際の DataGrid / CloudStatusImage で緑チェック＋人型を描画しました。対照の aws は緑チェック 1 個、Microsoft File Share は雲 1 個でした。人型の意味をリソース番号から推測していません。
 
 確認画像は `logs/uistatus-application-page-{Light,Dark}-{Top,Side}-{Single,Split}-{Compact,Standard,Comfortable}.png` の24枚です。例えば `logs/uistatus-application-page-Light-Side-Split-Compact.png` は両ペインに同じ実ファイルの緑チェック＋人型を描画しています。
 

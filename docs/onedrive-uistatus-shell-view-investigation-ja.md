@@ -35,7 +35,7 @@ OneDrive 関連コードが皆無という意味ではありません。[sync.js
 
 ## 2. UIStatus の実測
 
-対象は `C:\Users\kobayashi\OneDrive\図1.png`（ユーザーが共有し、前回 Explorer で人型を確認）と、対照の aws / Microsoft File Share。Windows NT 10.0.28000.0、.NET 10、OneDrive の既存環境です。今回、同期・共有設定には手を加えていません。
+対象は `%USERPROFILE%\OneDrive\図1.png`（ユーザーが共有し、前回 Explorer で人型を確認）と、対照の aws / Microsoft File Share。Windows NT 10.0.28000.0、.NET 10、OneDrive の既存環境です。今回、同期・共有設定には手を加えていません。
 
 | 項目 | GetProperty の HRESULT / 型 / サイズ | GetDetailsEx の HRESULT / 型 | 同期状態 |
 |---|---|---|---:|

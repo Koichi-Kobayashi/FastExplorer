@@ -67,7 +67,7 @@ Google Driveの検証では既存データを変更していない。
 | `G:\マイドライブ\desktop.ini` | 成功、基本番号50、slot0 | ファイルの負の結果を確認。これをAPI失敗とは扱わない |
 | テスト専用ショートカット | slot2 | ネイティブAPI・サイズ別合成・リソースの正の対照。第三者製拡張の確認とは区別 |
 
-API画像と測定ログの保存先：`C:\Users\kobayashi\.codex\visualizations\2026\10\16\01a144e9-dcd0-7d23-8335-fd7f9c434b61\ShellOverlayImplementation`。
+API画像と測定ログの保存先：`%USERPROFILE%\.codex\visualizations\2026\10\16\01a144e9-dcd0-7d23-8335-fd7f9c434b61\ShellOverlayImplementation`。
 
 Google Driveのオンライン専用／オフライン利用可能／同期中という意味は独自判定していない。これらの状態を意図的に変える検証は未実施。通常ファイルの第三者製オーバーレイの正の実測、およびプロバイダー状態変化後の実データ比較も未完了。
 

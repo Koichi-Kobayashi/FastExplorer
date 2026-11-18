@@ -49,7 +49,7 @@ ShareStatuses は `VT_VECTOR | VT_LPWSTR`、GetDetailsEx の VARIANT では `VT_
 
 ## 3. 実際の Explorer 表示
 
-ユーザーが共有後に指定した `C:\Users\kobayashi\OneDrive\図1.png` を確認しました。Explorer の状態列の ID は `System.StorageProviderUIStatus`、UI Automation の表示文字列は「このデバイスで使用可能, 共有」。スクリーンショットでも緑の輪郭チェックと人型を確認しました。
+ユーザーが共有後に指定した `%USERPROFILE%\OneDrive\図1.png` を確認しました。Explorer の状態列の ID は `System.StorageProviderUIStatus`、UI Automation の表示文字列は「このデバイスで使用可能, 共有」。スクリーンショットでも緑の輪郭チェックと人型を確認しました。
 
 対照の aws は「このデバイスで使用可能」で緑チェックのみ、Microsoft File Share は「オンライン時に使用可能」で雲のみ。名前に Share が含まれることを共有判定には使っていません。
 

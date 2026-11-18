@@ -1145,6 +1145,24 @@ Cette action est irréversible.</value>
   <data name="FavoriteActions" xml:space="preserve"><value>Actions du favori</value></data>
   <data name="OpenFavoriteInNewTab" xml:space="preserve"><value>Ouvrir dans un nouvel onglet</value></data>
   <data name="RemoveFavorite" xml:space="preserve"><value>Retirer des favoris</value></data>
+  <data name="Extract" xml:space="preserve">
+    <value>Extraire</value>
+  </data>
+  <data name="ExtractFiles" xml:space="preserve">
+    <value>Extraire les fichiers</value>
+  </data>
+  <data name="ExtractHereSmart" xml:space="preserve">
+    <value>Extraire ici (Intelligent)</value>
+  </data>
+  <data name="ExtractToChildFolder" xml:space="preserve">
+    <value>Extraire vers {0}</value>
+  </data>
+  <data name="ExtractionDestination" xml:space="preserve">
+    <value>Destination</value>
+  </data>
+  <data name="ArchivePassword" xml:space="preserve">
+    <value>Mot de passe</value>
+  </data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
   <data name="Guide1827Body" xml:space="preserve"><value>• Suppression d’une lecture inutile du presse-papiers juste après la copie de fichiers.

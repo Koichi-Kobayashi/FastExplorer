@@ -10,7 +10,7 @@ dotnet Tests/CloudStatusRegression/bin/Debug/net10.0-windows10.0.22621.0/CloudSt
 本番の読み取り処理を通常ユーザーの PowerShell から確認する場合は、既存項目の絶対パスを指定できます。状態プロパティと必要時のメタデータだけを読み取り、ファイル内容は開きません。
 
 ```powershell
-dotnet Tests/CloudStatusRegression/bin/Debug/net10.0-windows10.0.22621.0/CloudStatusRegression.dll --probe 'C:\Users\User\OneDrive\ExistingItem'
+dotnet Tests/CloudStatusRegression/bin/Debug/net10.0-windows10.0.22621.0/CloudStatusRegression.dll --probe "$env:USERPROFILE\OneDrive\ExistingItem"
 ```
 
 出力は実行プロセスの `IsAppContainer` と各項目の状態・元値・型・HRESULT・取得元です。AppContainer での未提供後のバックオフは、実際に API を呼んだ結果と区別して出力します。
@@ -33,7 +33,7 @@ UIStatus の追加テストは通常のテスト実行に含まれます。Windo
 実項目の本体取得・本体コントロール描画・取得時間比較（通常ユーザー、非 AppContainer）:
 
 ```powershell
-./scripts/Invoke-LoggedCommand.ps1 -Name uistatus-native -Command @('C:\Program Files\dotnet\dotnet.exe', 'Tests/CloudStatusRegression/bin/Debug/net10.0-windows10.0.22621.0/CloudStatusRegression.dll', '--native-presentation', 'C:\Users\kobayashi\OneDrive\図1.png', 'C:\Users\kobayashi\OneDrive\aws', 'C:\Users\kobayashi\OneDrive\Microsoft File Share')
+./scripts/Invoke-LoggedCommand.ps1 -Name uistatus-native -Command @('C:\Program Files\dotnet\dotnet.exe', 'Tests/CloudStatusRegression/bin/Debug/net10.0-windows10.0.22621.0/CloudStatusRegression.dll', '--native-presentation', "$env:USERPROFILE\OneDrive\図1.png", "$env:USERPROFILE\OneDrive\aws", "$env:USERPROFILE\OneDrive\Microsoft File Share")
 ```
 
 実際の ExplorerPage XAML を隔離設定で描画する追加モード（同じ既存3項目の Shell メタデータだけを使用）:
