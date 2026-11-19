@@ -840,8 +840,11 @@
   <data name="ArchiveEncryption" xml:space="preserve">
     <value>Encryption</value>
   </data>
-  <data name="ArchiveUsePassword" xml:space="preserve">
-    <value>Use a password</value>
+  <data name="ArchiveEstimatedMemory" xml:space="preserve">
+    <value>Estimated memory usage: {0}</value>
+  </data>
+  <data name="ArchiveAvailableMemory" xml:space="preserve">
+    <value>Available memory: {0}</value>
   </data>
   <data name="ArchiveLevelNone" xml:space="preserve">
     <value>Store</value>

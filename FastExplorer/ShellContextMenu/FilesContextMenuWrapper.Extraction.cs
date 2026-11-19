@@ -199,6 +199,7 @@ public partial class FilesContextMenuWrapper
                         Title = LocalizationHelper.GetString("ExtractFiles", "ファイルを展開"), Content = panel,
                         PrimaryButtonText = LocalizationHelper.GetString("Extract", "展開"),
                         CloseButtonText = LocalizationHelper.GetString("Cancel", "キャンセル") };
+                    FocusManager.SetFocusedElement(prompt, encrypted ? passwordBox : destinationBox);
                     if (await prompt.ShowCenteredAsync() != Wpf.Ui.Controls.MessageBoxResult.Primary) break;
                     password = passwordBox.Password;
                     if (choose)
@@ -278,5 +279,15 @@ public partial class FilesContextMenuWrapper
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
         public override void SetLength(long value) => throw new NotSupportedException();
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    private sealed class ZipExtractionProgress(CancellationToken token, Action<long> report) :
+        IProgress<SharpCompress.Common.ProgressReport>
+    {
+        public void Report(SharpCompress.Common.ProgressReport value)
+        {
+            token.ThrowIfCancellationRequested();
+            report(value.BytesTransferred);
+        }
     }
 }

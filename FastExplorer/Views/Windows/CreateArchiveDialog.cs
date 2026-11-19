@@ -5,6 +5,7 @@ using System.Windows.Input;
 using FastExplorer.Helpers;
 using FastExplorer.Services;
 using Wpf.Ui.Controls;
+using Kernel32 = Vanara.PInvoke.Kernel32;
 using MessageBox = Wpf.Ui.Controls.MessageBox;
 using MessageBoxButton = Wpf.Ui.Controls.MessageBoxButton;
 using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
@@ -44,29 +45,30 @@ internal static class CreateArchiveDialog
             Row(L("ArchiveWordSize", "単語のサイズ"), word),
             Row(L("ArchiveCpuThreads", "CPU スレッド数"), threads)));
 
-        var usePassword = new System.Windows.Controls.CheckBox { Content = L("ArchiveUsePassword", "パスワードを使用する") };
-        var password = new System.Windows.Controls.PasswordBox { IsEnabled = false };
-        var encryption = Group(usePassword, Row(L("ArchivePassword", "パスワード"), password));
-        encryption.BorderThickness = new Thickness(0);
+        var password = new System.Windows.Controls.PasswordBox { IsEnabled = nativeAvailable };
+        var passwordRow = Row(L("ArchivePassword", "パスワード"), password);
         var encryptionExpander = new System.Windows.Controls.Expander
         {
             Header = L("ArchiveEncryption", "暗号化"),
-            Content = encryption,
-            HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            IsEnabled = nativeAvailable
+            HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
         panel.Children.Add(encryptionExpander);
-        if (!nativeAvailable)
+        if (nativeAvailable)
+            encryptionExpander.Content = Group(passwordRow);
+        else
         {
             var unavailable = L("ArchiveNativeOptionsUnavailable",
                 "暗号化と CPU スレッド数の指定には、7-Zip の標準インストールと同じフォルダー内の項目が必要です。");
-            foreach (var control in new Control[] { threads, encryptionExpander })
-            {
-                control.ToolTip = unavailable;
-                ToolTipService.SetShowOnDisabled(control, true);
-            }
+            threads.ToolTip = unavailable;
+            ToolTipService.SetShowOnDisabled(threads, true);
+            encryptionExpander.Content = Group(passwordRow,
+                new TextBlock { Text = unavailable, TextWrapping = TextWrapping.Wrap });
         }
 
+        var estimatedMemory = new TextBlock();
+        var availableMemory = new TextBlock();
+        var memory = Group(estimatedMemory, availableMemory);
+        panel.Children.Add(memory);
         var error = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
         error.SetResourceReference(TextBlock.ForegroundProperty, "SystemFillColorCriticalBrush");
         panel.Children.Add(error);
@@ -99,8 +101,22 @@ internal static class CreateArchiveDialog
             bool sevenZip = format.SelectedIndex == (int)ArchiveCreation.Format.SevenZip;
             split.IsEnabled = sevenZip;
             dictionary.IsEnabled = word.IsEnabled = sevenZip && SelectedLevel() != ArchiveCreation.Level.None;
-            bool encrypted = usePassword.IsChecked == true;
-            password.IsEnabled = encrypted;
+            bool encrypted = nativeAvailable && encryptionExpander.IsExpanded;
+            memory.Visibility = sevenZip ? Visibility.Visible : Visibility.Collapsed;
+            if (sevenZip)
+            {
+                long bytes = ArchiveCreation.EstimateSevenZipMemory(SelectedLevel(),
+                    dictionary.IsEnabled ? dictionaries[dictionary.SelectedIndex] : 0, threads.SelectedIndex, encrypted);
+                estimatedMemory.Text = LocalizationHelper.GetString("ArchiveEstimatedMemory",
+                    "推定メモリ使用量: {0}", FormatMemory(bytes));
+                var status = new Kernel32.MEMORYSTATUSEX
+                {
+                    dwLength = (uint)System.Runtime.InteropServices.Marshal.SizeOf<Kernel32.MEMORYSTATUSEX>()
+                };
+                string available = Kernel32.GlobalMemoryStatusEx(ref status) ? FormatMemory(status.ullAvailPhys) : "—";
+                availableMemory.Text = LocalizationHelper.GetString("ArchiveAvailableMemory",
+                    "利用可能なメモリの量: {0}", available);
+            }
             string? validation = null;
             if (!FileSystemService.IsValidNewItemName(nameBox.Text) || nameBox.Text.Length + (sevenZip && split.SelectedIndex > 0 ? 7 : 4) > 255)
                 validation = L("ArchiveInvalidName", "有効なアーカイブ名を入力してください。");
@@ -121,22 +137,40 @@ internal static class CreateArchiveDialog
         format.SelectionChanged += (_, _) => UpdateFormat();
         levels.SelectionChanged += (_, _) => UpdateSettings();
         split.SelectionChanged += (_, _) => UpdateSettings();
-        usePassword.Checked += (_, _) => { UpdateSettings(); password.Focus(); };
-        usePassword.Unchecked += (_, _) => { password.Clear(); UpdateSettings(); };
-        password.PasswordChanged += (_, _) => UpdateSettings();
-        dialog.Loaded += (_, _) => dialog.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () =>
+        dictionary.SelectionChanged += (_, _) => UpdateSettings();
+        threads.SelectionChanged += (_, _) => UpdateSettings();
+        encryptionExpander.Expanded += (_, _) =>
         {
-            Keyboard.Focus(nameBox);
-            nameBox.SelectAll();
-        });
+            UpdateSettings();
+            if (nativeAvailable)
+                dialog.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () =>
+                {
+                    if (encryptionExpander.IsExpanded) password.Focus();
+                });
+        };
+        encryptionExpander.Collapsed += (_, _) => { password.Clear(); UpdateSettings(); };
+        password.PasswordChanged += (_, _) => UpdateSettings();
+        dialog.Loaded += (_, _) =>
+        {
+            // WPF-UI measures the message box once. Let WPF track subsequent rows and validation text.
+            dialog.SizeToContent = SizeToContent.Height;
+            dialog.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () =>
+            {
+                Keyboard.Focus(nameBox);
+                nameBox.SelectAll();
+            });
+        };
         UpdateFormat();
         if (await dialog.ShowCenteredAsync() != MessageBoxResult.Primary) return null;
         return new ArchiveCreation.Options(nameBox.Text, (ArchiveCreation.Format)format.SelectedIndex,
             SelectedLevel(), split.IsEnabled ? splitSizes[split.SelectedIndex] : 0,
             dictionary.IsEnabled ? dictionaries[dictionary.SelectedIndex] : 0,
             word.IsEnabled ? words[word.SelectedIndex] : 0, nativeAvailable ? threads.SelectedIndex : 0,
-            usePassword.IsChecked == true ? password.Password : null);
+            nativeAvailable && encryptionExpander.IsExpanded ? password.Password : null);
     }
+
+    private static string FormatMemory(double bytes) => bytes >= 1024 * 1024 * 1024
+        ? $"{bytes / (1024 * 1024 * 1024):N2} GiB" : $"{bytes / (1024 * 1024):N2} MiB";
 
     private static string L(string key, string japanese) => LocalizationHelper.GetString(key, japanese);
 

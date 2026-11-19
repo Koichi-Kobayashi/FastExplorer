@@ -840,8 +840,11 @@
   <data name="ArchiveEncryption" xml:space="preserve">
     <value>암호화</value>
   </data>
-  <data name="ArchiveUsePassword" xml:space="preserve">
-    <value>암호 사용</value>
+  <data name="ArchiveEstimatedMemory" xml:space="preserve">
+    <value>예상 메모리 사용량: {0}</value>
+  </data>
+  <data name="ArchiveAvailableMemory" xml:space="preserve">
+    <value>사용 가능한 메모리: {0}</value>
   </data>
   <data name="ArchiveLevelNone" xml:space="preserve">
     <value>압축 안 함</value>

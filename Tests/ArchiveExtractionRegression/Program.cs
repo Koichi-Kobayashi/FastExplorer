@@ -90,6 +90,7 @@ internal static class Program
             try { ExtractArchiveForMode(encrypted, ExtractionMode.ChildFolder, root, false, "wrong", _ => true, default, null); }
             catch (Exception) { wrongPassword = true; }
             Check(wrongPassword && !Directory.Exists(Path.Combine(root, "Encrypted (2)")), "Wrong password fails without publishing data");
+            CheckAesZipExtraction(root);
             CheckArchiveCreation(root);
             CheckMenuAndSelection(root, multi);
             Console.WriteLine($"PASS: {checks} archive assertions");
@@ -151,12 +152,27 @@ internal static class Program
         model.SortByColumn("Ascending");
         Wait(model.PendingSort);
         int notifications = 0;
+        int focusedPasswordPrompts = 0;
+        int focusedDestinationPrompts = 0;
         var monitor = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
         monitor.Tick += (_, _) =>
         {
             foreach (var message in app.Windows.OfType<Wpf.Ui.Controls.MessageBox>().ToArray())
             {
                 notifications++;
+                if (message.Content is StackPanel prompt)
+                {
+                    if (prompt.Children.OfType<PasswordBox>().SingleOrDefault() is { } password)
+                    {
+                        Check(password.IsKeyboardFocusWithin, "Encrypted extraction opens with keyboard focus on the password");
+                        focusedPasswordPrompts++;
+                    }
+                    else if (prompt.Children.OfType<TextBox>().SingleOrDefault() is { } destinationBox)
+                    {
+                        Check(destinationBox.IsKeyboardFocusWithin, "Destination-only extraction opens with keyboard focus on the path");
+                        focusedDestinationPrompts++;
+                    }
+                }
                 ((Window)message).Close();
             }
         };
@@ -185,9 +201,46 @@ internal static class Program
         CheckShortcuts(root, owner, model, settings, tab, view, () => notifications);
         monitor.Stop();
         CheckCompressionMenu(app, root, owner, model, view);
+        monitor.Start();
+        var encryptedZip = Path.Combine(root, "Encrypted.zip");
+        Wait(RunExtractionAsync([encryptedZip], ExtractionMode.Here, owner, model));
+        Wait(RunExtractionAsync([encryptedZip], ExtractionMode.ChooseDestination, owner, model));
+        Check(focusedPasswordPrompts == 2 && focusedDestinationPrompts == 1,
+            "Extraction prompts focus the password when needed and the destination otherwise");
+        monitor.Stop();
         model.CleanupTabResources();
         owner.Close();
         app.Shutdown();
+    }
+
+    private static void CheckAesZipExtraction(string root)
+    {
+        // 7-Zip AES-256 AE-2 fixture. It authenticates the contents even though the CRC is zero.
+        var bytes = Convert.FromBase64String("UEsDBDMAAQBjAMkedF0AAAAAMAAAABQAAAAKAAsAc2VjcmV0LnR4dAGZBwACAEFFAwAA67hXdFwjKBzVZFLjIV1014DczTY6yq354coBAftmNCRjhC1WGIFk3yIO0+f7hFLWUEsBAj8AMwABAGMAyR50XQAAAAAwAAAAFAAAAAoALwAAAAAAAAAgAAAAAAAAAHNlY3JldC50eHQKACAAAAAAAAEAGABrbDNhV3jdAQAAAAAAAAAAAAAAAAAAAAABmQcAAgBBRQMAAFBLBQYAAAAAAQABAGcAAABjAAAAAAA=");
+        var zip = Path.Combine(root, "AES.zip");
+        var destination = Path.Combine(root, "aes-output");
+        File.WriteAllBytes(zip, bytes);
+        var result = ExtractArchiveForMode(zip, ExtractionMode.Here, destination, false,
+            "test-password", _ => true, default, null);
+        var extracted = Path.Combine(destination, "secret.txt");
+        Check(result.Success && File.ReadAllText(extracted) == "AES archive contents",
+            "7-Zip AES-256 AE-2 extracts despite its omitted CRC");
+
+        int authOffset = 30 + BitConverter.ToUInt16(bytes, 26) + BitConverter.ToUInt16(bytes, 28) +
+            (int)BitConverter.ToUInt32(bytes, 18) - 10;
+        bytes[authOffset] ^= 1;
+        File.WriteAllBytes(zip, bytes);
+        File.WriteAllText(extracted, "existing");
+        bool rejected = false;
+        try
+        {
+            ExtractArchiveForMode(zip, ExtractionMode.Here, destination, false,
+                "test-password", _ => true, default, null);
+        }
+        catch (SharpCompress.Common.InvalidFormatException) { rejected = true; }
+        Check(rejected && File.ReadAllText(extracted) == "existing" &&
+            !Directory.EnumerateDirectories(destination, ".fastexplorer-extract-*").Any(),
+            "Bad AES authentication rejects extraction without replacing the destination");
     }
 
     private static void CheckArchiveCreation(string root)
@@ -246,6 +299,14 @@ internal static class Program
             var entry = archive.Entries.Single(item => !item.IsDirectory);
             using var reader = new StreamReader(entry.OpenEntryStream());
             Check(entry.Key == Path.GetFileName(file) && reader.ReadToEnd() == "archive contents", $"{format} password and Unicode name round trip");
+            if (format == ArchiveCreation.Format.Zip)
+            {
+                var destination = Path.Combine(folder, "native-zip-output");
+                var extracted = ExtractArchiveForMode(path, ExtractionMode.Here, destination, false, password,
+                    _ => true, default, null);
+                Check(extracted.Success && File.ReadAllText(Path.Combine(destination, Path.GetFileName(file))) == "archive contents",
+                    "FastExplorer extracts the encrypted ZIP created by its own compression service");
+            }
         }
     }
 
@@ -283,14 +344,42 @@ internal static class Program
             var name = (Wpf.Ui.Controls.TextBox)((Grid)((StackPanel)((Border)panel.Children[0]).Child).Children[0]).Children[1];
             var settings = ((StackPanel)((Border)panel.Children[1]).Child).Children.Cast<Grid>()
                 .Select(row => (ComboBox)row.Children[1]).ToArray();
+            var encryption = (Expander)panel.Children[2];
+            var password = (PasswordBox)((Grid)((StackPanel)((Border)encryption.Content).Child).Children[0]).Children[1];
+            var memory = (Border)panel.Children[3];
+            var memoryLines = ((StackPanel)memory.Child).Children.Cast<TextBlock>().ToArray();
             Check(name.Text == Path.GetFileName(source) && !settings[2].IsEnabled && !settings[3].IsEnabled,
                 "ZIP dialog defaults and format-specific controls");
+            Check(memory.Visibility == Visibility.Collapsed, "ZIP does not show the 7z memory estimate");
+            var collapsedHeight = dialog.ActualHeight;
+            encryption.IsExpanded = true;
+            Pump();
+            Check(password.IsVisible && password.ActualHeight > 0 && dialog.ActualHeight > collapsedHeight,
+                "Expanding encryption grows the dialog and reveals the password row");
+            if (settings[5].IsEnabled)
+            {
+                Check(password.IsEnabled && password.IsKeyboardFocusWithin && !dialog.IsPrimaryButtonEnabled,
+                    "The password is directly editable and focused before creating an encrypted archive");
+                password.Password = "鍵";
+                Check(!dialog.IsPrimaryButtonEnabled, "ZIP rejects a non-ASCII password");
+                password.Password = "archive-test";
+                Check(dialog.IsPrimaryButtonEnabled, "A valid password enables creation");
+            }
+            encryption.IsExpanded = false;
+            Check(password.Password.Length == 0 && dialog.IsPrimaryButtonEnabled, "Collapsing encryption clears the password");
             name.Text = "../invalid";
             Check(!dialog.IsPrimaryButtonEnabled, "Invalid archive name disables creation");
             name.Text = "custom-archive";
             settings[0].SelectedIndex = 1;
             Check(dialog.IsPrimaryButtonEnabled && settings[2].IsEnabled && settings[3].IsEnabled && settings[4].IsEnabled,
                 "7z enables split, dictionary, and word size settings");
+            Check(memory.Visibility == Visibility.Visible && memoryLines[0].Text.Contains("MiB") &&
+                (memoryLines[1].Text.Contains("GiB") || memoryLines[1].Text.Contains("MiB")),
+                "7z shows estimated usage and real available physical memory");
+            var initialEstimate = memoryLines[0].Text;
+            settings[3].SelectedIndex = settings[3].Items.Count - 1;
+            Check(memoryLines[0].Text != initialEstimate, "Changing the dictionary updates the memory estimate");
+            settings[3].SelectedIndex = 0;
             settings[2].SelectedIndex = 1;
             ((System.Windows.Input.ICommand)dialog.GetValue(Wpf.Ui.Controls.MessageBox.TemplateButtonCommandProperty))
                 .Execute(Wpf.Ui.Controls.MessageBoxButton.Primary);

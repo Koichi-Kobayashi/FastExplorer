@@ -840,8 +840,11 @@
   <data name="ArchiveEncryption" xml:space="preserve">
     <value>एन्क्रिप्शन</value>
   </data>
-  <data name="ArchiveUsePassword" xml:space="preserve">
-    <value>पासवर्ड का उपयोग करें</value>
+  <data name="ArchiveEstimatedMemory" xml:space="preserve">
+    <value>अनुमानित मेमोरी उपयोग: {0}</value>
+  </data>
+  <data name="ArchiveAvailableMemory" xml:space="preserve">
+    <value>उपलब्ध मेमोरी: {0}</value>
   </data>
   <data name="ArchiveLevelNone" xml:space="preserve">
     <value>बिना संपीड़न</value>

@@ -9,6 +9,8 @@ using FastExplorer.Services;
 using FluentIcons.Common;
 using Microsoft.Data.Sqlite;
 using Microsoft.Win32;
+using SharpCompress.Archives;
+using SharpCompress.Common;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -2326,16 +2328,30 @@ namespace FastExplorer.ShellContextMenu
                         // ストリームを開くとライブラリの値がローカルヘッダーで更新されるため、
                         // ZIPの中央ディレクトリに記録されたCRCを先に保存する。
                         var expectedCrc = entry.Crc;
-                        using (var entryStream = entry.OpenEntryStream())
+                        var expectedSize = entry.Size;
                         using (var fileStream = new FileStream(staging, FileMode.CreateNew, FileAccess.Write))
                         {
-                            using var cancellable = new ExtractionReadStream(entryStream, cancellationToken,
-                                bytes => { processed += bytes; progress?.Invoke(processed, total); });
-                            var crc = new SharpCompress.Compressors.Deflate.CRC32().GetCrc32AndCopy(cancellable, fileStream);
-                            if (fileStream.Length != entry.Size)
+                            if (entry.IsEncrypted && expectedCrc == 0)
+                            {
+                                // AE-2 omits the CRC. SharpCompress validates the AES authentication code
+                                // and still checks the CRC for formats such as ZipCrypto and AE-1.
+                                entry.WriteTo(fileStream, new ExtractionOptions { CheckCrc = true },
+                                    new ZipExtractionProgress(cancellationToken, bytes => progress?.Invoke(processed + bytes, total)));
+                                if (entry.Crc != expectedCrc)
+                                    throw new InvalidDataException("ZIP entry CRC does not match its central directory.");
+                                processed += fileStream.Length;
+                            }
+                            else
+                            {
+                                using var entryStream = entry.OpenEntryStream();
+                                using var cancellable = new ExtractionReadStream(entryStream, cancellationToken,
+                                    bytes => { processed += bytes; progress?.Invoke(processed, total); });
+                                var crc = new SharpCompress.Compressors.Deflate.CRC32().GetCrc32AndCopy(cancellable, fileStream);
+                                if (crc != expectedCrc)
+                                    throw new InvalidDataException("ZIP entry CRC does not match its contents.");
+                            }
+                            if (fileStream.Length != expectedSize)
                                 throw new InvalidDataException("ZIP entry did not expand to its declared size.");
-                            if (crc != expectedCrc)
-                                throw new InvalidDataException("ZIP entry CRC does not match its contents.");
                         }
                         prepared.Add((staging, destinationPath));
                     }

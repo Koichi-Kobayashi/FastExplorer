@@ -18,8 +18,35 @@ internal static class ArchiveCreation
         int SplitMiB = 0, int DictionaryMiB = 0, int WordSize = 0, int Threads = 0, string? Password = null);
 
     private static readonly object PublishLock = new();
+    private static readonly int[] ManagedDictionaryMiB = [1, 1, 2, 8, 16, 32];
+    private static readonly int[] NativeLevels = [0, 1, 3, 5, 7, 9];
     internal static string Extension(Format format) => format == Format.Zip ? ".zip" : ".7z";
     private static string Parent(string path) => Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(path))!;
+
+    internal static long EstimateSevenZipMemory(Level level, int dictionaryMiB, int threads, bool encrypted)
+    {
+        const long MiB = 1024 * 1024;
+        if (level == Level.None) return MiB;
+        if (threads == 0 && !encrypted)
+        {
+            // SharpCompress's single LZMA encoder allocates a match tree, hash table, and input window.
+            long dictionary = dictionaryMiB > 0 ? dictionaryMiB : ManagedDictionaryMiB[(int)level];
+            return (12 * dictionary + 2) * MiB;
+        }
+
+        // Approximate 7-Zip's LZMA2 encoder and its input/output buffers for the requested parallelism.
+        int nativeLevel = NativeLevels[(int)level];
+        int dictionaryBits = nativeLevel < 5 ? 16 + 2 * nativeLevel :
+            Math.Min(nativeLevel + 20, Environment.Is64BitOperatingSystem ? 28 : 26);
+        long nativeDictionary = dictionaryMiB > 0 ? dictionaryMiB * MiB : 1L << dictionaryBits;
+        int totalThreads = threads > 0 ? threads : Environment.ProcessorCount;
+        bool useMatchFinderThread = nativeLevel >= 5 && totalThreads > 1;
+        int workers = useMatchFinderThread ? totalThreads / 2 : totalThreads;
+        long perEncoder = (nativeLevel >= 5 ? 10 : 6) * nativeDictionary + (useMatchFinderThread ? 8 : 2) * MiB;
+        if (workers == 1) return perEncoder + nativeDictionary * 3 / 2 + 2 * MiB;
+        long blockSize = Math.Max(nativeDictionary, Math.Clamp(4 * nativeDictionary, MiB, 256 * MiB));
+        return workers * perEncoder + (2L * workers + workers / 8 + 1) * blockSize;
+    }
 
     internal static string DefaultName(string[] sources)
     {
@@ -135,9 +162,8 @@ internal static class ArchiveCreation
 
     private static void WriteSevenZip(Entry[] entries, string output, Options options)
     {
-        int[] dictionaries = [1, 1, 2, 8, 16, 32];
         int[] words = [16, 16, 24, 32, 48, 64];
-        int dictionary = options.DictionaryMiB == 0 ? dictionaries[(int)options.Level] : options.DictionaryMiB;
+        int dictionary = options.DictionaryMiB == 0 ? ManagedDictionaryMiB[(int)options.Level] : options.DictionaryMiB;
         int word = options.WordSize == 0 ? words[(int)options.Level] : options.WordSize;
         using var file = new FileStream(output, FileMode.CreateNew, FileAccess.Write);
         using var archive = new SevenZipWriter(file, new SevenZipWriterOptions(CompressionType.LZMA)
@@ -172,9 +198,8 @@ internal static class ArchiveCreation
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8
         };
-        int[] levels = [0, 1, 3, 5, 7, 9];
         bool zip = options.Format == Format.Zip;
-        foreach (var argument in new[] { "a", "-t" + (zip ? "zip" : "7z"), "-mx=" + levels[(int)options.Level],
+        foreach (var argument in new[] { "a", "-t" + (zip ? "zip" : "7z"), "-mx=" + NativeLevels[(int)options.Level],
             "-scsUTF-8", "-sccUTF-8", "-spd", "-snl", "-bso0", "-bsp0", "-i@" + list })
             start.ArgumentList.Add(argument);
         if (options.Threads > 0) start.ArgumentList.Add(Invariant($"-mmt={options.Threads}"));
