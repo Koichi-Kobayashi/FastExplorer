@@ -711,7 +711,7 @@ namespace FastExplorer.Services
         /// <summary>
         /// Win32で別名へ正規化される名前や予約デバイス名を拒否します。
         /// </summary>
-        private static bool IsValidNewItemName(string name)
+        internal static bool IsValidNewItemName(string name)
         {
             if (string.IsNullOrWhiteSpace(name) || name[^1] is '.' or ' ' ||
                 name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return false;

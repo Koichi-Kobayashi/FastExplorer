@@ -90,8 +90,9 @@ internal static class Program
             try { ExtractArchiveForMode(encrypted, ExtractionMode.ChildFolder, root, false, "wrong", _ => true, default, null); }
             catch (Exception) { wrongPassword = true; }
             Check(wrongPassword && !Directory.Exists(Path.Combine(root, "Encrypted (2)")), "Wrong password fails without publishing data");
+            CheckArchiveCreation(root);
             CheckMenuAndSelection(root, multi);
-            Console.WriteLine($"PASS: {checks} archive extraction assertions");
+            Console.WriteLine($"PASS: {checks} archive assertions");
         }
         finally { Directory.Delete(root, recursive: true); }
     }
@@ -183,9 +184,121 @@ internal static class Program
         Check(ReferenceEquals(view.SelectedItem, destination) && view.IsKeyboardFocusWithin, "List view selection and Enter-ready focus");
         CheckShortcuts(root, owner, model, settings, tab, view, () => notifications);
         monitor.Stop();
+        CheckCompressionMenu(app, root, owner, model, view);
         model.CleanupTabResources();
         owner.Close();
         app.Shutdown();
+    }
+
+    private static void CheckArchiveCreation(string root)
+    {
+        var folder = Path.Combine(root, "圧縮テスト");
+        var empty = Path.Combine(folder, "空");
+        Directory.CreateDirectory(empty);
+        var file = Path.Combine(folder, "@日本語 [1].txt");
+        File.WriteAllText(file, "archive contents");
+        string[] selection = [file, empty];
+        var sevenZip = ArchiveCreation.CreateAsync(selection, new("result", ArchiveCreation.Format.SevenZip), null)
+            .GetAwaiter().GetResult().Single();
+        using (var archive = SharpCompress.Archives.SevenZip.SevenZipArchive.OpenArchive(sevenZip))
+        {
+            var entry = archive.Entries.Single(item => !item.IsDirectory);
+            using var reader = new StreamReader(entry.OpenEntryStream());
+            Check(entry.Key == Path.GetFileName(file) && reader.ReadToEnd() == "archive contents" &&
+                archive.Entries.Any(item => item.IsDirectory && item.Key == "空"), "Managed 7z preserves Unicode names, bytes, and empty directories");
+        }
+
+        var large = Path.Combine(folder, "large.bin");
+        var contents = new byte[1024 * 1024 + 123];
+        new Random(42).NextBytes(contents);
+        File.WriteAllBytes(large, contents);
+        var split = ArchiveCreation.CreateAsync([large],
+            new("split", ArchiveCreation.Format.SevenZip, ArchiveCreation.Level.Fast, SplitMiB: 1), null).GetAwaiter().GetResult();
+        Check(split.Length == 2 && split[0].EndsWith(".7z.001") && new FileInfo(split[0]).Length == 1024 * 1024,
+            "7z split size and file ordering");
+        using (var joined = new MemoryStream())
+        {
+            foreach (var part in split)
+            {
+                using var input = File.OpenRead(part);
+                input.CopyTo(joined);
+            }
+            joined.Position = 0;
+            using var archive = SharpCompress.Archives.SevenZip.SevenZipArchive.OpenArchive(joined);
+            Check(archive.Entries.Single().Size == new FileInfo(large).Length, "Split parts reassemble into a readable 7z archive");
+        }
+
+        var executable = ArchiveCreation.FindNativeCompressor(selection);
+        if (executable == null)
+        {
+            Console.WriteLine("SKIP: no standard 7-Zip installation for encrypted creation assertions");
+            return;
+        }
+        foreach (var format in Enum.GetValues<ArchiveCreation.Format>())
+        {
+            var password = format == ArchiveCreation.Format.Zip ? "Zip-test-secret" : "日本語の鍵";
+            var path = ArchiveCreation.CreateAsync(selection, new("encrypted", format, Threads: 2, Password: password), executable)
+                .GetAwaiter().GetResult().Single();
+            var options = new SharpCompress.Readers.ReaderOptions { Password = password };
+            using SharpCompress.Archives.IArchive archive = format == ArchiveCreation.Format.Zip
+                ? SharpCompress.Archives.Zip.ZipArchive.OpenArchive(path, options)
+                : SharpCompress.Archives.SevenZip.SevenZipArchive.OpenArchive(path, options);
+            var entry = archive.Entries.Single(item => !item.IsDirectory);
+            using var reader = new StreamReader(entry.OpenEntryStream());
+            Check(entry.Key == Path.GetFileName(file) && reader.ReadToEnd() == "archive contents", $"{format} password and Unicode name round trip");
+        }
+    }
+
+    private static void CheckCompressionMenu(Application app, string root, Window owner, ExplorerViewModel model, ListView list)
+    {
+        var source = Path.Combine(root, "archive-source.txt");
+        File.WriteAllText(source, "test");
+        var menu = new ContextMenu { PlacementTarget = list };
+        var factory = typeof(FilesContextMenuWrapper).GetMethod("CreateCompressionMenu", BindingFlags.NonPublic | BindingFlags.Static)!;
+        var parent = (MenuItem)factory.Invoke(null, [new[] { source }, owner, model, Brushes.White, Brushes.Gray, Brushes.Black, null!, menu])!;
+        Check(parent.Uid == "BuiltIn.Compress" && parent.Command == null && parent.Items.Count == 3,
+            "Compression menu holds the dialog, ZIP, and 7z commands");
+        menu.Items.Add(parent);
+        menu.IsOpen = true;
+        parent.IsSubmenuOpen = true;
+        Pump();
+        Check(parent.IsSubmenuOpen, "Compression submenu opens");
+        var items = parent.Items.Cast<MenuItem>().ToArray();
+        for (int i = 1; i < 3; i++)
+        {
+            string extension = i == 1 ? ".zip" : ".7z";
+            Check(items[i].Header.ToString()!.Contains(Path.GetFileName(source) + extension), "Quick archive action names format and output");
+            items[i].Command.Execute(null);
+            Until(() => (list.SelectedItem as FileSystemItem)?.FullPath == source + extension);
+            Check(list.IsKeyboardFocusWithin && !app.Windows.OfType<Wpf.Ui.Controls.MessageBox>().Any(),
+                "Successful compression focuses its archive without displaying a message");
+        }
+
+        var inspect = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
+        inspect.Tick += (_, _) =>
+        {
+            if (app.Windows.OfType<Wpf.Ui.Controls.MessageBox>().SingleOrDefault() is not { IsLoaded: true } dialog) return;
+            inspect.Stop();
+            var panel = (StackPanel)dialog.Content;
+            var name = (Wpf.Ui.Controls.TextBox)((Grid)((StackPanel)((Border)panel.Children[0]).Child).Children[0]).Children[1];
+            var settings = ((StackPanel)((Border)panel.Children[1]).Child).Children.Cast<Grid>()
+                .Select(row => (ComboBox)row.Children[1]).ToArray();
+            Check(name.Text == Path.GetFileName(source) && !settings[2].IsEnabled && !settings[3].IsEnabled,
+                "ZIP dialog defaults and format-specific controls");
+            name.Text = "../invalid";
+            Check(!dialog.IsPrimaryButtonEnabled, "Invalid archive name disables creation");
+            name.Text = "custom-archive";
+            settings[0].SelectedIndex = 1;
+            Check(dialog.IsPrimaryButtonEnabled && settings[2].IsEnabled && settings[3].IsEnabled && settings[4].IsEnabled,
+                "7z enables split, dictionary, and word size settings");
+            settings[2].SelectedIndex = 1;
+            ((System.Windows.Input.ICommand)dialog.GetValue(Wpf.Ui.Controls.MessageBox.TemplateButtonCommandProperty))
+                .Execute(Wpf.Ui.Controls.MessageBoxButton.Primary);
+        };
+        inspect.Start();
+        items[0].Command.Execute(null);
+        Until(() => (list.SelectedItem as FileSystemItem)?.FullPath == Path.Combine(root, "custom-archive.7z.001"));
+        Check(!app.Windows.OfType<Wpf.Ui.Controls.MessageBox>().Any(), "Detailed compression selects the first volume and completes silently");
     }
 
     private static void CheckDownloadsRefreshSort(ExplorerViewModel model)

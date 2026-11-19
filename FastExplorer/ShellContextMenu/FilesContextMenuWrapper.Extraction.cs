@@ -54,13 +54,7 @@ public partial class FilesContextMenuWrapper
         var parent = ActionItem(LocalizationHelper.GetString("Extract", "展開"), SymbolRegular.Document24,
             background, foreground, () => { });
         parent.Command = null;
-        // Popup children must not enlarge the root menu's shared Shortcut column.
-        parent.Loaded += (_, _) =>
-        {
-            parent.ApplyTemplate();
-            if (parent.Template?.FindName("Popup", parent) is System.Windows.Controls.Primitives.Popup
-                { Child: FrameworkElement popupRoot }) Grid.SetIsSharedSizeScope(popupRoot, true);
-        };
+        ConfigureArchiveSubmenu(parent, background, border, foreground);
         RegisterBuiltIn(parent, "BuiltIn.Extract");
         menu.PreviewKeyDown += (_, e) =>
         {
@@ -92,7 +86,6 @@ public partial class FilesContextMenuWrapper
             MakeExtractionGestureReadable(item);
             parent.Items.Add(item);
         }
-        parent.SubmenuOpened += (_, _) => ApplySubmenuStyle(parent, background, border, foreground);
         return parent;
     }
 

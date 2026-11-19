@@ -15,7 +15,10 @@ internal sealed class FileListDialogFocus(ItemsControl list, ExplorerTab tab, Wi
 {
     internal Window Owner => owner;
 
-    internal static void RevealFolders(Window owner, ExplorerViewModel model, string[] paths)
+    internal static void RevealFolders(Window owner, ExplorerViewModel model, string[] paths) =>
+        RevealItems(owner, model, paths, directoriesOnly: true);
+
+    internal static void RevealItems(Window owner, ExplorerViewModel model, string[] paths, bool directoriesOnly = false)
     {
         ItemsControl? Find(DependencyObject root)
         {
@@ -26,7 +29,7 @@ internal sealed class FileListDialogFocus(ItemsControl list, ExplorerTab tab, Wi
             return null;
         }
         if (Find(owner) is not { } list || model.HasPendingSessionEdits) return;
-        var items = list.Items.OfType<FileSystemItem>().Where(item => item.IsDirectory &&
+        var items = list.Items.OfType<FileSystemItem>().Where(item => (!directoriesOnly || item.IsDirectory) &&
             paths.Contains(item.FullPath, StringComparer.OrdinalIgnoreCase)).ToArray();
         if (items.Length == 0) return;
         // Supersede a sort/refresh restoration queued before this completion.

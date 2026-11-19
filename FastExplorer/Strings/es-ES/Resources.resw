@@ -810,8 +810,74 @@
   <data name="Compress" xml:space="preserve">
     <value>Comprimir</value>
   </data>
-  <data name="CompressionCompleted" xml:space="preserve">
-    <value>Compresión completada.</value>
+  <data name="CreateArchive" xml:space="preserve">
+    <value>Crear archivo comprimido</value>
+  </data>
+  <data name="CreateNamedArchive" xml:space="preserve">
+    <value>Crear {0}</value>
+  </data>
+  <data name="ArchiveCreateButton" xml:space="preserve">
+    <value>Crear</value>
+  </data>
+  <data name="ArchiveFormat" xml:space="preserve">
+    <value>Formato</value>
+  </data>
+  <data name="ArchiveCompressionLevel" xml:space="preserve">
+    <value>Nivel de compresión</value>
+  </data>
+  <data name="ArchiveSplitSize" xml:space="preserve">
+    <value>Tamaño de volumen</value>
+  </data>
+  <data name="ArchiveDictionarySize" xml:space="preserve">
+    <value>Tamaño del diccionario</value>
+  </data>
+  <data name="ArchiveWordSize" xml:space="preserve">
+    <value>Tamaño de palabra</value>
+  </data>
+  <data name="ArchiveCpuThreads" xml:space="preserve">
+    <value>Hilos de CPU</value>
+  </data>
+  <data name="ArchiveEncryption" xml:space="preserve">
+    <value>Cifrado</value>
+  </data>
+  <data name="ArchiveUsePassword" xml:space="preserve">
+    <value>Usar una contraseña</value>
+  </data>
+  <data name="ArchiveLevelNone" xml:space="preserve">
+    <value>Sin compresión</value>
+  </data>
+  <data name="ArchiveLevelFast" xml:space="preserve">
+    <value>Más rápido</value>
+  </data>
+  <data name="ArchiveLevelLow" xml:space="preserve">
+    <value>Rápido</value>
+  </data>
+  <data name="ArchiveLevelNormal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="ArchiveLevelHigh" xml:space="preserve">
+    <value>Alto</value>
+  </data>
+  <data name="ArchiveLevelUltra" xml:space="preserve">
+    <value>Máximo</value>
+  </data>
+  <data name="ArchiveDoNotSplit" xml:space="preserve">
+    <value>No dividir</value>
+  </data>
+  <data name="ArchiveAutomatic" xml:space="preserve">
+    <value>Automático</value>
+  </data>
+  <data name="ArchiveInvalidName" xml:space="preserve">
+    <value>Introduce un nombre de archivo válido.</value>
+  </data>
+  <data name="ArchiveInvalidPassword" xml:space="preserve">
+    <value>Introduce una contraseña válida.</value>
+  </data>
+  <data name="ArchiveZipPasswordAscii" xml:space="preserve">
+    <value>Usa caracteres ASCII imprimibles en las contraseñas ZIP.</value>
+  </data>
+  <data name="ArchiveNativeOptionsUnavailable" xml:space="preserve">
+    <value>El cifrado y la configuración de hilos requieren una instalación estándar de 7-Zip y elementos de una misma carpeta.</value>
   </data>
   <data name="CompressionError" xml:space="preserve">
     <value>Ocurrió un error al comprimir.&#xA;{0}</value>

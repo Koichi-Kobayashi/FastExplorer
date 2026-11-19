@@ -810,8 +810,74 @@
   <data name="Compress" xml:space="preserve">
     <value>圧縮</value>
   </data>
-  <data name="CompressionCompleted" xml:space="preserve">
-    <value>圧縮が完了しました。</value>
+  <data name="CreateArchive" xml:space="preserve">
+    <value>アーカイブを作成</value>
+  </data>
+  <data name="CreateNamedArchive" xml:space="preserve">
+    <value>{0} を作成</value>
+  </data>
+  <data name="ArchiveCreateButton" xml:space="preserve">
+    <value>作成</value>
+  </data>
+  <data name="ArchiveFormat" xml:space="preserve">
+    <value>フォーマット</value>
+  </data>
+  <data name="ArchiveCompressionLevel" xml:space="preserve">
+    <value>圧縮レベル</value>
+  </data>
+  <data name="ArchiveSplitSize" xml:space="preserve">
+    <value>分割サイズ</value>
+  </data>
+  <data name="ArchiveDictionarySize" xml:space="preserve">
+    <value>辞書サイズ</value>
+  </data>
+  <data name="ArchiveWordSize" xml:space="preserve">
+    <value>単語のサイズ</value>
+  </data>
+  <data name="ArchiveCpuThreads" xml:space="preserve">
+    <value>CPU スレッド数</value>
+  </data>
+  <data name="ArchiveEncryption" xml:space="preserve">
+    <value>暗号化</value>
+  </data>
+  <data name="ArchiveUsePassword" xml:space="preserve">
+    <value>パスワードを使用する</value>
+  </data>
+  <data name="ArchiveLevelNone" xml:space="preserve">
+    <value>無圧縮</value>
+  </data>
+  <data name="ArchiveLevelFast" xml:space="preserve">
+    <value>最速</value>
+  </data>
+  <data name="ArchiveLevelLow" xml:space="preserve">
+    <value>低</value>
+  </data>
+  <data name="ArchiveLevelNormal" xml:space="preserve">
+    <value>標準</value>
+  </data>
+  <data name="ArchiveLevelHigh" xml:space="preserve">
+    <value>高</value>
+  </data>
+  <data name="ArchiveLevelUltra" xml:space="preserve">
+    <value>最高</value>
+  </data>
+  <data name="ArchiveDoNotSplit" xml:space="preserve">
+    <value>分割しない</value>
+  </data>
+  <data name="ArchiveAutomatic" xml:space="preserve">
+    <value>自動</value>
+  </data>
+  <data name="ArchiveInvalidName" xml:space="preserve">
+    <value>有効なアーカイブ名を入力してください。</value>
+  </data>
+  <data name="ArchiveInvalidPassword" xml:space="preserve">
+    <value>有効なパスワードを入力してください。</value>
+  </data>
+  <data name="ArchiveZipPasswordAscii" xml:space="preserve">
+    <value>ZIP のパスワードには半角英数字または半角記号を使用してください。</value>
+  </data>
+  <data name="ArchiveNativeOptionsUnavailable" xml:space="preserve">
+    <value>暗号化と CPU スレッド数の指定には、7-Zip の標準インストールと同じフォルダー内の項目が必要です。</value>
   </data>
   <data name="CompressionError" xml:space="preserve">
     <value>圧縮中にエラーが発生しました。&#xA;{0}</value>

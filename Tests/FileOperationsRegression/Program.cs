@@ -537,10 +537,8 @@ internal static partial class Program
         File.WriteAllText(Path.Combine(secondDirectory, "child.txt"), "second directory contents");
         var numberedDirectory = Path.Combine(folder, "seven", "same.txt (1)"); Directory.CreateDirectory(numberedDirectory);
         File.WriteAllText(Path.Combine(numberedDirectory, "child.txt"), "numbered directory contents");
-        var zip = Path.Combine(folder, "result.zip");
-        var wrapper = typeof(FileSystemService).Assembly.GetType("FastExplorer.ShellContextMenu.FilesContextMenuWrapper")!;
-        wrapper.GetMethod("CompressToZip", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null,
-            [new[] { first, second, numbered, differentCase, firstDirectory, secondDirectory, numberedDirectory }, zip]);
+        var zip = ArchiveCreation.CreateAsync([first, second, numbered, differentCase, firstDirectory, secondDirectory, numberedDirectory],
+            new("result", ArchiveCreation.Format.Zip), null).GetAwaiter().GetResult().Single();
         using (var archive = ZipFile.OpenRead(zip))
         {
             var names = archive.Entries.Select(e => e.FullName.TrimEnd('/')).ToArray();
@@ -631,15 +629,9 @@ internal static partial class Program
     }
     private static void CheckZipRoundTripAndFailure(string root)
     {
-        void Compress(string[] paths, string output)
-        {
-            var wrapper = typeof(FileSystemService).Assembly.GetType("FastExplorer.ShellContextMenu.FilesContextMenuWrapper")!;
-            try { wrapper.GetMethod("CompressToZip", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [paths, output]); }
-            catch (TargetInvocationException ex) when (ex.InnerException != null)
-            {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
-            }
-        }
+        static string Compress(string[] paths, string output) =>
+            ArchiveCreation.CreateAsync(paths, new(Path.GetFileNameWithoutExtension(output), ArchiveCreation.Format.Zip), null)
+                .GetAwaiter().GetResult().Single();
         var folder = Path.Combine(root, "zip-roundtrip"); Directory.CreateDirectory(folder);
         var empty = Path.Combine(folder, "空フォルダー"); Directory.CreateDirectory(Path.Combine(empty, "nested-empty"));
         var emptyZip = Path.Combine(folder, "empty.zip"); Compress([empty], emptyZip);
@@ -673,26 +665,26 @@ internal static partial class Program
             bool failed = false;
             try { Compress([first, lockedPath], partialZip); } catch (IOException) { failed = true; }
             Assert(failed && !File.Exists(partialZip), "Failed compression published partial ZIP.");
-            Assert(!Directory.EnumerateFiles(folder, ".fastexplorer-zip-*").Any(), "Failed compression left staging file.");
+            Assert(!Directory.EnumerateFileSystemEntries(folder, ".fastexplorer-archive-*").Any(), "Failed compression left staging data.");
         }
         Assert(File.ReadAllText(first) == "first" && File.ReadAllText(lockedPath) == "locked", "Compression failure changed source data.");
         Compress([first, lockedPath], partialZip);
         using (var archive = ZipFile.OpenRead(partialZip))
             Assert(archive.Entries.Count == 2 && archive.GetEntry("locked.txt") != null, "Compression could not retry after unlocking source.");
-        Assert(!Directory.EnumerateFiles(folder, ".fastexplorer-zip-*").Any(), "Successful compression left staging file.");
+        Assert(!Directory.EnumerateFileSystemEntries(folder, ".fastexplorer-archive-*").Any(), "Successful compression left staging data.");
 
-        var savedZip = File.ReadAllBytes(partialZip); bool collisionRejected = false;
-        try { Compress([first], partialZip); } catch (IOException) { collisionRejected = true; }
-        Assert(collisionRejected && savedZip.SequenceEqual(File.ReadAllBytes(partialZip)), "ZIP publish collision overwrote existing archive.");
+        var savedZip = File.ReadAllBytes(partialZip);
+        var renamedZip = Compress([first], partialZip);
+        Assert(renamedZip == Path.Combine(folder, "partial (1).zip") &&
+            savedZip.SequenceEqual(File.ReadAllBytes(partialZip)), "ZIP publish collision overwrote existing archive.");
         var directoryCollision = Path.Combine(folder, "occupied.zip"); Directory.CreateDirectory(directoryCollision);
         File.WriteAllText(Path.Combine(directoryCollision, "keep.txt"), "keep");
-        collisionRejected = false;
-        try { Compress([first], directoryCollision); } catch (IOException) { collisionRejected = true; }
-        Assert(collisionRejected && File.ReadAllText(Path.Combine(directoryCollision, "keep.txt")) == "keep" &&
-            !Directory.EnumerateFiles(folder, ".fastexplorer-zip-*").Any(), "ZIP publish collision damaged existing directory or left staging file.");
+        var renamedDirectoryCollision = Compress([first], directoryCollision);
+        Assert(renamedDirectoryCollision == Path.Combine(folder, "occupied (1).zip") && File.ReadAllText(Path.Combine(directoryCollision, "keep.txt")) == "keep" &&
+            !Directory.EnumerateFileSystemEntries(folder, ".fastexplorer-archive-*").Any(), "ZIP publish collision damaged existing directory or left staging data.");
         var missingZip = Path.Combine(folder, "missing.zip"); bool missingRejected = false;
         try { Compress([first, Path.Combine(folder, "missing.txt")], missingZip); } catch (FileNotFoundException) { missingRejected = true; }
-        Assert(missingRejected && !File.Exists(missingZip) && !Directory.EnumerateFiles(folder, ".fastexplorer-zip-*").Any(), "Missing input produced incomplete ZIP.");
+        Assert(missingRejected && !File.Exists(missingZip) && !Directory.EnumerateFileSystemEntries(folder, ".fastexplorer-archive-*").Any(), "Missing input produced incomplete ZIP.");
 
         var unsafeZip = Path.Combine(folder, "unsafe-directory.zip");
         using (var archive = ZipFile.Open(unsafeZip, ZipArchiveMode.Create))
