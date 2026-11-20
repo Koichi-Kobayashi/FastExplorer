@@ -1400,6 +1400,13 @@ public partial class MainWindow : INavigationWindow
             return;
         }
 
+        if (FindVisualChild<Views.Pages.ExplorerPage>(this) is { IsVisible: true } explorerPage &&
+            explorerPage.TryNavigateBackFromWindow())
+        {
+            e.Handled = true;
+            return;
+        }
+
         // ViewModelをキャッシュから取得（なければ取得してキャッシュ）
         if (_cachedExplorerPageViewModel == null)
         {

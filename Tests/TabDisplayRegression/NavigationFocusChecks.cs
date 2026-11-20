@@ -24,6 +24,7 @@ internal static partial class Program
         string parent = Path.Combine(root, $"nav-focus-{split}-{mode}");
         string child = Path.Combine(parent, "child");
         Directory.CreateDirectory(child);
+        Directory.CreateDirectory(Path.Combine(parent, "aaa-sibling"));
         File.WriteAllText(Path.Combine(child, "fixture.txt"), "test");
         File.WriteAllText(Path.Combine(child, "second.txt"), "test");
         var owner = new ExplorerPageViewModel(new FileSystemService(), windowSettingsService: service);
@@ -46,9 +47,9 @@ internal static partial class Program
                 DataGridCell FocusRow()
                 {
                     var grid = Grid();
-                    grid.SelectedIndex = 0;
-                    grid.ScrollIntoView(grid.Items[0]); grid.UpdateLayout();
-                    var row = (DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(0);
+                    grid.SelectedItem ??= grid.Items[0];
+                    grid.ScrollIntoView(grid.SelectedItem); grid.UpdateLayout();
+                    var row = (DataGridRow)grid.ItemContainerGenerator.ContainerFromItem(grid.SelectedItem);
                     var cell = Descendants<DataGridCell>(row).First(c => c.IsVisible);
                     Keyboard.Focus(cell);
                     Assert(ReferenceEquals(Keyboard.FocusedElement, cell), "Navigation starts on a realized file cell");
@@ -61,6 +62,9 @@ internal static partial class Program
                     Assert(model.CurrentPath == expected, $"{action} navigates to the expected path");
                     Console.WriteLine($"{mode}, split={split}, pane={owner.ActivePane}, {action}: focus={Keyboard.FocusedElement?.GetType().Name}, within={Grid().IsKeyboardFocusWithin}");
                     Assert(Grid().IsKeyboardFocusWithin, $"{action} keeps keyboard focus in the destination file list");
+                    if (expected == parent)
+                        Assert(Grid().SelectedItems.Count == 1 && Grid().SelectedItem is FileSystemItem folder &&
+                            folder.FullPath == child, $"{action} selects the folder just left");
                     if (split)
                         Assert(owner.ActivePane == (target == owner.SelectedLeftPaneTab ? 0 : 2), "The destination pane stays active");
                 }
@@ -83,10 +87,12 @@ internal static partial class Program
                     Assert(args.Handled, "The list handles the double-click");
                     Complete(expected, source is DataGrid ? "blank double-click" : "row double-click");
                 }
+                Button ToolbarButton(string name) =>
+                    Descendants<Button>(page).Single(b => b.IsVisible && b.Name.StartsWith(name) &&
+                        ReferenceEquals(b.DataContext, target));
                 void Toolbar(string name, string expected)
                 {
-                    var button = Descendants<Button>(page).Single(b => b.IsVisible && b.Name.StartsWith(name) &&
-                        ReferenceEquals(b.DataContext, target));
+                    var button = ToolbarButton(name);
                     Keyboard.Focus(button);
                     button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     Complete(expected, name);
@@ -95,6 +101,22 @@ internal static partial class Program
                 History(MouseButton.XButton2, child);
                 Toolbar("BackButton", parent);
                 Toolbar("ForwardButton", child);
+                Toolbar("UpButton", parent);
+                Await(model.NavigateToDirectoryAsync(child)); Pump();
+                if (!split && mode == TabDisplayMode.Top)
+                {
+                    model.ViewMode = ViewMode.List;
+                    Pump();
+                    Keyboard.Focus(window);
+                    ToolbarButton("UpButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    WaitForTags(() => model.CurrentPath == parent && !(bool)GetField(model, "_isNavigating")!);
+                    Pump();
+                    var list = Descendants<ListView>(page).Single(v => v.IsVisible && ReferenceEquals(v.DataContext, target));
+                    Assert(list.SelectedItems.Count == 1 && list.SelectedItem is FileSystemItem folder &&
+                        folder.FullPath == child, "Up selects the previous folder in List view without existing list focus");
+                    model.ViewMode = ViewMode.Details;
+                    Await(model.NavigateToDirectoryAsync(child)); Pump();
+                }
                 Keyboard.Focus(Grid());
                 DoubleClick(Grid(), parent);
                 DoubleClick(FocusRow(), child);

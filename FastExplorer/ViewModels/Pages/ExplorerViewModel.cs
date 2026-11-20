@@ -683,8 +683,7 @@ namespace FastExplorer.ViewModels.Pages
         {
             // Cancel a pending search without changing the committed folder or its history.
             if (CancelPendingNetworkSearch()) return;
-            var target = _backHistory.Count > 0 ? _backHistory.Peek() :
-                NetworkBrowserService.GetParent(CurrentPath) ?? _fileSystemService.GetParentPath(CurrentPath) ?? string.Empty;
+            var target = _backHistory.Count > 0 ? _backHistory.Peek() : GetParentNavigationPath(CurrentPath);
             if (TryRedirectNavigation(target, preserveHistory: true)) return;
             if (_backHistory.Count == 0 && string.IsNullOrEmpty(CurrentPath)) return;
             await NavigateHistoryAsync(target, _backHistory, _forwardHistory);
@@ -726,7 +725,7 @@ namespace FastExplorer.ViewModels.Pages
                 return;
             }
 
-            var parentPath = NetworkBrowserService.GetParent(CurrentPath) ?? _fileSystemService.GetParentPath(CurrentPath);
+            var parentPath = GetParentNavigationPath(CurrentPath);
             if (!string.IsNullOrEmpty(parentPath))
             {
                 await NavigateToDirectoryAsync(parentPath, addToHistory: true);
@@ -736,6 +735,9 @@ namespace FastExplorer.ViewModels.Pages
                 NavigateToDrives(addToHistory: true);
             }
         }
+
+        internal string GetParentNavigationPath(string path) =>
+            NetworkBrowserService.GetParent(path) ?? _fileSystemService.GetParentPath(path) ?? string.Empty;
 
         /// <summary>
         /// 進む履歴の次のパスにナビゲートします

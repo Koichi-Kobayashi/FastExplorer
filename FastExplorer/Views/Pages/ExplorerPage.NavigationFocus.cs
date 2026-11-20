@@ -25,6 +25,13 @@ public partial class ExplorerPage
         ? (ViewModel.ActivePane == 2 ? ViewModel.SelectedRightPaneTab : ViewModel.SelectedLeftPaneTab)
         : ViewModel.SelectedTab;
 
+    internal bool TryNavigateBackFromWindow()
+    {
+        if (SelectedNavigationTab is not { } tab) return false;
+        _ = NavigateWithListFocusAsync(tab, () => tab.ViewModel.NavigateToParentCommand.ExecuteAsync(null));
+        return true;
+    }
+
     private ItemsControl? FindNavigationList(ExplorerTab tab)
     {
         var owner = !ViewModel.IsSplitPaneEnabled ? SinglePaneTabControl
@@ -83,15 +90,29 @@ public partial class ExplorerPage
         try
         {
             await task;
-            if (!keepListFocus || NavigationPathIdentity.Equals(origin, model.CurrentPath)) return;
+            if (NavigationPathIdentity.Equals(origin, model.CurrentPath)) return;
+            string parent = model.GetParentNavigationPath(origin);
+            bool returnedToParent = parent.Length > 0 && NavigationPathIdentity.Equals(parent, model.CurrentPath);
+            if (!keepListFocus && !returnedToParent) return;
             await Dispatcher.InvokeAsync(() =>
             {
                 if (request.Version != model.NavigationRequestVersion || SelectedNavigationTab != tab ||
                     !CanFinishNavigationFocus(revision, focus)) return;
                 if (FindNavigationList(tab) is not { } destination) return;
                 if (scrollToTop) GetScrollViewer(destination)?.ScrollToTop();
-                if (selectFirst) FocusFileListFirstItem(destination);
-                else if (!destination.IsKeyboardFocusWithin) Keyboard.Focus(destination);
+                if (returnedToParent && destination.Items.OfType<FileSystemItem>().FirstOrDefault(item =>
+                    item.IsDirectory && NavigationPathIdentity.Equals(item.FullPath, origin)) is { } folder)
+                {
+                    if (keepListFocus) FileListDirectionalNavigation.FocusItem(destination, folder);
+                    destination.SetCurrentValue(Selector.SelectedItemProperty, folder);
+                    if (destination is DataGrid grid) grid.ScrollIntoView(folder);
+                    else if (destination is ListView view) view.ScrollIntoView(folder);
+                }
+                else if (keepListFocus)
+                {
+                    if (selectFirst) FocusFileListFirstItem(destination);
+                    else if (!destination.IsKeyboardFocusWithin) Keyboard.Focus(destination);
+                }
             }, DispatcherPriority.Loaded);
         }
         finally
