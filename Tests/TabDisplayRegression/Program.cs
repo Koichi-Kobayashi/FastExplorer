@@ -292,6 +292,12 @@ internal static partial class Program
             {
                 CheckKnownFolderTitles(app, root);
             }
+            else if (args.Contains("--downloads-date-groups-only"))
+            {
+                CheckLayout(app, service, "Light");
+                ConfigurePageResources(app);
+                CheckDownloadsDateGroups(root, service);
+            }
             else if (args.Contains("--side-append-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })

@@ -1,0 +1,134 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using FastExplorer.Helpers;
+using FastExplorer.Models;
+using FastExplorer.Services;
+using FastExplorer.ViewModels.Pages;
+using FastExplorer.Views.Pages;
+using DateGroup = FastExplorer.Helpers.Converter.DownloadsDateGroupConverter.DateGroup;
+using DateGroupConverter = FastExplorer.Helpers.Converter.DownloadsDateGroupConverter;
+
+internal static partial class Program
+{
+    private static void CheckDownloadsDateGroups(string root, WindowSettingsService service)
+    {
+        var example = new DateTime(2026, 11, 21);
+        var boundaries = new (DateTime Date, DateGroup Group)[]
+        {
+            (example.AddDays(1), DateGroup.Future),
+            (example, DateGroup.Today),
+            (example.AddDays(-1), DateGroup.Yesterday),
+            (example.AddDays(-6), DateGroup.ThisWeek),
+            (example.AddDays(-7), DateGroup.LastWeek),
+            (example.AddDays(-13), DateGroup.LastWeek),
+            (example.AddDays(-14), DateGroup.ThisMonth),
+            (new DateTime(2026, 10, 1), DateGroup.LastMonth),
+            (new DateTime(2026, 9, 30), DateGroup.ThisYear),
+            (new DateTime(2025, 12, 31), DateGroup.Older)
+        };
+        foreach (var (date, group) in boundaries)
+            Assert(DateGroupConverter.GetDateGroup(date, example, DayOfWeek.Sunday) == group, $"Date boundary: {date:d} is {group}");
+        Assert(DateGroupConverter.GetDateGroup(example.AddDays(-6), example, DayOfWeek.Monday) == DateGroup.LastWeek,
+            "The display language can use Monday as the first day of the week");
+        Assert(DateGroupConverter.GetDateGroup(new DateTime(2025, 12, 31), new DateTime(2026, 1, 2), DayOfWeek.Sunday) == DateGroup.ThisWeek,
+            "A calendar week continues across New Year's Day");
+
+        var originalLanguage = LocalizationHelper.CurrentLanguageCode;
+        var today = DateTime.Today;
+        var lastWeek = today.AddDays(-(int)today.DayOfWeek - 7);
+        var lastMonth = new DateTime(today.Year, today.Month, 1).AddMonths(-1);
+        var samples = new (DateTime Modified, string Label)[]
+        {
+            (today.AddYears(-2), "かなり前"),
+            (lastMonth, "先月"),
+            (lastWeek, "先週"),
+            (today.AddDays(-1), "昨日"),
+            (today.AddHours(10), "今日")
+        };
+        var folder = Directory.CreateDirectory(Path.Combine(root, "Downloads")).FullName;
+        LocalizationHelper.CurrentLanguageCode = "ja-JP";
+        try
+        {
+            foreach (bool split in new[] { false, true })
+            {
+                var owner = new ExplorerPageViewModel(new FileSystemService(), windowSettingsService: service);
+                var first = Tab("Downloads", service);
+                owner.Tabs.Add(first);
+                owner.SelectedTab = first;
+                if (split) owner.ToggleSplitPaneCommand.Execute(null);
+                var tabs = split ? new[] { owner.SelectedLeftPaneTab!, owner.SelectedRightPaneTab! } : [first];
+                foreach (var tab in tabs)
+                {
+                    var model = tab.ViewModel;
+                    if (tab != first) Models.Add(model);
+                    model.IsHomePage = false;
+                    model.ViewMode = ViewMode.Details;
+                    model.IsDownloadsView = true;
+                    model.Items.Clear();
+                    foreach (var (modified, label) in samples)
+                        model.Items.Add(new FileSystemItem { Name = label, FullPath = Path.Combine(folder, label), LastModified = modified });
+                }
+
+                var page = new ExplorerPage(owner);
+                SetField(page, "_cachedWindowSettingsService", service);
+                var window = new Window { Content = page, Width = 1200, Height = 650, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
+                try
+                {
+                    window.Show();
+                    Pump();
+                    var grids = Descendants<DataGrid>(page).Where(grid => grid.IsVisible && tabs.Contains(grid.DataContext as ExplorerTab)).ToArray();
+                    Assert(grids.Length == tabs.Length, "Downloads Details shows a grid in each pane");
+                    foreach (var grid in grids)
+                    {
+                        var model = ((ExplorerTab)grid.DataContext).ViewModel;
+                        var labels = grid.Items.Groups!.Cast<CollectionViewGroup>().Select(group => group.Name.ToString()).ToArray();
+                        Assert(labels.SequenceEqual(samples.Reverse().Select(sample => sample.Label)), "Date groups are ordered newest first even when old rows arrive first");
+                        var headers = Descendants<TextBlock>(grid).Where(text => text.DataContext is CollectionViewGroup).Select(text => text.Text).ToArray();
+                        Assert(labels.All(headers.Contains), "Details renders localized date group headings");
+                        Assert(grid.Items.Count == samples.Length, "Date grouping preserves item count");
+                        CheckDateGroupExpander(grid, model);
+                        model.ViewMode = ViewMode.List;
+                        Pump();
+                        var list = Descendants<ListView>(page).Single(list => list.IsVisible && ReferenceEquals(list.DataContext, grid.DataContext));
+                        CheckDateGroupExpander(list, model);
+                        Await(model.NavigateToDirectoryAsync(folder));
+                        Assert(!model.IsDownloadsView && !model.IsGroupingEnabled, "An ordinary folder named Downloads does not inherit date grouping");
+                    }
+                }
+                finally { window.Close(); Pump(); }
+            }
+        }
+        finally { LocalizationHelper.CurrentLanguageCode = originalLanguage; }
+    }
+
+    private static void CheckDateGroupExpander(ItemsControl items, ExplorerViewModel model)
+    {
+        Expander Group(string name) => Descendants<Expander>(items)
+            .Single(expander => expander.DataContext is CollectionViewGroup group && group.Name.ToString() == name);
+        bool RowVisible(string name) => Descendants<FrameworkElement>(items).Any(row =>
+            row is DataGridRow or ListViewItem && row.IsVisible && row.DataContext is FileSystemItem item && item.Name == name);
+
+        var today = Group("今日");
+        Assert(today.IsExpanded && RowVisible("今日") && RowVisible("昨日"), "Date groups are expanded initially");
+        void Toggle(Expander expander)
+        {
+            var header = Descendants<ToggleButton>(expander).Single(button => button.Name == "HeaderSite");
+            var peer = new ToggleButtonAutomationPeer(header);
+            ((IToggleProvider)peer.GetPattern(PatternInterface.Toggle)!).Toggle();
+            Pump();
+        }
+
+        Toggle(today);
+        Assert(!Group("今日").IsExpanded && !RowVisible("今日") && RowVisible("昨日"), "The header hides just its own rows");
+        model.FilteredItemsView!.Refresh();
+        Pump();
+        Assert(!Group("今日").IsExpanded && !RowVisible("今日"), "A list refresh preserves the collapsed group");
+        Toggle(Group("今日"));
+        Assert(Group("今日").IsExpanded && RowVisible("今日"), "Toggling the header again restores the rows");
+    }
+}

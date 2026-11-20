@@ -1134,6 +1134,12 @@ Ctrl+C, X, V: kopieren, ausschneiden, einfügen / Ctrl+Z, Y: rückgängig machen
   <data name="ShowWindowBorder" xml:space="preserve"><value>Farbige Rahmen bei mehreren geöffneten Fenstern anzeigen</value></data>
   <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>Rahmen erscheinen nur bei mindestens zwei Fenstern, einschließlich Fenstern im Infobereich. Jedes Fenster erhält eine andere Erkennungsfarbe, die auch für die Markierung seines Infobereichsymbols und seinen Vorschaurahmen verwendet wird.</value></data>
   <data name="GuideUnreleased" xml:space="preserve"><value>Unveröffentlicht</value></data>
+  <data name="DownloadsThisWeek" xml:space="preserve"><value>Früher in dieser Woche</value></data>
+  <data name="DownloadsLastWeek" xml:space="preserve"><value>Letzte Woche</value></data>
+  <data name="DownloadsThisMonth" xml:space="preserve"><value>Früher in diesem Monat</value></data>
+  <data name="DownloadsLastMonth" xml:space="preserve"><value>Letzter Monat</value></data>
+  <data name="DownloadsThisYear" xml:space="preserve"><value>Früher in diesem Jahr</value></data>
+  <data name="DownloadsOlder" xml:space="preserve"><value>Vor langer Zeit</value></data>
   <data name="FutureDateGroup" xml:space="preserve">
     <value>Zukünftig</value>
   </data>

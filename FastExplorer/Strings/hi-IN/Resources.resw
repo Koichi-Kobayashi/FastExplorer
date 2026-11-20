@@ -1134,6 +1134,12 @@ Ctrl+C, X, V: कॉपी, कट, पेस्ट / Ctrl+Z, Y: पूर्व
   <data name="ShowWindowBorder" xml:space="preserve"><value>कई विंडो खुली होने पर रंगीन बॉर्डर दिखाएँ</value></data>
   <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>ट्रे में मौजूद विंडो सहित दो या अधिक विंडो होने पर ही बॉर्डर दिखते हैं। हर विंडो को अलग पहचान रंग मिलता है, जिसका उपयोग उसके ट्रे आइकन बैज और पूर्वावलोकन बॉर्डर में भी होता है।</value></data>
   <data name="GuideUnreleased" xml:space="preserve"><value>अप्रकाशित</value></data>
+  <data name="DownloadsThisWeek" xml:space="preserve"><value>इस सप्ताह में पहले</value></data>
+  <data name="DownloadsLastWeek" xml:space="preserve"><value>पिछले सप्ताह</value></data>
+  <data name="DownloadsThisMonth" xml:space="preserve"><value>इस महीने में पहले</value></data>
+  <data name="DownloadsLastMonth" xml:space="preserve"><value>पिछले महीने</value></data>
+  <data name="DownloadsThisYear" xml:space="preserve"><value>इस वर्ष में पहले</value></data>
+  <data name="DownloadsOlder" xml:space="preserve"><value>बहुत पहले</value></data>
   <data name="FutureDateGroup" xml:space="preserve">
     <value>भविष्य</value>
   </data>

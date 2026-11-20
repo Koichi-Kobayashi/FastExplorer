@@ -1134,6 +1134,12 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="ShowWindowBorder" xml:space="preserve"><value>打开多个窗口时显示彩色边框</value></data>
   <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>仅在有两个或更多窗口时显示边框，包括托盘中的窗口。每个窗口分配不同的识别颜色，托盘图标徽章和预览边框也使用相同颜色。</value></data>
   <data name="GuideUnreleased" xml:space="preserve"><value>未发布</value></data>
+  <data name="DownloadsThisWeek" xml:space="preserve"><value>本周较早</value></data>
+  <data name="DownloadsLastWeek" xml:space="preserve"><value>上周</value></data>
+  <data name="DownloadsThisMonth" xml:space="preserve"><value>本月较早</value></data>
+  <data name="DownloadsLastMonth" xml:space="preserve"><value>上个月</value></data>
+  <data name="DownloadsThisYear" xml:space="preserve"><value>今年较早</value></data>
+  <data name="DownloadsOlder" xml:space="preserve"><value>很久以前</value></data>
   <data name="FutureDateGroup" xml:space="preserve">
     <value>未来</value>
   </data>

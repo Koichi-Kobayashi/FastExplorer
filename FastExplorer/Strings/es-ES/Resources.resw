@@ -1134,6 +1134,12 @@ Ctrl+C, X, V: copiar, cortar, pegar / Ctrl+Z, Y: deshacer, rehacer
   <data name="ShowWindowBorder" xml:space="preserve"><value>Mostrar bordes de color cuando haya varias ventanas abiertas</value></data>
   <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>Los bordes aparecen solo cuando hay dos o más ventanas, incluidas las de la bandeja. Cada ventana recibe un color de identificación distinto, también usado en la insignia de su icono de bandeja y en el borde de su vista previa.</value></data>
   <data name="GuideUnreleased" xml:space="preserve"><value>Sin publicar</value></data>
+  <data name="DownloadsThisWeek" xml:space="preserve"><value>A principios de esta semana</value></data>
+  <data name="DownloadsLastWeek" xml:space="preserve"><value>La semana pasada</value></data>
+  <data name="DownloadsThisMonth" xml:space="preserve"><value>Antes en este mes</value></data>
+  <data name="DownloadsLastMonth" xml:space="preserve"><value>El mes pasado</value></data>
+  <data name="DownloadsThisYear" xml:space="preserve"><value>Antes en este año</value></data>
+  <data name="DownloadsOlder" xml:space="preserve"><value>Hace mucho tiempo</value></data>
   <data name="FutureDateGroup" xml:space="preserve">
     <value>Futuro</value>
   </data>

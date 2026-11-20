@@ -1,6 +1,7 @@
 using Cysharp.Text;
 using FastExplorer.Data;
 using FastExplorer.Helpers;
+using FastExplorer.Helpers.Converter;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.Views.Windows;
@@ -128,10 +129,20 @@ namespace FastExplorer.ViewModels.Pages
         private bool _isRecycleBinView;
 
         /// <summary>
-        /// ダウンロードフォルダー表示中かどうか（更新日時ソート時にフォルダー優先を無効化）
+        /// ダウンロードフォルダー表示中かどうか
         /// </summary>
         [ObservableProperty]
         private bool _isDownloadsView;
+
+        partial void OnIsDownloadsViewChanged(bool value) => UpdateGrouping();
+
+        private static bool IsDownloadsPath(string path)
+        {
+            var downloads = KnownFolderDisplayNames.GetPath("Downloads");
+            if (string.IsNullOrEmpty(downloads))
+                downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+            return NavigationPathIdentity.Equals(path, downloads);
+        }
 
         /// <summary>
         /// 現在の一覧から指定アイテムを取り除きます（ごみ箱の即時反映用）。
@@ -404,6 +415,7 @@ namespace FastExplorer.ViewModels.Pages
         /// グループ化の種類（"None", "Name", "Type", "DateModified"）
         /// </summary>
         private string _groupBy = "None";
+        private string _downloadsGroupBy = "DateModified";
 
         /// <summary>
         /// グループ化が有効かどうかを示す値
@@ -935,11 +947,7 @@ namespace FastExplorer.ViewModels.Pages
             bool isRemoteDirectory = !isNetworkContainer && !isShellPath && !isTagPath &&
                 NetworkBrowserService.IsRemoteFileSystemPath(path);
             bool isRecycleBinPath = string.Equals(path, "shell:RecycleBinFolder", StringComparison.OrdinalIgnoreCase);
-            var userProfilePath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            var downloadsPath = Path.Combine(userProfilePath, "Downloads");
-            // パスの末尾のバックスラッシュを削除して比較（ユーザーが手動でパスを入力した場合などに対応）
-            var normalizedPath = path.TrimEnd('\\', '/');
-            bool isDownloadsPath = string.Equals(normalizedPath, downloadsPath, StringComparison.OrdinalIgnoreCase);
+            bool isDownloadsPath = IsDownloadsPath(path);
             bool refreshingDownloadsView = forceRefresh && IsDownloadsView &&
                 NavigationPathIdentity.Equals(networkOriginPath, path);
             
@@ -2485,8 +2493,10 @@ namespace FastExplorer.ViewModels.Pages
         /// <param name="groupBy">グループ化の種類（"None", "Name", "Type", "DateModified"）</param>
         public void SetGroupBy(string groupBy)
         {
-            _groupBy = groupBy;
-            IsGroupingEnabled = groupBy != "None";
+            if (IsDownloadsView)
+                _downloadsGroupBy = groupBy;
+            else
+                _groupBy = groupBy;
             UpdateGrouping();
         }
 
@@ -2502,62 +2512,27 @@ namespace FastExplorer.ViewModels.Pages
 
             var view = _itemsViewSource.View;
 
-            // 既存のグループ化をクリア
-            view.GroupDescriptions.Clear();
-
-            if (IsNetworkRoot)
-            {
-                view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(FileSystemItem.NetworkCategoryLabel)));
-                IsGroupingEnabled = true;
-                OnPropertyChanged(nameof(FilteredItemsView));
-                return;
-            }
-
-            // グループ化が"None"の場合は何もしない
-            if (_groupBy == "None")
-            {
-                view.Refresh();
-                IsGroupingEnabled = false; // グループ化が無効になったことを通知
-                // FilteredItemsViewの変更通知を発生させてListViewを更新
-                OnPropertyChanged(nameof(FilteredItemsView));
-                return;
-            }
-
-            // グループ化の種類に応じてGroupDescriptionを追加
-            PropertyGroupDescription? groupDescription = _groupBy switch
+            var groupBy = IsDownloadsView ? _downloadsGroupBy : _groupBy;
+            PropertyGroupDescription? groupDescription = IsNetworkRoot
+                ? new PropertyGroupDescription(nameof(FileSystemItem.NetworkCategoryLabel))
+                : groupBy switch
             {
                 "Name" => new PropertyGroupDescription("Name", new NameGroupConverter()),
                 "Type" => new PropertyGroupDescription(null, new TypeGroupConverter()),
-                "DateModified" => new PropertyGroupDescription("LastModified", new DateModifiedGroupConverter()),
+                "DateModified" when IsDownloadsView => DownloadsDateGroupConverter.CreateGroupDescription(),
+                "DateModified" => new PropertyGroupDescription(nameof(FileSystemItem.LastModified), new DateModifiedGroupConverter()),
                 _ => null
             };
 
-            if (groupDescription != null)
+            using (view.DeferRefresh())
             {
-                view.GroupDescriptions.Add(groupDescription);
-                
-                // グループ化を適用するためにViewを更新
-                view.Refresh();
-                
-                IsGroupingEnabled = true; // グループ化が有効になったことを通知
-                
-                // FilteredItemsViewの変更通知を発生させてListViewを更新
-                OnPropertyChanged(nameof(FilteredItemsView));
-                
-                // 更新後のグループ情報を確認
-                if (view.Groups != null)
-                {
-                    foreach (CollectionViewGroup group in view.Groups)
-                    {
-                    }
-                }
+                view.GroupDescriptions.Clear();
+                if (groupDescription != null)
+                    view.GroupDescriptions.Add(groupDescription);
             }
-            else
-            {
-                IsGroupingEnabled = false; // グループ化が無効になったことを通知
-                // FilteredItemsViewの変更通知を発生させてListViewを更新
-                OnPropertyChanged(nameof(FilteredItemsView));
-            }
+
+            IsGroupingEnabled = groupDescription != null;
+            OnPropertyChanged(nameof(FilteredItemsView));
         }
 
         /// <summary>
