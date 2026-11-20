@@ -3913,6 +3913,8 @@ namespace FastExplorer.ViewModels.Pages
 
         #region 削除操作
 
+        private static readonly StaWorkScheduler RecycleWorker = new(1);
+
         /// <summary>
         /// 選択されたアイテムを削除します
         /// </summary>
@@ -3978,7 +3980,15 @@ namespace FastExplorer.ViewModels.Pages
             }
 
             // 確認中に選択やWatcherの項目パスが変わっても、確認した対象だけを削除する。
-            var deleteTargets = fixedTargets ?? DeleteTarget.Capture(itemsToDelete);
+            var deleteTargets = fixedTargets;
+            if (deleteTargets == null)
+            {
+                if (itemsToDelete.Count == 0) return;
+                var parent = CurrentPath;
+                var selection = DeleteTarget.Snapshot(itemsToDelete);
+                deleteTargets = await Task.Run(() => DeleteTarget.CaptureSelections(selection));
+                if (_isClosed || !string.Equals(parent, CurrentPath, StringComparison.OrdinalIgnoreCase)) return;
+            }
             if (deleteTargets.Length == 0)
                 return;
 
@@ -4028,16 +4038,13 @@ namespace FastExplorer.ViewModels.Pages
                 // ゴミ箱に移動
                 var recycleBinService = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
                 var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
-                var failedItems = DeleteTargetsToRecycleBin(deleteTargets, recycleBinService, undoRedoService);
+                var failedItems = await BackgroundFileWork.RunAsync(() => RecycleWorker.RunAsync(
+                    () => DeleteTargetsToRecycleBin(deleteTargets, recycleBinService, undoRedoService)));
 
-                if (failedItems.Count == 0)
-                {
-                    // FileSystemWatcherが自動的に更新するため、明示的なリフレッシュやイベント発行は不要
-                }
-                else
+                if (failedItems.Count != 0)
                 {
                     // 一部の削除に失敗した場合、エラーメッセージを表示
-                    await dispatcher.InvokeAsync(async () =>
+                    await await dispatcher.InvokeAsync(async () =>
                     {
                         var focus = FileListDialogFocus.Capture(this);
                         var errorOwnerWindow = focus?.Owner ?? System.Windows.Application.Current?.MainWindow;
@@ -4062,23 +4069,22 @@ namespace FastExplorer.ViewModels.Pages
                         finally { if (focus != null) await focus.RestoreAsync(); }
                     });
 
-                    // FileSystemWatcherが自動的に更新するため、明示的なリフレッシュやイベント発行は不要
                 }
             }
-            // 削除がキャンセルされた場合も、FileSystemWatcherが自動的に更新するため、何もしない
         }
 
         // The confirmation owns one history entry, including when only some targets succeed.
         internal List<DeleteTarget> DeleteTargetsToRecycleBin(DeleteTarget[] targets,
             RecycleBinService? recycleBinService, UndoRedoService? history)
         {
+            var changedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var failed = new List<DeleteTarget>();
             var operations = new List<IUndoableOperation>();
             try
             {
                 foreach (var target in targets)
                 {
-                    if (_fileSystemService.DeleteToRecycleBin(target))
+                    if (_fileSystemService.DeleteToRecycleBin(target, changedPaths))
                     {
                         if (history != null && recycleBinService != null)
                             operations.Add(new DeleteOperation(target.FullPath, target.IsDirectory, recycleBinService));
@@ -4088,6 +4094,8 @@ namespace FastExplorer.ViewModels.Pages
             }
             finally
             {
+                // Reconcile the selected paths once, including partial changes after a Shell error.
+                if (changedPaths.Count > 0) FileOperationChanges.Notify(changedPaths.ToArray());
                 // Keep completed deletions undoable even if a later target unexpectedly throws.
                 if (operations.Count > 0)
                     history!.AddOperation(operations.Count == 1 ? operations[0]

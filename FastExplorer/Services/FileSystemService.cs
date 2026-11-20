@@ -28,7 +28,7 @@ namespace FastExplorer.Services
         private readonly Action<string, string> _updateMovedTags;
         internal Action<string, bool>? RecycleItemOverride { get; set; }
 
-        private void RecycleItem(string path, bool directory)
+        private void RecycleItem(string path, bool directory, ICollection<string>? changedPaths)
         {
             try
             {
@@ -36,7 +36,11 @@ namespace FastExplorer.Services
                 if (directory) FileSystem.DeleteDirectory(path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
                 else FileSystem.DeleteFile(path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin, UICancelOption.ThrowException);
             }
-            finally { FileOperationChanges.Notify(path); }
+            finally
+            {
+                if (changedPaths == null) FileOperationChanges.Notify(path);
+                else changedPaths.Add(path);
+            }
         }
 
         public FileSystemService(Action<string, string>? updateMovedTags = null)
@@ -566,13 +570,13 @@ namespace FastExplorer.Services
             }
         }
 
-        internal bool DeleteToRecycleBin(DeleteTarget target)
+        internal bool DeleteToRecycleBin(DeleteTarget target, ICollection<string>? changedPaths = null)
         {
             try
             {
                 if (!target.IsOriginalItem) return false;
-                if (target.IsDirectory) return DeleteFolderToRecycleBinWithRetry(target);
-                RecycleItem(target.FullPath, false);
+                if (target.IsDirectory) return DeleteFolderToRecycleBinWithRetry(target, changedPaths);
+                RecycleItem(target.FullPath, false, changedPaths);
                 return IsPathAbsent(target.FullPath);
             }
             catch { return false; }
@@ -588,17 +592,18 @@ namespace FastExplorer.Services
         /// フォルダーをゴミ箱に移動します（リトライ機能付き）
         /// </summary>
         /// <param name="target">削除開始前に識別したフォルダー</param>
-        /// <param name="retry">リトライ回数（デフォルト: 5回）</param>
+        /// <param name="changedPaths">操作後に一覧と照合するパスの収集先</param>
         /// <returns>成功した場合はtrue、それ以外の場合はfalse</returns>
-        private bool DeleteFolderToRecycleBinWithRetry(DeleteTarget target, int retry = 5)
+        private bool DeleteFolderToRecycleBinWithRetry(DeleteTarget target, ICollection<string>? changedPaths)
         {
+            const int retry = 5;
             for (int i = 0; i < retry; i++)
             {
                 try
                 {
                     // リトライの間に作られた同名フォルダーや、差し替わった親に操作を引き継がない。
                     if (!target.IsOriginalItem) return false;
-                    RecycleItem(target.FullPath, true);
+                    RecycleItem(target.FullPath, true, changedPaths);
                     return IsPathAbsent(target.FullPath);
                 }
                 catch (IOException ex) when ((uint)ex.HResult == 0x80070091) // Directory not empty

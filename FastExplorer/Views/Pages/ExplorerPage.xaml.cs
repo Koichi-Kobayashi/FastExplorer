@@ -4474,7 +4474,8 @@ namespace FastExplorer.Views.Pages
 
             // ViewModelのDeleteItemsCommandを実行
             // FileSystemWatcherが自動的にタブを更新するため、明示的なリフレッシュは不要
-            await targetTab.ViewModel.DeleteItemsCommand.ExecuteAsync(null);
+            var command = targetTab.ViewModel.DeleteItemsCommand;
+            if (command.CanExecute(null)) await command.ExecuteAsync(null);
         }
 
         private async void HandleDeleteKey(DataGrid dataGrid)
@@ -4512,7 +4513,8 @@ namespace FastExplorer.Views.Pages
 
             // ViewModelのDeleteItemsCommandを実行
             // FileSystemWatcherが自動的にタブを更新するため、明示的なリフレッシュは不要
-            await targetTab.ViewModel.DeleteItemsCommand.ExecuteAsync(null);
+            var command = targetTab.ViewModel.DeleteItemsCommand;
+            if (command.CanExecute(null)) await command.ExecuteAsync(null);
         }
 
         /// <summary>

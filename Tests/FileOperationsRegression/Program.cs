@@ -30,6 +30,12 @@ internal static partial class Program
         typeof(WindowSettingsService).GetField("_preserveUnreadSettings", fields)!.SetValue(sharedSettings, false);
         try
         {
+            if (args.Contains("--delete-performance"))
+            {
+                CheckDeletePerformance(root, args.Contains("--expect-background"));
+                Console.WriteLine($"PASS: {assertions} delete performance assertions.");
+                return;
+            }
             if (args.Contains("--redo-investigation-only"))
             {
                 CheckRedoInvestigation(root);

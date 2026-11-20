@@ -891,7 +891,8 @@ namespace FastExplorer.ShellContextMenu
                     onMenuItemClicked?.Invoke();
                     wpfContextMenu.IsOpen = false;
 
-                    await explorerViewModel.DeleteItemsCommand.ExecuteAsync(deleteTargets);
+                    var command = explorerViewModel.DeleteItemsCommand;
+                    if (command.CanExecute(deleteTargets)) await command.ExecuteAsync(deleteTargets);
                 };
                 RegisterBuiltIn(deleteMenuItem, "BuiltIn.Delete");
                 wpfContextMenu.Items.Add(deleteMenuItem);
