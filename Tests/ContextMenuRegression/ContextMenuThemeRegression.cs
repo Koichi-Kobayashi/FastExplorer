@@ -1,9 +1,11 @@
+using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using FastExplorer.Services;
 using FastExplorer.ShellContextMenu;
@@ -91,6 +93,7 @@ internal static class ContextMenuThemeRegression
                 wrapper.GetMethod("AttachLazyShellMenu", Hidden)!.Invoke(null, new object?[] { shell, shellMenu, new[] { file }, null, owner });
                 CheckPopup(shell, "Shell extension");
                 assert(!pending.Task.IsCompleted, "Shell loading must remain pending during colour check");
+                CheckShellItemIcons(shell, shellMenu, assert);
             }
             finally { if (shellMenu != null) shellMenu.IsOpen = false; pending.TrySetResult(null); loader.SetValue(null, original); Pump(); }
         }
@@ -98,5 +101,34 @@ internal static class ContextMenuThemeRegression
         {
             foreach (var key in keys) { if (previous[key] == null) owner.Resources.Remove(key); else owner.Resources[key] = previous[key]; }
         }
+    }
+
+    private static void CheckShellItemIcons(MenuItem shell, ContextMenu menu, Action<bool, string> assert)
+    {
+        using var stream = new MemoryStream();
+        var pixels = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Bgra32, null, new byte[] { 0, 0, 255, 255 }, 4);
+        var png = new PngBitmapEncoder();
+        png.Frames.Add(BitmapFrame.Create(pixels));
+        png.Save(stream);
+
+        var items = new List<Win32ContextMenuItem>
+        {
+            new() { Label = "Valid icon", Icon = stream.ToArray() },
+            new() { Label = "Invalid icon", Icon = [1, 2, 3] },
+            new() { Label = "No icon" }
+        };
+        // The session is only used when opening a nested menu or invoking a command.
+        typeof(FilesContextMenuWrapper).GetMethod("PopulateShellItems", Hidden)!.Invoke(null,
+            new object?[] { shell, null, items, menu, new List<Task>(), null });
+        Pump();
+
+        var item = shell.Items.OfType<MenuItem>().Single(child => Equals(child.Header, "Valid icon"));
+        assert(item.Icon is Wpf.Ui.Controls.ImageIcon { Source: BitmapSource { PixelWidth: 1 }, Width: 16, Height: 16 },
+            "Shell items must show their supplied bitmap using a 16-DIP image icon");
+        assert(Walk(item).OfType<Wpf.Ui.Controls.ImageIcon>().Any(icon => icon.IsVisible && ReferenceEquals(icon, item.Icon)),
+            "The submenu template must display the Shell item icon");
+        foreach (string label in new[] { "Invalid icon", "No icon" })
+            assert(shell.Items.OfType<MenuItem>().Single(child => Equals(child.Header, label)).Icon == null,
+                "A missing or undecodable icon must leave the Shell command available");
     }
 }

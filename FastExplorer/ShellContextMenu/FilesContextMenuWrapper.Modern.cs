@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
 using CommunityToolkit.Mvvm.Input;
@@ -244,6 +245,7 @@ public partial class FilesContextMenuWrapper
             var item = new MenuItem { Header = data.Label.Replace("&", ""), Background = menu.Background,
                 Foreground = menu.Foreground, MinHeight = 32, Padding = new Thickness(8, 6, 8, 6),
                 IsEnabled = (data.State & 3) == 0, IsChecked = (data.State & 8) != 0 };
+            if (CreateShellItemIcon(data.Icon) is { } icon) item.Icon = icon;
             if (data.SubItems != null)
             {
                 bool loaded = false;
@@ -297,6 +299,28 @@ public partial class FilesContextMenuWrapper
                 };
             }
             parent.Items.Add(item);
+        }
+    }
+
+    private static ImageIcon? CreateShellItemIcon(byte[]? iconData)
+    {
+        if (iconData is not { Length: > 0 }) return null;
+
+        try
+        {
+            using var stream = new MemoryStream(iconData);
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.StreamSource = stream;
+            bitmap.EndInit();
+            bitmap.Freeze();
+            return new ImageIcon { Source = bitmap, Width = 16, Height = 16 };
+        }
+        catch (Exception ex) when (ex is FormatException or IOException or NotSupportedException)
+        {
+            System.Diagnostics.Debug.WriteLine(ex);
+            return null;
         }
     }
 }
