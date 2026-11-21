@@ -980,6 +980,63 @@
       </Border>
     </DataTemplate>
 
+    <Style x:Key="HomeSectionExpanderStyle" TargetType="Expander">
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Expander">
+            <DockPanel>
+              <ToggleButton
+                x:Name="HeaderSite"
+                Content="{TemplateBinding Header}"
+                DockPanel.Dock="Top"
+                FocusVisualStyle="{DynamicResource DefaultControlFocusVisualStyle}"
+                FontSize="13"
+                FontWeight="SemiBold"
+                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                KeyboardNavigation.AcceptsReturn="True">
+                <ToggleButton.Template>
+                  <ControlTemplate TargetType="ToggleButton">
+                    <Border
+                      x:Name="HeaderBackground"
+                      Padding="4,5"
+                      Background="Transparent"
+                      CornerRadius="4">
+                      <StackPanel Orientation="Horizontal">
+                        <uiControls:SymbolIcon
+                          x:Name="Chevron"
+                          Margin="0,0,6,0"
+                          VerticalAlignment="Center"
+                          FontSize="12"
+                          Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                          Symbol="ChevronRight12" />
+                        <ContentPresenter VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsChecked" Value="True">
+                        <Setter TargetName="Chevron" Property="Symbol" Value="ChevronDown12" />
+                      </Trigger>
+                      <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="HeaderBackground" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+              <ContentPresenter x:Name="SectionContent" Margin="0,6,0,0" Visibility="Collapsed" />
+            </DockPanel>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsExpanded" Value="True">
+                <Setter TargetName="SectionContent" Property="Visibility" Value="Visible" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <DataTemplate x:Key="ExplorerHomeContentTemplate" DataType="{x:Type models:ExplorerTab}">
       <ScrollViewer
         x:Name="HomePageScrollViewer"
@@ -989,45 +1046,45 @@
         VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="16">
           <!--  クイックアクセス  -->
-          <StackPanel Margin="0,0,0,24" Visibility="{Binding ViewModel.IsQuickAccessWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <TextBlock
-              Margin="0,0,0,12"
-              FontSize="16"
-              FontWeight="SemiBold"
-              Text="{localization:LocalizationHelperExtension QuickAccess}" />
+          <Expander
+            Header="{localization:LocalizationHelperExtension QuickAccess}"
+            IsExpanded="{Binding IsHomeQuickAccessExpanded, Mode=TwoWay}"
+            Margin="0,0,0,12"
+            Style="{StaticResource HomeSectionExpanderStyle}"
+            Visibility="{Binding ViewModel.IsQuickAccessWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <StackPanel>
+              <!--  ピン留めされたフォルダー  -->
+              <controls:HomeItemsControl ItemsSource="{Binding ViewModel.PinnedFolders, Mode=OneWay}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="6" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <StaticResource ResourceKey="PinnedFolderTemplate" />
+                </ItemsControl.ItemTemplate>
+              </controls:HomeItemsControl>
 
-            <!--  ピン留めされたフォルダー  -->
-            <controls:HomeItemsControl ItemsSource="{Binding ViewModel.PinnedFolders, Mode=OneWay}">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <UniformGrid Columns="6" />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <StaticResource ResourceKey="PinnedFolderTemplate" />
-              </ItemsControl.ItemTemplate>
-            </controls:HomeItemsControl>
-
-            <!--  最近使用したフォルダー  -->
-            <controls:HomeItemsControl Margin="0,16,0,0" ItemsSource="{Binding ViewModel.RecentFoldersList, Mode=OneWay}">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <UniformGrid Columns="6" />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <StaticResource ResourceKey="PinnedFolderTemplate" />
-              </ItemsControl.ItemTemplate>
-            </controls:HomeItemsControl>
-          </StackPanel>
+              <!--  最近使用したフォルダー  -->
+              <controls:HomeItemsControl Margin="0,16,0,0" ItemsSource="{Binding ViewModel.RecentFoldersList, Mode=OneWay}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="6" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <StaticResource ResourceKey="PinnedFolderTemplate" />
+                </ItemsControl.ItemTemplate>
+              </controls:HomeItemsControl>
+            </StackPanel>
+          </Expander>
 
           <!--  ドライブ  -->
-          <StackPanel Margin="0,0,0,24">
-            <TextBlock
-              Margin="0,0,0,12"
-              FontSize="16"
-              FontWeight="SemiBold"
-              Text="{localization:LocalizationHelperExtension Drives}" />
+          <Expander
+            Header="{localization:LocalizationHelperExtension Drives}"
+            IsExpanded="{Binding IsHomeDrivesExpanded, Mode=TwoWay}"
+            Margin="0,0,0,12"
+            Style="{StaticResource HomeSectionExpanderStyle}">
             <controls:HomeItemsControl ItemsSource="{Binding ViewModel.Drives, Mode=OneWay}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
@@ -1038,15 +1095,15 @@
                 <StaticResource ResourceKey="DriveTemplate" />
               </ItemsControl.ItemTemplate>
             </controls:HomeItemsControl>
-          </StackPanel>
+          </Expander>
 
           <!--  ネットワークの場所  -->
-          <StackPanel Margin="0,0,0,24" Visibility="{Binding ViewModel.IsNetworkPlacesWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <TextBlock
-              Margin="0,0,0,12"
-              FontSize="16"
-              FontWeight="SemiBold"
-              Text="{localization:LocalizationHelperExtension NetworkPlaces}" />
+          <Expander
+            Header="{localization:LocalizationHelperExtension NetworkPlaces}"
+            IsExpanded="{Binding IsHomeNetworkPlacesExpanded, Mode=TwoWay}"
+            Margin="0,0,0,12"
+            Style="{StaticResource HomeSectionExpanderStyle}"
+            Visibility="{Binding ViewModel.IsNetworkPlacesWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
             <Border
               Padding="12"
               Background="{DynamicResource ControlFillColorDefaultBrush}"
@@ -1070,15 +1127,14 @@
                   Content="{localization:LocalizationHelperExtension Disable}" />
               </Grid>
             </Border>
-          </StackPanel>
+          </Expander>
 
           <!--  最近使用したファイル  -->
-          <StackPanel Margin="0,0,0,0" Visibility="{Binding ViewModel.IsRecentFilesWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <TextBlock
-              Margin="0,0,0,12"
-              FontSize="16"
-              FontWeight="SemiBold"
-              Text="{localization:LocalizationHelperExtension RecentFiles}" />
+          <Expander
+            Header="{localization:LocalizationHelperExtension RecentFiles}"
+            IsExpanded="{Binding IsHomeRecentFilesExpanded, Mode=TwoWay}"
+            Style="{StaticResource HomeSectionExpanderStyle}"
+            Visibility="{Binding ViewModel.IsRecentFilesWidgetEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
             <controls:HomeItemsControl ItemsSource="{Binding ViewModel.RecentFilesList, Mode=OneWay}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
@@ -1089,7 +1145,7 @@
                 <StaticResource ResourceKey="RecentFileTemplate" />
               </ItemsControl.ItemTemplate>
             </controls:HomeItemsControl>
-          </StackPanel>
+          </Expander>
         </StackPanel>
       </ScrollViewer>
     </DataTemplate>
