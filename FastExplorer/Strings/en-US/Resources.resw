@@ -1134,6 +1134,12 @@ Ctrl+C, X, V: copy, cut, paste / Ctrl+Z, Y: undo, redo
   <data name="ShowWindowBorder" xml:space="preserve"><value>Show colored borders when multiple windows are open</value></data>
   <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>Borders appear only when there are two or more windows, including windows in the tray. Each window gets a different identification color, also used by its tray icon badge and preview border.</value></data>
   <data name="GuideUnreleased" xml:space="preserve"><value>Unreleased</value></data>
+  <data name="DownloadsThisWeek" xml:space="preserve"><value>Earlier this week</value></data>
+  <data name="DownloadsLastWeek" xml:space="preserve"><value>Last week</value></data>
+  <data name="DownloadsThisMonth" xml:space="preserve"><value>Earlier this month</value></data>
+  <data name="DownloadsLastMonth" xml:space="preserve"><value>Last month</value></data>
+  <data name="DownloadsThisYear" xml:space="preserve"><value>Earlier this year</value></data>
+  <data name="DownloadsOlder" xml:space="preserve"><value>A long time ago</value></data>
   <data name="FutureDateGroup" xml:space="preserve">
     <value>Future</value>
   </data>

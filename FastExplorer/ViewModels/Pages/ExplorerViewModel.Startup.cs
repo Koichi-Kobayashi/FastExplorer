@@ -1,4 +1,3 @@
-using System.IO;
 using System.Windows.Threading;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
@@ -36,9 +35,8 @@ public partial class ExplorerViewModel
             Items is not FileSystemItemCollection { Count: 0 } items || _cachedDispatcher is not { } dispatcher ||
             !dispatcher.CheckAccess()) return false;
 
-        // ダウンロードは更新日時順に切り替えるため、通常の読み込みへ渡す。
-        var downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-        if (NavigationPathIdentity.Equals(path, downloads)) return false;
+        // ダウンロードは更新日のグループ化と並べ替えを適用する通常の読み込みへ渡す。
+        if (IsDownloadsPath(path)) return false;
         if (!StartupDirectoryPrefetch.Shared.TryTakeReady(path, 8192, out var prepared)) return false;
 
         CancelPendingUiWork();

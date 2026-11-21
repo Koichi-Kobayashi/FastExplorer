@@ -1134,6 +1134,12 @@ Ctrl+C, X, V: 복사, 잘라내기, 붙여넣기 / Ctrl+Z, Y: 실행 취소, 다
   <data name="ShowWindowBorder" xml:space="preserve"><value>여러 창이 열려 있을 때 색상 테두리 표시</value></data>
   <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>트레이에 있는 창을 포함해 창이 두 개 이상일 때만 테두리를 표시합니다. 각 창에는 서로 다른 식별 색상이 지정되며, 트레이 아이콘 배지와 미리 보기 테두리에도 같은 색상이 사용됩니다.</value></data>
   <data name="GuideUnreleased" xml:space="preserve"><value>미출시</value></data>
+  <data name="DownloadsThisWeek" xml:space="preserve"><value>이번 주 초반</value></data>
+  <data name="DownloadsLastWeek" xml:space="preserve"><value>지난주</value></data>
+  <data name="DownloadsThisMonth" xml:space="preserve"><value>이달 초반</value></data>
+  <data name="DownloadsLastMonth" xml:space="preserve"><value>지난달</value></data>
+  <data name="DownloadsThisYear" xml:space="preserve"><value>올해 초반</value></data>
+  <data name="DownloadsOlder" xml:space="preserve"><value>오래전</value></data>
   <data name="FutureDateGroup" xml:space="preserve">
     <value>미래</value>
   </data>

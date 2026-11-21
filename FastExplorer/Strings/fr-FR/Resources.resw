@@ -1134,6 +1134,12 @@ Ctrl+C, X, V : copier, couper, coller / Ctrl+Z, Y : annuler, rétablir
   <data name="ShowWindowBorder" xml:space="preserve"><value>Afficher des bordures colorées lorsque plusieurs fenêtres sont ouvertes</value></data>
   <data name="WindowIdentityBorderDescription" xml:space="preserve"><value>Les bordures apparaissent uniquement à partir de deux fenêtres, y compris celles dans la zone de notification. Chaque fenêtre reçoit une couleur distincte, également utilisée pour le badge de son icône de notification et la bordure de son aperçu.</value></data>
   <data name="GuideUnreleased" xml:space="preserve"><value>Non publié</value></data>
+  <data name="DownloadsThisWeek" xml:space="preserve"><value>Plus tôt cette semaine</value></data>
+  <data name="DownloadsLastWeek" xml:space="preserve"><value>La semaine dernière</value></data>
+  <data name="DownloadsThisMonth" xml:space="preserve"><value>Plus tôt ce mois-ci</value></data>
+  <data name="DownloadsLastMonth" xml:space="preserve"><value>Le mois dernier</value></data>
+  <data name="DownloadsThisYear" xml:space="preserve"><value>Plus tôt cette année</value></data>
+  <data name="DownloadsOlder" xml:space="preserve"><value>Il y a longtemps</value></data>
   <data name="FutureDateGroup" xml:space="preserve">
     <value>À venir</value>
   </data>

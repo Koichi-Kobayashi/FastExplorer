@@ -876,6 +876,72 @@
       </Setter>
     </Style>
 
+    <Style x:Key="DownloadsDateGroupContainerStyle" TargetType="{x:Type GroupItem}">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="{x:Type GroupItem}">
+            <Expander
+              AutomationProperties.Name="{Binding Name}"
+              Focusable="False"
+              IsExpanded="{Binding Name.IsExpanded, Mode=TwoWay}">
+              <Expander.Template>
+                <ControlTemplate TargetType="{x:Type Expander}">
+                  <DockPanel>
+                    <ToggleButton
+                      x:Name="HeaderSite"
+                      AutomationProperties.Name="{Binding Name}"
+                      DockPanel.Dock="Top"
+                      FocusVisualStyle="{DynamicResource DefaultControlFocusVisualStyle}"
+                      IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                      KeyboardNavigation.AcceptsReturn="True">
+                      <ToggleButton.Template>
+                        <ControlTemplate TargetType="{x:Type ToggleButton}">
+                          <Border x:Name="HeaderBackground" Padding="8,5" Background="Transparent">
+                            <StackPanel Orientation="Horizontal">
+                              <uiControls:SymbolIcon
+                                x:Name="Chevron"
+                                Margin="0,0,6,0"
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Symbol="ChevronRight12" />
+                              <TextBlock VerticalAlignment="Center" FontWeight="SemiBold"
+                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="{Binding Name}" />
+                              <TextBlock Margin="8,0,0,0" VerticalAlignment="Center"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding ItemCount, StringFormat='({0})'}" />
+                            </StackPanel>
+                          </Border>
+                          <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                              <Setter TargetName="Chevron" Property="Symbol" Value="ChevronDown12" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                              <Setter TargetName="HeaderBackground" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                            </Trigger>
+                          </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                      </ToggleButton.Template>
+                    </ToggleButton>
+                    <ContentPresenter x:Name="GroupRows" Visibility="Collapsed" />
+                  </DockPanel>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsExpanded" Value="True">
+                      <Setter TargetName="GroupRows" Property="Visibility" Value="Visible" />
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Expander.Template>
+              <ItemsPresenter />
+            </Expander>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <helpers:DownloadsDateGroupStyleSelector x:Key="ListGroupStyleSelector"
+      DateGroupStyle="{StaticResource DownloadsDateGroupContainerStyle}" OtherGroupStyle="{StaticResource GroupContainerStyle}" />
+    <helpers:DownloadsDateGroupStyleSelector x:Key="DetailsGroupStyleSelector"
+      DateGroupStyle="{StaticResource DownloadsDateGroupContainerStyle}" />
+
     <!--  最近使用したファイルのDataTemplate  -->
     <DataTemplate x:Key="RecentFileTemplate" DataType="{x:Type models:FileSystemItem}">
       <Border
@@ -1396,7 +1462,7 @@
             </Style>
           </ListView.Resources>
           <ListView.GroupStyle>
-            <GroupStyle ContainerStyle="{StaticResource GroupContainerStyle}" HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
+            <GroupStyle ContainerStyleSelector="{StaticResource ListGroupStyleSelector}" HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
           </ListView.GroupStyle>
           <ListView.Style>
             <Style TargetType="ListView">
@@ -1585,7 +1651,11 @@
           Template="{StaticResource FileDataGridTemplate}"
           UseLayoutRounding="True"
           VirtualizingStackPanel.CacheLength="2,2"
-          VirtualizingStackPanel.CacheLengthUnit="Item">
+          VirtualizingStackPanel.CacheLengthUnit="Item"
+          VirtualizingStackPanel.IsVirtualizingWhenGrouping="True">
+          <DataGrid.GroupStyle>
+            <GroupStyle ContainerStyleSelector="{StaticResource DetailsGroupStyleSelector}" HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
+          </DataGrid.GroupStyle>
           <DataGrid.Resources>
             <!--  DataGridColumn から ViewModel を参照するため  -->
             <SolidColorBrush x:Key="DebugGridLineBrush" Color="#80FF0000" />
@@ -2922,7 +2992,7 @@
                 </Style>
               </ListView.Resources>
               <ListView.GroupStyle>
-                <GroupStyle ContainerStyle="{StaticResource GroupContainerStyle}" HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
+                <GroupStyle ContainerStyleSelector="{StaticResource ListGroupStyleSelector}" HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
               </ListView.GroupStyle>
               <ListView.Style>
                 <Style TargetType="ListView">
@@ -3103,7 +3173,11 @@
               Template="{StaticResource FileDataGridTemplate}"
               UseLayoutRounding="True"
               VirtualizingStackPanel.CacheLength="2,2"
-              VirtualizingStackPanel.CacheLengthUnit="Item">
+              VirtualizingStackPanel.CacheLengthUnit="Item"
+              VirtualizingStackPanel.IsVirtualizingWhenGrouping="True">
+              <DataGrid.GroupStyle>
+                <GroupStyle ContainerStyleSelector="{StaticResource DetailsGroupStyleSelector}" HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
+              </DataGrid.GroupStyle>
               <DataGrid.Resources>
                 <!--  DataGridColumn から ViewModel を参照するため  -->
                 <helpers:BindingProxy x:Key="CellDensityProxy" Data="{Binding ViewModel}" />

@@ -3193,6 +3193,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">キーイベント引数</param>
         private async void ExplorerPage_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (IsDateGroupHeaderActivation(e)) return;
             if (TryRefreshActivePaneShortcut(e)) return;
 
             UpdateDebugGridLinesState();
@@ -3940,6 +3941,13 @@ namespace FastExplorer.Views.Pages
             }
         }
 
+        private static bool IsDateGroupHeaderActivation(KeyEventArgs e) =>
+            e.Key is Key.Space or Key.Enter &&
+            e.OriginalSource is ToggleButton
+            {
+                TemplatedParent: Expander { DataContext: CollectionViewGroup { Name: DownloadsDateGroupConverter.GroupName } }
+            };
+
         /// <summary>
         /// リストビューでキーが押されたときに呼び出されます
         /// </summary>
@@ -3947,6 +3955,7 @@ namespace FastExplorer.Views.Pages
         /// <param name="e">キーイベント引数</param>
         private async void ListView_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (IsDateGroupHeaderActivation(e)) return;
             if (TryRefreshActivePaneShortcut(e)) return;
 
             // 名前編集中は、TextBox側の入力（Backspace等）を優先する
