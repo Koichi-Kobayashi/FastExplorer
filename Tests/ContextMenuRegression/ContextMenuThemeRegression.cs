@@ -96,12 +96,60 @@ internal static class ContextMenuThemeRegression
                 CheckShellItemIcons(shell, shellMenu, assert);
             }
             finally { if (shellMenu != null) shellMenu.IsOpen = false; pending.TrySetResult(null); loader.SetValue(null, original); Pump(); }
+
+            CheckRootMenuAlignment(owner, vm, settings, file, assert);
         }
         finally
         {
             foreach (var key in keys) { if (previous[key] == null) owner.Resources.Remove(key); else owner.Resources[key] = previous[key]; }
         }
     }
+
+    private static void CheckRootMenuAlignment(Window owner, ExplorerViewModel vm, WindowSettingsService settings,
+        string file, Action<bool, string> assert)
+    {
+        var current = settings.GetSettings();
+        var favorites = current.ContextMenuFavorites;
+        var selectedMenu = typeof(FilesContextMenuWrapper).GetField("_currentContextMenu", Hidden)!;
+        ContextMenu? menu = null;
+        try
+        {
+            current.ContextMenuFavorites = ["BuiltIn.CopyPath", "BuiltIn.Refresh"];
+            FilesContextMenuWrapper.ShowContextMenu([file], owner, 0, 0, placementTarget: owner, explorerViewModel: vm);
+            menu = (ContextMenu)selectedMenu.GetValue(null)!;
+            CheckAlignment(menu);
+            menu.IsOpen = false;
+            Pump();
+
+            menu = new ListViewEmptyAreaContextMenu(currentPath: Path.GetDirectoryName(file), explorerViewModel: vm)
+                { PlacementTarget = owner, StaysOpen = true, IsOpen = true };
+            CheckAlignment(menu);
+        }
+        finally
+        {
+            if (menu != null) menu.IsOpen = false;
+            current.ContextMenuFavorites = favorites;
+            Pump();
+        }
+
+        void CheckAlignment(ContextMenu contextMenu)
+        {
+            Pump();
+            var items = contextMenu.Items.OfType<MenuItem>().Where(item => item.Visibility == Visibility.Visible).ToArray();
+            var shell = items.Single(item => Equals(item.Header, "Shell extensions"));
+            var favorite = items.Single(item => Equals(item.Header, "★ よく使う操作"));
+            assert(shell.Icon is Wpf.Ui.Controls.ImageIcon { Source: null } &&
+                favorite.Icon is Wpf.Ui.Controls.ImageIcon { Source: null }, "Root submenu headers without images must reserve space");
+            var left = HeaderLeft(shell, contextMenu);
+            foreach (var item in items)
+                assert(Math.Abs(HeaderLeft(item, contextMenu) - left) < 0.01,
+                    $"{item.Uid} ({item.Header}) must align with Shell extensions");
+        }
+    }
+
+    private static double HeaderLeft(MenuItem item, Visual ancestor) => Walk(item).OfType<ContentPresenter>()
+        .First(presenter => Equals(presenter.Content, item.Header))
+        .TransformToAncestor(ancestor).Transform(new Point()).X;
 
     private static void CheckShellItemIcons(MenuItem shell, ContextMenu menu, Action<bool, string> assert)
     {
@@ -115,7 +163,9 @@ internal static class ContextMenuThemeRegression
         {
             new() { Label = "Valid icon", Icon = stream.ToArray() },
             new() { Label = "Invalid icon", Icon = [1, 2, 3] },
-            new() { Label = "No icon" }
+            new() { Label = "No icon" },
+            new() { Label = "Nested menu with icon", Icon = stream.ToArray(), SubItems = [] },
+            new() { Label = "Nested menu without icon", SubItems = [] }
         };
         // The session is only used when opening a nested menu or invoking a command.
         typeof(FilesContextMenuWrapper).GetMethod("PopulateShellItems", Hidden)!.Invoke(null,
@@ -127,8 +177,17 @@ internal static class ContextMenuThemeRegression
             "Shell items must show their supplied bitmap using a 16-DIP image icon");
         assert(Walk(item).OfType<Wpf.Ui.Controls.ImageIcon>().Any(icon => icon.IsVisible && ReferenceEquals(icon, item.Icon)),
             "The submenu template must display the Shell item icon");
-        foreach (string label in new[] { "Invalid icon", "No icon" })
-            assert(shell.Items.OfType<MenuItem>().Single(child => Equals(child.Header, label)).Icon == null,
-                "A missing or undecodable icon must leave the Shell command available");
+
+        var popupContent = (Visual)((Popup)shell.Template.FindName("Popup", shell)).Child;
+        var expectedLeft = HeaderLeft(item, popupContent);
+        foreach (var data in items.Skip(1))
+        {
+            var child = shell.Items.OfType<MenuItem>().Single(entry => Equals(entry.Header, data.Label));
+            assert(Math.Abs(HeaderLeft(child, popupContent) - expectedLeft) < 0.01,
+                $"{data.Label} must align with the Shell command that has an icon");
+            if (data.Label != "Nested menu with icon")
+                assert(child.IsEnabled && child.Icon is Wpf.Ui.Controls.ImageIcon { Source: null },
+                    "A missing or undecodable image must reserve the icon space and leave the item available");
+        }
     }
 }

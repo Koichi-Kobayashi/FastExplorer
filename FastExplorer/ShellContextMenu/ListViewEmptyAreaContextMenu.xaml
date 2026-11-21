@@ -12,15 +12,16 @@
     x:Name="LayoutMenuItem"
     MinHeight="32"
     Padding="-8,6,8,6">
+    <ui:MenuItem.Icon>
+      <ui:SymbolIcon
+        x:Name="LayoutIcon"
+        Width="16"
+        Height="16"
+        VerticalAlignment="Center"
+        Symbol="Grid24" />
+    </ui:MenuItem.Icon>
     <ui:MenuItem.Header>
       <StackPanel Background="Transparent" Orientation="Horizontal">
-        <ui:SymbolIcon
-          x:Name="LayoutIcon"
-          Width="16"
-          Height="16"
-          Margin="-8,0,12,0"
-          VerticalAlignment="Center"
-          Symbol="Grid24" />
         <TextBlock
           x:Name="LayoutText"
           VerticalAlignment="Center"
@@ -34,15 +35,16 @@
     x:Name="SortMenuItem"
     MinHeight="32"
     Padding="-8,6,8,6">
+    <ui:MenuItem.Icon>
+      <ui:SymbolIcon
+        x:Name="SortIcon"
+        Width="16"
+        Height="16"
+        VerticalAlignment="Center"
+        Symbol="ArrowSort24" />
+    </ui:MenuItem.Icon>
     <ui:MenuItem.Header>
       <StackPanel Background="Transparent" Orientation="Horizontal">
-        <ui:SymbolIcon
-          x:Name="SortIcon"
-          Width="16"
-          Height="16"
-          Margin="-8,0,12,0"
-          VerticalAlignment="Center"
-          Symbol="ArrowSort24" />
         <TextBlock
           x:Name="SortText"
           VerticalAlignment="Center"
@@ -64,15 +66,16 @@
     x:Name="GroupMenuItem"
     MinHeight="32"
     Padding="-8,6,8,6">
+    <ui:MenuItem.Icon>
+      <ui:SymbolIcon
+        x:Name="GroupIcon"
+        Width="16"
+        Height="16"
+        VerticalAlignment="Center"
+        Symbol="GroupList24" />
+    </ui:MenuItem.Icon>
     <ui:MenuItem.Header>
       <StackPanel Background="Transparent" Orientation="Horizontal">
-        <ui:SymbolIcon
-          x:Name="GroupIcon"
-          Width="16"
-          Height="16"
-          Margin="-8,0,12,0"
-          VerticalAlignment="Center"
-          Symbol="GroupList24" />
         <TextBlock
           x:Name="GroupText"
           VerticalAlignment="Center"
@@ -90,15 +93,16 @@
     x:Name="OpenMenuItem"
     MinHeight="32"
     Padding="-8,6,8,6">
+    <ui:MenuItem.Icon>
+      <ui:SymbolIcon
+        x:Name="OpenIcon"
+        Width="16"
+        Height="16"
+        VerticalAlignment="Center"
+        Symbol="Open24" />
+    </ui:MenuItem.Icon>
     <ui:MenuItem.Header>
       <StackPanel Orientation="Horizontal">
-        <ui:SymbolIcon
-          x:Name="OpenIcon"
-          Width="16"
-          Height="16"
-          Margin="-8,0,12,0"
-          VerticalAlignment="Center"
-          Symbol="Open24" />
         <TextBlock
           x:Name="OpenText"
           VerticalAlignment="Center"
@@ -112,15 +116,16 @@
     x:Name="OpenWithMenuItem"
     MinHeight="32"
     Padding="-8,6,8,6">
+    <ui:MenuItem.Icon>
+      <ui:SymbolIcon
+        x:Name="OpenWithIcon"
+        Width="16"
+        Height="16"
+        VerticalAlignment="Center"
+        Symbol="Document24" />
+    </ui:MenuItem.Icon>
     <ui:MenuItem.Header>
       <StackPanel Orientation="Horizontal">
-        <ui:SymbolIcon
-          x:Name="OpenWithIcon"
-          Width="16"
-          Height="16"
-          Margin="-8,0,12,0"
-          VerticalAlignment="Center"
-          Symbol="Document24" />
         <TextBlock
           x:Name="OpenWithText"
           VerticalAlignment="Center"
@@ -136,15 +141,16 @@
     x:Name="RefreshMenuItem"
     MinHeight="32"
     Padding="-8,6,8,6">
+    <ui:MenuItem.Icon>
+      <ui:SymbolIcon
+        x:Name="RefreshIcon"
+        Width="16"
+        Height="16"
+        VerticalAlignment="Center"
+        Symbol="ArrowClockwise24" />
+    </ui:MenuItem.Icon>
     <ui:MenuItem.Header>
       <StackPanel Orientation="Horizontal">
-        <ui:SymbolIcon
-          x:Name="RefreshIcon"
-          Width="16"
-          Height="16"
-          Margin="-8,0,12,0"
-          VerticalAlignment="Center"
-          Symbol="ArrowClockwise24" />
         <TextBlock
           x:Name="RefreshText"
           VerticalAlignment="Center"
@@ -166,15 +172,16 @@
     x:Name="NewMenuItem"
     MinHeight="32"
     Padding="-8,6,8,6">
+    <ui:MenuItem.Icon>
+      <ui:SymbolIcon
+        x:Name="NewIcon"
+        Width="16"
+        Height="16"
+        VerticalAlignment="Center"
+        Symbol="AddCircle24" />
+    </ui:MenuItem.Icon>
     <ui:MenuItem.Header>
       <StackPanel Background="Transparent" Orientation="Horizontal">
-        <ui:SymbolIcon
-          x:Name="NewIcon"
-          Width="16"
-          Height="16"
-          Margin="-8,0,12,0"
-          VerticalAlignment="Center"
-          Symbol="AddCircle24" />
         <TextBlock
           x:Name="NewText"
           VerticalAlignment="Center"
@@ -191,15 +198,16 @@
     x:Name="PasteShortcutMenuItem"
     MinHeight="32"
     Padding="-8,6,8,6">
+    <ui:MenuItem.Icon>
+      <ui:SymbolIcon
+        x:Name="PasteShortcutIcon"
+        Width="16"
+        Height="16"
+        VerticalAlignment="Center"
+        Symbol="Document24" />
+    </ui:MenuItem.Icon>
     <ui:MenuItem.Header>
       <StackPanel Orientation="Horizontal">
-        <ui:SymbolIcon
-          x:Name="PasteShortcutIcon"
-          Width="16"
-          Height="16"
-          Margin="-8,0,12,0"
-          VerticalAlignment="Center"
-          Symbol="Document24" />
         <TextBlock
           x:Name="PasteShortcutText"
           VerticalAlignment="Center"
@@ -213,15 +221,16 @@
     x:Name="PinToSidebarMenuItem"
     MinHeight="32"
     Padding="-8,6,8,6">
+    <ui:MenuItem.Icon>
+      <ui:SymbolIcon
+        x:Name="PinToSidebarIcon"
+        Width="16"
+        Height="16"
+        VerticalAlignment="Center"
+        Symbol="Star24" />
+    </ui:MenuItem.Icon>
     <ui:MenuItem.Header>
       <StackPanel Orientation="Horizontal">
-        <ui:SymbolIcon
-          x:Name="PinToSidebarIcon"
-          Width="16"
-          Height="16"
-          Margin="-8,0,12,0"
-          VerticalAlignment="Center"
-          Symbol="Star24" />
         <TextBlock
           x:Name="PinToSidebarText"
           VerticalAlignment="Center"
@@ -235,15 +244,16 @@
     x:Name="PinToStartMenuItem"
     MinHeight="32"
     Padding="-8,6,8,6">
+    <ui:MenuItem.Icon>
+      <ui:SymbolIcon
+        x:Name="PinToStartIcon"
+        Width="16"
+        Height="16"
+        VerticalAlignment="Center"
+        Symbol="Star24" />
+    </ui:MenuItem.Icon>
     <ui:MenuItem.Header>
       <StackPanel Orientation="Horizontal">
-        <ui:SymbolIcon
-          x:Name="PinToStartIcon"
-          Width="16"
-          Height="16"
-          Margin="-8,0,12,0"
-          VerticalAlignment="Center"
-          Symbol="Star24" />
         <TextBlock
           x:Name="PinToStartText"
           VerticalAlignment="Center"
@@ -259,15 +269,16 @@
     x:Name="OpenTerminalMenuItem"
     MinHeight="32"
     Padding="-8,6,8,6">
+    <ui:MenuItem.Icon>
+      <ui:SymbolIcon
+        x:Name="OpenTerminalIcon"
+        Width="16"
+        Height="16"
+        VerticalAlignment="Center"
+        Symbol="WindowConsole20" />
+    </ui:MenuItem.Icon>
     <ui:MenuItem.Header>
       <StackPanel Orientation="Horizontal">
-        <ui:SymbolIcon
-          x:Name="OpenTerminalIcon"
-          Width="16"
-          Height="16"
-          Margin="-8,0,12,0"
-          VerticalAlignment="Center"
-          Symbol="WindowConsole20" />
         <TextBlock
           x:Name="OpenTerminalText"
           VerticalAlignment="Center"
@@ -289,15 +300,16 @@
     x:Name="PropertiesMenuItem"
     MinHeight="32"
     Padding="-8,6,8,6">
+    <ui:MenuItem.Icon>
+      <ui:SymbolIcon
+        x:Name="PropertiesIcon"
+        Width="16"
+        Height="16"
+        VerticalAlignment="Center"
+        Symbol="Settings24" />
+    </ui:MenuItem.Icon>
     <ui:MenuItem.Header>
       <StackPanel Orientation="Horizontal">
-        <ui:SymbolIcon
-          x:Name="PropertiesIcon"
-          Width="16"
-          Height="16"
-          Margin="-8,0,12,0"
-          VerticalAlignment="Center"
-          Symbol="Settings24" />
         <TextBlock
           x:Name="PropertiesText"
           VerticalAlignment="Center"
@@ -308,15 +320,16 @@
 
   <!--  読み込み中...（サブメニュー）- 通常は非表示、必要に応じて表示  -->
   <ui:MenuItem x:Name="LoadingMenuItem" Visibility="Collapsed">
+    <ui:MenuItem.Icon>
+      <ui:SymbolIcon
+        x:Name="LoadingIcon"
+        Width="16"
+        Height="16"
+        VerticalAlignment="Center"
+        Symbol="MoreHorizontal24" />
+    </ui:MenuItem.Icon>
     <ui:MenuItem.Header>
       <StackPanel Orientation="Horizontal">
-        <ui:SymbolIcon
-          x:Name="LoadingIcon"
-          Width="16"
-          Height="16"
-          Margin="-8,0,12,0"
-          VerticalAlignment="Center"
-          Symbol="MoreHorizontal24" />
         <TextBlock
           x:Name="LoadingText"
           VerticalAlignment="Center"
