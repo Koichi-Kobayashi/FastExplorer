@@ -896,7 +896,7 @@
                       KeyboardNavigation.AcceptsReturn="True">
                       <ToggleButton.Template>
                         <ControlTemplate TargetType="{x:Type ToggleButton}">
-                          <Border x:Name="HeaderBackground" Padding="8,5" Background="Transparent">
+                          <Border Padding="8,5" Background="Transparent">
                             <StackPanel Orientation="Horizontal">
                               <uiControls:SymbolIcon
                                 x:Name="Chevron"
@@ -914,9 +914,6 @@
                           <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
                               <Setter TargetName="Chevron" Property="Symbol" Value="ChevronDown12" />
-                            </Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
-                              <Setter TargetName="HeaderBackground" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
                             </Trigger>
                           </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -998,11 +995,7 @@
                 KeyboardNavigation.AcceptsReturn="True">
                 <ToggleButton.Template>
                   <ControlTemplate TargetType="ToggleButton">
-                    <Border
-                      x:Name="HeaderBackground"
-                      Padding="4,5"
-                      Background="Transparent"
-                      CornerRadius="4">
+                    <Border Padding="4,5" Background="Transparent">
                       <StackPanel Orientation="Horizontal">
                         <uiControls:SymbolIcon
                           x:Name="Chevron"
@@ -1017,9 +1010,6 @@
                     <ControlTemplate.Triggers>
                       <Trigger Property="IsChecked" Value="True">
                         <Setter TargetName="Chevron" Property="Symbol" Value="ChevronDown12" />
-                      </Trigger>
-                      <Trigger Property="IsMouseOver" Value="True">
-                        <Setter TargetName="HeaderBackground" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
                       </Trigger>
                     </ControlTemplate.Triggers>
                   </ControlTemplate>
