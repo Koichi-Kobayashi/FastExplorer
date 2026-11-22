@@ -1410,7 +1410,7 @@
             <Border
               x:Name="SearchBorder"
               Grid.Column="9"
-              Width="100"
+              Width="200"
               Margin="8,0,0,0"
               Padding="8,4"
               Background="{DynamicResource ControlFillColorSecondaryBrush}"
@@ -2916,7 +2916,7 @@
                 <Border
                   x:Name="SearchBorderNormal"
                   Grid.Column="9"
-                  Width="100"
+                  Width="200"
                   Margin="8,0,0,0"
                   Padding="8,4"
                   Background="{DynamicResource ControlFillColorSecondaryBrush}"
