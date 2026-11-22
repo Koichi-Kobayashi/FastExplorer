@@ -1140,6 +1140,9 @@ Ctrl+C, X, V : copier, couper, coller / Ctrl+Z, Y : annuler, rétablir
   <data name="DownloadsLastMonth" xml:space="preserve"><value>Le mois dernier</value></data>
   <data name="DownloadsThisYear" xml:space="preserve"><value>Plus tôt cette année</value></data>
   <data name="DownloadsOlder" xml:space="preserve"><value>Il y a longtemps</value></data>
+  <data name="SelectAllInDateGroup" xml:space="preserve">
+    <value>Sélectionner tous les éléments de ce groupe</value>
+  </data>
   <data name="FutureDateGroup" xml:space="preserve">
     <value>À venir</value>
   </data>

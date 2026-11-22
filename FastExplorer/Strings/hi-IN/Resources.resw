@@ -1140,6 +1140,9 @@ Ctrl+C, X, V: कॉपी, कट, पेस्ट / Ctrl+Z, Y: पूर्व
   <data name="DownloadsLastMonth" xml:space="preserve"><value>पिछले महीने</value></data>
   <data name="DownloadsThisYear" xml:space="preserve"><value>इस वर्ष में पहले</value></data>
   <data name="DownloadsOlder" xml:space="preserve"><value>बहुत पहले</value></data>
+  <data name="SelectAllInDateGroup" xml:space="preserve">
+    <value>इस समूह के सभी आइटम चुनें</value>
+  </data>
   <data name="FutureDateGroup" xml:space="preserve">
     <value>भविष्य</value>
   </data>
