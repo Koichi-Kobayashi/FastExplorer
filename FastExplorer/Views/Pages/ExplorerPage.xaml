@@ -888,47 +888,56 @@
               <Expander.Template>
                 <ControlTemplate TargetType="{x:Type Expander}">
                   <DockPanel>
-                    <ToggleButton
-                      x:Name="HeaderSite"
-                      AutomationProperties.Name="{Binding Name}"
-                      DockPanel.Dock="Top"
-                      FocusVisualStyle="{DynamicResource DefaultControlFocusVisualStyle}"
-                      HorizontalAlignment="Stretch"
-                      IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
-                      KeyboardNavigation.AcceptsReturn="True">
-                      <ToggleButton.Template>
-                        <ControlTemplate TargetType="{x:Type ToggleButton}">
-                          <Border x:Name="HeaderBackground" Padding="8,5" Background="Transparent">
-                            <StackPanel Orientation="Horizontal">
-                              <uiControls:SymbolIcon
-                                x:Name="Chevron"
-                                Margin="0,0,6,0"
-                                VerticalAlignment="Center"
-                                FontSize="12"
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                Symbol="ChevronRight12" />
-                              <TextBlock VerticalAlignment="Center" FontWeight="SemiBold"
-                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="{Binding Name}" />
-                              <TextBlock Margin="8,0,0,0" VerticalAlignment="Center"
-                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding ItemCount, StringFormat='({0})'}" />
-                            </StackPanel>
-                          </Border>
-                          <ControlTemplate.Triggers>
-                            <Trigger Property="IsChecked" Value="True">
-                              <Setter TargetName="Chevron" Property="Symbol" Value="ChevronDown12" />
-                            </Trigger>
-                            <Trigger Property="IsMouseOver" Value="True">
-                              <Setter TargetName="HeaderBackground" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
-                            </Trigger>
-                          </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                      </ToggleButton.Template>
-                    </ToggleButton>
+                    <Grid x:Name="HeaderRow" DockPanel.Dock="Top">
+                      <ToggleButton
+                        x:Name="HeaderSite"
+                        AutomationProperties.Name="{Binding Name}"
+                        Background="Transparent"
+                        FocusVisualStyle="{DynamicResource DefaultControlFocusVisualStyle}"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
+                        IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                        KeyboardNavigation.AcceptsReturn="True">
+                        <ToggleButton.Template>
+                          <ControlTemplate TargetType="ToggleButton">
+                            <Border Background="{TemplateBinding Background}" />
+                          </ControlTemplate>
+                        </ToggleButton.Template>
+                      </ToggleButton>
+                      <StackPanel Margin="8,3" Orientation="Horizontal">
+                        <uiControls:SymbolIcon
+                          x:Name="Chevron"
+                          Margin="0,0,6,0"
+                          VerticalAlignment="Center"
+                          FontSize="12"
+                          Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                          IsHitTestVisible="False"
+                          Symbol="ChevronRight12" />
+                        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" IsHitTestVisible="False"
+                          Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="{Binding Name}" />
+                        <uiControls:Button
+                          x:Name="GroupCountButton"
+                          Margin="8,0,0,0"
+                          Padding="9,1"
+                          Appearance="Secondary"
+                          AutomationProperties.HelpText="{Binding Name}"
+                          AutomationProperties.Name="{localization:LocalizationHelperExtension SelectAllInDateGroup}"
+                          Click="DownloadsDateGroupCount_Click"
+                          Content="{Binding ItemCount}"
+                          FontSize="12"
+                          KeyboardNavigation.AcceptsReturn="True"
+                          ToolTip="{localization:LocalizationHelperExtension SelectAllInDateGroup}" />
+                      </StackPanel>
+                    </Grid>
                     <ContentPresenter x:Name="GroupRows" Visibility="Collapsed" />
                   </DockPanel>
                   <ControlTemplate.Triggers>
                     <Trigger Property="IsExpanded" Value="True">
+                      <Setter TargetName="Chevron" Property="Symbol" Value="ChevronDown12" />
                       <Setter TargetName="GroupRows" Property="Visibility" Value="Visible" />
+                    </Trigger>
+                    <Trigger SourceName="HeaderRow" Property="IsMouseOver" Value="True">
+                      <Setter TargetName="HeaderSite" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
                     </Trigger>
                   </ControlTemplate.Triggers>
                 </ControlTemplate>

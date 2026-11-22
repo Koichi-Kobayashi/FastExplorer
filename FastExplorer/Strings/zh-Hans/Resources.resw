@@ -1140,6 +1140,9 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="DownloadsLastMonth" xml:space="preserve"><value>上个月</value></data>
   <data name="DownloadsThisYear" xml:space="preserve"><value>今年较早</value></data>
   <data name="DownloadsOlder" xml:space="preserve"><value>很久以前</value></data>
+  <data name="SelectAllInDateGroup" xml:space="preserve">
+    <value>选择此组中的所有项目</value>
+  </data>
   <data name="FutureDateGroup" xml:space="preserve">
     <value>未来</value>
   </data>
