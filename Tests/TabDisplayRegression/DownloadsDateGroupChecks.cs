@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation.Peers;
@@ -6,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Media;
+using FastExplorer.Controls;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
@@ -53,6 +55,13 @@ internal static partial class Program
         };
         var folder = Directory.CreateDirectory(Path.Combine(root, "Downloads")).FullName;
         LocalizationHelper.CurrentLanguageCode = "ja-JP";
+        using var bindingMessages = new StringWriter();
+        using var bindingListener = new TextWriterTraceListener(bindingMessages);
+        PresentationTraceSources.Refresh();
+        var bindingTrace = PresentationTraceSources.DataBindingSource;
+        var previousTraceLevel = bindingTrace.Switch.Level;
+        bindingTrace.Switch.Level = SourceLevels.Error;
+        bindingTrace.Listeners.Add(bindingListener);
         try
         {
             foreach (bool split in new[] { false, true })
@@ -63,6 +72,17 @@ internal static partial class Program
                 owner.SelectedTab = first;
                 if (split) owner.ToggleSplitPaneCommand.Execute(null);
                 var tabs = split ? new[] { owner.SelectedLeftPaneTab!, owner.SelectedRightPaneTab! } : [first];
+                var home = Tab("Home", service);
+                home.ViewModel.IsHomePage = true;
+                (split ? owner.LeftPaneTabs : owner.Tabs).Add(home);
+                var ordinary = split ? Tab("Ordinary folder", service) : null;
+                if (ordinary != null)
+                {
+                    ordinary.ViewModel.IsHomePage = false;
+                    ordinary.ViewModel.ViewMode = ViewMode.Details;
+                    ordinary.ViewModel.Items.Add(new FileSystemItem { Name = "ordinary.txt", FullPath = Path.Combine(root, "ordinary.txt") });
+                    owner.LeftPaneTabs.Add(ordinary);
+                }
                 foreach (var tab in tabs)
                 {
                     var model = tab.ViewModel;
@@ -83,11 +103,46 @@ internal static partial class Program
                 {
                     window.Show();
                     Pump();
+                    if (ordinary != null)
+                    {
+                        var leftTabs = (TabControl)page.FindName("LeftPaneTabControl");
+                        leftTabs.SetCurrentValue(Selector.SelectedItemProperty, ordinary);
+                        Pump();
+                        var firstOpenedGrid = Descendants<DataGrid>(page).Single(grid => grid.IsVisible && ReferenceEquals(grid.DataContext, ordinary));
+                        CheckDetailsCellSizes(firstOpenedGrid, ordinary.ViewModel);
+                        owner.SelectedLeftPaneTab = home;
+                        Pump();
+                        owner.SelectedLeftPaneTab = ordinary;
+                        Pump();
+                        Assert(ReferenceEquals(owner.SelectedRightPaneTab, tabs[1]) &&
+                            Descendants<DataGrid>(page).Any(grid => grid.IsVisible && ReferenceEquals(grid.DataContext, tabs[1])),
+                            "Downloads stays visible in the right pane during left-pane tab switches");
+                        owner.SelectedLeftPaneTab = first;
+                    }
+                    else
+                    {
+                        owner.SelectedTab = home;
+                        Pump();
+                        owner.SelectedTab = first;
+                    }
+                    Pump();
                     var grids = Descendants<DataGrid>(page).Where(grid => grid.IsVisible && tabs.Contains(grid.DataContext as ExplorerTab)).ToArray();
                     Assert(grids.Length == tabs.Length, "Downloads Details shows a grid in each pane");
                     foreach (var grid in grids)
                     {
+                        var row = Descendants<DataGridRow>(grid).First();
+                        Assert(!Descendants<DataGridDetailsPresenter>(row).Any() && !Descendants<DataGridRowHeader>(row).Any(),
+                            "File rows omit the unused details and row header presenters that required a DataGrid ancestor");
+                        var debugBorder = Descendants<FrameworkElement>(grid).FirstOrDefault(element => element.Name == "DebugRowBorder");
+                        if (debugBorder != null)
+                        {
+                            page.IsDebugGridLinesVisible = true;
+                            Assert(debugBorder.Visibility == Visibility.Visible, "Details rows show the debug border when enabled");
+                            page.IsDebugGridLinesVisible = false;
+                            Assert(debugBorder.Visibility == Visibility.Collapsed, "Details rows hide the debug border when disabled");
+                        }
                         var model = ((ExplorerTab)grid.DataContext).ViewModel;
+                        CheckDetailsCellSizes(grid, model);
                         var labels = grid.Items.Groups!.Cast<CollectionViewGroup>().Select(group => group.Name.ToString()).ToArray();
                         Assert(labels.SequenceEqual(samples.Reverse().Select(sample => sample.Label)), "Date groups are ordered newest first even when old rows arrive first");
                         var headers = Descendants<TextBlock>(grid).Where(text => text.DataContext is CollectionViewGroup).Select(text => text.Text).ToArray();
@@ -112,8 +167,49 @@ internal static partial class Program
                 }
                 finally { window.Close(); Pump(); }
             }
+
+            bindingListener.Flush();
+            var rowBindingErrors = bindingMessages.ToString().Split('\n').Where(line =>
+                line.Contains("Cannot find source", StringComparison.Ordinal) &&
+                (line.Contains("Path=AreRowDetailsFrozen", StringComparison.Ordinal) ||
+                 line.Contains("Path=HeadersVisibility;", StringComparison.Ordinal) && line.Contains("DataGridRowHeader", StringComparison.Ordinal) ||
+                 line.Contains("Path=IsDebugGridLinesVisible", StringComparison.Ordinal) ||
+                 line.Contains("Path=DataContext.ViewModel.DetailsIconSize", StringComparison.Ordinal) ||
+                 line.Contains("Path=DataContext.ViewModel.ListViewFontSize", StringComparison.Ordinal) ||
+                 line.Contains("Path=DataContext.ViewModel.CloudStatus", StringComparison.Ordinal)));
+            Assert(!rowBindingErrors.Any(), "Downloads detail rows emit no missing-ancestor binding errors:\n" + string.Join('\n', rowBindingErrors));
         }
-        finally { LocalizationHelper.CurrentLanguageCode = originalLanguage; }
+        finally
+        {
+            bindingTrace.Listeners.Remove(bindingListener);
+            bindingTrace.Switch.Level = previousTraceLevel;
+            LocalizationHelper.CurrentLanguageCode = originalLanguage;
+        }
+    }
+
+    private static void CheckDetailsCellSizes(DataGrid grid, ExplorerViewModel model)
+    {
+        var column = grid.Columns.OfType<DataGridTemplateColumn>().Single(column => column.SortMemberPath == "Name");
+        var displayCell = (FrameworkElement)column.CellTemplate.LoadContent();
+        var editingCell = (FrameworkElement)column.CellEditingTemplate.LoadContent();
+        var icons = new[]
+        {
+            Descendants<ShellIconImage>(grid).First(),
+            Descendants<ShellIconImage>(displayCell).Single(),
+            Descendants<ShellIconImage>(editingCell).Single()
+        };
+        var density = model.DisplayDensity;
+        try
+        {
+            model.ZoomFileList(1);
+            Pump();
+            Assert(icons.All(icon => icon.Width == model.DetailsIconSize && icon.Height == model.DetailsIconSize),
+                "Detail cell icons follow their tab's zoom even when the display or edit template is detached");
+            Assert(Descendants<TextBlock>(displayCell).Single().FontSize == model.ListViewFontSize &&
+                Descendants<TextBox>(editingCell).Single().FontSize == model.ListViewFontSize,
+                "Detail cell text follows its tab's zoom even when the display or edit template is detached");
+        }
+        finally { model.ApplyDisplayDensity(density); Pump(); }
     }
 
     private static void CheckDateGroupHeaderHitArea(ItemsControl items)
