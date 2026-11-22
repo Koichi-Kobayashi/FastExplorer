@@ -1724,9 +1724,9 @@
               <Setter Property="BorderThickness" Value="0" />
               <Setter Property="SnapsToDevicePixels" Value="True" />
               <Style.Triggers>
-                <DataTrigger Binding="{Binding IsDebugGridLinesVisible, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}" Value="True">
+                <Trigger Property="local:ExplorerPage.IsDebugGridLinesVisible" Value="True">
                   <Setter Property="BorderThickness" Value="1" />
-                </DataTrigger>
+                </Trigger>
               </Style.Triggers>
             </Style>
             <helpers:BindingProxy x:Key="CellDensityProxy" Data="{Binding ViewModel}" />
@@ -1759,31 +1759,9 @@
                   <ControlTemplate TargetType="{x:Type DataGridRow}">
                     <Grid SnapsToDevicePixels="True">
                       <Border Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
-                        <SelectiveScrollingGrid>
-                          <SelectiveScrollingGrid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                          </SelectiveScrollingGrid.ColumnDefinitions>
-                          <SelectiveScrollingGrid.RowDefinitions>
-                            <RowDefinition Height="*" />
-                            <RowDefinition Height="Auto" />
-                          </SelectiveScrollingGrid.RowDefinitions>
-                          <DataGridCellsPresenter
-                            Grid.Column="1"
-                            ItemsPanel="{TemplateBinding ItemsPanel}"
-                            SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
-                          <DataGridDetailsPresenter
-                            Grid.Row="1"
-                            Grid.Column="1"
-                            SelectiveScrollingGrid.SelectiveScrollingOrientation="{Binding AreRowDetailsFrozen, ConverterParameter={x:Static SelectiveScrollingOrientation.Vertical}, Converter={x:Static DataGrid.RowDetailsScrollingConverter}, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
-                            Visibility="{TemplateBinding DetailsVisibility}" />
-                          <DataGridRowHeader
-                            Grid.Row="0"
-                            Grid.RowSpan="2"
-                            Grid.Column="0"
-                            SelectiveScrollingGrid.SelectiveScrollingOrientation="Vertical"
-                            Visibility="{Binding HeadersVisibility, ConverterParameter={x:Static DataGridHeadersVisibility.Row}, Converter={x:Static DataGrid.HeadersVisibilityConverter}, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}" />
-                        </SelectiveScrollingGrid>
+                        <DataGridCellsPresenter
+                          ItemsPanel="{TemplateBinding ItemsPanel}"
+                          SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
                       </Border>
 
                       <!--  選択時の罫線（描画のみ。高さは増えない）  -->
@@ -1800,12 +1778,15 @@
                         SnapsToDevicePixels="True"
                         Stroke="{StaticResource DebugGridLineBrush}"
                         StrokeThickness="1"
-                        Visibility="{Binding IsDebugGridLinesVisible, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                        Visibility="Collapsed" />
                     </Grid>
 
                     <ControlTemplate.Triggers>
                       <Trigger Property="IsSelected" Value="True">
                         <Setter TargetName="SelectionBorder" Property="Visibility" Value="Visible" />
+                      </Trigger>
+                      <Trigger Property="local:ExplorerPage.IsDebugGridLinesVisible" Value="True">
+                        <Setter TargetName="DebugRowBorder" Property="Visibility" Value="Visible" />
                       </Trigger>
                       <!--  ドラッグ操作中(IsDragActive=True)は背景を透明に強制（スタイルトリガーより優先）  -->
                       <Trigger Property="local:ExplorerPage.IsDragActive" Value="True">
@@ -1906,8 +1887,8 @@
                     Margin="0,0,8,0"
                     UseLayoutRounding="True">
                     <controls:ShellIconImage Item="{Binding IconItem}"
-                      Width="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                      Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                      Width="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
+                      Height="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
                       Margin="4,0,12,0"
                       VerticalAlignment="Center"
                       Opacity="{helpers:CutOpacity Icon=True}"
@@ -1916,7 +1897,7 @@
                     <Border Style="{StaticResource DebugGridLineBorder}">
                       <TextBlock
                         VerticalAlignment="Center"
-                        FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                        FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Opacity="{helpers:CutOpacity}"
                         Text="{Binding VisibleName, Mode=OneWay, FallbackValue=''}"
@@ -1933,8 +1914,8 @@
                     VerticalAlignment="Center"
                     UseLayoutRounding="True">
                     <controls:ShellIconImage Item="{Binding IconItem}"
-                      Width="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                      Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                      Width="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
+                      Height="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
                       Margin="4,0,12,0"
                       VerticalAlignment="Center"
                       Opacity="{helpers:CutOpacity Icon=True}"
@@ -1950,7 +1931,7 @@
                       Background="{DynamicResource ControlFillColorDefaultBrush}"
                       BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
                       BorderThickness="1"
-                      FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                      FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                       ScrollViewer.HorizontalScrollBarVisibility="Auto"
                       Opacity="{helpers:CutOpacity}"
@@ -1972,8 +1953,8 @@
                     <DataTemplate>
                       <controls:CloudStatusImage Item="{Binding IconItem}"
                         Margin="8,0"
-                        Session="{Binding DataContext.ViewModel.CloudStatus, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                        Height="{Binding DataContext.ViewModel.CloudStatusIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                        Session="{Binding Data.CloudStatus, Source={StaticResource CellDensityProxy}}"
+                        Height="{Binding Data.CloudStatusIconSize, Source={StaticResource CellDensityProxy}}"
                         HorizontalAlignment="Left" VerticalAlignment="Center" UseLayoutRounding="True" />
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
@@ -1996,7 +1977,7 @@
                     <TextBlock
                       Padding="8,0"
                       VerticalAlignment="Center"
-                      FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                      FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                       Text="{Binding FullPath, Mode=OneWay, FallbackValue=''}"
                       TextOptions.TextFormattingMode="Display"
@@ -2024,7 +2005,7 @@
                     <TextBlock
                       Padding="8,0"
                       VerticalAlignment="Center"
-                      FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                      FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                       Text="{Binding OriginalPath, Mode=OneWay, FallbackValue=''}"
                       TextOptions.TextFormattingMode="Display"
@@ -2052,7 +2033,7 @@
                     <TextBlock
                       Padding="8,0"
                       VerticalAlignment="Center"
-                      FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                      FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                       Text="{Binding DeletedDateText, Mode=OneWay, FallbackValue=''}"
                       TextOptions.TextFormattingMode="Display"
@@ -2075,7 +2056,7 @@
                       Padding="8,0"
                       HorizontalAlignment="Right"
                       VerticalAlignment="Center"
-                      FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                      FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                       Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
                       TextOptions.TextFormattingMode="Display"
@@ -2097,7 +2078,7 @@
                     <TextBlock
                       Padding="8,0"
                       VerticalAlignment="Center"
-                      FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                      FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                       Text="{Binding Extension, Mode=OneWay, FallbackValue=''}"
                       TextOptions.TextFormattingMode="Display"
@@ -2125,7 +2106,7 @@
                     <TextBlock
                       Padding="8,0"
                       VerticalAlignment="Center"
-                      FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                      FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                       Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                       Text="{Binding FormattedDate, Mode=OneWay, FallbackValue=''}"
                       TextOptions.TextFormattingMode="Display"
@@ -2160,7 +2141,7 @@
                         <StackPanel Margin="0,0,8,0" Orientation="Horizontal">
                           <ic:FluentIcon
                             VerticalAlignment="Center"
-                            FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                            FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                             Foreground="{Binding Brush}"
                             Icon="Tag"
                             IconVariant="Filled" />
@@ -2168,7 +2149,7 @@
                             <TextBlock
                               Margin="4,0,0,0"
                               VerticalAlignment="Center"
-                              FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                              FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                               Text="{Binding DisplayName, Mode=OneWay}" />
                           </Border>
@@ -3273,31 +3254,9 @@
                       <ControlTemplate TargetType="{x:Type DataGridRow}">
                         <Grid SnapsToDevicePixels="True">
                           <Border Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
-                            <SelectiveScrollingGrid>
-                              <SelectiveScrollingGrid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                              </SelectiveScrollingGrid.ColumnDefinitions>
-                              <SelectiveScrollingGrid.RowDefinitions>
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                              </SelectiveScrollingGrid.RowDefinitions>
-                              <DataGridCellsPresenter
-                                Grid.Column="1"
-                                ItemsPanel="{TemplateBinding ItemsPanel}"
-                                SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
-                              <DataGridDetailsPresenter
-                                Grid.Row="1"
-                                Grid.Column="1"
-                                SelectiveScrollingGrid.SelectiveScrollingOrientation="{Binding AreRowDetailsFrozen, ConverterParameter={x:Static SelectiveScrollingOrientation.Vertical}, Converter={x:Static DataGrid.RowDetailsScrollingConverter}, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}"
-                                Visibility="{TemplateBinding DetailsVisibility}" />
-                              <DataGridRowHeader
-                                Grid.Row="0"
-                                Grid.RowSpan="2"
-                                Grid.Column="0"
-                                SelectiveScrollingGrid.SelectiveScrollingOrientation="Vertical"
-                                Visibility="{Binding HeadersVisibility, ConverterParameter={x:Static DataGridHeadersVisibility.Row}, Converter={x:Static DataGrid.HeadersVisibilityConverter}, RelativeSource={RelativeSource AncestorType={x:Type DataGrid}}}" />
-                            </SelectiveScrollingGrid>
+                            <DataGridCellsPresenter
+                              ItemsPanel="{TemplateBinding ItemsPanel}"
+                              SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
                           </Border>
 
                           <!--  選択時の罫線（描画のみ。高さは増えない）  -->
@@ -3411,8 +3370,8 @@
                         Margin="0,0,8,0"
                         UseLayoutRounding="True">
                         <controls:ShellIconImage Item="{Binding IconItem}"
-                          Width="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                          Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                          Width="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
+                          Height="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
                           Margin="4,0,12,0"
                           VerticalAlignment="Center"
                           Opacity="{helpers:CutOpacity Icon=True}"
@@ -3420,7 +3379,7 @@
                           FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                         <TextBlock
                           VerticalAlignment="Center"
-                          FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                          FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                           Opacity="{helpers:CutOpacity}"
                           Text="{Binding VisibleName, Mode=OneWay, FallbackValue=''}"
@@ -3436,8 +3395,8 @@
                         VerticalAlignment="Center"
                         UseLayoutRounding="True">
                         <controls:ShellIconImage Item="{Binding IconItem}"
-                          Width="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                          Height="{Binding DataContext.ViewModel.DetailsIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                          Width="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
+                          Height="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
                           Margin="4,0,12,0"
                           VerticalAlignment="Center"
                           Opacity="{helpers:CutOpacity Icon=True}"
@@ -3452,7 +3411,7 @@
                           Background="{DynamicResource ControlFillColorDefaultBrush}"
                           BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
                           BorderThickness="1"
-                          FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                          FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                           Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                           ScrollViewer.HorizontalScrollBarVisibility="Auto"
                           Opacity="{helpers:CutOpacity}"
@@ -3474,8 +3433,8 @@
                     <DataTemplate>
                       <controls:CloudStatusImage Item="{Binding IconItem}"
                         Margin="8,0"
-                        Session="{Binding DataContext.ViewModel.CloudStatus, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                        Height="{Binding DataContext.ViewModel.CloudStatusIconSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                        Session="{Binding Data.CloudStatus, Source={StaticResource CellDensityProxy}}"
+                        Height="{Binding Data.CloudStatusIconSize, Source={StaticResource CellDensityProxy}}"
                         HorizontalAlignment="Left" VerticalAlignment="Center" UseLayoutRounding="True" />
                     </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
@@ -3497,7 +3456,7 @@
                       <TextBlock
                         Padding="8,0"
                         VerticalAlignment="Center"
-                        FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                        FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Text="{Binding FullPath, Mode=OneWay, FallbackValue=''}"
                         TextOptions.TextFormattingMode="Display"
@@ -3523,7 +3482,7 @@
                       <TextBlock
                         Padding="8,0"
                         VerticalAlignment="Center"
-                        FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                        FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Text="{Binding OriginalPath, Mode=OneWay, FallbackValue=''}"
                         TextOptions.TextFormattingMode="Display"
@@ -3549,7 +3508,7 @@
                       <TextBlock
                         Padding="8,0"
                         VerticalAlignment="Center"
-                        FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                        FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Text="{Binding DeletedDateText, Mode=OneWay, FallbackValue=''}"
                         TextOptions.TextFormattingMode="Display"
@@ -3570,7 +3529,7 @@
                         Padding="8,0"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Center"
-                        FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                        FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
                         TextOptions.TextFormattingMode="Display"
@@ -3590,7 +3549,7 @@
                       <TextBlock
                         Padding="8,0"
                         VerticalAlignment="Center"
-                        FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                        FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Text="{Binding Extension, Mode=OneWay, FallbackValue=''}"
                         TextOptions.TextFormattingMode="Display"
@@ -3616,7 +3575,7 @@
                       <TextBlock
                         Padding="8,0"
                         VerticalAlignment="Center"
-                        FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                        FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                         Text="{Binding FormattedDate, Mode=OneWay, FallbackValue=''}"
                         TextOptions.TextFormattingMode="Display"
@@ -3650,14 +3609,14 @@
                             <StackPanel Margin="0,0,8,0" Orientation="Horizontal">
                               <ic:FluentIcon
                                 VerticalAlignment="Center"
-                                FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                                 Foreground="{Binding Brush}"
                                 Icon="Tag"
                                 IconVariant="Filled" />
                               <TextBlock
                                 Margin="4,0,0,0"
                                 VerticalAlignment="Center"
-                                FontSize="{Binding DataContext.ViewModel.ListViewFontSize, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+                                FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                 Text="{Binding DisplayName, Mode=OneWay}" />
                             </StackPanel>
