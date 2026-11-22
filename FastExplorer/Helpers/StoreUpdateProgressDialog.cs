@@ -1,10 +1,12 @@
 using System.Windows;
 using System.Windows.Controls;
+using FluentWindow = Wpf.Ui.Controls.FluentWindow;
+using TitleBar = Wpf.Ui.Controls.TitleBar;
 
 namespace FastExplorer.Helpers;
 
 /// <summary>Native modality blocks file commands without disabling WPF title-bar buttons.</summary>
-internal sealed class StoreUpdateProgressDialog : Window
+internal sealed class StoreUpdateProgressDialog : FluentWindow
 {
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
     private readonly ProgressBar _progress = new() { IsIndeterminate = true, Height = 6, Margin = new Thickness(0, 16, 0, 16) };
@@ -15,10 +17,15 @@ internal sealed class StoreUpdateProgressDialog : Window
         Owner = owner;
         Title = title;
         Width = 460;
+        MinHeight = 0;
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
+        ExtendsContentIntoTitleBar = true;
         WindowStartupLocation = owner == null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
+        var titleBar = new TitleBar { Title = title, ShowMinimize = false, ShowMaximize = false, ForceShutdown = false };
+        titleBar.SetResourceReference(StyleProperty, "DialogTitleBarStyle");
+        DockPanel.SetDock(titleBar, Dock.Top);
         _cancel = new Button { Content = cancel, HorizontalAlignment = HorizontalAlignment.Right, MinWidth = 90, Padding = new Thickness(12, 5, 12, 5) };
         var panel = new StackPanel { Margin = new Thickness(24) };
         panel.Children.Add(_status);
@@ -31,7 +38,7 @@ internal sealed class StoreUpdateProgressDialog : Window
         };
         footer.SetResourceReference(StyleProperty, "DialogFooterStyle");
         panel.Children.Add(footer);
-        Content = panel;
+        Content = new DockPanel { Children = { titleBar, panel } };
         SetResourceReference(BackgroundProperty, "ApplicationBackgroundBrush");
         SetResourceReference(ForegroundProperty, "TextFillColorPrimaryBrush");
     }

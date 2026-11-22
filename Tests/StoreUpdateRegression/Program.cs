@@ -3,8 +3,11 @@ using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Runtime.InteropServices;
 using FastExplorer.Helpers;
+using Wpf.Ui.Markup;
+using TitleBar = Wpf.Ui.Controls.TitleBar;
 
 internal static class Program
 {
@@ -15,8 +18,12 @@ internal static class Program
     private static int Main()
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        var owner = new Window { Title = "Update test owner", Width = 320, Height = 180 };
-        var disabled = new Window { IsEnabled = false, Width = 200, Height = 100 };
+        app.Resources.MergedDictionaries.Add(new ThemesDictionary());
+        app.Resources.MergedDictionaries.Add(new ControlsDictionary());
+        app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("Resources/DialogStyles.xaml", UriKind.Relative) });
+        app.Resources["DialogTitleBarBackgroundBrush"] = Brushes.LightBlue;
+        var owner = new Window { Style = null, Title = "Update test owner", Width = 320, Height = 180 };
+        var disabled = new Window { Style = null, IsEnabled = false, Width = 200, Height = 100 };
         owner.Show();
         disabled.Show();
         try
@@ -33,12 +40,22 @@ internal static class Program
                     Assert(owner.IsEnabled, "Owner WPF buttons must remain enabled to avoid TitleBarButton automation crashes.");
                     Assert(!IsWindowEnabled(new WindowInteropHelper(owner).Handle), "Native modality must block file commands.");
                     Assert(!disabled.IsEnabled, "Existing disabled state must be preserved.");
+                    var layout = (DockPanel)dialog.Content;
+                    var titleBar = (TitleBar)layout.Children[0];
+                    Assert(dialog.ExtendsContentIntoTitleBar && ReferenceEquals(titleBar.Background, app.Resources["DialogTitleBarBackgroundBrush"]),
+                        "Progress caption must use the shared dialog title bar color.");
+                    if (mode == "success")
+                    {
+                        app.Resources["DialogTitleBarBackgroundBrush"] = Brushes.SteelBlue;
+                        Assert(ReferenceEquals(titleBar.Background, Brushes.SteelBlue), "Progress caption must follow live color changes.");
+                    }
                     if (mode == "failure") throw new InvalidOperationException("Simulated Store failure");
                     if (mode == "timeout") await new TaskCompletionSource().Task.WaitAsync(TimeSpan.FromMilliseconds(20), cancellation);
-                    if (mode == "close") dialog.Close();
+                    if (mode == "close")
+                        titleBar.TemplateButtonCommand.Execute(Wpf.Ui.Controls.TitleBarButtonType.Close);
                     if (mode == "cancel")
                     {
-                        var panel = (StackPanel)dialog.Content;
+                        var panel = (StackPanel)layout.Children[1];
                         var button = (Button)panel.Children.OfType<Border>().Single().Child;
                         var peer = new ButtonAutomationPeer(button);
                         ((IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)).Invoke();
