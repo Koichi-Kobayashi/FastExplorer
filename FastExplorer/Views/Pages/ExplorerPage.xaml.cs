@@ -111,14 +111,20 @@ namespace FastExplorer.Views.Pages
         /// <summary>
         /// デバッグ用グリッド線の表示可否を取得または設定する依存関係プロパティを識別します。
         /// 意図：開発時やレイアウト調整時に、DataGrid のセル境界や行の範囲を視覚的に確認するためのフラグ。
-        /// 本番では通常 false。XAML の DataTrigger 等でバインドし、true のときだけグリッド線用要素を表示する。
+        /// 行とセルはこの値を継承し、true のときだけグリッド線を表示する。
         /// </summary>
         public static readonly DependencyProperty IsDebugGridLinesVisibleProperty =
-            DependencyProperty.Register(
+            DependencyProperty.RegisterAttached(
                 nameof(IsDebugGridLinesVisible),
                 typeof(bool),
                 typeof(ExplorerPage),
-                new PropertyMetadata(false));
+                new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
+
+        public static bool GetIsDebugGridLinesVisible(DependencyObject element) =>
+            (bool)element.GetValue(IsDebugGridLinesVisibleProperty);
+
+        public static void SetIsDebugGridLinesVisible(DependencyObject element, bool value) =>
+            element.SetValue(IsDebugGridLinesVisibleProperty, value);
 
         /// <summary>
         /// デバッグ用グリッド線を表示するかどうかを取得または設定します。
@@ -127,8 +133,8 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         public bool IsDebugGridLinesVisible
         {
-            get => (bool)GetValue(IsDebugGridLinesVisibleProperty);
-            set => SetValue(IsDebugGridLinesVisibleProperty, value);
+            get => GetIsDebugGridLinesVisible(this);
+            set => SetIsDebugGridLinesVisible(this, value);
         }
 
         #endregion
