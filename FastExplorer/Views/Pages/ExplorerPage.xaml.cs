@@ -1506,7 +1506,7 @@ namespace FastExplorer.Views.Pages
             if (Keyboard.FocusedElement is not Window)
                 return;
 
-            if (TryRecoverDataGridNavigationFromWindow(e))
+            if (!_isRenaming && TryRecoverFileListNavigationFromWindow(e))
             {
                 e.Handled = true;
             }
@@ -3211,14 +3211,17 @@ namespace FastExplorer.Views.Pages
             }
             if (!e.Handled && shortcutKey is Key.Up or Key.Down &&
                 GetFileList(Keyboard.FocusedElement as DependencyObject)?.DataContext is ExplorerTab arrowTab)
+            {
+                _cellClickSelection.Cancel();
                 arrowTab.ViewModel.RecordFileListArrowInput();
+            }
             if (!e.Handled && TrySelectAllShortcut(shortcutKey, Keyboard.Modifiers)) { e.Handled = true; return; }
             if (!e.Handled && TryBeginPathEditingShortcut(shortcutKey, Keyboard.Modifiers)) { e.Handled = true; return; }
 
             // Handle boundary navigation before the containing pane tabs can move focus.
             // After a background click the list itself, rather than an item, owns focus.
             if (!e.Handled && !_isRenaming &&
-                (FileListDirectionalNavigation.HandleFocusedList(this, shortcutKey, Keyboard.Modifiers, e) ||
+                (FileListDirectionalNavigation.HandleFocusedList(this, shortcutKey, Keyboard.Modifiers, e, SyncFileListSelection) ||
                  FileListBoundaryNavigation.HandleFocusedList(this, shortcutKey, Keyboard.Modifiers)))
             {
                 e.Handled = true;
@@ -3933,7 +3936,8 @@ namespace FastExplorer.Views.Pages
         {
             if (sender is not Selector { IsVisible: true } list || !ReferenceEquals(e.OriginalSource, list)) return;
             FileListDirectionalNavigation.Track(list, e);
-            if (!ReferenceEquals(_dateGroupSelectionUpdate, list)) SyncFileListSelection(list);
+            if (!ReferenceEquals(_dateGroupSelectionUpdate, list) &&
+                !FileListDirectionalNavigation.IsUpdatingRange(list)) SyncFileListSelection(list);
         }
 
         private void SyncFileListSelection(Selector list)
@@ -11124,14 +11128,15 @@ namespace FastExplorer.Views.Pages
             return VirtualTreeUtil.FindAncestor<DataGrid>(fe);
         }
 
-        private bool TryRecoverDataGridNavigationFromWindow(KeyEventArgs e)
+        private bool TryRecoverFileListNavigationFromWindow(KeyEventArgs e)
         {
-            DataGrid? dataGrid = ViewModel.IsSplitPaneEnabled
-                ? FindDataGridInPane(ViewModel.ActivePane == 2 ? 2 : 0)
-                : FindDataGridInSinglePane();
-
-            if (dataGrid == null || !FileListDirectionalNavigation.RecoverFromWindow(dataGrid, e)) return false;
-            if (dataGrid.DataContext is ExplorerTab tab) tab.ViewModel.RecordFileListArrowInput();
+            int pane = ViewModel.ActivePane == 2 ? 2 : 0;
+            ItemsControl? list = ViewModel.IsSplitPaneEnabled ? FindDataGridInPane(pane) : FindDataGridInSinglePane();
+            if (Keyboard.Modifiers == ModifierKeys.Shift && list is not { IsVisible: true })
+                list = ViewModel.IsSplitPaneEnabled ? FindListViewInPane(pane) : FindListViewInSinglePane();
+            if (list == null || !FileListDirectionalNavigation.RecoverFromWindow(list, e, SyncFileListSelection)) return false;
+            _cellClickSelection.Cancel();
+            if (list.DataContext is ExplorerTab tab) tab.ViewModel.RecordFileListArrowInput();
             return true;
         }
 

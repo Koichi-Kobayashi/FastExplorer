@@ -22,12 +22,18 @@ internal static class FileListDirectionalNavigation
         internal int Revision;
         internal int? RemovedIndex;
         internal FileSystemItem? RemovedSelection;
+        internal FileSystemItem? RangeAnchor;
+        internal FileSystemItem? RangeEnd;
+        internal bool UpdatingRange;
+        internal bool RangeSelectionChanged;
     }
     private static readonly ConditionalWeakTable<ItemsControl, State> States = new();
 
     internal static void Track(ItemsControl list, SelectionChangedEventArgs change)
     {
         var state = GetState(list);
+        if (state.UpdatingRange) state.RangeSelectionChanged = true;
+        else state.RangeAnchor = null;
         // The VM can clear selection before DataGrid sees the Remove notification.
         // Keep that identity until the view supplies its removed display index,
         // including when Ctrl navigation left the cursor on a surviving row.
@@ -48,6 +54,7 @@ internal static class FileListDirectionalNavigation
         }), true);
         ((INotifyCollectionChanged)owner.Items).CollectionChanged += (_, change) =>
         {
+            if (change.Action == NotifyCollectionChangedAction.Reset) state.RangeAnchor = null;
             if (!ReferenceEquals(state.Context, owner.DataContext)) { Remember(owner, state, null); return; }
             if (change.Action == NotifyCollectionChangedAction.Reset && owner.Items.Count == 0 &&
                 owner.DataContext is ExplorerTab emptyTab && emptyTab.ViewModel.Items.Count == 0)
@@ -82,6 +89,7 @@ internal static class FileListDirectionalNavigation
 
     private static void Remember(ItemsControl list, State state, FileSystemItem? item)
     {
+        if (!ReferenceEquals(state.Context, list.DataContext)) state.RangeAnchor = null;
         state.Item = item;
         state.Path = item?.FullPath;
         state.Context = list.DataContext;
@@ -150,6 +158,7 @@ internal static class FileListDirectionalNavigation
     internal static void PrepareMouse(ItemsControl list, bool header, FileSystemItem? pressedItem = null)
     {
         var state = GetState(list);
+        state.RangeAnchor = null;
         Remember(list, state, pressedItem != null && list.Items.Contains(pressedItem) ? pressedItem : Cursor(list, state));
         int revision = ++state.Revision;
         if (header || pressedItem == null) return;
@@ -181,7 +190,8 @@ internal static class FileListDirectionalNavigation
         };
     }
 
-    internal static bool HandleFocusedList(DependencyObject scope, Key key, ModifierKeys modifiers, KeyEventArgs? input = null)
+    internal static bool HandleFocusedList(DependencyObject scope, Key key, ModifierKeys modifiers, KeyEventArgs? input = null,
+        Action<Selector>? selectionChanged = null)
     {
         if (key is not (Key.Up or Key.Down) || (modifiers & ModifierKeys.Alt) != 0) return false;
         ItemsControl? list = null;
@@ -192,6 +202,8 @@ internal static class FileListDirectionalNavigation
             {
                 if (list == null) return false;
                 FolderSortStateBehavior.InvalidateRestore(list);
+                if (modifiers == ModifierKeys.Shift && ExtendSelection(list, key, selectionChanged)) return true;
+                GetState(list).RangeAnchor = null;
                 if (input != null && modifiers == ModifierKeys.None && list is DataGrid grid &&
                     MoveGridCursor(grid, key))
                     return true;
@@ -213,12 +225,14 @@ internal static class FileListDirectionalNavigation
         return false;
     }
 
-    internal static bool RecoverFromWindow(ItemsControl list, KeyEventArgs e)
+    internal static bool RecoverFromWindow(ItemsControl list, KeyEventArgs e, Action<Selector>? selectionChanged = null)
     {
         if (e.Key is not (Key.Up or Key.Down) || (Keyboard.Modifiers & ModifierKeys.Alt) != 0 ||
             Keyboard.FocusedElement is not Window window || Window.GetWindow(list) != window || !list.IsVisible) return false;
         // This key's preview route never reaches the list.
         FolderSortStateBehavior.InvalidateRestore(list);
+        if (Keyboard.Modifiers == ModifierKeys.Shift && ExtendSelection(list, e.Key, selectionChanged)) return true;
+        GetState(list).RangeAnchor = null;
         if (Keyboard.Modifiers == ModifierKeys.None && list is DataGrid grid && MoveGridCursor(grid, e.Key))
             return true;
         Keyboard.Focus(list);
@@ -230,6 +244,93 @@ internal static class FileListDirectionalNavigation
                 { RoutedEvent = Keyboard.KeyDownEvent });
         }
         return true;
+    }
+
+    internal static bool IsUpdatingRange(Selector list) =>
+        States.TryGetValue(list, out var state) && state.UpdatingRange;
+
+    private static bool ExtendSelection(ItemsControl list, Key key, Action<Selector>? selectionChanged)
+    {
+        var selected = list switch
+        {
+            DataGrid { SelectionMode: DataGridSelectionMode.Extended } grid => grid.SelectedItems,
+            ListView { SelectionMode: SelectionMode.Extended } view => view.SelectedItems,
+            _ => null
+        };
+        if (selected == null) return false;
+        var state = GetState(list);
+        ++state.Revision;
+        RepairRemoval(list, state);
+        if (list.Items.Count == 0) return true;
+
+        var selector = (Selector)list;
+        var cursor = FocusedItem(list);
+        if (cursor == null || !list.Items.Contains(cursor))
+        {
+            // After focus leaves the row, an explicitly selected item takes
+            // precedence over an old mouse cursor in an unrelated row.
+            cursor = Cursor(list, state);
+            if (selected.Count > 0 && !selected.Contains(cursor))
+                cursor = selector.SelectedItem as FileSystemItem;
+        }
+
+        int cursorIndex = cursor == null ? -1 : list.Items.IndexOf(cursor);
+        int anchorIndex = state.RangeAnchor != null && ReferenceEquals(cursor, state.RangeEnd)
+            ? list.Items.IndexOf(state.RangeAnchor)
+            : -1;
+        int targetIndex = cursorIndex < 0
+            ? (key == Key.Up ? list.Items.Count - 1 : 0)
+            : NextRangeIndex(list, cursorIndex, key);
+        if (anchorIndex < 0) anchorIndex = cursorIndex < 0 ? targetIndex : cursorIndex;
+        if (list.Items[anchorIndex] is not FileSystemItem anchor || list.Items[targetIndex] is not FileSystemItem target)
+            return false;
+
+        state.UpdatingRange = true;
+        state.RangeSelectionChanged = false;
+        try
+        {
+            // Establish currency and focus before updating the selected rows.
+            FocusItem(list, target);
+            var desired = new HashSet<object>();
+            for (int i = Math.Min(anchorIndex, targetIndex); i <= Math.Max(anchorIndex, targetIndex); i++)
+                desired.Add(list.Items[i]);
+            foreach (var item in selected.Cast<object>().ToArray())
+                if (!desired.Remove(item)) selected.Remove(item);
+            foreach (var item in desired) selected.Add(item);
+            state.RangeAnchor = anchor;
+            state.RangeEnd = target;
+        }
+        finally
+        {
+            state.UpdatingRange = false;
+            if (state.RangeSelectionChanged) selectionChanged?.Invoke(selector);
+        }
+        return true;
+    }
+
+    private static int NextRangeIndex(ItemsControl list, int index, Key key)
+    {
+        if (list is ListView view)
+        {
+            if (view.ItemContainerGenerator.ContainerFromIndex(index) == null)
+            {
+                view.ScrollIntoView(list.Items[index]);
+                view.UpdateLayout();
+            }
+            if (view.ItemContainerGenerator.ContainerFromIndex(index) is ListViewItem item && Parent(item) is WrapPanel)
+            {
+                var direction = key == Key.Up ? FocusNavigationDirection.Up : FocusNavigationDirection.Down;
+                for (var next = item.PredictFocus(direction); next != null && next != view; next = Parent(next))
+                    if (next is ListViewItem adjacent && ItemsControl.ItemsControlFromItemContainer(adjacent) == view)
+                    {
+                        int adjacentIndex = view.ItemContainerGenerator.IndexFromContainer(adjacent);
+                        if (adjacentIndex >= 0) return adjacentIndex;
+                        break;
+                    }
+                return index;
+            }
+        }
+        return Math.Clamp(index + (key == Key.Down ? 1 : -1), 0, list.Items.Count - 1);
     }
 
     internal static bool MoveGridCursor(DataGrid grid, Key key, FileSystemItem? origin = null)

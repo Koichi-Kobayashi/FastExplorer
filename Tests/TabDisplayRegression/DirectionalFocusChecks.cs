@@ -63,8 +63,45 @@ internal static partial class Program
                     Background(true);
                     Assert(Navigate(Key.Down) && selector.SelectedItem == list.Items[0], label + ": no cursor Down selects first");
                     foreach (var key in new[] { Key.Up, Key.Down })
-                    foreach (var mods in new[] { ModifierKeys.None, ModifierKeys.Shift, ModifierKeys.Control })
+                    foreach (var mods in new[] { ModifierKeys.None, ModifierKeys.Control })
                         Assert(!Navigate(key, mods), label + ": focused item delegates movement and modifiers to WPF");
+
+                    var syncSelection = typeof(ExplorerPage).GetMethod("SyncFileListSelection",
+                        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                        .CreateDelegate<Action<Selector>>(page);
+                    var selectedItems = list is DataGrid rangeGrid ? rangeGrid.SelectedItems : ((ListView)list).SelectedItems;
+                    bool Extend(Key key) => FileListDirectionalNavigation.HandleFocusedList(page, key, ModifierKeys.Shift,
+                        selectionChanged: syncSelection);
+                    void CheckRange(int start, int end)
+                    {
+                        var expected = list.Items.Cast<object>().Skip(start).Take(end - start + 1).ToHashSet();
+                        Assert(expected.SetEquals(selectedItems.Cast<object>()), label + $": selection is {start}..{end}");
+                        Assert(expected.SetEquals(tab.ViewModel.SelectedItems), label + ": ViewModel selection is synchronized");
+                    }
+
+                    selector.SelectedItem = list.Items[2];
+                    FileListDirectionalNavigation.FocusItem(list, list.Items[0]);
+                    FileListDirectionalNavigation.PrepareMouse(list, false, (FileSystemItem)list.Items[8]);
+                    Assert(Extend(Key.Down), label + ": Shift+Down uses the focused item despite the previous mouse row");
+                    int end = list.Items.IndexOf(((FrameworkElement)Keyboard.FocusedElement).DataContext);
+                    Assert(mode == ViewMode.LargeIcons ? end > 0 : end == 1, label + $": next visual row has focus (index={end})");
+                    CheckRange(0, end);
+                    Pump();
+                    CheckRange(0, end);
+                    Assert(Extend(Key.Up), label + ": reversing Shift shrinks selection");
+                    CheckRange(0, 0);
+
+                    if (mode != ViewMode.LargeIcons)
+                    {
+                        Keyboard.Focus(list);
+                        selector.SelectedItem = list.Items[6];
+                        Assert(Extend(Key.Up), label + ": Shift+Up restores focus from selection");
+                        CheckRange(5, 6);
+                        Assert(Extend(Key.Up), label + ": repeated Shift+Up extends from the same anchor");
+                        CheckRange(4, 6);
+                        Assert(Extend(Key.Down) && Extend(Key.Down) && Extend(Key.Down), label + ": pass the original anchor");
+                        CheckRange(6, 7);
+                    }
 
                     if (list is DataGrid dataGrid)
                     {
