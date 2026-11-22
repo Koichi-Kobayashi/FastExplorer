@@ -43,15 +43,24 @@ internal sealed class NavigationPaneOverlay
             if (_temporaryNavigationPane && e.OriginalSource is NavigationViewItem item && item.MenuItems.Count == 0)
                 EndNavigationOverlay();
         }), true);
-        _navigation.PreviewKeyDown += (_, e) =>
+        window.PreviewKeyDown += (_, e) =>
         {
-            if (_temporaryNavigationPane && e.Key == Key.Escape)
+            if (e.Key != Key.Escape || !_navigation.IsPaneOpen) return;
+
+            e.Handled = true;
+            if (_temporaryNavigationPane)
             {
                 EndNavigationOverlay();
                 _overlayPreviousFocus?.Focus();
-                e.Handled = true;
             }
-            else if (!_navigation.IsPaneOpen && e.Key == Key.Enter &&
+            else
+            {
+                _navigation.IsPaneOpen = false;
+            }
+        };
+        _navigation.PreviewKeyDown += (_, e) =>
+        {
+            if (!_navigation.IsPaneOpen && e.Key == Key.Enter &&
                 Ancestor<NavigationViewItem>(e.OriginalSource as DependencyObject) is { MenuItems.Count: > 0 } item)
             {
                 BeginNavigationOverlay(item);

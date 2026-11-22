@@ -38,8 +38,20 @@ internal static partial class Program
             Assert(!Temporary() && !navigation.IsPaneOpen && !group.IsExpanded, "Child click restores collapsed state without permanent expansion");
             Invoke(overlay, "BeginNavigationOverlay", group);
             var source = PresentationSource.FromVisual(window)!;
-            group.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
-            Assert(!Temporary() && !navigation.IsPaneOpen, "Escape ends temporary navigation");
+            bool PressEscape(UIElement target)
+            {
+                var escape = new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Escape)
+                    { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                target.RaiseEvent(escape);
+                return escape.Handled;
+            }
+            Assert(PressEscape(group) && !Temporary() && !navigation.IsPaneOpen && !group.IsExpanded,
+                "Escape ends temporary navigation and restores the group");
+            var toggle = (ButtonBase)navigation.Template.FindName("PART_ToggleButton", navigation);
+            toggle.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert(navigation.IsPaneOpen && !Temporary(), "Menu toggle opens the regular navigation pane");
+            Assert(PressEscape(window) && !navigation.IsPaneOpen, "Escape closes the regular pane even from outside it");
+            Assert(!PressEscape(window), "Escape remains available to other controls while navigation is closed");
             Invoke(overlay, "BeginNavigationOverlay", group);
             window.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.PreviewMouseDownEvent });
             Assert(!Temporary() && !navigation.IsPaneOpen, "Outside click ends temporary navigation");
