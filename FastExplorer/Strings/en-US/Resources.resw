@@ -1305,6 +1305,14 @@ This action cannot be undone.</value>
   </data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide190Body" xml:space="preserve"><value>• Create ZIP and 7z archives from the Compress context menu. Advanced settings include compression level and split size, and 7z shows estimated memory usage.
+• Improved archive encryption settings and input focus in extraction dialogs. AES-encrypted ZIP files are now authenticated during extraction.
+• Downloads items are grouped by date modified. Click anywhere across a group header to expand or collapse it, or use Select all, which shows the item count.
+• Home sections can now be collapsed. Collapsible headers on Home and in Downloads have transparent backgrounds.
+• Returning to a parent folder selects the folder you just left. Press Esc to close the navigation menu. The filter field is now twice as wide.
+• Aligned context menu labels and added icons to the Shell Extensions submenu.
+• Fixed the interface freezing when deleting folders with many files.
+• Fixed transient binding errors in Details view rows and cells.</value></data>
   <data name="Guide1828Body" xml:space="preserve"><value>• Improved startup speed and initial file list display, including precompilation of startup code and tab restoration.
 • Column sorting now applies the reordered list in one batch for more efficient list updates.
 • The Extract submenu now offers four actions: choose a destination, extract here with smart folder creation, extract here, and extract to a folder named after the archive. Use Ctrl+E to choose a destination or Ctrl+Shift+E for smart extraction.

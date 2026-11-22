@@ -1243,6 +1243,14 @@ Cette action est irréversible.</value>
   </data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide190Body" xml:space="preserve"><value>• Créez des archives ZIP et 7z depuis le menu contextuel Compresser. Les options avancées incluent le niveau de compression et la taille des volumes. Une estimation de la mémoire utilisée est affichée pour le format 7z.
+• Les réglages de chiffrement et le focus de saisie des boîtes de dialogue d’extraction ont été améliorés. Les fichiers ZIP chiffrés avec AES sont authentifiés pendant l’extraction.
+• Les éléments de Téléchargements sont regroupés par date de modification. Cliquez sur toute la largeur de l’en-tête pour développer ou réduire un groupe. Tout sélectionner affiche le nombre d’éléments.
+• Les sections de l’accueil peuvent être réduites. Les en-têtes repliables de l’accueil et de Téléchargements ont un fond transparent.
+• Revenir au dossier parent sélectionne le dossier que vous venez de quitter. Échap ferme le menu de navigation. Le champ de filtre est deux fois plus large.
+• Les libellés du menu contextuel sont alignés et le sous-menu des extensions du shell affiche des icônes.
+• Correction du blocage de l’interface lors de la suppression de dossiers contenant de nombreux fichiers.
+• Correction d’erreurs de liaison temporaires dans les lignes et cellules de l’affichage Détails.</value></data>
   <data name="Guide1828Body" xml:space="preserve"><value>• Le démarrage et le premier affichage de la liste de fichiers ont été accélérés, notamment grâce à la précompilation du code de démarrage et à une meilleure restauration des onglets.
 • Le tri par colonne applique désormais le nouvel ordre en une seule opération pour actualiser la liste plus efficacement.
 • Le sous-menu Extraire regroupe quatre actions : choisir la destination, extraire ici intelligemment, extraire ici et extraire dans un dossier portant le nom de l’archive. Ctrl+E choisit la destination et Ctrl+Maj+E lance l’extraction intelligente.

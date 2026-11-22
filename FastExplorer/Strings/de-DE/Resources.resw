@@ -1243,6 +1243,14 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   </data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide190Body" xml:space="preserve"><value>• ZIP- und 7z-Archive lassen sich über das Kontextmenü „Komprimieren“ erstellen. Die erweiterten Einstellungen umfassen Kompressionsstufe und Teilgröße. Für 7z wird der geschätzte Speicherbedarf angezeigt.
+• Die Verschlüsselungseinstellungen und der Eingabefokus in Entpackdialogen wurden verbessert. AES-verschlüsselte ZIP-Dateien werden beim Entpacken authentifiziert.
+• Downloads werden nach Änderungsdatum gruppiert. Die gesamte Kopfzeile dient zum Auf- und Zuklappen. „Alle auswählen“ zeigt die Anzahl der Einträge an.
+• Abschnitte auf der Startseite lassen sich einklappen. Die einklappbaren Kopfzeilen auf der Startseite und in Downloads haben einen transparenten Hintergrund.
+• Beim Wechsel zum übergeordneten Ordner wird der gerade verlassene Ordner ausgewählt. Esc schließt das Navigationsmenü. Das Filterfeld ist doppelt so breit.
+• Kontextmenübeschriftungen wurden ausgerichtet. Das Untermenü für Shell-Erweiterungen zeigt Symbole an.
+• Die Oberfläche friert beim Löschen von Ordnern mit vielen Dateien nicht mehr ein.
+• Vorübergehende Bindungsfehler in Zeilen und Zellen der Detailansicht wurden behoben.</value></data>
   <data name="Guide1828Body" xml:space="preserve"><value>• Der Start und die erste Anzeige der Dateiliste wurden beschleunigt. Auch die Vorkompilierung des Startcodes und die Wiederherstellung von Tabs wurden verbessert.
 • Beim Sortieren nach einer Spalte wird die neue Reihenfolge gesammelt übernommen, wodurch Listen effizienter aktualisiert werden.
 • Das Untermenü zum Entpacken bietet vier Aktionen: Ziel wählen, hier intelligent entpacken, hier entpacken und in einen nach dem Archiv benannten Ordner entpacken. Strg+E öffnet die Zielauswahl, Strg+Umschalt+E startet das intelligente Entpacken.
