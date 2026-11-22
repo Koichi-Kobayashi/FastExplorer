@@ -25,6 +25,18 @@
         [ObservableProperty]
         private string? _groupId;
 
+        [ObservableProperty]
+        private bool _isHomeQuickAccessExpanded = true;
+
+        [ObservableProperty]
+        private bool _isHomeDrivesExpanded = true;
+
+        [ObservableProperty]
+        private bool _isHomeNetworkPlacesExpanded = true;
+
+        [ObservableProperty]
+        private bool _isHomeRecentFilesExpanded = true;
+
         /// <summary>
         /// 現在表示しているパスを取得または設定します
         /// </summary>

@@ -1140,6 +1140,9 @@ Ctrl+C, X, V: 복사, 잘라내기, 붙여넣기 / Ctrl+Z, Y: 실행 취소, 다
   <data name="DownloadsLastMonth" xml:space="preserve"><value>지난달</value></data>
   <data name="DownloadsThisYear" xml:space="preserve"><value>올해 초반</value></data>
   <data name="DownloadsOlder" xml:space="preserve"><value>오래전</value></data>
+  <data name="SelectAllInDateGroup" xml:space="preserve">
+    <value>이 그룹의 모든 항목 선택</value>
+  </data>
   <data name="FutureDateGroup" xml:space="preserve">
     <value>미래</value>
   </data>

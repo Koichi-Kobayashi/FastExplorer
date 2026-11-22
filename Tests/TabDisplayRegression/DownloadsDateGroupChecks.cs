@@ -5,6 +5,7 @@ using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Media;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
@@ -72,6 +73,7 @@ internal static partial class Program
                     model.Items.Clear();
                     foreach (var (modified, label) in samples)
                         model.Items.Add(new FileSystemItem { Name = label, FullPath = Path.Combine(folder, label), LastModified = modified });
+                    model.Items.Add(new FileSystemItem { Name = "今日2", FullPath = Path.Combine(folder, "今日2"), LastModified = today.AddHours(11) });
                 }
 
                 var page = new ExplorerPage(owner);
@@ -90,12 +92,20 @@ internal static partial class Program
                         Assert(labels.SequenceEqual(samples.Reverse().Select(sample => sample.Label)), "Date groups are ordered newest first even when old rows arrive first");
                         var headers = Descendants<TextBlock>(grid).Where(text => text.DataContext is CollectionViewGroup).Select(text => text.Text).ToArray();
                         Assert(labels.All(headers.Contains), "Details renders localized date group headings");
-                        Assert(grid.Items.Count == samples.Length, "Date grouping preserves item count");
+                        Assert(grid.Items.Count == samples.Length + 1, "Date grouping preserves item count");
+                        CheckDateGroupHeaderHitArea(grid);
                         CheckDateGroupExpander(grid, model);
                         model.ViewMode = ViewMode.List;
                         Pump();
                         var list = Descendants<ListView>(page).Single(list => list.IsVisible && ReferenceEquals(list.DataContext, grid.DataContext));
+                        CheckDateGroupHeaderHitArea(list);
                         CheckDateGroupExpander(list, model);
+                        foreach (var mode in new[] { ViewMode.Tiles, ViewMode.LargeIcons, ViewMode.MediumIcons, ViewMode.SmallIcons, ViewMode.Content })
+                        {
+                            model.ViewMode = mode;
+                            Pump();
+                            CheckDateGroupHeaderHitArea(list);
+                        }
                         Await(model.NavigateToDirectoryAsync(folder));
                         Assert(!model.IsDownloadsView && !model.IsGroupingEnabled, "An ordinary folder named Downloads does not inherit date grouping");
                     }
@@ -104,6 +114,22 @@ internal static partial class Program
             }
         }
         finally { LocalizationHelper.CurrentLanguageCode = originalLanguage; }
+    }
+
+    private static void CheckDateGroupHeaderHitArea(ItemsControl items)
+    {
+        var viewport = Descendants<ScrollContentPresenter>(items).First();
+        var header = Descendants<ToggleButton>(viewport).First(button => button.Name == "HeaderSite");
+        var center = header.TranslatePoint(new Point(0, header.ActualHeight / 2), viewport);
+        var hit = viewport.InputHitTest(new Point(viewport.ActualWidth - 1, center.Y)) as DependencyObject;
+        Assert(HitsControl(hit, header), $"{((ExplorerTab)items.DataContext).ViewModel.ViewMode}: the right edge of the file viewport hits the date group toggle button " +
+            $"(viewport {viewport.RenderSize}, header {header.RenderSize} at {center}, hit {hit})");
+    }
+
+    private static bool HitsControl(DependencyObject? hit, Control control)
+    {
+        for (; hit != null && hit != control; hit = VisualTreeHelper.GetParent(hit)) { }
+        return hit == control;
     }
 
     private static void CheckDateGroupExpander(ItemsControl items, ExplorerViewModel model)
@@ -128,6 +154,23 @@ internal static partial class Program
         model.FilteredItemsView!.Refresh();
         Pump();
         Assert(!Group("今日").IsExpanded && !RowVisible("今日"), "A list refresh preserves the collapsed group");
+
+        var collapsed = Group("今日");
+        var countButton = Descendants<Button>(collapsed).Single(button => button.Name == "GroupCountButton");
+        var countCenter = countButton.TranslatePoint(new Point(countButton.ActualWidth / 2, countButton.ActualHeight / 2), items);
+        Assert(Equals(countButton.Content, 2) && HitsControl(items.InputHitTest(countCenter) as DependencyObject, countButton),
+            "The group count is a separate button with its own mouse hit area");
+        var selected = items is DataGrid grid ? grid.SelectedItems : ((ListView)items).SelectedItems;
+        selected.Add(items.Items.OfType<FileSystemItem>().Single(item => item.Name == "昨日"));
+        var countPeer = new ButtonAutomationPeer(countButton);
+        ((IInvokeProvider)countPeer.GetPattern(PatternInterface.Invoke)!).Invoke();
+        Pump();
+
+        var expected = ((CollectionViewGroup)collapsed.DataContext).Items.Cast<FileSystemItem>().ToHashSet();
+        Assert(selected.Count == 2 && expected.SetEquals(selected.OfType<FileSystemItem>()) && expected.SetEquals(model.SelectedItems),
+            "The count button replaces the file list and view model selections with every item in the group");
+        Assert(!collapsed.IsExpanded, "The count button does not toggle the group");
+
         Toggle(Group("今日"));
         Assert(Group("今日").IsExpanded && RowVisible("今日"), "Toggling the header again restores the rows");
     }

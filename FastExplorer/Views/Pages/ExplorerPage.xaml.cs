@@ -3925,25 +3925,66 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ListView_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (sender is not ItemsControl { IsVisible: true } list || !ReferenceEquals(e.OriginalSource, list)) return;
+            if (sender is not Selector { IsVisible: true } list || !ReferenceEquals(e.OriginalSource, list)) return;
             FileListDirectionalNavigation.Track(list, e);
-            var listView = sender as ListView;
-            var dataGrid = sender as DataGrid;
-            if (listView == null && dataGrid == null)
-                return;
+            if (!ReferenceEquals(_dateGroupSelectionUpdate, list)) SyncFileListSelection(list);
+        }
 
-            var targetTab = listView != null ? GetTabForListView(listView) : (dataGrid != null ? GetTabForDataGrid(dataGrid) : null);
-            var selectedItems = listView != null ? listView.SelectedItems : dataGrid?.SelectedItems;
+        private void SyncFileListSelection(Selector list)
+        {
+            var targetTab = list switch
+            {
+                ListView view => GetTabForListView(view),
+                DataGrid grid => GetTabForDataGrid(grid),
+                _ => null
+            };
+            var selectedItems = GetFileListSelectedItems(list);
             if (targetTab is not null && selectedItems != null)
             {
-                targetTab.ViewModel.SelectedItem = (list as Selector)?.SelectedItem as FileSystemItem;
+                targetTab.ViewModel.SelectedItem = list.SelectedItem as FileSystemItem;
                 UpdateViewModelSelectedItems(targetTab, selectedItems);
+            }
+        }
+
+        private static System.Collections.IList? GetFileListSelectedItems(ItemsControl? list) => list switch
+        {
+            DataGrid grid => grid.SelectedItems,
+            ListView view => view.SelectedItems,
+            _ => null
+        };
+
+        private Selector? _dateGroupSelectionUpdate;
+
+        private void DownloadsDateGroupCount_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button { DataContext: CollectionViewGroup { Name: DownloadsDateGroupConverter.GroupName } group } button ||
+                VirtualTreeUtil.FindAncestor<Selector>(button) is not { IsVisible: true } list ||
+                GetFileListSelectedItems(list) is not { } selectedItems) return;
+
+            if (ViewModel.IsSplitPaneEnabled)
+            {
+                int pane = GetPaneForElement(list);
+                if (pane is 0 or 2) ViewModel.ActivePane = pane;
+            }
+
+            // Publish the complete selection once to the preview and status bar.
+            _dateGroupSelectionUpdate = list;
+            try
+            {
+                selectedItems.Clear();
+                foreach (var item in group.Items.OfType<FileSystemItem>())
+                    selectedItems.Add(item);
+            }
+            finally
+            {
+                _dateGroupSelectionUpdate = null;
+                SyncFileListSelection(list);
             }
         }
 
         private static bool IsDateGroupHeaderActivation(KeyEventArgs e) =>
             e.Key is Key.Space or Key.Enter &&
-            e.OriginalSource is ToggleButton
+            e.OriginalSource is ButtonBase
             {
                 TemplatedParent: Expander { DataContext: CollectionViewGroup { Name: DownloadsDateGroupConverter.GroupName } }
             };
@@ -10919,8 +10960,7 @@ namespace FastExplorer.Views.Pages
             var model = tab.ViewModel;
             var path = model.CurrentPath;
             var list = FindVisibleFileList(tab);
-            System.Collections.IList? selection = list is DataGrid grid ? grid.SelectedItems
-                : (list as ListView)?.SelectedItems;
+            var selection = GetFileListSelectedItems(list);
             var selected = selection?.OfType<FileSystemItem>().ToArray() ?? Array.Empty<FileSystemItem>();
             var source = list?.ItemsSource;
             var scroll = list == null ? null : VirtualTreeUtil.FindDescendant<ScrollViewer>(list);
@@ -10936,8 +10976,7 @@ namespace FastExplorer.Views.Pages
 
         private static void RestoreRefreshedListSelection(ItemsControl list, IEnumerable<FileSystemItem> selected)
         {
-            System.Collections.IList? selection = list is DataGrid grid ? grid.SelectedItems
-                : (list as ListView)?.SelectedItems;
+            var selection = GetFileListSelectedItems(list);
             if (selection == null) return;
             selection.Clear();
             foreach (var item in selected)

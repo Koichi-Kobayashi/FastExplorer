@@ -1140,6 +1140,9 @@ Ctrl+C, X, V: copy, cut, paste / Ctrl+Z, Y: undo, redo
   <data name="DownloadsLastMonth" xml:space="preserve"><value>Last month</value></data>
   <data name="DownloadsThisYear" xml:space="preserve"><value>Earlier this year</value></data>
   <data name="DownloadsOlder" xml:space="preserve"><value>A long time ago</value></data>
+  <data name="SelectAllInDateGroup" xml:space="preserve">
+    <value>Select all items in this group</value>
+  </data>
   <data name="FutureDateGroup" xml:space="preserve">
     <value>Future</value>
   </data>
