@@ -264,6 +264,7 @@
       ValueChanged="HorizontalBar_ValueChanged"
       Visibility="Collapsed" />
     <Thumb
+      x:Name="WidthResizeThumb"
       Grid.RowSpan="3"
       Grid.Column="1"
       Cursor="SizeWE"
@@ -271,7 +272,18 @@
       DragDelta="Width_DragDelta">
       <Thumb.Template>
         <ControlTemplate TargetType="Thumb">
-          <Border Background="{DynamicResource ControlStrokeColorDefaultBrush}" />
+          <Grid Background="Transparent" SnapsToDevicePixels="True">
+            <Border x:Name="DividerLine" Width="1" HorizontalAlignment="Center" IsHitTestVisible="False"
+              Background="{DynamicResource ControlStrokeColorDefaultBrush}" Opacity="0.65" />
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="DividerLine" Property="Opacity" Value="1" />
+            </Trigger>
+            <Trigger Property="IsDragging" Value="True">
+              <Setter TargetName="DividerLine" Property="Opacity" Value="1" />
+            </Trigger>
+          </ControlTemplate.Triggers>
         </ControlTemplate>
       </Thumb.Template>
     </Thumb>

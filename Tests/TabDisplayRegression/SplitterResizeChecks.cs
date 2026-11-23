@@ -28,6 +28,14 @@ internal static partial class Program
                 var grid = (Grid)page.FindName("SplitPaneGrid");
                 var splitter = (GridSplitter)page.FindName("SplitPaneGridSplitter");
                 Assert(splitter is FastExplorer.Controls.LivePaneGridSplitter && !splitter.ShowsPreview, "Central splitter uses stable native live resize");
+                Assert(grid.ColumnDefinitions[1].ActualWidth == 0, "The resize target overlays the pane edges without exposing the window background");
+                CheckSplitterHitArea(page, splitter);
+                if (placement == TabDisplayMode.Side)
+                {
+                    var sideThumbs = Descendants<Thumb>(grid).Where(thumb => thumb.Name == "WidthResizeThumb" && thumb.IsVisible).ToArray();
+                    Assert(sideThumbs.Length == 2, "Both side-tab strips expose a resize thumb");
+                    foreach (var thumb in sideThumbs) CheckSplitterHitArea(page, thumb);
+                }
                 double total = grid.ColumnDefinitions.Sum(c => c.ActualWidth);
                 Assert(Math.Abs(total - grid.ActualWidth) < 0.1, "Splitter columns fill their available width");
                 var left = grid.ColumnDefinitions[0];
@@ -78,6 +86,18 @@ internal static partial class Program
                 Console.WriteLine($"Splitter resize: {placement}, width={width}");
             }
             finally { window.Close(); }
+        }
+    }
+
+    private static void CheckSplitterHitArea(ExplorerPage page, Thumb thumb)
+    {
+        var line = (Border)thumb.Template.FindName("DividerLine", thumb);
+        Assert(thumb.ActualWidth == 4 && line.Width == 1, "The thin divider retains the four-unit resize target");
+        foreach (double x in new[] { 0.25, thumb.ActualWidth / 2, thumb.ActualWidth - 0.25 })
+        {
+            var point = thumb.TranslatePoint(new Point(x, thumb.ActualHeight / 2), page);
+            Assert(HitsControl(page.InputHitTest(point) as DependencyObject, thumb),
+                $"The divider responds across its full width (x={x})");
         }
     }
 }
