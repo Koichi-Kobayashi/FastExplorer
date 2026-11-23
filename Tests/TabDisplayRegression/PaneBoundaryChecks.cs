@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
@@ -34,6 +35,7 @@ internal static partial class Program
             foreach (var mode in new[] { TabDisplayMode.Top, TabDisplayMode.Side })
             {
                 vm.ChangeTabDisplayModeCommand.Execute(mode); Pump();
+                CheckToolbarAppearance(page, 2);
                 var grids = tabs.Select(tab => Descendants<DataGrid>(page).Single(g => g.IsVisible && ReferenceEquals(g.DataContext, tab))).ToArray();
                 foreach (int target in new[] { 0, 1 })
                 foreach (var key in new[] { Key.End, Key.Home })
@@ -62,7 +64,46 @@ internal static partial class Program
                     Assert(ReferenceEquals(other.SelectedItem, other.Items[10]), "Boundary navigation must preserve the opposite pane selection");
                 }
             }
+            vm.ToggleSplitPaneCommand.Execute(null);
+            Pump();
+            CheckToolbarAppearance(page, 1);
         }
         finally { window.Close(); Pump(); }
+    }
+
+    private static void CheckToolbarAppearance(ExplorerPage page, int paneCount)
+    {
+        var toolbars = Descendants<Grid>(page).Where(grid =>
+            grid.IsVisible && grid.Name is "ToolbarGrid" or "ToolbarGridNormal").ToArray();
+        Assert(toolbars.Length == paneCount, "Each visible pane has one toolbar");
+        foreach (var toolbar in toolbars)
+        {
+            var buttons = toolbar.Children.OfType<Wpf.Ui.Controls.Button>().ToArray();
+            Assert(buttons.Length == 9, "The toolbar still presents all nine icon buttons");
+            Keyboard.ClearFocus();
+            Pump();
+            foreach (var button in buttons)
+            {
+                var surface = (Border)button.Template.FindName("ContentBorder", button);
+                Assert(surface.Background is SolidColorBrush { Color.A: 0 } &&
+                    surface.BorderBrush is SolidColorBrush { Color.A: 0 },
+                    $"Idle and disabled toolbar buttons have no visible frame ({button.Name})");
+            }
+
+            var refresh = buttons.Single(button => button.Name.StartsWith("RefreshButton", StringComparison.Ordinal));
+            var refreshSurface = (Border)refresh.Template.FindName("ContentBorder", refresh);
+            var highlight = refresh.FindResource("SubtleFillColorSecondaryBrush");
+            var point = refresh.TranslatePoint(new Point(2, refresh.ActualHeight / 2), page);
+            Assert(HitsControl(page.InputHitTest(point) as DependencyObject, refresh), "The flat toolbar button remains clickable outside its icon");
+            SetTabHover(refresh, true);
+            Assert(Equals(refreshSurface.Background, highlight), "Hover highlights a toolbar button");
+            SetTabHover(refresh, false);
+            Keyboard.Focus(refresh);
+            Pump();
+            Assert(refresh.IsKeyboardFocused && Equals(refreshSurface.Background, highlight), "Keyboard focus highlights a toolbar button");
+
+            var search = toolbar.Children.OfType<Border>().Single();
+            Assert(search.BorderThickness == new Thickness(1) && search.BorderBrush != null, "The search field keeps its outline");
+        }
     }
 }
