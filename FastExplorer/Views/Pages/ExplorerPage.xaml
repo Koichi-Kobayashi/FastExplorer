@@ -332,10 +332,10 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Border" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                <Setter TargetName="Border" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
               </Trigger>
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Border" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                <Setter TargetName="Border" Property="Background" Value="{DynamicResource AccentFillColorSecondaryBrush}" />
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -371,10 +371,10 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Border" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                <Setter TargetName="Border" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
               </Trigger>
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Border" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                <Setter TargetName="Border" Property="Background" Value="{DynamicResource AccentFillColorSecondaryBrush}" />
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -957,7 +957,13 @@
                           Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                           KeyboardNavigation.AcceptsReturn="True"
                           Style="{StaticResource FlatButtonStyle}"
-                          ToolTip="{localization:LocalizationHelperExtension SelectAllInDateGroup}" />
+                          ToolTip="{localization:LocalizationHelperExtension SelectAllInDateGroup}">
+                          <uiControls:Button.ContentTemplate>
+                            <DataTemplate>
+                              <TextBlock Text="{Binding StringFormat='({0})'}" />
+                            </DataTemplate>
+                          </uiControls:Button.ContentTemplate>
+                        </uiControls:Button>
                       </StackPanel>
                     </Grid>
                     <Border x:Name="GroupRows" Visibility="Collapsed"
@@ -1856,10 +1862,11 @@
                 <MultiDataTrigger>
                   <MultiDataTrigger.Conditions>
                     <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                    <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="False" />
                     <Condition Binding="{Binding Path=(local:ExplorerPage.IsDragActive), RelativeSource={RelativeSource Self}}" Value="False" />
                     <Condition Binding="{Binding Path=(behaviors:DataGridDragDropBehavior.IsDraggingSource), RelativeSource={RelativeSource Self}}" Value="False" />
                   </MultiDataTrigger.Conditions>
-                  <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                  <Setter Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
                 </MultiDataTrigger>
                 <!--  1列目選択モードでないときのみ、選択時に行全体の背景色を適用  -->
                 <MultiDataTrigger>
@@ -1867,7 +1874,7 @@
                     <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
                     <Condition Binding="{Binding Data.IsRowSelectionFirstColumnOnly, Source={StaticResource RowSelectionProxy}, FallbackValue=True}" Value="False" />
                   </MultiDataTrigger.Conditions>
-                  <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                  <Setter Property="Background" Value="{DynamicResource AccentFillColorSecondaryBrush}" />
                 </MultiDataTrigger>
               </Style.Triggers>
             </Style>
@@ -1915,7 +1922,7 @@
                     <Condition Binding="{Binding Data.IsRowSelectionFirstColumnOnly, Source={StaticResource RowSelectionProxy}, FallbackValue=True}" Value="True" />
                     <Condition Binding="{Binding Column.DisplayIndex, RelativeSource={RelativeSource Self}}" Value="0" />
                   </MultiDataTrigger.Conditions>
-                  <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                  <Setter Property="Background" Value="{DynamicResource AccentFillColorSecondaryBrush}" />
                 </MultiDataTrigger>
               </Style.Triggers>
             </Style>
@@ -3360,10 +3367,11 @@
                     <MultiDataTrigger>
                       <MultiDataTrigger.Conditions>
                         <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="False" />
                         <Condition Binding="{Binding Path=(local:ExplorerPage.IsDragActive), RelativeSource={RelativeSource Self}}" Value="False" />
                         <Condition Binding="{Binding Path=(behaviors:DataGridDragDropBehavior.IsDraggingSource), RelativeSource={RelativeSource Self}}" Value="False" />
                       </MultiDataTrigger.Conditions>
-                      <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                      <Setter Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
                     </MultiDataTrigger>
                     <!--  1列目選択モードでないときのみ、選択時に行全体の背景色を適用  -->
                     <MultiDataTrigger>
@@ -3371,7 +3379,7 @@
                         <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
                         <Condition Binding="{Binding Data.IsRowSelectionFirstColumnOnly, Source={StaticResource RowSelectionProxy}, FallbackValue=True}" Value="False" />
                       </MultiDataTrigger.Conditions>
-                      <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                      <Setter Property="Background" Value="{DynamicResource AccentFillColorSecondaryBrush}" />
                     </MultiDataTrigger>
                   </Style.Triggers>
                 </Style>
@@ -3419,7 +3427,7 @@
                         <Condition Binding="{Binding Data.IsRowSelectionFirstColumnOnly, Source={StaticResource RowSelectionProxy}, FallbackValue=True}" Value="True" />
                         <Condition Binding="{Binding Column.DisplayIndex, RelativeSource={RelativeSource Self}}" Value="0" />
                       </MultiDataTrigger.Conditions>
-                      <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                      <Setter Property="Background" Value="{DynamicResource AccentFillColorSecondaryBrush}" />
                     </MultiDataTrigger>
                   </Style.Triggers>
                 </Style>

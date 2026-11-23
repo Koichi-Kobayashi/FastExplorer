@@ -281,6 +281,7 @@ internal static partial class Program
 
         var collapsed = Group("今日");
         var countButton = Descendants<Button>(collapsed).Single(button => button.Name == "GroupCountButton");
+        Assert(Descendants<TextBlock>(countButton).Any(text => text.Text == "(2)"), "The date group displays its count in parentheses");
         var surface = (Border)countButton.Template.FindName("ContentBorder", countButton);
         var highlight = countButton.FindResource("SubtleFillColorSecondaryBrush");
         Assert(surface.Background is SolidColorBrush { Color.A: 0 } && surface.BorderBrush is SolidColorBrush { Color.A: 0 } &&

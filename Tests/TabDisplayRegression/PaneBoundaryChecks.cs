@@ -25,6 +25,7 @@ internal static partial class Program
                 tab.ViewModel.Items.Add(new FileSystemItem { Name = $"item-{i:000}.txt", FullPath = $"C:\\{tab.Title}\\item-{i:000}.txt" });
         }
         var page = new ExplorerPage(vm);
+        page.Resources["AccentFillColorSecondaryBrush"] = new SolidColorBrush(theme == "Dark" ? Colors.Black : Colors.LightBlue);
         SetField(page, "_cachedWindowSettingsService", service);
         vm.IsRowSelectionFirstColumnOnly = true;
         var window = new Window { Content = page, Width = 1200, Height = 600, Left = -10000, Top = -10000, ShowActivated = false, ShowInTaskbar = false };
@@ -37,6 +38,7 @@ internal static partial class Program
                 vm.ChangeTabDisplayModeCommand.Execute(mode); Pump();
                 CheckToolbarAppearance(page, 2);
                 var grids = tabs.Select(tab => Descendants<DataGrid>(page).Single(g => g.IsVisible && ReferenceEquals(g.DataContext, tab))).ToArray();
+                CheckFileRowAppearance(page, vm, grids[0]);
                 foreach (int target in new[] { 0, 1 })
                 foreach (var key in new[] { Key.End, Key.Home })
                 {
@@ -67,8 +69,49 @@ internal static partial class Program
             vm.ToggleSplitPaneCommand.Execute(null);
             Pump();
             CheckToolbarAppearance(page, 1);
+            CheckFileRowAppearance(page, vm, Descendants<DataGrid>(page).Single(grid => grid.IsVisible));
         }
         finally { window.Close(); Pump(); }
+    }
+
+    private static void CheckFileRowAppearance(ExplorerPage page, ExplorerPageViewModel vm, DataGrid grid)
+    {
+        grid.SelectedItems.Clear();
+        grid.ScrollIntoView(grid.Items[0]);
+        Pump();
+        var row = (DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(0);
+        var hoverBrush = page.FindResource("SubtleFillColorTertiaryBrush");
+        var selectionBrush = page.FindResource("AccentFillColorSecondaryBrush");
+        SetTabHover(row, true);
+        Assert(Equals(row.Background, hoverBrush), "An unselected file row uses the faint hover color");
+        vm.IsRowSelectionFirstColumnOnly = false;
+        grid.SelectedItem = row.Item;
+        Pump();
+        Assert(Equals(row.Background, selectionBrush), "Whole-row selection takes precedence over hover");
+
+        vm.IsRowSelectionFirstColumnOnly = true;
+        Pump();
+        var nameCell = Descendants<DataGridCell>(row).Single(cell => cell.Column.DisplayIndex == 0);
+        Assert(Equals(nameCell.Background, selectionBrush) && Equals(row.Background, Brushes.Transparent),
+            "Name-only selection retains its emphasis without a hover fill across the row");
+        SetTabHover(row, false);
+        grid.SelectedItems.Clear();
+
+        var tab = (ExplorerTab)grid.DataContext;
+        tab.ViewModel.ViewMode = ViewMode.List;
+        Pump();
+        var list = Descendants<ListView>(page).Single(view => view.IsVisible && ReferenceEquals(view.DataContext, tab));
+        var item = (ListViewItem)list.ItemContainerGenerator.ContainerFromIndex(0);
+        var border = (Border)item.Template.FindName("Border", item);
+        SetTabHover(item, true);
+        Assert(Equals(border.Background, hoverBrush), "List view uses the same faint hover color");
+        item.IsSelected = true;
+        Pump();
+        Assert(Equals(border.Background, selectionBrush), "List selection takes precedence over hover");
+        SetTabHover(item, false);
+        item.IsSelected = false;
+        tab.ViewModel.ViewMode = ViewMode.Details;
+        Pump();
     }
 
     private static void CheckToolbarAppearance(ExplorerPage page, int paneCount)
