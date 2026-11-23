@@ -38,6 +38,11 @@ internal static partial class Program
                 vm.ChangeTabDisplayModeCommand.Execute(mode); Pump();
                 CheckToolbarAppearance(page, 2);
                 var grids = tabs.Select(tab => Descendants<DataGrid>(page).Single(g => g.IsVisible && ReferenceEquals(g.DataContext, tab))).ToArray();
+                var breadcrumbs = tabs.Select(tab => Descendants<Border>(page).Single(border =>
+                    border.IsVisible && border.Name == "BreadcrumbBorder" && ReferenceEquals(border.DataContext, tab))).ToArray();
+                vm.ActivePane = -1;
+                Pump();
+                CheckActiveBreadcrumb(breadcrumbs, 0);
                 CheckFileRowAppearance(page, vm, grids[0]);
                 foreach (int target in new[] { 0, 1 })
                 foreach (var key in new[] { Key.End, Key.Home })
@@ -57,6 +62,7 @@ internal static partial class Program
                     grid.ReleaseMouseCapture();
                     Assert(grid.IsKeyboardFocusWithin && vm.ActivePane == target * 2,
                         $"{theme}/{mode}/{target}: non-name click must transfer keyboard focus to its own pane (focus={Keyboard.FocusedElement}, active={vm.ActivePane}, handled={click.Handled})");
+                    CheckActiveBreadcrumb(breadcrumbs, target);
                     Assert(click.Handled, "The regression must exercise a click consumed before the list's normal MouseDown handler");
                     var navigate = typeof(FastExplorer.App).Assembly.GetType("FastExplorer.Helpers.FileListBoundaryNavigation")!
                         .GetMethod("HandleFocusedList", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
@@ -69,10 +75,23 @@ internal static partial class Program
             vm.ToggleSplitPaneCommand.Execute(null);
             Pump();
             CheckToolbarAppearance(page, 1);
+            var singleBreadcrumb = Descendants<Border>(page).Single(border => border.IsVisible && border.Name == "BreadcrumbBorderNormal");
+            Assert(Equals(singleBreadcrumb.BorderBrush, singleBreadcrumb.FindResource("ControlStrokeColorDefaultBrush")),
+                "Single-pane mode uses its regular breadcrumb rule");
             CheckFileRowAppearance(page, vm, Descendants<DataGrid>(page).Single(grid => grid.IsVisible));
         }
         finally { window.Close(); Pump(); }
         CheckAdaptiveDateWidth(page);
+    }
+
+    private static void CheckActiveBreadcrumb(Border[] breadcrumbs, int active)
+    {
+        Assert(breadcrumbs[active].BorderThickness == new Thickness(0, 0, 0, 1) &&
+            Equals(breadcrumbs[active].BorderBrush, breadcrumbs[active].FindResource("TextFillColorTertiaryBrush")),
+            "The active pane emphasizes the existing breadcrumb rule");
+        var inactive = breadcrumbs[1 - active];
+        Assert(Equals(inactive.BorderBrush, inactive.FindResource("ControlStrokeColorDefaultBrush")),
+            "The inactive pane keeps the regular breadcrumb rule");
     }
 
     private static void CheckAdaptiveDateWidth(ExplorerPage page)

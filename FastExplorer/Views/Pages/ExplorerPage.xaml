@@ -110,6 +110,7 @@
     <converter:BoolToHiddenIconOpacityConverter x:Key="BoolToHiddenIconOpacityConverter" />
     <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
     <converter:InverseBooleanConverter x:Key="InverseBooleanConverter" />
+    <converter:ActivePaneToBooleanConverter x:Key="ActivePaneToBooleanConverter" />
 
     <!--  1列目選択モード用コンバーター  -->
     <dgconverter:FirstColumnHighlightConverter x:Key="FirstColumnHighlightConverter" />
@@ -1274,8 +1275,23 @@
           Grid.ColumnSpan="4"
           Margin="0,0,0,1"
           Background="{DynamicResource ControlFillColorDefaultBrush}"
-          BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
           BorderThickness="0,0,0,1">
+          <Border.Style>
+            <Style TargetType="Border">
+              <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+              <Style.Triggers>
+                <DataTrigger Value="True">
+                  <DataTrigger.Binding>
+                    <MultiBinding Converter="{StaticResource ActivePaneToBooleanConverter}">
+                      <Binding Path="ViewModel.ActivePane" RelativeSource="{RelativeSource AncestorType={x:Type local:ExplorerPage}}" />
+                      <Binding Path="(Grid.Column)" RelativeSource="{RelativeSource AncestorType={x:Type TabControl}}" />
+                    </MultiBinding>
+                  </DataTrigger.Binding>
+                  <Setter Property="BorderBrush" Value="{DynamicResource TextFillColorTertiaryBrush}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Border.Style>
           <Grid x:Name="BreadcrumbGrid" Margin="12,8">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
