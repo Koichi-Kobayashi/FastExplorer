@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using FastExplorer.Controls;
 using FastExplorer.Models;
@@ -83,8 +84,10 @@ internal static partial class Program
             if (overflow.HasValue) Assert((scroll.ScrollableHeight > .5) == overflow.Value, "Expected overflow for the tab count and height");
             if (scroll.ScrollableHeight > .5)
             {
-                double bottom = strip.ActualHeight - ((ScrollBar)strip.FindName("HorizontalBar")).ActualHeight;
-                Assert(Math.Abs(origin.Y + add.ActualHeight + add.Margin.Bottom - bottom) < 1, "Overflow pins the add button to the viewport bottom");
+                double bottom = strip.ActualHeight - ((ScrollBar)strip.FindName("HorizontalBar")).ActualHeight
+                    - ((DockPanel)add.Parent).Margin.Bottom;
+                Assert(Math.Abs(origin.Y + add.ActualHeight + add.Margin.Bottom - bottom) < 1,
+                    $"Overflow pins the add button to the viewport bottom (button={origin.Y + add.ActualHeight + add.Margin.Bottom}, bottom={bottom}, tabs={list.Items.Count})");
                 var before = origin;
                 scroll.ScrollToTop(); Pump();
                 Assert(add.TranslatePoint(new Point(), strip) == before, "Add button stays fixed at the start of the scroll range");
@@ -187,8 +190,40 @@ internal static partial class Program
                     overPlus.RoutedEvent = UIElement.PreviewDropEvent; add.RaiseEvent(overPlus); Pump();
                     Assert(tabs.SequenceEqual(snapshot) && moving.GroupId == null, "Drop on plus never reorders or regroups tabs");
                 }
+                foreach (var strip in Strips()) CheckSideAddAppearance(strip);
             }
         }
         finally { if (window.IsVisible) window.Close(); }
+    }
+
+    private static void CheckSideAddAppearance(SideTabStrip strip)
+    {
+        var button = (Button)strip.FindName("AddTabButton");
+        var surface = (Border)button.Template.FindName("AddButtonSurface", button);
+        var glyph = (ContentPresenter)button.Template.FindName("AddButtonGlyph", button);
+        var label = (TextBlock)button.Template.FindName("AddButtonLabel", button);
+        var highlight = button.FindResource("SubtleFillColorSecondaryBrush");
+        Keyboard.ClearFocus();
+        Pump();
+        Assert(surface.Background == Brushes.Transparent &&
+            Equals(surface.BorderBrush, button.FindResource("ControlStrokeColorDefaultBrush")) &&
+            surface.BorderThickness.Right > 0 && Equals(button.Content, "＋"),
+            "The idle add row shows a theme outline over the tab strip background");
+        Assert(Equals(label.Text, button.ToolTip) && label.Text == System.Windows.Automation.AutomationProperties.GetName(button),
+            "The add row shows its localized accessible name");
+        var glyphX = glyph.TranslatePoint(new Point(), button).X;
+        var labelX = label.TranslatePoint(new Point(), button).X;
+        Assert(glyphX < button.ActualWidth / 4 && labelX >= glyphX + glyph.ActualWidth,
+            "The plus and label read as a left-aligned action in the tab list");
+        var edge = button.TranslatePoint(new Point(2, button.ActualHeight / 2), strip);
+        Assert(HitsControl(strip.InputHitTest(edge) as DependencyObject, button), "The transparent area beside the plus remains clickable");
+        SetTabHover(button, true);
+        Assert(Equals(surface.Background, highlight), "Hover highlights the plus button");
+        SetTabHover(button, false);
+        Keyboard.Focus(button);
+        Pump();
+        Assert(button.IsKeyboardFocused && Equals(surface.Background, highlight), "Keyboard focus highlights the plus button");
+        Keyboard.ClearFocus();
+        Pump();
     }
 }

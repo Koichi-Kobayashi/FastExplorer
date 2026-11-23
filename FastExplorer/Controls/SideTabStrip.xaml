@@ -49,12 +49,50 @@
         Height="32"
         Padding="0"
         HorizontalAlignment="Stretch"
+        AutomationProperties.Name="{localization:LocalizationHelperExtension NewTab}"
         Click="AddTabButton_Click"
         Command="{Binding AddCommand, ElementName=Strip}"
         CommandParameter="{Binding Owner.SelectedItem, ElementName=Strip}"
         Content="＋"
         Style="{DynamicResource DefaultButtonStyle}"
-        ToolTip="{localization:LocalizationHelperExtension NewTab}" />
+        ToolTip="{localization:LocalizationHelperExtension NewTab}">
+        <Button.Template>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="AddButtonSurface" Background="Transparent"
+              Width="{TemplateBinding Width}" Height="{TemplateBinding Height}"
+              MinWidth="{TemplateBinding MinWidth}" MinHeight="{TemplateBinding MinHeight}"
+              HorizontalAlignment="{TemplateBinding HorizontalAlignment}" VerticalAlignment="{TemplateBinding VerticalAlignment}"
+              Padding="{TemplateBinding Padding}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+              BorderThickness="{TemplateBinding BorderThickness}"
+              CornerRadius="{TemplateBinding Border.CornerRadius}">
+              <Grid x:Name="AddButtonContent" Margin="4,0,8,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <ContentPresenter x:Name="AddButtonGlyph" VerticalAlignment="Center" />
+                <TextBlock x:Name="AddButtonLabel" Grid.Column="1" Margin="6,0,0,0"
+                  VerticalAlignment="Center" Text="{TemplateBinding AutomationProperties.Name}"
+                  TextTrimming="CharacterEllipsis" />
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="AddButtonSurface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="AddButtonSurface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="AddButtonSurface" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="AddButtonContent" Property="TextElement.Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Button.Template>
+      </Button>
     <ListBox
       x:Name="TabList"
       HorizontalContentAlignment="Stretch"
