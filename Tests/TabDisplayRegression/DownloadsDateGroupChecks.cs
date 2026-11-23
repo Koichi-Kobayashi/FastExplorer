@@ -191,6 +191,9 @@ internal static partial class Program
 
     private static void CheckDateGroupGridLines(WindowSettingsService service, DataGrid grid, int groupCount)
     {
+        Assert(grid.HorizontalGridLinesBrush is DrawingBrush { Opacity: 0.65, Drawing: GeometryDrawing line } &&
+            Equals(line.Brush, grid.VerticalGridLinesBrush),
+            "Horizontal lines use a softer version of the live theme stroke without changing vertical lines");
         var settings = service.GetSettings();
         var originalLines = (settings.ShowHorizontalGridLines, settings.ShowVerticalGridLines);
         var groupRows = Descendants<Border>(grid).Where(border => border.Name == "GroupRows").ToArray();

@@ -38,6 +38,15 @@
   </UserControl.CommandBindings>
   <UserControl.Resources>
     <converter:TabTagWidthConverter x:Key="TabTagWidthConverter" />
+    <DrawingBrush x:Key="FileListHorizontalGridLinesBrush" Opacity="0.65">
+      <DrawingBrush.Drawing>
+        <GeometryDrawing Brush="{DynamicResource ControlStrokeColorDefaultBrush}">
+          <GeometryDrawing.Geometry>
+            <RectangleGeometry Rect="0,0,1,1" />
+          </GeometryDrawing.Geometry>
+        </GeometryDrawing>
+      </DrawingBrush.Drawing>
+    </DrawingBrush>
     <!--  各タブのViewModelを直接参照し、通常・分割ペインで同じ一行表示を使う。  -->
     <DataTemplate x:Key="PaneStatusTemplate">
       <Grid Margin="12,6" ClipToBounds="True">
@@ -1791,7 +1800,9 @@
           Drop="ListView_Drop"
           Focusable="True"
           IsKeyboardFocusWithinChanged="FileList_KeyboardFocusWithinChanged"
-          GridLinesVisibility="{Binding ViewModel.DetailsGridLinesVisibility}" HorizontalGridLinesBrush="{DynamicResource ControlStrokeColorDefaultBrush}" VerticalGridLinesBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+          GridLinesVisibility="{Binding ViewModel.DetailsGridLinesVisibility}"
+          HorizontalGridLinesBrush="{StaticResource FileListHorizontalGridLinesBrush}"
+          VerticalGridLinesBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
           HeadersVisibility="Column"
           IsReadOnly="{Binding ViewModel.IsRecycleBinView}"
           helpers:FolderSortStateBehavior.Enabled="True"
@@ -3300,7 +3311,9 @@
               Drop="ListView_Drop"
               Focusable="True"
               IsKeyboardFocusWithinChanged="FileList_KeyboardFocusWithinChanged"
-              GridLinesVisibility="{Binding ViewModel.DetailsGridLinesVisibility}" HorizontalGridLinesBrush="{DynamicResource ControlStrokeColorDefaultBrush}" VerticalGridLinesBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+              GridLinesVisibility="{Binding ViewModel.DetailsGridLinesVisibility}"
+              HorizontalGridLinesBrush="{StaticResource FileListHorizontalGridLinesBrush}"
+              VerticalGridLinesBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
               HeadersVisibility="Column"
               IsReadOnly="{Binding ViewModel.IsRecycleBinView}"
               helpers:FolderSortStateBehavior.Enabled="True"
