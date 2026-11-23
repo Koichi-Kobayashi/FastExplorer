@@ -26,6 +26,7 @@ internal static class BreadcrumbLayout
         }
         double Preferred(int i) => i < 0 ? overflowWidth : widths[i];
         double Minimum(int i) => i < 0 ? overflowWidth : Math.Min(widths[i], i == current ? 80 : i == parent ? 64 : 48);
+        double WithFullCurrent(int i) => i == current ? Preferred(i) : Minimum(i);
         double Total(List<int> entries, Func<int, double> width) => entries.Sum(width) + separatorWidth * (entries.Count - 1);
 
         var entries = Entries();
@@ -38,20 +39,21 @@ internal static class BreadcrumbLayout
         if (Total(entries, Preferred) <= available)
             return entries.Select(i => new Entry(i, Preferred(i))).ToArray();
 
-        // 最小の可読幅すら確保できない場合も、現在地、親、ルートの優先順位を守る。
-        if (Total(entries, Minimum) > available && current > 1)
+        // 現在地の表示幅を確保してから、親やルートを残せるか判断する。
+        if (Total(entries, WithFullCurrent) > available && current > 1)
         {
             visible.Remove(0);
             entries = Entries();
         }
-        if (Total(entries, Minimum) > available && parent >= 0)
+        if (Total(entries, WithFullCurrent) > available && parent >= 0)
         {
             visible.Remove(parent);
             entries = Entries();
         }
-        if (Total(entries, Minimum) > available)
+        if (Total(entries, Minimum) > available ||
+            (widths[current] <= available && Total(entries, WithFullCurrent) > available))
         {
-            // 省略ボタンも収まらない幅では現在地を優先。省略階層は現在地のメニューから開ける。
+            // 省略ボタンで現在地が切れる場合、上位階層は現在地のメニューにまとめる。
             return new[] { new Entry(current, Math.Min(widths[current], available)) };
         }
 

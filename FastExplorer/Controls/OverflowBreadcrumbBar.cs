@@ -101,13 +101,16 @@ public sealed class OverflowBreadcrumbBar : Panel
         CloseMenus();
         Children.Clear(); _items.Clear(); _buttons.Clear(); _separators.Clear();
         if (ItemsSource != null) _items.AddRange(ItemsSource.OfType<BreadcrumbItem>());
-        foreach (var item in _items)
+        for (int i = 0; i < _items.Count; i++)
         {
+            var item = _items[i];
+            bool isCurrent = i == _items.Count - 1;
             var button = MakeButton();
             var text = MakeText(string.Empty);
+            if (isCurrent) text.FontWeight = FontWeights.SemiBold;
             text.SetBinding(TextBlock.TextProperty, new Binding(nameof(BreadcrumbItem.Name)) { Source = item });
             button.Content = text;
-            if (item == _items[^1]) button.Click += (_, _) => EditPathRequested?.Invoke(this, new RoutedEventArgs());
+            if (isCurrent) button.Click += (_, _) => EditPathRequested?.Invoke(this, new RoutedEventArgs());
             else button.SetBinding(Button.CommandProperty, new Binding(nameof(NavigationCommand)) { Source = this });
             button.SetBinding(Button.CommandParameterProperty, new Binding(nameof(BreadcrumbItem.Path)) { Source = item });
             button.SetBinding(ToolTipProperty, new Binding(nameof(BreadcrumbItem.Path)) { Source = item });

@@ -40,6 +40,7 @@ internal static class Program
             app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"" + theme + "\" />"));
             app.Resources.MergedDictionaries.Add(dictionary);
             CheckWidths(theme);
+            CheckCurrentFolderPriority();
             CheckSplitPanes();
             CheckDynamicItems();
             CheckNavigationAndEditing();
@@ -122,6 +123,32 @@ internal static class Program
         bar.ItemsSource = Array.Empty<BreadcrumbItem>(); Layout(host, 80);
         Assert(Items(bar, "VisibleItems").Count == 0 && Items(bar, "OverflowItems").Count == 0, "Empty path retained old breadcrumbs.");
     }
+    private static void CheckCurrentFolderPriority()
+    {
+        var items = ConvertPath(@"D:\Intermediate hierarchy\Long parent folder\Current folder with a long name");
+        var bar = Bar(items);
+        var host = Host(bar);
+        Layout(host, 1000);
+        var current = bar.Children.OfType<Button>().Single(button => Equals(button.CommandParameter, items[^1].Path));
+        var overflow = bar.Children.OfType<Button>().Single(button => button.CommandParameter == null);
+        var separator = bar.Children.OfType<TextBlock>().First();
+        double currentWidth = current.ActualWidth;
+        double currentSlot = currentWidth + current.Margin.Left + current.Margin.Right;
+        double overflowSlot = overflow.DesiredSize.Width + separator.DesiredSize.Width;
+        Assert(((TextBlock)current.Content).FontWeight == FontWeights.SemiBold, "The current folder is visually distinct from ancestors.");
+
+        Layout(host, Math.Ceiling(currentSlot + overflowSlot + 8));
+        Assert(Math.Abs(current.ActualWidth - currentWidth) < 0.1, "Narrow layout gives the current folder its full width.");
+        Assert(overflow.Visibility == Visibility.Visible && Items(bar, "OverflowItems").SequenceEqual(items[..^1]),
+            "Ancestors move to the overflow menu before the current folder is trimmed.");
+
+        Layout(host, Math.Ceiling(currentSlot + 1));
+        Assert(Math.Abs(current.ActualWidth - currentWidth) < 0.1 && overflow.Visibility == Visibility.Hidden,
+            "The current folder keeps its full width when it fits without the overflow button.");
+        Assert(current.ContextMenu?.Items.Cast<MenuItem>().Select(item => item.CommandParameter).SequenceEqual(items[..^1].Select(item => item.Path)) == true,
+            "All hidden ancestors remain available from the current folder's context menu.");
+    }
+
     private static void CheckSplitPanes()
     {
         var left = Bar(ConvertPath(@"D:\Test\aaabb\Folder1\Folder2\Today"));
