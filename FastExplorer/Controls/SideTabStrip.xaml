@@ -62,6 +62,7 @@
       Background="Transparent"
       BorderThickness="0"
       ItemsSource="{Binding Owner.ItemsSource, ElementName=Strip}"
+      KeyboardNavigation.TabNavigation="Continue"
       PreviewMouseLeftButtonDown="Tabs_MouseDown"
       PreviewMouseMove="Tabs_MouseMove"
       ScrollViewer.CanContentScroll="False"
@@ -133,6 +134,7 @@
       <ListBox.ItemContainerStyle>
         <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
           <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+          <Setter Property="IsTabStop" Value="{Binding IsSelected, RelativeSource={RelativeSource Self}}" />
           <Setter Property="Padding" Value="4,2" />
           <Setter Property="Margin" Value="16,0,4,0" />
           <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -231,16 +233,42 @@
             </TextBlock>
             <local:TabActionArea Grid.Column="2" Background="Transparent">
               <Button
+                x:Name="SideTabCloseButton"
                 Width="22"
                 Height="22"
                 Padding="0"
+                AutomationProperties.Name="{localization:LocalizationHelperExtension CloseTab}"
                 Command="{Binding Data.CloseCommand, Source={StaticResource StripCommands}}"
                 CommandParameter="{Binding}"
                 Content="×"
-                Focusable="False"
+                IsTabStop="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                KeyboardNavigation.AcceptsReturn="True"
                 Style="{DynamicResource DefaultButtonStyle}"
                 ToolTip="{localization:LocalizationHelperExtension CloseTab}"
-                Visibility="{Binding CanClose, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                Visibility="{Binding CanClose, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Button.Template>
+                  <ControlTemplate TargetType="Button">
+                    <Border x:Name="CloseBackground" Background="Transparent"
+                      CornerRadius="{TemplateBinding Border.CornerRadius}">
+                      <ContentPresenter x:Name="CloseGlyph" HorizontalAlignment="Center"
+                        VerticalAlignment="Center" IsHitTestVisible="False" Opacity="0" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                        <Setter TargetName="CloseGlyph" Property="Opacity" Value="1" />
+                      </DataTrigger>
+                      <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="CloseGlyph" Property="Opacity" Value="1" />
+                        <Setter TargetName="CloseBackground" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                      </Trigger>
+                      <Trigger Property="IsKeyboardFocused" Value="True">
+                        <Setter TargetName="CloseGlyph" Property="Opacity" Value="1" />
+                        <Setter TargetName="CloseBackground" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Button.Template>
+              </Button>
               <ui:SymbolIcon
                 FontSize="14"
                 Symbol="LockClosed20"

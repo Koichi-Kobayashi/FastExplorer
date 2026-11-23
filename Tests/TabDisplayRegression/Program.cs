@@ -819,6 +819,9 @@ internal static partial class Program
             var firstRow = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(0);
             CheckSideTabSelectionColor(app, list, theme);
             var close = Descendants<System.Windows.Controls.Button>(firstRow).Single();
+            var selectedRow = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(list.SelectedItem);
+            CheckSideCloseAppearance(selectedRow, Descendants<System.Windows.Controls.Button>(selectedRow).Single());
+            Assert(!firstRow.IsTabStop && !close.IsTabStop, "Unselected tabs do not add stops to the Tab key order");
             var closePosition = close.TranslatePoint(new Point(), strip);
             horizontal.Value = horizontal.Maximum; Pump();
             Assert(titleViewers.All(s => Math.Abs(s.HorizontalOffset - s.ScrollableWidth) < 1), "Horizontal scrollbar exposes the ends of long titles");

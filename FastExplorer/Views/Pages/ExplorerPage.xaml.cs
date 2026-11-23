@@ -3784,10 +3784,10 @@ namespace FastExplorer.Views.Pages
             // スペースキーが押された場合、2回押下を検出
             if (e.Key == Key.Space)
             {
-                // テキストボックスにフォーカスがある場合は処理しない
+                // 入力欄とサイドタブの閉じるボタンは、既定のキー処理に任せる。
                 var source = e.OriginalSource;
                 if (source is TextBox or 
-                    System.Windows.Controls.RichTextBox)
+                    System.Windows.Controls.RichTextBox or Button { Name: "SideTabCloseButton" })
                 {
                     return;
                 }

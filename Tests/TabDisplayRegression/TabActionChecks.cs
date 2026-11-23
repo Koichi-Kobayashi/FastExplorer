@@ -21,6 +21,29 @@ internal static partial class Program
         element.SetValue(key,value); Pump();
     }
 
+    private static void CheckSideCloseAppearance(ListBoxItem row, Button close)
+    {
+        var glyph = (ContentPresenter)close.Template.FindName("CloseGlyph", close);
+        var surface = (Border)close.Template.FindName("CloseBackground", close);
+        var highlight = (Brush)close.FindResource("SubtleFillColorSecondaryBrush");
+        Assert(close.Focusable && close.IsTabStop && glyph.Opacity == 0 && Equals(surface.Background, Brushes.Transparent),
+            "Idle side-tab close button remains keyboard-accessible and has no visible background or glyph");
+        SetTabHover(row, true);
+        Assert(glyph.Opacity == 1 && Equals(surface.Background, Brushes.Transparent),
+            "Hovering the row reveals the glyph without a button background");
+        SetTabHover(close, true);
+        Assert(glyph.Opacity == 1 && Equals(surface.Background, highlight), "Hovering the button reveals its background");
+        SetTabHover(close, false);
+        SetTabHover(row, false);
+
+        var focusKey = (DependencyPropertyKey)typeof(UIElement)
+            .GetField("IsKeyboardFocusedPropertyKey", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+        close.SetValue(focusKey, true);
+        Assert(glyph.Opacity == 1 && Equals(surface.Background, highlight), "Keyboard focus reveals the glyph and background");
+        close.ClearValue(focusKey);
+        Assert(glyph.Opacity == 0 && Equals(surface.Background, Brushes.Transparent), "The button returns to its idle appearance after focus leaves");
+    }
+
     private static void CheckTabActions(ExplorerPage page, ExplorerPageViewModel vm, TabControl owner, TabDisplayMode mode)
     {
         var tabs=(ObservableCollection<ExplorerTab>)owner.ItemsSource;
