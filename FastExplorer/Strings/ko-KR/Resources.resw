@@ -126,8 +126,11 @@
   <data name="ClearBackgroundImage" xml:space="preserve">
     <value>배경 이미지 지우기</value>
   </data>
+  <data name="FileListFilter" xml:space="preserve">
+    <value>이 목록 필터링</value>
+  </data>
   <data name="ClearSearch" xml:space="preserve">
-    <value>검색 지우기</value>
+    <value>필터 지우기</value>
   </data>
   <data name="Close" xml:space="preserve">
     <value>닫기</value>

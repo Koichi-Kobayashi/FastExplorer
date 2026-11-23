@@ -126,8 +126,11 @@
   <data name="ClearBackgroundImage" xml:space="preserve">
     <value>Effacer l&apos;image d&apos;arrière-plan</value>
   </data>
+  <data name="FileListFilter" xml:space="preserve">
+    <value>Filtrer cette liste</value>
+  </data>
   <data name="ClearSearch" xml:space="preserve">
-    <value>Effacer la recherche</value>
+    <value>Effacer le filtre</value>
   </data>
   <data name="Close" xml:space="preserve">
     <value>Fermer</value>

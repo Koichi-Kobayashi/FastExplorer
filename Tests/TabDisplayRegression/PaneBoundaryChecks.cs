@@ -147,6 +147,20 @@ internal static partial class Program
 
             var search = toolbar.Children.OfType<Border>().Single();
             Assert(search.BorderThickness == new Thickness(1) && search.BorderBrush != null, "The search field keeps its outline");
+            var textBox = Descendants<TextBox>(search).Single();
+            var hint = (TextBlock)textBox.Template.FindName("SearchHint", textBox);
+            var model = ((ExplorerTab)textBox.DataContext).ViewModel;
+            Assert(hint.IsVisible && !hint.IsHitTestVisible && textBox.Text == "" && model.SearchText == "",
+                "The empty search field shows a non-interactive hint without setting the query");
+            Assert(hint.Text == FastExplorer.Helpers.LocalizationHelper.GetString("FileListFilter") &&
+                hint.Text == System.Windows.Automation.AutomationProperties.GetName(textBox),
+                "The visible search hint and accessible name match the localized label");
+            textBox.SetCurrentValue(TextBox.TextProperty, "item-000");
+            Pump();
+            Assert(!hint.IsVisible && model.SearchText == "item-000", "Entering a query hides the hint and preserves the search binding");
+            model.ClearSearchCommand.Execute(null);
+            Pump();
+            Assert(hint.IsVisible && textBox.Text == "", "Clearing search restores the hint");
         }
     }
 }

@@ -126,8 +126,11 @@
   <data name="ClearBackgroundImage" xml:space="preserve">
     <value>पृष्ठभूमि छवि साफ़ करें</value>
   </data>
+  <data name="FileListFilter" xml:space="preserve">
+    <value>इस सूची को फ़िल्टर करें</value>
+  </data>
   <data name="ClearSearch" xml:space="preserve">
-    <value>खोज साफ़ करें</value>
+    <value>फ़िल्टर हटाएँ</value>
   </data>
   <data name="Close" xml:space="preserve">
     <value>बंद करें</value>

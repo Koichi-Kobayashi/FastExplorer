@@ -840,6 +840,7 @@
 
     <!--  検索ボックス用のTextBoxスタイル（共通化）  -->
     <Style x:Key="SearchTextBoxStyle" TargetType="TextBox">
+      <Setter Property="AutomationProperties.Name" Value="{localization:LocalizationHelperExtension FileListFilter}" />
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TextBox">
@@ -847,8 +848,22 @@
               Padding="4,0"
               Background="{TemplateBinding Background}"
               BorderThickness="0">
-              <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" />
+              <Grid>
+                <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" />
+                <TextBlock x:Name="SearchHint"
+                  VerticalAlignment="Center"
+                  Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                  IsHitTestVisible="False"
+                  Text="{TemplateBinding AutomationProperties.Name}"
+                  TextTrimming="CharacterEllipsis"
+                  Visibility="Collapsed" />
+              </Grid>
             </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="Text" Value="">
+                <Setter TargetName="SearchHint" Property="Visibility" Value="Visible" />
+              </Trigger>
+            </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>

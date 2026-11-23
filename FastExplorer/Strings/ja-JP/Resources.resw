@@ -126,8 +126,11 @@
   <data name="ClearBackgroundImage" xml:space="preserve">
     <value>背景画像をクリア</value>
   </data>
+  <data name="FileListFilter" xml:space="preserve">
+    <value>この一覧を絞り込む</value>
+  </data>
   <data name="ClearSearch" xml:space="preserve">
-    <value>検索をクリア</value>
+    <value>絞り込みを解除</value>
   </data>
   <data name="Close" xml:space="preserve">
     <value>閉じる</value>
