@@ -1249,6 +1249,12 @@ Cette action est irréversible.</value>
   </data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide192Body" xml:space="preserve"><value>• Les en-têtes de colonnes de la vue Détails ont une couleur uniforme. Les lignes verticales et les lignes horizontales de Téléchargements ont été corrigées. Les lignes horizontales, les couleurs de sélection et les boutons de comptage par date ont été ajustés.
+• La date de modification s’adapte à la largeur de la colonne. Le fil d’Ariane privilégie le nom du dossier actuel.
+• Les champs de commande et de filtre des onglets affichent une indication. Les boutons de la barre d’outils et celui qui efface le filtre sont sans bordure.
+• La barre d’état met en évidence le nombre d’éléments et atténue le chemin sélectionné. Les chemins longs sont abrégés au milieu pour garder le dernier nom visible.
+• En vue fractionnée, la bordure du volet actif est mise en évidence. Le séparateur et les bordures des onglets verticaux sont plus fins.
+• Le bouton de nouvel onglet vertical a une bordure discrète et un libellé. Les boutons de fermeture apparaissent au survol ou au focus clavier.</value></data>
   <data name="Guide191Body" xml:space="preserve"><value>• Correction de la sélection d’une plage dans la liste des fichiers avec Maj et les flèches haut ou bas. Des appuis répétés étendent la sélection, et un changement de direction la réduit.
 • La barre de titre de la boîte de progression de la mise à jour utilise désormais les mêmes couleurs que les autres boîtes de dialogue.</value></data>
   <data name="Guide190Body" xml:space="preserve"><value>• Créez des archives ZIP et 7z depuis le menu contextuel Compresser. Les options avancées incluent le niveau de compression et la taille des volumes. Une estimation de la mémoire utilisée est affichée pour le format 7z.
