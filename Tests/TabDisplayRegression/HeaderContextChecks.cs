@@ -9,7 +9,7 @@ using FastExplorer.Views.Pages;
 
 internal static partial class Program
 {
-    private static void CheckHeaderContextMenus(WindowSettingsService service, string theme)
+    private static void CheckHeaderContextMenus(WindowSettingsService service, string theme, bool gridLinesOnly = false)
     {
         var vm = new ExplorerPageViewModel(new FileSystemService(), windowSettingsService: service);
         var tab = Tab("Headers", service);
@@ -56,6 +56,8 @@ internal static partial class Program
                         var selected = model.SelectedItem;
                         var headers = Descendants<DataGridColumnHeader>(grid).ToArray();
                         Assert(headers.Length > 0, "Actual detail headers exist");
+                        CheckHeaderGridLines(service, grid, headers.First(header => header.Column != null), $"{theme}/{mode}/{split}");
+                        if (gridLinesOnly) continue;
                         var sources = headers.Cast<DependencyObject>()
                             .Concat(headers.SelectMany(header => Descendants<DependencyObject>(header)))
                             .Concat(Descendants<DataGridColumnHeadersPresenter>(grid)).ToArray();
@@ -95,5 +97,37 @@ internal static partial class Program
             }
         }
         finally { window.Close(); }
+    }
+
+    private static void CheckHeaderGridLines(WindowSettingsService service, DataGrid grid, DataGridColumnHeader header, string layout)
+    {
+        var border = (Border)header.Template.FindName("HeaderBorder", header);
+        var separatorProperty = border.GetType().GetProperty(nameof(DataGridColumnHeader.SeparatorVisibility))!;
+        var settings = service.GetSettings();
+        var originalLines = (settings.ShowHorizontalGridLines, settings.ShowVerticalGridLines);
+        try
+        {
+            foreach (var (horizontal, vertical, expected) in new[]
+            {
+                (false, false, DataGridGridLinesVisibility.None),
+                (false, true, DataGridGridLinesVisibility.Vertical),
+                (true, false, DataGridGridLinesVisibility.Horizontal),
+                (true, true, DataGridGridLinesVisibility.All)
+            })
+            {
+                service.SetGridLines(horizontal, vertical);
+                Pump();
+                Assert(grid.GridLinesVisibility == expected, $"{layout}: detail grid reacts immediately to {expected}");
+                Assert((Visibility)separatorProperty.GetValue(border)! == (vertical ? header.SeparatorVisibility : Visibility.Collapsed),
+                    $"{layout}/{expected}: header separators follow the vertical grid lines setting");
+                Assert(border.BorderThickness == (vertical ? header.BorderThickness : new Thickness(0, 0, 0, 1)),
+                    $"{layout}/{expected}: hiding header separators keeps the bottom border");
+            }
+        }
+        finally
+        {
+            service.SetGridLines(originalLines.ShowHorizontalGridLines, originalLines.ShowVerticalGridLines);
+            Pump();
+        }
     }
 }

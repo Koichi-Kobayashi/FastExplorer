@@ -148,6 +148,7 @@ internal static partial class Program
                         var headers = Descendants<TextBlock>(grid).Where(text => text.DataContext is CollectionViewGroup).Select(text => text.Text).ToArray();
                         Assert(labels.All(headers.Contains), "Details renders localized date group headings");
                         Assert(grid.Items.Count == samples.Length + 1, "Date grouping preserves item count");
+                        CheckDateGroupGridLines(service, grid, labels.Length);
                         CheckDateGroupHeaderHitArea(grid);
                         CheckDateGroupExpander(grid, model);
                         model.ViewMode = ViewMode.List;
@@ -184,6 +185,32 @@ internal static partial class Program
             bindingTrace.Listeners.Remove(bindingListener);
             bindingTrace.Switch.Level = previousTraceLevel;
             LocalizationHelper.CurrentLanguageCode = originalLanguage;
+        }
+    }
+
+    private static void CheckDateGroupGridLines(WindowSettingsService service, DataGrid grid, int groupCount)
+    {
+        var settings = service.GetSettings();
+        var originalLines = (settings.ShowHorizontalGridLines, settings.ShowVerticalGridLines);
+        var groupRows = Descendants<Border>(grid).Where(border => border.Name == "GroupRows").ToArray();
+        Assert(groupRows.Length == groupCount && groupRows.All(border => border.IsVisible),
+            "Every expanded date group has a border above its file rows");
+        try
+        {
+            foreach (var (horizontal, vertical) in new[] { (false, false), (true, false), (false, true), (true, true) })
+            {
+                service.SetGridLines(horizontal, vertical);
+                Pump();
+                var expected = horizontal ? new Thickness(0, 1, 0, 0) : new Thickness(0);
+                Assert(groupRows.All(border => border.BorderThickness == expected &&
+                    ReferenceEquals(border.BorderBrush, grid.HorizontalGridLinesBrush)),
+                    $"Date group rows follow the detail grid's horizontal lines and brush (horizontal={horizontal}, vertical={vertical})");
+            }
+        }
+        finally
+        {
+            service.SetGridLines(originalLines.ShowHorizontalGridLines, originalLines.ShowVerticalGridLines);
+            Pump();
         }
     }
 

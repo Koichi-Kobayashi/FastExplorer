@@ -28,7 +28,7 @@
        to the FluentIcon below, so the border does not draw a duplicate glyph. -->
   <ControlTemplate x:Key="FileDataGridColumnHeaderTemplate" TargetType="{x:Type DataGridColumnHeader}">
     <Grid ClipToBounds="True">
-      <themes:DataGridHeaderBorder Background="{TemplateBinding Background}"
+      <themes:DataGridHeaderBorder x:Name="HeaderBorder" Background="{TemplateBinding Background}"
           BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
           Padding="{TemplateBinding Padding}" IsHovered="{TemplateBinding IsMouseOver}"
           IsPressed="{TemplateBinding IsPressed}" IsClickable="{TemplateBinding CanUserSort}"
@@ -53,6 +53,14 @@
       </Thumb>
     </Grid>
     <ControlTemplate.Triggers>
+      <DataTrigger Binding="{Binding GridLinesVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="None">
+        <Setter TargetName="HeaderBorder" Property="SeparatorVisibility" Value="Collapsed" />
+        <Setter TargetName="HeaderBorder" Property="BorderThickness" Value="0,0,0,1" />
+      </DataTrigger>
+      <DataTrigger Binding="{Binding GridLinesVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="Horizontal">
+        <Setter TargetName="HeaderBorder" Property="SeparatorVisibility" Value="Collapsed" />
+        <Setter TargetName="HeaderBorder" Property="BorderThickness" Value="0,0,0,1" />
+      </DataTrigger>
       <Trigger Property="SortDirection" Value="Ascending">
         <Setter TargetName="SortIcon" Property="Visibility" Value="Visible" />
       </Trigger>

@@ -883,6 +883,8 @@
           <ControlTemplate TargetType="{x:Type GroupItem}">
             <Expander
               AutomationProperties.Name="{Binding Name}"
+              BorderBrush="{TemplateBinding BorderBrush}"
+              BorderThickness="{TemplateBinding BorderThickness}"
               Focusable="False"
               IsExpanded="{Binding Name.IsExpanded, Mode=TwoWay}">
               <Expander.Template>
@@ -929,7 +931,11 @@
                           ToolTip="{localization:LocalizationHelperExtension SelectAllInDateGroup}" />
                       </StackPanel>
                     </Grid>
-                    <ContentPresenter x:Name="GroupRows" Visibility="Collapsed" />
+                    <Border x:Name="GroupRows" Visibility="Collapsed"
+                      BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                      SnapsToDevicePixels="True">
+                      <ContentPresenter />
+                    </Border>
                   </DockPanel>
                   <ControlTemplate.Triggers>
                     <Trigger Property="IsExpanded" Value="True">
@@ -948,10 +954,22 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <Style x:Key="DownloadsDateDetailsGroupContainerStyle" TargetType="{x:Type GroupItem}"
+      BasedOn="{StaticResource DownloadsDateGroupContainerStyle}">
+      <Setter Property="BorderBrush" Value="{Binding HorizontalGridLinesBrush, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding GridLinesVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="Horizontal">
+          <Setter Property="BorderThickness" Value="0,1,0,0" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding GridLinesVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="All">
+          <Setter Property="BorderThickness" Value="0,1,0,0" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
     <helpers:DownloadsDateGroupStyleSelector x:Key="ListGroupStyleSelector"
       DateGroupStyle="{StaticResource DownloadsDateGroupContainerStyle}" OtherGroupStyle="{StaticResource GroupContainerStyle}" />
     <helpers:DownloadsDateGroupStyleSelector x:Key="DetailsGroupStyleSelector"
-      DateGroupStyle="{StaticResource DownloadsDateGroupContainerStyle}" />
+      DateGroupStyle="{StaticResource DownloadsDateDetailsGroupContainerStyle}" />
 
     <!--  最近使用したファイルのDataTemplate  -->
     <DataTemplate x:Key="RecentFileTemplate" DataType="{x:Type models:FileSystemItem}">

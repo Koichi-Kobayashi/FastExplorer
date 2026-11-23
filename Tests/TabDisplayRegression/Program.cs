@@ -437,13 +437,13 @@ internal static partial class Program
                     CheckCloudStatusColumns(root, theme);
                 }
             }
-            else if (args.Contains("--header-context-only"))
+            else if (args.Contains("--header-context-only") || args.Contains("--header-grid-lines-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })
                 {
                     CheckLayout(app, service, theme);
                     ConfigurePageResources(app);
-                    CheckHeaderContextMenus(service, theme);
+                    CheckHeaderContextMenus(service, theme, gridLinesOnly: args.Contains("--header-grid-lines-only"));
                 }
             }
             else if (args.Contains("--improvements-only"))
