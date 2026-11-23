@@ -157,6 +157,7 @@
 
             <DataGrid
               x:Name="PermissionsDataGrid"
+              ColumnHeaderStyle="{DynamicResource {x:Type DataGridColumnHeader}}"
               Margin="0,0,0,15"
               AutoGenerateColumns="False"
               CanUserAddRows="False"

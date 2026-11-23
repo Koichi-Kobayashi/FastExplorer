@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
@@ -56,6 +57,7 @@ internal static partial class Program
                         var selected = model.SelectedItem;
                         var headers = Descendants<DataGridColumnHeader>(grid).ToArray();
                         Assert(headers.Length > 0, "Actual detail headers exist");
+                        CheckFlatHeaderSurfaces(headers, theme);
                         CheckHeaderGridLines(service, grid, headers.First(header => header.Column != null), $"{theme}/{mode}/{split}");
                         if (gridLinesOnly) continue;
                         var sources = headers.Cast<DependencyObject>()
@@ -102,7 +104,7 @@ internal static partial class Program
     private static void CheckHeaderGridLines(WindowSettingsService service, DataGrid grid, DataGridColumnHeader header, string layout)
     {
         var border = (Border)header.Template.FindName("HeaderBorder", header);
-        var separatorProperty = border.GetType().GetProperty(nameof(DataGridColumnHeader.SeparatorVisibility))!;
+        var separator = (Border)header.Template.FindName("ColumnSeparator", header);
         var settings = service.GetSettings();
         var originalLines = (settings.ShowHorizontalGridLines, settings.ShowVerticalGridLines);
         try
@@ -118,16 +120,72 @@ internal static partial class Program
                 service.SetGridLines(horizontal, vertical);
                 Pump();
                 Assert(grid.GridLinesVisibility == expected, $"{layout}: detail grid reacts immediately to {expected}");
-                Assert((Visibility)separatorProperty.GetValue(border)! == (vertical ? header.SeparatorVisibility : Visibility.Collapsed),
+                Assert(separator.Opacity == (vertical ? 1 : 0) && separator.Visibility == header.SeparatorVisibility,
                     $"{layout}/{expected}: header separators follow the vertical grid lines setting");
-                Assert(border.BorderThickness == (vertical ? header.BorderThickness : new Thickness(0, 0, 0, 1)),
-                    $"{layout}/{expected}: hiding header separators keeps the bottom border");
+                Assert(border.BorderThickness == new Thickness(0, 0, 0, 1),
+                    $"{layout}/{expected}: the bottom border is independent of vertical separators");
             }
         }
         finally
         {
             service.SetGridLines(originalLines.ShowHorizontalGridLines, originalLines.ShowVerticalGridLines);
             Pump();
+        }
+    }
+
+    private static void CheckFlatHeaderSurfaces(IEnumerable<DataGridColumnHeader> headers, string theme)
+    {
+        foreach (var header in headers)
+        {
+            var surface = header.Template.FindName("HeaderSurface", header) as Grid;
+            var border = header.Template.FindName("HeaderBorder", header) as Border;
+            Assert(surface?.Background is SolidColorBrush && border?.Background is SolidColorBrush &&
+                border.BorderThickness == new Thickness(0, 0, 0, 1),
+                $"{theme}: column headers and filler use flat theme brushes with a bottom rule");
+            if (header.Column == null) continue;
+            var grip = (Thumb)header.Template.FindName("PART_RightHeaderGripper", header);
+            Assert(grip.Width == 8, $"{theme}: column header retains its resize grip width");
+        }
+    }
+
+    private static void CheckAuxiliaryGridHeaders(string root, string theme)
+    {
+        var owner = new Window { Content = new Grid(), Left = -10000, Top = -10000, ShowInTaskbar = false };
+        Window? files = null;
+        Window? properties = null;
+        try
+        {
+            owner.Show();
+            var tags = new FastExplorer.Views.Pages.SettingsPage.TagsSettingsPage();
+            files = new FastExplorer.Views.Windows.TaggedFilesListDialog(database: new TagDatabaseService(
+                System.IO.Path.Combine(root, "flat-header-fixture.db")));
+            var path = System.IO.Path.Combine(root, "flat-header-properties.txt");
+            System.IO.File.WriteAllText(path, "fixture");
+            var propertiesTask = FastExplorer.Views.Windows.PropertiesDialog.CreateAsync(path);
+            Await(propertiesTask);
+            properties = propertiesTask.Result;
+            // Lay out the grids without loading the tag database or showing dialogs.
+            foreach (var grid in new[]
+            {
+                (DataGrid)tags.FindName("TagsDataGrid"),
+                (DataGrid)files.FindName("TaggedPathsDataGrid"),
+                (DataGrid)properties.FindName("PermissionsDataGrid")
+            })
+            {
+                grid.Measure(new Size(800, 400));
+                grid.Arrange(new Rect(0, 0, 800, 400));
+                grid.UpdateLayout();
+                var headers = Descendants<DataGridColumnHeader>(grid).ToArray();
+                Assert(headers.Count(header => header.Column != null) == grid.Columns.Count,
+                    $"{theme}: {grid.Name} realizes all of its actual column headers");
+                CheckFlatHeaderSurfaces(headers, theme);
+            }
+        }
+        finally
+        {
+            properties?.Close();
+            files?.Close();
+            owner.Close();
         }
     }
 }

@@ -29,17 +29,9 @@
     <!--  DataGridヘッダーの共通スタイル（ダークモードのみ）  -->
     <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource FileDataGridColumnHeaderBaseStyle}">
         <Setter Property="Padding" Value="8,6" />
-        <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
-        <Setter Property="BorderThickness" Value="0,0,1,1" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
-            </Trigger>
-        </Style.Triggers>
     </Style>
 
     <!--  ListViewヘッダーの共通スタイル（ダークモードのみ）  -->

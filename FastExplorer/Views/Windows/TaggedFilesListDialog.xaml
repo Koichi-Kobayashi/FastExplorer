@@ -48,6 +48,7 @@
       <!--  パス一覧  -->
       <DataGrid
         x:Name="TaggedPathsDataGrid"
+        ColumnHeaderStyle="{DynamicResource {x:Type DataGridColumnHeader}}"
         Grid.Row="0"
         AutoGenerateColumns="False"
         CanUserAddRows="False"

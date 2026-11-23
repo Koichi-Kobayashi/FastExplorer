@@ -66,6 +66,7 @@
     </Border>
     <DataGrid
       x:Name="TagsDataGrid"
+      ColumnHeaderStyle="{DynamicResource {x:Type DataGridColumnHeader}}"
       Grid.Row="2"
       AutoGenerateColumns="False"
       CanUserAddRows="False"

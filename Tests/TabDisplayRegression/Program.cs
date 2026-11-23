@@ -443,7 +443,11 @@ internal static partial class Program
                 {
                     CheckLayout(app, service, theme);
                     ConfigurePageResources(app);
+                    if (theme == "Dark") app.Resources.MergedDictionaries.Add(new ResourceDictionary {
+                        Source = new Uri("pack://application:,,,/FastExplorer;component/Resources/DarkThemeResources.xaml")
+                    });
                     CheckHeaderContextMenus(service, theme, gridLinesOnly: args.Contains("--header-grid-lines-only"));
+                    if (args.Contains("--header-grid-lines-only")) CheckAuxiliaryGridHeaders(root, theme);
                 }
             }
             else if (args.Contains("--improvements-only"))
