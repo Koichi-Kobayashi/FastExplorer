@@ -6,6 +6,7 @@ using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using FastExplorer.Controls;
 using FastExplorer.Helpers;
@@ -280,6 +281,19 @@ internal static partial class Program
 
         var collapsed = Group("今日");
         var countButton = Descendants<Button>(collapsed).Single(button => button.Name == "GroupCountButton");
+        var surface = (Border)countButton.Template.FindName("ContentBorder", countButton);
+        var highlight = countButton.FindResource("SubtleFillColorSecondaryBrush");
+        Assert(surface.Background is SolidColorBrush { Color.A: 0 } && surface.BorderBrush is SolidColorBrush { Color.A: 0 } &&
+            Equals(countButton.Foreground, countButton.FindResource("TextFillColorSecondaryBrush")),
+            "The idle date count shows only secondary text without a background or border");
+        SetTabHover(countButton, true);
+        Assert(Equals(surface.Background, highlight), "Hover highlights the date count button");
+        SetTabHover(countButton, false);
+        Keyboard.Focus(countButton);
+        Pump();
+        Assert(countButton.IsKeyboardFocused && Equals(surface.Background, highlight), "Keyboard focus highlights the date count button");
+        Keyboard.ClearFocus();
+        Pump();
         var countCenter = countButton.TranslatePoint(new Point(countButton.ActualWidth / 2, countButton.ActualHeight / 2), items);
         Assert(Equals(countButton.Content, 2) && HitsControl(items.InputHitTest(countCenter) as DependencyObject, countButton),
             "The group count is a separate button with its own mouse hit area");

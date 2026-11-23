@@ -820,7 +820,7 @@
       </Style.Triggers>
     </Style>
 
-    <Style x:Key="ToolbarIconButtonStyle" TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+    <Style x:Key="FlatButtonStyle" TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
       <Style.Resources>
         <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent" />
         <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent" />
@@ -954,7 +954,9 @@
                           Click="DownloadsDateGroupCount_Click"
                           Content="{Binding ItemCount}"
                           FontSize="12"
+                          Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                           KeyboardNavigation.AcceptsReturn="True"
+                          Style="{StaticResource FlatButtonStyle}"
                           ToolTip="{localization:LocalizationHelperExtension SelectAllInDateGroup}" />
                       </StackPanel>
                     </Grid>
@@ -1333,7 +1335,7 @@
               Appearance="Secondary"
               Click="NavigationButton_Click"
               IsEnabled="{Binding ViewModel.CanGoBack, Mode=OneWay}"
-              Style="{StaticResource ToolbarIconButtonStyle}"
+              Style="{StaticResource FlatButtonStyle}"
               ToolTip="{localization:LocalizationHelperExtension GoBack}">
               <ui:Button.Icon>
                 <ui:SymbolIcon Symbol="ArrowLeft24" />
@@ -1346,7 +1348,7 @@
               Margin="0,0,4,0"
               Appearance="Secondary"
               Click="NavigationButton_Click"
-              Style="{StaticResource ToolbarIconButtonStyle}"
+              Style="{StaticResource FlatButtonStyle}"
               ToolTip="{localization:LocalizationHelperExtension GoToParentDirectory}">
               <ui:Button.Icon>
                 <ui:SymbolIcon Symbol="ArrowUp24" />
@@ -1360,7 +1362,7 @@
               Appearance="Secondary"
               Click="NavigationButton_Click"
               IsEnabled="{Binding ViewModel.CanGoForward, Mode=OneWay}"
-              Style="{StaticResource ToolbarIconButtonStyle}"
+              Style="{StaticResource FlatButtonStyle}"
               ToolTip="{localization:LocalizationHelperExtension GoForward}">
               <ui:Button.Icon>
                 <ui:SymbolIcon Symbol="ArrowRight24" />
@@ -1373,7 +1375,7 @@
               Margin="0,0,4,0"
               Appearance="Secondary"
               Click="RefreshButton_Click"
-              Style="{StaticResource ToolbarIconButtonStyle}"
+              Style="{StaticResource FlatButtonStyle}"
               ToolTip="{localization:LocalizationHelperExtension Key=Refresh}">
               <ui:Button.Icon>
                 <ui:SymbolIcon Symbol="ArrowClockwise24" />
@@ -1387,7 +1389,7 @@
               Appearance="Secondary"
               Command="{Binding DataContext.ViewModel.AddCurrentPathToFavoritesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
               CommandParameter="{Binding}"
-              Style="{StaticResource ToolbarIconButtonStyle}"
+              Style="{StaticResource FlatButtonStyle}"
               ToolTip="{localization:LocalizationHelperExtension AddCurrentFolderToFavorites}">
               <ui:Button.Icon>
                 <ui:SymbolIcon Symbol="Star24" />
@@ -1400,7 +1402,7 @@
               Margin="0,0,4,0"
               Appearance="Secondary"
               Command="{Binding DataContext.ViewModel.ToggleSplitPaneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-              Style="{StaticResource ToolbarIconButtonStyle}"
+              Style="{StaticResource FlatButtonStyle}"
               ToolTip="{Binding DataContext.ViewModel.IsSplitPaneEnabled, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BooleanToSplitPaneMenuTextConverter}}">
               <ui:Button.Icon>
                 <ui:SymbolIcon Symbol="ArrowExportRtl24" />
@@ -1413,7 +1415,7 @@
               Margin="0,0,4,0"
               Appearance="Secondary"
               Click="CopyPathButton_Click"
-              Style="{StaticResource ToolbarIconButtonStyle}"
+              Style="{StaticResource FlatButtonStyle}"
               ToolTip="{localization:LocalizationHelperExtension CopyPathToClipboard}">
               <ui:Button.Icon>
                 <ui:SymbolIcon Symbol="Copy24" />
@@ -1426,7 +1428,7 @@
               Margin="0,0,4,0"
               Appearance="Secondary"
               Command="{Binding ViewModel.TogglePreviewPaneCommand, Mode=OneWay}"
-              Style="{StaticResource ToolbarIconButtonStyle}"
+              Style="{StaticResource FlatButtonStyle}"
               ToolTip="{localization:LocalizationHelperExtension Key=Preview}">
               <ui:Button.Icon>
                 <ui:SymbolIcon Symbol="Document24" />
@@ -1441,7 +1443,7 @@
               Appearance="Secondary"
               Click="ViewModeButton_Click"
               MouseRightButtonDown="ViewModeButton_MouseRightButtonDown"
-              Style="{StaticResource ToolbarIconButtonStyle}"
+              Style="{StaticResource FlatButtonStyle}"
               ToolTip="{localization:LocalizationHelperExtension ViewMode}">
               <ui:Button.Icon>
                 <ui:SymbolIcon Symbol="Grid24" />
@@ -2860,7 +2862,7 @@
                   Appearance="Secondary"
                   Click="NavigationButton_Click"
                   IsEnabled="{Binding ViewModel.CanGoBack, Mode=OneWay}"
-                  Style="{StaticResource ToolbarIconButtonStyle}"
+                  Style="{StaticResource FlatButtonStyle}"
                   ToolTip="{localization:LocalizationHelperExtension GoBack}">
                   <ui:Button.Icon>
                     <ui:SymbolIcon Symbol="ArrowLeft24" />
@@ -2873,7 +2875,7 @@
                   Margin="0,0,4,0"
                   Appearance="Secondary"
                   Click="NavigationButton_Click"
-                  Style="{StaticResource ToolbarIconButtonStyle}"
+                  Style="{StaticResource FlatButtonStyle}"
                   ToolTip="{localization:LocalizationHelperExtension GoToParentDirectory}">
                   <ui:Button.Icon>
                     <ui:SymbolIcon Symbol="ArrowUp24" />
@@ -2887,7 +2889,7 @@
                   Appearance="Secondary"
                   Click="NavigationButton_Click"
                   IsEnabled="{Binding ViewModel.CanGoForward, Mode=OneWay}"
-                  Style="{StaticResource ToolbarIconButtonStyle}"
+                  Style="{StaticResource FlatButtonStyle}"
                   ToolTip="{localization:LocalizationHelperExtension GoForward}">
                   <ui:Button.Icon>
                     <ui:SymbolIcon Symbol="ArrowRight24" />
@@ -2900,7 +2902,7 @@
                   Margin="0,0,4,0"
                   Appearance="Secondary"
                   Click="RefreshButton_Click"
-                  Style="{StaticResource ToolbarIconButtonStyle}"
+                  Style="{StaticResource FlatButtonStyle}"
                   ToolTip="{localization:LocalizationHelperExtension Key=Refresh}">
                   <ui:Button.Icon>
                     <ui:SymbolIcon Symbol="ArrowClockwise24" />
@@ -2914,7 +2916,7 @@
                   Appearance="Secondary"
                   Command="{Binding DataContext.ViewModel.AddCurrentPathToFavoritesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                   CommandParameter="{Binding}"
-                  Style="{StaticResource ToolbarIconButtonStyle}"
+                  Style="{StaticResource FlatButtonStyle}"
                   ToolTip="{localization:LocalizationHelperExtension AddCurrentFolderToFavorites}">
                   <ui:Button.Icon>
                     <ui:SymbolIcon Symbol="Star24" />
@@ -2927,7 +2929,7 @@
                   Margin="0,0,4,0"
                   Appearance="Secondary"
                   Command="{Binding DataContext.ViewModel.ToggleSplitPaneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                  Style="{StaticResource ToolbarIconButtonStyle}"
+                  Style="{StaticResource FlatButtonStyle}"
                   ToolTip="{Binding DataContext.ViewModel.IsSplitPaneEnabled, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BooleanToSplitPaneMenuTextConverter}}">
                   <ui:Button.Icon>
                     <ui:SymbolIcon Symbol="SplitVertical24" />
@@ -2940,7 +2942,7 @@
                   Margin="0,0,4,0"
                   Appearance="Secondary"
                   Click="CopyPathButton_Click"
-                  Style="{StaticResource ToolbarIconButtonStyle}"
+                  Style="{StaticResource FlatButtonStyle}"
                   ToolTip="{localization:LocalizationHelperExtension CopyPathToClipboard}">
                   <ui:Button.Icon>
                     <ui:SymbolIcon Symbol="Copy24" />
@@ -2953,7 +2955,7 @@
                   Margin="0,0,4,0"
                   Appearance="Secondary"
                   Command="{Binding ViewModel.TogglePreviewPaneCommand, Mode=OneWay}"
-                  Style="{StaticResource ToolbarIconButtonStyle}"
+                  Style="{StaticResource FlatButtonStyle}"
                   ToolTip="{localization:LocalizationHelperExtension Key=Preview}">
                   <ui:Button.Icon>
                     <ui:SymbolIcon Symbol="Document24" />
@@ -2968,7 +2970,7 @@
                   Appearance="Secondary"
                   Click="ViewModeButton_Click"
                   MouseRightButtonDown="ViewModeButton_MouseRightButtonDown"
-                  Style="{StaticResource ToolbarIconButtonStyle}"
+                  Style="{StaticResource FlatButtonStyle}"
                   ToolTip="{localization:LocalizationHelperExtension ViewMode}">
                   <ui:Button.Icon>
                     <ui:SymbolIcon Symbol="Grid24" />

@@ -294,9 +294,12 @@ internal static partial class Program
             }
             else if (args.Contains("--downloads-date-groups-only"))
             {
-                CheckLayout(app, service, "Light");
-                ConfigurePageResources(app);
-                CheckDownloadsDateGroups(root, service);
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    ConfigurePageResources(app);
+                    CheckDownloadsDateGroups(root, service);
+                }
             }
             else if (args.Contains("--side-append-only"))
             {
