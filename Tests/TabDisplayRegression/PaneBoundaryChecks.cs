@@ -196,9 +196,10 @@ internal static partial class Program
             var search = toolbar.Children.OfType<Border>().Single();
             Assert(search.BorderThickness == new Thickness(1) && search.BorderBrush != null, "The search field keeps its outline");
             var textBox = Descendants<TextBox>(search).Single();
+            var clear = Descendants<Button>(search).Single(button => button.Name.StartsWith("ClearSearchButton", StringComparison.Ordinal));
             var hint = (TextBlock)textBox.Template.FindName("SearchHint", textBox);
             var model = ((ExplorerTab)textBox.DataContext).ViewModel;
-            Assert(hint.IsVisible && !hint.IsHitTestVisible && textBox.Text == "" && model.SearchText == "",
+            Assert(hint.IsVisible && !hint.IsHitTestVisible && textBox.Text == "" && model.SearchText == "" && !clear.IsVisible,
                 "The empty search field shows a non-interactive hint without setting the query");
             Assert(hint.Text == FastExplorer.Helpers.LocalizationHelper.GetString("FileListFilter") &&
                 hint.Text == System.Windows.Automation.AutomationProperties.GetName(textBox),
@@ -206,9 +207,22 @@ internal static partial class Program
             textBox.SetCurrentValue(TextBox.TextProperty, "item-000");
             Pump();
             Assert(!hint.IsVisible && model.SearchText == "item-000", "Entering a query hides the hint and preserves the search binding");
-            model.ClearSearchCommand.Execute(null);
+            var clearSurface = (Border)clear.Template.FindName("ContentBorder", clear);
+            Assert(clear.IsVisible && clearSurface.Background is SolidColorBrush { Color.A: 0 } &&
+                clearSurface.BorderBrush is SolidColorBrush { Color.A: 0 }, "The visible clear button has no frame at rest");
+            Assert(Equals(System.Windows.Automation.AutomationProperties.GetName(clear), clear.ToolTip),
+                "The icon-only clear button has a localized accessible name");
+            var clearPoint = clear.TranslatePoint(new Point(2, clear.ActualHeight / 2), page);
+            Assert(HitsControl(page.InputHitTest(clearPoint) as DependencyObject, clear), "The clear button responds outside the icon");
+            SetTabHover(clear, true);
+            Assert(Equals(clearSurface.Background, highlight), "Hover highlights the clear button");
+            SetTabHover(clear, false);
+            Keyboard.Focus(clear);
             Pump();
-            Assert(hint.IsVisible && textBox.Text == "", "Clearing search restores the hint");
+            Assert(clear.IsKeyboardFocused && Equals(clearSurface.Background, highlight), "Keyboard focus highlights the clear button");
+            ClickButtonWithDiagnostics(clear);
+            Pump();
+            Assert(hint.IsVisible && textBox.Text == "" && !clear.IsVisible, "Clearing search restores the hint and hides the clear button");
         }
     }
 }

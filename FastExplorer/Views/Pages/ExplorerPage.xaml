@@ -1527,8 +1527,9 @@
                   Margin="4,0,0,0"
                   Padding="4"
                   Appearance="Secondary"
+                  AutomationProperties.Name="{localization:LocalizationHelperExtension Key=ClearSearch}"
                   Command="{Binding ViewModel.ClearSearchCommand, Mode=OneWay}"
-                  Style="{StaticResource HoverableButtonStyle}"
+                  Style="{StaticResource FlatButtonStyle}"
                   ToolTip="{localization:LocalizationHelperExtension Key=ClearSearch}"
                   Visibility="{Binding ViewModel.SearchText, Converter={StaticResource StringToVisibilityConverter}, Mode=OneWay}">
                   <ui:Button.Icon>
@@ -3038,8 +3039,9 @@
                       Margin="4,0,0,0"
                       Padding="4"
                       Appearance="Secondary"
+                      AutomationProperties.Name="{localization:LocalizationHelperExtension Key=ClearSearch}"
                       Command="{Binding ViewModel.ClearSearchCommand, Mode=OneWay}"
-                      Style="{StaticResource HoverableButtonStyle}"
+                      Style="{StaticResource FlatButtonStyle}"
                       ToolTip="{localization:LocalizationHelperExtension Key=ClearSearch}"
                       Visibility="{Binding ViewModel.SearchText, Converter={StaticResource StringToVisibilityConverter}, Mode=OneWay}">
                       <ui:Button.Icon>
