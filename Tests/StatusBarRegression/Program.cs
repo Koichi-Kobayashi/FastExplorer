@@ -216,6 +216,9 @@ internal static class Program
                 Assert(count.Text == vm.StatusBarText && selection.Text == vm.StatusSelectionText && size.Text == vm.StatusSizeText, "Status bindings changed owner.");
                 Assert(selection.TextTrimming == TextTrimming.CharacterEllipsis && Equals(selection.ToolTip, vm.StatusSelectedPath), "Trimmed path lost complete tooltip.");
                 Assert(count.ActualWidth >= count.DesiredSize.Width - .1 && size.ActualWidth >= size.DesiredSize.Width - .1, "Path squeezed count/size.");
+                Assert(count.FontWeight == FontWeights.SemiBold && count.Opacity == 1 && size.Opacity == 1, "Item counts retain emphasis and sizes retain their text contrast.");
+                Assert(selection.Opacity == (state is "file" or "folder" ? .85 : 1) && Equals(selection.Foreground, count.Foreground),
+                    "Only individual paths are deemphasized, using the theme's status bar text color.");
                 if (state == "none") Assert(selection.Visibility == Visibility.Collapsed && size.Visibility == Visibility.Collapsed, "Empty selection left visible fragments.");
                 if (state == "file")
                 {
