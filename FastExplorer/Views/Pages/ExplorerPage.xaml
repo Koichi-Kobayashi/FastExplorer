@@ -64,16 +64,18 @@
           FontWeight="SemiBold"
           Style="{StaticResource PaneStatusTextStyle}"
           Text="{Binding StatusBarText}" />
-        <TextBlock
+        <controls:PathEllipsisTextBlock
           x:Name="StatusSelection"
           Grid.Column="1"
           Margin="12,0"
+          AutomationProperties.Name="{Binding StatusSelectionText}"
           ContextMenuService.IsEnabled="{Binding CanCopyStatusPath}"
-          Text="{Binding StatusSelectionText}"
+          SourceText="{Binding StatusSelectionText}"
+          IsPath="{Binding CanCopyStatusPath}"
           TextTrimming="CharacterEllipsis"
           ToolTip="{Binding StatusSelectedPath}"
           ToolTipService.IsEnabled="{Binding CanCopyStatusPath}">
-          <TextBlock.Style>
+          <controls:PathEllipsisTextBlock.Style>
             <Style TargetType="TextBlock" BasedOn="{StaticResource PaneStatusTextStyle}">
               <Style.Triggers>
                 <DataTrigger Binding="{Binding CanCopyStatusPath}" Value="True">
@@ -81,13 +83,13 @@
                 </DataTrigger>
               </Style.Triggers>
             </Style>
-          </TextBlock.Style>
-          <TextBlock.ContextMenu>
+          </controls:PathEllipsisTextBlock.Style>
+          <controls:PathEllipsisTextBlock.ContextMenu>
             <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" IsEnabled="{Binding CanCopyStatusPath}">
               <MenuItem Command="{Binding CopyStatusPathCommand}" Header="{localization:LocalizationHelperExtension CopyFullPath}" />
             </ContextMenu>
-          </TextBlock.ContextMenu>
-        </TextBlock>
+          </controls:PathEllipsisTextBlock.ContextMenu>
+        </controls:PathEllipsisTextBlock>
         <TextBlock
           x:Name="StatusSize"
           Grid.Column="2"

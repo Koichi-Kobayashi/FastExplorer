@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -12,6 +13,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using System.Xml.Linq;
+using FastExplorer.Controls;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
@@ -36,13 +38,17 @@ internal static class Program
             XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
             Assert(source.Descendants().Count(e => (string?)e.Attribute("ContentTemplate") == "{StaticResource PaneStatusTemplate}") == 2, "Both pane modes must use the common status template.");
             var element = source.Descendants().Single(e => (string?)e.Attribute(x + "Key") == "PaneStatusTemplate");
-            var template = (DataTemplate)((ResourceDictionary)XamlReader.Parse("<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" xmlns:localization=\"clr-namespace:FastExplorer.Helpers;assembly=FastExplorer\">" + element + "</ResourceDictionary>"))["PaneStatusTemplate"];
+            // The application XAML omits its own assembly name, which is required when loading the fragment here.
+            var templateMarkup = element.ToString().Replace("\"clr-namespace:FastExplorer.Controls\"",
+                "\"clr-namespace:FastExplorer.Controls;assembly=FastExplorer\"", StringComparison.Ordinal);
+            var template = (DataTemplate)((ResourceDictionary)XamlReader.Parse("<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" xmlns:localization=\"clr-namespace:FastExplorer.Helpers;assembly=FastExplorer\">" + templateMarkup + "</ResourceDictionary>"))["PaneStatusTemplate"];
             foreach (var theme in new[] { "Light", "Dark" })
             {
                 app.Resources.MergedDictionaries.Clear();
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"" + theme + "\" />"));
                 app.Resources["StatusBarTextBrush"] = app.FindResource("TextFillColorPrimaryBrush");
                 CheckLayout(template, theme, args.FirstOrDefault());
+                CheckPathAbbreviation();
             }
             Console.WriteLine($"PASS: {checks} status checks (selection, sizes, panes/tabs, navigation reset, copy, 8 languages and WPF Light/Dark layouts).");
         }
@@ -212,9 +218,12 @@ internal static class Program
             foreach (double width in new[] { 800d, 320, 220 })
             {
                 host.Measure(new Size(width, 32)); host.Arrange(new Rect(0, 0, width, 32)); host.UpdateLayout(); Pump();
-                var count = Find<TextBlock>(presenter, "StatusItemCount"); var selection = Find<TextBlock>(presenter, "StatusSelection"); var size = Find<TextBlock>(presenter, "StatusSize");
-                Assert(count.Text == vm.StatusBarText && selection.Text == vm.StatusSelectionText && size.Text == vm.StatusSizeText, "Status bindings changed owner.");
+                var count = Find<TextBlock>(presenter, "StatusItemCount"); var selection = Find<PathEllipsisTextBlock>(presenter, "StatusSelection"); var size = Find<TextBlock>(presenter, "StatusSize");
+                Assert(count.Text == vm.StatusBarText && selection.SourceText == vm.StatusSelectionText && size.Text == vm.StatusSizeText, "Status bindings changed owner.");
+                if (!vm.CanCopyStatusPath) Assert(selection.Text == vm.StatusSelectionText, "Selection summaries retain their original wording.");
                 Assert(selection.TextTrimming == TextTrimming.CharacterEllipsis && Equals(selection.ToolTip, vm.StatusSelectedPath), "Trimmed path lost complete tooltip.");
+                Assert(System.Windows.Automation.AutomationProperties.GetName(selection) == vm.StatusSelectionText,
+                    "The status text retains its full accessible name.");
                 Assert(count.ActualWidth >= count.DesiredSize.Width - .1 && size.ActualWidth >= size.DesiredSize.Width - .1, "Path squeezed count/size.");
                 Assert(count.FontWeight == FontWeights.SemiBold && count.Opacity == 1 && size.Opacity == 1, "Item counts retain emphasis and sizes retain their text contrast.");
                 Assert(selection.Opacity == (state is "file" or "folder" ? .85 : 1) && Equals(selection.Foreground, count.Foreground),
@@ -222,6 +231,9 @@ internal static class Program
                 if (state == "none") Assert(selection.Visibility == Visibility.Collapsed && size.Visibility == Visibility.Collapsed, "Empty selection left visible fragments.");
                 if (state == "file")
                 {
+                    Assert(selection.Text.EndsWith(width >= 320 ? "page015.png" : ".png", StringComparison.Ordinal) && selection.Text != longFile.FullPath,
+                        "A narrow status bar keeps the filename, or its tail if the filename itself cannot fit.");
+                    if (width >= 320) Assert(selection.Text.Contains('…'), "Omitted folders are signaled by an ellipsis.");
                     var menu = selection.ContextMenu!; menu.PlacementTarget = selection;
                     var menuItem = (MenuItem)menu.Items[0]; menu.IsOpen = true; Pump();
                     Assert(ReferenceEquals(menuItem.Command, vm.CopyStatusPathCommand), "Detached context menu used another pane's command.");
@@ -244,10 +256,39 @@ internal static class Program
         Grid.SetColumn(rightPresenter, 1); grid.Children.Add(leftPresenter); grid.Children.Add(rightPresenter);
         var dual = new Border { Child = grid }; dual.Measure(new Size(640, 32)); dual.Arrange(new Rect(0, 0, 640, 32)); dual.UpdateLayout(); Pump();
         Select(vm); Pump();
-        Assert(Find<TextBlock>(rightPresenter, "StatusSelection").Text == rightFile.FullPath && Find<TextBlock>(leftPresenter, "StatusSelection").Text == "", "Two panes share status bindings.");
+        var rightStatus = Find<PathEllipsisTextBlock>(rightPresenter, "StatusSelection");
+        Assert(rightStatus.SourceText == rightFile.FullPath && rightStatus.Text.EndsWith(rightFile.Name, StringComparison.Ordinal) &&
+            Find<TextBlock>(leftPresenter, "StatusSelection").Text == "", "Two panes keep independent status text.");
         leftPresenter.Content = right; dual.UpdateLayout(); Pump();
-        Assert(Find<TextBlock>(leftPresenter, "StatusSelection").Text == rightFile.FullPath, "Tab switch retained previous view-model bindings.");
+        var leftStatus = Find<PathEllipsisTextBlock>(leftPresenter, "StatusSelection");
+        Assert(leftStatus.SourceText == rightFile.FullPath && leftStatus.Text.EndsWith(rightFile.Name, StringComparison.Ordinal),
+            "Tab switches display the selected tab's abbreviated path.");
     }
+
+    private static void CheckPathAbbreviation()
+    {
+        var name = "報告書.txt";
+        var path = @"\\server\share\" + new string('W', 40) + "\\" + name;
+        var text = new PathEllipsisTextBlock { IsPath = true, SourceText = path, TextTrimming = TextTrimming.CharacterEllipsis };
+        void Layout(double width)
+        {
+            text.Measure(new Size(width, 30));
+            text.Arrange(new Rect(0, 0, width, 30));
+            text.UpdateLayout();
+            Pump();
+        }
+        Layout(260);
+        Assert(text.Text == @"\\server\share\…\" + name, "UNC abbreviation keeps the share root and the full filename.");
+        Layout(1200);
+        Assert(text.Text == path, "Widening the status area restores the full path.");
+        var longName = string.Concat(Enumerable.Repeat("e\u0301", 30)) + ".png";
+        text.SourceText = @"C:\folder\" + longName;
+        Layout(75);
+        Assert(text.Text.StartsWith('…') && text.Text.EndsWith(".png", StringComparison.Ordinal) &&
+            StringInfo.ParseCombiningCharacters(longName).Any(start => longName[start..] == text.Text[1..]),
+            "When the filename itself is too wide, its suffix fits without splitting a text element.");
+    }
+
     private static T Find<T>(DependencyObject parent, string name) where T : FrameworkElement
     {
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
