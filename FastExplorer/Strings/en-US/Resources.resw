@@ -1305,6 +1305,8 @@ This action cannot be undone.</value>
   </data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide191Body" xml:space="preserve"><value>• Fixed range selection with Shift+Up or Shift+Down in the file list. Press repeatedly to extend the selection or reverse direction to shrink it.
+• The update progress dialog now uses the same title bar colors as other dialogs.</value></data>
   <data name="Guide190Body" xml:space="preserve"><value>• Create ZIP and 7z archives from the Compress context menu. Advanced settings include compression level and split size, and 7z shows estimated memory usage.
 • Improved archive encryption settings and input focus in extraction dialogs. AES-encrypted ZIP files are now authenticated during extraction.
 • Downloads items are grouped by date modified. Click anywhere across a group header to expand or collapse it, or use Select all, which shows the item count.

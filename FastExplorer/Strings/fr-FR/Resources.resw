@@ -1243,6 +1243,8 @@ Cette action est irréversible.</value>
   </data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide191Body" xml:space="preserve"><value>• Correction de la sélection d’une plage dans la liste des fichiers avec Maj et les flèches haut ou bas. Des appuis répétés étendent la sélection, et un changement de direction la réduit.
+• La barre de titre de la boîte de progression de la mise à jour utilise désormais les mêmes couleurs que les autres boîtes de dialogue.</value></data>
   <data name="Guide190Body" xml:space="preserve"><value>• Créez des archives ZIP et 7z depuis le menu contextuel Compresser. Les options avancées incluent le niveau de compression et la taille des volumes. Une estimation de la mémoire utilisée est affichée pour le format 7z.
 • Les réglages de chiffrement et le focus de saisie des boîtes de dialogue d’extraction ont été améliorés. Les fichiers ZIP chiffrés avec AES sont authentifiés pendant l’extraction.
 • Les éléments de Téléchargements sont regroupés par date de modification. Cliquez sur toute la largeur de l’en-tête pour développer ou réduire un groupe. Tout sélectionner affiche le nombre d’éléments.

@@ -1243,6 +1243,8 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   </data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide191Body" xml:space="preserve"><value>• Die Bereichsauswahl in der Dateiliste mit Umschalt+Pfeil nach oben oder unten wurde korrigiert. Wiederholtes Drücken erweitert die Auswahl, ein Richtungswechsel verkleinert sie.
+• Die Titelleiste des Update-Fortschrittsdialogs verwendet jetzt dieselben Farben wie andere Dialoge.</value></data>
   <data name="Guide190Body" xml:space="preserve"><value>• ZIP- und 7z-Archive lassen sich über das Kontextmenü „Komprimieren“ erstellen. Die erweiterten Einstellungen umfassen Kompressionsstufe und Teilgröße. Für 7z wird der geschätzte Speicherbedarf angezeigt.
 • Die Verschlüsselungseinstellungen und der Eingabefokus in Entpackdialogen wurden verbessert. AES-verschlüsselte ZIP-Dateien werden beim Entpacken authentifiziert.
 • Downloads werden nach Änderungsdatum gruppiert. Die gesamte Kopfzeile dient zum Auf- und Zuklappen. „Alle auswählen“ zeigt die Anzahl der Einträge an.

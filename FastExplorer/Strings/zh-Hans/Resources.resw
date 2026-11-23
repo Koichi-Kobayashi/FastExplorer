@@ -1243,6 +1243,8 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   </data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
+  <data name="Guide191Body" xml:space="preserve"><value>• 修复了文件列表中使用 Shift 加上、下方向键进行范围选择的问题。连续按键可扩大选区，反向按键可缩小选区。
+• 应用更新进度对话框的标题栏现已采用与其他对话框一致的配色。</value></data>
   <data name="Guide190Body" xml:space="preserve"><value>• 可从右键菜单的“压缩”选项创建 ZIP 和 7z 压缩包。高级设置可指定压缩级别、分卷大小等，7z 还会显示预计内存用量。
 • 改进了压缩包加密设置和解压对话框的输入焦点。解压 AES 加密的 ZIP 文件时会验证身份验证数据。
 • 下载文件夹中的项目按修改日期分组。点击标题栏的任意位置可展开或折叠分组，也可用带项目数量的“全选”按钮选择整组。
