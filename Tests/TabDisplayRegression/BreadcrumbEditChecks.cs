@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using FastExplorer.Controls;
 using FastExplorer.Models;
 using FastExplorer.Services;
@@ -27,6 +28,7 @@ internal static partial class Program
         try
         {
             window.Show(); Pump();
+            CheckBreadcrumbActionAppearance(page, 1);
             var breadcrumb = Descendants<OverflowBreadcrumbBar>(page).Single(b => b.IsVisible);
             breadcrumb.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.MouseDownEvent }); Pump();
             var editor = Descendants<TextBox>(page).Single(t => t.IsVisible && t.Name.StartsWith("PathTextBox"));
@@ -190,6 +192,7 @@ internal static partial class Program
             owner.ToggleSplitPaneCommand.Execute(null); Pump();
             var right = owner.SelectedRightPaneTab!;
             Await(right.ViewModel.NavigateToDirectoryAsync(first, addToHistory: false)); right.IsItemsLoaded = true; Pump();
+            CheckBreadcrumbActionAppearance(page, 2);
             foreach (var source in new[] { tab, right })
             {
                 CheckTagEditingBlocked(source);
@@ -256,6 +259,34 @@ internal static partial class Program
             window.Close(); Pump();
             foreach (var value in owner.Tabs.Concat(owner.LeftPaneTabs).Concat(owner.RightPaneTabs))
                 if (!Models.Contains(value.ViewModel)) Models.Add(value.ViewModel);
+        }
+    }
+
+    private static void CheckBreadcrumbActionAppearance(ExplorerPage page, int paneCount)
+    {
+        var buttons = Descendants<Button>(page).Where(button => button.IsVisible &&
+            button.Name is "HomeButton" or "HomeButtonNormal" or "EditPathButton" or "EditPathButtonNormal").ToArray();
+        Assert(buttons.Length == 2 * paneCount, "Each breadcrumb has both navigation buttons");
+        Keyboard.ClearFocus();
+        Pump();
+        foreach (var button in buttons)
+        {
+            var surface = (Border)button.Template.FindName("ContentBorder", button);
+            var highlight = button.FindResource("SubtleFillColorSecondaryBrush");
+            Assert(surface.Background is SolidColorBrush { Color.A: 0 } && surface.BorderBrush is SolidColorBrush { Color.A: 0 },
+                "Breadcrumb navigation buttons have no visible background or frame at rest");
+            Assert(Equals(System.Windows.Automation.AutomationProperties.GetName(button), button.ToolTip),
+                "The icon-only breadcrumb button has an accessible name");
+            var point = button.TranslatePoint(new Point(2, button.ActualHeight / 2), page);
+            Assert(HitsControl(page.InputHitTest(point) as DependencyObject, button), "The padded area still responds to clicks");
+            SetTabHover(button, true);
+            Assert(Equals(surface.Background, highlight), "Hover highlights the breadcrumb button");
+            SetTabHover(button, false);
+            Keyboard.Focus(button);
+            Pump();
+            Assert(button.IsKeyboardFocused && Equals(surface.Background, highlight), "Keyboard focus highlights the breadcrumb button");
+            Keyboard.ClearFocus();
+            Pump();
         }
     }
 }

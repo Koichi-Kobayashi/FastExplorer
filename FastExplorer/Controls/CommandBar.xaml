@@ -84,7 +84,7 @@
         <!--  入力テキストボックス  -->
         <TextBox
           x:Name="CommandInput"
-          AutomationProperties.Name="コマンド入力"
+          AutomationProperties.Name="{localization:LocalizationHelperExtension CommandBarInputHint}"
           ContextMenuOpening="CommandInput_ContextMenuOpening"
           Grid.Column="1"
           VerticalAlignment="Center"
@@ -112,7 +112,18 @@
           FontSize="13"
           Foreground="{DynamicResource TextFillColorTertiaryBrush}"
           IsHitTestVisible="False"
-          Text="{localization:LocalizationHelperExtension CommandBarPlaceholder}" />
+          TextTrimming="CharacterEllipsis">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock">
+              <Setter Property="Text" Value="{localization:LocalizationHelperExtension CommandBarInputHint}" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding IsKeyboardFocused, ElementName=CommandInput}" Value="True">
+                  <Setter Property="Text" Value="{localization:LocalizationHelperExtension CommandBarPlaceholder}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
 
         <!--  クリアボタン  -->
         <Button

@@ -456,6 +456,9 @@
   <data name="ShowCommandBar" xml:space="preserve">
     <value>显示命令栏</value>
   </data>
+  <data name="CommandBarInputHint" xml:space="preserve">
+    <value>输入命令</value>
+  </data>
   <data name="CommandBarPlaceholder" xml:space="preserve">
     <value>输入命令... (F1 获取帮助)</value>
   </data>

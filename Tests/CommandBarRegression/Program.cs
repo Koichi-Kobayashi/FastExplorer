@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Threading;
 using FastExplorer.Controls;
@@ -33,6 +34,11 @@ internal static partial class Program
                 app.Resources.MergedDictionaries.Clear();
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"" + theme + "\" />"));
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
+                if (args.Contains("--placeholder-only"))
+                {
+                    CheckPlaceholder();
+                    continue;
+                }
                 if (args.Contains("--direct-path-audit"))
                 {
                     CheckDirectPathAudit(theme, true);
@@ -50,6 +56,7 @@ internal static partial class Program
                 }
                 CheckAuditCases(theme, collectFailures: false);
                 CheckTitleBarLayout(theme);
+                CheckPlaceholder();
                 CheckPanePrefixes();
                 CheckEnterWithChildSuggestion(theme);
                 CheckSuccessfulNavigationCancellation(theme);
@@ -81,6 +88,38 @@ internal static partial class Program
         }
     }
     private static void Assert(bool value, string message) { checks++; if (!value) throw new InvalidOperationException(message); }
+    private static void CheckPlaceholder()
+    {
+        var bar = Bar();
+        var input = (TextBox)bar.FindName("CommandInput");
+        var placeholder = (TextBlock)bar.FindName("PlaceholderText");
+        var window = new Window { Content = bar, Width = 620, Height = 100, Left = -10000, Top = -10000, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            Keyboard.ClearFocus();
+            Pump();
+            var shortText = FastExplorer.Helpers.LocalizationHelper.GetString("CommandBarInputHint");
+            var helpText = FastExplorer.Helpers.LocalizationHelper.GetString("CommandBarPlaceholder");
+            Assert(placeholder.IsVisible && placeholder.Text == shortText && shortText != helpText,
+                "Unfocused command input uses the short placeholder");
+            Keyboard.Focus(input);
+            Pump();
+            Assert(input.IsKeyboardFocused && placeholder.IsVisible && placeholder.Text == helpText,
+                "Focused empty command input shows the help shortcut");
+            input.Text = "help";
+            Assert(placeholder.Visibility == Visibility.Collapsed, "A command hides the placeholder");
+            input.Clear();
+            Assert(placeholder.Visibility == Visibility.Visible && placeholder.Text == helpText, "Clearing the command restores focused help");
+        }
+        finally
+        {
+            StopSuggestions(bar);
+            window.Close();
+            Pump();
+        }
+    }
+
     private static CommandBar Bar()
     {
         var bar = new CommandBar { CurrentPath = root };

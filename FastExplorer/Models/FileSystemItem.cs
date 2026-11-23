@@ -223,6 +223,8 @@ namespace FastExplorer.Models
                 _cachedFormattedDate = null;
                 OnPropertyChanged(nameof(LastModified));
                 OnPropertyChanged(nameof(FormattedDate));
+                OnPropertyChanged(nameof(FormattedModifiedDateOnly));
+                OnPropertyChanged(nameof(FormattedModifiedTimestamp));
             }
         }
 
@@ -378,6 +380,13 @@ namespace FastExplorer.Models
                 return _cachedFormattedDate;
             }
         }
+
+        public string FormattedModifiedDateOnly => IsNetworkResource ? string.Empty :
+            (LastModified.Kind == DateTimeKind.Utc ? LastModified.ToLocalTime() : LastModified)
+            .ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+        public string? FormattedModifiedTimestamp => IsNetworkResource ? null :
+            DateFormatHelper.FormatDate(LastModified, DateFormatType.Universal);
 
         /// <summary>
         /// 削除日時の表示文字列を取得します（ごみ箱用）

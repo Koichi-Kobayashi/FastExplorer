@@ -869,6 +869,24 @@
       </Setter>
     </Style>
 
+    <DataTemplate x:Key="ModifiedDateCellTemplate">
+      <controls:AdaptiveDateCell Background="Transparent"
+          ToolTip="{Binding FormattedModifiedTimestamp, Mode=OneWay}">
+        <controls:AdaptiveDateCell.Resources>
+          <Style TargetType="TextBlock">
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
+            <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+          </Style>
+        </controls:AdaptiveDateCell.Resources>
+        <TextBlock Text="{Binding FormattedDate, Mode=OneWay}" />
+        <TextBlock Padding="2,0,0,0" Text="{Binding FormattedModifiedDateOnly, Mode=OneWay}" Visibility="Hidden" />
+      </controls:AdaptiveDateCell>
+    </DataTemplate>
+
     <!--  ListView.GroupStyle用のHeaderTemplate（共通化）  -->
     <DataTemplate x:Key="GroupHeaderTemplate">
       <Border
@@ -1280,8 +1298,9 @@
                   Margin="0,0,4,0"
                   Padding="8,4"
                   Appearance="Secondary"
+                  AutomationProperties.Name="{localization:LocalizationHelperExtension Key=Home}"
                   Click="HomeButton_Click"
-                  Style="{StaticResource HoverableButtonStyle}"
+                  Style="{StaticResource FlatButtonStyle}"
                   ToolTip="{localization:LocalizationHelperExtension Key=Home}">
                   <ui:Button.Icon>
                     <ui:SymbolIcon Symbol="Home24" />
@@ -1305,8 +1324,9 @@
               Margin="4,0,0,0"
               Padding="4,2"
               Appearance="Secondary"
+              AutomationProperties.Name="{localization:LocalizationHelperExtension EditPath}"
               Click="EditPathButton_Click"
-              Style="{StaticResource HoverableButtonStyle}"
+              Style="{StaticResource FlatButtonStyle}"
               ToolTip="{localization:LocalizationHelperExtension EditPath}">
               <ui:SymbolIcon Symbol="Edit24" />
             </ui:Button>
@@ -2172,15 +2192,7 @@
               <DataGridTemplateColumn.CellTemplate>
                 <DataTemplate>
                   <Border Style="{StaticResource DebugGridLineBorder}">
-                    <TextBlock
-                      Padding="8,0"
-                      VerticalAlignment="Center"
-                      FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
-                      Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                      Text="{Binding FormattedDate, Mode=OneWay, FallbackValue=''}"
-                      TextOptions.TextFormattingMode="Display"
-                      TextOptions.TextRenderingMode="ClearType"
-                      TextTrimming="CharacterEllipsis" />
+                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource ModifiedDateCellTemplate}" />
                   </Border>
                 </DataTemplate>
               </DataGridTemplateColumn.CellTemplate>
@@ -2797,20 +2809,10 @@
                       Margin="0,0,4,0"
                       Padding="8,4"
                       Appearance="Secondary"
+                      AutomationProperties.Name="{localization:LocalizationHelperExtension Key=Home}"
                       Click="HomeButton_Click"
+                      Style="{StaticResource FlatButtonStyle}"
                       ToolTip="{localization:LocalizationHelperExtension Key=Home}">
-                      <ui:Button.Style>
-                        <Style BasedOn="{StaticResource {x:Type ui:Button}}" TargetType="ui:Button">
-                          <Style.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                              <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                              <Setter Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                            </Trigger>
-                          </Style.Triggers>
-                        </Style>
-                      </ui:Button.Style>
                       <ui:Button.Icon>
                         <ui:SymbolIcon Symbol="Home24" />
                       </ui:Button.Icon>
@@ -2833,8 +2835,9 @@
                   Margin="4,0,0,0"
                   Padding="4,2"
                   Appearance="Secondary"
+                  AutomationProperties.Name="{localization:LocalizationHelperExtension EditPath}"
                   Click="EditPathButton_Click"
-                  Style="{StaticResource HoverableButtonStyle}"
+                  Style="{StaticResource FlatButtonStyle}"
                   ToolTip="{localization:LocalizationHelperExtension EditPath}">
                   <ui:SymbolIcon Symbol="Edit24" />
                 </ui:Button>
@@ -3654,6 +3657,7 @@
                   Width="200"
                   Header="{localization:LocalizationHelperExtension LastModified}"
                   IsReadOnly="True"
+                  CellTemplate="{StaticResource ModifiedDateCellTemplate}"
                   SortMemberPath="LastModified">
                   <DataGridTemplateColumn.Visibility>
                     <Binding
@@ -3661,19 +3665,6 @@
                       Path="Data.IsRecycleBinView"
                       Source="{StaticResource RecycleBinViewProxy}" />
                   </DataGridTemplateColumn.Visibility>
-                  <DataGridTemplateColumn.CellTemplate>
-                    <DataTemplate>
-                      <TextBlock
-                        Padding="8,0"
-                        VerticalAlignment="Center"
-                        FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
-                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                        Text="{Binding FormattedDate, Mode=OneWay, FallbackValue=''}"
-                        TextOptions.TextFormattingMode="Display"
-                        TextOptions.TextRenderingMode="ClearType"
-                        TextTrimming="CharacterEllipsis" />
-                    </DataTemplate>
-                  </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
                 <!--  タグ  -->
                 <DataGridTemplateColumn

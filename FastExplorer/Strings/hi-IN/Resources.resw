@@ -456,6 +456,9 @@
   <data name="ShowCommandBar" xml:space="preserve">
     <value>कमांड बार दिखाएं</value>
   </data>
+  <data name="CommandBarInputHint" xml:space="preserve">
+    <value>कमांड दर्ज करें</value>
+  </data>
   <data name="CommandBarPlaceholder" xml:space="preserve">
     <value>कमांड दर्ज करें... (मदद के लिए F1)</value>
   </data>

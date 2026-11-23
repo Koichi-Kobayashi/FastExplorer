@@ -456,6 +456,9 @@
   <data name="ShowCommandBar" xml:space="preserve">
     <value>명령 모음 표시</value>
   </data>
+  <data name="CommandBarInputHint" xml:space="preserve">
+    <value>명령 입력</value>
+  </data>
   <data name="CommandBarPlaceholder" xml:space="preserve">
     <value>명령 입력... (F1 도움말)</value>
   </data>

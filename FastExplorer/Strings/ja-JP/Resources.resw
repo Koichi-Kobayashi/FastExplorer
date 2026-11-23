@@ -456,6 +456,9 @@
   <data name="ShowCommandBar" xml:space="preserve">
     <value>コマンドバーを表示する</value>
   </data>
+  <data name="CommandBarInputHint" xml:space="preserve">
+    <value>コマンドを入力</value>
+  </data>
   <data name="CommandBarPlaceholder" xml:space="preserve">
     <value>コマンドを入力... (F1でヘルプ)</value>
   </data>

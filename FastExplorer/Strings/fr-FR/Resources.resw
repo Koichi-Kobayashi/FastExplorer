@@ -456,6 +456,9 @@
   <data name="ShowCommandBar" xml:space="preserve">
     <value>Afficher la barre de commandes</value>
   </data>
+  <data name="CommandBarInputHint" xml:space="preserve">
+    <value>Saisir une commande</value>
+  </data>
   <data name="CommandBarPlaceholder" xml:space="preserve">
     <value>Entrer une commande... (F1 pour l'aide)</value>
   </data>

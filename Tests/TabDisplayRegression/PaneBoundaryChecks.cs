@@ -72,6 +72,54 @@ internal static partial class Program
             CheckFileRowAppearance(page, vm, Descendants<DataGrid>(page).Single(grid => grid.IsVisible));
         }
         finally { window.Close(); Pump(); }
+        CheckAdaptiveDateWidth(page);
+    }
+
+    private static void CheckAdaptiveDateWidth(ExplorerPage page)
+    {
+        var previous = FastExplorer.Helpers.DateFormatHelper.CurrentDateFormat;
+        FastExplorer.Helpers.DateFormatHelper.CurrentDateFormat = DateFormatType.Universal;
+        var item = new FileSystemItem { LastModified = new DateTime(2026, 1, 2, 3, 4, 5) };
+        var cell = (FastExplorer.Controls.AdaptiveDateCell)((DataTemplate)page.FindResource("ModifiedDateCellTemplate")).LoadContent();
+        cell.DataContext = item;
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(200) });
+        Grid.SetColumn(cell, 1);
+        grid.Children.Add(cell);
+        var scroll = new ScrollViewer
+        {
+            Width = 180,
+            Content = grid,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
+        var window = new Window { Content = scroll, Width = 420, Height = 120, Left = -10000, Top = -10000, ShowInTaskbar = false };
+        try
+        {
+            window.Show();
+            Pump();
+            string ShownDate() => cell.Children.OfType<TextBlock>().Single(text => text.IsVisible).Text;
+            Assert(ShownDate() == "2026-01-02" && Equals(cell.ToolTip, "2026-01-02 03:04:05"),
+                "A date clipped by the pane shows the full calendar date and exposes the timestamp");
+            scroll.ScrollToHorizontalOffset(80);
+            Pump();
+            Assert(ShownDate() == "2026-01-02 03:04:05", "Scrolling the date into view restores the configured date format");
+            scroll.Width = 340;
+            grid.ColumnDefinitions[1].Width = new GridLength(95);
+            Pump();
+            Assert(ShownDate() == "2026-01-02", "A narrow date column shows the date even in a wide viewport");
+            item.LastModified = item.LastModified.AddDays(1);
+            Pump();
+            Assert(ShownDate() == "2026-01-03" && Equals(cell.ToolTip, "2026-01-03 03:04:05"),
+                "Date and timestamp update together when the file changes");
+        }
+        finally
+        {
+            window.Close();
+            FastExplorer.Helpers.DateFormatHelper.CurrentDateFormat = previous;
+            Pump();
+        }
     }
 
     private static void CheckFileRowAppearance(ExplorerPage page, ExplorerPageViewModel vm, DataGrid grid)

@@ -456,6 +456,9 @@
   <data name="ShowCommandBar" xml:space="preserve">
     <value>Befehlsleiste anzeigen</value>
   </data>
+  <data name="CommandBarInputHint" xml:space="preserve">
+    <value>Befehl eingeben</value>
+  </data>
   <data name="CommandBarPlaceholder" xml:space="preserve">
     <value>Befehl eingeben... (F1 für Hilfe)</value>
   </data>
