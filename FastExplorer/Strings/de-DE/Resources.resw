@@ -1249,6 +1249,10 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   </data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide1100Body" xml:space="preserve"><value>• Die vertikale Tableiste hat jetzt eine Überschrift. Abstände und abgerundete Ecken sind bei Tabs, Gruppenüberschriften und der Schaltfläche für neue Tabs einheitlich.
+• Eine Akzentfarbe im Hintergrund und eine Markierung links machen den ausgewählten Tab leichter erkennbar.
+• Neben den Namen vertikaler Tabs erscheinen passende Symbole, etwa für die Startseite, Downloads, den Papierkorb oder Laufwerke.
+• Lange Tabnamen werden mit Auslassungspunkten gekürzt. Ordner-Tags stehen rechts und sind leichter zu erkennen.</value></data>
   <data name="Guide192Body" xml:space="preserve"><value>• Die Spaltenüberschriften in der Detailansicht sind einfarbig. Vertikale Rasterlinien und horizontale Linien in Downloads wurden korrigiert. Horizontale Linien, Auswahlfarben und die Anzahlschaltflächen der Datumsgruppen wurden angepasst.
 • Das Änderungsdatum passt sich der Spaltenbreite an. Die Pfadleiste zeigt den aktuellen Ordnernamen bevorzugt an.
 • Das Befehlsfeld und das Filterfeld im Tab zeigen Hinweise an. Symbolleistenschaltflächen und die Schaltfläche zum Löschen des Filters sind rahmenlos.

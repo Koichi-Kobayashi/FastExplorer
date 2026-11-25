@@ -1249,6 +1249,10 @@ Cette action est irréversible.</value>
   </data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1100Body" xml:space="preserve"><value>• Un titre a été ajouté à la barre d’onglets verticaux. Les espacements et les coins arrondis sont harmonisés pour les onglets, les en-têtes de groupe et le bouton Nouvel onglet.
+• L’onglet sélectionné est plus facile à repérer grâce à un fond de couleur d’accentuation et à un repère à gauche.
+• Les onglets verticaux affichent près de leur nom une icône adaptée à l’emplacement, comme Accueil, Téléchargements, Corbeille ou un lecteur.
+• Les noms d’onglets longs sont abrégés par des points de suspension. Les étiquettes de dossier sont alignées à droite pour être plus faciles à repérer.</value></data>
   <data name="Guide192Body" xml:space="preserve"><value>• Les en-têtes de colonnes de la vue Détails ont une couleur uniforme. Les lignes verticales et les lignes horizontales de Téléchargements ont été corrigées. Les lignes horizontales, les couleurs de sélection et les boutons de comptage par date ont été ajustés.
 • La date de modification s’adapte à la largeur de la colonne. Le fil d’Ariane privilégie le nom du dossier actuel.
 • Les champs de commande et de filtre des onglets affichent une indication. Les boutons de la barre d’outils et celui qui efface le filtre sont sans bordure.

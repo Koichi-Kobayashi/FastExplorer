@@ -1311,6 +1311,10 @@ This action cannot be undone.</value>
   </data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide1100Body" xml:space="preserve"><value>• Added a Tabs heading and made spacing and rounded corners consistent across vertical tabs, group headers, and the new tab button.
+• The selected tab now has an accent color background and a marker on the left, making it easier to spot.
+• Vertical tabs now show icons next to their names based on the location, such as Home, Downloads, Recycle Bin, or a drive.
+• Long tab names display an ellipsis, and folder tags are aligned on the right for easier scanning.</value></data>
   <data name="Guide192Body" xml:space="preserve"><value>• Unified Details column headers in a single color and fixed vertical gridlines and horizontal lines in Downloads. Softened horizontal lines and refined selection colors and date group count buttons.
 • Modified dates adapt to column width, and the breadcrumb bar prioritizes the current folder name.
 • Added hints to the command field and the filter field within each tab. Toolbar buttons and the clear filter button now use a borderless style.
