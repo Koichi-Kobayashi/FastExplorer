@@ -157,7 +157,7 @@ internal static partial class Program
                     foreach (var owner in owners)
                     {
                         var add = mode == TabDisplayMode.Top ? (Button)owner.Template.FindName("PART_AddButton", owner)
-                            : Descendants<Button>(Descendants<SideTabStrip>(owner).Single(s => s.IsVisible)).Single(b => Equals(b.Content, "＋"));
+                            : (Button)Descendants<SideTabStrip>(owner).Single(s => s.IsVisible).FindName("AddTabButton");
                         Assert(add.ContextMenu != null, theme + mode + split + ": plus history menu attached");
                         var menu = add.ContextMenu!; menu.PlacementTarget = add; menu.IsOpen = true; Pump();
                         Assert(menu.Items.OfType<MenuItem>().Count() == 3, "Plus menu exposes reopen, recent list and clear");

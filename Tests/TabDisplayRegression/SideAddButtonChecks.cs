@@ -77,10 +77,10 @@ internal static partial class Program
             Assert(add.IsVisible && add.ActualWidth > strip.ActualWidth - 24 && add.ActualHeight >= 32 &&
                 origin.Y >= 0 && origin.Y + add.ActualHeight <= strip.ActualHeight + .5,
                 theme + ": wide add button is fully visible inside the strip");
-            Assert(Descendants<Button>(strip).Count(b => Equals(b.Content, "＋")) == 1 && !Descendants<Button>(list).Contains(add),
+            Assert(Descendants<Button>(strip).Count(b => b.Name == add.Name) == 1 && !Descendants<Button>(list).Contains(add),
                 "One add control outside the scroll and drop surface");
             double listBottom = list.TranslatePoint(new Point(0, list.ActualHeight), strip).Y;
-            Assert(Math.Abs(origin.Y - listBottom) < 1, "Add button directly follows the list");
+            Assert(Math.Abs(origin.Y - add.Margin.Top - listBottom) < 1, "Only the add button's top margin separates it from the list");
             if (overflow.HasValue) Assert((scroll.ScrollableHeight > .5) == overflow.Value, "Expected overflow for the tab count and height");
             if (scroll.ScrollableHeight > .5)
             {
@@ -200,15 +200,14 @@ internal static partial class Program
     {
         var button = (Button)strip.FindName("AddTabButton");
         var surface = (Border)button.Template.FindName("AddButtonSurface", button);
-        var glyph = (ContentPresenter)button.Template.FindName("AddButtonGlyph", button);
+        var glyph = (Wpf.Ui.Controls.SymbolIcon)button.Template.FindName("AddButtonGlyph", button);
         var label = (TextBlock)button.Template.FindName("AddButtonLabel", button);
         var highlight = button.FindResource("SubtleFillColorSecondaryBrush");
         Keyboard.ClearFocus();
         Pump();
-        Assert(surface.Background == Brushes.Transparent &&
-            Equals(surface.BorderBrush, button.FindResource("ControlStrokeColorDefaultBrush")) &&
-            surface.BorderThickness.Right > 0 && Equals(button.Content, "＋"),
-            "The idle add row shows a theme outline over the tab strip background");
+        Assert(surface.Background == Brushes.Transparent && surface.BorderThickness == new Thickness(0) &&
+            surface.CornerRadius == new CornerRadius(7) && glyph.Symbol == Wpf.Ui.Controls.SymbolRegular.Add16,
+            "The idle add row uses the rounded tab shape and a borderless Fluent plus icon");
         Assert(Equals(label.Text, button.ToolTip) && label.Text == System.Windows.Automation.AutomationProperties.GetName(button),
             "The add row shows its localized accessible name");
         var glyphX = glyph.TranslatePoint(new Point(), button).X;

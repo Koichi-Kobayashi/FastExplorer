@@ -372,7 +372,7 @@ internal static partial class Program
             var bar = SideColorBar(strip, tab);
             var header = Descendants<Button>(strip).Single(h => h.Name == "GroupHeader" && ReferenceEquals(h.Tag, group));
             var dot = ((Grid)header.Content).Children.OfType<Border>().Single(b => b.Width == 8 && b.Height == 8);
-            Assert(ReferenceEquals(bar.Tag, group) && bar.IsVisible && bar.ActualWidth == 3 && !bar.IsHitTestVisible,
+            Assert(ReferenceEquals(bar.Tag, group) && bar.IsVisible && bar.ActualWidth == 2 && !bar.IsHitTestVisible,
                 theme + ": grouped tab has a narrow, noninteractive bar referencing the shared definition");
             Assert(((SolidColorBrush)bar.Background).Color == group.Color && ((SolidColorBrush)dot.Background).Color == group.Color,
                 theme + ": gray/orange header dots match their member bars");
@@ -387,8 +387,12 @@ internal static partial class Program
         var selectedItem = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(tabs[0]);
         var selectedBar = SideColorBar(strip, tabs[0]);
         var selectedBackground = (Border)selectedItem.Template.FindName("TabBorder", selectedItem);
+        var indicator = (Border)selectedItem.Template.FindName("SelectionIndicator", selectedItem);
         Assert(selectedItem.IsSelected && selectedBar.IsVisible && ((SolidColorBrush)selectedBar.Background).Color == first.Color
             && Equals(selectedBackground.Background, strip.FindResource("AccentFillColorDefaultBrush")), theme + ": selected accent background coexists with the group color bar");
+        Assert(indicator.IsVisible && Equals(indicator.Background, strip.FindResource(SystemColors.AccentColorBrushKey)) &&
+            indicator.TranslatePoint(new Point(), selectedItem).X > selectedBar.TranslatePoint(new Point(selectedBar.ActualWidth, 0), selectedItem).X,
+            theme + ": the selection indicator is inset from the group rail");
         var hovered = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(tabs[1]);
         var hoverKey = (DependencyPropertyKey)typeof(UIElement).GetField("IsMouseOverPropertyKey", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
         var writeFlag = typeof(UIElement).GetMethod("WriteFlag", BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -397,7 +401,7 @@ internal static partial class Program
         {
             writeFlag.Invoke(hovered, new[] { hoverFlag, (object)true }); hovered.SetValue(hoverKey, true); Pump();
             Assert(hovered.IsMouseOver && SideColorBar(strip, tabs[1]).IsVisible
-                && Equals(((Border)hovered.Template.FindName("TabBorder", hovered)).Background, strip.FindResource("ControlFillColorSecondaryBrush")),
+                && Equals(((Border)hovered.Template.FindName("TabBorder", hovered)).Background, strip.FindResource("SubtleFillColorSecondaryBrush")),
                 theme + ": hovered background coexists with the member color bar");
         }
         finally { writeFlag.Invoke(hovered, new[] { hoverFlag, (object)false }); hovered.SetValue(hoverKey, false); Pump(); }

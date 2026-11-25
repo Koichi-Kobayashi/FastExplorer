@@ -750,10 +750,14 @@ internal static partial class Program
     private static void CheckSideTabSelectionColor(Application app, ListBox list, string theme)
     {
         const string key = "AccentFillColorDefaultBrush";
+        var systemAccentKey = SystemColors.AccentColorBrushKey;
         var hadResource = app.Resources.Contains(key);
         var original = app.Resources[key];
+        var hadSystemAccent = app.Resources.Contains(systemAccentKey);
+        var originalSystemAccent = app.Resources[systemAccentKey];
         var selected = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(list.SelectedItem);
         var selectedBorder = (Border)selected.Template.FindName("TabBorder", selected);
+        var selectedIndicator = (Border)selected.Template.FindName("SelectionIndicator", selected);
         var other = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(0);
         var otherBorder = (Border)other.Template.FindName("TabBorder", other);
         try
@@ -762,8 +766,13 @@ internal static partial class Program
             foreach (var color in new[] { Colors.Plum, Colors.DarkSlateBlue })
             {
                 var brush = new SolidColorBrush(color);
-                app.Resources[key] = brush; Pump();
+                var systemAccent = new SolidColorBrush(Color.FromRgb(color.B, color.R, color.G));
+                app.Resources[key] = brush;
+                app.Resources[systemAccentKey] = systemAccent;
+                Pump();
                 Assert(ReferenceEquals(selectedBorder.Background, brush), $"{theme}: selected side tab follows live theme color changes");
+                Assert(selectedIndicator.IsVisible && ReferenceEquals(selectedIndicator.Background, systemAccent),
+                    $"{theme}: the indicator follows the system accent independently of the tab background");
                 Assert(!ReferenceEquals(otherBorder.Background, brush), $"{theme}: theme selection color does not affect unselected tabs");
                 Assert(ReferenceEquals(selected.Foreground, app.FindResource("TextFillColorPrimaryBrush")), $"{theme}: selected title keeps theme text color");
                 list.Focus(); Pump();
@@ -776,6 +785,8 @@ internal static partial class Program
         {
             if (hadResource) app.Resources[key] = original;
             else app.Resources.Remove(key);
+            if (hadSystemAccent) app.Resources[systemAccentKey] = originalSystemAccent;
+            else app.Resources.Remove(systemAccentKey);
             Pump();
         }
     }
@@ -824,6 +835,10 @@ internal static partial class Program
             var titleViewers = Descendants<ScrollViewer>(list).Where(s => s.Name == "TitleScrollViewer").ToArray();
             Assert(horizontal.IsVisible && horizontal.Maximum > 0 && scroll.ScrollableHeight > 0, "Long names and many tabs offer horizontal and vertical scrolling together");
             var firstRow = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(0);
+            var firstTitle = titleViewers[0];
+            var trimmedTitle = (TextBlock)firstTitle.Template.FindName("TrimmedTitle", firstTitle);
+            Assert(trimmedTitle.IsVisible && trimmedTitle.TextTrimming == TextTrimming.CharacterEllipsis,
+                "Overflowing titles show an ellipsis at the start of the horizontal range");
             CheckSideTabSelectionColor(app, list, theme);
             var close = Descendants<System.Windows.Controls.Button>(firstRow).Single();
             var selectedRow = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(list.SelectedItem);
@@ -832,6 +847,7 @@ internal static partial class Program
             var closePosition = close.TranslatePoint(new Point(), strip);
             horizontal.Value = horizontal.Maximum; Pump();
             Assert(titleViewers.All(s => Math.Abs(s.HorizontalOffset - s.ScrollableWidth) < 1), "Horizontal scrollbar exposes the ends of long titles");
+            Assert(!trimmedTitle.IsVisible, "Scrolling the full title hides the leading ellipsis view");
             Assert(close.TranslatePoint(new Point(), strip) == closePosition && close.ActualWidth > 0, "Close buttons stay fixed while titles scroll horizontally");
             Assert(Math.Abs(scroll.VerticalOffset - 160) < 1, "Horizontal scrolling preserves vertical position");
             var wheel = new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, -120) { RoutedEvent = UIElement.PreviewMouseWheelEvent };
@@ -1084,7 +1100,7 @@ internal static partial class Program
             var rightList = (ListBox)right.FindName("TabList");
             rightList.Focus(); Pump();
             Assert(vm.ActivePane == 2, "Keyboard focus on the right side list activates the right pane");
-            ClickButtonWithDiagnostics(Descendants<System.Windows.Controls.Button>(right).Single(b => Equals(b.Content, "＋"))); Pump();
+            ClickButtonWithDiagnostics((System.Windows.Controls.Button)right.FindName("AddTabButton")); Pump();
             Assert(vm.SelectedRightPaneTab != rightSelected && right.Owner.SelectedItem == vm.SelectedRightPaneTab, "Side plus uses the right-pane new-tab command");
             right = Descendants<SideTabStrip>(page).Single(s => s.Owner.Name == "RightPaneTabControl");
             var selectedRow = (ListBoxItem)((ListBox)right.FindName("TabList")).ItemContainerGenerator.ContainerFromItem(vm.SelectedRightPaneTab);
@@ -1179,7 +1195,7 @@ internal static partial class Program
             vm.ChangeTabDisplayModeCommand.Execute(TabDisplayMode.Side); Pump();
             var single = Descendants<SideTabStrip>(page).Single(s => s.Owner.Name == "SinglePaneTabControl");
             var singleSelected = vm.SelectedTab;
-            ClickButtonWithDiagnostics(Descendants<System.Windows.Controls.Button>(single).Single(b => Equals(b.Content, "＋"))); Pump();
+            ClickButtonWithDiagnostics((System.Windows.Controls.Button)single.FindName("AddTabButton")); Pump();
             Assert(vm.Tabs.Count == 2 && vm.SelectedTab != singleSelected, "Single Side plus selects a new tab without diagnostics");
             single = Descendants<SideTabStrip>(page).Single(s => s.Owner.Name == "SinglePaneTabControl");
             var singleRow = (ListBoxItem)((ListBox)single.FindName("TabList")).ItemContainerGenerator.ContainerFromItem(vm.SelectedTab);

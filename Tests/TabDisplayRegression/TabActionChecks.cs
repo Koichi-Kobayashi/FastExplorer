@@ -177,7 +177,7 @@ internal static partial class Program
         {
             if (mode == TabDisplayMode.Top) return (Button)owner.Template.FindName("PART_AddButton", owner);
             var strip = Descendants<SideTabStrip>(page).Single(s => s.IsVisible && ReferenceEquals(s.Owner, owner));
-            return Descendants<Button>(strip).Single(b => Equals(b.Content, "＋"));
+            return (Button)strip.FindName("AddTabButton");
         }
         void CheckCopy(ExplorerTab added, string path, string action)
         {
