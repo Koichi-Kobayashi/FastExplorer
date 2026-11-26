@@ -10,6 +10,7 @@ public sealed class StartupNavigationView : NavigationView
 {
     private NavigationViewContentPresenter? _initialPresenter;
     private bool _initialNavigationCompleted;
+    internal object? CurrentContent => NavigationViewContentPresenter?.Content;
 
     public StartupNavigationView()
     {

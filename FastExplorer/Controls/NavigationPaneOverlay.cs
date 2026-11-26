@@ -2,6 +2,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using FastExplorer.Views.Pages;
 using Wpf.Ui.Controls;
 
 namespace FastExplorer.Controls;
@@ -43,9 +44,22 @@ internal sealed class NavigationPaneOverlay
             if (_temporaryNavigationPane && e.OriginalSource is NavigationViewItem item && item.MenuItems.Count == 0)
                 EndNavigationOverlay();
         }), true);
+        bool renameEscapeHeld = false;
         window.PreviewKeyDown += (_, e) =>
         {
-            if (e.Key != Key.Escape || !_navigation.IsPaneOpen) return;
+            if (e.Key != Key.Escape) return;
+
+            // Window preview runs before the inline editor. Keep ownership of an
+            // Escape that cancels a rename until the user releases the key.
+            if (renameEscapeHeld ||
+                _navigation is StartupNavigationView { CurrentContent: ExplorerPage page } && page.TryCancelInlineRename())
+            {
+                renameEscapeHeld = true;
+                e.Handled = true;
+                return;
+            }
+
+            if (!_navigation.IsPaneOpen) return;
 
             e.Handled = true;
             if (_temporaryNavigationPane)
@@ -58,6 +72,11 @@ internal sealed class NavigationPaneOverlay
                 _navigation.IsPaneOpen = false;
             }
         };
+        window.AddHandler(Keyboard.PreviewKeyUpEvent, new KeyEventHandler((_, e) =>
+        {
+            if (e.Key == Key.Escape) renameEscapeHeld = false;
+        }), handledEventsToo: true);
+        window.Deactivated += (_, _) => renameEscapeHeld = false;
         _navigation.PreviewKeyDown += (_, e) =>
         {
             if (!_navigation.IsPaneOpen && e.Key == Key.Enter &&

@@ -172,13 +172,15 @@ internal static partial class Program
                 CheckDeletedRefresh(root);
             }
             else if (args.Contains("--grid-rename-only") || args.Contains("--rename-editing-keys-only") ||
+                args.Contains("--rename-navigation-escape-only") ||
                 args.Contains("--new-folder-only") || args.Contains("--rename-pending-input-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })
                 {
                     CheckLayout(app, service, theme);
                     ConfigurePageResources(app);
-                    CheckGridRename(service, root, args.Contains("--rename-editing-keys-only"), args.Contains("--new-folder-only"));
+                    CheckGridRename(service, root, args.Contains("--rename-editing-keys-only"), args.Contains("--new-folder-only"),
+                        args.Contains("--rename-navigation-escape-only"));
                 }
             }
             else if (args.Contains("--cell-click-selection-only"))

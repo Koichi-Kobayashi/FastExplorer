@@ -1454,9 +1454,8 @@ namespace FastExplorer.Views.Pages
                 e.Handled = true;
                 return;
             }
-            if (e.Key == Key.Escape && _renamingDataGridRow != null)
+            if (e.Key == Key.Escape && !e.Handled && TryCancelInlineRename())
             {
-                CancelRename();
                 e.Handled = true;
                 return;
             }
@@ -3287,10 +3286,9 @@ namespace FastExplorer.Views.Pages
 
             if (e.Key == Key.Escape)
             {
-                // リネーム中の場合は処理しない（RenameTextBox_PreviewKeyDownで処理される）
+                // 名前の編集中は一覧の選択解除を行わない。
                 if (_isRenaming)
                 {
-                    // e.Handledは設定しない（RenameTextBox_PreviewKeyDownで処理されるため）
                     return;
                 }
 
@@ -10364,6 +10362,14 @@ namespace FastExplorer.Views.Pages
                 if (ReferenceEquals(editor, _renameTextBox)) CommitRename();
             }), DispatcherPriority.Input);
         }
+
+        internal bool TryCancelInlineRename()
+        {
+            if (!_isRenaming || _isCommittingRename) return false;
+            CancelRename();
+            return true;
+        }
+
         /// <summary>
         /// リネームをキャンセルします
         /// </summary>
@@ -10584,12 +10590,8 @@ namespace FastExplorer.Views.Pages
                 CommitRename();
                 e.Handled = true;
             }
-            else if (e.Key == Key.Escape)
+            else if (e.Key == Key.Escape && TryCancelInlineRename())
             {
-                // LostFocusイベントが非同期で処理されてCommitRename()が呼ばれるのを防ぐため、
-                // 先に_isRenamingをfalseに設定する（CancelRename()内でも設定しているが、ここで先に設定することで確実に防ぐ）
-                _isRenaming = false;
-                CancelRename();
                 e.Handled = true;
             }
         }

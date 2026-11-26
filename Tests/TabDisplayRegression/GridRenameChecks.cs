@@ -26,16 +26,18 @@ internal static partial class Program
             BeforeListingPublished?.Invoke(items) ?? Task.CompletedTask;
     }
 
-    private static void CheckGridRename(WindowSettingsService service, string root, bool editingKeysOnly, bool newFolderOnly)
+    private static void CheckGridRename(WindowSettingsService service, string root, bool editingKeysOnly, bool newFolderOnly,
+        bool navigationEscapeOnly)
     {
         var loader = typeof(FilesContextMenuWrapper).GetProperty("ShellMenuLoader", BindingFlags.Static | BindingFlags.NonPublic)!;
         var original = loader.GetValue(null);
         loader.SetValue(null, (Func<string[], string?, IntPtr, Task<FilesContextMenu?>>)((_, _, _) => Task.FromResult<FilesContextMenu?>(null)));
-        try { CheckGridRenameCore(service, root, editingKeysOnly, newFolderOnly); }
+        try { CheckGridRenameCore(service, root, editingKeysOnly, newFolderOnly, navigationEscapeOnly); }
         finally { loader.SetValue(null, original); }
     }
 
-    private static void CheckGridRenameCore(WindowSettingsService service, string root, bool editingKeysOnly, bool newFolderOnly)
+    private static void CheckGridRenameCore(WindowSettingsService service, string root, bool editingKeysOnly, bool newFolderOnly,
+        bool navigationEscapeOnly)
     {
         ExplorerTab RenameTab(string title)
         {
@@ -65,6 +67,12 @@ internal static partial class Program
                 paths[tab] = path;
                 tab.CurrentPath = path; tab.ViewModel.CurrentPath = path;
                 tab.ViewModel.IsHomePage = false; tab.ViewModel.ViewMode = ViewMode.Details;
+                if (navigationEscapeOnly)
+                {
+                    Directory.CreateDirectory(Path.Combine(path, "folder"));
+                    File.WriteAllText(Path.Combine(path, "file.txt"), "");
+                    continue;
+                }
                 if (editingKeysOnly)
                 {
                     Directory.CreateDirectory(Path.Combine(path, "日本語 A1.dir"));
@@ -82,9 +90,18 @@ internal static partial class Program
             }
             var page = new ExplorerPage(owner); SetField(page, "_cachedWindowSettingsService", service);
             var window = new Window { Content = page, Width = 1400, Height = 700, Left = 40, Top = 40, ShowInTaskbar = false };
+            var navigation = navigationEscapeOnly ? HostRenameInNavigation(window) : null;
+            var settings = service.GetSettings();
+            bool previousSplit = settings.IsSplitPaneEnabled;
+            // Navigating to the page restores the split mode from settings.
+            if (navigation != null) settings.IsSplitPaneEnabled = split;
             try
             {
-                window.Show(); Pump();
+                window.Show();
+                if (navigation != null) Assert(navigation.ReplaceContent(page), "Navigation hosts the explorer page");
+                Pump();
+                if (navigation != null)
+                    Assert(owner.IsSplitPaneEnabled == split && owner.TabDisplayMode == placement, "Navigation preserves the fixture's pane and tab layout");
                 foreach (var tab in tabs) Await(tab.ViewModel.NavigateToDirectoryAsync(paths[tab]));
                 Pump();
                 Console.WriteLine($"Rename: split={split}, tabs={placement}");
@@ -93,6 +110,11 @@ internal static partial class Program
                     if (split) owner.ActivePane = ReferenceEquals(tab, tabs[0]) ? 0 : 2;
                     Await(tab.ViewModel.NavigateToDirectoryAsync(paths[tab], forceRefresh: true)); Pump();
                     var grid = Descendants<DataGrid>(page).Single(g => g.IsVisible && ReferenceEquals(g.DataContext, tab));
+                    if (navigation != null)
+                    {
+                        CheckRenameNavigationEscape(window, navigation, page, grid);
+                        continue;
+                    }
                     if (editingKeysOnly)
                     {
                         CheckRenameEditingEntryPoints(page, window, grid, tab);
@@ -291,7 +313,12 @@ internal static partial class Program
 
                 }
             }
-            finally { window.Close(); Pump(); }
+            finally
+            {
+                if (navigation != null) settings.IsSplitPaneEnabled = previousSplit;
+                window.Close();
+                Pump();
+            }
         }
     }
 
