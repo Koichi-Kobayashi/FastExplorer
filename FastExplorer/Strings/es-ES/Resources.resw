@@ -1247,6 +1247,11 @@ Esta acción no se puede deshacer.</value>
   <data name="ArchivePassword" xml:space="preserve">
     <value>Contraseña</value>
   </data>
+  <data name="TransferAccessDenied" xml:space="preserve"><value>Se ha denegado el acceso. Si un archivo o una carpeta está en uso, cierra la aplicación que lo está usando y vuelve a intentarlo.</value></data>
+  <data name="TransferItemInUse" xml:space="preserve"><value>El archivo o la carpeta está en uso. Cierra la aplicación que lo está usando y vuelve a intentarlo.</value></data>
+  <data name="TransferIntoSubfolder" xml:space="preserve"><value>No se puede pegar una carpeta en una de sus propias subcarpetas.&#10;&#10;Carpeta de origen: {0}&#10;Destino: {1}</value></data>
+  <data name="FileRecoveryRequiredTitle" xml:space="preserve"><value>Es necesario recuperar el archivo</value></data>
+  <data name="FileRecoveryRequiredDetails" xml:space="preserve"><value>No se pudo sobrescribir el archivo ni verificar la recuperación automática.&#10;&#10;Destino: {0}&#10;Copia de seguridad del archivo original: {1}&#10;&#10;Conserva la copia de seguridad. Comprueba la conexión, los permisos y ambos archivos.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Cambios de Git desde el 4 de octubre de 2026, agrupados por etiqueta de versión, del más reciente al más antiguo.</value></data>
   <data name="Guide1100Body" xml:space="preserve"><value>• Se añadió un encabezado a las pestañas verticales y se unificaron los márgenes y las esquinas redondeadas de las pestañas, los encabezados de grupo y el botón de nueva pestaña.

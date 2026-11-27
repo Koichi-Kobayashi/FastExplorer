@@ -1247,6 +1247,11 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="ArchivePassword" xml:space="preserve">
     <value>Passwort</value>
   </data>
+  <data name="TransferAccessDenied" xml:space="preserve"><value>Der Zugriff wurde verweigert. Wenn eine Datei oder ein Ordner verwendet wird, schließen Sie die betreffende App und versuchen Sie es erneut.</value></data>
+  <data name="TransferItemInUse" xml:space="preserve"><value>Die Datei oder der Ordner wird gerade verwendet. Schließen Sie die betreffende App und versuchen Sie es erneut.</value></data>
+  <data name="TransferIntoSubfolder" xml:space="preserve"><value>Ein Ordner kann nicht in einen seiner eigenen Unterordner eingefügt werden.&#10;&#10;Quellordner: {0}&#10;Ziel: {1}</value></data>
+  <data name="FileRecoveryRequiredTitle" xml:space="preserve"><value>Dateiwiederherstellung erforderlich</value></data>
+  <data name="FileRecoveryRequiredDetails" xml:space="preserve"><value>Das Überschreiben ist fehlgeschlagen. Die automatische Wiederherstellung konnte nicht überprüft werden.&#10;&#10;Ziel: {0}&#10;Sicherung der Originaldatei: {1}&#10;&#10;Behalten Sie die Sicherung. Prüfen Sie die Verbindung, die Berechtigungen und beide Dateien.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
   <data name="Guide1100Body" xml:space="preserve"><value>• Die vertikale Tableiste hat jetzt eine Überschrift. Abstände und abgerundete Ecken sind bei Tabs, Gruppenüberschriften und der Schaltfläche für neue Tabs einheitlich.

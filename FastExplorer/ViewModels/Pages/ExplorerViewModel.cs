@@ -3454,7 +3454,7 @@ namespace FastExplorer.ViewModels.Pages
         /// 選択されたアイテムを切り取ります
         /// </summary>
         [RelayCommand]
-        private void CutItems()
+        private async Task CutItems()
         {
             if (IsNetworkContainer) return;
             // 複数選択を優先、なければ単一選択を使用
@@ -3483,9 +3483,6 @@ namespace FastExplorer.ViewModels.Pages
                     return;
                 }
                 
-                // クリップボードをクリアしてから設定（既存のデータを削除）
-                System.Windows.Clipboard.Clear();
-                
                 // DataObjectを作成して、FileDropとFastExplorerCutFormatの両方を設定
                 var dataObject = new System.Windows.DataObject();
                 
@@ -3498,26 +3495,13 @@ namespace FastExplorer.ViewModels.Pages
                 
                 // クリップボードに設定
                 System.Windows.Clipboard.SetDataObject(dataObject, copy: true);
-                
-                // 容量を事前に確保してメモリ再割り当てを削減（高速化）
-                var fileListCount = fileList.Count;
-                var fileArray = new string[fileListCount];
-                for (int i = 0; i < fileListCount; i++)
-                {
-                    fileArray[i] = fileList[i] ?? string.Empty;
-                }
-                
-                // クリップボードの内容を確認
-                var clipboardData = System.Windows.Clipboard.GetDataObject();
-                var hasFileDrop = clipboardData?.GetDataPresent(System.Windows.DataFormats.FileDrop);
-                var hasCutFormat = clipboardData?.GetDataPresent(FastExplorerCutFormat);
-                _ = hasFileDrop;
-                _ = hasCutFormat;
-                
+                CutClipboardState.Current.RequestRefresh();
             }
-            catch (Exception)
+            catch (Exception error)
             {
-                // エラーハンドリング
+                System.Diagnostics.Trace.TraceError("切り取り処理に失敗: " + error);
+                await ShowErrorDialogAsync(LocalizationHelper.GetString("Error", "エラー"),
+                    LocalizationHelper.GetString("CutFailed"));
             }
         }
 
@@ -3529,9 +3513,16 @@ namespace FastExplorer.ViewModels.Pages
         {
             if (IsNetworkContainer) return;
             if (string.IsNullOrEmpty(CurrentPath) || IsHomePage) return;
-            var sequence = CutClipboardState.GetSequence();
-            var dataObject = System.Windows.Clipboard.GetDataObject();
-            if (dataObject != null) await PasteClipboardItemsAsync(dataObject, sequence);
+            try
+            {
+                var sequence = CutClipboardState.GetSequence();
+                var dataObject = System.Windows.Clipboard.GetDataObject();
+                if (dataObject != null) await PasteClipboardItemsAsync(dataObject, sequence);
+            }
+            catch (Exception error)
+            {
+                await ReportPasteErrorAsync(error);
+            }
         }
 
         internal FileTransferContext? LastTransferOperation { get; private set; }
@@ -3552,62 +3543,19 @@ namespace FastExplorer.ViewModels.Pages
                     return;
                 }
 
-                // ファイルドロップリストを取得
-                System.Collections.Specialized.StringCollection? fileList = null;
-
-                // DataObjectの場合はGetFileDropListを使用
-                if (dataObject is System.Windows.DataObject dataObj)
-                {
-                    try
-                    {
-                        fileList = dataObj.GetFileDropList();
-                    }
-                    catch
-                    {
-                        // GetFileDropListが失敗した場合は、GetDataを使用
-                    }
-                }
-
-                // GetFileDropListが使用できない場合、または失敗した場合はGetDataを使用
-                if (fileList == null || fileList.Count == 0)
-                {
-                    if (dataObject.GetDataPresent(System.Windows.DataFormats.FileDrop))
-                    {
-                        try
-                        {
-                            var data = dataObject.GetData(System.Windows.DataFormats.FileDrop);
-                            if (data != null)
-                            {
-                                // string[]として取得を試みる（WPFの標準形式）
-                                if (data is string[] stringArray)
-                                {
-                                    fileList = new System.Collections.Specialized.StringCollection();
-                                    fileList.AddRange(stringArray);
-                                }
-                                // StringCollectionとして取得を試みる
-                                else if (data is System.Collections.Specialized.StringCollection stringCollection)
-                                {
-                                    fileList = stringCollection;
-                                }
-                            }
-                        }
-                        catch
-                        {
-                            // エラーが発生した場合はスキップ
-                        }
-                    }
-                }
-
-                // ファイルリストが取得できない場合は終了
-                if (fileList == null || fileList.Count == 0)
-                {
-                    return;
-                }
+                var paths = CutClipboardState.ReadFileDrop(dataObject);
+                if (paths.Length == 0) return;
 
                 // カット操作かどうかを判定
                 // 仕様: Ctrl+X/Vで切り取り貼り付けする場合、ドライブが異なる場合はコピー、同じ場合は移動
                 bool hasCutFormat = CutClipboardState.IsCut(dataObject);
-
+                if (clipboardSequence is { } sequence)
+                {
+                    if (CutClipboardState.GetSequence() != sequence) return;
+                    if (hasCutFormat)
+                        paths = paths.Where(path => !CutClipboardState.Current.WasMoved(sequence, path)).ToArray();
+                }
+                if (paths.Length == 0) return;
 
                 // 各ファイル/フォルダを処理
                 var dispatcher = _cachedDispatcher ??= System.Windows.Application.Current?.Dispatcher;
@@ -3617,7 +3565,7 @@ namespace FastExplorer.ViewModels.Pages
                 undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
                 var operation = new FileTransferContext();
                 LastTransferOperation = operation;
-                var pasteSources = TransferSource.Capture(fileList.Cast<string>());
+                var pasteSources = await BackgroundFileWork.Run(() => TransferSource.Capture(paths));
                 var planned = pasteSources.Select(source => operation.Plan(source.FullPath,
                     Path.Combine(pasteTargetPath, Path.GetFileName(source.FullPath)),
                     hasCutFormat && !ExplorerPageViewModel.IsDifferentDrive(source.FullPath, pasteTargetPath) ? TransferKind.Move : TransferKind.Copy)).ToArray();
@@ -3634,7 +3582,7 @@ namespace FastExplorer.ViewModels.Pages
                             item.Status = TransferStatus.Skipped;
                             continue;
                         }
-                        if (!source.IsOriginal)
+                        if (!await BackgroundFileWork.Run(() => source.IsOriginal))
                         {
                             item.Status = TransferStatus.Failed;
                             item.Error = new IOException("操作元が変更されました。");
@@ -3786,12 +3734,47 @@ namespace FastExplorer.ViewModels.Pages
 
                 // FileTransferの操作完了通知が該当タブへ差分を反映する。
                 // Watcherを受信できない場合も、部分的に完了した項目を含めて更新する。
+                if (clipboardSequence.HasValue)
+                {
+                    // サブフォルダーへの移動と復旧が必要な上書きには専用の通知がある。
+                    var failures = operation.Items.Where(item => item.Error is not null and
+                            not TransferIntoSubfolderException and not FileRecoveryRequiredException)
+                        .DistinctBy(item => item.Error).ToArray();
+                    if (failures.Length > 0)
+                    {
+                        foreach (var item in failures)
+                            System.Diagnostics.Trace.TraceError($"貼り付け処理に失敗: {item.SourcePath}: {item.Error}");
+                        var details = failures.Take(5).Select(item =>
+                        {
+                            var reason = GetPasteFailureReason(item.Error!);
+                            return reason == null ? item.SourcePath : $"{item.SourcePath}{Environment.NewLine}{reason}";
+                        });
+                        await ShowErrorDialogAsync(LocalizationHelper.GetString("Error", "エラー"),
+                            LocalizationHelper.GetString("PasteFailed") + Environment.NewLine + string.Join(Environment.NewLine + Environment.NewLine, details));
+                    }
+                }
             }
             catch (Exception error)
             {
-                System.Diagnostics.Trace.TraceError("貼り付け処理に失敗: " + error);
+                if (clipboardSequence.HasValue) await ReportPasteErrorAsync(error);
+                else System.Diagnostics.Trace.TraceError("貼り付け処理に失敗: " + error);
             }
         }
+
+        private async Task ReportPasteErrorAsync(Exception error)
+        {
+            System.Diagnostics.Trace.TraceError("貼り付け処理に失敗: " + error);
+            await ShowErrorDialogAsync(LocalizationHelper.GetString("Error", "エラー"),
+                LocalizationHelper.GetString("PasteFailed"));
+        }
+
+        internal static string? GetPasteFailureReason(Exception error)
+            => RenameErrors.NativeCode(error.GetBaseException()) switch
+            {
+                5 => LocalizationHelper.GetString("TransferAccessDenied"),
+                32 or 33 => LocalizationHelper.GetString("TransferItemInUse"),
+                _ => null
+            };
 
         /// <summary>
         /// ペースト可能かどうかを判定します

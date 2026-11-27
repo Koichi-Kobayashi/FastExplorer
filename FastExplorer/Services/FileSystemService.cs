@@ -332,8 +332,8 @@ namespace FastExplorer.Services
                 if (!directory && !File.Exists(source)) throw new FileNotFoundException("操作元が存在しません。", source);
                 if (directory && destination.StartsWith(source + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
                 {
-                    await ShowSubfolderTransferErrorAsync(source, destination, kind);
-                    throw new IOException("受け側のフォルダーは、送り側フォルダーのサブフォルダーです。");
+                    await ShowSubfolderTransferErrorAsync(source, destination);
+                    throw new TransferIntoSubfolderException();
                 }
 
                 bool existed = File.Exists(destination) || Directory.Exists(destination);
@@ -442,7 +442,7 @@ namespace FastExplorer.Services
             return answer switch { "YesToAll" => "Yes", "NoToAll" => "No", _ => answer };
         }
 
-        private static async Task ShowSubfolderTransferErrorAsync(string source, string destination, TransferKind kind)
+        private static async Task ShowSubfolderTransferErrorAsync(string source, string destination)
         {
             var dispatcher = Application.Current?.Dispatcher;
             if (dispatcher == null) return;
@@ -452,9 +452,8 @@ namespace FastExplorer.Services
                 if (owner == null) return;
                 var dialog = new MessageBox
                 {
-                    Title = kind == TransferKind.Move ? LocalizationHelper.GetString("MoveErrorTitle", "移動エラー") : LocalizationHelper.GetString("CopyErrorTitle", "コピーエラー"),
-                    Content = string.Format(LocalizationHelper.GetString(kind == TransferKind.Move ? "SubfolderMoveError" : "SubfolderCopyError",
-                        "受け側のフォルダーは、送り側フォルダーのサブフォルダーです。\n\n送り側: {0}\n受け側: {1}"), source, destination),
+                    Title = LocalizationHelper.GetString("Error"),
+                    Content = LocalizationHelper.GetString("TransferIntoSubfolder", new object[] { source, destination }),
                     PrimaryButtonText = LocalizationHelper.GetString("OK", "OK"),
                     Owner = owner
                 };

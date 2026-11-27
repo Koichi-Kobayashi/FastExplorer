@@ -1309,6 +1309,11 @@ This action cannot be undone.</value>
   <data name="ArchivePassword" xml:space="preserve">
     <value>Password</value>
   </data>
+  <data name="TransferAccessDenied" xml:space="preserve"><value>Access was denied. If a file or folder is in use, close the app using it and try again.</value></data>
+  <data name="TransferItemInUse" xml:space="preserve"><value>The file or folder is in use. Close the app using it and try again.</value></data>
+  <data name="TransferIntoSubfolder" xml:space="preserve"><value>You can’t paste a folder into one of its own subfolders.&#10;&#10;Source folder: {0}&#10;Destination: {1}</value></data>
+  <data name="FileRecoveryRequiredTitle" xml:space="preserve"><value>File recovery required</value></data>
+  <data name="FileRecoveryRequiredDetails" xml:space="preserve"><value>The overwrite failed and automatic recovery could not be verified.&#10;&#10;Destination: {0}&#10;Backup of the original file: {1}&#10;&#10;Keep the backup. Check the connection, permissions, and both files.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
   <data name="Guide1100Body" xml:space="preserve"><value>• Added a Tabs heading and made spacing and rounded corners consistent across vertical tabs, group headers, and the new tab button.

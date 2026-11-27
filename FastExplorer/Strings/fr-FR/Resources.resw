@@ -1247,6 +1247,11 @@ Cette action est irréversible.</value>
   <data name="ArchivePassword" xml:space="preserve">
     <value>Mot de passe</value>
   </data>
+  <data name="TransferAccessDenied" xml:space="preserve"><value>L’accès a été refusé. Si un fichier ou un dossier est en cours d’utilisation, fermez l’application qui l’utilise, puis réessayez.</value></data>
+  <data name="TransferItemInUse" xml:space="preserve"><value>Le fichier ou le dossier est en cours d’utilisation. Fermez l’application qui l’utilise, puis réessayez.</value></data>
+  <data name="TransferIntoSubfolder" xml:space="preserve"><value>Impossible de coller un dossier dans l’un de ses propres sous-dossiers.&#10;&#10;Dossier source : {0}&#10;Destination : {1}</value></data>
+  <data name="FileRecoveryRequiredTitle" xml:space="preserve"><value>Récupération du fichier nécessaire</value></data>
+  <data name="FileRecoveryRequiredDetails" xml:space="preserve"><value>Le remplacement a échoué et la récupération automatique n’a pas pu être vérifiée.&#10;&#10;Destination : {0}&#10;Sauvegarde du fichier d’origine : {1}&#10;&#10;Conservez la sauvegarde. Vérifiez la connexion, les autorisations et les deux fichiers.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
   <data name="Guide1100Body" xml:space="preserve"><value>• Un titre a été ajouté à la barre d’onglets verticaux. Les espacements et les coins arrondis sont harmonisés pour les onglets, les en-têtes de groupe et le bouton Nouvel onglet.

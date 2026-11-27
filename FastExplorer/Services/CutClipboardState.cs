@@ -1,9 +1,12 @@
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+using System.Text;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using IDataObject = System.Windows.IDataObject;
 
 namespace FastExplorer.Services;
 
@@ -49,13 +52,52 @@ public sealed class CutClipboardState : INotifyPropertyChanged, IDisposable
     internal static string[] ReadPaths(IDataObject? data)
     {
         if (data == null || !data.GetDataPresent(DataFormats.FileDrop) || !IsCut(data)) return [];
-        var value = data.GetData(DataFormats.FileDrop);
-        return value switch {
+        return ReadFileDrop(data);
+    }
+
+    internal static string[] ReadFileDrop(IDataObject data)
+    {
+        // WPF の OLE 読み出しは長い CF_HDROP パスを切り詰める。元の文字数で取得する。
+        if (data is System.Runtime.InteropServices.ComTypes.IDataObject native)
+        {
+            var format = new FORMATETC { cfFormat = 15, dwAspect = DVASPECT.DVASPECT_CONTENT, lindex = -1, tymed = TYMED.TYMED_HGLOBAL };
+            if (native.QueryGetData(ref format) == 0)
+            {
+                native.GetData(ref format, out var medium);
+                try
+                {
+                    if (medium.tymed != TYMED.TYMED_HGLOBAL || medium.unionmember == IntPtr.Zero)
+                        throw new InvalidDataException("Invalid CF_HDROP");
+                    var paths = new string[DragQueryFile(medium.unionmember, uint.MaxValue, null, 0)];
+                    for (uint index = 0; index < paths.Length; index++)
+                    {
+                        uint length = DragQueryFile(medium.unionmember, index, null, 0);
+                        var path = new StringBuilder(checked((int)length + 1));
+                        if (length == 0 || DragQueryFile(medium.unionmember, index, path, (uint)path.Capacity) != length)
+                            throw new InvalidDataException("Invalid CF_HDROP path");
+                        paths[index] = path.ToString();
+                    }
+                    return paths;
+                }
+                finally { ReleaseStgMedium(ref medium); }
+            }
+        }
+
+        if (!data.GetDataPresent(DataFormats.FileDrop)) return [];
+        return data.GetData(DataFormats.FileDrop) switch {
             string[] paths => paths,
             System.Collections.Specialized.StringCollection paths => paths.Cast<string>().ToArray(),
             _ => throw new InvalidDataException("Invalid FileDrop")
         };
     }
+
+    internal bool WasMoved(uint sequence, string path) => sequence == _sequence && _completed.Contains(Normalize(path));
+
+    [DllImport("shell32.dll", EntryPoint = "DragQueryFileW", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern uint DragQueryFile(IntPtr drop, uint index, [Out] StringBuilder? file, uint capacity);
+
+    [DllImport("ole32.dll")]
+    private static extern void ReleaseStgMedium(ref STGMEDIUM medium);
 
     internal void Apply(uint sequence, IEnumerable<string> paths)
     {

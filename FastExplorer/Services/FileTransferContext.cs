@@ -79,3 +79,5 @@ internal sealed class FileTransferContext
 
 internal sealed class TransferCancelledException : OperationCanceledException;
 internal sealed class TransferSkippedException : Exception;
+internal sealed class TransferIntoSubfolderException()
+    : IOException("受け側のフォルダーは、送り側フォルダーのサブフォルダーです。");

@@ -1247,6 +1247,11 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="ArchivePassword" xml:space="preserve">
     <value>密码</value>
   </data>
+  <data name="TransferAccessDenied" xml:space="preserve"><value>访问被拒绝。如果文件或文件夹正在使用，请关闭正在使用它的应用，然后重试。</value></data>
+  <data name="TransferItemInUse" xml:space="preserve"><value>文件或文件夹正在使用。请关闭正在使用它的应用，然后重试。</value></data>
+  <data name="TransferIntoSubfolder" xml:space="preserve"><value>无法将文件夹粘贴到它自己的子文件夹中。&#10;&#10;源文件夹：{0}&#10;目标位置：{1}</value></data>
+  <data name="FileRecoveryRequiredTitle" xml:space="preserve"><value>需要恢复文件</value></data>
+  <data name="FileRecoveryRequiredDetails" xml:space="preserve"><value>覆盖失败，无法确认是否已自动恢复。&#10;&#10;目标位置：{0}&#10;原始文件的备份：{1}&#10;&#10;请保留备份，并检查连接、权限和这两个文件。</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
   <data name="Guide1100Body" xml:space="preserve"><value>• 为垂直标签页添加了标题，并统一了标签页、分组标题和新建标签页按钮的间距与圆角。

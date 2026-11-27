@@ -10,7 +10,7 @@ using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
 
-internal static class Program
+internal static partial class Program
 {
     private static int checks;
     private static void Check(bool condition, string message)
@@ -113,6 +113,7 @@ internal static class Program
             var opacity = xaml.Descendants().Where(e => e.Attribute("Opacity")?.Value.Contains("CutOpacity") == true).ToArray();
             Check(opacity.Length > 15 && opacity.All(e => e.Name.LocalName is "ShellIconImage" or "TextBlock" or "TextBox"),
                 "Production templates apply cut opacity only to icons and names, never selection rows or other columns");
+            CheckLocalizedTransferErrors();
             if (args.Contains("--no-clipboard"))
             {
                 Console.WriteLine($"PASS {checks} deterministic checks; live clipboard checks explicitly excluded");
@@ -147,6 +148,8 @@ internal static class Program
             Pump(() => !state.Contains(a));
             Check(true, "External clipboard replacement restores opacity");
             Check(left.Opacity == 1 && right.Opacity == 1, "Noncut views stay opaque after notifications");
+            var crossDriveRoot = args.SkipWhile(arg => arg != "--cross-drive-root").Skip(1).FirstOrDefault();
+            CheckFolderPaste(root, crossDriveRoot);
             Console.WriteLine($"PASS {checks} checks");
             return 0;
         }

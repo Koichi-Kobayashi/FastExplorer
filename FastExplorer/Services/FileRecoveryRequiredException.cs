@@ -25,7 +25,12 @@ internal sealed class FileRecoveryRequiredException(string destination, string b
         {
             try
             {
-                await new Wpf.Ui.Controls.MessageBox { Title = "ファイルの復旧が必要です", Content = Message, CloseButtonText = "閉じる" }.ShowCenteredAsync();
+                await new Wpf.Ui.Controls.MessageBox
+                {
+                    Title = LocalizationHelper.GetString("FileRecoveryRequiredTitle"),
+                    Content = LocalizationHelper.GetString("FileRecoveryRequiredDetails", new object[] { DestinationPath, BackupPath }),
+                    CloseButtonText = LocalizationHelper.GetString("Close")
+                }.ShowCenteredAsync();
             }
             catch (Exception ex) { System.Diagnostics.Trace.TraceError(ex.ToString()); }
         }));
