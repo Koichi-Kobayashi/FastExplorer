@@ -5,6 +5,7 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using FastExplorer.Controls;
 using FastExplorer.Helpers;
@@ -58,6 +59,7 @@ internal static partial class Program
             {
                 var tab = Tab(Path.GetFileName(path), settings);
                 tab.ViewModel.IsHomePage = false;
+                tab.ViewModel.ViewMode = ViewMode.Details;
                 tab.ViewModel.CurrentPath = tab.CurrentPath = path;
                 tab.IsItemsLoaded = true;
                 return tab;
@@ -131,6 +133,7 @@ internal static partial class Program
                 WaitUntil(() => owner.SelectedItem == targetTab, "700 ms hover selects the target tab");
                 Assert(!split || (vm.ActivePane == 2 && vm.SelectedLeftPaneTab == sourceTab), "Split hover activates only the header's pane");
                 Assert(!File.Exists(Path.Combine(target, "copy.txt")), "Hover does not transfer");
+                CheckFileDragFeedbackCleanup(page, targetTab, data, constructor);
                 var drop = Raise(data, UIElement.PreviewDropEvent, DragDropKeyStates.ControlKey);
                 Assert(drop.Handled && drop.Effects == DragDropEffects.None, "Pending external transfer gives the source no destructive completion effect");
                 WaitUntil(() => File.Exists(Path.Combine(target, "folder", "nested.txt")), "mixed file/folder copy to the hovered header");
@@ -143,6 +146,53 @@ internal static partial class Program
             }
             finally { window.Close(); Pump(); }
         }
+    }
+
+    private static void CheckFileDragFeedbackCleanup(ExplorerPage page, ExplorerTab targetTab, IDataObject data,
+        ConstructorInfo dragEventConstructor)
+    {
+        var grid = Descendants<System.Windows.Controls.DataGrid>(page).Single(candidate => candidate.IsVisible &&
+            ReferenceEquals(candidate.DataContext, targetTab));
+        var behavior = Type.GetType("Chappy.Wpf.Controls.Behaviors.DataGridDragDropBehavior, Chappy.Wpf.Controls",
+            throwOnError: true)!;
+        var complete = (Action?)behavior.GetMethod("GetOnDropComplete")!.Invoke(null, [grid]);
+        Assert(complete != null, "The selected tab's grid has a drag-source completion callback");
+
+        var show = typeof(ExplorerPage).GetMethod("ShowDragDropTextPopup", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        Popup ShowFeedback()
+        {
+            show.Invoke(page, ["Move to folder", grid.PointToScreen(new Point(10, 10))]);
+            var popup = (Popup)GetField(page, "_dragDropTextPopup")!;
+            Assert(popup.IsOpen, "File drag feedback is visible");
+            return popup;
+        }
+
+        void Raise(RoutedEvent routedEvent)
+        {
+            var args = (DragEventArgs)dragEventConstructor.Invoke(
+                [data, DragDropKeyStates.LeftMouseButton, DragDropEffects.Move, grid, new Point(10, 10)]);
+            args.RoutedEvent = routedEvent;
+            grid.RaiseEvent(args);
+        }
+
+        var feedback = ShowFeedback();
+        Raise(UIElement.DragLeaveEvent);
+        Raise(UIElement.DragEnterEvent);
+        Pump();
+        Assert(feedback.IsOpen, "Moving between children of a details grid keeps file drag feedback open");
+
+        Raise(UIElement.DragLeaveEvent);
+        complete!();
+        complete();
+        Assert(!feedback.IsOpen, "Drag-source completion closes feedback without a target Drop event");
+
+        ShowFeedback();
+        Pump();
+        Assert(feedback.IsOpen, "A completed drag leaves no pending cleanup that could close the next popup");
+
+        Raise(UIElement.DragLeaveEvent);
+        Pump();
+        Assert(!feedback.IsOpen, "Leaving the details grid closes feedback before drag completion");
     }
 
     private static void CheckTabFileDropValidation(string fixture, string source, string destination)

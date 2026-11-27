@@ -1773,6 +1773,7 @@
         <!--  RowHeight、SelectionMode="Extended"、SelectionUnit="FullRow"は矩形選択に必要  -->
         <DataGrid
           x:Name="SplitFileDataGrid"
+          Loaded="FileDataGrid_Loaded"
           PreviewMouseLeftButtonUp="ListView_PreviewMouseLeftButtonUp"
           FocusVisualStyle="{x:Null}"
           Grid.Row="2"
@@ -1796,6 +1797,8 @@
           CanUserDeleteRows="False"
           EnableColumnVirtualization="True"
           EnableRowVirtualization="True"
+          DragEnter="FileDataGrid_DragEnter"
+          DragLeave="FileDataGrid_DragLeave"
           DragOver="ListView_DragOver"
           Drop="ListView_Drop"
           Focusable="True"
@@ -3284,6 +3287,7 @@
             <!--  RowHeight、SelectionMode="Extended"、SelectionUnit="FullRow"は矩形選択に必要  -->
             <DataGrid
               x:Name="FileDataGrid"
+              Loaded="FileDataGrid_Loaded"
           PreviewMouseLeftButtonUp="ListView_PreviewMouseLeftButtonUp"
               FocusVisualStyle="{x:Null}"
               Grid.Row="2"
@@ -3307,6 +3311,8 @@
               CanUserDeleteRows="False"
               EnableColumnVirtualization="True"
               EnableRowVirtualization="True"
+              DragEnter="FileDataGrid_DragEnter"
+              DragLeave="FileDataGrid_DragLeave"
               DragOver="ListView_DragOver"
               Drop="ListView_Drop"
               Focusable="True"

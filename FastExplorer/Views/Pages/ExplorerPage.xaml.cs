@@ -656,7 +656,7 @@ namespace FastExplorer.Views.Pages
 
         /// <summary>
         /// ページが読み込まれたときに呼び出されます。
-        /// 意図：ビジュアルツリーが構築された後に、DataGrid のドロップ完了コールバック設定・背景色更新・ホームデータ再読込・初期フォーカス・リネーム確定用の購読を行う。
+        /// 意図：ビジュアルツリーが構築された後に、背景色更新・ホームデータ再読込・初期フォーカス・リネーム確定用の購読を行う。
         /// 必要性：XAML がロードされるまでは子要素を検索できないため、Loaded で初回 UI 設定をまとめて実行する。初期化完了は Dispatcher で遅延し、フォーカス移動をそれ以降に有効にする。
         /// </summary>
         private void ExplorerPage_Loaded(object sender, RoutedEventArgs e)
@@ -672,10 +672,6 @@ namespace FastExplorer.Views.Pages
             CommandBarControl.DataContext = this;
             if (Window.GetWindow(this) is Windows.MainWindow mainWindow)
                 mainWindow.AttachTitleBarCommandBar(CommandBarControl);
-            // DataGridのドロップ完了後のコールバックを設定（ホバー効果のクリア）
-            // TabControl内のDataGridを検索して設定
-            SetDropCompleteCallbackForAllDataGrids();
-            
             // 初期状態の背景色を更新（UI構築完了後に実行）
             UpdateListViewBackgroundColorsDelayed();
 
@@ -746,6 +742,7 @@ namespace FastExplorer.Views.Pages
         private void ExplorerPage_Unloaded(object sender, RoutedEventArgs e)
         {
             ClearTabFileHover();
+            ClearDataGridDragFeedback();
             UnsubscribeFromNewItemCreatedEvent();
             EndBoxSelection();
             if (Window.GetWindow(this) is Windows.MainWindow mainWindow)
@@ -5536,134 +5533,64 @@ namespace FastExplorer.Views.Pages
                     if (_draggedItems == null || _draggedItems.Count == 0)
                         return;
 
-                    _isDragging = true;
-                    var dataObject = new DataObject();
-                    
-                    // 内部のドラッグ＆ドロップ用（カスタム形式）
-                    // 複数選択の場合は最初のアイテムを設定（後方互換性のため）
-                    dataObject.SetData("FileSystemItem", _draggedItem);
-                    
-                    // 複数選択されたアイテムのリストを設定
-                    if (_draggedItems.Count > 1)
-                    {
-                        dataObject.SetData("FileSystemItems", _draggedItems);
-                    }
-                    
-                    var listView = VirtualTreeUtil.FindAncestor<ListView>(sender as DependencyObject);
-                    var dataGrid = VirtualTreeUtil.FindAncestor<DataGrid>(sender as DependencyObject);
+                    var dragSource = sender as DependencyObject ?? this;
+                    var listView = VirtualTreeUtil.FindAncestor<ListView>(dragSource);
+                    var dataGrid = VirtualTreeUtil.FindAncestor<DataGrid>(dragSource);
                     var sourceTab = listView != null ? GetTabForListView(listView) : (dataGrid != null ? GetTabForDataGrid(dataGrid) : null);
+                    var draggedItems = _draggedItems;
                     var isRecycleBinView = sourceTab?.ViewModel?.IsRecycleBinView == true;
+                    var recycleBinService = isRecycleBinView
+                        ? App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService
+                        : null;
 
-                    if (isRecycleBinView)
+                    _isDragging = true;
+                    try
                     {
-                        var recycleBinService = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
-                        var shellDataObject = recycleBinService?.CreateShellDataObjectForRecycleBinItems(_draggedItems);
-                        if (shellDataObject != null)
+                        var data = recycleBinService?.CreateShellDataObjectForRecycleBinItems(draggedItems);
+                        if (data == null)
                         {
-                            // ドラッグ開始前にドラッグ元のDataGridにIsDragActiveを設定（IsMouseOverホバー効果を無効化）
-                            if (dataGrid != null)
+                            var fileData = new DataObject();
+                            fileData.SetData("FileSystemItem", _draggedItem);
+                            if (draggedItems.Count > 1)
+                                fileData.SetData("FileSystemItems", draggedItems);
+
+                            var filePaths = new List<string>();
+                            foreach (var draggedItem in draggedItems)
                             {
-                                SetIsDragActive(dataGrid, true);
+                                if (draggedItem != null && !string.IsNullOrEmpty(draggedItem.FullPath))
+                                    filePaths.Add(draggedItem.FullPath);
                             }
-                            
-                            var shellEffects = DragDrop.DoDragDrop(
-                                sender as DependencyObject ?? this,
-                                shellDataObject,
-                                DragDropEffects.Move | DragDropEffects.Copy);
-                            
-                            // ドラッグ完了後にドラッグ元のDataGridのIsDragActiveをクリア
-                            if (dataGrid != null)
-                            {
-                                SetIsDragActive(dataGrid, false);
-                            }
-                            
-                            // ドラッグ完了後にテキストポップアップを非表示
-                            HideDragDropTextPopup();
-                            
-                            var refreshTab = sourceTab ?? ViewModel.SelectedTab ?? GetActiveTab();
-                            var recycleBinServiceForMissing = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
-                            if (recycleBinServiceForMissing != null)
-                            {
-                                var missing = recycleBinServiceForMissing.GetMissingRecycleBinItems(_draggedItems);
-                                if (missing.Count > 0)
-                                {
-                                    refreshTab?.ViewModel?.RemoveItemsFromView(missing);
-                                }
-                            }
-                            _ = RefreshRecycleBinAfterDragAsync(refreshTab);
-                            _isDragging = false;
-                            _draggedItem = null;
-                            _draggedItems = null;
-                            return;
+                            if (filePaths.Count > 0)
+                                fileData.SetData(DataFormats.FileDrop, filePaths.ToArray());
+                            data = fileData;
                         }
+
+                        if (dataGrid != null)
+                            SetIsDragActive(dataGrid, true);
+
+                        DragDrop.DoDragDrop(dragSource, data, DragDropEffects.Move | DragDropEffects.Copy);
+                    }
+                    finally
+                    {
+                        ClearDataGridDragFeedback();
+                        if (dataGrid != null)
+                            SetIsDragActive(dataGrid, false);
+                        _isDragging = false;
+                        _draggedItem = null;
+                        _draggedItems = null;
                     }
 
-                    // 外部アプリケーション（デスクトップなど）へのドラッグ＆ドロップ用（標準形式）
-                    var filePaths = new List<string>();
-                    foreach (var draggedItem in _draggedItems)
-                    {
-                        if (draggedItem != null && !string.IsNullOrEmpty(draggedItem.FullPath))
-                        {
-                            filePaths.Add(draggedItem.FullPath);
-                        }
-                    }
-                    
-                    if (filePaths.Count > 0)
-                    {
-                        dataObject.SetData(DataFormats.FileDrop, filePaths.ToArray());
-#if DEBUG
-                        // 高頻度ログのため出力しない
-#endif
-                    }
-                    
-                    // ドラッグ開始前にドラッグ元のDataGridにIsDragActiveを設定（IsMouseOverホバー効果を無効化）
-                    if (dataGrid != null)
-                    {
-                        SetIsDragActive(dataGrid, true);
-                    }
-                    
-#if DEBUG
-                    // 高頻度ログのため出力しない
-#endif
-                    var effects = DragDrop.DoDragDrop(
-                        sender as DependencyObject ?? this,
-                        dataObject,
-                        DragDropEffects.Move | DragDropEffects.Copy);
-                    
-                    // ドラッグ完了後にドラッグ元のDataGridのIsDragActiveをクリア
-                    if (dataGrid != null)
-                    {
-                        SetIsDragActive(dataGrid, false);
-                    }
-                    
-                    // ドラッグ完了後にテキストポップアップを非表示
-                    HideDragDropTextPopup();
-#if DEBUG
-                    // 高頻度ログのため出力しない
-#endif
-                    
                     // ごみ箱からのドラッグは完了後に一覧を更新
                     if (isRecycleBinView)
                     {
-#if DEBUG
-                        // 高頻度ログのため出力しない
-#endif
-                        var refreshTab = sourceTab ?? ViewModel.SelectedTab ?? GetActiveTab();
-                        var recycleBinService = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
                         if (recycleBinService != null)
                         {
-                            var missing = recycleBinService.GetMissingRecycleBinItems(_draggedItems);
+                            var missing = recycleBinService.GetMissingRecycleBinItems(draggedItems);
                             if (missing.Count > 0)
-                            {
-                                refreshTab?.ViewModel?.RemoveItemsFromView(missing);
-                            }
+                                sourceTab?.ViewModel?.RemoveItemsFromView(missing);
                         }
-                        _ = RefreshRecycleBinAfterDragAsync(refreshTab);
+                        _ = RefreshRecycleBinAfterDragAsync(sourceTab);
                     }
-                    
-                    _isDragging = false;
-                    _draggedItem = null;
-                    _draggedItems = null;
                 }
             }
         }
@@ -5895,8 +5822,39 @@ namespace FastExplorer.Views.Pages
         private void ListView_DragLeave(object sender, DragEventArgs e)
         {
             ClearListViewHoverItem();
-            ClearDataGridHoverCell();
-            HideDragDropTextPopup();
+            ClearDataGridDragFeedback();
+        }
+
+        private (object Grid, DispatcherOperation Operation)? _dataGridDragLeave;
+
+        private void FileDataGrid_DragLeave(object sender, DragEventArgs e)
+        {
+            if (_dataGridDragLeave != null || (_hoverDataGrid == null && _dragDropTextPopup?.IsOpen != true))
+                return;
+
+            // セル間の移動では、同じ一覧に DragLeave と DragEnter が続けて届く。
+            _dataGridDragLeave = (sender, Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+            {
+                _dataGridDragLeave = null;
+                ClearDataGridDragFeedback();
+            })));
+        }
+
+        private void FileDataGrid_DragEnter(object sender, DragEventArgs e)
+        {
+            if (_dataGridDragLeave is not { } pending)
+                return;
+
+            if (ReferenceEquals(pending.Grid, sender))
+                CancelDataGridDragLeave();
+            else
+                ClearDataGridDragFeedback();
+        }
+
+        private void CancelDataGridDragLeave()
+        {
+            _dataGridDragLeave?.Operation.Abort();
+            _dataGridDragLeave = null;
         }
 
         /// <summary>
@@ -6116,8 +6074,7 @@ namespace FastExplorer.Views.Pages
         {
             // ホバー効果をクリア
             ClearListViewHoverItem();
-            ClearDataGridHoverCell();
-            HideDragDropTextPopup();
+            ClearDataGridDragFeedback();
 
             // 外部からのドラッグ＆ドロップ（DataFormats.FileDrop）または内部のドラッグ＆ドロップ（FileSystemItem）をチェック
             bool hasFileDrop = e.Data.GetDataPresent(DataFormats.FileDrop);
@@ -6414,13 +6371,13 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// DataGridのドロップ完了後に呼び出されるコールバック
-        /// ホバー効果とポップアップをクリアします
+        /// ファイルのドラッグ先のホバー効果とポップアップをクリアします。
         /// </summary>
-        private void OnDataGridDropComplete()
+        private void ClearDataGridDragFeedback()
         {
-            ClearDataGridHoverCell();
+            CancelDataGridDragLeave();
             HideDragDropTextPopup();
+            ClearDataGridHoverCell();
         }
         
         /// <summary>
@@ -6548,36 +6505,17 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// すべてのDataGridにドロップ完了コールバックを設定します
+        /// タブの切り替えなどで生成されたDataGridにも終了コールバックを設定します。
         /// </summary>
-        private void SetDropCompleteCallbackForAllDataGrids()
+        private void FileDataGrid_Loaded(object sender, RoutedEventArgs e)
         {
-            // ビジュアルツリーを検索してすべてのDataGridにコールバックを設定
-            SetDropCompleteCallbackRecursive(this);
-        }
-        
-        private void SetDropCompleteCallbackRecursive(DependencyObject parent)
-        {
-            int childCount = System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent);
-            for (int i = 0; i < childCount; i++)
+            var dataGrid = (DataGrid)sender;
+            DataGridDragDropBehavior.SetOnDropComplete(dataGrid, () =>
             {
-                var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
-                if (child is DataGrid dataGrid)
-                {
-                    // DataGridDragDropBehaviorが有効なDataGridにのみコールバックを設定
-                    if (Chappy.Wpf.Controls.Behaviors.DataGridDragDropBehavior.GetIsEnabled(dataGrid))
-                    {
-                        Chappy.Wpf.Controls.Behaviors.DataGridDragDropBehavior.SetOnDropComplete(dataGrid, () =>
-                        {
-                            OnDataGridDropComplete();
-                            var tab = GetTabForDataGrid(dataGrid);
-                            if (tab?.ViewModel.IsRecycleBinView == true) _ = RefreshRecycleBinAfterDragAsync(tab);
-                        });
-                    }
-                }
-                // 再帰的に子要素を検索
-                SetDropCompleteCallbackRecursive(child);
-            }
+                ClearDataGridDragFeedback();
+                var tab = GetTabForDataGrid(dataGrid);
+                if (tab?.ViewModel.IsRecycleBinView == true) _ = RefreshRecycleBinAfterDragAsync(tab);
+            });
         }
 
         /// <summary>
