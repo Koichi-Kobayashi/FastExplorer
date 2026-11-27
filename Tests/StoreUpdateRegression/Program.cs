@@ -21,6 +21,7 @@ internal static class Program
         app.Resources.MergedDictionaries.Add(new ThemesDictionary());
         app.Resources.MergedDictionaries.Add(new ControlsDictionary());
         app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("Resources/DialogStyles.xaml", UriKind.Relative) });
+        app.Resources["ApplicationBackgroundBrush"] = Brushes.LightCyan;
         app.Resources["DialogTitleBarBackgroundBrush"] = Brushes.LightBlue;
         var owner = new Window { Style = null, Title = "Update test owner", Width = 320, Height = 180 };
         var disabled = new Window { Style = null, IsEnabled = false, Width = 200, Height = 100 };
@@ -41,11 +42,15 @@ internal static class Program
                     Assert(!IsWindowEnabled(new WindowInteropHelper(owner).Handle), "Native modality must block file commands.");
                     Assert(!disabled.IsEnabled, "Existing disabled state must be preserved.");
                     var layout = (DockPanel)dialog.Content;
+                    Assert(ReferenceEquals(layout.Background, app.Resources["ApplicationBackgroundBrush"]),
+                        "The visible progress dialog body must use the application theme background.");
                     var titleBar = (TitleBar)layout.Children[0];
                     Assert(dialog.ExtendsContentIntoTitleBar && ReferenceEquals(titleBar.Background, app.Resources["DialogTitleBarBackgroundBrush"]),
                         "Progress caption must use the shared dialog title bar color.");
                     if (mode == "success")
                     {
+                        app.Resources["ApplicationBackgroundBrush"] = Brushes.MidnightBlue;
+                        Assert(ReferenceEquals(layout.Background, Brushes.MidnightBlue), "Progress dialog body must follow live color changes.");
                         app.Resources["DialogTitleBarBackgroundBrush"] = Brushes.SteelBlue;
                         Assert(ReferenceEquals(titleBar.Background, Brushes.SteelBlue), "Progress caption must follow live color changes.");
                     }
