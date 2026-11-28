@@ -84,9 +84,6 @@
   <data name="App" xml:space="preserve">
     <value>应用</value>
   </data>
-  <data name="AppMadeWithAI" xml:space="preserve">
-    <value>此应用90%由AI制作。</value>
-  </data>
   <data name="Appearance" xml:space="preserve">
     <value>外观</value>
   </data>

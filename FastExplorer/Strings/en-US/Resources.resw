@@ -84,9 +84,6 @@
   <data name="App" xml:space="preserve">
     <value>App</value>
   </data>
-  <data name="AppMadeWithAI" xml:space="preserve">
-    <value>This app is 90% made with AI.</value>
-  </data>
   <data name="Appearance" xml:space="preserve">
     <value>Appearance</value>
   </data>
