@@ -1251,6 +1251,10 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="FileRecoveryRequiredDetails" xml:space="preserve"><value>覆盖失败，无法确认是否已自动恢复。&#10;&#10;目标位置：{0}&#10;原始文件的备份：{1}&#10;&#10;请保留备份，并检查连接、权限和这两个文件。</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
+  <data name="Guide1101Body" xml:space="preserve"><value>• 修复了剪切并粘贴文件夹时的移动问题。访问被拒绝、项目正在使用等错误提示现在会以应用的显示语言呈现。
+• 重命名时按 Esc 会取消编辑，同时保持导航窗格打开。
+• 修复了拖动结束后目标位置的工具提示仍然显示的问题。
+• 应用更新进度对话框的内容背景现在与应用主题颜色一致。</value></data>
   <data name="Guide1100Body" xml:space="preserve"><value>• 为垂直标签页添加了标题，并统一了标签页、分组标题和新建标签页按钮的间距与圆角。
 • 选中的标签页会显示强调色背景和左侧标记，更容易识别。
 • 垂直标签页名称旁会根据位置显示图标，例如主页、下载、回收站和驱动器。

@@ -1251,6 +1251,10 @@ Cette action est irréversible.</value>
   <data name="FileRecoveryRequiredDetails" xml:space="preserve"><value>Le remplacement a échoué et la récupération automatique n’a pas pu être vérifiée.&#10;&#10;Destination : {0}&#10;Sauvegarde du fichier d’origine : {1}&#10;&#10;Conservez la sauvegarde. Vérifiez la connexion, les autorisations et les deux fichiers.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1101Body" xml:space="preserve"><value>• Correction du déplacement de dossiers par couper-coller. Les erreurs comme un accès refusé ou un élément en cours d’utilisation s’affichent désormais dans la langue de l’application.
+• Pendant un renommage, Échap annule la modification et laisse le volet de navigation ouvert.
+• Correction d’un problème qui laissait parfois l’infobulle de destination affichée après la fin du glissement.
+• Le fond du contenu de la boîte de progression de la mise à jour reprend désormais la couleur du thème de l’application.</value></data>
   <data name="Guide1100Body" xml:space="preserve"><value>• Un titre a été ajouté à la barre d’onglets verticaux. Les espacements et les coins arrondis sont harmonisés pour les onglets, les en-têtes de groupe et le bouton Nouvel onglet.
 • L’onglet sélectionné est plus facile à repérer grâce à un fond de couleur d’accentuation et à un repère à gauche.
 • Les onglets verticaux affichent près de leur nom une icône adaptée à l’emplacement, comme Accueil, Téléchargements, Corbeille ou un lecteur.

@@ -1251,6 +1251,10 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="FileRecoveryRequiredDetails" xml:space="preserve"><value>Das Überschreiben ist fehlgeschlagen. Die automatische Wiederherstellung konnte nicht überprüft werden.&#10;&#10;Ziel: {0}&#10;Sicherung der Originaldatei: {1}&#10;&#10;Behalten Sie die Sicherung. Prüfen Sie die Verbindung, die Berechtigungen und beide Dateien.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide1101Body" xml:space="preserve"><value>• Das Verschieben von Ordnern per Ausschneiden und Einfügen wurde korrigiert. Fehler wie verweigerter Zugriff oder verwendete Elemente werden jetzt in der Anzeigesprache der App angezeigt.
+• Beim Umbenennen bricht Esc die Bearbeitung ab und lässt den Navigationsbereich geöffnet.
+• Ein Fehler wurde behoben, bei dem der Hinweis zum Ziel nach dem Ziehen sichtbar bleiben konnte.
+• Der Hauptbereich des Update-Fortschrittsdialogs verwendet jetzt die Hintergrundfarbe des App-Designs.</value></data>
   <data name="Guide1100Body" xml:space="preserve"><value>• Die vertikale Tableiste hat jetzt eine Überschrift. Abstände und abgerundete Ecken sind bei Tabs, Gruppenüberschriften und der Schaltfläche für neue Tabs einheitlich.
 • Eine Akzentfarbe im Hintergrund und eine Markierung links machen den ausgewählten Tab leichter erkennbar.
 • Neben den Namen vertikaler Tabs erscheinen passende Symbole, etwa für die Startseite, Downloads, den Papierkorb oder Laufwerke.
