@@ -1253,6 +1253,10 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="TabHistoryForward" xml:space="preserve"><value>前进到下一个选项卡</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
+  <data name="Guide1110Body" xml:space="preserve"><value>• 可通过标题栏的“返回上一标签页”和“前往下一标签页”按钮浏览标签页选择历史。目标标签页已可见时，标签栏会保持原位。
+• 修复了使用上、下方向键切换垂直标签页时，键盘焦点与选中标签页不同步的问题。
+• 修复了在列表中直接重命名文件夹时的 Enter 键操作。第一次按键确认名称，再按一次即可打开文件夹。
+• 更新了压缩和解压库 SharpCompress。</value></data>
   <data name="Guide1101Body" xml:space="preserve"><value>• 修复了剪切并粘贴文件夹时的移动问题。访问被拒绝、项目正在使用等错误提示现在会以应用的显示语言呈现。
 • 重命名时按 Esc 会取消编辑，同时保持导航窗格打开。
 • 修复了拖动结束后目标位置的工具提示仍然显示的问题。

@@ -1253,6 +1253,10 @@ Ctrl+C, X, V: 복사, 잘라내기, 붙여넣기 / Ctrl+Z, Y: 실행 취소, 다
   <data name="TabHistoryForward" xml:space="preserve"><value>다음 탭으로 이동</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>2026년 10월 4일 이후의 Git 변경 사항을 버전 태그별로 묶어 최신순으로 표시합니다.</value></data>
+  <data name="Guide1110Body" xml:space="preserve"><value>• 제목 표시줄의 이전 탭과 다음 탭 버튼으로 탭 선택 기록을 탐색할 수 있습니다. 이동할 탭이 이미 보이면 탭 목록은 현재 위치를 유지합니다.
+• 위아래 화살표 키로 세로 탭을 전환할 때 키보드 포커스가 선택한 탭을 따라가도록 수정했습니다.
+• 목록에서 폴더 이름을 바로 변경할 때 Enter 키 동작을 수정했습니다. 첫 번째 입력으로 이름을 확정하고 다시 누르면 폴더가 열립니다.
+• 압축 및 압축 해제 라이브러리 SharpCompress를 업데이트했습니다.</value></data>
   <data name="Guide1101Body" xml:space="preserve"><value>• 폴더를 잘라내어 붙여넣을 때 이동이 제대로 되도록 수정했습니다. 액세스 거부나 사용 중인 항목 등의 오류는 앱의 표시 언어로 안내합니다.
 • 이름을 변경하는 중 Esc 키를 누르면 탐색 창을 열린 상태로 유지하면서 편집을 취소합니다.
 • 드래그가 끝난 뒤에도 이동 대상의 도구 설명이 남는 문제를 수정했습니다.

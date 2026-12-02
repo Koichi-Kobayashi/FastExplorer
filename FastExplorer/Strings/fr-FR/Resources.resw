@@ -1253,6 +1253,10 @@ Cette action est irréversible.</value>
   <data name="TabHistoryForward" xml:space="preserve"><value>Avancer à l’onglet suivant</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1110Body" xml:space="preserve"><value>• Les boutons Précédent et Suivant de la barre de titre permettent de parcourir l’historique de sélection des onglets. La barre d’onglets reste en place si l’onglet cible est déjà visible.
+• La navigation entre les onglets verticaux avec les flèches haut et bas a été corrigée pour que le focus clavier suive l’onglet sélectionné.
+• Correction de la touche Entrée lors du renommage d’un dossier dans la liste. Le premier appui valide le nom et le suivant ouvre le dossier.
+• La bibliothèque de compression et d’extraction SharpCompress a été mise à jour.</value></data>
   <data name="Guide1101Body" xml:space="preserve"><value>• Correction du déplacement de dossiers par couper-coller. Les erreurs comme un accès refusé ou un élément en cours d’utilisation s’affichent désormais dans la langue de l’application.
 • Pendant un renommage, Échap annule la modification et laisse le volet de navigation ouvert.
 • Correction d’un problème qui laissait parfois l’infobulle de destination affichée après la fin du glissement.

@@ -1315,6 +1315,10 @@ This action cannot be undone.</value>
   <data name="TabHistoryForward" xml:space="preserve"><value>Go forward to the next tab</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide1110Body" xml:space="preserve"><value>• Use the Back and Forward buttons in the title bar to revisit tabs in the order you selected them. The tab strip stays in place if the destination tab is already visible.
+• Fixed vertical tab navigation with the Up and Down arrow keys so keyboard focus follows the selected tab.
+• Fixed Enter when renaming a folder directly in the list. The first press confirms the name and the next opens the folder.
+• Updated the SharpCompress library for compression and extraction.</value></data>
   <data name="Guide1101Body" xml:space="preserve"><value>• Fixed moving folders with Cut and Paste. Errors such as access denied or items in use are now shown in the app’s display language.
 • Pressing Esc while renaming cancels the edit and keeps the navigation pane open.
 • Fixed an issue where the destination tooltip could remain visible after dragging ended.

@@ -1253,6 +1253,10 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="TabHistoryForward" xml:space="preserve"><value>Zum nächsten Tab vor</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide1110Body" xml:space="preserve"><value>• Über die Schaltflächen Zurück und Vorwärts in der Titelleiste können Sie den Tab-Auswahlverlauf durchlaufen. Die Tableiste bleibt an ihrer Position, wenn der Zieltab bereits sichtbar ist.
+• Beim Wechsel zwischen vertikalen Tabs mit den Pfeiltasten nach oben und unten folgt der Tastaturfokus jetzt dem ausgewählten Tab.
+• Die Eingabetaste beim direkten Umbenennen eines Ordners in der Liste wurde korrigiert. Der erste Tastendruck bestätigt den Namen, der nächste öffnet den Ordner.
+• Die Bibliothek SharpCompress zum Komprimieren und Entpacken wurde aktualisiert.</value></data>
   <data name="Guide1101Body" xml:space="preserve"><value>• Das Verschieben von Ordnern per Ausschneiden und Einfügen wurde korrigiert. Fehler wie verweigerter Zugriff oder verwendete Elemente werden jetzt in der Anzeigesprache der App angezeigt.
 • Beim Umbenennen bricht Esc die Bearbeitung ab und lässt den Navigationsbereich geöffnet.
 • Ein Fehler wurde behoben, bei dem der Hinweis zum Ziel nach dem Ziehen sichtbar bleiben konnte.
