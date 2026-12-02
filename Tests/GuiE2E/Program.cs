@@ -1,9 +1,12 @@
 using System.IO;
+using System.ComponentModel;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using FastExplorer.Models;
 using FastExplorer.Services;
@@ -14,7 +17,7 @@ internal static class Program
 {
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
-    private sealed record Configuration(string Root, string Id, bool Split = false, string Tabs = "Top", string View = "Details", bool FirstColumnOnly = false, string Theme = "Light");
+    private sealed record Configuration(string Root, string Id, bool Split = false, string Tabs = "Top", string View = "Details", bool FirstColumnOnly = false, string Theme = "Light", string? GroupBy = null, string? Filter = null);
     // File mutations use the production service; only unrelated user tag DB work is excluded.
     private sealed class IsolatedModel(FileSystemService files, WindowSettingsService settings)
         : ExplorerViewModel(files, windowSettingsService: settings)
@@ -95,6 +98,19 @@ internal static class Program
             Width = 1200, Height = 760, Left = 40, Top = 40 };
         app.MainWindow = window;
         bool ready = false;
+        var grids = new List<DataGrid>();
+        // NavigateToItem records a file here only after ShellExecuteEx succeeds.
+        var recentFiles = typeof(ExplorerViewModel).GetField("_recentFiles", Private)!;
+        object GridState(DataGrid grid) => new {
+            Selected = (grid.SelectedItem as FileSystemItem)?.Name,
+            Current = (grid.CurrentItem as FileSystemItem)?.Name,
+            Cell = (grid.CurrentCell.Item as FileSystemItem)?.Name,
+            FocusedRow = grid.IsKeyboardFocusWithin
+                ? FocusedRowName()
+                : null,
+            grid.IsKeyboardFocusWithin,
+            Editing = (grid.ItemsSource as IEditableCollectionView)?.IsEditingItem
+        };
         void InputTrace(string stage)
         {
             if (!ready) return;
@@ -102,10 +118,12 @@ internal static class Program
                 Time = DateTime.UtcNow, Stage = stage, Focus = Keyboard.FocusedElement?.GetType().Name,
                 Editing = typeof(ExplorerPage).GetField("_isRenaming", Private)!.GetValue(page),
                 Committing = typeof(ExplorerPage).GetField("_isCommittingRename", Private)!.GetValue(page),
-                Selection = source.ViewModel.SelectedItems.Select(i => i.FullPath).ToArray()
+                Selection = source.ViewModel.SelectedItems.Select(i => i.FullPath).ToArray(),
+                Grids = grids.Where(grid => grid.IsVisible).Select(GridState).ToArray()
             }) + Environment.NewLine);
         }
         window.AddHandler(Keyboard.PreviewKeyDownEvent, new KeyEventHandler((_, e) => InputTrace($"Key:{e.Key},handled={e.Handled}")), true);
+        window.AddHandler(Keyboard.KeyDownEvent, new KeyEventHandler((_, e) => InputTrace($"Bubble:{e.Key},handled={e.Handled}")), true);
         window.AddHandler(Keyboard.GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((_, _) => InputTrace("Focus")), true);
         int cancellationExceptions = 0, missingExceptions = 0, diagnosticExceptions = 0;
         var exceptionGate = new object();
@@ -158,10 +176,12 @@ internal static class Program
                 CancellationExceptions = Volatile.Read(ref cancellationExceptions),
                 MissingExceptions = Volatile.Read(ref missingExceptions),
                 KeyboardModifiers = Keyboard.Modifiers.ToString(),
+                Grids = grids.Where(grid => grid.IsVisible).Select(GridState).ToArray(),
                 Tabs = models.Select(model => new {
                     model.CurrentPath, model.IsLoading, model.IsHomePage, model.SearchText,
                     Rows = model.FilteredItemsView?.Cast<FileSystemItem>().Select(item => item.Name).ToArray(),
                     Selected = model.SelectedItems.Select(item => item.Name).ToArray(),
+                    LastOpenedFile = ((List<FileSystemItem>)recentFiles.GetValue(model)!).FirstOrDefault()?.FullPath,
                     model.StatusSelectionText, model.StatusBarText
                 }).ToArray()
             };
@@ -179,6 +199,18 @@ internal static class Program
             {
                 await source.ViewModel.NavigateToDirectoryAsync(source.CurrentPath);
                 await target.ViewModel.NavigateToDirectoryAsync(target.CurrentPath);
+                if (config.GroupBy is { } groupBy) source.ViewModel.SetGroupBy(groupBy);
+                if (config.Filter is { } filter) source.ViewModel.SearchText = filter;
+                foreach (var grid in VisualChildren<DataGrid>(page).Where(grid => grid.DataContext is ExplorerTab))
+                {
+                    grids.Add(grid);
+                    grid.AddHandler(Keyboard.PreviewKeyDownEvent, new KeyEventHandler((_, e) =>
+                        InputTrace($"GridPreview:{e.Key},handled={e.Handled}")), true);
+                    grid.CellEditEnding += (_, e) => InputTrace($"CellEditEnding:{e.EditAction},cancel={e.Cancel}");
+                    grid.RowEditEnding += (_, e) => InputTrace($"RowEditEnding:{e.EditAction},cancel={e.Cancel}");
+                }
+                source.ViewModel.ItemsViewRefreshing += (_, _) => InputTrace("ViewRefreshing");
+                source.ViewModel.ItemsViewRefreshed += (_, _) => InputTrace("ViewRefreshed");
                 ready = true; Observe(); timer.Start();
                 System.Windows.Media.CompositionTarget.Rendering += ObserveRenderedRows;
             }
@@ -194,5 +226,23 @@ internal static class Program
             File.WriteAllText(Path.Combine(root, "host-exit.json"), JsonSerializer.Serialize(new { UserSettingsPreserved = preserved }, Json));
         };
         app.Run(window);
+    }
+
+    private static string? FocusedRowName()
+    {
+        for (var element = Keyboard.FocusedElement as Visual; element != null;
+            element = VisualTreeHelper.GetParent(element) as Visual)
+            if (element is DataGridRow { Item: FileSystemItem item }) return item.Name;
+        return null;
+    }
+
+    private static IEnumerable<T> VisualChildren<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T match) yield return match;
+            foreach (var descendant in VisualChildren<T>(child)) yield return descendant;
+        }
     }
 }

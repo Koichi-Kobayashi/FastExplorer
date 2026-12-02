@@ -107,6 +107,30 @@ export class GuiRun {
   async verifyCopies(name, source = 'source', destination = 'target') {
     return this.verify(name, await this.manifest(source), await this.manifest(destination));
   }
+  async verifyRenameCommitted(caseName, directory, oldName, newName, tab = 0) {
+    const state = await this.snapshot();
+    const view = state.Tabs[tab];
+    const focused = state.Grids.find(grid => grid.IsKeyboardFocusWithin);
+    const entries = await fs.readdir(directory);
+    return this.verify(caseName, {
+      path: directory, oldNamePresent: oldName === newName, newNamePresent: true, visible: true,
+      selected: [newName], editing: false, committing: false, focus: 'DataGridCell',
+      grid: { Selected: newName, Current: newName, Cell: newName, FocusedRow: newName,
+        IsKeyboardFocusWithin: true, Editing: false }
+    }, {
+      path: view.CurrentPath, oldNamePresent: entries.includes(oldName), newNamePresent: entries.includes(newName),
+      visible: view.Rows.includes(newName), selected: view.Selected, editing: state.Renaming,
+      committing: state.CommittingRename, focus: state.Focus, grid: focused ?? null
+    });
+  }
+  async verifyRenamedFolderOpened(directory, folder, tab = 0) {
+    const state = await this.snapshot();
+    return this.verify('rename-enter-open-folder', path.join(directory, folder), state.Tabs[tab].CurrentPath);
+  }
+  async verifyRenamedFileOpened(directory, file, tab = 0) {
+    const state = await this.snapshot();
+    return this.verify('rename-enter-open-file', path.join(directory, file), state.Tabs[tab].LastOpenedFile);
+  }
   async save() {
     await fs.mkdir(this.root, { recursive: true });
     let state; try { state = await this.snapshot(); } catch { state = null; }

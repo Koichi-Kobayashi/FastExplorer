@@ -1447,6 +1447,11 @@ namespace FastExplorer.Views.Pages
 
         private void HostWindow_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (!e.Handled && e.Key == Key.Enter && e.IsRepeat && _suppressRenameEnterRepeat)
+            {
+                e.Handled = true;
+                return;
+            }
             ++_pasteInputRevision;
             if (!e.Handled && TryExtractShortcut(ShellContextMenu.FilesContextMenuWrapper.ExtractionShortcutKey(e), Keyboard.Modifiers))
             {
@@ -1470,12 +1475,7 @@ namespace FastExplorer.Views.Pages
                 e.Handled = true;
                 return;
             }
-            if (e.Key == Key.Enter && (_isRenaming || _isCommittingRename) && _renamingDataGridRow != null)
-            {
-                CommitRename();
-                e.Handled = true;
-                return;
-            }
+            if (TryHandleGridRenameEnter(e)) return;
             if (e.Key == Key.Back && Keyboard.Modifiers == ModifierKeys.None)
             {
                 // Enterでフォルダー遷移した直後など、フォーカスがWindowにある場合の救済
@@ -3547,24 +3547,10 @@ namespace FastExplorer.Views.Pages
                         targetTab = ViewModel.SelectedTab;
                     }
 
-                    if (targetTab?.ViewModel != null)
+                    if (targetTab?.ViewModel.SelectedItem is { } selectedItem)
                     {
-                        var selectedItem = targetTab.ViewModel.SelectedItem;
-                        if (selectedItem != null)
-                        {
-                            // ディレクトリの場合は、新しいディレクトリに移動した後にスクロール位置を0に戻す
-                            if (selectedItem.IsDirectory)
-                            {
-                                e.Handled = true;
-                                await NavigateWithListFocusAsync(targetTab, () => targetTab.ViewModel.NavigateToItemCommand.ExecuteAsync(selectedItem), selectFirst: true);
-                            }
-                            else
-                            {
-                                // ファイルの場合は、ファイルを開く
-                                targetTab.ViewModel.NavigateToItemCommand.Execute(selectedItem);
-                            }
-                            e.Handled = true;
-                        }
+                        e.Handled = true;
+                        await OpenFileListItemAsync(targetTab, selectedItem);
                     }
                 }
                 return;
@@ -4228,24 +4214,10 @@ namespace FastExplorer.Views.Pages
                     targetTab = ViewModel.SelectedTab;
                 }
 
-                if (targetTab?.ViewModel != null)
+                if (targetTab?.ViewModel.SelectedItem is { } selectedItem)
                 {
-                    var selectedItem = targetTab.ViewModel.SelectedItem;
-                    if (selectedItem != null)
-                    {
-                        // ディレクトリの場合は、新しいディレクトリに移動した後にスクロール位置を0に戻す
-                        if (selectedItem.IsDirectory)
-                        {
-                            e.Handled = true;
-                            await NavigateWithListFocusAsync(targetTab, () => targetTab.ViewModel.NavigateToItemCommand.ExecuteAsync(selectedItem), selectFirst: true);
-                        }
-                        else
-                        {
-                            // ファイルの場合は、ファイルを開く
-                            targetTab.ViewModel.NavigateToItemCommand.Execute(selectedItem);
-                        }
-                        e.Handled = true;
-                    }
+                    e.Handled = true;
+                    await OpenFileListItemAsync(targetTab, selectedItem);
                 }
                 return;
             }
@@ -5288,7 +5260,7 @@ namespace FastExplorer.Views.Pages
 
                 // An earlier edit may already be closed while its filesystem
                 // rename is still pending. Wait for its sort and focus recovery.
-                if (_isCommittingRename && _pendingGridRename is { IsCompleted: false } pending)
+                if (_isCommittingRename && _pendingGridRename is Task { IsCompleted: false } pending)
                 {
                     await pending.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
                     if (!pending.IsCompletedSuccessfully) return;
@@ -9510,6 +9482,7 @@ namespace FastExplorer.Views.Pages
             {
                 RegisterDataGridCellEditEndingHandler(dataGrid);
                 _pendingGridRename = null;
+                _gridRenameOpenInputRevision = null;
                 // 行を選択
                 dataGrid.SelectedItem = item;
                 dataGrid.CurrentItem = item;

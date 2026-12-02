@@ -59,3 +59,13 @@ Single / Split左右 × Top / Side × Details / List / Tiles / LargeIcons等を�
 2026-10-21の結果と未解決事項は [実施記録](../../docs/gui-e2e-results-2026-10-21.md) を参照してください。ビルド成功だけで実GUIのPASSにはしません。
 
 名前変更調査では launch.json の `Theme` に `Light` / `Dark` を指定できます。`ui-state.json` に編集中・確定中の状態を出力し、`input-events.jsonl` にキーとフォーカスの順序を記録します。記録先は隔離フィクスチャ配下です。本体のエラーログ保存先には変更を加えません。
+
+### 名前変更確定後のEnter
+
+`GuiRun` の設定に `{ GroupBy: 'Name', Filter: 'folder' }` を指定します。`06-folder` を選択してF2で編集し、`zzz-folder` と入力してEnterを押します。名前の先頭が変わるので別のグループに移動します。`directory` は `run.snapshot()` で取得した変更前の `Tabs[0].CurrentPath` です。
+
+1. 実ファイル名が反映され、`CommittingRename` が `false` になった時点で `run.verifyRenameCommitted('rename-enter-commit', directory, '06-folder', 'zzz-folder')` を実行します。親フォルダーにとどまり、選択・現在行・現在セル・キーボードフォーカスが同じ項目を指し、DataGridの編集も閉じていることを確認します。
+2. 隔離フィクスチャの `directory` に `watch-folder.txt` を作成し、`waitForState` で `Rows` に現れるまで待ちます。`run.verifyRenameCommitted('rename-enter-after-watcher', directory, '06-folder', 'zzz-folder')` で更新後の状態を確認します。
+3. 実際にEnterをもう一度押し、移動完了後に `run.verifyRenamedFolderOpened(directory, 'zzz-folder')` で遷移先を確認します。
+
+通常のファイル一覧では、先頭付近の `01-text.txt` を末尾へ移る名前に変更して手順1を繰り返します。2回目のEnterを押した後、`run.verifyRenamedFileOpened(directory, newName)` で Windows Shell が開いたパスを確認します。名前を変更しない場合は `oldName` と `newName` に同じ値を渡します。`input-events.jsonl` には PreviewKeyDown・KeyDown、セルと行の編集終了、一覧更新時に観測した状態が残ります。

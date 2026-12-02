@@ -13,8 +13,53 @@ namespace FastExplorer.Views.Pages;
 
 public partial class ExplorerPage
 {
-    private Task? _pendingGridRename;
+    private Task<bool>? _pendingGridRename;
+    private (DataGrid Grid, ExplorerTab Tab, FileSystemItem Item)? _gridRenameEnterTarget;
+    private int? _gridRenameOpenInputRevision;
+    private bool _suppressRenameEnterRepeat;
     private (DataGrid Grid, ExplorerTab Tab, FileSystemItem Item, Action Close)? _renameHandoff;
+
+    private bool TryHandleGridRenameEnter(KeyEventArgs e)
+    {
+        if (e.Handled || e.Key != Key.Enter) return false;
+        _suppressRenameEnterRepeat = false;
+        if (_isRenaming && !_isCommittingRename && _renamingTab is { } tab && _renamingItem is { } item &&
+            VirtualTreeUtil.FindAncestor<DataGrid>(_renamingDataGridRow) is { IsKeyboardFocusWithin: true } grid)
+        {
+            e.Handled = true;
+            _gridRenameEnterTarget = (grid, tab, item);
+            _suppressRenameEnterRepeat = true;
+            CommitRename();
+            return true;
+        }
+
+        if (_gridRenameEnterTarget is not { } target || _pendingGridRename is not { IsCompleted: false } pending ||
+            !target.Grid.IsVisible || !ReferenceEquals(target.Grid.DataContext, target.Tab) ||
+            (!target.Grid.IsKeyboardFocusWithin && Keyboard.FocusedElement != Window.GetWindow(target.Grid)) ||
+            (!ReferenceEquals(target.Grid.SelectedItem, target.Item) && !ReferenceEquals(target.Grid.CurrentItem, target.Item)))
+            return false;
+        e.Handled = true;
+        _suppressRenameEnterRepeat = true;
+        if (_gridRenameOpenInputRevision == null)
+        {
+            _gridRenameOpenInputRevision = _pasteInputRevision;
+            _ = OpenAfterGridRenameAsync(target.Grid, target.Tab, target.Item, pending);
+        }
+        else if (_gridRenameOpenInputRevision == _pasteInputRevision - 1)
+            _gridRenameOpenInputRevision = _pasteInputRevision;
+        return true;
+    }
+
+    private async Task OpenAfterGridRenameAsync(DataGrid grid, ExplorerTab tab, FileSystemItem item, Task<bool> pending)
+    {
+        if (await pending && _gridRenameOpenInputRevision == _pasteInputRevision && grid.IsVisible && grid.IsKeyboardFocusWithin &&
+            ReferenceEquals(grid.DataContext, tab) && ReferenceEquals(grid.SelectedItem, item) && ReferenceEquals(grid.CurrentItem, item))
+            await OpenFileListItemAsync(tab, item);
+    }
+
+    private Task OpenFileListItemAsync(ExplorerTab tab, FileSystemItem item) => item.IsDirectory
+        ? NavigateWithListFocusAsync(tab, () => tab.ViewModel.NavigateToItemCommand.ExecuteAsync(item), selectFirst: true)
+        : tab.ViewModel.NavigateToItemCommand.ExecuteAsync(item);
 
     private bool TryMoveDuringRenameHandoff(KeyEventArgs e)
     {
@@ -29,7 +74,7 @@ public partial class ExplorerPage
         return true;
     }
 
-    private Task CommitDataGridRenameAsync(bool itemClick = false) =>
+    private Task<bool> CommitDataGridRenameAsync(bool itemClick = false) =>
         _pendingGridRename ??= CompleteDataGridRenameAsync(itemClick);
 
     private async Task StartGridRenameAfterCommitAsync(DataGrid grid, FileSystemItem item, Task pending)
@@ -43,13 +88,13 @@ public partial class ExplorerPage
             StartRename(grid, item);
     }
 
-    private async Task CompleteDataGridRenameAsync(bool itemClick)
+    private async Task<bool> CompleteDataGridRenameAsync(bool itemClick)
     {
         var item = _renamingItem;
         var tab = _renamingTab;
         var editor = _renameTextBox;
         var grid = VirtualTreeUtil.FindAncestor<DataGrid>(_renamingDataGridRow);
-        if (item == null || tab == null || editor == null || grid == null) return;
+        if (item == null || tab == null || editor == null || grid == null) return false;
         var context = grid.DataContext;
         var oldPath = _originalFullPath ?? item.FullPath;
         var oldName = _originalItemName ?? item.Name;
@@ -106,7 +151,7 @@ public partial class ExplorerPage
             if (restoreFocus && grid.IsKeyboardFocusWithin &&
                 (Keyboard.FocusedElement == grid || ReferenceEquals(grid.CurrentCell.Item, item)))
             {
-                FileListDirectionalNavigation.FocusItem(grid, item);
+                RestoreGridRenameCursor(grid, item);
             }
             if (itemClick)
             {
@@ -142,34 +187,47 @@ public partial class ExplorerPage
                         keepRowPosition: preserveContainers && movedCursor) ?? item;
                 if (item.IsDirectory) ViewModel.UpdateTabPathsAfterRename(oldPath, newPath, tab);
             }
-            if (result?.Success == true && sameContext && preserveContainers && listOwnedFocus && grid.IsVisible &&
+            if (result?.Success == true && sameContext && listOwnedFocus && grid.IsVisible &&
                 ReferenceEquals(context, grid.DataContext) && grid.Items.Contains(cursorBeforeUpdate) &&
                 (grid.IsKeyboardFocusWithin || Keyboard.FocusedElement is null ||
                     ReferenceEquals(Keyboard.FocusedElement, Window.GetWindow(grid))) &&
-                !ReferenceEquals(VirtualTreeUtil.FindAncestor<DataGridRow>(
-                    Keyboard.FocusedElement as DependencyObject)?.Item, cursorBeforeUpdate))
+                (!ReferenceEquals(VirtualTreeUtil.FindAncestor<DataGridRow>(
+                    Keyboard.FocusedElement as DependencyObject)?.Item, cursorBeforeUpdate) ||
+                    !ReferenceEquals(grid.CurrentItem, cursorBeforeUpdate) ||
+                    (restoreFocus && !movedCursor && !grid.SelectedItems.Contains(cursorBeforeUpdate))))
             {
-                // A Move can recycle the focused cell even without a view reset.
-                // Reattach to the captured item before the next arrow reaches WPF.
-                FileListDirectionalNavigation.FocusItem(grid, cursorBeforeUpdate);
+                if (restoreFocus && !movedCursor) RestoreGridRenameCursor(grid, cursorBeforeUpdate);
+                else if (preserveContainers) FileListDirectionalNavigation.FocusItem(grid, cursorBeforeUpdate);
             }
 
             EndRename(success: result?.Success == true, endGridEdit: false);
             LogRenameInputState("GridCommit:reconciled");
+            return !nameChanged || result?.Success == true;
         }
         catch (Exception error)
         {
             item.SetPendingRenameName(null);
             EndRename(endGridEdit: false);
             await ShowRenameErrorMessageAsync(LocalizationHelper.GetString("RenameFailedWithError", new object[] { error.Message }));
+            return false;
         }
         finally
         {
             _renameHandoff = null;
+            _gridRenameEnterTarget = null;
             item.SetPendingRenameName(null);
             tab.ViewModel.EndRename();
             _isCommittingRename = false;
         }
+    }
+
+    private static void RestoreGridRenameCursor(DataGrid grid, FileSystemItem item)
+    {
+        if (!grid.Items.Contains(item)) return;
+        FileListDirectionalNavigation.FocusItem(grid, item);
+        // Closing the grouped edit or moving the item to another group can clear
+        // selection independently of the current and focused cells.
+        if (!grid.SelectedItems.Contains(item)) grid.SelectedItems.Add(item);
     }
 
     private bool TryCommitGridRenameOnItemClick(MouseButtonEventArgs e)

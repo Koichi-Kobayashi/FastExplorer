@@ -190,6 +190,8 @@ internal static partial class Program
                         Assert(open.Handled && tab.ViewModel.CurrentPath == expected, "Second Enter opens the renamed/unchanged folder");
                         Await(tab.ViewModel.NavigateToDirectoryAsync(paths[tab])); Pump();
                     }
+                    CheckGroupedRenameEnter(page, tab, grid, enterWhilePending: false);
+                    CheckGroupedRenameEnter(page, tab, grid, enterWhilePending: true);
                     CheckRenameFollowedByDown(page, grid);
                     // Drain the watcher from the preceding successful rename.
                     // The unchanged edit below should only measure its own work.
@@ -375,6 +377,65 @@ internal static partial class Program
         Pump();
         Assert(grid.Items.Cast<FileSystemItem>().Count(item => item.FullPath == expected) == 1 &&
             ReferenceEquals(grid.SelectedItem, folder), "F5 retains the renamed and selected row exactly once.");
+    }
+
+    private static void CheckGroupedRenameEnter(ExplorerPage page, ExplorerTab tab, DataGrid grid, bool enterWhilePending)
+    {
+        var model = tab.ViewModel;
+        string parent = model.CurrentPath;
+        var item = model.Items.First(entry => entry.Name.StartsWith("folder-", StringComparison.Ordinal));
+        string name = "zzz-folder-" + Guid.NewGuid().ToString("N");
+        model.SetGroupBy("Name");
+        model.SearchText = "folder";
+        try
+        {
+            Pump();
+            grid.SelectedItem = item;
+            FileListDirectionalNavigation.FocusItem(grid, item);
+            var inputSource = PresentationSource.FromVisual(grid)!;
+            bool Press(Key key)
+            {
+                var input = new KeyEventArgs(Keyboard.PrimaryDevice, inputSource, 0, key)
+                    { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                ((UIElement)Keyboard.FocusedElement!).RaiseEvent(input);
+                return input.Handled;
+            }
+
+            Assert(Press(Key.F2), "F2 opens the grouped inline editor");
+            Pump();
+            ((TextBox)GetField(page, "_renameTextBox")!).Text = name;
+            Assert(Press(Key.Enter) && model.CurrentPath == parent, "The first Enter only confirms the grouped rename");
+            var pending = (Task)GetField(page, "_pendingGridRename")!;
+            if (enterWhilePending)
+            {
+                Assert(!pending.IsCompleted && Press(Key.Enter), "A second Enter during confirmation is accepted once");
+                Await(pending); Pump();
+            }
+            else
+            {
+                Await(pending); Pump();
+                Assert(ReferenceEquals(grid.SelectedItem, item) && ReferenceEquals(model.SelectedItem, item) &&
+                    ReferenceEquals(grid.CurrentItem, item) && ReferenceEquals(grid.CurrentCell.Item, item) &&
+                    Keyboard.FocusedElement is DataGridCell && grid.IsKeyboardFocusWithin &&
+                    !((IEditableCollectionView)grid.ItemsSource).IsEditingItem,
+                    $"Group migration must keep {item.Name} selected and focused. " +
+                    $"Grid={(grid.SelectedItem as FileSystemItem)?.Name}, model={model.SelectedItem?.Name}, " +
+                    $"current={(grid.CurrentItem as FileSystemItem)?.Name}, cell={(grid.CurrentCell.Item as FileSystemItem)?.Name}, " +
+                    $"focus={Keyboard.FocusedElement?.GetType().Name}, in grid={grid.IsKeyboardFocusWithin}, " +
+                    $"editing={((IEditableCollectionView)grid.ItemsSource).IsEditingItem}");
+                Assert(Press(Key.Enter), "The second Enter opens the grouped item through normal input routing");
+            }
+
+            Await((Task)typeof(ExplorerViewModel).GetField("_activeNavigationTask", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(model)!);
+            Pump();
+            Assert(model.CurrentPath == Path.Combine(parent, name), "The second Enter opens the renamed folder");
+        }
+        finally
+        {
+            model.SearchText = string.Empty;
+            model.SetGroupBy("None");
+            Await(model.NavigateToDirectoryAsync(parent)); Pump();
+        }
     }
 
     private static void CheckRenameDuringRefresh(ExplorerPage page, ExplorerTab tab, DataGrid grid)
