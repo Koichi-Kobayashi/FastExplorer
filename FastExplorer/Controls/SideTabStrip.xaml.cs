@@ -174,8 +174,11 @@ public partial class SideTabStrip : UserControl
     internal void RevealTab(ExplorerTab tab, bool focusRow = false)
     {
         if (!IsLoaded || !IsVisible || Mode != TabDisplayMode.Side || TabList.SelectedItem != tab) return;
-        if (focusRow && TabList.ItemContainerGenerator.ContainerFromItem(tab) is ListBoxItem { IsVisible: true } row)
-            row.Focus();
+        if (TabList.ItemContainerGenerator.ContainerFromItem(tab) is ListBoxItem { IsVisible: true } row)
+        {
+            if (focusRow) row.Focus();
+            if (TabHeaderViewport.Contains(row, Orientation.Vertical)) return;
+        }
         TabList.ScrollIntoView(tab);
     }
 

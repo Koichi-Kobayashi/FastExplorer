@@ -170,13 +170,14 @@ public partial class ExplorerPage
             if (ViewModel.TabDisplayMode == TabDisplayMode.Side)
                 FindVisualChild<SideTabStrip>(owner)?.RevealTab(tab,
                     focusRow: keepSideRowFocus && CanFinishNavigationFocus(focusRevision, focusAfterSelection));
-            else if (owner.ItemContainerGenerator.ContainerFromItem(tab) is FrameworkElement header)
+            else if (owner.ItemContainerGenerator.ContainerFromItem(tab) is FrameworkElement header &&
+                !TabHeaderViewport.Contains(header, Orientation.Horizontal))
                 header.BringIntoView();
             if (restoreScroll && folderRevision == tab.ViewModel.FolderPathRevision && mode == tab.ViewModel.ViewMode &&
                 FindNavigationList(tab) is { } list && VirtualTreeUtil.FindDescendant<ScrollViewer>(list) is { } scroll)
             {
-                scroll.ScrollToVerticalOffset(vertical);
-                scroll.ScrollToHorizontalOffset(horizontal);
+                if (scroll.VerticalOffset != vertical) scroll.ScrollToVerticalOffset(vertical);
+                if (scroll.HorizontalOffset != horizontal) scroll.ScrollToHorizontalOffset(horizontal);
             }
         });
     }

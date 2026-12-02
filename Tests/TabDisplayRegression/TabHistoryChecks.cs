@@ -173,6 +173,11 @@ internal static partial class Program
             var forward = (Button)window.FindName("TabHistoryForwardButton")!;
             var backPeer = UIElementAutomationPeer.CreatePeerForElement(back)!;
             var forwardPeer = UIElementAutomationPeer.CreatePeerForElement(forward)!;
+            if (args.Contains("--tab-history-timing"))
+            {
+                MeasureTabHistorySwitches(page, model, first, middle);
+                return;
+            }
             if (args.Contains("--side-tab-history-keys-only"))
             {
                 model.TabDisplayMode = TabDisplayMode.Side;
@@ -288,6 +293,60 @@ internal static partial class Program
             RunInteractiveTabHistory(window, args);
         }
         finally { if (window.IsLoaded) window.Close(); }
+    }
+
+    private static void MeasureTabHistorySwitches(ExplorerPage page, ExplorerPageViewModel model, ExplorerTab first, ExplorerTab second)
+    {
+        const int rounds = 24;
+        foreach (var mode in new[] { TabDisplayMode.Top, TabDisplayMode.Side })
+        {
+            model.TabDisplayMode = mode;
+            model.SelectedTab = first;
+            model.SelectedTab = second;
+            Pump();
+            int headerRequests = 0;
+            void CountHeaderRequests(object sender, RequestBringIntoViewEventArgs e)
+            {
+                if (e.TargetObject is FrameworkElement { DataContext: ExplorerTab } and (TabItem or ListBoxItem))
+                    headerRequests++;
+            }
+            page.AddHandler(FrameworkElement.RequestBringIntoViewEvent, new RequestBringIntoViewEventHandler(CountHeaderRequests), true);
+            try
+            {
+                var regular = new List<double>(rounds);
+                var history = new List<double>(rounds);
+                int regularRequests = 0, historyRequests = 0;
+                for (int i = 0; i < rounds; i++)
+                {
+                    int before = headerRequests;
+                    long started = System.Diagnostics.Stopwatch.GetTimestamp();
+                    model.SelectedTab = first;
+                    Pump();
+                    model.SelectedTab = second;
+                    Pump();
+                    regular.Add(System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds / 2);
+                    regularRequests += headerRequests - before;
+
+                    before = headerRequests;
+                    started = System.Diagnostics.Stopwatch.GetTimestamp();
+                    page.NavigateTabHistory(-1);
+                    Pump();
+                    page.NavigateTabHistory(1);
+                    Pump();
+                    history.Add(System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds / 2);
+                    historyRequests += headerRequests - before;
+                    Assert(model.SelectedTab == second, $"{mode}: timing returns to the second tab");
+                }
+                regular.Sort();
+                history.Sort();
+                Console.WriteLine($"{mode} median per switch: normal={regular[rounds / 2]:F2} ms, history={history[rounds / 2]:F2} ms. " +
+                    $"Header reveal requests: normal={regularRequests}, history={historyRequests} ({rounds * 2} switches each).");
+            }
+            finally
+            {
+                page.RemoveHandler(FrameworkElement.RequestBringIntoViewEvent, new RequestBringIntoViewEventHandler(CountHeaderRequests));
+            }
+        }
     }
 
     private static void RunInteractiveTabHistory(MainWindow window, string[] args)
