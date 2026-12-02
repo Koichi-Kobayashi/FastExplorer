@@ -69,7 +69,11 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--tab-history-only"))
+            if (args.Contains("--fast-data-grid-trial-only"))
+            {
+                CheckFastDataGridTrial(app, service, root);
+            }
+            else if (args.Contains("--tab-history-only"))
             {
                 CheckTabSelectionHistory(service, root);
             }

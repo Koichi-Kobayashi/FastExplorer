@@ -6489,6 +6489,10 @@ namespace FastExplorer.Views.Pages
         private void FileDataGrid_Loaded(object sender, RoutedEventArgs e)
         {
             var dataGrid = (DataGrid)sender;
+
+#if FASTDATAGRID_TRIAL
+            AttachFastDataGridTrial(dataGrid);
+#endif
             DataGridDragDropBehavior.SetOnDropComplete(dataGrid, () =>
             {
                 ClearDataGridDragFeedback();

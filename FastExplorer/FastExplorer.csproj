@@ -82,6 +82,13 @@
     <ProjectReference Include="..\ContextMenuLibrary\ContextMenuLibrary.csproj" />
   </ItemGroup>
 
+  <PropertyGroup Condition="'$(EnableFastDataGridTrial)' == 'true'">
+    <DefineConstants>$(DefineConstants);FASTDATAGRID_TRIAL</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(EnableFastDataGridTrial)' == 'true'">
+    <ProjectReference Include="..\..\FastDataGrid\src\FastDataGrid\FastDataGrid.csproj" />
+  </ItemGroup>
+
   <ItemGroup>
     <Reference Include="Chappy.Wpf.Controls">
       <HintPath>..\..\Chappy\Chappy.Wpf.Controls\bin\Release\net10.0-windows\Chappy.Wpf.Controls.dll</HintPath>

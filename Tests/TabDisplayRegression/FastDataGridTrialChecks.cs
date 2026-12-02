@@ -1,0 +1,117 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using FastExplorer.Models;
+using FastExplorer.Services;
+using FastExplorer.ViewModels.Pages;
+using FastExplorer.Views.Pages;
+
+internal static partial class Program
+{
+    private static void CheckFastDataGridTrial(Application app, WindowSettingsService service, string root)
+    {
+        const int files = 5_000;
+        var folder = Directory.CreateDirectory(Path.Combine(root, "detail-grid")).FullName;
+        Directory.CreateDirectory(Path.Combine(folder, "subfolder"));
+        for (var i = 0; i < files; i++)
+            File.WriteAllText(Path.Combine(folder, $"item{i}.txt"), "fixture");
+
+        CheckLayout(app, service, "Light");
+        ConfigurePageResources(app);
+        var vm = new ExplorerPageViewModel(new FileSystemService(), windowSettingsService: service);
+        var tab = Tab("Detail trial", service);
+        vm.Tabs.Add(tab);
+        vm.SelectedTab = tab;
+        tab.ViewModel.ViewMode = ViewMode.Details;
+        var page = new ExplorerPage(vm);
+        SetField(page, "_cachedWindowSettingsService", service);
+        var window = new Window { Content = page, Width = 1000, Height = 620, ShowActivated = false, ShowInTaskbar = false };
+        var experimental = Environment.GetEnvironmentVariable("FASTEXPLORER_FASTDATAGRID") == "1";
+        try
+        {
+            window.Show();
+            Pump();
+            var start = Stopwatch.GetTimestamp();
+            Await(tab.ViewModel.TryNavigateToPathAsync(folder));
+            window.UpdateLayout();
+            Pump();
+            var navigationMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            var model = tab.ViewModel;
+            var view = (System.Windows.Data.ListCollectionView)model.FilteredItemsView!;
+            Assert(view.Count == files + 1, "The view contains all real fixture files and the subfolder.");
+            var standard = Descendants<DataGrid>(page).Single(grid => grid.Name == "FileDataGrid");
+            var alternate = TrialVisual();
+            Assert((alternate is not null) == experimental, $"Trial detail surface active: {experimental}");
+            Assert(standard.IsVisible == !experimental, "Only the chosen details surface is visible.");
+            if (alternate is not null)
+            {
+                Assert(standard.ItemsSource is null, "The hidden DataGrid does not observe collection updates.");
+                var source = (IReadOnlyList<FileSystemItem>)alternate.GetType().GetProperty("ItemsSource")!.GetValue(alternate)!;
+                Assert(source.Count == view.Count && ReferenceEquals(source[9], view.GetItemAt(9)), "Trial reuses the filtered and sorted indexed view.");
+                var names = source.Select(item => item.Name).ToList();
+                Assert(names.IndexOf("item2.txt") < names.IndexOf("item10.txt"), "The source keeps the existing natural sort.");
+            }
+
+            FrameworkElement active = alternate ?? standard;
+            var viewer = Descendants<ScrollViewer>(active).First();
+            var scrollMs = new List<double>();
+            var selectionMs = new List<double>();
+            for (var i = 1; i <= 30; i++)
+            {
+                start = Stopwatch.GetTimestamp();
+                viewer.ScrollToVerticalOffset(i * 31);
+                window.UpdateLayout();
+                Pump();
+                scrollMs.Add(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+                start = Stopwatch.GetTimestamp();
+                if (alternate is null) standard.SelectedIndex = i + 35;
+                else alternate.GetType().GetProperty("SelectedIndex")!.SetValue(alternate, i + 35);
+                window.UpdateLayout();
+                Pump();
+                selectionMs.Add(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+                Assert(ReferenceEquals(model.SelectedItem, view.GetItemAt(i + 35)) && model.SelectedItems.Count == 1,
+                    "Selection reaches the tab ViewModel and status bar.");
+            }
+            Assert(viewer.VerticalOffset > 0, "The chosen detail surface actually scrolled.");
+            Console.WriteLine($"DETAIL mode={(experimental ? "trial" : "standard")}, rows={view.Count}, " +
+                $"navigation+layout+idle={navigationMs:F2} ms, scroll median={Median(scrollMs):F2} ms, selection median={Median(selectionMs):F2} ms");
+
+            model.ShowFoldersOnly = true;
+            Pump();
+            Assert(view.Count == 1, "The existing folder-only filter still applies.");
+            if (alternate is not null)
+                Assert((int)alternate.GetType().GetProperty("RowCount")!.GetValue(alternate)! == 1,
+                    "Filter reset reaches the indexed adapter without replacing the trial control.");
+            model.ShowFoldersOnly = false;
+            Pump();
+            Assert(view.Count == files + 1, "The full view is restored after clearing the filter.");
+
+            if (experimental)
+            {
+                CheckTrialInteractions(page, window, tab, folder, TrialVisual()!, view);
+                model.SetGroupBy("Name");
+                Pump();
+                Assert(TrialVisual() is null && standard.IsVisible && ReferenceEquals(standard.ItemsSource, view),
+                    "Grouping restores the existing DataGrid and its view binding.");
+                model.SetGroupBy("None");
+                Pump();
+                Assert(TrialVisual() is not null, "Removing grouping reactivates the trial.");
+                Await(model.TryNavigateToPathAsync(Path.Combine(folder, "subfolder")));
+                Pump();
+                Assert(TrialVisual() is { } next && Descendants<ScrollViewer>(next).First().VerticalOffset == 0,
+                    "Navigation to another folder starts at the top of the trial list.");
+                vm.ToggleSplitPaneCommand.Execute(null);
+                Pump();
+                Assert(TrialVisual() is null && Descendants<DataGrid>(page).Any(grid => grid.IsVisible),
+                    "Split pane continues using the existing DataGrid.");
+            }
+        }
+        finally { window.Close(); }
+
+        FrameworkElement? TrialVisual() => Descendants<FrameworkElement>(page)
+            .SingleOrDefault(element => AutomationProperties.GetAutomationId(element) == "FastDataGridTrial");
+        static double Median(List<double> times) => times.Order().ElementAt(times.Count / 2);
+    }
+}

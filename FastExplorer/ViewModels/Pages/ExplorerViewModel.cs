@@ -4091,40 +4091,38 @@ namespace FastExplorer.ViewModels.Pages
         [RelayCommand]
         private async Task RenameItem(object? parameter)
         {
-            if (IsNetworkContainer || IsRecycleBinView) return;
-            if (parameter is not (string oldPath, string newName))
-                return;
+            if (parameter is (string oldPath, string newName))
+                await RenameItemAsync(oldPath, newName);
+        }
 
-            // ホームページの場合は名前変更しない
-            if (IsHomePage || string.IsNullOrEmpty(CurrentPath))
-                return;
-
-            // 名前が空の場合はエラー
-            if (string.IsNullOrWhiteSpace(newName))
-                return;
+        internal async Task<bool> RenameItemAsync(string oldPath, string newName, bool preserveContainers = false)
+        {
+            if (IsNetworkContainer || IsRecycleBinView || IsHomePage || string.IsNullOrEmpty(CurrentPath) ||
+                string.IsNullOrWhiteSpace(newName))
+                return false;
 
             // 無効な文字が含まれていないかチェック
             var invalidChars = Path.GetInvalidFileNameChars();
             if (newName.IndexOfAny(invalidChars) >= 0)
             {
                 await ShowErrorMessageAsync(LocalizationHelper.GetString("InvalidFileNameCharacters"));
-                return;
+                return false;
             }
 
-            // The command route also defers watcher refreshes until the operation completes.
+            // 名前変更の完了までファイル監視による一覧更新を抑止する。
             BeginRename();
             try
             {
                 var directory = Path.GetDirectoryName(oldPath);
                 if (directory == null)
-                    return;
+                    return false;
 
                 var newPath = Path.Combine(directory, newName);
 
                 // All probes, identity/history capture, native I/O and tag updates
                 // run on a tracked worker, including for slow SMB paths.
                 var result = await RenameFeedback.RunAsync(_fileSystemService, oldPath, newName, DialogPresentation.ActiveOwner());
-                if (!result.Success) return;
+                if (!result.Success) return false;
 
                 // Undo/Redo操作を記録
                 var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
@@ -4133,14 +4131,13 @@ namespace FastExplorer.ViewModels.Pages
                     undoRedoService.AddOperation(result.History!);
                 }
 
-                UpdateRenamedItem(oldPath, newPath, result.Size);
-
-                // リネーム処理が完了
-                // アイテムの更新はCommitRename()側で行う（_originalFullPathを使用するため）
+                UpdateRenamedItem(oldPath, newPath, result.Size, preserveContainers);
+                return true;
             }
             catch (Exception ex)
             {
                 await ShowErrorMessageAsync(LocalizationHelper.GetString("RenameFailedWithError", new object[] { ex.Message }));
+                return false;
             }
             finally { EndRename(); }
         }
