@@ -1249,6 +1249,8 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="TransferIntoSubfolder" xml:space="preserve"><value>Ein Ordner kann nicht in einen seiner eigenen Unterordner eingefügt werden.&#10;&#10;Quellordner: {0}&#10;Ziel: {1}</value></data>
   <data name="FileRecoveryRequiredTitle" xml:space="preserve"><value>Dateiwiederherstellung erforderlich</value></data>
   <data name="FileRecoveryRequiredDetails" xml:space="preserve"><value>Das Überschreiben ist fehlgeschlagen. Die automatische Wiederherstellung konnte nicht überprüft werden.&#10;&#10;Ziel: {0}&#10;Sicherung der Originaldatei: {1}&#10;&#10;Behalten Sie die Sicherung. Prüfen Sie die Verbindung, die Berechtigungen und beide Dateien.</value></data>
+  <data name="TabHistoryBack" xml:space="preserve"><value>Zum vorherigen Tab zurück</value></data>
+  <data name="TabHistoryForward" xml:space="preserve"><value>Zum nächsten Tab vor</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
   <data name="Guide1101Body" xml:space="preserve"><value>• Das Verschieben von Ordnern per Ausschneiden und Einfügen wurde korrigiert. Fehler wie verweigerter Zugriff oder verwendete Elemente werden jetzt in der Anzeigesprache der App angezeigt.

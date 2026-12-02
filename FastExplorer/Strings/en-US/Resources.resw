@@ -1311,6 +1311,8 @@ This action cannot be undone.</value>
   <data name="TransferIntoSubfolder" xml:space="preserve"><value>You can’t paste a folder into one of its own subfolders.&#10;&#10;Source folder: {0}&#10;Destination: {1}</value></data>
   <data name="FileRecoveryRequiredTitle" xml:space="preserve"><value>File recovery required</value></data>
   <data name="FileRecoveryRequiredDetails" xml:space="preserve"><value>The overwrite failed and automatic recovery could not be verified.&#10;&#10;Destination: {0}&#10;Backup of the original file: {1}&#10;&#10;Keep the backup. Check the connection, permissions, and both files.</value></data>
+  <data name="TabHistoryBack" xml:space="preserve"><value>Go back to the previous tab</value></data>
+  <data name="TabHistoryForward" xml:space="preserve"><value>Go forward to the next tab</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
   <data name="Guide1101Body" xml:space="preserve"><value>• Fixed moving folders with Cut and Paste. Errors such as access denied or items in use are now shown in the app’s display language.

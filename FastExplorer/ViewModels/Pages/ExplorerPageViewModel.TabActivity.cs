@@ -28,6 +28,7 @@ public partial class ExplorerPageViewModel
         foreach (var tabs in new[] { Tabs, LeftPaneTabs, RightPaneTabs })
             tabs.CollectionChanged += (_, e) =>
             {
+                TabHistoryCollectionChanged(tabs, e);
                 if (_isTransferringPaneTabs) return;
                 if (e.NewItems != null)
                     foreach (ExplorerTab tab in e.NewItems)

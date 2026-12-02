@@ -5,6 +5,7 @@
   xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
   xmlns:local="clr-namespace:FastExplorer.Views.Windows"
   xmlns:controls="clr-namespace:FastExplorer.Controls"
+  xmlns:helpers="clr-namespace:FastExplorer.Helpers"
   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
   xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
   Title="{Binding ViewModel.ApplicationTitle, Mode=OneWay}"
@@ -90,6 +91,50 @@
         <ui:ImageIcon x:Name="TitleBarIcon" Source="/Assets/Icon/FastExplorer.ico" />
       </ui:TitleBar.Icon>
     </ui:TitleBar>
+
+    <StackPanel
+      x:Name="TabHistoryButtons"
+      Grid.Row="0"
+      Panel.ZIndex="3"
+      HorizontalAlignment="Left"
+      VerticalAlignment="Center"
+      Orientation="Horizontal">
+      <StackPanel.Resources>
+        <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+          <Style.Resources>
+            <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent" />
+          </Style.Resources>
+          <Setter Property="Appearance" Value="Transparent" />
+          <Setter Property="BorderThickness" Value="0" />
+          <Setter Property="MouseOverBackground" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+          <Setter Property="PressedBackground" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+          <Setter Property="Width" Value="30" />
+          <Setter Property="Height" Value="28" />
+          <Setter Property="Padding" Value="0" />
+          <Setter Property="Focusable" Value="False" />
+          <Setter Property="IsTabStop" Value="False" />
+          <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+        </Style>
+      </StackPanel.Resources>
+      <ui:Button
+        x:Name="TabHistoryBackButton"
+        AutomationProperties.AutomationId="TabHistoryBackButton"
+        AutomationProperties.Name="{helpers:LocalizationHelper TabHistoryBack}"
+        ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=(AutomationProperties.Name)}"
+        IsEnabled="{Binding CanGoBackInTabHistory, FallbackValue=False}"
+        Click="TabHistoryButton_Click">
+        <ui:SymbolIcon Symbol="ArrowLeft24" FontSize="16" />
+      </ui:Button>
+      <ui:Button
+        x:Name="TabHistoryForwardButton"
+        AutomationProperties.AutomationId="TabHistoryForwardButton"
+        AutomationProperties.Name="{helpers:LocalizationHelper TabHistoryForward}"
+        ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=(AutomationProperties.Name)}"
+        IsEnabled="{Binding CanGoForwardInTabHistory, FallbackValue=False}"
+        Click="TabHistoryButton_Click">
+        <ui:SymbolIcon Symbol="ArrowRight24" FontSize="16" />
+      </ui:Button>
+    </StackPanel>
 
     <!-- Null background lets empty space reach the native title bar. -->
     <ContentControl

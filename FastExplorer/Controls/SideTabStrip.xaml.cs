@@ -121,9 +121,14 @@ public partial class SideTabStrip : UserControl
         // セッション復元によるスクロール位置の復元後に、明示的に移動した選択タブを表示する。
         Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
         {
-            if (IsLoaded && IsVisible && Mode == TabDisplayMode.Side && TabList.SelectedItem == tab)
-                TabList.ScrollIntoView(tab);
+            RevealTab(tab);
         }));
+    }
+
+    internal void RevealTab(ExplorerTab tab)
+    {
+        if (IsLoaded && IsVisible && Mode == TabDisplayMode.Side && TabList.SelectedItem == tab)
+            TabList.ScrollIntoView(tab);
     }
 
     private void AddTabButton_Click(object sender, RoutedEventArgs e)

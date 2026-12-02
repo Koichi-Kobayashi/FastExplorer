@@ -69,7 +69,18 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--settings-navigation-only"))
+            if (args.Contains("--tab-history-only"))
+            {
+                CheckTabSelectionHistory(service, root);
+            }
+            else if (args.Contains("--tab-history-window"))
+            {
+                string theme = args.Contains("--dark") ? "Dark" : "Light";
+                CheckLayout(app, service, theme);
+                ConfigurePageResources(app);
+                CheckTabHistoryWindow(service, theme, root, args);
+            }
+            else if (args.Contains("--settings-navigation-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })
                 {
@@ -559,6 +570,7 @@ internal static partial class Program
                     CheckBreadcrumbEditing(app, root, theme);
                     CheckClosedTabMenus(app, root, theme);
                 }
+                CheckTabSelectionHistory(service, root);
                 CheckDelayedRestoration(service);
                 CheckClosedTabs(root);
                 CheckWiring();

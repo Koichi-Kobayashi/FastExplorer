@@ -131,6 +131,7 @@ public partial class ExplorerPageViewModel
             _isTransferringPaneTabs = transferring;
             if (!transferring)
             {
+                SyncVisibleTabHistories();
                 // 中間状態で非表示化・自動更新の停止再開・初回読み込みを繰り返さない。
                 // 失敗して元へ戻した場合も、確定した左右の選択を一度ずつ反映する。
                 UpdateTabActivity(initializeNewTabs: true);

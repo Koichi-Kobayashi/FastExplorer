@@ -299,6 +299,7 @@ namespace FastExplorer.Views.Pages
                 }
             };
 
+            AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(RememberTabFileListScroll));
             Loaded += ExplorerPage_Loaded;
             Unloaded += ExplorerPage_Unloaded;
 
@@ -671,7 +672,11 @@ namespace FastExplorer.Views.Pages
             LocalizationHelper.LanguageChanged += TagLanguageChanged;
             CommandBarControl.DataContext = this;
             if (Window.GetWindow(this) is Windows.MainWindow mainWindow)
+            {
                 mainWindow.AttachTitleBarCommandBar(CommandBarControl);
+                _tabHistoryWindow = mainWindow;
+                mainWindow.AttachTabHistoryPage(this);
+            }
             // 初期状態の背景色を更新（UI構築完了後に実行）
             UpdateListViewBackgroundColorsDelayed();
 
@@ -747,6 +752,8 @@ namespace FastExplorer.Views.Pages
             EndBoxSelection();
             if (Window.GetWindow(this) is Windows.MainWindow mainWindow)
                 mainWindow.DetachTitleBarCommandBar(CommandBarControl);
+            _tabHistoryWindow?.DetachTabHistoryPage(this);
+            _tabHistoryWindow = null;
             // 通知購読解除（リーク防止）
             TagAssignmentsChangeNotifier.TagAssignmentsChanged -= TagAssignmentsChangeNotifier_TagAssignmentsChanged;
 

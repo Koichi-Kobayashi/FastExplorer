@@ -168,3 +168,7 @@ dotnet run --no-build --no-restore --project Tests/TabDisplayRegression -- --win
 ```
 
 共有コントロールの `BoxSelectBehavior.DeferRowSelectionClear` と、処理済みキーを尊重する `DataGridEditGuardBehavior` が必要です。先に隣接する Chappy の `Chappy.Wpf.Controls` を Release/net10.0-windows でビルドしてください。
+
+## タブ選択履歴
+
+`--tab-history-only` は履歴上限、分岐、クローズ、ペイン間移動、セッション復元を検査します。`--tab-history-window` は実際の `MainWindow` を開き、UI Automation でタイトルバーのボタンを操作して、Top／Side Tab と分割ペインを検査します。`--dark` でダークテーマを指定できます。`--history-screenshot <既存の出力ディレクトリ>` は検査中のウィンドウを PNG に保存します。`--interactive-tab-history` を加えると検査後もウィンドウを開いたままにします。

@@ -54,6 +54,8 @@ public partial class MainWindow : INavigationWindow
     private bool _closeAfterFileWorkRequested;
     private int _backgroundImageRevision;
     private Controls.FavoritesPopup? _favoritesPopup;
+    private Views.Pages.ExplorerPage? _tabHistoryPage;
+    private static readonly string[] CaptionButtonNames = ["PART_MinimizeButton", "PART_MaximizeButton", "PART_CloseButton"];
 
     #endregion
 
@@ -699,31 +701,54 @@ public partial class MainWindow : INavigationWindow
             TitleBarCommandHost.Content = null;
     }
 
+    internal void AttachTabHistoryPage(Views.Pages.ExplorerPage page)
+    {
+        _tabHistoryPage = page;
+        TabHistoryButtons.DataContext = page.ViewModel;
+    }
+
+    internal void DetachTabHistoryPage(Views.Pages.ExplorerPage page)
+    {
+        if (!ReferenceEquals(_tabHistoryPage, page)) return;
+        _tabHistoryPage = null;
+        TabHistoryButtons.DataContext = null;
+    }
+
+    private void TabHistoryButton_Click(object sender, RoutedEventArgs e) =>
+        _tabHistoryPage?.NavigateTabHistory(sender == TabHistoryBackButton ? -1 : 1);
+
     private void UpdateTitleBarCommandLayout()
     {
-        if (TitleBarCommandHost.Content is not Controls.CommandBar commandBar || !TitleBar.IsLoaded)
-            return;
+        if (!TitleBar.IsLoaded) return;
 
         // Measure the existing template; do not duplicate the WPF-UI caption buttons.
         double titleRight = 48;
         if (TitleBar.Header is FrameworkElement header)
             titleRight = header.TransformToAncestor(RootGrid).Transform(new Point(header.ActualWidth, 0)).X;
         double captionLeft = TitleBar.ActualWidth;
-        foreach (string name in new[] { "PART_MinimizeButton", "PART_MaximizeButton", "PART_CloseButton" })
+        foreach (string name in CaptionButtonNames)
         {
             if (TitleBar.Template.FindName(name, TitleBar) is FrameworkElement button && button.IsVisible)
                 captionLeft = Math.Min(captionLeft, button.TransformToAncestor(RootGrid).Transform(new Point()).X);
         }
-        commandBar.SetTitleBarBounds(titleRight, Math.Max(0, TitleBar.ActualWidth - captionLeft));
+        const double gap = 6;
+        double historyLeft = titleRight + gap;
+        double historyRight = historyLeft + TabHistoryBackButton.Width + TabHistoryForwardButton.Width;
+        var margin = new Thickness(historyLeft, 0, 0, 0);
+        if (TabHistoryButtons.Margin != margin) TabHistoryButtons.Margin = margin;
+        bool historyFits = historyRight <= captionLeft;
+        TabHistoryButtons.Visibility = historyFits ? Visibility.Visible : Visibility.Hidden;
+        if (TitleBarCommandHost.Content is Controls.CommandBar commandBar)
+            commandBar.SetTitleBarBounds(historyFits ? historyRight : titleRight, Math.Max(0, TitleBar.ActualWidth - captionLeft));
     }
 
     private void TitleBar_WndProcInvoked(object? sender, HwndProcEventArgs e)
     {
-        if (e.Message != 0x0084 || TitleBarCommandHost.Content is not Controls.CommandBar commandBar)
-            return;
+        if (e.Message != 0x0084) return;
         long coordinates = e.LParam.ToInt64();
         var point = new Point((short)(coordinates & 0xffff), (short)((coordinates >> 16) & 0xffff));
-        if (commandBar.IsInteractiveAt(point))
+        if ((TabHistoryButtons.IsVisible && new Rect(TabHistoryButtons.RenderSize).Contains(TabHistoryButtons.PointFromScreen(point))) ||
+            (TitleBarCommandHost.Content is Controls.CommandBar commandBar && commandBar.IsInteractiveAt(point)))
         {
             // FluentWindow uses CaptionHeight=0; TitleBar supplies its own HTCAPTION.
             // Override only interactive controls, leaving resize borders and caption buttons to WPF-UI.

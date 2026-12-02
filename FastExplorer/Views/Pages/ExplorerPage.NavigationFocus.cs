@@ -1,4 +1,5 @@
 using Chappy.Wpf.Controls.Util;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -17,6 +18,15 @@ public partial class ExplorerPage
     public static RoutedCommand NavigateBreadcrumbCommand { get; } = new();
 
     private int _navigationFocusRevision;
+    private Windows.MainWindow? _tabHistoryWindow;
+    private readonly ConditionalWeakTable<ExplorerTab, TabFileListScroll> _tabFileListScroll = new();
+    private sealed class TabFileListScroll
+    {
+        internal int FolderRevision;
+        internal ViewMode ViewMode;
+        internal double VerticalOffset;
+        internal double HorizontalOffset;
+    }
     private int _pasteInputRevision;
     private sealed record ListNavigation(string Origin, int Version, Task Completion);
     private readonly Dictionary<ExplorerTab, ListNavigation> _listNavigations = new();
@@ -120,6 +130,49 @@ public partial class ExplorerPage
             if (_listNavigations.TryGetValue(tab, out var latest) && ReferenceEquals(latest, request))
                 _listNavigations.Remove(tab);
         }
+    }
+
+    private void RememberTabFileListScroll(object sender, ScrollChangedEventArgs e)
+    {
+        // Layout also raises ScrollChanged when the shared view switches its items source.
+        if ((e.VerticalChange == 0 && e.HorizontalChange == 0) ||
+            e.ExtentHeightChange != 0 || e.ExtentWidthChange != 0 ||
+            e.ViewportHeightChange != 0 || e.ViewportWidthChange != 0 ||
+            e.OriginalSource is not ScrollViewer scroll ||
+            GetFileList(scroll) is not { IsVisible: true, DataContext: ExplorerTab tab }) return;
+        var saved = _tabFileListScroll.GetOrCreateValue(tab);
+        saved.FolderRevision = tab.ViewModel.FolderPathRevision;
+        saved.ViewMode = tab.ViewModel.ViewMode;
+        saved.VerticalOffset = e.VerticalOffset;
+        saved.HorizontalOffset = e.HorizontalOffset;
+    }
+
+    internal void NavigateTabHistory(int direction)
+    {
+        var owner = !ViewModel.IsSplitPaneEnabled ? SinglePaneTabControl :
+            ViewModel.ActivePane == 2 ? RightPaneTabControl : LeftPaneTabControl;
+        if (ViewModel.NavigateTabHistory(direction) is not { } tab) return;
+        bool restoreScroll = _tabFileListScroll.TryGetValue(tab, out var saved) &&
+            saved.FolderRevision == tab.ViewModel.FolderPathRevision && saved.ViewMode == tab.ViewModel.ViewMode;
+        double vertical = saved?.VerticalOffset ?? 0;
+        double horizontal = saved?.HorizontalOffset ?? 0;
+        int folderRevision = tab.ViewModel.FolderPathRevision;
+        var mode = tab.ViewModel.ViewMode;
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            if (!owner.IsVisible || owner.SelectedItem != tab) return;
+            if (ViewModel.TabDisplayMode == TabDisplayMode.Side)
+                FindVisualChild<SideTabStrip>(owner)?.RevealTab(tab);
+            else if (owner.ItemContainerGenerator.ContainerFromItem(tab) is FrameworkElement header)
+                header.BringIntoView();
+            if (restoreScroll && folderRevision == tab.ViewModel.FolderPathRevision && mode == tab.ViewModel.ViewMode &&
+                FindNavigationList(tab) is { } list && VirtualTreeUtil.FindDescendant<ScrollViewer>(list) is { } scroll)
+            {
+                scroll.ScrollToVerticalOffset(vertical);
+                scroll.ScrollToHorizontalOffset(horizontal);
+            }
+        });
     }
 
     private void FocusSelectedTabList()

@@ -233,6 +233,7 @@ namespace FastExplorer.ViewModels.Pages
         partial void OnActivePaneChanged(int value)
         {
             if (_isTransferringPaneTabs) return;
+            NotifyTabHistory();
             // ActivePaneが変更されたとき、ステータスバーを更新
             if (IsSplitPaneEnabled)
             {
@@ -247,6 +248,7 @@ namespace FastExplorer.ViewModels.Pages
         partial void OnIsSplitPaneEnabledChanged(bool value)
         {
             UpdateTabActivity();
+            if (!_changingTabHistoryLayout) NotifyTabHistory();
         }
 
         #endregion
@@ -332,6 +334,17 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         [RelayCommand]
         private void ToggleSplitPane()
+        {
+            _changingTabHistoryLayout = true;
+            try { ToggleSplitPaneCore(); }
+            finally
+            {
+                _changingTabHistoryLayout = false;
+                SyncVisibleTabHistories();
+            }
+        }
+
+        private void ToggleSplitPaneCore()
         {
             // WindowSettingsServiceをキャッシュ（パフォーマンス向上）
             var windowSettingsService = _windowSettingsService ??
@@ -543,6 +556,7 @@ namespace FastExplorer.ViewModels.Pages
 
                     // 初期化完了後、フラグを解除
                     _isInitializing = false;
+                    SyncVisibleTabHistories();
 
                     // コマンドライン引数で指定されたパスがある場合は、左ペインのタブに移動（非同期）
                     await NavigateToStartupPathIfExistsAsync(startupPath, SelectedLeftPaneTab);
@@ -1030,7 +1044,9 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         /// <param name="tab">閉じるタブ。nullの場合、またはタブが1つしかない場合は何もしません</param>
         [RelayCommand]
-        private void CloseTab(ExplorerTab? tab)
+        private void CloseTab(ExplorerTab? tab) => CloseTabsAndSyncHistory(tab, CloseTabCore);
+
+        private void CloseTabCore(ExplorerTab? tab)
         {
             if (tab == null || !tab.CanClose)
                 return;
@@ -1444,7 +1460,8 @@ namespace FastExplorer.ViewModels.Pages
 
             // アクティブペインの設定（分割ペインモードの場合）
             // 起動時の初期化中はActivePaneの自動変更を抑制（SetDefaultActivePaneで明示的に設定するため）
-            if (tab != null && activePaneToSet.HasValue && IsSplitPaneEnabled && ActivePane != activePaneToSet.Value && !_isInitializing)
+            if (tab != null && activePaneToSet.HasValue && IsSplitPaneEnabled && ActivePane != activePaneToSet.Value &&
+                !_isInitializing && !_changingTabHistoryLayout)
             {
                 var paneToSet = activePaneToSet.Value;
                 System.Action? setActivePaneAction = paneToSet switch
@@ -1569,6 +1586,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         partial void OnSelectedTabChanged(ExplorerTab? value)
         {
+            RecordTabSelection(value, Tabs);
             UpdateTabActivity();
             HandleTabSelectionChanged(value);
             UpdateViewModeSubscriptionAndNotify();
@@ -1579,6 +1597,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         partial void OnSelectedLeftPaneTabChanged(ExplorerTab? value)
         {
+            RecordTabSelection(value, LeftPaneTabs);
             UpdateTabActivity();
             HandleTabSelectionChanged(value, ActivePaneLeft);
             UpdateViewModeSubscriptionAndNotify();
@@ -1589,6 +1608,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         partial void OnSelectedRightPaneTabChanged(ExplorerTab? value)
         {
+            RecordTabSelection(value, RightPaneTabs);
             UpdateTabActivity();
             HandleTabSelectionChanged(value, ActivePaneRight);
             UpdateViewModeSubscriptionAndNotify();
@@ -1765,6 +1785,7 @@ namespace FastExplorer.ViewModels.Pages
             {
                 // 復元された全タブが揃ってからバックグラウンド更新設定を適用する。
                 _isRestoringTabs = false;
+                SyncVisibleTabHistories();
                 UpdateBackgroundTabRefreshPolicy();
             }
         }
@@ -2126,7 +2147,9 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         /// <param name="tab">基準となるタブ</param>
         [RelayCommand]
-        private void CloseTabsToLeft(ExplorerTab? tab)
+        private void CloseTabsToLeft(ExplorerTab? tab) => CloseTabsAndSyncHistory(tab, CloseTabsToLeftCore);
+
+        private void CloseTabsToLeftCore(ExplorerTab? tab)
         {
             if (tab == null)
                 return;
@@ -2169,7 +2192,9 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         /// <param name="tab">基準となるタブ</param>
         [RelayCommand]
-        private void CloseTabsToRight(ExplorerTab? tab)
+        private void CloseTabsToRight(ExplorerTab? tab) => CloseTabsAndSyncHistory(tab, CloseTabsToRightCore);
+
+        private void CloseTabsToRightCore(ExplorerTab? tab)
         {
             if (tab == null)
                 return;
@@ -2224,7 +2249,9 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         /// <param name="tab">残すタブ</param>
         [RelayCommand]
-        private void CloseOtherTabs(ExplorerTab? tab)
+        private void CloseOtherTabs(ExplorerTab? tab) => CloseTabsAndSyncHistory(tab, CloseOtherTabsCore);
+
+        private void CloseOtherTabsCore(ExplorerTab? tab)
         {
             if (tab == null)
                 return;
