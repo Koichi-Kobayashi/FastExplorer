@@ -151,7 +151,12 @@ public partial class ExplorerPage
     {
         var owner = !ViewModel.IsSplitPaneEnabled ? SinglePaneTabControl :
             ViewModel.ActivePane == 2 ? RightPaneTabControl : LeftPaneTabControl;
+        bool keepSideRowFocus = ViewModel.TabDisplayMode == TabDisplayMode.Side && Keyboard.FocusedElement is DependencyObject element &&
+            VirtualTreeUtil.FindAncestor<SideTabStrip>(element) is { } side && side.Owner == owner && side.GetTabRow(element) != null;
         if (ViewModel.NavigateTabHistory(direction) is not { } tab) return;
+        // Selection can synchronously move WPF focus while updating the tab content.
+        var focusAfterSelection = Keyboard.FocusedElement;
+        int focusRevision = _navigationFocusRevision;
         bool restoreScroll = _tabFileListScroll.TryGetValue(tab, out var saved) &&
             saved.FolderRevision == tab.ViewModel.FolderPathRevision && saved.ViewMode == tab.ViewModel.ViewMode;
         double vertical = saved?.VerticalOffset ?? 0;
@@ -163,7 +168,8 @@ public partial class ExplorerPage
         {
             if (!owner.IsVisible || owner.SelectedItem != tab) return;
             if (ViewModel.TabDisplayMode == TabDisplayMode.Side)
-                FindVisualChild<SideTabStrip>(owner)?.RevealTab(tab);
+                FindVisualChild<SideTabStrip>(owner)?.RevealTab(tab,
+                    focusRow: keepSideRowFocus && CanFinishNavigationFocus(focusRevision, focusAfterSelection));
             else if (owner.ItemContainerGenerator.ContainerFromItem(tab) is FrameworkElement header)
                 header.BringIntoView();
             if (restoreScroll && folderRevision == tab.ViewModel.FolderPathRevision && mode == tab.ViewModel.ViewMode &&

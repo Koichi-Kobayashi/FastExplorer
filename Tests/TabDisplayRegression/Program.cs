@@ -73,7 +73,13 @@ internal static partial class Program
             {
                 CheckTabSelectionHistory(service, root);
             }
-            else if (args.Contains("--tab-history-window"))
+            else if (args.Contains("--side-tab-keys-only"))
+            {
+                CheckLayout(app, service, "Light");
+                ConfigurePageResources(app);
+                CheckSideTabKeys(service);
+            }
+            else if (args.Contains("--tab-history-window") || args.Contains("--side-tab-history-keys-only"))
             {
                 string theme = args.Contains("--dark") ? "Dark" : "Light";
                 CheckLayout(app, service, theme);

@@ -110,9 +110,55 @@ public partial class SideTabStrip : UserControl
             page.ViewModel.ActivePane = IsRightPane ? 2 : 0;
     }
 
-    internal ListBoxItem? GetFileDropHeader(DependencyObject? hit)
+    private void Tabs_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        var row = FindAncestor<ListBoxItem>(hit);
+        if (Mode != TabDisplayMode.Side || Keyboard.Modifiers != ModifierKeys.None ||
+            e.Key is not (Key.Up or Key.Down)) return;
+
+        var source = e.OriginalSource as DependencyObject;
+        FrameworkElement? current = GetTabRow(source);
+        if (current == null && FindAncestor<Button>(source) is { Name: "GroupHeader", Tag: Wpf.Ui.Controls.TabGroup } header)
+            current = header;
+        if (current == null) return;
+
+        // Directional navigation also filters on IsTabStop. Walk the rendered rows
+        // and group headers so unselected rows stay out of the Tab key sequence.
+        var entries = GetVisibleKeyboardEntries(TabList).ToList();
+        int index = entries.IndexOf(current);
+        int next = index + (e.Key == Key.Up ? -1 : 1);
+        // Leave boundary traversal to the existing WPF navigation.
+        if (index < 0 || next < 0 || next >= entries.Count) return;
+
+        e.Handled = true;
+        var target = entries[next];
+        if (!target.Focus()) return;
+        if (target is ListBoxItem { IsSelected: false } row &&
+            TabList.ItemContainerGenerator.ItemFromContainer(row) is ExplorerTab tab)
+            TabList.SetCurrentValue(Selector.SelectedItemProperty, tab);
+        target.BringIntoView();
+    }
+
+    private static IEnumerable<FrameworkElement> GetVisibleKeyboardEntries(DependencyObject parent)
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is UIElement { IsVisible: false }) continue;
+            if (child is ListBoxItem or Button { Name: "GroupHeader", Tag: Wpf.Ui.Controls.TabGroup })
+            {
+                var entry = (FrameworkElement)child;
+                if (entry.IsEnabled && entry.Focusable) yield return entry;
+            }
+            else
+            {
+                foreach (var entry in GetVisibleKeyboardEntries(child)) yield return entry;
+            }
+        }
+    }
+
+    internal ListBoxItem? GetTabRow(DependencyObject? source)
+    {
+        var row = FindAncestor<ListBoxItem>(source);
         return row != null && ItemsControl.ItemsControlFromItemContainer(row) == TabList ? row : null;
     }
 
@@ -125,10 +171,12 @@ public partial class SideTabStrip : UserControl
         }));
     }
 
-    internal void RevealTab(ExplorerTab tab)
+    internal void RevealTab(ExplorerTab tab, bool focusRow = false)
     {
-        if (IsLoaded && IsVisible && Mode == TabDisplayMode.Side && TabList.SelectedItem == tab)
-            TabList.ScrollIntoView(tab);
+        if (!IsLoaded || !IsVisible || Mode != TabDisplayMode.Side || TabList.SelectedItem != tab) return;
+        if (focusRow && TabList.ItemContainerGenerator.ContainerFromItem(tab) is ListBoxItem { IsVisible: true } row)
+            row.Focus();
+        TabList.ScrollIntoView(tab);
     }
 
     private void AddTabButton_Click(object sender, RoutedEventArgs e)

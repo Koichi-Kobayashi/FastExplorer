@@ -172,3 +172,7 @@ dotnet run --no-build --no-restore --project Tests/TabDisplayRegression -- --win
 ## タブ選択履歴
 
 `--tab-history-only` は履歴上限、分岐、クローズ、ペイン間移動、セッション復元を検査します。`--tab-history-window` は実際の `MainWindow` を開き、UI Automation でタイトルバーのボタンを操作して、Top／Side Tab と分割ペインを検査します。`--dark` でダークテーマを指定できます。`--history-screenshot <既存の出力ディレクトリ>` は検査中のウィンドウを PNG に保存します。`--interactive-tab-history` を加えると検査後もウィンドウを開いたままにします。
+
+## 縦タブの上下キー
+
+`--side-tab-keys-only` は実際の ExplorerPage のウィンドウに Windows のキー入力メッセージを送り、タブの選択とキーボードフォーカスを確認します。グループ内外と見出し、折りたたみ、ロック、並べ替え・追加・削除、リピート入力とスクロール、左右ペイン、Top Tab への切り替え、ファイル一覧での上下キーを検査します。`--side-tab-history-keys-only` は同じ入力で、タイトルバーの戻る・進むを UI Automation で操作した直後の縦タブ操作を検査します。

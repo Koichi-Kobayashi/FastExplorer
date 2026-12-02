@@ -42,7 +42,7 @@ public partial class ExplorerPage
 
             var hit = owner.InputHitTest(e.GetPosition(owner)) as DependencyObject;
             var side = VirtualTreeUtil.FindAncestor<SideTabStrip>(hit);
-            FrameworkElement? header = side != null ? side.GetFileDropHeader(hit)
+            FrameworkElement? header = side != null ? side.GetTabRow(hit)
                 : VirtualTreeUtil.FindAncestor<Wpf.Ui.Controls.TabViewItem>(hit);
             if (side == null && header == null &&
                 owner.Template?.FindName("PART_SelectedContentHost", owner) is FrameworkElement content &&

@@ -6,6 +6,7 @@ using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using FastExplorer.Controls;
@@ -172,6 +173,33 @@ internal static partial class Program
             var forward = (Button)window.FindName("TabHistoryForwardButton")!;
             var backPeer = UIElementAutomationPeer.CreatePeerForElement(back)!;
             var forwardPeer = UIElementAutomationPeer.CreatePeerForElement(forward)!;
+            if (args.Contains("--side-tab-history-keys-only"))
+            {
+                model.TabDisplayMode = TabDisplayMode.Side;
+                model.SelectedTab = model.Tabs[model.Tabs.IndexOf(last) - 1];
+                var previous = model.SelectedTab;
+                model.SelectedTab = last;
+                Pump();
+                ListBoxItem Row(ExplorerTab tab)
+                {
+                    var side = Descendants<SideTabStrip>(page).Single(element => element.IsVisible);
+                    var list = (ListBox)side.FindName("TabList")!;
+                    return (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(tab);
+                }
+                Assert(Row(last).Focus(), "Focus the selected Side row before title navigation");
+                InvokeHistoryButton(backPeer);
+                Assert(model.SelectedTab == previous, "Title Back selects the previous Side tab");
+                Assert(Row(previous!).IsKeyboardFocused, "Title Back retains keyboard focus on the selected Side row");
+                PressNativeArrow(window, Key.Down);
+                Assert(model.SelectedTab == last && Row(last).IsKeyboardFocused, "Side Down starts from the tab reached by Title Back");
+                InvokeHistoryButton(backPeer);
+                InvokeHistoryButton(forwardPeer);
+                Assert(model.SelectedTab == last && Row(last).IsKeyboardFocused, "Title Forward restores the Side arrow selection and focus");
+                PressNativeArrow(window, Key.Up);
+                Assert(model.SelectedTab == previous && Row(previous!).IsKeyboardFocused, "Side Up starts from the tab reached by Title Forward");
+                RunInteractiveTabHistory(window, args);
+                return;
+            }
             Assert(backPeer.GetAutomationId() == "TabHistoryBackButton" && forwardPeer.GetAutomationId() == "TabHistoryForwardButton",
                 "Title bar exposes both automation IDs");
             Assert(backPeer.GetName() == LocalizationHelper.GetString("TabHistoryBack") &&
@@ -257,21 +285,24 @@ internal static partial class Program
             model.ToggleSplitPaneCommand.Execute(null);
             Pump();
             Assert(model.SelectedTab == last && backPeer.IsEnabled(), "Returning to one pane restores its title button state");
-            if (args.Contains("--interactive-tab-history"))
-            {
-                var frame = new DispatcherFrame();
-                void StopInteractiveTest(object? sender, System.ComponentModel.CancelEventArgs e)
-                {
-                    e.Cancel = true;
-                    frame.Continue = false;
-                }
-                window.Closing += StopInteractiveTest;
-                Console.WriteLine("READY: tab history window");
-                try { Dispatcher.PushFrame(frame); }
-                finally { window.Closing -= StopInteractiveTest; }
-            }
+            RunInteractiveTabHistory(window, args);
         }
         finally { if (window.IsLoaded) window.Close(); }
+    }
+
+    private static void RunInteractiveTabHistory(MainWindow window, string[] args)
+    {
+        if (!args.Contains("--interactive-tab-history")) return;
+        var frame = new DispatcherFrame();
+        void StopInteractiveTest(object? sender, System.ComponentModel.CancelEventArgs e)
+        {
+            e.Cancel = true;
+            frame.Continue = false;
+        }
+        window.Closing += StopInteractiveTest;
+        Console.WriteLine("READY: tab history window");
+        try { Dispatcher.PushFrame(frame); }
+        finally { window.Closing -= StopInteractiveTest; }
     }
 
     private static void InvokeHistoryButton(AutomationPeer peer)

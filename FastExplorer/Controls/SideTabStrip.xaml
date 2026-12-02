@@ -97,6 +97,7 @@
       BorderThickness="0"
       ItemsSource="{Binding Owner.ItemsSource, ElementName=Strip}"
       KeyboardNavigation.TabNavigation="Continue"
+      PreviewKeyDown="Tabs_PreviewKeyDown"
       PreviewMouseLeftButtonDown="Tabs_MouseDown"
       PreviewMouseMove="Tabs_MouseMove"
       ScrollViewer.CanContentScroll="False"
