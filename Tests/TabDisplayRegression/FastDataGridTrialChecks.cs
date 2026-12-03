@@ -91,6 +91,7 @@ internal static partial class Program
             if (experimental)
             {
                 CheckTrialContextMenus(page, window, tab, TrialVisual()!, view);
+                CheckTrialTheme(app, service, TrialVisual()!);
                 CheckTrialInteractions(page, window, tab, folder, TrialVisual()!, view);
                 model.SetGroupBy("Name");
                 Pump();

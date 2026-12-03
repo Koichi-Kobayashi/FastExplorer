@@ -13,7 +13,6 @@ using FastExplorer.Helpers;
 using FastExplorer.Helpers.Converter;
 using FastExplorer.Models;
 using FastExplorer.ViewModels.Pages;
-using Wpf.Ui.Appearance;
 using TrialGrid = FastDataGrid.FastDataGrid;
 
 namespace FastExplorer.Views.Pages;
@@ -171,9 +170,19 @@ public partial class ExplorerPage
                 CanUserSortColumns = false,
                 RowAutomationIdSelector = item => (item as FileSystemItem)?.FullPath
             };
-            GridPalette.SetPalette(result, ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark
-                ? GridPalette.Dark : GridPalette.Light);
+            // リソースを直接参照し、設定画面がブラシを差し替えたときも表示中の一覧に反映する。
+            result.SetResourceReference(TrialGrid.BackgroundProperty, "ApplicationBackgroundBrush");
+            result.SetResourceReference(TrialGrid.HeaderBackgroundProperty, "ControlFillColorDefaultBrush");
+            result.SetResourceReference(TrialGrid.SeparatorBrushProperty, "ControlStrokeColorDefaultBrush");
+            result.SetResourceReference(TrialGrid.SelectionBackgroundProperty, "AccentFillColorSecondaryBrush");
+            result.SetResourceReference(TrialGrid.FocusBorderBrushProperty, "TextFillColorSecondaryBrush");
             result.SetResourceReference(Control.ForegroundProperty, "TextFillColorPrimaryBrush");
+            BindingOperations.SetBinding(result, TrialGrid.MarqueeBackgroundProperty,
+                new Binding(nameof(TrialGrid.SelectionBackground))
+                {
+                    Source = result,
+                    Converter = TrialMarqueeBrushConverter.Instance
+                });
             BindingOperations.SetBinding(result, Control.FontSizeProperty,
                 new Binding(nameof(ExplorerViewModel.ListViewFontSize)) { Source = model });
             AutomationProperties.SetAutomationId(result, "FastDataGridTrial");
@@ -275,6 +284,23 @@ public partial class ExplorerPage
             SetTab(null);
             RemoveGrid();
         }
+    }
+
+    private sealed class TrialMarqueeBrushConverter : IValueConverter
+    {
+        internal static readonly TrialMarqueeBrushConverter Instance = new();
+
+        public object? Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (value is not Brush source) return null;
+            // 矩形はセルの上に描くため、文字が読める濃さにして元のテーマブラシはそのまま共有する。
+            var translucent = source.CloneCurrentValue();
+            translucent.Opacity *= 0.3;
+            if (translucent.CanFreeze) translucent.Freeze();
+            return translucent;
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
     }
 
     private sealed class IndexedFileView : IReadOnlyList<FileSystemItem>, INotifyCollectionChanged, IDisposable
