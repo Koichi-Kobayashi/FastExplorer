@@ -20,8 +20,16 @@ internal static partial class Program
         for (int i = 0; i < rows; i++) File.WriteAllText(Path.Combine(cloudFolder, $"cloud-{i:000}.txt"), "fixture");
 
         var state = (int)CloudItemState.OnlineOnly;
-        var cache = new CloudStatusCache(path => CloudStatusResult.FromShell(path, 0, 19, (uint)Volatile.Read(ref state)));
-        var session = new CloudStatusSession(() => Task.FromResult<IReadOnlyList<(string, string)>>([("Fixture", cloudFolder)]), cache);
+        using var firstBatch = new ManualResetEventSlim();
+        using var afterScroll = new ManualResetEventSlim();
+        var cache = new CloudStatusCache(path =>
+        {
+            if (Path.GetFileName(path) == "cloud-001.txt") firstBatch.Wait(TimeSpan.FromSeconds(5));
+            if (Path.GetFileName(path) == "cloud-046.txt") afterScroll.Wait(TimeSpan.FromSeconds(5));
+            return CloudStatusResult.FromShell(path, 0, 19, (uint)Volatile.Read(ref state));
+        });
+        var discovery = new TaskCompletionSource<IReadOnlyList<(string, string)>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var session = new CloudStatusSession(() => discovery.Task, cache);
         var vm = new ExplorerPageViewModel(new FileSystemService(), windowSettingsService: service);
         var tab = Tab("Trial OneDrive status", service);
         SetField(tab.ViewModel, "_cloudStatus", session);
@@ -37,9 +45,26 @@ internal static partial class Program
         {
             window.Show();
             Await(tab.ViewModel.TryNavigateToPathAsync(cloudFolder));
-            Until(() => Badges() is { Length: > 0 } views && views.All(view => view.DisplayedStatus?.State == CloudItemState.OnlineOnly),
-                "The trial displays the available Shell status for all visible rows.");
+            Pump();
             var trial = Trial();
+            Assert(session.IsResolvingEligibility && !trial.IsVisible && Badges().Length == 0,
+                "Pending OneDrive discovery does not show a provisional layout without its status column.");
+            bool? firstVisibleHasStatus = null;
+            trial.IsVisibleChanged += (_, args) =>
+            {
+                if (args.NewValue is true) firstVisibleHasStatus ??= StatusColumn(trial) is not null;
+            };
+            discovery.SetResult([("Fixture", cloudFolder)]);
+            Until(() => Badges().Any(badge => badge.IsPresentationReady) &&
+                Badges().Any(badge => badge.Item?.Name == "cloud-001.txt" && !badge.IsPresentationReady),
+                "The first badge becomes ready while a second visible row is still loading.");
+            Assert(Badges().All(badge => badge.Opacity == 0) && trial.IsVisible,
+                "The first ready badge waits for the group without hiding the list.");
+            firstBatch.Set();
+            Until(() => Badges() is { Length: > 0 } views && views.All(view => view.Opacity == 1 &&
+                view.DisplayedStatus?.State == CloudItemState.OnlineOnly),
+                "The trial displays the available Shell status for all visible rows.");
+            Assert(firstVisibleHasStatus == true, "The first visible layout already has the OneDrive status column.");
             var columns = (IList)trial.GetType().GetProperty("Columns")!.GetValue(trial)!;
             var status = StatusColumn(trial)!;
             Assert(columns.IndexOf(status) == 1 && !(bool)status.GetType().GetProperty("CanUserSort")!.GetValue(status)!,
@@ -53,7 +78,11 @@ internal static partial class Program
                 "Only visible rows query status and the badges do not intercept list input.");
             var firstItem = firstBadges.First().Item;
             trial.GetType().GetMethod("ScrollToOffsets")!.Invoke(trial, [0d, 45d * tab.ViewModel.ListViewItemHeight]);
-            Until(() => Badges() is { Length: > 0 } views && views.All(view => view.Item != firstItem &&
+            Until(() => Badges().Any(badge => badge.Item?.Name == "cloud-045.txt" && badge.Opacity == 1) &&
+                Badges().Any(badge => badge.Item?.Name == "cloud-046.txt" && !badge.IsPresentationReady && badge.Opacity == 0),
+                "The deadline publishes ready badges even when another visible item is still loading.");
+            afterScroll.Set();
+            Until(() => Badges() is { Length: > 0 } views && views.All(view => view.Item != firstItem && view.Opacity == 1 &&
                 view.DisplayedStatus?.State == CloudItemState.OnlineOnly),
                 "Scrolling releases offscreen badges and loads the newly visible rows.");
 
@@ -74,12 +103,21 @@ internal static partial class Program
                 Equals(restored.GetType().GetProperty("Width")!.GetValue(restored), 87d) && Badges().Length > 0,
                 "Showing the status column uses the saved width.");
 
+            var sawPendingAfterDiscovery = false;
+            session.PropertyChanged += (_, _) => sawPendingAfterDiscovery |= session.IsResolvingEligibility;
             Await(tab.ViewModel.TryNavigateToPathAsync(normalFolder));
             Pump();
-            Assert(StatusColumn(Trial()) is null && Badges().Length == 0, "Ordinary folders have no status column or badge controls.");
+            Assert(Trial().IsVisible && StatusColumn(Trial()) is null && Badges().Length == 0,
+                "Ordinary folders show immediately without status controls once roots are known.");
+            Await(tab.ViewModel.TryNavigateToPathAsync(cloudFolder));
+            Pump();
+            Assert(!sawPendingAfterDiscovery && Trial().IsVisible && StatusColumn(Trial()) is not null,
+                "Navigating with resolved roots changes the column without a provisional layout.");
         }
         finally
         {
+            firstBatch.Set();
+            afterScroll.Set();
             window.Close();
             tab.ViewModel.CleanupTabResources();
             service.SetDetailsColumns(originalSettings);

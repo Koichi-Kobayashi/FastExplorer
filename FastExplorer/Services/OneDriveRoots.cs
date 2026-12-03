@@ -10,13 +10,16 @@ internal static class OneDriveRoots
         new(() => Task.Run(() => OneDriveFolders.GetFolders()));
     internal static Task<IReadOnlyList<(string Name, string Path)>> GetAsync() => Roots.Value;
 
+    internal static bool CanContain(string? path) =>
+        !string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path) &&
+        !path.StartsWith(@"\\", StringComparison.Ordinal) && !path.Contains("::", StringComparison.Ordinal);
+
     internal static bool Contains(string? path, IEnumerable<string> roots)
     {
-        if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path) ||
-            path.StartsWith(@"\\", StringComparison.Ordinal) || path.Contains("::", StringComparison.Ordinal)) return false;
+        if (!CanContain(path)) return false;
         try
         {
-            string current = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            string current = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path!));
             return roots.Any(root =>
             {
                 var normalized = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));

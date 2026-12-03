@@ -206,8 +206,8 @@ public partial class ExplorerPage
             AttachFileDrag(trial);
             trial.MouseRightButtonUp += OpenContextMenu;
             trial.PreviewKeyDown += OpenByKeyboard;
-            host.Children.Add(trial);
             cloudStatus = new TrialCloudStatus(trial, host, indexed, model, page.ViewModel.TabSettingsService);
+            host.Children.Add(trial);
         }
 
         private static TrialGrid CreateGrid(ExplorerViewModel model)

@@ -35,6 +35,8 @@ public sealed class CloudStatusImage : FrameworkElement
     internal ImageSource? DisplayedImage => _image;
     internal IReadOnlyList<ImageSource> DisplayedImages => _images ?? (_image == null ? Array.Empty<ImageSource>() : [_image]);
     internal bool UsesPresentation => _images != null;
+    internal bool IsPresentationReady { get; private set; }
+    internal event EventHandler? PresentationReadyChanged;
     public CloudStatusImage() : this(CloudStatusCache.Shared) { }
     internal CloudStatusImage(CloudStatusCache cache)
     {
@@ -97,6 +99,13 @@ public sealed class CloudStatusImage : FrameworkElement
         _request?.Cancel(); _request = null;
         _status = null; _image = null; _images = null; ToolTip = null; InvalidateMeasure(); InvalidateVisual();
         _themeKey = null;
+        SetPresentationReady(false);
+    }
+    private void SetPresentationReady(bool ready)
+    {
+        if (IsPresentationReady == ready) return;
+        IsPresentationReady = ready;
+        PresentationReadyChanged?.Invoke(this, EventArgs.Empty);
     }
     internal void UpdateViewport(bool visible)
     {
@@ -148,8 +157,16 @@ public sealed class CloudStatusImage : FrameworkElement
         {
             if (Accepts() && _status == null) { _status = CloudStatusResult.FromShell(path, ex.HResult, 0, 0) with { Generation = generation }; item.CloudStatus = _status; UpdateTooltip(); InvalidateVisual(); }
         }
-        finally { if (ReferenceEquals(_request, cancellation)) _request = null; cancellation.Dispose(); }
-        bool Accepts() => !cancellation.IsCancellationRequested && revision == _revision && IsLoaded && IsVisible &&
+        finally
+        {
+            if (ReferenceEquals(_request, cancellation)) _request = null;
+            cancellation.Dispose();
+            // 画像に時間がかかっても、現在の同期状態を取得済みなら代替アイコンを表示できる。
+            if (IsCurrent() && _status != null && (_version == 0 || _cache.IsCurrent(path, _version)))
+                SetPresentationReady(true);
+        }
+        bool Accepts() => !cancellation.IsCancellationRequested && IsCurrent();
+        bool IsCurrent() => revision == _revision && IsLoaded && IsVisible &&
             ReferenceEquals(Item, item) && item.FullPath == path && ReferenceEquals(Session, session) && session.Accepts(path, generation);
         void Defer()
         {
