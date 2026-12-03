@@ -788,7 +788,11 @@ namespace FastExplorer.Views.Pages
         /// <summary>
         /// ファイルまたはフォルダーの右クリックメニューを表示します
         /// </summary>
-        private void ShowFileContextMenu(string filePath, Window window, Point screenPoint, FrameworkElement? placementTarget = null, ExplorerTab? targetTab = null)
+        private void ShowFileContextMenu(string filePath, Window window, Point screenPoint, FrameworkElement? placementTarget = null, ExplorerTab? targetTab = null) =>
+            ShowFileContextMenuCore(filePath, window, screenPoint, placementTarget, targetTab, null, null);
+
+        private void ShowFileContextMenuCore(string filePath, Window window, Point screenPoint,
+            FrameworkElement? placementTarget, ExplorerTab? targetTab, FileSystemItem? hitItem, Action? renameHitItem)
         {
             // アクティブなタブを取得（リフレッシュ用）
             // targetTabが指定されていない場合は、GetActiveTab()またはSelectedTabを使用
@@ -798,7 +802,8 @@ namespace FastExplorer.Views.Pages
             }
             var viewModel = targetTab?.ViewModel;
 
-            if (viewModel != null && viewModel.Items.Any(i => i.FullPath == filePath && i.IsNetworkResource))
+            if (viewModel != null &&
+                (hitItem?.IsNetworkResource ?? viewModel.Items.Any(i => i.FullPath == filePath && i.IsNetworkResource)))
             {
                 ShowNetworkContextMenu(viewModel, filePath, placementTarget ?? this);
                 return;
@@ -844,7 +849,7 @@ namespace FastExplorer.Views.Pages
             // for the lifetime of the menu, including ordinary right clicks.
             var menuGrid = placementTarget as DataGrid ?? VirtualTreeUtil.FindAncestor<DataGrid>(placementTarget);
             if (menuGrid != null) placementTarget = menuGrid;
-            var refreshLease = menuGrid != null ? viewModel?.DeferItemsViewRefresh() : null;
+            var refreshLease = menuGrid != null || hitItem != null ? viewModel?.DeferItemsViewRefresh() : null;
             var resetMenuState = onClosed;
             onClosed = () => { resetMenuState?.Invoke(); refreshLease?.Dispose(); };
 
@@ -888,6 +893,7 @@ namespace FastExplorer.Views.Pages
                     openWindow: ViewModel.OpenFolderInNewWindow,
                     rename: () => Dispatcher.BeginInvoke(new Action(() =>
                     {
+                        if (renameHitItem != null) { renameHitItem(); return; }
                         var grid = placementTarget as DataGrid ?? VirtualTreeUtil.FindAncestor<DataGrid>(placementTarget);
                         var list = placementTarget as ListView ?? VirtualTreeUtil.FindAncestor<ListView>(placementTarget);
                         if (grid != null && viewModel?.SelectedItem is FileSystemItem item) StartRename(grid, item);
@@ -1037,7 +1043,11 @@ namespace FastExplorer.Views.Pages
         /// 意図：TryShowEmptyAreaFolderContextMenu から渡されたパス・ウィンドウ・座標を使って、Win11/従来型のコンテキストメニューを実際に表示する。
         /// 必要性：メニュー表示後のフラグリセット（onClosed）や、表示種別の取得（GetContextMenuType）をここでまとめて行う。
         /// </summary>
-        private void ShowFolderContextMenu(string folderPath, Window window, Point screenPoint, ExplorerTab targetTab, ListView? listView, DataGrid? dataGrid)
+        private void ShowFolderContextMenu(string folderPath, Window window, Point screenPoint, ExplorerTab targetTab, ListView? listView, DataGrid? dataGrid) =>
+            ShowFolderContextMenuCore(folderPath, window, screenPoint, targetTab, listView, dataGrid, null);
+
+        private void ShowFolderContextMenuCore(string folderPath, Window window, Point screenPoint, ExplorerTab targetTab,
+            ListView? listView, DataGrid? dataGrid, FrameworkElement? alternateTarget)
         {
             // Virtual containers have no filesystem background for Shell New/Paste.
             if (targetTab.ViewModel.IsNetworkContainer || targetTab.ViewModel.IsRecycleBinView)
@@ -1076,7 +1086,7 @@ namespace FastExplorer.Views.Pages
                 };
             }
 
-            var refreshLease = dataGrid != null ? viewModel?.DeferItemsViewRefresh() : null;
+            var refreshLease = dataGrid != null || alternateTarget != null ? viewModel?.DeferItemsViewRefresh() : null;
             var resetMenuState = onClosed;
             onClosed = () => { resetMenuState?.Invoke(); refreshLease?.Dispose(); };
 
@@ -1215,7 +1225,7 @@ namespace FastExplorer.Views.Pages
                         });
                     
                     // PlacementTargetはListViewを優先（ListViewEmptyAreaContextMenuがListViewを保持できるように）
-                    contextMenu.PlacementTarget = listViewForContextMenu as System.Windows.UIElement ?? listView as System.Windows.UIElement ?? dataGrid as System.Windows.UIElement;
+                    contextMenu.PlacementTarget = alternateTarget ?? (FrameworkElement?)listViewForContextMenu ?? listView ?? (FrameworkElement?)dataGrid;
                     contextMenu.Placement = PlacementMode.MousePoint;
                     contextMenu.IsOpen = true;
                     
@@ -1313,7 +1323,7 @@ namespace FastExplorer.Views.Pages
                         (int)screenPoint.X,
                         (int)screenPoint.Y,
                         wrappedOnClosed,
-                        listView,
+                        alternateTarget ?? listView,
                         wrappedOnMenuItemClicked);
                 }
                 catch (Exception)

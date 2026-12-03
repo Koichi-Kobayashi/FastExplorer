@@ -41,6 +41,29 @@ public partial class ExplorerPage
             ? OpenFileListItemAsync(targetTab, source[hit.Value.Row]) : null;
     }
 
+    private bool ShowTrialContextMenu(TrialGrid trial, ExplorerTab targetTab, IReadOnlyList<FileSystemItem> source,
+        Point point, Action<FileSystemItem> renameItem)
+    {
+        if (_isShowingContextMenu || !trial.IsBodyPoint(point) || Window.GetWindow(trial) is not { } window)
+            return false;
+
+        var screenPoint = trial.PointToScreen(point);
+        if (trial.HitTestCell(point) is not { Row: >= 0 } hit)
+        {
+            var folderPath = targetTab.ViewModel.CurrentPath;
+            if (string.IsNullOrWhiteSpace(folderPath)) return false;
+            ShowFolderContextMenuCore(folderPath, window, screenPoint, targetTab, null, null, trial);
+            return true;
+        }
+
+        var item = source[hit.Row];
+        if (string.IsNullOrWhiteSpace(item.FullPath)) return false;
+        // 選択済みの行への右クリックでは複数選択を維持し、未選択の行だけを押した場合は選択を置き換える。
+        if (!trial.IsRowSelected(hit.Row)) trial.SelectedIndex = hit.Row;
+        ShowFileContextMenuCore(item.FullPath, window, screenPoint, trial, targetTab, item, () => renameItem(item));
+        return true;
+    }
+
     private sealed partial class DetailsGridTrial(ExplorerPage page, Grid host, DataGrid standard, BindingBase itemsBinding)
     {
         private ExplorerTab? tab;
@@ -132,6 +155,7 @@ public partial class ExplorerPage
             standard.SetValue(ItemsControl.ItemsSourceProperty, null);
             trial.SelectionChanged += SelectionChanged;
             trial.PreviewMouseLeftButtonDown += OpenByMouse;
+            trial.MouseRightButtonUp += OpenContextMenu;
             trial.PreviewKeyDown += OpenByKeyboard;
             host.Children.Add(trial);
         }
@@ -186,6 +210,21 @@ public partial class ExplorerPage
             finally { publishingSelection = false; }
         }
 
+        private void OpenContextMenu(object sender, MouseButtonEventArgs e)
+        {
+            if (grid is not { } trial || rows is not { } source || tab is not { } targetTab) return;
+            if (renamePending) renameInputRevision++;
+            if (page.ShowTrialContextMenu(trial, targetTab, source, e.GetPosition(trial), RenameSelection))
+                e.Handled = true;
+
+            void RenameSelection(FileSystemItem item)
+            {
+                // メニューを開いたタブと項目がまだ有効なときだけ、同じ項目の編集を始める。
+                if (ReferenceEquals(grid, trial) && ReferenceEquals(tab, targetTab) && trial.IsVisible &&
+                    ReferenceEquals(trial.SelectedItem, item)) BeginRename(trial);
+            }
+        }
+
         private async void OpenByMouse(object sender, MouseButtonEventArgs e)
         {
             if (renamePending) renameInputRevision++;
@@ -218,6 +257,7 @@ public partial class ExplorerPage
             grid = null;
             trial.SelectionChanged -= SelectionChanged;
             trial.PreviewMouseLeftButtonDown -= OpenByMouse;
+            trial.MouseRightButtonUp -= OpenContextMenu;
             trial.PreviewKeyDown -= OpenByKeyboard;
             host.Children.Remove(trial);
             trial.ItemsSource = null;
