@@ -450,6 +450,15 @@ internal static partial class Program
                     CheckSortIndicators(root, service, theme);
                 }
             }
+            else if (args.Contains("--single-pane-cloud-status-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    ConfigurePageResources(app);
+                    CheckCloudStatusColumns(root, theme, includeSplit: false);
+                }
+            }
             else if (args.Contains("--details-columns-only"))
             {
                 CheckDetailsColumnPersistence(root);

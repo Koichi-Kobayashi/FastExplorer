@@ -119,6 +119,7 @@ internal static partial class Program
             }
         }
         finally { window.Close(); }
+        if (experimental) CheckTrialCloudStatus(service, root);
 
         FrameworkElement? TrialVisual() => Descendants<FrameworkElement>(page)
             .SingleOrDefault(element => AutomationProperties.GetAutomationId(element) == "FastDataGridTrial");

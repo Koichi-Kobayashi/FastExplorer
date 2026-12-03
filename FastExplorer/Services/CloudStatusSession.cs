@@ -17,6 +17,7 @@ public sealed class CloudStatusSession : INotifyPropertyChanged, IDisposable
     public bool IsActive => _active && !_disposed;
     public long Generation { get; private set; }
     public CancellationToken Token => _scope.Token;
+    internal CloudStatusCache Cache => _cache;
     public event PropertyChangedEventHandler? PropertyChanged;
     public CloudStatusSession() : this(OneDriveRoots.GetAsync) { }
     internal CloudStatusSession(Func<Task<IReadOnlyList<(string Name, string Path)>>> roots, CloudStatusCache? cache = null)

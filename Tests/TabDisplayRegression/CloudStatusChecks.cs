@@ -7,7 +7,7 @@ using FastExplorer.Views.Pages;
 
 internal static partial class Program
 {
-    private static void CheckCloudStatusColumns(string root, string theme)
+    private static void CheckCloudStatusColumns(string root, string theme, bool includeSplit = true)
     {
         var service = (WindowSettingsService)FastExplorer.App.Services.GetService(typeof(WindowSettingsService))!;
         service.SetDetailsColumns(DetailsColumnSetting.Defaults());
@@ -39,6 +39,7 @@ internal static partial class Program
                     Assert(!column.CanUserSort && column.MinWidth == 40 && column.DisplayIndex == 1, "Cloud status column sizing, order and disabled sorting");
                 }
             }
+            if (!includeSplit) return;
             vm.Tabs.Remove(normal); vm.RightPaneTabs.Add(normal); vm.SelectedRightPaneTab = normal;
             vm.ToggleSplitPaneCommand.Execute(null); Pump();
             foreach (var mode in new[] { TabDisplayMode.Top, TabDisplayMode.Side })

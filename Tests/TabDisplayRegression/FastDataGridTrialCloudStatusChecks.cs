@@ -1,0 +1,108 @@
+using System.Collections;
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using FastExplorer.Controls;
+using FastExplorer.Models;
+using FastExplorer.Services;
+using FastExplorer.ViewModels.Pages;
+using FastExplorer.Views.Pages;
+
+internal static partial class Program
+{
+    private static void CheckTrialCloudStatus(WindowSettingsService service, string root)
+    {
+        var cloudFolder = Directory.CreateDirectory(Path.Combine(root, "cloud-status-trial")).FullName;
+        var normalFolder = Directory.CreateDirectory(Path.Combine(root, "local-status-trial")).FullName;
+        const int rows = 200;
+        for (int i = 0; i < rows; i++) File.WriteAllText(Path.Combine(cloudFolder, $"cloud-{i:000}.txt"), "fixture");
+
+        var state = (int)CloudItemState.OnlineOnly;
+        var cache = new CloudStatusCache(path => CloudStatusResult.FromShell(path, 0, 19, (uint)Volatile.Read(ref state)));
+        var session = new CloudStatusSession(() => Task.FromResult<IReadOnlyList<(string, string)>>([("Fixture", cloudFolder)]), cache);
+        var vm = new ExplorerPageViewModel(new FileSystemService(), windowSettingsService: service);
+        var tab = Tab("Trial OneDrive status", service);
+        SetField(tab.ViewModel, "_cloudStatus", session);
+        vm.Tabs.Add(tab);
+        vm.SelectedTab = tab;
+        tab.ViewModel.ViewMode = ViewMode.Details;
+        var page = new ExplorerPage(vm);
+        SetField(page, "_cachedWindowSettingsService", service);
+        var window = new Window { Content = page, Width = 1100, Height = 625, ShowInTaskbar = false, ShowActivated = false };
+        var originalSettings = service.GetDetailsColumns();
+
+        try
+        {
+            window.Show();
+            Await(tab.ViewModel.TryNavigateToPathAsync(cloudFolder));
+            Until(() => Badges() is { Length: > 0 } views && views.All(view => view.DisplayedStatus?.State == CloudItemState.OnlineOnly),
+                "The trial displays the available Shell status for all visible rows.");
+            var trial = Trial();
+            var columns = (IList)trial.GetType().GetProperty("Columns")!.GetValue(trial)!;
+            var status = StatusColumn(trial)!;
+            Assert(columns.IndexOf(status) == 1 && !(bool)status.GetType().GetProperty("CanUserSort")!.GetValue(status)!,
+                "OneDrive has a dedicated, non-sortable status column beside Name.");
+
+            var firstBadges = Badges();
+            var scrolling = (ScrollViewer)((Decorator)trial).Child;
+            Assert(firstBadges.Length <= Math.Ceiling(scrolling.ViewportHeight / tab.ViewModel.ListViewItemHeight) + 1 &&
+                cache.Statistics.Queries < rows &&
+                firstBadges.All(badge => badge.Parent is Canvas { IsHitTestVisible: false }),
+                "Only visible rows query status and the badges do not intercept list input.");
+            var firstItem = firstBadges.First().Item;
+            trial.GetType().GetMethod("ScrollToOffsets")!.Invoke(trial, [0d, 45d * tab.ViewModel.ListViewItemHeight]);
+            Until(() => Badges() is { Length: > 0 } views && views.All(view => view.Item != firstItem &&
+                view.DisplayedStatus?.State == CloudItemState.OnlineOnly),
+                "Scrolling releases offscreen badges and loads the newly visible rows.");
+
+            Volatile.Write(ref state, (int)CloudItemState.AlwaysAvailable);
+            long generation = session.Generation;
+            session.Refresh(force: false);
+            Until(() => Badges() is { Length: > 0 } views && views.All(view =>
+                view.DisplayedStatus is { State: CloudItemState.AlwaysAvailable } found && found.Generation > generation),
+                "Refreshing the active OneDrive folder updates the visible badges to the latest session.");
+
+            service.SetDetailsColumns(originalSettings.Select(setting => setting.Id == "CloudStatus"
+                ? setting with { IsVisible = false } : setting));
+            Pump();
+            Assert(StatusColumn(Trial()) is null && Badges().Length == 0, "The existing status column hide setting removes the trial column.");
+            service.SetDetailsColumns(originalSettings.Select(setting => setting.Id == "CloudStatus"
+                ? setting with { IsVisible = true, Width = 87 } : setting));
+            Until(() => StatusColumn(Trial()) is { } restored &&
+                Equals(restored.GetType().GetProperty("Width")!.GetValue(restored), 87d) && Badges().Length > 0,
+                "Showing the status column uses the saved width.");
+
+            Await(tab.ViewModel.TryNavigateToPathAsync(normalFolder));
+            Pump();
+            Assert(StatusColumn(Trial()) is null && Badges().Length == 0, "Ordinary folders have no status column or badge controls.");
+        }
+        finally
+        {
+            window.Close();
+            tab.ViewModel.CleanupTabResources();
+            service.SetDetailsColumns(originalSettings);
+        }
+
+        FrameworkElement Trial() => Descendants<FrameworkElement>(page).Single(element =>
+            AutomationProperties.GetAutomationId(element) == "FastDataGridTrial");
+        CloudStatusImage[] Badges() => Descendants<CloudStatusImage>(page).Where(badge => badge.IsVisible).ToArray();
+
+        static object? StatusColumn(FrameworkElement trial) =>
+            ((IEnumerable)trial.GetType().GetProperty("Columns")!.GetValue(trial)!).Cast<object>()
+                .SingleOrDefault(column => Equals(column.GetType().GetProperty("AutomationId")!.GetValue(column), "CloudStatus"));
+
+        static void Until(Func<bool> condition, string message)
+        {
+            var elapsed = Stopwatch.StartNew();
+            bool complete;
+            while (!(complete = condition()) && elapsed.Elapsed < TimeSpan.FromSeconds(8))
+            {
+                Pump();
+                Thread.Sleep(5);
+            }
+            Assert(complete, message);
+        }
+    }
+}

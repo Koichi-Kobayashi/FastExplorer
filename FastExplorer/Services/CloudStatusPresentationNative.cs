@@ -1,4 +1,3 @@
-using System.IO;
 using System.Runtime.InteropServices;
 using FastExplorer.Models;
 
@@ -19,8 +18,6 @@ internal static class CloudStatusPresentationNative
     [DllImport("ole32.dll")] private static extern int PropVariantClear(IntPtr value);
     private static T Method<T>(IntPtr obj, int slot) where T : Delegate => Marshal.GetDelegateForFunctionPointer<T>(Marshal.ReadIntPtr(Marshal.ReadIntPtr(obj), slot * IntPtr.Size));
     private static IntPtr Buffer() { var p = Marshal.AllocHGlobal(24); for (int i = 0; i < 24; i++) Marshal.WriteByte(p, i, 0); return p; }
-    private static void Check(int hr) { if (hr < 0) Marshal.ThrowExceptionForHR(hr); }
-    private static void Require(bool valid) { if (!valid) throw new InvalidDataException("Unsupported UIStatus presentation"); }
     private static CloudStatusPresentation Empty(CloudPresentationOutcome outcome, int? hr = null) => new(outcome, Array.Empty<CloudStatusBadge>(), hr);
 
     internal static CloudStatusPresentation Read(IntPtr shellItem)
@@ -44,37 +41,53 @@ internal static class CloudStatusPresentationNative
         if (type != 65) return Empty(CloudPresentationOutcome.Unsupported, hr);
         try
         {
-            using var outer = Store.FromVariant(value, 65);
-            var order = outer.Get("System.PropList.StatusIcons") as string;
-            var flag = outer.Get("System.PropList.StatusIconsDisplayFlag") as uint?;
-            var state = outer.Get("System.StorageProviderState") as uint?;
-            // Only the layout observed and roundtrip-validated in the probe is supported.
-            // Flag 3 is a compatibility gate, not a guessed definition of flag bits.
-            Require(flag == 3 && state is >= 1 and <= 10);
-            var custom = outer.Get("System.StorageProviderCustomStates") as CustomValues;
-            return Compose(order, flag, state, custom?.Ids, custom?.Values, custom?.References,
-                CloudStatusNative.ImageReference);
+            using var outer = Store.TryOpen(value, 65, out int error);
+            if (outer is null ||
+                !outer.TryGet("System.PropList.StatusIcons", out var order, out error) ||
+                !outer.TryGet("System.PropList.StatusIconsDisplayFlag", out var flag, out error) ||
+                !outer.TryGet("System.StorageProviderState", out var state, out error))
+                return DecodeFailure(hr, error);
+
+            // 検証済みの形式だけを表示に使い、未対応のデータは通常の結果として返す。
+            if (flag is not uint displayFlag || displayFlag != 3 || state is not uint syncState || syncState is < 1 or > 10)
+                return Empty(CloudPresentationOutcome.Unsupported, hr);
+            if (!outer.TryGet("System.StorageProviderCustomStates", out var valueOfCustom, out error))
+                return DecodeFailure(hr, error);
+
+            var custom = valueOfCustom as CustomValues;
+            return Compose(order as string, displayFlag, syncState, custom?.Ids, custom?.Values,
+                custom?.References, CloudStatusNative.ImageReference);
         }
-        catch (InvalidDataException) { return Empty(CloudPresentationOutcome.Unsupported, hr); }
         catch (Exception ex) { return Empty(CloudPresentationOutcome.Failed, ex.HResult); }
     }
+
+    private static CloudStatusPresentation DecodeFailure(int hr, int error) => error < 0
+        ? Empty(CloudPresentationOutcome.Failed, error)
+        : Empty(CloudPresentationOutcome.Unsupported, hr);
 
     internal static CloudStatusPresentation Compose(string? order, uint? flag, uint? state,
         string[]? ids, string[]? values, string[]? references, Func<uint, string?> syncReference)
     {
+        if (flag != 3 || state is not (>= 1 and <= 10) ||
+            order?.StartsWith("prop:", StringComparison.Ordinal) != true)
+            return Empty(CloudPresentationOutcome.Unsupported);
+        var names = order[5..].Split(';');
+        if (names.Length != 2 || !names.Contains("System.StorageProviderState") ||
+            !names.Contains("System.StorageProviderCustomStates"))
+            return Empty(CloudPresentationOutcome.Unsupported);
+
+        bool absent = ids is null && values is null && references is null;
+        if (!absent && (ids is null || values is null || references is null ||
+            ids.Length != values.Length || ids.Length != references.Length || ids.Length > 32 ||
+            !references.All(ValidReference) || !values.All(value => value is not null && value.Length <= 4096) ||
+            !ids.All(id => !string.IsNullOrEmpty(id) && id.Length <= 256)))
+            return Empty(CloudPresentationOutcome.Unsupported);
+
         try
         {
-            Require(flag == 3 && state is >= 1 and <= 10 && order?.StartsWith("prop:", StringComparison.Ordinal) == true);
-            var names = order![5..].Split(';');
-            Require(names.Length == 2 && names.Distinct(StringComparer.Ordinal).Count() == 2 &&
-                names.Contains("System.StorageProviderState") && names.Contains("System.StorageProviderCustomStates"));
-            bool absent = ids == null && values == null && references == null;
-            Require(absent || ids != null && values != null && references != null &&
-                ids.Length == values.Length && ids.Length == references.Length && ids.Length <= 32 &&
-                references.All(ValidReference) && values.All(v => v != null && v.Length <= 4096) &&
-                ids.All(v => !string.IsNullOrEmpty(v) && v.Length <= 256));
-            string? sync = syncReference(state!.Value);
-            Require(ValidReference(sync)); // Never produce an orphan custom badge.
+            // 同期アイコンが解決できないときは、追加バッジだけを単独で表示しない。
+            string? sync = syncReference(state.Value);
+            if (!ValidReference(sync)) return Empty(CloudPresentationOutcome.Unsupported);
             var badges = new List<CloudStatusBadge>();
             foreach (var name in names)
                 if (name == "System.StorageProviderState") badges.Add(new(sync!));
@@ -82,7 +95,6 @@ internal static class CloudStatusPresentationNative
                     for (int i = 0; i < references!.Length; i++) badges.Add(new(references[i], values![i]));
             return new(CloudPresentationOutcome.Success, badges.AsReadOnly(), 0);
         }
-        catch (InvalidDataException) { return Empty(CloudPresentationOutcome.Unsupported); }
         catch (Exception ex) { return Empty(CloudPresentationOutcome.Failed, ex.HResult); }
     }
 
@@ -94,27 +106,37 @@ internal static class CloudStatusPresentationNative
     {
         private IntPtr _store;
         private Store(IntPtr store) => _store = store;
-        internal static Store FromVariant(IntPtr value, ushort expected)
+        // 負の HRESULT は Windows 側の失敗、成功コードで値がない場合はデータ形式の不一致。
+        internal static Store? TryOpen(IntPtr value, ushort expected, out int hr)
         {
-            Require(unchecked((ushort)Marshal.ReadInt16(value)) == expected);
+            hr = 0;
+            if (unchecked((ushort)Marshal.ReadInt16(value)) != expected) return null;
             uint length = unchecked((uint)Marshal.ReadInt32(value, 8));
             var bytes = Marshal.ReadIntPtr(value, IntPtr.Size == 8 ? 16 : 12);
-            Require(length is > 0 and <= 1048576 && bytes != IntPtr.Zero);
-            var original = new byte[length]; Marshal.Copy(bytes, original, 0, original.Length);
+            if (length is 0 or > 1048576 || bytes == IntPtr.Zero) return null;
+            var original = new byte[length];
+            Marshal.Copy(bytes, original, 0, original.Length);
             IntPtr store = IntPtr.Zero, persist = IntPtr.Zero, roundtrip = IntPtr.Zero;
             try
             {
                 var iid = new Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99");
-                Check(PSCreateMemoryPropertyStore(ref iid, out store));
+                hr = PSCreateMemoryPropertyStore(ref iid, out store);
+                if (hr < 0) return null;
                 iid = new("E318AD57-0AA0-450F-ACA5-6FAB7103D917");
-                Check(Marshal.QueryInterface(store, in iid, out persist));
-                Check(Method<LoadCall>(persist, 4)(persist, bytes, length));
-                Check(Method<SerializeCall>(persist, 5)(persist, out roundtrip, out uint returned));
-                Require(returned == length && roundtrip != IntPtr.Zero);
-                var copy = new byte[returned]; Marshal.Copy(roundtrip, copy, 0, copy.Length);
-                Require(original.AsSpan().SequenceEqual(copy));
-                Check(Method<CountCall>(store, 3)(store, out uint count)); Require(count <= 128);
-                var result = new Store(store); store = IntPtr.Zero; return result;
+                hr = Marshal.QueryInterface(store, in iid, out persist);
+                if (hr < 0) return null;
+                hr = Method<LoadCall>(persist, 4)(persist, bytes, length);
+                if (hr < 0) return null;
+                hr = Method<SerializeCall>(persist, 5)(persist, out roundtrip, out uint returned);
+                if (hr < 0 || returned != length || roundtrip == IntPtr.Zero) return null;
+                var copy = new byte[returned];
+                Marshal.Copy(roundtrip, copy, 0, copy.Length);
+                if (!original.AsSpan().SequenceEqual(copy)) return null;
+                hr = Method<CountCall>(store, 3)(store, out uint count);
+                if (hr < 0 || count > 128) return null;
+                var result = new Store(store);
+                store = IntPtr.Zero;
+                return result;
             }
             finally
             {
@@ -123,38 +145,68 @@ internal static class CloudStatusPresentationNative
                 if (store != IntPtr.Zero) Marshal.Release(store);
             }
         }
-        internal object? Get(string name)
+
+        internal bool TryGet(string name, out object? result, out int hr)
         {
-            Check(PSGetPropertyKeyFromName(name, out var key));
+            result = null;
+            hr = PSGetPropertyKeyFromName(name, out var key);
+            if (hr < 0) return false;
             var value = Buffer();
             try
             {
-                Check(Method<PropertyCall>(_store, 5)(_store, ref key, value));
+                hr = Method<PropertyCall>(_store, 5)(_store, ref key, value);
+                if (hr < 0) return false;
                 ushort type = unchecked((ushort)Marshal.ReadInt16(value));
-                if (type is 0 or 1) return null;
-                if (name == "System.StorageProviderCustomStates")
+                if (type is 0 or 1) return true;
+
+                switch (name)
                 {
-                    using var nested = FromVariant(value, 0x1011);
-                    return new CustomValues(nested.Get("System.ItemCustomState.StateList") as string[],
-                        nested.Get("System.ItemCustomState.Values") as string[], nested.Get("System.ItemCustomState.IconReferences") as string[]);
+                    case "System.StorageProviderCustomStates":
+                        using (var nested = TryOpen(value, 0x1011, out hr))
+                        {
+                            if (nested is null ||
+                                !nested.TryGet("System.ItemCustomState.StateList", out var ids, out hr) ||
+                                !nested.TryGet("System.ItemCustomState.Values", out var values, out hr) ||
+                                !nested.TryGet("System.ItemCustomState.IconReferences", out var references, out hr))
+                                return false;
+                            result = new CustomValues(ids as string[], values as string[], references as string[]);
+                            return true;
+                        }
+                    case "System.StorageProviderState":
+                    case "System.PropList.StatusIconsDisplayFlag":
+                        if (type != 19) return false;
+                        result = unchecked((uint)Marshal.ReadInt32(value, 8));
+                        return true;
+                    case "System.PropList.StatusIcons":
+                        if (type != 31) return false;
+                        var text = Marshal.PtrToStringUni(Marshal.ReadIntPtr(value, 8));
+                        if (text is null || text.Length > 32700) return false;
+                        result = text;
+                        return true;
+                    default:
+                        if (type != 0x101F) return false;
+                        result = ReadStrings(value);
+                        return result is not null;
                 }
-                if (name is "System.StorageProviderState" or "System.PropList.StatusIconsDisplayFlag")
-                { Require(type == 19); return unchecked((uint)Marshal.ReadInt32(value, 8)); }
-                if (name == "System.PropList.StatusIcons")
-                { Require(type == 31); string? text = Marshal.PtrToStringUni(Marshal.ReadIntPtr(value, 8)); Require(text?.Length <= 32700); return text; }
-                Require(type == 0x101F);
-                int count = Marshal.ReadInt32(value, 8); var data = Marshal.ReadIntPtr(value, IntPtr.Size == 8 ? 16 : 12);
-                Require(count is >= 0 and <= 32 && (count == 0 || data != IntPtr.Zero));
-                var strings = new string[count];
-                for (int i = 0; i < count; i++)
-                {
-                    strings[i] = Marshal.PtrToStringUni(Marshal.ReadIntPtr(data, i * IntPtr.Size))!;
-                    Require(strings[i] != null && strings[i].Length <= 32700);
-                }
-                return strings;
             }
             finally { PropVariantClear(value); Marshal.FreeHGlobal(value); }
         }
+
+        private static string[]? ReadStrings(IntPtr value)
+        {
+            int count = Marshal.ReadInt32(value, 8);
+            var data = Marshal.ReadIntPtr(value, IntPtr.Size == 8 ? 16 : 12);
+            if (count is < 0 or > 32 || (count > 0 && data == IntPtr.Zero)) return null;
+            var strings = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                var text = Marshal.PtrToStringUni(Marshal.ReadIntPtr(data, i * IntPtr.Size));
+                if (text is null || text.Length > 32700) return null;
+                strings[i] = text;
+            }
+            return strings;
+        }
+
         public void Dispose() { if (_store != IntPtr.Zero) { Marshal.Release(_store); _store = IntPtr.Zero; } }
     }
 }

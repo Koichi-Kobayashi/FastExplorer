@@ -72,6 +72,25 @@ internal static partial class Program
         }
         finally { PropVariantClear(p); Marshal.FreeHGlobal(p); }
     }
+    private static CloudStatusPresentation CheckUnsupportedWithoutException(Func<CloudStatusPresentation> decode, string scenario)
+    {
+        bool sawInvalidData = false;
+        void OnFirstChance(object? sender, System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs args)
+        {
+            if (args.Exception is InvalidDataException) sawInvalidData = true;
+        }
+
+        AppDomain.CurrentDomain.FirstChanceException += OnFirstChance;
+        try
+        {
+            var result = decode();
+            Check(result.Outcome == CloudPresentationOutcome.Unsupported && result.Badges.Count == 0, scenario);
+            Check(!sawInvalidData, scenario + " does not throw even when first-chance exceptions are enabled");
+            return result;
+        }
+        finally { AppDomain.CurrentDomain.FirstChanceException -= OnFirstChance; }
+    }
+
     private static void PresentationChecks()
     {
         var worker = new StaDispatcherWorker();
@@ -96,20 +115,21 @@ internal static partial class Program
         Check(DecodeTest(null, 1).Outcome == CloudPresentationOutcome.NotProvided, "VT_NULL");
         Check(DecodeTest(null, 19).Outcome == CloudPresentationOutcome.Unsupported, "wrong outer type");
         Check(DecodeTest(null, 0, unchecked((int)0x80004005)).Outcome == CloudPresentationOutcome.Failed, "HRESULT failure");
-        Check(DecodeTest([]).Outcome == CloudPresentationOutcome.Unsupported, "empty blob");
+        CheckUnsupportedWithoutException(() => DecodeTest([]), "empty blob");
         Check(DecodeTest([0, 0, 0, 0, 0, 0, 0, 0]).Outcome != CloudPresentationOutcome.Success, "invalid serialized store");
-        Check(DecodeTest(Ui(nested, flag: 99u)).Outcome == CloudPresentationOutcome.Unsupported, "unobserved display flag");
-        Check(DecodeTest(Ui(nested, state: 999u)).Outcome == CloudPresentationOutcome.Unsupported, "unknown UI sync state");
-        Check(DecodeTest(Ui(nested, state: "wrong type")).Outcome == CloudPresentationOutcome.Unsupported, "incorrect inner property type");
-        Check(DecodeTest(Ui(nested, order: "prop:System.SomeFutureProperty")).Outcome == CloudPresentationOutcome.Unsupported, "unrecognized presentation list");
+        var unsupported = CheckUnsupportedWithoutException(() => DecodeTest(Ui(nested, flag: 99u)), "unobserved display flag");
+        CheckUnsupportedWithoutException(() => DecodeTest(Ui(nested, state: 999u)), "unknown UI sync state");
+        CheckUnsupportedWithoutException(() => DecodeTest(Ui(nested, state: "wrong type")), "incorrect inner property type");
+        CheckUnsupportedWithoutException(() => DecodeTest(Ui(nested, order: "prop:System.SomeFutureProperty")), "unrecognized presentation list");
         var reversed = DecodeTest(Ui(nested, order: "prop:System.StorageProviderCustomStates;System.StorageProviderState"));
         Check(reversed.Badges.Select(b => b.ImageReference).SequenceEqual([extra, sync, sync]), "returned property order honored");
         var partial = SerializeTestStore(("System.ItemCustomState.IconReferences", new[] { extra }));
-        Check(DecodeTest(Ui(partial)).Outcome == CloudPresentationOutcome.Unsupported, "incomplete custom vectors rejected as a whole");
+        CheckUnsupportedWithoutException(() => DecodeTest(Ui(partial)), "incomplete custom vectors rejected as a whole");
         var wrong = SerializeTestStore(("System.ItemCustomState.IconReferences", 1u));
-        Check(DecodeTest(Ui(wrong)).Outcome == CloudPresentationOutcome.Unsupported, "wrong vector type rejected");
+        CheckUnsupportedWithoutException(() => DecodeTest(Ui(wrong)), "wrong vector type rejected");
         Check(DecodeTest(Ui(new byte[] { 1, 2, 3, 4 })).Outcome != CloudPresentationOutcome.Success, "nested storage conversion failure");
-        Check(CloudStatusPresentationNative.Compose(StatusOrder, 3, 2, ["a"], ["x"], [extra], _ => null).Outcome != CloudPresentationOutcome.Success, "missing sync reference never yields custom only");
+        CheckUnsupportedWithoutException(() => CloudStatusPresentationNative.Compose(StatusOrder, 3, 2, ["a"], ["x"], [extra], _ => null),
+            "missing sync reference never yields custom only");
         Check(CloudStatusPresentationNative.Compose(StatusOrder, 3, 2, ["a"], ["x"], [""], _ => sync).Outcome != CloudPresentationOutcome.Success, "empty custom reference rejects entire presentation");
         Check(CloudStatusPresentationNative.Compose(StatusOrder, 3, 2, ["a"], [], [extra], _ => sync).Outcome != CloudPresentationOutcome.Success, "mismatching vector lengths");
         var bitmap = Run(CloudStatusImages.Shared.GetReferenceAsync(sync, 16, 96, "Light"));
@@ -179,6 +199,14 @@ internal static partial class Program
             Check(view.ClipToBounds, "narrow layout clips instead of increasing row height");
             Interlocked.Exchange(ref current, noCustom); session.Refresh(); WaitFor(view, () => view.UsesPresentation && view.DisplayedImages.Count == 1, $"{theme}/{size}/refresh-single");
             Check(view.DisplayedStatus!.State == CloudItemState.AvailableLocally && !((string)view.ToolTip).Contains("Provider label"), "F5 updates presentation with unchanged synchronization");
+            if (theme == "Light" && size == 16)
+            {
+                Interlocked.Exchange(ref current, unsupported);
+                session.Refresh();
+                WaitFor(view, () => view.DisplayedStatus?.Presentation == unsupported && view.DisplayedImage != null, "unsupported-format-fallback");
+                Check(!view.UsesPresentation && view.DisplayedImages.Count == 1 && view.DisplayedStatus!.State == CloudItemState.AvailableLocally,
+                    "An unsupported presentation keeps the independently read synchronization icon.");
+            }
             current = full with { Badges = [new(sync), new(@"C:\missing\resource.dll,-1", "must not show")] };
             session.Refresh(); WaitFor(view, () => view.DisplayedStatus?.Presentation == current && view.DisplayedImage != null, $"{theme}/{size}/bad-image-fallback");
             Check(!view.UsesPresentation && view.DisplayedImages.Count == 1 && !((string)view.ToolTip).Contains("must not show"), "bad image uses previous synchronization representation");

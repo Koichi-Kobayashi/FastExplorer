@@ -71,6 +71,7 @@ public partial class ExplorerPage
         private ExplorerTab? tab;
         private TrialGrid? grid;
         private IndexedFileView? rows;
+        private TrialCloudStatus? cloudStatus;
         private bool publishingSelection;
         private DispatcherOperation? pendingRefresh;
         private bool resetScrollOnRefresh;
@@ -206,6 +207,7 @@ public partial class ExplorerPage
             trial.MouseRightButtonUp += OpenContextMenu;
             trial.PreviewKeyDown += OpenByKeyboard;
             host.Children.Add(trial);
+            cloudStatus = new TrialCloudStatus(trial, host, indexed, model, page.ViewModel.TabSettingsService);
         }
 
         private static TrialGrid CreateGrid(ExplorerViewModel model)
@@ -348,6 +350,8 @@ public partial class ExplorerPage
             trial.PreviewMouseWheel -= ZoomTrialByWheel;
             trial.PreviewMouseLeftButtonDown -= OpenByMouse;
             DetachFileDrag(trial);
+            cloudStatus?.Dispose();
+            cloudStatus = null;
             trial.MouseRightButtonUp -= OpenContextMenu;
             trial.PreviewKeyDown -= OpenByKeyboard;
             host.Children.Remove(trial);
