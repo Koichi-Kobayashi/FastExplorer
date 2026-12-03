@@ -5,7 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
-using System.Windows.Media;
+
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
@@ -30,8 +30,8 @@ internal static partial class Program
             Read(tags, new FileSystemItem { TagsText = "重要, 確認済み" }) == "重要, 確認済み",
             "The type and tags columns read the extension and tag names from the existing file model.");
         var iconSize = name.GetType().GetProperty("LeadingImageSize")!;
-        var getImage = (Delegate)name.GetType().GetProperty("LeadingImageSelector")!.GetValue(name)!;
-        Assert(getImage.DynamicInvoke(view.GetItemAt(1)) is ImageSource, "The name column draws the file's icon.");
+        Assert(name.GetType().GetProperty("LeadingImageSelector")!.GetValue(name) is Delegate,
+            "The name column reserves space for the Shell icon.");
         var getTextBounds = type.GetMethod("GetVisibleCellTextBounds")!;
 
         var settings = service.GetSettings();

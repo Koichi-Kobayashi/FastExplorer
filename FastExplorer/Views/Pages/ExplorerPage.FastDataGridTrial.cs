@@ -11,7 +11,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using FastDataGrid;
 using FastExplorer.Helpers;
-using FastExplorer.Helpers.Converter;
+
 using FastExplorer.Models;
 using FastExplorer.ViewModels.Pages;
 using TrialGrid = FastDataGrid.FastDataGrid;
@@ -72,6 +72,7 @@ public partial class ExplorerPage
         private TrialGrid? grid;
         private IndexedFileView? rows;
         private TrialCloudStatus? cloudStatus;
+        private TrialFileIcons? fileIcons;
         private bool publishingSelection;
         private DispatcherOperation? pendingRefresh;
         private bool resetScrollOnRefresh;
@@ -186,7 +187,7 @@ public partial class ExplorerPage
             if (ReferenceEquals(rows?.View, view)) return;
             RemoveGrid();
 
-            var trial = CreateGrid(model);
+            var trial = CreateGrid(model, out var name);
             var indexed = new IndexedFileView(view);
             trial.ItemsSource = indexed;
             trial.SelectedItem = model.SelectedItem;
@@ -208,9 +209,10 @@ public partial class ExplorerPage
             trial.PreviewKeyDown += OpenByKeyboard;
             cloudStatus = new TrialCloudStatus(trial, host, indexed, model, page.ViewModel.TabSettingsService);
             host.Children.Add(trial);
+            fileIcons = new TrialFileIcons(trial, host, indexed, name, page.TrialShellOverlayCache);
         }
 
-        private static TrialGrid CreateGrid(ExplorerViewModel model)
+        private static TrialGrid CreateGrid(ExplorerViewModel model, out FastDataGridTextColumn name)
         {
             var result = new TrialGrid
             {
@@ -249,13 +251,12 @@ public partial class ExplorerPage
                 new Binding(nameof(ExplorerViewModel.ListViewFontSize)) { Source = model });
             AutomationProperties.SetAutomationId(result, "FastDataGridTrial");
             AutomationProperties.SetName(result, "FastDataGrid (Experimental)");
-            var icons = new FileIconConverter();
-            var name = AddText("name", "Name", "名前", nameof(FileSystemItem.VisibleName), 356);
+            name = AddText("name", "Name", "名前", nameof(FileSystemItem.VisibleName), 356);
             name.ShowSelectionHighlight = true;
             name.CanStartMarqueeSelection = false;
             name.LeadingImageSize = model.DetailsIconSize;
-            name.LeadingImageSelector = item => item is FileSystemItem file
-                ? icons.Convert(file, typeof(ImageSource), null!, CultureInfo.CurrentCulture) as ImageSource : null;
+            // 名前の前に画像の幅を確保し、見えている行に ShellIconImage を配置する。
+            name.LeadingImageSelector = _ => null;
             AddText("size", "Size", "サイズ", nameof(FileSystemItem.FormattedSize), 100);
             AddText("type", "Type", "種類", nameof(FileSystemItem.Extension), 90);
             AddText("modified", "LastModified", "更新日時", nameof(FileSystemItem.FormattedDate), 200);
@@ -350,6 +351,8 @@ public partial class ExplorerPage
             trial.PreviewMouseWheel -= ZoomTrialByWheel;
             trial.PreviewMouseLeftButtonDown -= OpenByMouse;
             DetachFileDrag(trial);
+            fileIcons?.Dispose();
+            fileIcons = null;
             cloudStatus?.Dispose();
             cloudStatus = null;
             trial.MouseRightButtonUp -= OpenContextMenu;

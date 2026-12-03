@@ -113,34 +113,19 @@ public partial class ExplorerPage
             }
 
             if (overlay is null) ShowBadges();
-            int columnIndex = trial.Columns.IndexOf(column);
-            var offset = trial.VerticalOffset;
-            var rowHeight = trial.RowHeight;
-            int first = (int)Math.Min(source.Count, Math.Floor(offset / rowHeight));
-            int end = (int)Math.Min(source.Count, Math.Ceiling((offset + scroll.ViewportHeight) / rowHeight));
-            if (first >= end || columnIndex < 0 || scroll.ViewportHeight <= 0)
+            if (!TryGetTrialColumnViewport(trial, scroll, trial.Columns.IndexOf(column), out var viewport))
             {
                 ClearBadges();
                 return;
             }
 
-            var firstCell = trial.GetVisibleCellBounds(first, columnIndex);
-            var lastCell = trial.GetVisibleCellBounds(end - 1, columnIndex);
-            if (firstCell.IsEmpty || lastCell.IsEmpty)
-            {
-                ClearBadges();
-                return;
-            }
-
-            var topLeft = trial.TranslatePoint(firstCell.TopLeft, overlay!);
-            var bottomRight = trial.TranslatePoint(lastCell.BottomRight, overlay!);
-            var bounds = new Rect(topLeft, bottomRight);
+            var bounds = new Rect(trial.TranslatePoint(viewport.Bounds.TopLeft, overlay!),
+                trial.TranslatePoint(viewport.Bounds.BottomRight, overlay!));
             if (clip!.Rect != bounds) clip.Rect = bounds;
 
-            // セルが途中で切れても画像の位置をずらさず、表示領域の境界でクリップする。
-            double clippedWidth = Math.Max(0, trial.HorizontalOffset - trial.Columns.Take(columnIndex).Sum(c => c.Width));
-            double left = topLeft.X - clippedWidth + CellPadding;
-            double top = topLeft.Y - (offset - first * rowHeight);
+            var origin = trial.TranslatePoint(new Point(viewport.ColumnLeft + CellPadding, viewport.FirstRowTop), overlay!);
+            int first = viewport.First, end = viewport.End;
+            double rowHeight = trial.RowHeight;
             double iconSize = model.CloudStatusIconSize;
             bool viewportChanged = firstDrawn != first || endDrawn != end;
             for (int row = firstDrawn; row < Math.Min(first, endDrawn); row++) RemoveBadge(row);
@@ -159,8 +144,8 @@ public partial class ExplorerPage
                 }
                 badge.Item = item;
                 badge.Height = iconSize;
-                Canvas.SetLeft(badge, left);
-                Canvas.SetTop(badge, top + (row - first) * rowHeight + (rowHeight - iconSize) / 2);
+                Canvas.SetLeft(badge, origin.X);
+                Canvas.SetTop(badge, origin.Y + (row - first) * rowHeight + (rowHeight - iconSize) / 2);
             }
             firstDrawn = first;
             endDrawn = end;
@@ -215,12 +200,7 @@ public partial class ExplorerPage
         private void ShowBadges()
         {
             clip = new RectangleGeometry();
-            overlay = new Canvas { IsHitTestVisible = false, Clip = clip };
-            Grid.SetRow(overlay, Grid.GetRow(trial));
-            Grid.SetColumn(overlay, Grid.GetColumn(trial));
-            Grid.SetRowSpan(overlay, Grid.GetRowSpan(trial));
-            Grid.SetColumnSpan(overlay, Grid.GetColumnSpan(trial));
-            host.Children.Insert(host.Children.IndexOf(trial) + 1, overlay);
+            overlay = AddTrialColumnOverlay(trial, host, clip);
             trial.LayoutUpdated += LayoutChanged;
             scroll.ScrollChanged += ScrollChanged;
             source.CollectionChanged += RowsChanged;
