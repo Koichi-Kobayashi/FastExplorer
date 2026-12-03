@@ -87,7 +87,51 @@ internal static partial class Program
         Pump();
         Assert(tab.ViewModel.CurrentPath == folder, "The empty body opens its parent folder.");
 
-        Task? Click(Point position) => (Task?)dispatchClick.Invoke(page, [trial, tab, source, position]);
+        var active = ActiveTrial();
+        var bounds = type.GetMethod("GetVisibleCellBounds")!;
+        var columns = type.GetProperty("Columns")!.GetValue(active)!;
+        var move = columns.GetType().GetMethod("Move")!;
+        Task? fromRight;
+        move.Invoke(columns, [0, 1]);
+        try
+        {
+            Pump();
+            Assert(Click(Cell(active, 0, 0), active) is null, "A column moved to the left of the name is not a parent target.");
+            fromRight = Click(Cell(active, 0, 2), active);
+            Assert(fromRight is not null, "A populated cell to the right of the moved name targets the parent.");
+        }
+        finally { move.Invoke(columns, [1, 0]); }
+        Await(fromRight!);
+        Pump();
+        Assert(tab.ViewModel.CurrentPath == Path.GetDirectoryName(folder), "A right-side data cell opens the parent folder.");
+
+        Await(tab.ViewModel.TryNavigateToPathAsync(folder));
+        Pump();
+        active = ActiveTrial();
+        var folderRow = view.IndexOf(source.First(item => item.IsDirectory && item.Name == "subfolder"));
+        var enter = Click(Cell(active, folderRow, 0), active);
+        Assert(enter is not null, "The name cell still dispatches opening the folder.");
+        Await(enter!);
+        Pump();
+        Assert(tab.ViewModel.CurrentPath == Path.Combine(folder, "subfolder"), "The name cell opens the clicked folder.");
+        Await(tab.ViewModel.TryNavigateToPathAsync(folder));
+        Pump();
+
+        FrameworkElement ActiveTrial() => Descendants<FrameworkElement>(page).Single(element =>
+            element.IsVisible && AutomationProperties.GetAutomationId(element) == "FastDataGridTrial");
+
+        Point Cell(FrameworkElement target, int row, int column)
+        {
+            var rect = (Rect)bounds.Invoke(target, [row, column])!;
+            Assert(!rect.IsEmpty, "The test cell is visible.");
+            return new Point(rect.Left + 8, rect.Top + 8);
+        }
+
+        Task? Click(Point position, FrameworkElement? target = null)
+        {
+            target ??= trial;
+            return (Task?)dispatchClick.Invoke(page, [target, tab, type.GetProperty("ItemsSource")!.GetValue(target), position]);
+        }
         TextBox? Editor() => Descendants<TextBox>(page)
             .SingleOrDefault(box => AutomationProperties.GetAutomationId(box) == "FastDataGridTrialRename");
 

@@ -5750,23 +5750,7 @@ namespace FastExplorer.Views.Pages
                 // DataGrid上の場合、ドロップ先を示すテキストをホバー表示
                 if (dataGrid != null)
                 {
-                    // スクリーン座標を取得
-                    var screenPos = dataGrid.PointToScreen(point);
-                    
-                    // フォルダー名を取得
-                    var folderName = System.IO.Path.GetFileName(destinationPath);
-                    if (string.IsNullOrEmpty(folderName))
-                    {
-                        // ルートドライブの場合（例: "C:\"）
-                        folderName = destinationPath;
-                    }
-                    
-                    // 多言語化: 「{フォルダー名} へ移動」または「{フォルダー名} へコピー」の形式で表示
-                    // MoveToFolder / CopyToFolder キーを使用（例: "{0} へ移動" / "Move to {0}"）
-                    var text = isCopy 
-                        ? string.Format(Helpers.LocalizationHelper.GetString("CopyToFolder") ?? "{0} へコピー", folderName)
-                        : string.Format(Helpers.LocalizationHelper.GetString("MoveToFolder") ?? "{0} へ移動", folderName);
-                    ShowDragDropTextPopup(text, screenPos);
+                    ShowFileDropDestination(destinationPath, isCopy, dataGrid.PointToScreen(point));
                 }
                 else
                 {
@@ -6166,46 +6150,27 @@ namespace FastExplorer.Views.Pages
                 return;
             }
 
-            var sourcePaths = FileDropInput.GetPaths(e.Data);
-            string? firstSourcePath = sourcePaths.FirstOrDefault();
+            var operation = DropFileItemsAsync(e.Data, destinationPath, e.KeyStates, e.AllowedEffects, out var reportedEffect);
+            e.Effects = reportedEffect;
+            await operation;
+        }
 
-            if (sourcePaths.Count == 0 || string.IsNullOrEmpty(firstSourcePath))
-            {
-                e.Handled = true;
-                return;
-            }
+        private Task<bool> DropFileItemsAsync(IDataObject data, string destinationPath,
+            DragDropKeyStates keys, DragDropEffects allowed, out DragDropEffects reportedEffect)
+        {
+            var sourcePaths = FileDropInput.GetPaths(data);
+            sourcePaths.RemoveAll(path => !System.IO.Path.IsPathFullyQualified(path) ||
+                ViewModels.Pages.ExplorerPageViewModel.IsNoOpDrop(path, destinationPath) ||
+                FileDropInput.GetEffect(path, destinationPath, keys, allowed) == DragDropEffects.None);
+            reportedEffect = DragDropEffects.None;
+            if (sourcePaths.Count == 0) return Task.FromResult(false);
 
-            sourcePaths.RemoveAll(path => ViewModels.Pages.ExplorerPageViewModel.IsNoOpDrop(path, destinationPath) ||
-                FileDropInput.GetEffect(path, destinationPath, e.KeyStates, e.AllowedEffects) == DragDropEffects.None);
-            if (sourcePaths.Count == 0)
-            {
-                e.Effects = DragDropEffects.None;
-                return;
-            }
-            firstSourcePath = sourcePaths[0];
-
-            // e.Effectsを再計算（DragOverで設定された値が正しく反映されない場合に備えて）
-            // ドライブが異なる場合はコピー、同じ場合は移動
-            e.Effects = FileDropInput.GetEffect(firstSourcePath, destinationPath, e.KeyStates, e.AllowedEffects);
-            if (e.Effects == DragDropEffects.None) return;
-            if (!FileDropInput.HasInternalItems(e.Data)) e.Effects = DragDropEffects.None;
-            bool forceCopy = FileDropInput.ForceCopy(e.KeyStates, e.AllowedEffects);
-
-#if DEBUG
-            // ドロップは頻度が高くないが、通常運用では不要なためログは出さない
-#endif
-
-            // ViewModelのメソッドを使用してドロップ処理を実行
-            // 各項目のドライブを個別に判定する。e.Effects は代表項目の表示にのみ使う。
-            bool anySuccess = await ViewModel.DropItemsAsync(sourcePaths, destinationPath, isCopy: forceCopy,
-                forceMove: FileDropInput.ForceMove(e.KeyStates));
-
-            // FileSystemWatcherが自動的にファイル変更を検知して更新するため、明示的なRefreshは不要
-            // ドロップ先のタブと移動元のディレクトリを開いているタブは、FileSystemWatcherが監視しているため
-            // ファイルやフォルダーの変更が検出されると自動的にListViewが更新される
-            //
-            // anySuccess が false の場合も OS に処理を渡さない（予期しない別名コピー等を防ぐ）
-            // e.Handled は冒頭で true に設定済み。
+            // 外部のドラッグ元には移動完了を返さず、元項目の削除を転送処理に一任する。
+            if (FileDropInput.HasInternalItems(data))
+                reportedEffect = FileDropInput.GetEffect(sourcePaths[0], destinationPath, keys, allowed);
+            // 各項目のコピー・移動と履歴登録は共通処理に任せ、一覧はファイル監視で更新する。
+            return ViewModel.DropItemsAsync(sourcePaths, destinationPath, FileDropInput.ForceCopy(keys, allowed),
+                FileDropInput.ForceMove(keys));
         }
 
         /// <summary>
@@ -6284,6 +6249,16 @@ namespace FastExplorer.Views.Pages
             }
 
             return null;
+        }
+
+        private void ShowFileDropDestination(string destinationPath, bool isCopy, Point screenPosition)
+        {
+            var folderName = System.IO.Path.GetFileName(destinationPath);
+            if (string.IsNullOrEmpty(folderName)) folderName = destinationPath;
+            var text = isCopy
+                ? string.Format(Helpers.LocalizationHelper.GetString("CopyToFolder") ?? "{0} へコピー", folderName)
+                : string.Format(Helpers.LocalizationHelper.GetString("MoveToFolder") ?? "{0} へ移動", folderName);
+            ShowDragDropTextPopup(text, screenPosition);
         }
 
         /// <summary>

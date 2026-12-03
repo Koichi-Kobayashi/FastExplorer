@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using FastDataGrid;
 using FastExplorer.Helpers;
 using FastExplorer.Helpers.Converter;
@@ -31,13 +32,15 @@ public partial class ExplorerPage
     private Task? OpenTrialHitAsync(TrialGrid trial, ExplorerTab targetTab, IReadOnlyList<FileSystemItem> source, Point point)
     {
         if (!trial.IsBodyPoint(point)) return null;
-        var hit = trial.HitTestCell(point);
-        // 右側や末尾の余白では選択中の項目を開かず、親フォルダーへ移動する。
-        if (hit is null)
-            return NavigateWithListFocusAsync(targetTab,
-                () => targetTab.ViewModel.NavigateToParentDirectoryCommand.ExecuteAsync(null));
-        return hit.Value.Row >= 0 && trial.Columns[hit.Value.Column].AutomationId == "name"
-            ? OpenFileListItemAsync(targetTab, source[hit.Value.Row]) : null;
+        if (trial.HitTestCell(point) is { Row: >= 0 } hit)
+        {
+            if (trial.Columns[hit.Column].AutomationId == "name")
+                return OpenFileListItemAsync(targetTab, source[hit.Row]);
+            // 列を入れ替えた場合も、現在の名前列より右にあるセルを余白として扱う。
+            if (!trial.Columns.Take(hit.Column).Any(column => column.AutomationId == "name")) return null;
+        }
+        return NavigateWithListFocusAsync(targetTab,
+            () => targetTab.ViewModel.NavigateToParentDirectoryCommand.ExecuteAsync(null));
     }
 
     private bool ShowTrialContextMenu(TrialGrid trial, ExplorerTab targetTab, IReadOnlyList<FileSystemItem> source,
@@ -69,14 +72,15 @@ public partial class ExplorerPage
         private TrialGrid? grid;
         private IndexedFileView? rows;
         private bool publishingSelection;
+        private DispatcherOperation? pendingRefresh;
+        private bool resetScrollOnRefresh;
 
         internal void Attach()
         {
             standard.DataContextChanged += DataContextChanged;
             standard.Unloaded += Unloaded;
             PropertyChangedEventManager.AddHandler(page.ViewModel, ViewChanged, nameof(ExplorerPageViewModel.IsSplitPaneEnabled));
-            SetTab(standard.DataContext as ExplorerTab);
-            Refresh();
+            QueueRefresh();
         }
 
         private void SetTab(ExplorerTab? next)
@@ -98,10 +102,31 @@ public partial class ExplorerPage
             }
         }
 
-        private void DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+        private void DataContextChanged(object sender, DependencyPropertyChangedEventArgs e) => QueueRefresh();
+
+        private void QueueRefresh()
         {
-            RemoveGrid();
-            SetTab(e.NewValue as ExplorerTab);
+            if (pendingRefresh is not null) return;
+            // DataContext の継承中は WPF が論理ツリーを走査しているため、一覧の付け替えは通知の終了後に行う。
+            pendingRefresh = standard.Dispatcher.InvokeAsync(ApplyPendingRefresh, DispatcherPriority.Loaded);
+        }
+
+        private void ApplyPendingRefresh()
+        {
+            pendingRefresh = null;
+            var next = standard.DataContext as ExplorerTab;
+            // 続けて切り替えられた場合は、最後に選ばれたタブの表示だけを構成する。
+            if (!ReferenceEquals(tab, next))
+            {
+                RemoveGrid();
+                SetTab(next);
+            }
+            if (resetScrollOnRefresh)
+            {
+                resetScrollOnRefresh = false;
+                CloseRename(restoreFocus: false);
+                grid?.ScrollToOffsets(0, 0);
+            }
             Refresh();
         }
 
@@ -128,9 +153,8 @@ public partial class ExplorerPage
                     if (grid is not null && tab is not null) UpdateTrialSortIndicator(grid, tab.ViewModel);
                     break;
                 case nameof(ExplorerViewModel.CurrentPath):
-                    CloseRename(restoreFocus: false);
-                    grid?.ScrollToOffsets(0, 0);
-                    Refresh();
+                    resetScrollOnRefresh = true;
+                    QueueRefresh();
                     break;
                 case nameof(ExplorerPageViewModel.IsSplitPaneEnabled):
                 case nameof(ExplorerViewModel.ViewMode):
@@ -142,7 +166,7 @@ public partial class ExplorerPage
                 case nameof(ExplorerViewModel.FilteredItemsView):
                 case "":
                 case null:
-                    Refresh();
+                    QueueRefresh();
                     break;
             }
         }
@@ -178,6 +202,7 @@ public partial class ExplorerPage
             trial.Sorting += SortTrialColumn;
             trial.PreviewMouseWheel += ZoomTrialByWheel;
             trial.PreviewMouseLeftButtonDown += OpenByMouse;
+            AttachFileDrag(trial);
             trial.MouseRightButtonUp += OpenContextMenu;
             trial.PreviewKeyDown += OpenByKeyboard;
             host.Children.Add(trial);
@@ -286,6 +311,11 @@ public partial class ExplorerPage
         private async void OpenByMouse(object sender, MouseButtonEventArgs e)
         {
             if (renamePending) renameInputRevision++;
+            if (e.ClickCount == 1)
+            {
+                BeginFileDragPress(e);
+                return;
+            }
             if (e.ClickCount != 2 || grid is null || rows is null || tab is null ||
                 page.OpenTrialHitAsync(grid, tab, rows, e.GetPosition(grid)) is not { } action) return;
             e.Handled = true;
@@ -317,6 +347,7 @@ public partial class ExplorerPage
             trial.Sorting -= SortTrialColumn;
             trial.PreviewMouseWheel -= ZoomTrialByWheel;
             trial.PreviewMouseLeftButtonDown -= OpenByMouse;
+            DetachFileDrag(trial);
             trial.MouseRightButtonUp -= OpenContextMenu;
             trial.PreviewKeyDown -= OpenByKeyboard;
             host.Children.Remove(trial);
@@ -329,6 +360,9 @@ public partial class ExplorerPage
 
         private void Unloaded(object sender, RoutedEventArgs e)
         {
+            pendingRefresh?.Abort();
+            pendingRefresh = null;
+            resetScrollOnRefresh = false;
             standard.Unloaded -= Unloaded;
             standard.DataContextChanged -= DataContextChanged;
             PropertyChangedEventManager.RemoveHandler(page.ViewModel, ViewChanged, nameof(ExplorerPageViewModel.IsSplitPaneEnabled));

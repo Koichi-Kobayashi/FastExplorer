@@ -95,6 +95,7 @@ internal static partial class Program
                 CheckDetailsTheme(app, service, standard, TrialVisual()!, vm);
                 CheckTrialColumns(window, TrialVisual()!, tab, view, service);
                 CheckTrialInteractions(page, window, tab, folder, TrialVisual()!, view);
+                CheckTrialFileDragDrop(page, tab, TrialVisual()!, folder);
                 model.SetGroupBy("Name");
                 Pump();
                 Assert(TrialVisual() is null && standard.IsVisible && ReferenceEquals(standard.ItemsSource, view),
@@ -106,6 +107,7 @@ internal static partial class Program
                 Pump();
                 Assert(TrialVisual() is { } next && Descendants<ScrollViewer>(next).First().VerticalOffset == 0,
                     "Navigation to another folder starts at the top of the trial list.");
+                CheckTrialDownloadsTabSwitch(page, vm, tab, service, root);
                 vm.ToggleSplitPaneCommand.Execute(null);
                 Pump();
                 Assert(TrialVisual() is null && Descendants<DataGrid>(page).Any(grid => grid.IsVisible),
@@ -121,5 +123,67 @@ internal static partial class Program
         FrameworkElement? TrialVisual() => Descendants<FrameworkElement>(page)
             .SingleOrDefault(element => AutomationProperties.GetAutomationId(element) == "FastDataGridTrial");
         static double Median(List<double> times) => times.Order().ElementAt(times.Count / 2);
+    }
+
+    private static void CheckTrialDownloadsTabSwitch(ExplorerPage page, ExplorerPageViewModel vm,
+        ExplorerTab normal, WindowSettingsService service, string root)
+    {
+        var directory = Directory.CreateDirectory(Path.Combine(root, "downloads-switch-fixture")).FullName;
+        File.WriteAllText(Path.Combine(directory, "download.txt"), "fixture");
+        var downloads = Tab("Grouped downloads", service);
+        downloads.ViewModel.ViewMode = ViewMode.Details;
+        Await(downloads.ViewModel.TryNavigateToPathAsync(directory));
+        // 一時フォルダーで実際のダウンロード表示と同じ日付グループを使う。
+        downloads.ViewModel.IsDownloadsView = true;
+        var downloadsView = (System.Windows.Data.ListCollectionView)downloads.ViewModel.FilteredItemsView!;
+        Assert(downloads.ViewModel.IsGroupingEnabled && downloadsView.GroupDescriptions.Count == 1,
+            "The downloads fixture uses the Downloads date grouping.");
+
+        var previousMode = vm.TabDisplayMode;
+        vm.Tabs.Add(downloads);
+        vm.ChangeTabDisplayModeCommand.Execute(TabDisplayMode.Side);
+        Pump();
+        var strip = Descendants<FastExplorer.Controls.SideTabStrip>(page).Single(strip => strip.IsVisible);
+        var list = (ListBox)strip.FindName("TabList");
+        var logicalTreeErrors = 0;
+        EventHandler<System.Runtime.ExceptionServices.FirstChanceExceptionEventArgs> watch = (_, args) =>
+        {
+            if (args.Exception is InvalidOperationException &&
+                args.Exception.StackTrace?.Contains("FrameworkElement.RemoveLogicalChild", StringComparison.Ordinal) == true)
+                logicalTreeErrors++;
+        };
+        AppDomain.CurrentDomain.FirstChanceException += watch;
+        try
+        {
+            Assert(TrialVisible(), "The normal tab starts on the trial grid.");
+            Select(downloads);
+            Pump();
+            Assert(logicalTreeErrors == 0, "Switching side tabs must not remove the trial grid during WPF's inherited-data walk.");
+            Assert(ReferenceEquals(vm.SelectedTab, downloads) && !TrialVisible() &&
+                Descendants<DataGrid>(page).Any(grid => grid.Name == "FileDataGrid" && grid.IsVisible &&
+                    ReferenceEquals(grid.ItemsSource, downloadsView)),
+                "Grouped Downloads shows its standard DataGrid and original binding.");
+
+            Select(normal);
+            Pump();
+            Assert(ReferenceEquals(vm.SelectedTab, normal) && TrialVisible(), "Returning to the normal tab restores the trial.");
+            Select(downloads);
+            Select(normal);
+            Pump();
+            Assert(logicalTreeErrors == 0 && ReferenceEquals(vm.SelectedTab, normal) && TrialVisible(),
+                "Two switches before dispatch settle on the latest tab.");
+        }
+        finally
+        {
+            AppDomain.CurrentDomain.FirstChanceException -= watch;
+            vm.SelectedTab = normal;
+            vm.Tabs.Remove(downloads);
+            vm.ChangeTabDisplayModeCommand.Execute(previousMode);
+            Pump();
+        }
+
+        void Select(ExplorerTab tab) => list.SetCurrentValue(System.Windows.Controls.Primitives.Selector.SelectedItemProperty, tab);
+        bool TrialVisible() => Descendants<FrameworkElement>(page).Any(element => element.IsVisible &&
+            AutomationProperties.GetAutomationId(element) == "FastDataGridTrial");
     }
 }
