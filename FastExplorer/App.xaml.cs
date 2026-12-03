@@ -638,6 +638,7 @@ namespace FastExplorer
                     mainDictionary["ApplicationBackgroundBrush"] = mainBrush;
                     Helpers.DialogSurfaces.UpdatePalette(mainDictionary, mainColor);
                     mainDictionary["TabAndNavigationBackgroundBrush"] = secondaryBrush;
+                    UpdateFileDetailsPalette(mainDictionary, secondaryColor, isDark: false);
 
                     // アクセントカラー（タブとステータスバー用）を更新
                     mainDictionary["AccentFillColorDefaultBrush"] = mainBrush;
@@ -722,6 +723,7 @@ namespace FastExplorer
                     mainDictionary["ApplicationBackgroundBrush"] = darkMainBrush;
                     Helpers.DialogSurfaces.UpdatePalette(mainDictionary, darkMainBrush.Color);
                     mainDictionary["TabAndNavigationBackgroundBrush"] = darkSecondaryBrush;
+                    UpdateFileDetailsPalette(mainDictionary, darkSecondaryColor, isDark: true);
 
                     // アクセントカラー（タブとステータスバー用）を更新
                     mainDictionary["AccentFillColorDefaultBrush"] = darkMainBrush;
@@ -772,6 +774,25 @@ namespace FastExplorer
             catch
             {
                 // エラーハンドリング：デフォルトのダークテーマカラーの適用に失敗した場合は無視
+            }
+        }
+
+        private static void UpdateFileDetailsPalette(ResourceDictionary resources, Color navigation, bool isDark)
+        {
+            // ナビゲーションの色相を引き継ぎ、一覧を一段明るくする。ダークでは差を小さくして黒基調を保つ。
+            resources["FileDetailsBackgroundBrush"] = Tint(isDark ? 0.04 : 0.5);
+            resources["FileDetailsHeaderBackgroundBrush"] = Tint(isDark ? 0.02 : 0.25);
+            // 背景の色味を通しながら、一覧のホバー色より一段濃くして選択を見分けられるようにする。
+            var selection = new SolidColorBrush(isDark ? Color.FromArgb(0x19, 255, 255, 255) : Color.FromArgb(0x10, 0, 0, 0));
+            selection.Freeze();
+            resources["FileDetailsSelectionBackgroundBrush"] = selection;
+
+            SolidColorBrush Tint(double amount)
+            {
+                byte Blend(byte channel) => (byte)Math.Round(channel + (255 - channel) * amount);
+                var brush = new SolidColorBrush(Color.FromRgb(Blend(navigation.R), Blend(navigation.G), Blend(navigation.B)));
+                brush.Freeze();
+                return brush;
             }
         }
 
@@ -908,6 +929,7 @@ namespace FastExplorer
                             var darkSecondaryBrush = new SolidColorBrush(darkSecondaryColor);
 
                             mainDictionary["ControlFillColorDefaultBrush"] = darkSecondaryBrush;
+                            UpdateFileDetailsPalette(mainDictionary, darkSecondaryColor, isDark: true);
 
                             var controlSecondaryColor = Color.FromRgb(
                                 (byte)(darkSecondaryColor.R < 245 ? darkSecondaryColor.R + 10 : 255),
@@ -958,6 +980,7 @@ namespace FastExplorer
                                 mainDictionary["ApplicationBackgroundBrush"] = lightMainBrush;
                                 Helpers.DialogSurfaces.UpdatePalette(mainDictionary, lightMainBrush.Color);
                                 mainDictionary["TabAndNavigationBackgroundBrush"] = lightSecondaryBrush;
+                                UpdateFileDetailsPalette(mainDictionary, lightSecondaryBrush.Color, isDark: false);
                                 mainDictionary["ControlFillColorDefaultBrush"] = lightSecondaryBrush;
                                 mainDictionary["ControlFillColorSecondaryBrush"] = lightControlSecondaryBrush;
                                 mainDictionary["AccentFillColorDefaultBrush"] = lightMainBrush;

@@ -15,7 +15,7 @@
   MinHeight="520"
   d:DataContext="{d:DesignInstance local:SettingsWindow,
                                    IsDesignTimeCreatable=False}"
-  ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
+  ui:Design.Background="{DynamicResource FileDetailsBackgroundBrush}"
   ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
   ExtendsContentIntoTitleBar="True"
   Foreground="{DynamicResource TextFillColorPrimaryBrush}"
@@ -67,7 +67,7 @@
     </ControlTemplate>
   </Window.Resources>
 
-  <Grid x:Name="RootGrid" Background="{DynamicResource ApplicationBackgroundBrush}">
+  <Grid x:Name="RootGrid" Background="{DynamicResource FileDetailsBackgroundBrush}">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
@@ -75,6 +75,7 @@
 
     <ui:TitleBar Style="{StaticResource DialogTitleBarStyle}"
       x:Name="TitleBar"
+      Background="{DynamicResource TabAndNavigationBackgroundBrush}"
       Title="{helpers:LocalizationHelperExtension Settings}"
       Grid.Row="0"
       Panel.ZIndex="1000"
@@ -92,7 +93,7 @@
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
 
-      <Border Grid.Column="0" Background="{DynamicResource DialogFooterBackgroundBrush}"
+      <Border Grid.Column="0" Background="{DynamicResource TabAndNavigationBackgroundBrush}"
               BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="0,0,1,0">
         <ui:NavigationView
           x:Name="SettingsNavigationView"
@@ -155,7 +156,7 @@
       <Frame
         x:Name="SettingsContentFrame"
         Grid.Column="1"
-        Background="{DynamicResource ApplicationBackgroundBrush}"
+        Background="{DynamicResource FileDetailsBackgroundBrush}"
         NavigationUIVisibility="Hidden" />
     </Grid>
     <ui:ContentDialogHost

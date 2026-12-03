@@ -36,7 +36,7 @@ public partial class ExplorerPage
         if (hit is null)
             return NavigateWithListFocusAsync(targetTab,
                 () => targetTab.ViewModel.NavigateToParentDirectoryCommand.ExecuteAsync(null));
-        return hit.Value.Row >= 0 && trial.Columns[hit.Value.Column].AutomationId is "name" or "icon"
+        return hit.Value.Row >= 0 && trial.Columns[hit.Value.Column].AutomationId == "name"
             ? OpenFileListItemAsync(targetTab, source[hit.Value.Row]) : null;
     }
 
@@ -82,9 +82,20 @@ public partial class ExplorerPage
         private void SetTab(ExplorerTab? next)
         {
             if (ReferenceEquals(tab, next)) return;
-            if (tab is not null) PropertyChangedEventManager.RemoveHandler(tab.ViewModel, ViewChanged, "");
+            if (tab is not null)
+            {
+                PropertyChangedEventManager.RemoveHandler(tab.ViewModel, ViewChanged, "");
+                tab.ViewModel.ItemsViewRefreshing -= ItemsViewRefreshing;
+                tab.ViewModel.ItemsViewRefreshed -= ItemsViewRefreshed;
+            }
+            refreshDepth = 0;
             tab = next;
-            if (tab is not null) PropertyChangedEventManager.AddHandler(tab.ViewModel, ViewChanged, "");
+            if (tab is not null)
+            {
+                PropertyChangedEventManager.AddHandler(tab.ViewModel, ViewChanged, "");
+                tab.ViewModel.ItemsViewRefreshing += ItemsViewRefreshing;
+                tab.ViewModel.ItemsViewRefreshed += ItemsViewRefreshed;
+            }
         }
 
         private void DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -104,6 +115,17 @@ public partial class ExplorerPage
                     break;
                 case nameof(ExplorerViewModel.ListViewItemHeight):
                     if (grid is not null && tab is not null) grid.RowHeight = tab.ViewModel.ListViewItemHeight;
+                    break;
+                case nameof(ExplorerViewModel.DetailsIconSize):
+                    if (grid?.Columns.OfType<FastDataGridTextColumn>().FirstOrDefault(column => column.AutomationId == "name") is { } name &&
+                        tab is not null) name.LeadingImageSize = tab.ViewModel.DetailsIconSize;
+                    break;
+                case nameof(ExplorerViewModel.DetailsGridLinesVisibility):
+                    if (grid is not null && tab is not null) SetTrialGridLines(grid, tab.ViewModel);
+                    break;
+                case nameof(ExplorerViewModel.SortColumn):
+                case nameof(ExplorerViewModel.SortAscending):
+                    if (grid is not null && tab is not null) UpdateTrialSortIndicator(grid, tab.ViewModel);
                     break;
                 case nameof(ExplorerViewModel.CurrentPath):
                     CloseRename(restoreFocus: false);
@@ -153,6 +175,8 @@ public partial class ExplorerPage
             standard.Visibility = Visibility.Collapsed;
             standard.SetValue(ItemsControl.ItemsSourceProperty, null);
             trial.SelectionChanged += SelectionChanged;
+            trial.Sorting += SortTrialColumn;
+            trial.PreviewMouseWheel += ZoomTrialByWheel;
             trial.PreviewMouseLeftButtonDown += OpenByMouse;
             trial.MouseRightButtonUp += OpenContextMenu;
             trial.PreviewKeyDown += OpenByKeyboard;
@@ -166,48 +190,73 @@ public partial class ExplorerPage
                 RowHeight = model.ListViewItemHeight,
                 CanUserMarqueeSelect = true,
                 HighlightSelectionByColumn = true,
-                // 表示順は既存のフィルターと自然順ソートを適用したビューから受け取る。
-                CanUserSortColumns = false,
+                CanUserSortColumns = true,
+                CanUserReorderColumns = true,
                 RowAutomationIdSelector = item => (item as FileSystemItem)?.FullPath
             };
             // リソースを直接参照し、設定画面がブラシを差し替えたときも表示中の一覧に反映する。
-            result.SetResourceReference(TrialGrid.BackgroundProperty, "ApplicationBackgroundBrush");
-            result.SetResourceReference(TrialGrid.HeaderBackgroundProperty, "ControlFillColorDefaultBrush");
+            result.SetResourceReference(TrialGrid.BackgroundProperty, "FileDetailsBackgroundBrush");
+            result.SetResourceReference(TrialGrid.HeaderBackgroundProperty, "FileDetailsHeaderBackgroundBrush");
             result.SetResourceReference(TrialGrid.SeparatorBrushProperty, "ControlStrokeColorDefaultBrush");
-            result.SetResourceReference(TrialGrid.SelectionBackgroundProperty, "AccentFillColorSecondaryBrush");
+
+            result.SetResourceReference(TrialGrid.SelectionBackgroundProperty, "FileDetailsSelectionBackgroundBrush");
+            result.SetResourceReference(TrialGrid.RowHoverBackgroundProperty, "SubtleFillColorTertiaryBrush");
             result.SetResourceReference(TrialGrid.FocusBorderBrushProperty, "TextFillColorSecondaryBrush");
+            // 罫線は背景との濃淡が分かるよう、テーマの補助文字色から半透明のブラシを作って共有する。
+            BindingOperations.SetBinding(result, TrialGrid.HorizontalGridLinesBrushProperty,
+                new Binding(nameof(TrialGrid.FocusBorderBrush))
+                {
+                    Source = result,
+                    Converter = TrialOpacityBrushConverter.GridLine
+                });
+            BindingOperations.SetBinding(result, TrialGrid.VerticalGridLinesBrushProperty,
+                new Binding(nameof(TrialGrid.HorizontalGridLinesBrush)) { Source = result });
             result.SetResourceReference(Control.ForegroundProperty, "TextFillColorPrimaryBrush");
             BindingOperations.SetBinding(result, TrialGrid.MarqueeBackgroundProperty,
                 new Binding(nameof(TrialGrid.SelectionBackground))
                 {
                     Source = result,
-                    Converter = TrialMarqueeBrushConverter.Instance
+                    Converter = TrialOpacityBrushConverter.Marquee
                 });
             BindingOperations.SetBinding(result, Control.FontSizeProperty,
                 new Binding(nameof(ExplorerViewModel.ListViewFontSize)) { Source = model });
             AutomationProperties.SetAutomationId(result, "FastDataGridTrial");
             AutomationProperties.SetName(result, "FastDataGrid (Experimental)");
             var icons = new FileIconConverter();
-            result.Columns.Add(new FastDataGridImageColumn
-            {
-                Width = 36, AutomationId = "icon", ShowSelectionHighlight = true,
-                ValueSelector = item => item is FileSystemItem file
-                    ? icons.Convert(file, typeof(ImageSource), null!, CultureInfo.CurrentCulture) : null
-            });
-            AddText("name", "Name", "名前", nameof(FileSystemItem.VisibleName), 320, true);
-            AddText("modified", "DateModified", "更新日時", nameof(FileSystemItem.FormattedDate), 165);
+            var name = AddText("name", "Name", "名前", nameof(FileSystemItem.VisibleName), 356);
+            name.ShowSelectionHighlight = true;
+            name.CanStartMarqueeSelection = false;
+            name.LeadingImageSize = model.DetailsIconSize;
+            name.LeadingImageSelector = item => item is FileSystemItem file
+                ? icons.Convert(file, typeof(ImageSource), null!, CultureInfo.CurrentCulture) as ImageSource : null;
             AddText("size", "Size", "サイズ", nameof(FileSystemItem.FormattedSize), 100);
+            AddText("type", "Type", "種類", nameof(FileSystemItem.Extension), 90);
+            AddText("modified", "LastModified", "更新日時", nameof(FileSystemItem.FormattedDate), 200);
+            // タグ名は一覧が持つ表示用文字列を再利用し、セルごとのコントロール生成を避ける。
+            AddText("tags", "Tags", "タグ", nameof(FileSystemItem.TagsText), 150);
+            SetTrialGridLines(result, model);
+            UpdateTrialSortIndicator(result, model);
             return result;
 
-            void AddText(string id, string key, string fallback, string path, double width, bool isName = false) =>
-                result.Columns.Add(new FastDataGridTextColumn
+            FastDataGridTextColumn AddText(string id, string key, string fallback, string path, double width)
+            {
+                var column = new FastDataGridTextColumn
                 {
                     AutomationId = id, Header = LocalizationHelper.GetString(key, fallback), Width = width,
-                    Binding = new Binding(path), ShowSelectionHighlight = isName, CanStartMarqueeSelection = !isName
-                });
+                    Binding = new Binding(path), CanStartMarqueeSelection = true
+                };
+                result.Columns.Add(column);
+                return column;
+            }
         }
 
         private void SelectionChanged(object sender, FastDataGridSelectionChangedEventArgs e)
+        {
+            if (refreshDepth == 0) SyncTrialSelection();
+            else selectionChangedDuringRefresh = true;
+        }
+
+        private void SyncTrialSelection()
         {
             if (publishingSelection || grid is null || tab is null) return;
             publishingSelection = true;
@@ -265,6 +314,8 @@ public partial class ExplorerPage
             CloseRename(restoreFocus: false);
             grid = null;
             trial.SelectionChanged -= SelectionChanged;
+            trial.Sorting -= SortTrialColumn;
+            trial.PreviewMouseWheel -= ZoomTrialByWheel;
             trial.PreviewMouseLeftButtonDown -= OpenByMouse;
             trial.MouseRightButtonUp -= OpenContextMenu;
             trial.PreviewKeyDown -= OpenByKeyboard;
@@ -286,16 +337,17 @@ public partial class ExplorerPage
         }
     }
 
-    private sealed class TrialMarqueeBrushConverter : IValueConverter
+    private sealed class TrialOpacityBrushConverter(double opacity) : IValueConverter
     {
-        internal static readonly TrialMarqueeBrushConverter Instance = new();
+        internal static readonly TrialOpacityBrushConverter Marquee = new(0.65);
+        internal static readonly TrialOpacityBrushConverter GridLine = new(0.25);
 
         public object? Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
             if (value is not Brush source) return null;
-            // 矩形はセルの上に描くため、文字が読める濃さにして元のテーマブラシはそのまま共有する。
+            // 色の変化を追従しながら、他のコントロールが参照するテーマブラシの不透明度は維持する。
             var translucent = source.CloneCurrentValue();
-            translucent.Opacity *= 0.3;
+            translucent.Opacity *= opacity;
             if (translucent.CanFreeze) translucent.Freeze();
             return translucent;
         }

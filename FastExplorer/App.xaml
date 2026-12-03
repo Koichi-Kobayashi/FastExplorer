@@ -33,6 +33,9 @@
       <!--  テーマカラー（デフォルト値、コードで動的に更新される）  -->
       <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="#F5F5F5" />
       <SolidColorBrush x:Key="TabAndNavigationBackgroundBrush" Color="#FCFCFC" />
+      <SolidColorBrush x:Key="FileDetailsBackgroundBrush" Color="#FEFEFE" />
+      <SolidColorBrush x:Key="FileDetailsHeaderBackgroundBrush" Color="#FDFDFD" />
+      <SolidColorBrush x:Key="FileDetailsSelectionBackgroundBrush" Color="#10000000" />
 
       <!--  テキスト色（ライトモード、デザインタイム用）  -->
       <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="#000000" />

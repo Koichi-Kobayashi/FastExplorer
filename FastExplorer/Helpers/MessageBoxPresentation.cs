@@ -31,8 +31,8 @@ internal static class MessageBoxPresentation
         messageBox.Owner = owner;
         messageBox.WindowStartupLocation = owner is null
             ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
-        // Resolve the application's live resources instead of copying a theme snapshot.
-        messageBox.SetResourceReference(Window.BackgroundProperty, "ApplicationBackgroundBrush");
+        // 設定画面と同じ淡い本文色を使い、表示中のテーマ変更も反映する。
+        messageBox.SetResourceReference(Window.BackgroundProperty, "FileDetailsBackgroundBrush");
         messageBox.SetResourceReference(Window.ForegroundProperty, "TextFillColorPrimaryBrush");
         DialogSurfaces.Attach(messageBox);
         return messageBox.ShowDialogAsync();

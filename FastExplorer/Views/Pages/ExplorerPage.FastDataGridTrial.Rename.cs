@@ -28,7 +28,7 @@ public partial class ExplorerPage
             trial.ScrollIntoView(row, column);
             trial.UpdateLayout();
             if (!ReferenceEquals(grid, trial) || !ReferenceEquals(trial.SelectedItem, item) ||
-                trial.SelectedIndex != row || trial.GetVisibleCellBounds(row, column).IsEmpty) return;
+                trial.SelectedIndex != row || trial.GetVisibleCellTextBounds(row, column).IsEmpty) return;
 
             var editor = new TextBox
             {
@@ -86,7 +86,7 @@ public partial class ExplorerPage
                 CloseRename(restoreFocus: edit.Editor.IsKeyboardFocusWithin);
                 return;
             }
-            var bounds = edit.Grid.GetVisibleCellBounds(edit.Row, column);
+            var bounds = edit.Grid.GetVisibleCellTextBounds(edit.Row, column);
             if (bounds.IsEmpty)
             {
                 CloseRename(restoreFocus: edit.Editor.IsKeyboardFocusWithin);

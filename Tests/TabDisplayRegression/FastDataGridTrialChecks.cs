@@ -91,7 +91,9 @@ internal static partial class Program
             if (experimental)
             {
                 CheckTrialContextMenus(page, window, tab, TrialVisual()!, view);
-                CheckTrialTheme(app, service, TrialVisual()!);
+                CheckTrialGridLinePixels(window, TrialVisual()!, service);
+                CheckDetailsTheme(app, service, standard, TrialVisual()!, vm);
+                CheckTrialColumns(window, TrialVisual()!, tab, view, service);
                 CheckTrialInteractions(page, window, tab, folder, TrialVisual()!, view);
                 model.SetGroupBy("Name");
                 Pump();
@@ -108,6 +110,10 @@ internal static partial class Program
                 Pump();
                 Assert(TrialVisual() is null && Descendants<DataGrid>(page).Any(grid => grid.IsVisible),
                     "Split pane continues using the existing DataGrid.");
+            }
+            else
+            {
+                CheckDetailsTheme(app, service, standard, null, vm);
             }
         }
         finally { window.Close(); }

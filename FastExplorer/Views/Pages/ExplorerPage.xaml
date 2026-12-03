@@ -1791,7 +1791,7 @@
           d:Visibility="Visible"
           AllowDrop="True"
           AutoGenerateColumns="False"
-          Background="Transparent"
+          Background="{DynamicResource FileDetailsBackgroundBrush}"
           BorderThickness="0"
           CanUserAddRows="False"
           CanUserDeleteRows="False"
@@ -1942,7 +1942,7 @@
                     <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
                     <Condition Binding="{Binding Data.IsRowSelectionFirstColumnOnly, Source={StaticResource RowSelectionProxy}, FallbackValue=True}" Value="False" />
                   </MultiDataTrigger.Conditions>
-                  <Setter Property="Background" Value="{DynamicResource AccentFillColorSecondaryBrush}" />
+                  <Setter Property="Background" Value="{DynamicResource FileDetailsSelectionBackgroundBrush}" />
                 </MultiDataTrigger>
               </Style.Triggers>
             </Style>
@@ -1990,7 +1990,7 @@
                     <Condition Binding="{Binding Data.IsRowSelectionFirstColumnOnly, Source={StaticResource RowSelectionProxy}, FallbackValue=True}" Value="True" />
                     <Condition Binding="{Binding Column.DisplayIndex, RelativeSource={RelativeSource Self}}" Value="0" />
                   </MultiDataTrigger.Conditions>
-                  <Setter Property="Background" Value="{DynamicResource AccentFillColorSecondaryBrush}" />
+                  <Setter Property="Background" Value="{DynamicResource FileDetailsSelectionBackgroundBrush}" />
                 </MultiDataTrigger>
               </Style.Triggers>
             </Style>
@@ -3305,7 +3305,7 @@
               d:Visibility="Visible"
               AllowDrop="True"
               AutoGenerateColumns="False"
-              Background="Transparent"
+              Background="{DynamicResource FileDetailsBackgroundBrush}"
               BorderThickness="0"
               CanUserAddRows="False"
               CanUserDeleteRows="False"
@@ -3436,7 +3436,7 @@
                         <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
                         <Condition Binding="{Binding Data.IsRowSelectionFirstColumnOnly, Source={StaticResource RowSelectionProxy}, FallbackValue=True}" Value="False" />
                       </MultiDataTrigger.Conditions>
-                      <Setter Property="Background" Value="{DynamicResource AccentFillColorSecondaryBrush}" />
+                      <Setter Property="Background" Value="{DynamicResource FileDetailsSelectionBackgroundBrush}" />
                     </MultiDataTrigger>
                   </Style.Triggers>
                 </Style>
@@ -3484,7 +3484,7 @@
                         <Condition Binding="{Binding Data.IsRowSelectionFirstColumnOnly, Source={StaticResource RowSelectionProxy}, FallbackValue=True}" Value="True" />
                         <Condition Binding="{Binding Column.DisplayIndex, RelativeSource={RelativeSource Self}}" Value="0" />
                       </MultiDataTrigger.Conditions>
-                      <Setter Property="Background" Value="{DynamicResource AccentFillColorSecondaryBrush}" />
+                      <Setter Property="Background" Value="{DynamicResource FileDetailsSelectionBackgroundBrush}" />
                     </MultiDataTrigger>
                   </Style.Triggers>
                 </Style>

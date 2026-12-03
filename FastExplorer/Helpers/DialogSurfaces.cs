@@ -47,13 +47,14 @@ internal static class DialogSurfaces
             {
                 // The stock overlay spans caption and body; reserve it for the caption.
                 Grid.SetRowSpan(border, 1);
-                border.SetResourceReference(Border.BackgroundProperty, "DialogTitleBarBackgroundBrush");
+                border.SetResourceReference(Border.BackgroundProperty, "TabAndNavigationBackgroundBrush");
                 border.SetResourceReference(Border.BorderBrushProperty, "ControlStrokeColorDefaultBrush");
                 border.BorderThickness = new Thickness(0, 0, 0, 1);
             }
             else if (Grid.GetRow(border) == (message ? 2 : 1))
             {
-                border.SetResourceReference(Border.BackgroundProperty, "DialogFooterBackgroundBrush");
+                // メッセージボックスのボタン領域には一覧のヘッダー色を使い、本文と区別する。
+                border.SetResourceReference(Border.BackgroundProperty, message ? "FileDetailsHeaderBackgroundBrush" : "DialogFooterBackgroundBrush");
                 border.SetResourceReference(Border.BorderBrushProperty, "ControlStrokeColorDefaultBrush");
             }
             else if (!message && Grid.GetRow(border) == 0)

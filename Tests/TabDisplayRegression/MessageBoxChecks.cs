@@ -34,6 +34,16 @@ internal static partial class Program
             Invoke(settings.FindName("AboutNavItem"), "OnClick");
             Pump();
             var frame = (Frame)settings.FindName("SettingsContentFrame");
+            var navigation = (FrameworkElement)settings.FindName("SettingsNavigationView");
+            var navigationSurface = (Border)VisualTreeHelper.GetParent(navigation);
+            var navigationBrush = app.FindResource("TabAndNavigationBackgroundBrush");
+            var detailsBrush = app.FindResource("FileDetailsBackgroundBrush");
+            Assert(ReferenceEquals(navigationSurface.Background, navigationBrush) &&
+                ReferenceEquals(((Wpf.Ui.Controls.TitleBar)settings.FindName("TitleBar")).Background, navigationBrush),
+                "The settings menu and title match the navigation colour.");
+            Assert(ReferenceEquals(frame.Background, detailsBrush) &&
+                ReferenceEquals(((Panel)settings.FindName("RootGrid")).Background, detailsBrush),
+                "The settings content matches the detail list colour.");
             var button = (Wpf.Ui.Controls.Button)((FrameworkElement)frame.Content).FindName("CheckForUpdatesButton");
             Assert(ReferenceEquals(button.CommandParameter, settings), "Update button passes its own settings window");
 
@@ -85,6 +95,8 @@ internal static partial class Program
                 try
                 {
                     Assert(Equals(box.Content, expectedContent), "Expected update message was shown");
+                    Assert(ReferenceEquals(box.Background, app.FindResource("FileDetailsBackgroundBrush")), "The update box matches the settings content tone.");
+                    CheckDialogSurfaceParts(app, box, true);
                     Assert(box.Owner == settings && new WindowInteropHelper(box).Owner == new WindowInteropHelper(settings).Handle,
                         "The settings window owns the update box in WPF and Win32");
                     Assert(box.WindowStartupLocation == WindowStartupLocation.CenterOwner && !box.Topmost,
@@ -124,7 +136,7 @@ internal static partial class Program
         var originalMain = app.MainWindow;
         var root = new Window { Style = new Style(typeof(Window)), Width = 900, Height = 600, Left = -10000, Top = -10000, ShowInTaskbar = false };
         var nested = new Window { Style = new Style(typeof(Window)), Width = 300, Height = 200, Left = -9900, Top = -9900, ShowInTaskbar = false };
-        var background = app.Resources["ApplicationBackgroundBrush"];
+        var background = (SolidColorBrush)app.FindResource("FileDetailsBackgroundBrush");
         var foreground = app.Resources["TextFillColorPrimaryBrush"];
         var show = typeof(FastExplorer.App).Assembly.GetType("FastExplorer.Helpers.MessageBoxPresentation")!
             .GetMethod("ShowCenteredAsync", BindingFlags.Static | BindingFlags.NonPublic)!;
@@ -154,17 +166,20 @@ internal static partial class Program
                             Math.Abs(box.Top + box.ActualHeight / 2 - root.Top - root.ActualHeight / 2) < 3, "Sized message box is centred on the application");
                         if (ownerKind == "root" && choice == MessageBoxButton.Primary)
                             SaveDialogSurface(box, "message-box-" + theme);
+                        var title = (SolidColorBrush)app.FindResource("TabAndNavigationBackgroundBrush");
+                        var footer = (SolidColorBrush)app.FindResource("FileDetailsHeaderBackgroundBrush");
+                        Assert(title.Color.R < footer.Color.R && footer.Color.R < background.Color.R,
+                            "The message body is lighter than its caption and footer.");
                         var custom = new SolidColorBrush(Color.FromRgb(221, 237, 249));
-                        app.Resources["ApplicationBackgroundBrush"] = custom; UpdateDialogPalette(app);
-                        Assert(ReferenceEquals(box.Background, custom), "Application colour applies through live resource lookup");
+                        app.Resources["FileDetailsBackgroundBrush"] = custom;
+                        Assert(ReferenceEquals(box.Background, custom), "The detail background updates live in the message box.");
                         var customText = new SolidColorBrush(Colors.DarkSlateGray);
                         app.Resources["TextFillColorPrimaryBrush"] = customText;
                         Assert(ReferenceEquals(box.Foreground, customText), "Application text colour updates");
                         CheckDialogSurfaceParts(app, box, true);
-                        var title = (SolidColorBrush)app.FindResource("DialogTitleBarBackgroundBrush");
-                        Assert(title.Color.R < custom.Color.R, "Caption is darker than the selected body colour");
+
                         Assert(box.DefaultFocusedButton == MessageBoxButton.Close && box.SecondaryButtonText == "すべて", "Confirmation choices and safe default are preserved");
-                        app.Resources["ApplicationBackgroundBrush"] = background; UpdateDialogPalette(app);
+                        app.Resources["FileDetailsBackgroundBrush"] = background;
                         app.Resources["TextFillColorPrimaryBrush"] = foreground;
                         Assert(ReferenceEquals(box.Background, background) && ReferenceEquals(box.Foreground, foreground), "Current Light or Dark colours restored live");
                     }
@@ -182,7 +197,7 @@ internal static partial class Program
         }
         finally
         {
-            app.Resources["ApplicationBackgroundBrush"] = background; UpdateDialogPalette(app);
+            app.Resources["FileDetailsBackgroundBrush"] = background;
             app.Resources["TextFillColorPrimaryBrush"] = foreground;
             nested.Close(); root.Close(); app.MainWindow = originalMain;
         }
@@ -252,10 +267,10 @@ internal static partial class Program
         if (!message) grid = (System.Windows.Controls.Grid)VisualTreeHelper.GetParent(grid);
         var borders = grid.Children.OfType<System.Windows.Controls.Border>().ToArray();
         var footer = borders.Single(b => System.Windows.Controls.Grid.GetRow(b) == (message ? 2 : 1));
-        Assert(ReferenceEquals(footer.Background, app.FindResource("DialogFooterBackgroundBrush")), "Footer follows the live shared surface");
+        Assert(ReferenceEquals(footer.Background, app.FindResource(message ? "FileDetailsHeaderBackgroundBrush" : "DialogFooterBackgroundBrush")), "Footer follows the live shared surface");
         Assert(ReferenceEquals(footer.BorderBrush, app.FindResource("ControlStrokeColorDefaultBrush")), "Footer uses the theme separator");
         var overlay = borders.Single(b => System.Windows.Controls.Grid.GetRow(b) == 0);
         Assert(System.Windows.Controls.Grid.GetRowSpan(overlay) == 1, "Caption overlay does not cover the body");
-        Assert(ReferenceEquals(overlay.Background, app.FindResource(message ? "DialogTitleBarBackgroundBrush" : "ApplicationBackgroundBrush")), "Upper surface follows the live theme");
+        Assert(ReferenceEquals(overlay.Background, app.FindResource(message ? "TabAndNavigationBackgroundBrush" : "ApplicationBackgroundBrush")), "Upper surface follows the live theme");
     }
 }

@@ -1873,7 +1873,10 @@ namespace FastExplorer.Views.Pages
                 }
                 if (_cachedLeftDataGrid != null && leftBackground != null)
                 {
-                    _cachedLeftDataGrid.Background = leftBackground;
+                    if (activePane == 0)
+                        _cachedLeftDataGrid.SetResourceReference(Control.BackgroundProperty, "FileDetailsBackgroundBrush");
+                    else
+                        _cachedLeftDataGrid.Background = leftBackground;
                 }
 
                 // 右ペインの背景色を更新
@@ -1893,7 +1896,10 @@ namespace FastExplorer.Views.Pages
                 }
                 if (_cachedRightDataGrid != null && rightBackground != null)
                 {
-                    _cachedRightDataGrid.Background = rightBackground;
+                    if (activePane == 2)
+                        _cachedRightDataGrid.SetResourceReference(Control.BackgroundProperty, "FileDetailsBackgroundBrush");
+                    else
+                        _cachedRightDataGrid.Background = rightBackground;
                 }
 
                 // 分割ペインモードの場合、ホームページScrollViewerの背景色も更新
@@ -1925,24 +1931,6 @@ namespace FastExplorer.Views.Pages
                     }
                 }
 
-                // 単一ペインモードの場合、DataGridの背景色も更新
-                if (_cachedSinglePaneDataGrid == null)
-                {
-                    _cachedSinglePaneDataGrid = FindDataGridInSinglePane();
-                }
-                if (_cachedSinglePaneDataGrid != null && _cachedFocusedBackground != null)
-                {
-                    _cachedSinglePaneDataGrid.Background = _cachedFocusedBackground;
-                }
-                else if (_cachedSinglePaneDataGrid == null && _cachedFocusedBackground != null)
-                {
-                    // DataGridが見つからない場合は、再検索を試みる
-                    _cachedSinglePaneDataGrid = FindDataGridInSinglePane();
-                    if (_cachedSinglePaneDataGrid != null)
-                    {
-                        _cachedSinglePaneDataGrid.Background = _cachedFocusedBackground;
-                    }
-                }
 
                 // 単一ペインモードの場合、ホームページScrollViewerの背景色も更新
                 // HomePageScrollViewerはDataTemplate内にあるため、ビジュアルツリーを走査して検索
