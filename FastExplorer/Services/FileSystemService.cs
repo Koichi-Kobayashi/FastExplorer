@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Enumeration;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -110,68 +111,40 @@ namespace FastExplorer.Services
 
         internal IEnumerable<FileSystemItem> GetItems(string path, bool throwOnError, CancellationToken cancellationToken)
         {
-            // リストの容量を事前に推定（平均的なディレクトリサイズを想定）
-            // 実際の数がわからないため、初期容量を512に設定（必要に応じて拡張される）
-            // 256から512に増やすことで、メモリ再割り当てをさらに削減（高速化）
+            cancellationToken.ThrowIfCancellationRequested();
             var items = new List<FileSystemItem>(512);
 
             try
             {
-                // DirectoryInfoの作成を避けて、直接EnumerateFileSystemInfosを使用（高速化）
-                // EnumerationOptionsを最適化：不要な属性取得をスキップ
-                // AttributesToSkip: デフォルト(Hidden|System)だと隠しフォルダが表示されないため、Systemのみスキップして隠しフォルダをデフォルト表示
                 var options = new EnumerationOptions
                 {
                     IgnoreInaccessible = !throwOnError,
-                    ReturnSpecialDirectories = false,
-                    RecurseSubdirectories = false,
-                    MatchType = MatchType.Simple,
-                    MatchCasing = MatchCasing.CaseInsensitive,
-                    AttributesToSkip = FileAttributes.System
+                    AttributesToSkip = FileAttributes.System,
+                    // Windows から一度に多めの項目を受け取り、列挙バッファの補充回数を減らす。
+                    BufferSize = 16 * 1024
                 };
-                
-                // DirectoryInfoの作成を避けて、直接EnumerateFileSystemInfosを使用（高速化）
-                foreach (var info in new DirectoryInfo(path).EnumerateFileSystemInfos("*", options))
+
+                // 列挙が返した属性・サイズ・日時から表示項目を作り、項目ごとの FileInfo と DirectoryInfo の生成を省く。
+                var entries = new FileSystemEnumerable<FileSystemItem>(path, static (ref FileSystemEntry entry) =>
+                {
+                    var name = entry.FileName;
+                    bool isDirectory = entry.IsDirectory;
+                    return new FileSystemItem
+                    {
+                        Name = name.ToString(),
+                        FullPath = entry.ToFullPath(),
+                        Extension = isDirectory ? string.Empty : Path.GetExtension(name).ToString(),
+                        LastModified = entry.LastWriteTimeUtc.LocalDateTime,
+                        DateCreated = entry.CreationTimeUtc.LocalDateTime,
+                        IsDirectory = isDirectory,
+                        Attributes = entry.Attributes,
+                        Size = isDirectory ? 0 : entry.Length
+                    };
+                }, options);
+                foreach (var item in entries)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    try
-                    {
-                        var attributes = info.Attributes;
-                        var isDirectory = (attributes & FileAttributes.Directory) == FileAttributes.Directory;
-                        
-                        // プロパティアクセスをキャッシュ（高速化）
-                        var name = info.Name;
-                        var fullPath = info.FullName;
-                        // 拡張子の取得を最適化（isDirectoryがtrueの場合はstring.Emptyを直接使用）
-                        var extension = isDirectory ? string.Empty : info.Extension;
-                        var lastModified = info.LastWriteTime;
-                        
-                        var item = new FileSystemItem
-                        {
-                            Name = name,
-                            FullPath = fullPath,
-                            Extension = extension,
-                            LastModified = lastModified,
-                            DateCreated = info.CreationTime,
-                            IsDirectory = isDirectory,
-                            Attributes = attributes
-                        };
-
-                        // 列挙で得たFileInfoの値をworker側で確定する。
-                        item.Size = info is FileInfo file ? file.Length : 0;
-
-                        items.Add(item);
-                    }
-                    catch (UnauthorizedAccessException)
-                    {
-                        // アクセス権限がない場合はスキップ
-                        continue;
-                    }
-                    catch (FileNotFoundException)
-                    {
-                        // ファイルが削除された場合はスキップ
-                        continue;
-                    }
+                    items.Add(item);
                 }
             }
             catch (Exception ex) when (!throwOnError && ex is not OperationCanceledException)
@@ -179,24 +152,14 @@ namespace FastExplorer.Services
                 return Enumerable.Empty<FileSystemItem>();
             }
 
-            // ディレクトリを先に、その後ファイルを名前順でソート
-            // ソートを最適化：リストが空の場合は早期リターン
-            if (items.Count == 0)
-                return Enumerable.Empty<FileSystemItem>();
+            cancellationToken.ThrowIfCancellationRequested();
+            if (items.Count == 0) return Enumerable.Empty<FileSystemItem>();
 
-            // 超高速ソート：直接List.Sortを使用（ToArrayを削除してメモリ割り当てを削減）
-            // 比較関数を最適化：インライン化を促進
-            items.Sort((x, y) =>
+            items.Sort(static (x, y) =>
             {
-                // ディレクトリを先に（boolの比較を直接行うことで高速化）
-                var xIsDir = x.IsDirectory;
-                var yIsDir = y.IsDirectory;
-                // 初期列挙は名前昇順。両方式とも同じグループ順になる。
-                int grouping = DisplayItemGrouping.Compare(xIsDir, yIsDir, true, FolderSortMode.AlwaysFoldersFirst);
-                if (grouping != 0) return grouping;
-                
-                // 名前でソート（大文字小文字を区別しない）
-                return DisplayFileNameComparer.Compare(x.Name, y.Name);
+                // 初期列挙はフォルダー優先の名前昇順で、Windows の自然順を使う。
+                int grouping = DisplayItemGrouping.Compare(x.IsDirectory, y.IsDirectory, true, FolderSortMode.AlwaysFoldersFirst);
+                return grouping != 0 ? grouping : DisplayFileNameComparer.Compare(x.Name, y.Name);
             });
 
             return items;

@@ -46,6 +46,31 @@ internal static partial class Program
             catch (Exception ex) { failures++; Console.WriteLine("FAIL " + name + ": " + ex.Message); }
         }
         try {
+            Audit("directory enumeration retains listing metadata and natural order", () => {
+                var fixture = Directory.CreateDirectory(Path.Combine(Root, "enumeration"));
+                var child = fixture.CreateSubdirectory("z.folder");
+                File.WriteAllText(Path.Combine(child.FullName, "nested.txt"), "nested");
+                var hidden = Path.Combine(fixture.FullName, "item2.txt");
+                File.WriteAllBytes(hidden, new byte[123]);
+                File.SetAttributes(hidden, FileAttributes.Hidden);
+                File.SetLastWriteTimeUtc(hidden, new DateTime(2024, 5, 6, 7, 8, 9, DateTimeKind.Utc));
+                File.WriteAllText(Path.Combine(fixture.FullName, "item10.txt"), "file");
+                var system = Path.Combine(fixture.FullName, "system.txt");
+                File.WriteAllText(system, "system");
+                File.SetAttributes(system, FileAttributes.System);
+
+                var rows = new FileSystemService().GetItems(fixture.FullName + Path.DirectorySeparatorChar, throwOnError: true).ToArray();
+                Assert(rows.Select(row => row.Name).SequenceEqual(["z.folder", "item2.txt", "item10.txt"]),
+                    "List only immediate children, include hidden entries, skip system entries, and order folders first with natural names.");
+                Assert(rows[0].IsDirectory && rows[0].Size == 0 && rows[0].Extension == string.Empty &&
+                    rows[0].FullPath == child.FullName, "Folder metadata retains its path and no file size or extension.");
+                var info = new FileInfo(hidden);
+                Assert(!rows[1].IsDirectory && rows[1].FullPath == info.FullName && rows[1].Extension == info.Extension &&
+                    rows[1].Size == info.Length && rows[1].Attributes == info.Attributes &&
+                    rows[1].LastModified == info.LastWriteTime && rows[1].LastModified.Kind == info.LastWriteTime.Kind &&
+                    rows[1].DateCreated == info.CreationTime && rows[1].DateCreated.Kind == info.CreationTime.Kind,
+                    "File metadata matches FileInfo, including local timestamps, attributes and byte count.");
+            });
             string folder = Path.Combine(Root, "many-files"); Directory.CreateDirectory(folder);
             for (int i = 0; i < 3000; i++) File.WriteAllText(Path.Combine(folder, $"item-{i:00000}.txt"), "data");
             var grid = new DataGrid { AutoGenerateColumns = false, CanUserAddRows = false, ItemsSource = model.FilteredItemsView, EnableRowVirtualization = true };
