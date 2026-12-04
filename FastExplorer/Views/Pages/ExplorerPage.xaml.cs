@@ -3040,7 +3040,7 @@ namespace FastExplorer.Views.Pages
         private void FileList_KeyboardFocusWithinChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
             if (!ViewModel.IsSplitPaneEnabled || !(bool)e.NewValue ||
-                sender is not ItemsControl list || !list.IsVisible) return;
+                sender is not FrameworkElement list || !list.IsVisible) return;
 
             // Moving between cells within this list leaves its pane active.
             int pane = GetPaneForElement(list);
@@ -3156,7 +3156,7 @@ namespace FastExplorer.Views.Pages
         private bool TrySelectAllShortcut(Key key, ModifierKeys modifiers)
         {
             if (key != Key.A || modifiers != ModifierKeys.Control || _isRenaming) return false;
-            ItemsControl? list = null;
+            FrameworkElement? list = null;
             for (DependencyObject? element = Keyboard.FocusedElement as DependencyObject; element != null;
                  element = element is Visual ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element))
             {
@@ -3166,10 +3166,13 @@ namespace FastExplorer.Views.Pages
                     // It includes unrealized items without changing virtualization or focus.
                     if (list is DataGrid grid) grid.SelectAll();
                     else if (list is ListView view) view.SelectAll();
+#if FASTDATAGRID_TRIAL
+                    else if (list is FastDataGrid.FastDataGrid trial) trial.SelectAll();
+#endif
                     return list != null;
                 }
                 if (element is TextBoxBase or PasswordBox or ComboBox) return false;
-                if (list == null && element is DataGrid or ListView) list = (ItemsControl)element;
+                if (list == null && element is FrameworkElement candidate && IsNavigationList(candidate)) list = candidate;
             }
             return false;
         }

@@ -22,7 +22,7 @@ public partial class ExplorerPage
 {
     private void AttachFastDataGridTrial(DataGrid standard)
     {
-        if (standard.Name == "FileDataGrid" &&
+        if (standard.Name is ("FileDataGrid" or "SplitFileDataGrid") &&
             Environment.GetEnvironmentVariable("FASTEXPLORER_FASTDATAGRID") == "1" &&
             standard.Parent is Grid host &&
             BindingOperations.GetBindingBase(standard, ItemsControl.ItemsSourceProperty) is { } itemsBinding)
@@ -175,7 +175,9 @@ public partial class ExplorerPage
 
         private void Refresh()
         {
-            if (page.ViewModel.IsSplitPaneEnabled || tab?.ViewModel is not
+            // 分割状態に対応するテンプレートだけを置き換え、左右それぞれのタブに一覧を持たせる。
+            if (page.ViewModel.IsSplitPaneEnabled != (standard.Name == "SplitFileDataGrid") ||
+                tab?.ViewModel is not
                 {
                     ViewMode: ViewMode.Details, IsHomePage: false, IsNetworkContainer: false, IsTagView: false,
                     IsRecycleBinView: false, IsGroupingEnabled: false, FilteredItemsView: ListCollectionView view
@@ -189,6 +191,7 @@ public partial class ExplorerPage
 
             var trial = CreateGrid(model, out var name);
             var indexed = new IndexedFileView(view);
+            trial.DataContext = tab;
             trial.ItemsSource = indexed;
             trial.SelectedItem = model.SelectedItem;
             Grid.SetRow(trial, Grid.GetRow(standard));
@@ -202,6 +205,8 @@ public partial class ExplorerPage
             standard.SetValue(ItemsControl.ItemsSourceProperty, null);
             trial.SelectionChanged += SelectionChanged;
             trial.Sorting += SortTrialColumn;
+            trial.IsKeyboardFocusWithinChanged += page.FileList_KeyboardFocusWithinChanged;
+            trial.PreviewMouseDown += ActivatePaneOnMouseDown;
             trial.PreviewMouseWheel += ZoomTrialByWheel;
             trial.PreviewMouseLeftButtonDown += OpenByMouse;
             AttachFileDrag(trial);
@@ -296,6 +301,13 @@ public partial class ExplorerPage
             finally { publishingSelection = false; }
         }
 
+        private void ActivatePaneOnMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            // 右クリックや見出し操作でフォーカスが移る前にも、操作対象のペインを確定する。
+            int pane = page.GetPaneForElement(grid);
+            if (pane is 0 or 2) page.ViewModel.ActivePane = pane;
+        }
+
         private void OpenContextMenu(object sender, MouseButtonEventArgs e)
         {
             if (grid is not { } trial || rows is not { } source || tab is not { } targetTab) return;
@@ -348,6 +360,9 @@ public partial class ExplorerPage
             grid = null;
             trial.SelectionChanged -= SelectionChanged;
             trial.Sorting -= SortTrialColumn;
+            trial.IsKeyboardFocusWithinChanged -= page.FileList_KeyboardFocusWithinChanged;
+            trial.PreviewMouseDown -= ActivatePaneOnMouseDown;
+            page._paneCache.Remove(trial);
             trial.PreviewMouseWheel -= ZoomTrialByWheel;
             trial.PreviewMouseLeftButtonDown -= OpenByMouse;
             DetachFileDrag(trial);

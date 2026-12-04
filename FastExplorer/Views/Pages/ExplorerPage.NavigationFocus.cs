@@ -10,6 +10,9 @@ using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
+#if FASTDATAGRID_TRIAL
+using TrialGrid = FastDataGrid.FastDataGrid;
+#endif
 
 namespace FastExplorer.Views.Pages;
 
@@ -42,22 +45,28 @@ public partial class ExplorerPage
         return true;
     }
 
-    private ItemsControl? FindNavigationList(ExplorerTab tab)
+    private FrameworkElement? FindNavigationList(ExplorerTab tab)
     {
         var owner = !ViewModel.IsSplitPaneEnabled ? SinglePaneTabControl
             : tab == ViewModel.SelectedRightPaneTab ? RightPaneTabControl : LeftPaneTabControl;
         if (!ReferenceEquals(owner.SelectedItem, tab)) return null;
-        return FindChild<ItemsControl>(owner, list =>
-            list is DataGrid or ListView && list.IsVisible && list.IsLoaded &&
-            ReferenceEquals(list.DataContext, tab));
+        return FindChild<FrameworkElement>(owner, list =>
+            IsNavigationList(list) && list.IsVisible && list.IsLoaded && ReferenceEquals(list.DataContext, tab));
     }
 
-    private static ItemsControl? GetFileList(DependencyObject? element)
+    private static bool IsNavigationList(FrameworkElement element) =>
+        element is DataGrid or ListView
+#if FASTDATAGRID_TRIAL
+            or TrialGrid
+#endif
+            ;
+
+    private static FrameworkElement? GetFileList(DependencyObject? element)
     {
         for (; element != null; element = GetParentDependencyObject(element))
         {
             if (element is TextBoxBase or PasswordBox or ComboBox) return null;
-            if (element is ItemsControl list && list is DataGrid or ListView && list.DataContext is ExplorerTab)
+            if (element is FrameworkElement { DataContext: ExplorerTab } list && IsNavigationList(list))
                 return list;
         }
         return null;
@@ -108,12 +117,33 @@ public partial class ExplorerPage
             {
                 if (request.Version != model.NavigationRequestVersion || SelectedNavigationTab != tab ||
                     !CanFinishNavigationFocus(revision, focus)) return;
-                if (FindNavigationList(tab) is not { } destination) return;
-                if (scrollToTop) GetScrollViewer(destination)?.ScrollToTop();
-                if (returnedToParent && destination.Items.OfType<FileSystemItem>().FirstOrDefault(item =>
+                var destination = FindNavigationList(tab);
+#if FASTDATAGRID_TRIAL
+                if (destination is TrialGrid trial && trial.ItemsSource is IndexedFileView source)
+                {
+                    if (scrollToTop) trial.ScrollToOffsets(0, 0);
+                    var previousFolder = returnedToParent ? source.FirstOrDefault(item =>
+                        item.IsDirectory && NavigationPathIdentity.Equals(item.FullPath, origin)) : null;
+                    if (previousFolder is not null)
+                    {
+                        if (keepListFocus) Keyboard.Focus(trial);
+                        trial.SelectedItem = previousFolder;
+                        trial.ScrollIntoView(trial.SelectedIndex);
+                    }
+                    else if (keepListFocus)
+                    {
+                        if (selectFirst) FocusFileListFirstItem(trial);
+                        else if (!trial.IsKeyboardFocusWithin) Keyboard.Focus(trial);
+                    }
+                    return;
+                }
+#endif
+                if (destination is not ItemsControl standardList) return;
+                if (scrollToTop) GetScrollViewer(standardList)?.ScrollToTop();
+                if (returnedToParent && standardList.Items.OfType<FileSystemItem>().FirstOrDefault(item =>
                     item.IsDirectory && NavigationPathIdentity.Equals(item.FullPath, origin)) is { } folder)
                 {
-                    if (keepListFocus) FileListDirectionalNavigation.FocusItem(destination, folder);
+                    if (keepListFocus) FileListDirectionalNavigation.FocusItem(standardList, folder);
                     destination.SetCurrentValue(Selector.SelectedItemProperty, folder);
                     if (destination is DataGrid grid) grid.ScrollIntoView(folder);
                     else if (destination is ListView view) view.ScrollIntoView(folder);
@@ -203,10 +233,19 @@ public partial class ExplorerPage
         });
     }
 
-    private static void FocusFileListFirstItem(ItemsControl list)
+    private static void FocusFileListFirstItem(FrameworkElement element)
     {
-        Keyboard.Focus(list);
-        if (!list.IsKeyboardFocusWithin || list.Items.Count == 0) return;
+        Keyboard.Focus(element);
+        if (!element.IsKeyboardFocusWithin) return;
+#if FASTDATAGRID_TRIAL
+        if (element is TrialGrid { RowCount: > 0 } trial)
+        {
+            trial.SelectedIndex = 0;
+            trial.ScrollIntoView(0);
+            return;
+        }
+#endif
+        if (element is not ItemsControl list || list.Items.Count == 0) return;
         var item = list.Items[0];
         if (list is DataGrid grid && grid.Columns.Count > 0)
         {
@@ -306,9 +345,24 @@ public partial class ExplorerPage
         }));
     }
 
-    private static void SelectPastedRows(ItemsControl list, ExplorerViewModel model, string[] paths)
+    private static void SelectPastedRows(FrameworkElement element, ExplorerViewModel model, string[] paths)
     {
         var destinations = paths.ToHashSet(StringComparer.OrdinalIgnoreCase);
+#if FASTDATAGRID_TRIAL
+        if (element is TrialGrid trial && trial.ItemsSource is IndexedFileView source)
+        {
+            var indices = new List<int>();
+            for (int row = 0; row < source.Count; row++)
+                if (destinations.Contains(source[row].FullPath)) indices.Add(row);
+            if (indices.Count == 0) return;
+
+            Keyboard.Focus(trial);
+            trial.SetSelectedRows(indices, indices[0]);
+            trial.ScrollIntoView(indices[0]);
+            return;
+        }
+#endif
+        if (element is not ItemsControl list) return;
         var items = list.Items.OfType<FileSystemItem>().Where(item => destinations.Contains(item.FullPath)).ToArray();
         if (items.Length == 0) return;
         var selected = list is DataGrid grid ? grid.SelectedItems : ((ListView)list).SelectedItems;

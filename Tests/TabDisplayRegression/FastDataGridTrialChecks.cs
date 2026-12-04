@@ -108,17 +108,18 @@ internal static partial class Program
                 Assert(TrialVisual() is { } next && Descendants<ScrollViewer>(next).First().VerticalOffset == 0,
                     "Navigation to another folder starts at the top of the trial list.");
                 CheckTrialDownloadsTabSwitch(page, vm, tab, service, root);
-                vm.ToggleSplitPaneCommand.Execute(null);
-                Pump();
-                Assert(TrialVisual() is null && Descendants<DataGrid>(page).Any(grid => grid.IsVisible),
-                    "Split pane continues using the existing DataGrid.");
+                CheckTrialSplitPanes(page, window, vm, tab, service, root);
             }
             else
             {
                 CheckDetailsTheme(app, service, standard, null, vm);
             }
         }
-        finally { window.Close(); }
+        finally
+        {
+            window.Close();
+            tab.ViewModel.CleanupTabResources();
+        }
         if (experimental)
         {
             CheckTrialCloudStatus(service, root);
