@@ -1646,24 +1646,20 @@ public partial class MainWindow : INavigationWindow
     /// <summary>
     /// ウィンドウサイズ変更時に背景画像を更新します（HalfSizeの場合）
     /// </summary>
-    private void MainWindow_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        var settings = _windowSettingsService.GetSettings();
-        if (!string.IsNullOrEmpty(settings.BackgroundImagePath))
-        {
-            var stretch = Enum.TryParse<BackgroundImageStretch>(settings.BackgroundImageStretch, out var s) ? s : BackgroundImageStretch.FitToWindow;
-            if (stretch == BackgroundImageStretch.HalfSize)
-            {
-                var opacity = settings.BackgroundImageOpacity;
-                var vAlign = Enum.TryParse<BackgroundImageAlignment>(settings.BackgroundImageVerticalAlignment, out var va) ? va : BackgroundImageAlignment.Center;
-                var hAlign = Enum.TryParse<BackgroundImageAlignment>(settings.BackgroundImageHorizontalAlignment, out var ha) ? ha : BackgroundImageAlignment.Center;
-                
-                ApplyBackgroundImage(settings.BackgroundImagePath, opacity, stretch, vAlign, hAlign);
-            }
-        }
+    private void MainWindow_SizeChanged(object sender, SizeChangedEventArgs e) =>
+        UpdateBackgroundImageSize(e.NewSize);
 
-        // ナビゲーションペインの開閉状態は保存/復元で管理するため、
-        // ウィンドウ幅による自動開閉は行わない（ユーザーの開閉状態を保持）
+    private void UpdateBackgroundImageSize(Size size)
+    {
+        // 起動時は非同期の読み込みを待ち、適用後のリサイズでは画像を読み直さず配置だけを変える。
+        var background = BackgroundImageBrush;
+        if (background is not { ViewportUnits: BrushMappingMode.Absolute, ImageSource: BitmapImage bitmap } ||
+            BackgroundImageOverlayBrush is not { } overlay)
+            return;
+
+        var viewport = GetHalfSizeViewport(size, bitmap, background.AlignmentX, background.AlignmentY);
+        background.Viewport = viewport;
+        overlay.Viewport = viewport;
     }
 
     /// <summary>
@@ -1788,146 +1784,52 @@ public partial class MainWindow : INavigationWindow
         // TileModeを計算
         var tileMode = stretch == BackgroundImageStretch.Tile ? TileMode.Tile : TileMode.None;
 
-        // 両レイヤーに不透明度を反映し、0では背景画像を完全に隠す。
+        // 両レイヤーに同じ位置と不透明度を適用し、0では背景画像を完全に隠す。
         opacity = double.IsFinite(opacity) ? Math.Clamp(opacity, 0.0, 1.0) : 1.0;
-        backgroundImageBrush.Opacity = opacity;
-        backgroundImageBrush.ImageSource = bitmap;
-        backgroundImageBrush.Stretch = stretchValue;
-        backgroundImageBrush.AlignmentX = alignmentX;
-        backgroundImageBrush.AlignmentY = alignmentY;
-        backgroundImageBrush.TileMode = tileMode;
+        bool halfSize = stretch == BackgroundImageStretch.HalfSize;
+        var mapping = halfSize ? BrushMappingMode.Absolute : BrushMappingMode.RelativeToBoundingBox;
+        var unitRect = new Rect(0, 0, 1, 1);
+        var viewbox = halfSize ? new Rect(0, 0, bitmap.PixelWidth, bitmap.PixelHeight) : unitRect;
+        var viewport = halfSize
+            ? GetHalfSizeViewport(new Size(ActualWidth > 0 ? ActualWidth : Width,
+                ActualHeight > 0 ? ActualHeight : Height), bitmap, alignmentX, alignmentY)
+            : unitRect;
 
-        // HalfSizeの場合、ViewportとViewboxUnitsを設定してサイズを制御
-        if (stretch == BackgroundImageStretch.HalfSize)
+        ApplyLayer(backgroundImageBrush);
+        ApplyLayer(backgroundImageOverlayBrush);
+
+        void ApplyLayer(ImageBrush brush)
         {
-            var windowWidth = ActualWidth > 0 ? ActualWidth : Width;
-            var windowHeight = ActualHeight > 0 ? ActualHeight : Height;
-            var targetHeight = windowHeight / 2.0;
-
-            // 画像のアスペクト比を取得
-            var imageAspectRatio = bitmap.PixelWidth > 0 && bitmap.PixelHeight > 0
-                ? (double)bitmap.PixelWidth / bitmap.PixelHeight
-                : 1.0;
-
-            // アスペクト比を維持した幅を計算
-            var targetWidth = targetHeight * imageAspectRatio;
-
-            // 配置に応じてViewportの位置を計算
-            double viewportX = 0;
-            double viewportY = 0;
-
-            // 水平方向の配置
-            switch (horizontalAlignment)
-            {
-                case BackgroundImageAlignment.Start:
-                    viewportX = 0;
-                    break;
-                case BackgroundImageAlignment.Center:
-                    viewportX = (windowWidth - targetWidth) / 2.0;
-                    break;
-                case BackgroundImageAlignment.End:
-                    viewportX = windowWidth - targetWidth;
-                    break;
-            }
-
-            // 垂直方向の配置
-            switch (verticalAlignment)
-            {
-                case BackgroundImageAlignment.Start:
-                    viewportY = 0;
-                    break;
-                case BackgroundImageAlignment.Center:
-                    viewportY = (windowHeight - targetHeight) / 2.0;
-                    break;
-                case BackgroundImageAlignment.End:
-                    viewportY = windowHeight - targetHeight;
-                    break;
-            }
-
-            // ViewportUnitsをAbsoluteに設定して、絶対サイズで表示
-            backgroundImageBrush.ViewportUnits = BrushMappingMode.Absolute;
-            backgroundImageBrush.Viewport = new Rect(viewportX, viewportY, targetWidth, targetHeight);
-            backgroundImageBrush.ViewboxUnits = BrushMappingMode.Absolute;
-            backgroundImageBrush.Viewbox = new Rect(0, 0, bitmap.PixelWidth, bitmap.PixelHeight);
+            brush.Opacity = opacity;
+            brush.ImageSource = bitmap;
+            brush.Stretch = stretchValue;
+            brush.AlignmentX = alignmentX;
+            brush.AlignmentY = alignmentY;
+            brush.TileMode = tileMode;
+            brush.ViewboxUnits = mapping;
+            brush.Viewbox = viewbox;
+            brush.ViewportUnits = mapping;
+            brush.Viewport = viewport;
         }
-        else
+    }
+
+    private static Rect GetHalfSizeViewport(Size window, BitmapImage bitmap, AlignmentX alignmentX, AlignmentY alignmentY)
+    {
+        double height = window.Height / 2;
+        double width = height * (bitmap.PixelHeight > 0 ? (double)bitmap.PixelWidth / bitmap.PixelHeight : 1);
+        double x = alignmentX switch
         {
-            // 通常の場合はViewportとViewboxをリセット
-            backgroundImageBrush.ViewportUnits = BrushMappingMode.RelativeToBoundingBox;
-            backgroundImageBrush.Viewport = new Rect(0, 0, 1, 1);
-            backgroundImageBrush.ViewboxUnits = BrushMappingMode.RelativeToBoundingBox;
-            backgroundImageBrush.Viewbox = new Rect(0, 0, 1, 1);
-        }
-
-        // 最上層のオーバーレイ画像を設定（アルファブレンド透過用）
-        backgroundImageOverlayBrush.Opacity = opacity;
-        backgroundImageOverlayBrush.ImageSource = bitmap;
-        backgroundImageOverlayBrush.Stretch = stretchValue;
-        backgroundImageOverlayBrush.AlignmentX = alignmentX;
-        backgroundImageOverlayBrush.AlignmentY = alignmentY;
-        backgroundImageOverlayBrush.TileMode = tileMode;
-
-        // HalfSizeの場合、ViewportとViewboxUnitsを設定してサイズを制御
-        if (stretch == BackgroundImageStretch.HalfSize)
+            AlignmentX.Center => (window.Width - width) / 2,
+            AlignmentX.Right => window.Width - width,
+            _ => 0
+        };
+        double y = alignmentY switch
         {
-            var windowWidth = ActualWidth > 0 ? ActualWidth : Width;
-            var windowHeight = ActualHeight > 0 ? ActualHeight : Height;
-            var targetHeight = windowHeight / 2.0;
-
-            // 画像のアスペクト比を取得
-            var imageAspectRatio = bitmap.PixelWidth > 0 && bitmap.PixelHeight > 0
-                ? (double)bitmap.PixelWidth / bitmap.PixelHeight
-                : 1.0;
-
-            // アスペクト比を維持した幅を計算
-            var targetWidth = targetHeight * imageAspectRatio;
-
-            // 配置に応じてViewportの位置を計算
-            double viewportX = 0;
-            double viewportY = 0;
-
-            // 水平方向の配置
-            switch (horizontalAlignment)
-            {
-                case BackgroundImageAlignment.Start:
-                    viewportX = 0;
-                    break;
-                case BackgroundImageAlignment.Center:
-                    viewportX = (windowWidth - targetWidth) / 2.0;
-                    break;
-                case BackgroundImageAlignment.End:
-                    viewportX = windowWidth - targetWidth;
-                    break;
-            }
-
-            // 垂直方向の配置
-            switch (verticalAlignment)
-            {
-                case BackgroundImageAlignment.Start:
-                    viewportY = 0;
-                    break;
-                case BackgroundImageAlignment.Center:
-                    viewportY = (windowHeight - targetHeight) / 2.0;
-                    break;
-                case BackgroundImageAlignment.End:
-                    viewportY = windowHeight - targetHeight;
-                    break;
-            }
-
-            // ViewportUnitsをAbsoluteに設定して、絶対サイズで表示
-            backgroundImageOverlayBrush.ViewportUnits = BrushMappingMode.Absolute;
-            backgroundImageOverlayBrush.Viewport = new Rect(viewportX, viewportY, targetWidth, targetHeight);
-            backgroundImageOverlayBrush.ViewboxUnits = BrushMappingMode.Absolute;
-            backgroundImageOverlayBrush.Viewbox = new Rect(0, 0, bitmap.PixelWidth, bitmap.PixelHeight);
-        }
-        else
-        {
-            // 通常の場合はViewportとViewboxをリセット
-            backgroundImageOverlayBrush.ViewportUnits = BrushMappingMode.RelativeToBoundingBox;
-            backgroundImageOverlayBrush.Viewport = new Rect(0, 0, 1, 1);
-            backgroundImageOverlayBrush.ViewboxUnits = BrushMappingMode.RelativeToBoundingBox;
-            backgroundImageOverlayBrush.Viewbox = new Rect(0, 0, 1, 1);
-        }
+            AlignmentY.Center => (window.Height - height) / 2,
+            AlignmentY.Bottom => window.Height - height,
+            _ => 0
+        };
+        return new Rect(x, y, width, height);
     }
 
     #endregion

@@ -58,7 +58,13 @@ internal static partial class Program
         Assert(bottom.Opacity == 0 && overlay.Opacity == 0, "Background layers must start hidden");
         Task Load() => (Task)typeof(MainWindow).GetMethod("LoadBackgroundImageAsync",
             System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.Invoke(window, null)!;
-        Await(Load());
+        var updateBackgroundSize = typeof(MainWindow).GetMethod("UpdateBackgroundImageSize",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+        void Resize(double width, double height) => updateBackgroundSize.Invoke(window, [new System.Windows.Size(width, height)]);
+
+        var startupLoad = Load();
+        Resize(1000, 600);
+        Await(startupLoad);
         Assert(bottom.ImageSource != null && bottom.Opacity == 0 && overlay.Opacity == 0,
             "Startup decoding must apply full transparency to both layers");
 
@@ -75,5 +81,24 @@ internal static partial class Program
         Await(pending);
         Assert(bottom.ImageSource == null && overlay.ImageSource == null,
             "Clearing an image must invalidate a pending startup load");
+
+        window.ApplyBackgroundImage(saved.BackgroundImagePath, 0.37, BackgroundImageStretch.HalfSize,
+            BackgroundImageAlignment.End, BackgroundImageAlignment.Center);
+        var loadedImage = bottom.ImageSource;
+        Assert(loadedImage is BitmapImage { IsFrozen: true } && ReferenceEquals(overlay.ImageSource, loadedImage),
+            "Both background layers must share the decoded bitmap");
+        File.Delete(saved.BackgroundImagePath);
+        Resize(1200, 800);
+        Assert(ReferenceEquals(bottom.ImageSource, loadedImage) && ReferenceEquals(overlay.ImageSource, loadedImage),
+            "Resizing must reuse the decoded bitmap even if the source file is unavailable");
+        var viewport = new System.Windows.Rect(400, 400, 400, 400);
+        Assert(bottom.Viewport == viewport && overlay.Viewport == viewport,
+            "Half-size right/bottom alignment must move both layers to the same viewport");
+        Assert(bottom.Opacity == 0.37 && overlay.Opacity == 0.37,
+            "Resizing must preserve the most recently applied opacity");
+        window.ApplyBackgroundImage(saved.BackgroundImagePath, 0.37, BackgroundImageStretch.HalfSize,
+            BackgroundImageAlignment.End, BackgroundImageAlignment.Center);
+        Assert(bottom.ImageSource == null && overlay.ImageSource == null,
+            "Explicitly applying an unavailable file must still clear both layers");
     }
 }
