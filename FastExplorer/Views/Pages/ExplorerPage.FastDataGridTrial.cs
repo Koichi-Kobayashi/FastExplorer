@@ -25,9 +25,8 @@ public partial class ExplorerPage
         if (!InitialTrialLayoutBinding.IsEnabled) return;
 
         if (standard.Name is ("FileDataGrid" or "SplitFileDataGrid") &&
-            standard.Parent is Grid host &&
-            BindingOperations.GetBindingBase(standard, ItemsControl.ItemsSourceProperty) is { } itemsBinding)
-            new DetailsGridTrial(this, host, standard, itemsBinding).Attach();
+            standard.Parent is Grid host)
+            new DetailsGridTrial(this, host, standard).Attach();
         else
             InitialTrialLayoutBinding.Complete(standard);
     }
@@ -69,7 +68,7 @@ public partial class ExplorerPage
         return true;
     }
 
-    private sealed partial class DetailsGridTrial(ExplorerPage page, Grid host, DataGrid standard, BindingBase itemsBinding)
+    private sealed partial class DetailsGridTrial(ExplorerPage page, Grid host, DataGrid standard)
     {
         private ExplorerTab? tab;
         private TrialGrid? grid;
@@ -184,6 +183,7 @@ public partial class ExplorerPage
                 tab is not { } target || InitialTrialLayoutBinding.GetView(target.ViewModel) is not { } view)
             {
                 RemoveGrid();
+                RestoreStandardGrid();
                 return;
             }
             if (ReferenceEquals(rows?.View, view)) return;
@@ -201,9 +201,11 @@ public partial class ExplorerPage
             Grid.SetColumnSpan(trial, Grid.GetColumnSpan(standard));
             grid = trial;
             rows = indexed;
-            // 非表示の標準グリッドへの通知を止め、同じ一覧の更新を二重に処理しないようにする。
+            // 非表示の標準グリッドでは、一覧の通知と列設定の復元を行わない。
             standard.Visibility = Visibility.Collapsed;
             standard.SetValue(ItemsControl.ItemsSourceProperty, null);
+            FolderSortStateBehavior.SetEnabled(standard, false);
+            DetailsColumnBehavior.SetEnabled(standard, false);
             trial.SelectionChanged += SelectionChanged;
             trial.Sorting += SortTrialColumn;
             trial.IsKeyboardFocusWithinChanged += page.FileList_KeyboardFocusWithinChanged;
@@ -377,8 +379,14 @@ public partial class ExplorerPage
             trial.ItemsSource = null;
             rows?.Dispose();
             rows = null;
-            BindingOperations.SetBinding(standard, ItemsControl.ItemsSourceProperty, itemsBinding);
+        }
+
+        private void RestoreStandardGrid()
+        {
+            standard.ClearValue(ItemsControl.ItemsSourceProperty);
             standard.ClearValue(UIElement.VisibilityProperty);
+            standard.ClearValue(FolderSortStateBehavior.EnabledProperty);
+            standard.ClearValue(DetailsColumnBehavior.EnabledProperty);
         }
 
         private void Unloaded(object sender, RoutedEventArgs e)
@@ -392,6 +400,7 @@ public partial class ExplorerPage
             SetTab(null);
             RemoveGrid();
             InitialTrialLayoutBinding.Reset(standard);
+            RestoreStandardGrid();
         }
     }
 

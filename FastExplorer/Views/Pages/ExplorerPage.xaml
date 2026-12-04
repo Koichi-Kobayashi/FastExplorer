@@ -1808,8 +1808,6 @@
           VerticalGridLinesBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
           HeadersVisibility="Column"
           IsReadOnly="{Binding ViewModel.IsRecycleBinView}"
-          helpers:FolderSortStateBehavior.Enabled="True"
-          ItemsSource="{Binding ViewModel.FilteredItemsView, Mode=OneWay}"
           MouseDoubleClick="ListView_MouseDoubleClick"
           PreviewMouseDoubleClick="ListView_PreviewMouseDoubleClick"
           MouseDown="ListView_MouseButtonDown"
@@ -1828,7 +1826,6 @@
           SelectionMode="Extended"
           SelectionUnit="FullRow"
           Sorting="FileDataGrid_Sorting"
-          helpers:DetailsColumnBehavior.Enabled="True"
           Template="{StaticResource FileDataGridTemplate}"
           UseLayoutRounding="True"
           VirtualizingStackPanel.CacheLength="2,2"
@@ -1856,8 +1853,11 @@
           </DataGrid.Resources>
           <DataGrid.Style>
             <Style TargetType="DataGrid">
+              <Setter Property="helpers:FolderSortStateBehavior.Enabled" Value="True" />
+              <Setter Property="helpers:DetailsColumnBehavior.Enabled" Value="True" />
               <!--  ViewModeがDetails以外のときはDataGridが上に残って切り替わらないため、既定はCollapsed  -->
               <Setter Property="Visibility" Value="Collapsed" />
+              <Setter Property="ItemsSource" Value="{Binding ViewModel.FilteredItemsView, Mode=OneWay}" />
               <Setter Property="RowBackground" Value="Transparent" />
               <Setter Property="AlternatingRowBackground" Value="Transparent" />
               <Style.Triggers>
@@ -1868,6 +1868,10 @@
 
                 <DataTrigger Binding="{Binding ViewModel.IsNetworkRoot}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
                 <DataTrigger Binding="{local:InitialTrialLayoutBinding}" Value="True">
+                  <!-- 試作グリッドが使うビューを、初回レイアウト中に標準グリッドにも接続しない。 -->
+                  <Setter Property="helpers:FolderSortStateBehavior.Enabled" Value="False" />
+                  <Setter Property="helpers:DetailsColumnBehavior.Enabled" Value="False" />
+                  <Setter Property="ItemsSource" Value="{x:Null}" />
                   <Setter Property="Visibility" Value="Collapsed" />
                 </DataTrigger>
               </Style.Triggers>
@@ -3325,8 +3329,6 @@
               VerticalGridLinesBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
               HeadersVisibility="Column"
               IsReadOnly="{Binding ViewModel.IsRecycleBinView}"
-              helpers:FolderSortStateBehavior.Enabled="True"
-              ItemsSource="{Binding ViewModel.FilteredItemsView, Mode=OneWay}"
               MouseDoubleClick="ListView_MouseDoubleClick"
           PreviewMouseDoubleClick="ListView_PreviewMouseDoubleClick"
               MouseDown="ListView_MouseButtonDown"
@@ -3345,7 +3347,6 @@
               SelectionMode="Extended"
               SelectionUnit="FullRow"
               Sorting="FileDataGrid_Sorting"
-              helpers:DetailsColumnBehavior.Enabled="True"
               Template="{StaticResource FileDataGridTemplate}"
               UseLayoutRounding="True"
               VirtualizingStackPanel.CacheLength="2,2"
@@ -3362,8 +3363,11 @@
               </DataGrid.Resources>
               <DataGrid.Style>
                 <Style TargetType="DataGrid">
+                  <Setter Property="helpers:FolderSortStateBehavior.Enabled" Value="True" />
+                  <Setter Property="helpers:DetailsColumnBehavior.Enabled" Value="True" />
                   <!--  ViewModeがDetails以外のときはDataGridが上に残って切り替わらないため、既定はCollapsed  -->
                   <Setter Property="Visibility" Value="Collapsed" />
+                  <Setter Property="ItemsSource" Value="{Binding ViewModel.FilteredItemsView, Mode=OneWay}" />
                   <Setter Property="RowBackground" Value="Transparent" />
                   <Setter Property="AlternatingRowBackground" Value="Transparent" />
                   <Style.Triggers>
@@ -3377,6 +3381,10 @@
 
                     <DataTrigger Binding="{Binding ViewModel.IsNetworkRoot}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
                     <DataTrigger Binding="{local:InitialTrialLayoutBinding}" Value="True">
+                      <!-- 試作グリッドが使うビューを、初回レイアウト中に標準グリッドにも接続しない。 -->
+                      <Setter Property="helpers:FolderSortStateBehavior.Enabled" Value="False" />
+                      <Setter Property="helpers:DetailsColumnBehavior.Enabled" Value="False" />
+                      <Setter Property="ItemsSource" Value="{x:Null}" />
                       <Setter Property="Visibility" Value="Collapsed" />
                     </DataTrigger>
                   </Style.Triggers>

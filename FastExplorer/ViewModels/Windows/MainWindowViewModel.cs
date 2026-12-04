@@ -700,7 +700,21 @@ public partial class MainWindowViewModel : ObservableObject
         };
         item.Click += (_, _) => NavigateToFavorite(favorite.Path);
 
+        // ピン留め一覧を先に表示できるよう、個々の右クリック項目は使うときに作る。
         var contextMenu = new System.Windows.Controls.ContextMenu();
+        item.ContextMenu = contextMenu;
+        item.ContextMenuOpening += PopulateMenu;
+        return item;
+
+        void PopulateMenu(object sender, System.Windows.Controls.ContextMenuEventArgs args)
+        {
+            item.ContextMenuOpening -= PopulateMenu;
+            PopulateFavoriteContextMenu(contextMenu, favorite);
+        }
+    }
+
+    private void PopulateFavoriteContextMenu(System.Windows.Controls.ContextMenu contextMenu, FavoriteItem favorite)
+    {
         var unpin = new System.Windows.Controls.MenuItem
         {
             Header = LocalizationHelper.GetString("UnpinFavorite", "Unpin from sidebar"),
@@ -721,9 +735,6 @@ public partial class MainWindowViewModel : ObservableObject
         contextMenu.Items.Add(openInNewTab);
         contextMenu.Items.Add(unpin);
         contextMenu.Items.Add(remove);
-        item.ContextMenu = contextMenu;
-
-        return item;
     }
 
     #endregion

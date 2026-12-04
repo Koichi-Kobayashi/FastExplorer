@@ -25,17 +25,17 @@ internal static partial class Program
         ConfigurePageResources(app);
         bool trialEnabled = Environment.GetEnvironmentVariable("FASTEXPLORER_FASTDATAGRID") == "1";
         ExplorerPage? observedPage = null;
-        var firstLoaded = new Dictionary<DataGrid, (bool Visible, int Rows)>();
+        var firstLoaded = new Dictionary<DataGrid, (bool Visible, int Rows, int Items, bool DetailsEnabled)>();
         EventManager.RegisterClassHandler(typeof(DataGrid), FrameworkElement.LoadedEvent, new RoutedEventHandler((sender, _) =>
         {
             if (observedPage is null || sender is not DataGrid grid ||
                 grid.Name is not ("FileDataGrid" or "SplitFileDataGrid") ||
                 !ReferenceEquals(Window.GetWindow(grid)?.Content, observedPage)) return;
-            firstLoaded.TryAdd(grid, (grid.IsVisible, Descendants<DataGridRow>(grid).Count()));
+            firstLoaded.TryAdd(grid, (grid.IsVisible, Descendants<DataGridRow>(grid).Count(), grid.Items.Count, FastExplorer.Helpers.DetailsColumnBehavior.GetEnabled(grid)));
         }));
         var firstSamples = new List<double>();
         var secondSamples = new List<double>();
-        var startupCounts = new List<(int Expected, bool Trial, int Grids, int Visible, int Rows)>();
+        var startupCounts = new List<(int Expected, bool Trial, int Grids, int Visible, int Rows, int Items, int DetailsEnabled)>();
         for (int attempt = 0; attempt < 5; attempt++)
         {
             foreach (bool split in new[] { false, true })
@@ -48,8 +48,8 @@ internal static partial class Program
         {
             Assert(startup.Grids == startup.Expected, "Each visible details pane must load its WPF fallback grid exactly once.");
             Assert(startup.Trial
-                ? startup.Visible == 0 && startup.Rows == 0
-                : startup.Visible == startup.Expected && startup.Rows >= startup.Expected,
+                ? startup.Visible == 0 && startup.Rows == 0 && startup.Items == 0 && startup.DetailsEnabled == 0
+                : startup.Visible == startup.Expected && startup.Rows >= startup.Expected && startup.DetailsEnabled == startup.Expected,
                 $"Startup WPF grid layout must match the displayed details surface. Observed {startup}.");
         }
 
@@ -102,7 +102,7 @@ internal static partial class Program
                 var relevant = firstLoaded.Where(entry => entry.Key.Name == (split ? "SplitFileDataGrid" : "FileDataGrid") &&
                     entry.Key.DataContext is ExplorerTab tab && tabs.Contains(tab)).Select(entry => entry.Value).ToArray();
                 startupCounts.Add((tabs.Count, expectTrial, relevant.Length, relevant.Count(entry => entry.Visible),
-                    relevant.Sum(entry => entry.Rows)));
+                    relevant.Sum(entry => entry.Rows), relevant.Sum(entry => entry.Items), relevant.Count(entry => entry.DetailsEnabled)));
                 if (!record || grouped)
                     Console.WriteLine($"LAYOUT split={split} grouped={grouped} first={firstLayout:F2} ms " +
                         $"standard-loaded={relevant.Length} standard-visible={relevant.Count(entry => entry.Visible)} " +
