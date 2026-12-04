@@ -642,7 +642,7 @@ namespace FastExplorer.Views.Pages
             TagAssignmentsChangeNotifier.TagAssignmentsChanged += TagAssignmentsChangeNotifier_TagAssignmentsChanged;
             TagChangeNotifier.TagsChanged -= TagAssignmentsChangeNotifier_TagAssignmentsChanged;
             TagChangeNotifier.TagsChanged += TagAssignmentsChangeNotifier_TagAssignmentsChanged;
-            _ = TabTagPresentation.RefreshAsync(ViewModel.Tabs.Concat(ViewModel.LeftPaneTabs).Concat(ViewModel.RightPaneTabs));
+            TabTagPresentation.RequestRefresh(ViewModel.Tabs.Concat(ViewModel.LeftPaneTabs).Concat(ViewModel.RightPaneTabs));
             LocalizationHelper.LanguageChanged -= TagLanguageChanged;
             LocalizationHelper.LanguageChanged += TagLanguageChanged;
             if (Window.GetWindow(this) is Windows.MainWindow mainWindow)

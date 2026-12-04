@@ -1,9 +1,25 @@
-﻿using Microsoft.Data.Sqlite;
+using Microsoft.Data.Sqlite;
 
 namespace FastExplorer.Data
 {
     public static class TagLookupRepository
     {
+        private const string ResetPathTable = """
+            CREATE TEMP TABLE IF NOT EXISTS temp_paths (
+                path TEXT NOT NULL COLLATE WINDOWS_PATH PRIMARY KEY
+            );
+            DELETE FROM temp_paths;
+            """;
+
+        // タグのパス索引はバイナリ比較用なので、大文字小文字を区別しない結合では使えない。
+        // 割り当てを一度走査し、照会対象だけを一時表の WINDOWS_PATH 索引から探す。
+        private const string MatchingTags = """
+            FROM tag_assignments a
+            CROSS JOIN temp_paths p ON p.path = a.path COLLATE WINDOWS_PATH
+            JOIN tags t ON t.tag_id = a.tag_id AND t.owner IS NULL
+            JOIN tag_keys k ON k.tag_key_id = t.tag_key_id
+            """;
+
         /// <summary>
         /// 指定されたパス一覧に対して、タグ表示文字列（例: "Home, Work"）を一括取得する。
         /// TEMP TABLE 方式（temp_paths）で IN 句を避け、パラメータ数制限にも強い。
@@ -37,31 +53,26 @@ namespace FastExplorer.Data
             if (pathList.Count == 0) return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
             // TEMP TABLE は接続単位。接続が同じなら残るので IF NOT EXISTS + DELETE で再利用する。
-            await ExecuteNonQueryAsync(conn, """
-                CREATE TEMP TABLE IF NOT EXISTS temp_paths (
-                    path TEXT NOT NULL PRIMARY KEY
-                );
-                DELETE FROM temp_paths;
-                """, tx, ct).ConfigureAwait(false);
+            await ExecuteNonQueryAsync(conn, ResetPathTable, tx, ct).ConfigureAwait(false);
 
-            // temp_paths にバルク投入（単純ループでも十分速い。必要なら 500～2000 件単位でOK）
+            // 一時テーブルにはパスをまとめて投入し、項目ごとの SQL 実行を省く。
             await BulkInsertPathsAsync(conn, pathList, tx, ct).ConfigureAwait(false);
 
             // タグ文字列を一括取得
             // - GROUP_CONCAT の順序は保証されにくいので、表示順が重要なら下の「順序保証版」を使ってください。
-            var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            // 結合対象に無いパスも従来どおり空の値で返す。
+            var result = new Dictionary<string, string>(pathList.Count, StringComparer.OrdinalIgnoreCase);
+            foreach (string path in pathList)
+                result.Add(path, string.Empty);
 
             await using (var cmd = conn.CreateCommand())
             {
                 cmd.Transaction = tx;
-                cmd.CommandText = """
+                cmd.CommandText = $"""
                     SELECT
                       p.path,
                       COALESCE(GROUP_CONCAT(k.display_name, ', '), '') AS tags_text
-                    FROM temp_paths p
-                    LEFT JOIN tag_assignments a ON a.path = p.path COLLATE WINDOWS_PATH
-                    LEFT JOIN tags t            ON t.tag_id = a.tag_id AND t.owner IS NULL
-                    LEFT JOIN tag_keys k        ON k.tag_key_id = t.tag_key_id
+                    {MatchingTags}
                     GROUP BY p.path;
                     """;
 
@@ -71,7 +82,6 @@ namespace FastExplorer.Data
                     var path = reader.GetString(0);
                     var tagsText = reader.IsDBNull(1) ? "" : reader.GetString(1);
 
-                    // タグ無しでも空文字で入れておくと UI 側が楽（不要なら tagsText=="" は入れないでもOK）
                     result[path] = tagsText;
                 }
             }
@@ -100,12 +110,7 @@ namespace FastExplorer.Data
 
             if (pathList.Count == 0) return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-            await ExecuteNonQueryAsync(conn, """
-                CREATE TEMP TABLE IF NOT EXISTS temp_paths (
-                    path TEXT NOT NULL PRIMARY KEY
-                );
-                DELETE FROM temp_paths;
-                """, tx, ct).ConfigureAwait(false);
+            await ExecuteNonQueryAsync(conn, ResetPathTable, tx, ct).ConfigureAwait(false);
 
             await BulkInsertPathsAsync(conn, pathList, tx, ct).ConfigureAwait(false);
 
@@ -115,14 +120,11 @@ namespace FastExplorer.Data
             await using (var cmd = conn.CreateCommand())
             {
                 cmd.Transaction = tx;
-                cmd.CommandText = """
+                cmd.CommandText = $"""
                     SELECT
                       p.path,
                       k.display_name
-                    FROM temp_paths p
-                    LEFT JOIN tag_assignments a ON a.path = p.path COLLATE WINDOWS_PATH
-                    LEFT JOIN tags t            ON t.tag_id = a.tag_id AND t.owner IS NULL
-                    LEFT JOIN tag_keys k        ON k.tag_key_id = t.tag_key_id
+                    {MatchingTags}
                     WHERE k.display_name IS NOT NULL
                     ORDER BY p.path, k.sort_order, k.display_name, k.key;
                     """;
@@ -172,12 +174,7 @@ namespace FastExplorer.Data
 
             if (pathList.Count == 0) return new Dictionary<string, List<TagDto>>(StringComparer.OrdinalIgnoreCase);
 
-            await ExecuteNonQueryAsync(conn, """
-                CREATE TEMP TABLE IF NOT EXISTS temp_paths (
-                    path TEXT NOT NULL PRIMARY KEY
-                );
-                DELETE FROM temp_paths;
-                """, tx, ct).ConfigureAwait(false);
+            await ExecuteNonQueryAsync(conn, ResetPathTable, tx, ct).ConfigureAwait(false);
 
             await BulkInsertPathsAsync(conn, pathList, tx, ct).ConfigureAwait(false);
 
@@ -186,7 +183,7 @@ namespace FastExplorer.Data
             await using (var cmd = conn.CreateCommand())
             {
                 cmd.Transaction = tx;
-                cmd.CommandText = """
+                cmd.CommandText = $"""
                     SELECT
                       p.path,
                       k.key,
@@ -194,10 +191,7 @@ namespace FastExplorer.Data
                       k.color,
                       k.sort_order,
                       COALESCE(a.assigned_utc, '') AS assigned_utc
-                    FROM temp_paths p
-                    LEFT JOIN tag_assignments a ON a.path = p.path COLLATE WINDOWS_PATH
-                    LEFT JOIN tags t            ON t.tag_id = a.tag_id AND t.owner IS NULL
-                    LEFT JOIN tag_keys k        ON k.tag_key_id = t.tag_key_id
+                    {MatchingTags}
                     WHERE k.key IS NOT NULL
                     ORDER BY p.path, k.sort_order, k.display_name, k.key;
                     """;
@@ -232,20 +226,47 @@ namespace FastExplorer.Data
             SqliteTransaction? tx,
             CancellationToken ct)
         {
-            await using var cmd = conn.CreateCommand();
-            cmd.Transaction = tx;
-            cmd.CommandText = "INSERT OR IGNORE INTO temp_paths(path) VALUES ($path);";
-
-            var p = cmd.CreateParameter();
-            p.ParameterName = "$path";
-            cmd.Parameters.Add(p);
-
-            // 少しでも速く：同じコマンドを使い回す
-            foreach (var path in pathList)
+            const int batchSize = 256;
+            int fullBatchEnd = pathList.Count / batchSize * batchSize;
+            if (fullBatchEnd != 0)
             {
-                p.Value = path;
-                await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+                await using var batch = CreatePathInsert(conn, tx, batchSize);
+                // 同じサイズのバッチは SQL とパラメーターを使い回す。
+                for (int offset = 0; offset < fullBatchEnd; offset += batchSize)
+                    await InsertBatchAsync(batch, pathList, offset, ct).ConfigureAwait(false);
             }
+
+            int remaining = pathList.Count - fullBatchEnd;
+            if (remaining != 0)
+            {
+                await using var tail = CreatePathInsert(conn, tx, remaining);
+                await InsertBatchAsync(tail, pathList, fullBatchEnd, ct).ConfigureAwait(false);
+            }
+        }
+
+        private static SqliteCommand CreatePathInsert(SqliteConnection conn, SqliteTransaction? tx, int count)
+        {
+            var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            var values = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                string name = "$p" + i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                values[i] = "(" + name + ")";
+                cmd.Parameters.Add(name, SqliteType.Text);
+            }
+
+            cmd.CommandText = "INSERT OR IGNORE INTO temp_paths(path) VALUES " + string.Join(", ", values) + ";";
+            return cmd;
+        }
+
+        private static async Task InsertBatchAsync(
+            SqliteCommand cmd, IReadOnlyList<string> paths, int offset, CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            for (int i = 0; i < cmd.Parameters.Count; i++)
+                cmd.Parameters[i].Value = paths[offset + i];
+            await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         }
 
         private static async Task ExecuteNonQueryAsync(

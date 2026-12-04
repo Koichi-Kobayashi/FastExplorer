@@ -428,6 +428,12 @@ internal static partial class Program
                 ConfigurePageResources(app);
                 CheckFileDoubleClick(root, service);
             }
+            else if (args.Contains("--folder-tags-startup-only"))
+            {
+                CheckLayout(app, service, "Light");
+                ConfigurePageResources(app);
+                CheckStartupTabTags(service, root);
+            }
             else if (args.Contains("--folder-tags-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })

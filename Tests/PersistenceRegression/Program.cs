@@ -55,6 +55,38 @@ internal static class Program
                 Run(TagAssignmentsRepository.AssignTagAsync(disk, original, "home")); disk.Close(); disk.Open();
                 Assert(Run(TagAssignmentsRepository.HasTagAsync(disk, variant, "home")), "The comparison must survive reopening the same connection.");
             }),
+            ("batch lookup preserves paths and transactions across SQL batches", () => {
+                using var db = Database();
+                var paths = Enumerable.Range(0, 513).Select(i => $@"C:\タグ\引用符'-$p{i}.txt").ToArray();
+                var assigned = new[] { paths[0], paths[255], paths[256], paths[511], paths[512] };
+                foreach (string path in assigned)
+                    Run(TagAssignmentsRepository.AssignTagAsync(db, path.ToLowerInvariant(), "home"));
+                var input = paths.Concat([paths[255].ToLowerInvariant(), "", " "]).ToArray();
+
+                var plain = Run(TagLookupRepository.GetTagTextByPathsAsync(db, input));
+                var ordered = Run(TagLookupRepository.GetTagTextByPathsOrderedAsync(db, input));
+                Assert(plain.Count == paths.Length && ordered.Count == paths.Length &&
+                    paths.All(path => plain[path] == ordered[path]), "Both text lookups must keep every distinct path.");
+                Assert(assigned.All(path => ordered[path] == "Home") && ordered[paths[1]] == "",
+                    "Full SQL batches and the final partial batch must keep the right tags.");
+
+                using (var tx = db.BeginTransaction())
+                {
+                    Run(TagAssignmentsRepository.AssignTagAsync(db, paths[257], "work", tx));
+                    var detailed = Run(TagLookupRepository.GetTagsByPathsAsync(db, input, tx));
+                    Assert(detailed.Count == assigned.Length + 1 && assigned.All(path => detailed[path].Single().displayName == "Home") &&
+                        detailed[paths[257]].Single().displayName == "Work", "Detailed lookup must see the caller's transaction.");
+                    tx.Rollback();
+                }
+
+                using var canceled = new CancellationTokenSource();
+                canceled.Cancel();
+                Assert(Rejected<OperationCanceledException>(() => Run(TagLookupRepository.GetTagsByPathsAsync(db, input, ct: canceled.Token))),
+                    "Lookup must honor cancellation.");
+                var retry = Run(TagLookupRepository.GetTagsByPathsAsync(db, [paths[512]]));
+                Assert(retry.Count == 1 && retry[paths[512]].Single().displayName == "Home",
+                    "A later short lookup must not include paths from earlier SQL batches.");
+            }),
             ("02 clearing shared tags preserves personal tags", () => {
                 using var db = Database();
                 Sql(db, "INSERT INTO tags(tag_key_id, owner) SELECT tag_key_id, 'alice' FROM tag_keys WHERE key='home'; INSERT INTO tag_assignments SELECT 'C:\\file', tag_id, CURRENT_TIMESTAMP FROM tags WHERE owner='alice';");

@@ -12,12 +12,23 @@ internal static class TabTagPresentation
 
     internal static void RequestRefresh(ExplorerTab tab)
     {
-        var dispatcher = Application.Current?.Dispatcher;
-        if (dispatcher == null) return;
+        if (Application.Current is not { } app) return;
         Pending.Add(tab);
-        if (_scheduled) return;
+        ScheduleRefresh(app.Dispatcher);
+    }
+
+    internal static void RequestRefresh(IEnumerable<ExplorerTab> tabs)
+    {
+        if (Application.Current is not { } app) return;
+        Pending.UnionWith(tabs);
+        ScheduleRefresh(app.Dispatcher);
+    }
+
+    private static void ScheduleRefresh(System.Windows.Threading.Dispatcher dispatcher)
+    {
+        if (_scheduled || Pending.Count == 0) return;
         _scheduled = true;
-        // Session restoration can create many tabs in one turn. Read their paths together.
+        // タブの復元とページ表示で同じパスが要求されても、1回の照会にまとめる。
         dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, new Action(() =>
         {
             _scheduled = false;

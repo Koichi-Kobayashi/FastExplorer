@@ -27,6 +27,51 @@ internal static partial class Program
         }
     }
 
+    private static void CheckStartupTabTags(WindowSettingsService service, string root)
+    {
+        const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+        var path = Path.Combine(root, "startup-tab-tags.db");
+        using var conn = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+        conn.Open();
+        var bootstrap = typeof(DbInitializer).Assembly.GetType("FastExplorer.Data.DbBootstrapper")!;
+        Await((Task)bootstrap.GetMethod("EnsureDatabaseAsync")!.Invoke(null, [conn, "StartupTagTest", "1", CancellationToken.None])!);
+        var database = (TagDatabaseService)Activator.CreateInstance(typeof(TagDatabaseService), hidden, null, [path, 2], null)!;
+
+        var folder = Path.Combine(root, "startup-tagged-folder");
+        Directory.CreateDirectory(folder);
+        Await(TagAssignmentsRepository.AssignTagAsync(conn, folder, "home"));
+        var owner = new ExplorerPageViewModel(new FileSystemService((_, _) => { }), windowSettingsService: service)
+            { TabDisplayMode = TabDisplayMode.Side };
+        var tabs = new[] { Tab("Current", service), Tab("Saved", service) };
+        foreach (var tab in tabs)
+        {
+            typeof(ExplorerViewModel).GetProperty("TagDatabase", hidden)!.SetValue(tab.ViewModel, database);
+            tab.ViewModel.CurrentPath = folder;
+            tab.ViewModel.IsHomePage = false;
+            tab.IsItemsLoaded = true;
+            owner.Tabs.Add(tab);
+        }
+        owner.SelectedTab = tabs[0];
+        var page = new ExplorerPage(owner); SetField(page, "_cachedWindowSettingsService", service);
+        var window = new Window { Content = page, Width = 1100, Height = 550, ShowActivated = false, ShowInTaskbar = false };
+        var generation = typeof(ExplorerTab).GetProperty("TagLoadGeneration", hidden)!;
+        int Generation(ExplorerTab tab) => (int)generation.GetValue(tab)!;
+        try
+        {
+            // 復元時の要求が残っている状態でページを表示し、同じタブに対する照会を数える。
+            foreach (var tab in tabs) tab.CurrentPath = folder;
+            var prior = tabs.Select(Generation).ToArray();
+            window.Show();
+            WaitForTags(() => tabs.All(tab => tab.TagToolTip.EndsWith("\nHome", StringComparison.Ordinal)));
+            Pump();
+            Assert(tabs.All(tab => tab.FolderTagLabel == "[Hom]"), "Both restored tabs must show the folder tag.");
+            var lookups = tabs.Select((tab, i) => Generation(tab) - prior[i]).ToArray();
+            Console.WriteLine($"Startup tag lookups per restored tab: {string.Join(", ", lookups)}");
+            Assert(lookups.All(count => count == 1), "Path restoration and page loading must share the same tag lookup.");
+        }
+        finally { window.Close(); }
+    }
+
     private static void CheckFolderTags(Application app, WindowSettingsService service, string root, string theme)
     {
         const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
