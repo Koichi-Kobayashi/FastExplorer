@@ -1210,6 +1210,14 @@ namespace FastExplorer.ViewModels.Pages
 
             NotifySortStateChanged();
 
+            // タグ列でソートする場合は、表示順を決める前にタグを揃える。
+            bool tagsRequiredForSort = !isNetworkContainer && _sortColumn == nameof(FileSystemItem.TagsText);
+            if (tagsRequiredForSort && itemList.Count > 0)
+            {
+                await Task.Run(() => LoadTagsForItemsAsync(itemList, cancellationToken));
+                if (cancellationToken.IsCancellationRequested) return false;
+            }
+
             // 通常のフォルダー列挙と先読みは、フォルダーを先にした名前昇順で返す。
             // ネットワークの部分結果や、表示の並べ替え条件が異なる場合は再ソートする。
             bool alreadySorted = !isNetworkContainer && !isRemoteDirectory && !isShellPath && !isTagPath &&
@@ -1226,11 +1234,12 @@ namespace FastExplorer.ViewModels.Pages
             // キャンセルされた場合は処理を中断
             if (cancellationToken.IsCancellationRequested) return false;
 
-            // 初回の通常フォルダーは一覧を先に公開する。DB初期化やタグ照会が
-            // 遅くても名前・サイズ・日時の表示と選択を待たせない。
-            bool deferInitialTags = !replaceInsteadOfAppend && !isNetworkContainer && !isShellPath && !isTagPath;
-            // 既存一覧の更新は従来どおり、タグを含めて差し替える。
-            if (!isNetworkContainer && !deferInitialTags) await Task.Run(() => LoadTagsForItemsAsync(itemList, cancellationToken));
+            // 初回表示と別のローカルフォルダーへの移動は、タグ照会を待たずに一覧を公開する。
+            // 同じフォルダーの再読込ではタグが一時的に消えないよう、取得結果をまとめて反映する。
+            bool deferInitialTags = !isNetworkContainer && !isShellPath && !isTagPath && !tagsRequiredForSort &&
+                (!replaceInsteadOfAppend || (publishNavigationSnapshot && !isRemoteDirectory));
+            if (!isNetworkContainer && !tagsRequiredForSort && !deferInitialTags)
+                await Task.Run(() => LoadTagsForItemsAsync(itemList, cancellationToken));
             if (cancellationToken.IsCancellationRequested) return false;
 
             // ちらつき対策：既存一覧がある場合は差し替えで更新する
@@ -1293,7 +1302,7 @@ namespace FastExplorer.ViewModels.Pages
                 _isNavigating = false;
                 navigationFinalized = true;
                 if (deferInitialTags)
-                    PendingInitialTags = RefreshInitialTagsAsync(cancellationToken);
+                    PendingInitialTags = dispatcher.InvokeAsync(() => RefreshInitialTagsAsync(cancellationToken), System.Windows.Threading.DispatcherPriority.Background).Task.Unwrap();
                 return true;
             }
 
@@ -1314,7 +1323,7 @@ namespace FastExplorer.ViewModels.Pages
                     }
                 }));
                 if (deferInitialTags)
-                    PendingInitialTags = RefreshInitialTagsAsync(cancellationToken);
+                    PendingInitialTags = dispatcher.InvokeAsync(() => RefreshInitialTagsAsync(cancellationToken), System.Windows.Threading.DispatcherPriority.Background).Task.Unwrap();
             }
             catch (Exception)
             {

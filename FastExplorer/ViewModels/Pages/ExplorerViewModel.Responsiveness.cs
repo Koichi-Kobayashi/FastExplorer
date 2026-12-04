@@ -48,7 +48,16 @@ public partial class ExplorerViewModel
 
     private async Task RefreshInitialTagsAsync(CancellationToken ct)
     {
-        try { await RefreshTagsAsync(ct); }
+        try
+        {
+            await RefreshTagsAsync(ct);
+            // タグ待ちの間にタグ列が選ばれた場合は、取得結果で表示順を確定する。
+            if (!_isClosed && !ct.IsCancellationRequested && _sortColumn == nameof(FileSystemItem.TagsText))
+            {
+                SortItems();
+                await PendingSort;
+            }
+        }
         catch (OperationCanceledException) { }
         catch (Exception)
         {

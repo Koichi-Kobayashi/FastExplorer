@@ -73,7 +73,8 @@ internal static partial class Program
             model.ViewMode = ViewMode.List; Pump(); pane.UpdateLayout();
             var list = Descendants<ListView>(pane).Single(v => v.DataContext is ExplorerTab tab && ReferenceEquals(tab.ViewModel, model));
             list.SelectedItems.Clear();
-            var commands = (FastExplorer.Services.CommandBarService)GetField(page, "_commandBarService")!;
+            var bar = GetField(page, "_commandBar")!;
+            var commands = (FastExplorer.Services.CommandBarService)GetField(bar, "_commandBarService")!;
             var execution = commands.ExecuteCommandAsync(commands.ParseInput("select *", targetPane, model.CurrentPath, page.ViewModel.IsSplitPaneEnabled));
             Await(execution);
             Assert(execution.Result.Success, "select command must execute successfully");
@@ -100,7 +101,8 @@ internal static partial class Program
         try
         {
             Console.WriteLine("Checking command focus and double-click navigation for pane " + targetPane);
-            SetField(model, "navigateToParentDirectoryCommand", new CommunityToolkit.Mvvm.Input.RelayCommand(() => parents++));
+            SetField(model, "navigateToParentDirectoryCommand",
+                new CommunityToolkit.Mvvm.Input.AsyncRelayCommand(() => { parents++; return Task.CompletedTask; }));
             SetField(model, "navigateToItemCommand", new CommunityToolkit.Mvvm.Input.AsyncRelayCommand<FileSystemItem?>(_ => { items++; return Task.CompletedTask; }));
             Invoke(page, "CommandBarControl_FocusPaneRequested", page, targetPane);
             Assert(fileGrid.IsKeyboardFocusWithin, "Command completion must focus the visible grid in the selected pane");

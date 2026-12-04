@@ -20,6 +20,17 @@ F2 で選択項目の名前欄を編集できます。Enter で確定し、Escap
 
 名前セルからファイルをドラッグできます。フォルダーの名前セルへ落とすとそのフォルダーがコピー・移動先になり、他の列や本文の余白では現在のフォルダーが対象です。ファイルのドロップは左右のペイン間と Windows 標準形式にも対応しています。OneDrive 配下では、標準表示と同じアイコンを名前列の隣の「状態」列に表示します。OneDrive の場所を判定してから列を確定して一覧を表示し、同期アイコンは表示範囲内の行だけ取得し、準備ができた分をまとめて表示します。列を非表示にする既存の設定も反映します。
 
+## 起動時間を重視した試作ビルド
+
+Windows x64 では ReadyToRun を有効にした発行版で、初回起動時の JIT コンパイルを減らせます。.NET 10 Desktop Runtime の x64 版が必要です。
+
+```powershell
+dotnet publish FastExplorer/FastExplorer.csproj -c Release -r win-x64 --self-contained false -p:EnableFastDataGridTrial=true -p:FastDataGridTrialByDefault=true -p:PublishReadyToRun=true -o ./FastExplorer/bin/FastDataGridTrial/win-x64
+& ./FastExplorer/bin/FastDataGridTrial/win-x64/FastExplorer.exe
+```
+
+この発行版では環境変数を設定せずに試作表示が有効になります。`FASTEXPLORER_FASTDATAGRID=0` を指定すると標準表示で比較できます。
+
 ## Visual Studio での起動
 
 Visual Studio と常駐している FastExplorer を終了します。Developer PowerShell for Visual Studio で FastExplorer のリポジトリを開き、次を実行します。

@@ -87,6 +87,8 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(EnableFastDataGridTrial)' == 'true'">
     <ProjectReference Include="..\..\FastDataGrid\src\FastDataGrid\FastDataGrid.csproj" />
+    <RuntimeHostConfigurationOption Include="FastExplorer.FastDataGridTrial" Value="true"
+                                    Condition="'$(FastDataGridTrialByDefault)' == 'true'" />
   </ItemGroup>
 
   <ItemGroup>

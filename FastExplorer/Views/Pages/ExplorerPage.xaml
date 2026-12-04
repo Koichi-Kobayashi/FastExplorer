@@ -1867,7 +1867,10 @@
                 </DataTrigger>
 
                 <DataTrigger Binding="{Binding ViewModel.IsNetworkRoot}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-                </Style.Triggers>
+                <DataTrigger Binding="{local:InitialTrialLayoutBinding}" Value="True">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+              </Style.Triggers>
             </Style>
           </DataGrid.Style>
           <DataGrid.RowStyle>
@@ -3373,7 +3376,10 @@
                     </DataTrigger>
 
                     <DataTrigger Binding="{Binding ViewModel.IsNetworkRoot}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-                    </Style.Triggers>
+                    <DataTrigger Binding="{local:InitialTrialLayoutBinding}" Value="True">
+                      <Setter Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                  </Style.Triggers>
                 </Style>
               </DataGrid.Style>
               <DataGrid.RowStyle>

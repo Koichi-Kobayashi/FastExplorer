@@ -102,6 +102,7 @@ internal static partial class Program
         audit("cancelled old acquisition cannot apply deferred filters to newer rows", () =>
         {
             var vm = new NavigationSnapshotProbe(settings) { IsHomePage = false, BlockMetadata = true };
+            vm.SortByColumn(nameof(FileSystemItem.TagsText));
             Task? older = null;
             try
             {

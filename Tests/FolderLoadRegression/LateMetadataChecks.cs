@@ -44,7 +44,11 @@ internal static partial class Program
                     var oldTags = InitialTags(vm);
                     Assert(vm.Items.Count == 1 && !vm.IsLoading && !oldTags.IsCompleted && vm.NavigateToPathCommand.CanExecute(second), "Files and navigation commands must be usable while initial tags are still blocked.");
                     var row = vm.Items.Single(); vm.SelectedItem = row; vm.SelectedItems.Add(row);
-                    if (navigateAway) Run(vm.NavigateToDirectoryAsync(second));
+                    if (navigateAway)
+                    {
+                        Run(vm.NavigateToDirectoryAsync(second));
+                        Run(InitialTags(vm));
+                    }
                     else Run(vm.RefreshTagsAsync());
                     vm.Release.TrySetResult(); Run(oldTags);
                     Assert(vm.Items.Single().Name == (navigateAway ? "second.txt" : "first.txt") && vm.Items.Single().TagsText == "latest-result", "An older initial lookup must never replace the newest folder or tags.");

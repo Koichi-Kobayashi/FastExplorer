@@ -73,6 +73,15 @@ internal static partial class Program
             {
                 CheckFastDataGridTrial(app, service, root);
             }
+            else if (Array.IndexOf(args, "--right-pane-navigation") is >= 0 and var pathArg)
+            {
+                if (pathArg + 1 >= args.Length) throw new ArgumentException("Specify a folder for --right-pane-navigation.");
+                CheckRightPaneNavigation(app, service, root, Path.GetFullPath(args[pathArg + 1]));
+            }
+            else if (args.Contains("--trial-first-layout-only"))
+            {
+                CheckTrialFirstLayout(app, service, root);
+            }
             else if (args.Contains("--tab-history-only"))
             {
                 CheckTabSelectionHistory(service, root);
@@ -1033,6 +1042,15 @@ internal static partial class Program
         try
         {
             window.Show(); Pump();
+            Assert(GetField(page, "_commandBar") is null, "A hidden command bar remains unconstructed after the first page layout.");
+            vm.IsCommandBarVisible = true;
+            var bar = GetField(page, "_commandBar");
+            Assert(bar is FastExplorer.Controls.CommandBar { Visibility: Visibility.Visible },
+                "Enabling the command bar constructs and binds it on demand.");
+            vm.IsCommandBarVisible = false;
+            vm.IsCommandBarVisible = true;
+            Assert(ReferenceEquals(bar, GetField(page, "_commandBar")), "Toggling the command bar reuses the existing control.");
+            vm.IsCommandBarVisible = false;
             foreach (var split in new[] { false, true })
             {
                 if (vm.IsSplitPaneEnabled != split) vm.ToggleSplitPaneCommand.Execute(null);

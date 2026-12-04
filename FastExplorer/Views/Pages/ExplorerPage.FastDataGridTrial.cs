@@ -22,11 +22,14 @@ public partial class ExplorerPage
 {
     private void AttachFastDataGridTrial(DataGrid standard)
     {
+        if (!InitialTrialLayoutBinding.IsEnabled) return;
+
         if (standard.Name is ("FileDataGrid" or "SplitFileDataGrid") &&
-            Environment.GetEnvironmentVariable("FASTEXPLORER_FASTDATAGRID") == "1" &&
             standard.Parent is Grid host &&
             BindingOperations.GetBindingBase(standard, ItemsControl.ItemsSourceProperty) is { } itemsBinding)
             new DetailsGridTrial(this, host, standard, itemsBinding).Attach();
+        else
+            InitialTrialLayoutBinding.Complete(standard);
     }
 
     private Task? OpenTrialHitAsync(TrialGrid trial, ExplorerTab targetTab, IReadOnlyList<FileSystemItem> source, Point point)
@@ -130,6 +133,7 @@ public partial class ExplorerPage
                 grid?.ScrollToOffsets(0, 0);
             }
             Refresh();
+            InitialTrialLayoutBinding.Complete(standard);
         }
 
         private void ViewChanged(object? sender, PropertyChangedEventArgs e)
@@ -177,11 +181,7 @@ public partial class ExplorerPage
         {
             // 分割状態に対応するテンプレートだけを置き換え、左右それぞれのタブに一覧を持たせる。
             if (page.ViewModel.IsSplitPaneEnabled != (standard.Name == "SplitFileDataGrid") ||
-                tab?.ViewModel is not
-                {
-                    ViewMode: ViewMode.Details, IsHomePage: false, IsNetworkContainer: false, IsTagView: false,
-                    IsRecycleBinView: false, IsGroupingEnabled: false, FilteredItemsView: ListCollectionView view
-                } model || view.GroupDescriptions.Count != 0)
+                tab is not { } target || InitialTrialLayoutBinding.GetView(target.ViewModel) is not { } view)
             {
                 RemoveGrid();
                 return;
@@ -189,9 +189,10 @@ public partial class ExplorerPage
             if (ReferenceEquals(rows?.View, view)) return;
             RemoveGrid();
 
+            var model = target.ViewModel;
             var trial = CreateGrid(model, out var name);
             var indexed = new IndexedFileView(view);
-            trial.DataContext = tab;
+            trial.DataContext = target;
             trial.ItemsSource = indexed;
             trial.SelectedItem = model.SelectedItem;
             Grid.SetRow(trial, Grid.GetRow(standard));
@@ -390,6 +391,7 @@ public partial class ExplorerPage
             PropertyChangedEventManager.RemoveHandler(page.ViewModel, ViewChanged, nameof(ExplorerPageViewModel.IsSplitPaneEnabled));
             SetTab(null);
             RemoveGrid();
+            InitialTrialLayoutBinding.Reset(standard);
         }
     }
 

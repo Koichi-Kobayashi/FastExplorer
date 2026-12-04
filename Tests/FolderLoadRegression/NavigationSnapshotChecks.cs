@@ -20,6 +20,8 @@ internal static partial class Program
             if (!BlockMetadata) return;
             Entered.TrySetResult();
             await Release.Task; // 遅れて戻る古い照会も公開されないことを確認する。
+            for (int i = 0; i < items.Count; i++)
+                items[i].TagsText = i == items.Count - 1 ? "A" : "Z";
         }
     }
 
@@ -50,6 +52,8 @@ internal static partial class Program
                 var vm = Model(); vm.BlockMetadata = true;
                 vm.ViewMode = details ? ViewMode.Details : ViewMode.List;
                 if (!details) { vm.SearchText = "item-000?"; vm.SetGroupBy("Type"); }
+                // タグ順を選んだ場合は、並べ替えに必要なデータを待つ経路を確認する。
+                vm.SortByColumn(nameof(FileSystemItem.TagsText));
                 System.Windows.Controls.Primitives.Selector control;
                 if (details)
                 {
@@ -74,12 +78,19 @@ internal static partial class Program
                 try
                 {
                     navigation = vm.NavigateToDirectoryAsync(target);
-                    Run(vm.Entered.Task);
-                    Assert(vm.Items.SequenceEqual(before) && resets == 0 && individual == 0,
-                        "The complete source folder must remain visible while the destination loads.");
+                    if (!emptyDestination)
+                    {
+                        Run(vm.Entered.Task);
+                        Assert(vm.Items.SequenceEqual(before) && resets == 0 && individual == 0,
+                            "The complete source folder must remain visible while the destination loads.");
+                    }
                     vm.Release.TrySetResult(); Run(navigation); Run(InitialTags(vm)); list.UpdateLayout();
                     Assert(resets == 1 && individual == 0 && complete,
                         "Folder navigation must publish exactly one complete snapshot, with no incremental removal or addition.");
+                    if (!emptyDestination)
+                        Assert(vm.Items.Last(item => !item.IsDirectory).TagsText == "Z" &&
+                            vm.Items.First(item => !item.IsDirectory).TagsText == "A",
+                            "Tag sorting uses the fetched tags for the first published order.");
                     Assert(list.Items.Count == (details ? expectedCount : Math.Min(10, expectedCount)) &&
                         (details || vm.FilteredItemsView!.GroupDescriptions.Count == 1) &&
                         control.SelectedItem == null && vm.SelectedItem == null && vm.SelectedItems.Count == 0,
@@ -91,6 +102,7 @@ internal static partial class Program
         audit("open-folder command waits for destination rows and preserves source selection while loading", () =>
         {
             var vm = Model(); vm.BlockMetadata = true;
+            vm.SortByColumn(nameof(FileSystemItem.TagsText));
             var selected = vm.Items[50]; vm.SelectedItem = selected;
             var before = vm.Items.ToArray();
             Task? navigation = null;
@@ -111,6 +123,43 @@ internal static partial class Program
                     "Command completion must make only destination rows available for first-row focus.");
             }
             finally { vm.Release.TrySetResult(); if (navigation != null) Run(navigation); Cleanup(vm); }
+        });
+
+        audit("changing populated folders publishes the new rows before slow tags", () =>
+        {
+            var vm = Model(); vm.BlockMetadata = true;
+            int resets = 0;
+            vm.Items.CollectionChanged += (_, e) => { if (e.Action == NotifyCollectionChangedAction.Reset) resets++; };
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            Task? navigation = null;
+            try
+            {
+                navigation = vm.NavigateToDirectoryAsync(destination);
+                Run(vm.Entered.Task);
+                Assert(navigation.IsCompleted && vm.CurrentPath == destination && vm.Items.Count == 650 &&
+                    vm.Items.All(item => Path.GetDirectoryName(item.FullPath) == destination) && resets == 1,
+                    "File rows must replace the previous folder in one reset while tag lookup is still pending.");
+                Run(navigation);
+                var tags = InitialTags(vm);
+                Assert(!tags.IsCompleted && !vm.IsLoading && vm.Items.All(item => item.TagsText.Length == 0),
+                    "The destination is usable before metadata finishes.");
+
+                var selected = vm.Items.Last();
+                vm.SelectedItem = selected; vm.SelectedItems.Add(selected);
+                vm.SortByColumn(nameof(FileSystemItem.TagsText));
+                var listReadyMs = timer.ElapsedMilliseconds;
+                vm.Release.TrySetResult(); Run(tags);
+                Assert(vm.Items.First(item => !item.IsDirectory) == selected && selected.TagsText == "A" &&
+                    vm.SelectedItems.Contains(selected), "Late tags update the active sort and preserve selection.");
+                Console.WriteLine($"POPULATED NAVIGATION: rows ready while tags held {listReadyMs} ms.");
+            }
+            finally
+            {
+                vm.Release.TrySetResult();
+                if (navigation != null) Run(navigation);
+                Run(InitialTags(vm));
+                Cleanup(vm);
+            }
         });
 
         audit("empty folder to large folder publishes without progressive additions", () =>
@@ -147,6 +196,7 @@ internal static partial class Program
         audit("cancelled folder switch cannot publish its late snapshot", () =>
         {
             var vm = Model(); vm.BlockMetadata = true;
+            vm.SortByColumn(nameof(FileSystemItem.TagsText));
             Task? older = null;
             try
             {

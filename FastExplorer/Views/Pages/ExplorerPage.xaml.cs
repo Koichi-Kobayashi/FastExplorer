@@ -188,8 +188,7 @@ namespace FastExplorer.Views.Pages
         private readonly UndoRedoService? _undoRedoService;
 
         // CommandBarService
-        private readonly CommandBarService? _commandBarService;
-        private Controls.CommandBar CommandBarControl => (Controls.CommandBar)Resources["TitleBarCommandBar"];
+        private Controls.CommandBar? _commandBar;
 
         // コンテキストメニュー表示の重複を防ぐためのフラグ
         private bool _isShowingContextMenu = false;
@@ -234,25 +233,7 @@ namespace FastExplorer.Views.Pages
             // UndoRedoServiceを取得
             _undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
 
-            // CommandBarServiceを初期化
-            var fileSystemService = App.Services.GetService(typeof(FileSystemService)) as FileSystemService;
-            if (fileSystemService != null)
-            {
-                _commandBarService = new CommandBarService(fileSystemService);
-                // イベントを購読
-                _commandBarService.NavigationRequested += CommandBarService_NavigationRequested;
-                _commandBarService.NewTabRequested += CommandBarService_NewTabRequested;
-                _commandBarService.RefreshRequested += CommandBarService_RefreshRequested;
-                _commandBarService.ViewModeChangeRequested += CommandBarService_ViewModeChangeRequested;
-                _commandBarService.SortChangeRequested += CommandBarService_SortChangeRequested;
-                _commandBarService.FilterRequested += CommandBarService_FilterRequested;
-                _commandBarService.SelectionRequested += CommandBarService_SelectionRequested;
-                _commandBarService.ToggleHiddenRequested += CommandBarService_ToggleHiddenRequested;
-                _commandBarService.SettingsRequested += CommandBarService_SettingsRequested;
-            }
-
             InitializeComponent();
-            CommandBarControl.DataContext = this;
 
             // 2列目クリック時にDataGridより先に_draggedItemsをクリア（トンネリングでExplorerPageが先に届く）
             AddHandler(UIElement.PreviewMouseLeftButtonDownEvent,
@@ -266,12 +247,6 @@ namespace FastExplorer.Views.Pages
                 (MouseEventHandler)ExplorerPage_LostBoxSelectionCapture, handledEventsToo: true);
             AddHandler(UIElement.PreviewMouseMoveEvent,
                 (MouseEventHandler)ExplorerPage_PreviewMouseMove_TrackFileListInput, handledEventsToo: true);
-
-            // CommandBarにサービスを設定
-            if (_commandBarService != null)
-            {
-                CommandBarControl.SetCommandBarService(_commandBarService);
-            }
 
             DebugKeyEventTracer.Attach(this);
             // ActivePaneの変更を監視して、ListViewの背景色を更新
@@ -670,13 +645,12 @@ namespace FastExplorer.Views.Pages
             _ = TabTagPresentation.RefreshAsync(ViewModel.Tabs.Concat(ViewModel.LeftPaneTabs).Concat(ViewModel.RightPaneTabs));
             LocalizationHelper.LanguageChanged -= TagLanguageChanged;
             LocalizationHelper.LanguageChanged += TagLanguageChanged;
-            CommandBarControl.DataContext = this;
             if (Window.GetWindow(this) is Windows.MainWindow mainWindow)
             {
-                mainWindow.AttachTitleBarCommandBar(CommandBarControl);
                 _tabHistoryWindow = mainWindow;
                 mainWindow.AttachTabHistoryPage(this);
             }
+            if (ViewModel.IsCommandBarVisible) AttachCommandBar();
             // 初期状態の背景色を更新（UI構築完了後に実行）
             UpdateListViewBackgroundColorsDelayed();
 
@@ -750,8 +724,8 @@ namespace FastExplorer.Views.Pages
             ClearDataGridDragFeedback();
             UnsubscribeFromNewItemCreatedEvent();
             EndBoxSelection();
-            if (Window.GetWindow(this) is Windows.MainWindow mainWindow)
-                mainWindow.DetachTitleBarCommandBar(CommandBarControl);
+            if (_commandBar is { } bar)
+                _tabHistoryWindow?.DetachTitleBarCommandBar(bar);
             _tabHistoryWindow?.DetachTabHistoryPage(this);
             _tabHistoryWindow = null;
             // 通知購読解除（リーク防止）
@@ -1576,6 +1550,9 @@ namespace FastExplorer.Views.Pages
         {
             // プロパティ名をキャッシュ（高速化）
             var propertyName = e.PropertyName;
+            if (propertyName == nameof(ExplorerPageViewModel.IsCommandBarVisible) && ViewModel.IsCommandBarVisible && IsLoaded)
+                AttachCommandBar();
+
             if (propertyName is nameof(ExplorerPageViewModel.SelectedTab) or nameof(ExplorerPageViewModel.SelectedLeftPaneTab)
                 or nameof(ExplorerPageViewModel.SelectedRightPaneTab) or nameof(ExplorerPageViewModel.ActivePane)
                 or nameof(ExplorerPageViewModel.TabDisplayMode) or nameof(ExplorerPageViewModel.IsSplitPaneEnabled))
@@ -3281,9 +3258,9 @@ namespace FastExplorer.Views.Pages
                 }
 
                 // コマンドバーが表示されている場合のみフォーカスを移動
-                if (ViewModel.IsCommandBarVisible && CommandBarControl != null)
+                if (ViewModel.IsCommandBarVisible && _commandBar is { } bar)
                 {
-                    CommandBarControl.FocusInput();
+                    bar.FocusInput();
                     e.Handled = true;
                     return;
                 }
@@ -11051,6 +11028,34 @@ namespace FastExplorer.Views.Pages
 
         #region コマンドバー イベントハンドラ
 
+        private void AttachCommandBar()
+        {
+            // 非表示の起動時は、XAMLリソースの実体化やコマンド検索の初期化を後回しにする。
+            if (_commandBar is null)
+            {
+                var bar = (Controls.CommandBar)Resources["TitleBarCommandBar"];
+                _commandBar = bar;
+                bar.DataContext = this;
+                if (App.Services.GetService(typeof(FileSystemService)) is FileSystemService files)
+                {
+                    var commands = new CommandBarService(files);
+                    commands.NavigationRequested += CommandBarService_NavigationRequested;
+                    commands.NewTabRequested += CommandBarService_NewTabRequested;
+                    commands.RefreshRequested += CommandBarService_RefreshRequested;
+                    commands.ViewModeChangeRequested += CommandBarService_ViewModeChangeRequested;
+                    commands.SortChangeRequested += CommandBarService_SortChangeRequested;
+                    commands.FilterRequested += CommandBarService_FilterRequested;
+                    commands.SelectionRequested += CommandBarService_SelectionRequested;
+                    commands.ToggleHiddenRequested += CommandBarService_ToggleHiddenRequested;
+                    commands.SettingsRequested += CommandBarService_SettingsRequested;
+                    bar.SetCommandBarService(commands);
+                }
+                SyncCommandBarTargetPane();
+                UpdateCommandBarCurrentPath();
+            }
+            _tabHistoryWindow?.AttachTitleBarCommandBar(_commandBar);
+        }
+
         /// <summary>
         /// コマンドバーでコマンドが実行されたときに呼び出されます
         /// </summary>
@@ -11134,9 +11139,9 @@ namespace FastExplorer.Views.Pages
         private void SyncCommandBarTargetPane()
         {
             var activePane = ViewModel.ActivePane;
-            if (activePane >= 0 && CommandBarControl.TargetPane != activePane)
+            if (_commandBar is { } bar && activePane >= 0 && bar.TargetPane != activePane)
             {
-                CommandBarControl.TargetPane = activePane;
+                bar.TargetPane = activePane;
                 UpdateCommandBarCurrentPath();
             }
         }
@@ -11146,7 +11151,8 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void UpdateCommandBarCurrentPath()
         {
-            var targetPane = CommandBarControl.TargetPane;
+            if (_commandBar is not { } bar) return;
+            var targetPane = bar.TargetPane;
             string currentPath;
 
             if (ViewModel.IsSplitPaneEnabled)
@@ -11160,7 +11166,7 @@ namespace FastExplorer.Views.Pages
                 currentPath = ViewModel.SelectedTab?.ViewModel?.CurrentPath ?? string.Empty;
             }
 
-            CommandBarControl.CurrentPath = currentPath;
+            bar.CurrentPath = currentPath;
         }
 
         /// <summary>
