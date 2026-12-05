@@ -5,7 +5,7 @@ FastExplorer と FastDataGrid を同じ親フォルダーにチェックアウ�
 ```powershell
 dotnet build FastExplorer/FastExplorer.csproj -c Release -p:EnableFastDataGridTrial=true
 $env:FASTEXPLORER_FASTDATAGRID = '1'
-& ./FastExplorer/bin/Release/net10.0-windows10.0.22621.0/FastExplorer.exe
+& ./FastExplorer/bin/FastDataGridTrial/Release/net10.0-windows10.0.22621.0/FastExplorer.exe
 ```
 
 試験表示は、新しく起動したプロセスの単一ペインと左右分割ペインにある通常フォルダーの詳細表示に適用します。起動要求を常駐プロセスへ転送する設定の場合は、先に FastExplorer を終了してください。同じビルドで標準表示と比較する場合は、環境変数を `0` にして起動します。
@@ -36,12 +36,11 @@ dotnet publish FastExplorer/FastExplorer.csproj -c Release -r win-x64 --self-con
 Visual Studio と常駐している FastExplorer を終了します。Developer PowerShell for Visual Studio で FastExplorer のリポジトリを開き、次を実行します。
 
 ```powershell
-$env:EnableFastDataGridTrial = 'true'
 $env:FASTEXPLORER_FASTDATAGRID = '1'
 devenv .\FastExplorer.FastDataGridTrial.slnx
 ```
 
-ソリューション エクスプローラーで `FastExplorer` をスタートアップ プロジェクトに設定して F5 で起動します。試験用ソリューションには FastDataGrid の参照先プロジェクトも含まれるため、Visual Studio がまとめて NuGet を復元できます。通常の `FastExplorer.slnx` は MSIX を含む通常開発用です。
+ソリューション エクスプローラーで `FastExplorer` をスタートアップ プロジェクトに設定して F5 で起動します。試験用ソリューションには FastDataGrid の参照先プロジェクトも含まれるため、Visual Studio がまとめて NuGet を復元できます。試験用ソリューションは試作ビルドを選び、生成ファイルを `FastExplorer/obj/FastDataGridTrial` と `FastExplorer/bin/FastDataGridTrial` に出力します。通常の `FastExplorer.slnx` は MSIX を含む通常開発用です。
 
 
 ## 自動比較

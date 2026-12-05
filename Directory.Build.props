@@ -1,4 +1,15 @@
 <Project>
+  <!-- 両方のソリューションを開いても、WPFの生成コードとNuGetの中間ファイルを共用しない。 -->
+  <PropertyGroup Condition="'$(MSBuildProjectDirectory)' == '$(MSBuildThisFileDirectory)FastExplorer'">
+    <EnableFastDataGridTrial Condition="'$(SolutionName)' == 'FastExplorer.FastDataGridTrial'">true</EnableFastDataGridTrial>
+    <EnableFastDataGridTrial Condition="'$(SolutionName)' == 'FastExplorer'">false</EnableFastDataGridTrial>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(MSBuildProjectDirectory)' == '$(MSBuildThisFileDirectory)FastExplorer' and '$(EnableFastDataGridTrial)' == 'true'">
+    <BaseOutputPath>bin\FastDataGridTrial\</BaseOutputPath>
+    <BaseIntermediateOutputPath>obj\FastDataGridTrial\</BaseIntermediateOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin\**;obj\**</DefaultItemExcludes>
+  </PropertyGroup>
   <PropertyGroup>
     <!-- ここだけ変えれば全部変わる -->
     <AppVersion>1.11.0</AppVersion>
