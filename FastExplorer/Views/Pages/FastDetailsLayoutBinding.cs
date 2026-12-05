@@ -5,10 +5,10 @@ using FastExplorer.ViewModels.Pages;
 
 namespace FastExplorer.Views.Pages;
 
-public sealed class TrialDetailsLayoutBinding : MultiBinding
+public sealed class FastDetailsLayoutBinding : MultiBinding
 {
     internal static bool IsEnabled { get; } =
-#if FASTDATAGRID_TRIAL
+#if FASTDATAGRID_DETAILS
         Environment.GetEnvironmentVariable("FASTEXPLORER_FASTDATAGRID") switch
         {
             "1" => true,
@@ -19,7 +19,7 @@ public sealed class TrialDetailsLayoutBinding : MultiBinding
         false;
 #endif
 
-    public TrialDetailsLayoutBinding()
+    public FastDetailsLayoutBinding()
     {
         Converter = InitialVisibilityConverter.Instance;
         if (!IsEnabled)

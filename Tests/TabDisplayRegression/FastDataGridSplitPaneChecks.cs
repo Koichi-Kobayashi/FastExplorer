@@ -14,7 +14,7 @@ using FastExplorer.Views.Pages;
 
 internal static partial class Program
 {
-    private static void CheckTrialSplitPanes(ExplorerPage page, Window window, ExplorerPageViewModel vm,
+    private static void CheckFastGridSplitPanes(ExplorerPage page, Window window, ExplorerPageViewModel vm,
         ExplorerTab left, WindowSettingsService service, string root)
     {
         var leftFolder = Directory.CreateDirectory(Path.Combine(root, "split-cloud")).FullName;
@@ -43,10 +43,10 @@ internal static partial class Program
         {
             Await(left.ViewModel.TryNavigateToPathAsync(leftFolder));
             Await(right.ViewModel.TryNavigateToPathAsync(rightFolder));
-            SettleColumns(() => FindTrial(left)?.IsVisible == true && FindTrial(right)?.IsVisible == true &&
+            SettleColumns(() => FindFastGrid(left)?.IsVisible == true && FindFastGrid(right)?.IsVisible == true &&
                 Badges(left).Any(badge => badge.Opacity == 1), "Both split trials and the eligible pane badges are drawn.");
-            var first = FindTrial(left)!;
-            var second = FindTrial(right)!;
+            var first = FindFastGrid(left)!;
+            var second = FindFastGrid(right)!;
             Assert(!Descendants<DataGrid>(page).Any(grid => grid.Name == "SplitFileDataGrid" && (grid.IsVisible ||
                 grid.ItemsSource is not null)), "Each trial avoids displaying or attaching its standard DataGrid.");
             Assert(HasStatus(first) && leftSession.IsActive && leftSession.IsEligible &&
@@ -99,13 +99,13 @@ internal static partial class Program
             var dropRow = Enumerable.Range(0, rightRows.Count).Single(i => rightRows[i].Name == "destination");
             var bounds = (Rect)type.GetMethod("GetVisibleCellBounds")!.Invoke(second, [dropRow, 0])!;
             const BindingFlags hiddenStatic = BindingFlags.NonPublic | BindingFlags.Static;
-            var target = (string?)typeof(ExplorerPage).GetMethod("GetTrialDropDestination", hiddenStatic)!
+            var target = (string?)typeof(ExplorerPage).GetMethod("GetDetailsDropDestination", hiddenStatic)!
                 .Invoke(null, [second, rightRows, right.ViewModel, new Point(bounds.Left + 8, bounds.Top + 8)]);
             Assert(target == destination && first.AllowDrop && second.AllowDrop, "The right name cell resolves a folder in its own pane.");
             var leftRows = Source(first);
             var dragged = left.ViewModel.SelectedItems.Single();
             var dragRow = Enumerable.Range(0, leftRows.Count).Single(i => ReferenceEquals(leftRows[i], dragged));
-            var payload = (IDataObject)typeof(ExplorerPage).GetMethod("BuildTrialDragPayload", hiddenStatic)!
+            var payload = (IDataObject)typeof(ExplorerPage).GetMethod("BuildDetailsDragPayload", hiddenStatic)!
                 .Invoke(null, [first, left.ViewModel, leftRows, dragRow])!;
             var drop = (Task<bool>)typeof(ExplorerPage).GetMethod("DropFileItemsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .Invoke(page, [payload, target, DragDropKeyStates.ControlKey, DragDropEffects.Copy | DragDropEffects.Move, null])!;
@@ -115,13 +115,13 @@ internal static partial class Program
 
             right.ViewModel.SetGroupBy("Name");
             Pump();
-#if FASTDATAGRID_TRIAL
-            Assert(ReferenceEquals(FindTrial(right), second) && ReferenceEquals(FindTrial(left), first) &&
+#if FASTDATAGRID_DETAILS
+            Assert(ReferenceEquals(FindFastGrid(right), second) && ReferenceEquals(FindFastGrid(left), first) &&
                 second is FastDataGrid.FastDataGrid { ItemsSource: FastDataGrid.IFastDataGridGroupedItems { GroupHeaders.Count: > 0 } },
                 "Grouping updates only the affected trial grid.");
 #endif
             right.ViewModel.SetGroupBy("None");
-            SettleColumns(() => FindTrial(right)?.IsVisible == true, "Removing grouping restores only the right trial.");
+            SettleColumns(() => FindFastGrid(right)?.IsVisible == true, "Removing grouping restores only the right trial.");
             Invoke(page, "CommandBarService_SelectionRequested", "right-01?.txt", 2);
             Assert(right.ViewModel.SelectedItems.Count == 10 && left.ViewModel.SelectedItems.Single() == dragged,
                 "Command-bar wildcard selection targets only the requested pane.");
@@ -136,7 +136,7 @@ internal static partial class Program
             Assert(left.ViewModel.SelectedItems.Single() == dragged,
                 "Typing moves selection in the focused pane only.");
 
-#if FASTDATAGRID_TRIAL
+#if FASTDATAGRID_DETAILS
             var rightGrid = (FastDataGrid.FastDataGrid)second;
             Invoke(page, "CommandBarService_SelectionRequested", "right-01?.txt", 2);
             var selectedPaths = right.ViewModel.SelectedItems.Select(item => item.FullPath).ToArray();
@@ -221,7 +221,7 @@ internal static partial class Program
                 SettleColumns(() => rightGrid.IsKeyboardFocused, "Closing the confirmation restores trial keyboard focus.");
             }
 
-            CheckTrialColumnSettings(page, (FastDataGrid.FastDataGrid)first, rightGrid, left, right, service, destination, rightFolder);
+            CheckFastGridColumnSettings(page, (FastDataGrid.FastDataGrid)first, rightGrid, left, right, service, destination, rightFolder);
 
             bool SendKey(Key key)
             {
@@ -233,7 +233,7 @@ internal static partial class Program
 #endif
 
             vm.ToggleSplitPaneCommand.Execute(null);
-            SettleColumns(() => Descendants<FrameworkElement>(page).Count(element => IsTrial(element) && element.IsVisible) == 1,
+            SettleColumns(() => Descendants<FrameworkElement>(page).Count(element => IsFastGrid(element) && element.IsVisible) == 1,
                 "Exiting split mode leaves one trial grid.");
             Assert(!first.IsLoaded && !second.IsLoaded, "Split controls are detached after exiting split mode.");
 
@@ -253,12 +253,12 @@ internal static partial class Program
             right.ViewModel.CleanupTabResources();
         }
 
-        FrameworkElement? FindTrial(ExplorerTab tab) => Descendants<FrameworkElement>(page)
-            .SingleOrDefault(element => IsTrial(element) && ReferenceEquals(element.DataContext, tab));
-        IEnumerable<CloudStatusImage> Badges(ExplorerTab tab) => FindTrial(tab)?.Parent is Grid host
+        FrameworkElement? FindFastGrid(ExplorerTab tab) => Descendants<FrameworkElement>(page)
+            .SingleOrDefault(element => IsFastGrid(element) && ReferenceEquals(element.DataContext, tab));
+        IEnumerable<CloudStatusImage> Badges(ExplorerTab tab) => FindFastGrid(tab)?.Parent is Grid host
             ? Descendants<CloudStatusImage>(host)
             : [];
-        static bool IsTrial(FrameworkElement element) => AutomationProperties.GetAutomationId(element) == "FastDataGridTrial";
+        static bool IsFastGrid(FrameworkElement element) => AutomationProperties.GetAutomationId(element) == "FastDataGridTrial";
         static IReadOnlyList<FileSystemItem> Source(FrameworkElement trial) =>
             (IReadOnlyList<FileSystemItem>)trial.GetType().GetProperty("ItemsSource")!.GetValue(trial)!;
         static string? ColumnId(object column) => (string?)column.GetType().GetProperty("AutomationId")!.GetValue(column);
@@ -266,8 +266,8 @@ internal static partial class Program
             ((IList)trial.GetType().GetProperty("Columns")!.GetValue(trial)!).Cast<object>().Any(column => ColumnId(column) == "CloudStatus");
     }
 
-#if FASTDATAGRID_TRIAL
-    private static void CheckTrialColumnSettings(ExplorerPage page, FastDataGrid.FastDataGrid leftGrid, FastDataGrid.FastDataGrid rightGrid,
+#if FASTDATAGRID_DETAILS
+    private static void CheckFastGridColumnSettings(ExplorerPage page, FastDataGrid.FastDataGrid leftGrid, FastDataGrid.FastDataGrid rightGrid,
         ExplorerTab left, ExplorerTab right, WindowSettingsService service, string destination, string rightFolder)
     {
         var original = service.GetDetailsColumns();
@@ -284,7 +284,7 @@ internal static partial class Program
                 service.GetDetailsColumns().Single(column => column.Id == "Size").DisplayIndex,
                 "The reordered columns are saved in the existing settings.");
 
-            var connections = (IDictionary)GetField(page, "_trialLists")!;
+            var connections = (IDictionary)GetField(page, "_fastDetailsViews")!;
             var columns = GetField(connections[rightGrid]!, "columnSettings")!;
             columns.GetType().GetMethod("OpenMenu", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(columns, null);
             var menu = (ContextMenu)columns.GetType().GetProperty("Menu", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(columns)!;

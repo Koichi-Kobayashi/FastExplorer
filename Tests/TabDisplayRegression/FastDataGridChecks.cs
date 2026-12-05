@@ -11,7 +11,7 @@ using FastExplorer.Views.Pages;
 
 internal static partial class Program
 {
-    private static void CheckFastDataGridTrial(Application app, WindowSettingsService service, string root)
+    private static void CheckFastDataGridDetails(Application app, WindowSettingsService service, string root)
     {
         const int files = 5_000;
         var folder = Directory.CreateDirectory(Path.Combine(root, "detail-grid")).FullName;
@@ -43,7 +43,7 @@ internal static partial class Program
             var view = (System.Windows.Data.ListCollectionView)model.FilteredItemsView!;
             Assert(view.Count == files + 1, "The view contains all real fixture files and the subfolder.");
             var standard = StandardVisual();
-            var alternate = TrialVisual();
+            var alternate = FastGridVisual();
             Assert((alternate is not null) == experimental, $"Trial detail surface active: {experimental}");
             Assert((standard?.IsVisible == true) == !experimental, "Only the chosen details surface is visible.");
             if (alternate is not null)
@@ -91,33 +91,33 @@ internal static partial class Program
 
             if (experimental)
             {
-                CheckTrialContextMenus(page, window, tab, TrialVisual()!, view);
-                CheckTrialGridLinePixels(window, TrialVisual()!, service);
-                CheckDetailsTheme(app, service, standard, TrialVisual()!, vm);
-                CheckTrialColumns(window, TrialVisual()!, tab, view, service);
-                CheckTrialInteractions(page, window, tab, folder, TrialVisual()!, view);
-                CheckTrialFileDragDrop(page, tab, TrialVisual()!, folder);
+                CheckFastGridContextMenus(page, window, tab, FastGridVisual()!, view);
+                CheckFastGridGridLinePixels(window, FastGridVisual()!, service);
+                CheckDetailsTheme(app, service, standard, FastGridVisual()!, vm);
+                CheckFastGridColumns(window, FastGridVisual()!, tab, view, service);
+                CheckFastGridInteractions(page, window, tab, folder, FastGridVisual()!, view);
+                CheckFastGridFileDragDrop(page, tab, FastGridVisual()!, folder);
                 model.SetGroupBy("Name");
                 Pump();
-#if FASTDATAGRID_TRIAL
-                Assert(TrialVisual() is FastDataGrid.FastDataGrid
+#if FASTDATAGRID_DETAILS
+                Assert(FastGridVisual() is FastDataGrid.FastDataGrid
                     { ItemsSource: FastDataGrid.IFastDataGridGroupedItems { GroupHeaders.Count: > 0 } } &&
                     StandardVisual()?.IsVisible != true, "Grouping stays on the trial grid.");
 #endif
                 model.SetGroupBy("None");
                 Pump();
-                Assert(TrialVisual() is not null, "Removing grouping reactivates the trial.");
+                Assert(FastGridVisual() is not null, "Removing grouping reactivates the trial.");
                 Await(model.TryNavigateToPathAsync(Path.Combine(folder, "subfolder")));
                 Pump();
-                Assert(TrialVisual() is { } next && Descendants<ScrollViewer>(next).First().VerticalOffset == 0,
+                Assert(FastGridVisual() is { } next && Descendants<ScrollViewer>(next).First().VerticalOffset == 0,
                     "Navigation to another folder starts at the top of the trial list.");
-                CheckTrialDownloadsTabSwitch(page, vm, tab, service, root);
-                CheckTrialSplitPanes(page, window, vm, tab, service, root);
-#if FASTDATAGRID_TRIAL
-                CheckTrialInitialFocus(service, root);
+                CheckFastGridDownloadsTabSwitch(page, vm, tab, service, root);
+                CheckFastGridSplitPanes(page, window, vm, tab, service, root);
+#if FASTDATAGRID_DETAILS
+                CheckFastGridInitialFocus(service, root);
 #endif
-#if FASTDATAGRID_TRIAL
-                CheckTrialVirtualViews(page, vm, tab, service, folder);
+#if FASTDATAGRID_DETAILS
+                CheckFastGridVirtualViews(page, vm, tab, service, folder);
 #endif
             }
             else
@@ -132,18 +132,18 @@ internal static partial class Program
         }
         if (experimental)
         {
-            CheckTrialCloudStatus(service, root);
-            CheckTrialShellIcons(service, root);
+            CheckFastGridCloudStatus(service, root);
+            CheckFastGridShellIcons(service, root);
         }
 
         DataGrid? StandardVisual() => Descendants<DataGrid>(page).SingleOrDefault(grid => grid.Name == "FileDataGrid");
-        FrameworkElement? TrialVisual() => Descendants<FrameworkElement>(page)
+        FrameworkElement? FastGridVisual() => Descendants<FrameworkElement>(page)
             .SingleOrDefault(element => AutomationProperties.GetAutomationId(element) == "FastDataGridTrial");
         static double Median(List<double> times) => times.Order().ElementAt(times.Count / 2);
     }
 
-#if FASTDATAGRID_TRIAL
-    private static void CheckTrialVirtualViews(ExplorerPage page, ExplorerPageViewModel owner,
+#if FASTDATAGRID_DETAILS
+    private static void CheckFastGridVirtualViews(ExplorerPage page, ExplorerPageViewModel owner,
         ExplorerTab normal, WindowSettingsService service, string folder)
     {
         var tab = Tab("Virtual views", service);
@@ -219,7 +219,7 @@ internal static partial class Program
 
 #endif
 
-    private static void CheckTrialDownloadsTabSwitch(ExplorerPage page, ExplorerPageViewModel vm,
+    private static void CheckFastGridDownloadsTabSwitch(ExplorerPage page, ExplorerPageViewModel vm,
         ExplorerTab normal, WindowSettingsService service, string root)
     {
         var directory = Directory.CreateDirectory(Path.Combine(root, "downloads-switch-fixture")).FullName;
@@ -249,11 +249,11 @@ internal static partial class Program
         AppDomain.CurrentDomain.FirstChanceException += watch;
         try
         {
-            Assert(TrialVisible(), "The normal tab starts on the trial grid.");
+            Assert(FastGridVisible(), "The normal tab starts on the trial grid.");
             Select(downloads);
             Pump();
             Assert(logicalTreeErrors == 0, "Switching side tabs must not remove the trial grid during WPF's inherited-data walk.");
-#if FASTDATAGRID_TRIAL
+#if FASTDATAGRID_DETAILS
             var grid = Descendants<FastDataGrid.FastDataGrid>(page).Single(grid => grid.IsVisible);
             Assert(ReferenceEquals(vm.SelectedTab, downloads) && grid.ItemsSource is FastDataGrid.IFastDataGridGroupedItems,
                 "Grouped Downloads is displayed by the trial.");
@@ -268,11 +268,11 @@ internal static partial class Program
 
             Select(normal);
             Pump();
-            Assert(ReferenceEquals(vm.SelectedTab, normal) && TrialVisible(), "Returning to the normal tab restores the trial.");
+            Assert(ReferenceEquals(vm.SelectedTab, normal) && FastGridVisible(), "Returning to the normal tab restores the trial.");
             Select(downloads);
             Select(normal);
             Pump();
-            Assert(logicalTreeErrors == 0 && ReferenceEquals(vm.SelectedTab, normal) && TrialVisible(),
+            Assert(logicalTreeErrors == 0 && ReferenceEquals(vm.SelectedTab, normal) && FastGridVisible(),
                 "Two switches before dispatch settle on the latest tab.");
         }
         finally
@@ -285,7 +285,7 @@ internal static partial class Program
         }
 
         void Select(ExplorerTab tab) => list.SetCurrentValue(System.Windows.Controls.Primitives.Selector.SelectedItemProperty, tab);
-        bool TrialVisible() => Descendants<FrameworkElement>(page).Any(element => element.IsVisible &&
+        bool FastGridVisible() => Descendants<FrameworkElement>(page).Any(element => element.IsVisible &&
             AutomationProperties.GetAutomationId(element) == "FastDataGridTrial");
     }
 }

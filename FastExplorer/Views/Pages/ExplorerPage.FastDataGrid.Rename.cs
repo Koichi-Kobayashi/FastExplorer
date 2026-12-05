@@ -1,4 +1,4 @@
-#if FASTDATAGRID_TRIAL
+#if FASTDATAGRID_DETAILS
 using System.Globalization;
 using System.IO;
 using System.Windows.Automation;
@@ -7,15 +7,15 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
-using TrialGrid = FastDataGrid.FastDataGrid;
+using FastGrid = FastDataGrid.FastDataGrid;
 
 namespace FastExplorer.Views.Pages;
 
 public partial class ExplorerPage
 {
-    private sealed partial class DetailsGridTrial
+    private sealed partial class FastDetailsView
     {
-        private TrialRename? rename;
+        private FastDetailsRename? rename;
         private bool renamePending;
         private int renameInputRevision;
         private DispatcherTimer? newItemRenameTimer;
@@ -23,7 +23,7 @@ public partial class ExplorerPage
         internal void StartNewItemRename(string path)
         {
             CancelNewItemRename();
-            if (grid is not { } trial || tab is not { } target || target.ViewModel.IsRecycleBinView ||
+            if (grid is not { } fastGrid || tab is not { } target || target.ViewModel.IsRecycleBinView ||
                 target.ViewModel.IsTagView || target.ViewModel.IsNetworkContainer) return;
 
             var model = target.ViewModel;
@@ -33,7 +33,7 @@ public partial class ExplorerPage
             if (TryBegin()) return;
 
             // Shell の新規作成では通知後に行が追加されるため、表示中のフォルダーでだけ待つ。
-            var timer = new DispatcherTimer(DispatcherPriority.Background, trial.Dispatcher)
+            var timer = new DispatcherTimer(DispatcherPriority.Background, fastGrid.Dispatcher)
             {
                 Interval = TimeSpan.FromMilliseconds(120)
             };
@@ -41,7 +41,7 @@ public partial class ExplorerPage
             newItemRenameTimer = timer;
             timer.Tick += (_, _) =>
             {
-                if (--attempts == 0 || !ReferenceEquals(grid, trial) || !trial.IsVisible ||
+                if (--attempts == 0 || !ReferenceEquals(grid, fastGrid) || !fastGrid.IsVisible ||
                     !page.IsNewItemTabSelected(target) || model.FolderPathRevision != folderRevision || TryBegin())
                     CancelNewItemRename();
             };
@@ -56,8 +56,8 @@ public partial class ExplorerPage
                 int row = source.IndexOf(item);
                 if (row >= 0)
                 {
-                    trial.SelectedIndex = row;
-                    BeginRename(trial);
+                    fastGrid.SelectedIndex = row;
+                    BeginRename(fastGrid);
                 }
                 return true;
             }
@@ -69,56 +69,56 @@ public partial class ExplorerPage
             newItemRenameTimer = null;
         }
 
-        private void BeginRename(TrialGrid trial)
+        private void BeginRename(FastGrid fastGrid)
         {
             if (rename is not null || renamePending || rows is null || tab is null || tab.ViewModel.HasPendingSessionEdits ||
-                trial.SelectedItem is not FileSystemItem item || trial.SelectedIndex < 0) return;
-            var column = NameColumn(trial);
+                fastGrid.SelectedItem is not FileSystemItem item || fastGrid.SelectedIndex < 0) return;
+            var column = NameColumn(fastGrid);
             if (column < 0) return;
-            var row = trial.SelectedIndex;
-            trial.ScrollIntoView(row, column);
-            trial.UpdateLayout();
-            if (!ReferenceEquals(grid, trial) || !ReferenceEquals(trial.SelectedItem, item) ||
-                trial.SelectedIndex != row || trial.GetVisibleCellTextBounds(row, column).IsEmpty) return;
+            var row = fastGrid.SelectedIndex;
+            fastGrid.ScrollIntoView(row, column);
+            fastGrid.UpdateLayout();
+            if (!ReferenceEquals(grid, fastGrid) || !ReferenceEquals(fastGrid.SelectedItem, item) ||
+                fastGrid.SelectedIndex != row || fastGrid.GetVisibleCellTextBounds(row, column).IsEmpty) return;
 
             var editor = new TextBox
             {
                 Text = item.Name,
-                FontSize = (double)trial.GetValue(Control.FontSizeProperty),
-                FlowDirection = trial.FlowDirection,
-                Language = trial.Language,
+                FontSize = (double)fastGrid.GetValue(Control.FontSizeProperty),
+                FlowDirection = fastGrid.FlowDirection,
+                Language = fastGrid.Language,
                 VerticalContentAlignment = VerticalAlignment.Center,
                 Padding = new Thickness(4, 0, 4, 0)
             };
             AutomationProperties.SetAutomationId(editor, "FastDataGridTrialRename");
             AutomationProperties.SetName(editor, LocalizationHelper.GetString("Rename", "名前の変更"));
             var overlay = new Canvas { ClipToBounds = true };
-            Grid.SetRow(overlay, Grid.GetRow(trial));
-            Grid.SetColumn(overlay, Grid.GetColumn(trial));
-            Grid.SetRowSpan(overlay, Grid.GetRowSpan(trial));
-            Grid.SetColumnSpan(overlay, Grid.GetColumnSpan(trial));
+            Grid.SetRow(overlay, Grid.GetRow(fastGrid));
+            Grid.SetColumn(overlay, Grid.GetColumn(fastGrid));
+            Grid.SetRowSpan(overlay, Grid.GetRowSpan(fastGrid));
+            Grid.SetColumnSpan(overlay, Grid.GetColumnSpan(fastGrid));
             overlay.Children.Add(editor);
-            var edit = new TrialRename(trial, overlay, editor, item, item.FullPath, row);
+            var edit = new FastDetailsRename(fastGrid, overlay, editor, item, item.FullPath, row);
             rename = edit;
             editor.PreviewKeyDown += RenameKeyDown;
             editor.LostKeyboardFocus += RenameLostFocus;
             TextCompositionManager.AddPreviewTextInputStartHandler(editor, (_, _) => edit.Composing = true);
             TextCompositionManager.AddPreviewTextInputHandler(editor, (_, _) => edit.Composing = false);
-            host.Children.Insert(host.Children.IndexOf(trial) + 1, overlay);
+            host.Children.Insert(host.Children.IndexOf(fastGrid) + 1, overlay);
             host.UpdateLayout();
             PositionRenameEditor(this, EventArgs.Empty);
             if (!ReferenceEquals(rename, edit)) return;
-            trial.LayoutUpdated += PositionRenameEditor;
-            trial.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(RenameScrollChanged));
+            fastGrid.LayoutUpdated += PositionRenameEditor;
+            fastGrid.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(RenameScrollChanged));
             if (!editor.Focus()) Keyboard.Focus(editor);
             var extension = item.IsDirectory ? -1 : item.Name.LastIndexOf('.');
             editor.Select(0, extension > 0 ? extension : editor.Text.Length);
         }
 
-        private static int NameColumn(TrialGrid trial)
+        private static int NameColumn(FastGrid fastGrid)
         {
-            for (var index = 0; index < trial.Columns.Count; index++)
-                if (trial.Columns[index].AutomationId == "name") return index;
+            for (var index = 0; index < fastGrid.Columns.Count; index++)
+                if (fastGrid.Columns[index].AutomationId == "name") return index;
             return -1;
         }
 
@@ -219,7 +219,7 @@ public partial class ExplorerPage
             if (restoreFocus && edit.Grid.IsVisible) edit.Grid.Focus();
         }
 
-        private sealed record TrialRename(TrialGrid Grid, Canvas Overlay, TextBox Editor,
+        private sealed record FastDetailsRename(FastGrid Grid, Canvas Overlay, TextBox Editor,
             FileSystemItem Item, string OldPath, int InitialRow)
         {
             internal int Row { get; set; } = InitialRow;

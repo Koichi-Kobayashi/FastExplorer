@@ -1,21 +1,21 @@
-#if FASTDATAGRID_TRIAL
+#if FASTDATAGRID_DETAILS
 using System.Diagnostics;
 using System.Globalization;
 using System.Windows.Input;
-using TrialGrid = FastDataGrid.FastDataGrid;
+using FastGrid = FastDataGrid.FastDataGrid;
 
 namespace FastExplorer.Views.Pages;
 
 public partial class ExplorerPage
 {
-    private sealed partial class DetailsGridTrial
+    private sealed partial class FastDetailsView
     {
         private string searchPrefix = string.Empty;
         private long lastSearchInput;
 
         private void SearchByTyping(object sender, TextCompositionEventArgs e)
         {
-            if (sender is not TrialGrid trial || rename is not null || string.IsNullOrEmpty(e.Text) ||
+            if (sender is not FastGrid fastGrid || rename is not null || string.IsNullOrEmpty(e.Text) ||
                 char.IsControl(e.Text[0])) return;
             ++refreshInputRevision;
             CancelNewItemRename();
@@ -24,7 +24,7 @@ public partial class ExplorerPage
             bool cycle = searchPrefix.Equals(e.Text, StringComparison.OrdinalIgnoreCase);
             if (!cycle) searchPrefix += e.Text;
             lastSearchInput = Stopwatch.GetTimestamp();
-            SelectPrefixMatch(trial, cycle ? trial.SelectedIndex + 1 : 0);
+            SelectPrefixMatch(fastGrid, cycle ? fastGrid.SelectedIndex + 1 : 0);
             e.Handled = true;
         }
 
@@ -41,10 +41,10 @@ public partial class ExplorerPage
             int[] elements = StringInfo.ParseCombiningCharacters(searchPrefix);
             searchPrefix = searchPrefix[..elements[^1]];
             lastSearchInput = Stopwatch.GetTimestamp();
-            if (searchPrefix.Length > 0 && grid is { } trial) SelectPrefixMatch(trial, 0);
+            if (searchPrefix.Length > 0 && grid is { } fastGrid) SelectPrefixMatch(fastGrid, 0);
         }
 
-        private void SelectPrefixMatch(TrialGrid trial, int start)
+        private void SelectPrefixMatch(FastGrid fastGrid, int start)
         {
             if (rows is not { Count: > 0 } source) return;
 
@@ -55,9 +55,9 @@ public partial class ExplorerPage
                 var item = source[index];
                 if (item.Name.StartsWith(searchPrefix, StringComparison.OrdinalIgnoreCase))
                 {
-                    trial.SelectedIndex = index;
-                    if (trial.SelectedIndex == index && ReferenceEquals(trial.SelectedItem, item))
-                        trial.ScrollIntoView(index);
+                    fastGrid.SelectedIndex = index;
+                    if (fastGrid.SelectedIndex == index && ReferenceEquals(fastGrid.SelectedItem, item))
+                        fastGrid.ScrollIntoView(index);
                     return;
                 }
                 if (++index == source.Count) index = 0;

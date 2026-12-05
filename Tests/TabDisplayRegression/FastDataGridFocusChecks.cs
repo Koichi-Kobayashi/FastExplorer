@@ -1,4 +1,4 @@
-#if FASTDATAGRID_TRIAL
+#if FASTDATAGRID_DETAILS
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -7,11 +7,11 @@ using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
 using FastExplorer.Views.Pages;
-using TrialGrid = FastDataGrid.FastDataGrid;
+using FastGrid = FastDataGrid.FastDataGrid;
 
 internal static partial class Program
 {
-    private static void CheckTrialInitialFocus(WindowSettingsService service, string root)
+    private static void CheckFastGridInitialFocus(WindowSettingsService service, string root)
     {
         var vm = new ExplorerPageViewModel(new FileSystemService(), windowSettingsService: service);
         var first = AddTab("focus-first");
@@ -44,7 +44,7 @@ internal static partial class Program
         }
         finally { window.Close(); }
 
-        TrialGrid? GridFor(ExplorerTab tab) => Descendants<TrialGrid>(page)
+        FastGrid? GridFor(ExplorerTab tab) => Descendants<FastGrid>(page)
             .SingleOrDefault(grid => grid.IsVisible && ReferenceEquals(grid.DataContext, tab));
 
         ExplorerTab AddTab(string name)

@@ -1,4 +1,4 @@
-#if FASTDATAGRID_TRIAL
+#if FASTDATAGRID_DETAILS
 using System.Collections;
 using System.Collections.Specialized;
 using System.ComponentModel;

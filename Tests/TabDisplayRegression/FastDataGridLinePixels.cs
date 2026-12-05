@@ -11,7 +11,7 @@ using Wpf.Ui.Appearance;
 
 internal static partial class Program
 {
-    private static void CheckTrialGridLinePixels(Window window, FrameworkElement trial, WindowSettingsService service)
+    private static void CheckFastGridGridLinePixels(Window window, FrameworkElement trial, WindowSettingsService service)
     {
         var settings = new FileListSettingsPage(new SettingsViewModel(service));
         settings.Measure(new Size(800, 720));

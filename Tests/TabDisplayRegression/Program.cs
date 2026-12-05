@@ -71,7 +71,7 @@ internal static partial class Program
             var service = FakeService(Path.Combine(root, "settings.json"));
             if (args.Contains("--fast-data-grid-trial-only"))
             {
-                CheckFastDataGridTrial(app, service, root);
+                CheckFastDataGridDetails(app, service, root);
             }
             else if (Array.IndexOf(args, "--right-pane-navigation") is >= 0 and var pathArg)
             {
@@ -80,7 +80,7 @@ internal static partial class Program
             }
             else if (args.Contains("--trial-first-layout-only"))
             {
-                CheckTrialFirstLayout(app, service, root);
+                CheckFastGridFirstLayout(app, service, root);
             }
             else if (args.Contains("--tab-history-only"))
             {

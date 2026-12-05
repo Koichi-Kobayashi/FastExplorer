@@ -463,8 +463,8 @@ namespace FastExplorer.Views.Pages
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
             {
                 if (!IsNewItemTabSelected(targetTab)) return;
-#if FASTDATAGRID_TRIAL
-                if (TryStartTrialNewItemRename(targetTab, itemPath)) return;
+#if FASTDATAGRID_DETAILS
+                if (TryStartFastDetailsNewItemRename(targetTab, itemPath)) return;
 #endif
                 var list = FindVisibleFileList(targetTab);
                 if (list != null) StartRenameForNewItem(itemPath, list as ListView, list as DataGrid, targetTab);
@@ -3071,8 +3071,8 @@ namespace FastExplorer.Views.Pages
                     // It includes unrealized items without changing virtualization or focus.
                     if (list is DataGrid grid) grid.SelectAll();
                     else if (list is ListView view) view.SelectAll();
-#if FASTDATAGRID_TRIAL
-                    else if (list is FastDataGrid.FastDataGrid trial) trial.SelectAll();
+#if FASTDATAGRID_DETAILS
+                    else if (list is FastDataGrid.FastDataGrid fastGrid) fastGrid.SelectAll();
 #endif
                     return list != null;
                 }
@@ -6366,8 +6366,8 @@ namespace FastExplorer.Views.Pages
 
         private void DetailsHost_Loaded(object sender, RoutedEventArgs e)
         {
-#if FASTDATAGRID_TRIAL
-            AttachFastDataGridTrial((FrameworkElement)sender);
+#if FASTDATAGRID_DETAILS
+            AttachFastDetailsView((FrameworkElement)sender);
 #endif
         }
 
@@ -9629,8 +9629,8 @@ namespace FastExplorer.Views.Pages
             if (tab?.ViewModel == null || !IsNewItemTabSelected(tab))
                 return;
 
-#if FASTDATAGRID_TRIAL
-            if (TryStartTrialNewItemRename(tab, itemPath)) return;
+#if FASTDATAGRID_DETAILS
+            if (TryStartFastDetailsNewItemRename(tab, itemPath)) return;
 #endif
             // Details表示は DataGrid 経由でリネーム開始（ListView前提だとコンテナが生成されず失敗する）
             if (tab.ViewModel.ViewMode == Models.ViewMode.Details)
@@ -10768,7 +10768,7 @@ namespace FastExplorer.Views.Pages
         {
             if (e.Handled || e.Key != Key.F5 || Keyboard.Modifiers != ModifierKeys.None) return false;
             e.Handled = true;
-#if FASTDATAGRID_TRIAL
+#if FASTDATAGRID_DETAILS
             if (GetFileList(e.OriginalSource as DependencyObject) is FastDataGrid.FastDataGrid { DataContext: ExplorerTab target })
             {
                 _ = RefreshTabAsync(target);
@@ -10786,8 +10786,8 @@ namespace FastExplorer.Views.Pages
         private async Task RefreshTabAsync(ExplorerTab? tab)
         {
             if (tab?.ViewModel == null) return;
-#if FASTDATAGRID_TRIAL
-            if (FindNavigationList(tab) is FastDataGrid.FastDataGrid trial && _trialLists.TryGetValue(trial, out var connection))
+#if FASTDATAGRID_DETAILS
+            if (FindNavigationList(tab) is FastDataGrid.FastDataGrid fastGrid && _fastDetailsViews.TryGetValue(fastGrid, out var connection))
             {
                 await connection.RefreshWithViewportAsync();
                 return;
@@ -11233,13 +11233,13 @@ namespace FastExplorer.Views.Pages
             var owner = ViewModel.IsSplitPaneEnabled
                 ? (targetPane == 2 ? RightPaneTabControl : LeftPaneTabControl) : SinglePaneTabControl;
             var tab = owner.SelectedItem;
-#if FASTDATAGRID_TRIAL
-            if (tab is ExplorerTab target && FindNavigationList(target) is FastDataGrid.FastDataGrid trial &&
-                trial.ItemsSource is IndexedFileView rows)
+#if FASTDATAGRID_DETAILS
+            if (tab is ExplorerTab target && FindNavigationList(target) is FastDataGrid.FastDataGrid fastGrid &&
+                fastGrid.ItemsSource is IndexedFileView rows)
             {
-                if (_trialLists.TryGetValue(trial, out var connection)) connection.InvalidateRefreshViewport();
-                if (pattern == "*") trial.SelectAll();
-                else trial.SetSelectedRows(Enumerable.Range(0, rows.Count)
+                if (_fastDetailsViews.TryGetValue(fastGrid, out var connection)) connection.InvalidateRefreshViewport();
+                if (pattern == "*") fastGrid.SelectAll();
+                else fastGrid.SetSelectedRows(Enumerable.Range(0, rows.Count)
                     .Where(index => MatchWildcard(rows[index].Name, pattern)));
                 return;
             }

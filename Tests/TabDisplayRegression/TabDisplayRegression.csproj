@@ -9,7 +9,7 @@
     <EnableFastDataGridTrial Condition="'$(EnableFastDataGridTrial)' == ''">true</EnableFastDataGridTrial>
   </PropertyGroup>
   <PropertyGroup Condition="'$(EnableFastDataGridTrial)' == 'true'">
-    <DefineConstants>$(DefineConstants);FASTDATAGRID_TRIAL</DefineConstants>
+    <DefineConstants>$(DefineConstants);FASTDATAGRID_DETAILS</DefineConstants>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../../FastExplorer/FastExplorer.csproj" /></ItemGroup>
   <ItemGroup>

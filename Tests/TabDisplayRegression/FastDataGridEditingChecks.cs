@@ -11,11 +11,11 @@ using FastExplorer.Views.Pages;
 
 internal static partial class Program
 {
-    private static void CheckTrialInteractions(ExplorerPage page, Window window, ExplorerTab tab,
+    private static void CheckFastGridInteractions(ExplorerPage page, Window window, ExplorerTab tab,
         string folder, FrameworkElement trial, ListCollectionView view)
     {
         const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
-        var dispatchClick = typeof(ExplorerPage).GetMethod("OpenTrialHitAsync", hidden)!;
+        var dispatchClick = typeof(ExplorerPage).GetMethod("OpenDetailsHitAsync", hidden)!;
         var type = trial.GetType();
         var selectedIndex = type.GetProperty("SelectedIndex")!;
         var selectedItem = type.GetProperty("SelectedItem")!;
@@ -87,7 +87,7 @@ internal static partial class Program
         Pump();
         Assert(tab.ViewModel.CurrentPath == folder, "The empty body opens its parent folder.");
 
-        var active = ActiveTrial();
+        var active = ActiveFastGrid();
         var bounds = type.GetMethod("GetVisibleCellBounds")!;
         var columns = type.GetProperty("Columns")!.GetValue(active)!;
         var move = columns.GetType().GetMethod("Move")!;
@@ -106,7 +106,7 @@ internal static partial class Program
 
         Await(tab.ViewModel.TryNavigateToPathAsync(folder));
         Pump();
-        active = ActiveTrial();
+        active = ActiveFastGrid();
         var folderRow = view.IndexOf(source.First(item => item.IsDirectory && item.Name == "subfolder"));
         var enter = Click(Cell(active, folderRow, 0), active);
         Assert(enter is not null, "The name cell still dispatches opening the folder.");
@@ -133,7 +133,7 @@ internal static partial class Program
             "The trial opens the editor when a Shell-created row reaches the view.");
         Assert(Press(Editor()!, Key.Escape) && Editor() is null, "The delayed editor can be cancelled.");
 
-        FrameworkElement ActiveTrial() => Descendants<FrameworkElement>(page).Single(element =>
+        FrameworkElement ActiveFastGrid() => Descendants<FrameworkElement>(page).Single(element =>
             element.IsVisible && AutomationProperties.GetAutomationId(element) == "FastDataGridTrial");
 
         Point Cell(FrameworkElement target, int row, int column)

@@ -1269,12 +1269,12 @@
         <DataTrigger Binding="{Binding ViewModel.IsNetworkRoot}" Value="True">
           <Setter Property="Visibility" Value="Visible" />
         </DataTrigger>
-        <DataTrigger Binding="{local:TrialDetailsLayoutBinding}" Value="True">
+        <DataTrigger Binding="{local:FastDetailsLayoutBinding}" Value="True">
           <Setter Property="Visibility" Value="Collapsed" />
         </DataTrigger>
       </Style.Triggers>
     </Style>
-    <!-- 試作グリッドを使うときは標準グリッドを構築せず、必要な表示へ切り替えたときに生成する。 -->
+    <!-- FastDataGridを使うときは標準グリッドを構築せず、必要な表示へ切り替えたときに生成する。 -->
     <Style x:Key="StandardDetailsHostStyle" TargetType="controls:DeferredContentControl"
            BasedOn="{StaticResource DeferredExplorerContentStyle}">
       <Setter Property="Visibility" Value="Collapsed" />
@@ -1285,7 +1285,7 @@
         <DataTrigger Binding="{Binding ViewModel.IsNetworkRoot}" Value="True">
           <Setter Property="Visibility" Value="Collapsed" />
         </DataTrigger>
-        <DataTrigger Binding="{local:TrialDetailsLayoutBinding}" Value="True">
+        <DataTrigger Binding="{local:FastDetailsLayoutBinding}" Value="True">
           <Setter Property="Visibility" Value="Collapsed" />
         </DataTrigger>
       </Style.Triggers>
@@ -1982,8 +1982,8 @@
                       </DataTrigger>
 
                       <DataTrigger Binding="{Binding ViewModel.IsNetworkRoot}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-                      <DataTrigger Binding="{local:TrialDetailsLayoutBinding}" Value="True">
-                        <!-- 一度生成した標準グリッドも、試作グリッド表示中は一覧の通知を受けない。 -->
+                      <DataTrigger Binding="{local:FastDetailsLayoutBinding}" Value="True">
+                        <!-- 一度生成した標準グリッドも、FastDataGrid表示中は一覧の通知を受けない。 -->
                         <Setter Property="helpers:FolderSortStateBehavior.Enabled" Value="False" />
                         <Setter Property="helpers:DetailsColumnBehavior.Enabled" Value="False" />
                         <Setter Property="ItemsSource" Value="{x:Null}" />
@@ -3418,8 +3418,8 @@
                           </DataTrigger>
 
                           <DataTrigger Binding="{Binding ViewModel.IsNetworkRoot}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-                          <DataTrigger Binding="{local:TrialDetailsLayoutBinding}" Value="True">
-                            <!-- 一度生成した標準グリッドも、試作グリッド表示中は一覧の通知を受けない。 -->
+                          <DataTrigger Binding="{local:FastDetailsLayoutBinding}" Value="True">
+                            <!-- 一度生成した標準グリッドも、FastDataGrid表示中は一覧の通知を受けない。 -->
                             <Setter Property="helpers:FolderSortStateBehavior.Enabled" Value="False" />
                             <Setter Property="helpers:DetailsColumnBehavior.Enabled" Value="False" />
                             <Setter Property="ItemsSource" Value="{x:Null}" />

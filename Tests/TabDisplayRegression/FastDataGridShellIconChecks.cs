@@ -15,7 +15,7 @@ using FastExplorer.Views.Pages;
 
 internal static partial class Program
 {
-    private static void CheckTrialShellIcons(WindowSettingsService service, string root)
+    private static void CheckFastGridShellIcons(WindowSettingsService service, string root)
     {
         var folder = Directory.CreateDirectory(Path.Combine(root, "trial-shell-icons")).FullName;
         const int total = 240;
@@ -45,7 +45,7 @@ internal static partial class Program
         tab.ViewModel.ViewMode = ViewMode.Details;
         var page = new ExplorerPage(vm);
         SetField(page, "_cachedWindowSettingsService", service);
-        typeof(ExplorerPage).GetProperty("TrialShellOverlayCache", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(page, cache);
+        typeof(ExplorerPage).GetProperty("FastDetailsShellOverlayCache", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(page, cache);
         var window = new Window { Content = page, Width = 1000, Height = 590, ShowInTaskbar = false, ShowActivated = false };
 
         try

@@ -12,7 +12,7 @@ using FastExplorer.Views.Pages;
 
 internal static partial class Program
 {
-    private static void CheckTrialCloudStatus(WindowSettingsService service, string root)
+    private static void CheckFastGridCloudStatus(WindowSettingsService service, string root)
     {
         var cloudFolder = Directory.CreateDirectory(Path.Combine(root, "cloud-status-trial")).FullName;
         var normalFolder = Directory.CreateDirectory(Path.Combine(root, "local-status-trial")).FullName;

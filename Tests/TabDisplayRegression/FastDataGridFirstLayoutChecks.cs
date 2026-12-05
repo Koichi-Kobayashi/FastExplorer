@@ -36,7 +36,7 @@ internal static partial class Program
         }
     }
 
-    private static void CheckTrialFirstLayout(Application app, WindowSettingsService service, string root)
+    private static void CheckFastGridFirstLayout(Application app, WindowSettingsService service, string root)
     {
         const int rowCount = 1000;
         var paths = new[] { Path.Combine(root, "first-layout-left"), Path.Combine(root, "first-layout-right") };
@@ -48,7 +48,7 @@ internal static partial class Program
 
         CheckLayout(app, service, "Light");
         ConfigurePageResources(app);
-        bool trialEnabled = TrialDetailsLayoutBinding.IsEnabled;
+        bool fastGridEnabled = FastDetailsLayoutBinding.IsEnabled;
         ExplorerPage? observedPage = null;
         var firstLoaded = new Dictionary<DataGrid, (bool Visible, int Rows, int Items, bool DetailsEnabled)>();
         EventManager.RegisterClassHandler(typeof(DataGrid), FrameworkElement.LoadedEvent, new RoutedEventHandler((sender, _) =>
@@ -67,7 +67,7 @@ internal static partial class Program
                 Measure(split, grouped: false, split ? secondSamples : firstSamples, record: attempt > 0);
         }
         Measure(split: true, grouped: true, [], record: false);
-        Console.WriteLine($"FIRST LAYOUT mode={(trialEnabled ? "trial" : "standard")} rows-per-pane={rowCount} " +
+        Console.WriteLine($"FIRST LAYOUT mode={(fastGridEnabled ? "trial" : "standard")} rows-per-pane={rowCount} " +
             $"single-median={Median(firstSamples):F2} ms split-median={Median(secondSamples):F2} ms");
         foreach (var startup in startupCounts)
         {
@@ -110,13 +110,13 @@ internal static partial class Program
             var page = new ExplorerPage(vm);
             if (!split && !grouped && !record) CheckSideTabInitialPresentation(page, service);
             SetField(page, "_cachedWindowSettingsService", service);
-            typeof(ExplorerPage).GetProperty("TrialShellOverlayCache", BindingFlags.Instance | BindingFlags.NonPublic)
+            typeof(ExplorerPage).GetProperty("FastDetailsShellOverlayCache", BindingFlags.Instance | BindingFlags.NonPublic)
                 ?.SetValue(page, new ShellOverlayCache(_ => default, (_, _) => null));
             var window = new Window { Content = page, Width = 1400, Height = 650, Left = -10000, Top = -10000,
                 ShowActivated = false, ShowInTaskbar = false };
             observedPage = page;
             firstLoaded.Clear();
-            bool expectTrial = trialEnabled;
+            bool expectFastGrid = fastGridEnabled;
             long start = Stopwatch.GetTimestamp();
             double firstLayout = -1;
             page.LayoutUpdated += ObserveLayout;
@@ -131,14 +131,14 @@ internal static partial class Program
                     "Startup leaves closed preview panes unconstructed.");
                 var relevant = firstLoaded.Where(entry => entry.Key.Name == (split ? "SplitFileDataGrid" : "FileDataGrid") &&
                     entry.Key.DataContext is ExplorerTab tab && tabs.Contains(tab)).Select(entry => entry.Value).ToArray();
-                startupCounts.Add((tabs.Count, expectTrial, relevant.Length, relevant.Count(entry => entry.Visible),
+                startupCounts.Add((tabs.Count, expectFastGrid, relevant.Length, relevant.Count(entry => entry.Visible),
                     relevant.Sum(entry => entry.Rows), relevant.Sum(entry => entry.Items), relevant.Count(entry => entry.DetailsEnabled)));
-                if (expectTrial && !record)
+                if (expectFastGrid && !record)
                 {
                     Assert(!Descendants<DataGrid>(page).Any(grid => grid.Name is "FileDataGrid" or "SplitFileDataGrid"),
                         "FastDataGrid startup does not construct the standard grid.");
                     var model = tabs[0].ViewModel;
-#if FASTDATAGRID_TRIAL
+#if FASTDATAGRID_DETAILS
                     var grid = Descendants<FastDataGrid.FastDataGrid>(page).Single(element => element.IsVisible &&
                         ReferenceEquals(element.DataContext, tabs[0]));
                     model.SetGroupBy(grouped ? "None" : "Name");
@@ -193,7 +193,7 @@ internal static partial class Program
                 if (firstLayout >= 0) return;
                 var visibleViews = Descendants<FrameworkElement>(page).Where(element =>
                     element.IsVisible && element.ActualHeight > 0 && element.DataContext is ExplorerTab tab && tabs.Contains(tab));
-                var ready = expectTrial
+                var ready = expectFastGrid
                     ? visibleViews.Count(element => AutomationProperties.GetAutomationId(element) == "FastDataGridTrial" &&
                         Equals(element.GetType().GetProperty("RowCount")?.GetValue(element), rowCount))
                     : visibleViews.OfType<DataGrid>().Count(grid =>

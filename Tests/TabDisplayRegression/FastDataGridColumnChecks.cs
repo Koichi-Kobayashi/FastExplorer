@@ -13,7 +13,7 @@ using FastExplorer.Views.Pages;
 
 internal static partial class Program
 {
-    private static void CheckTrialColumns(Window window, FrameworkElement trial, ExplorerTab tab,
+    private static void CheckFastGridColumns(Window window, FrameworkElement trial, ExplorerTab tab,
         ListCollectionView view, WindowSettingsService service)
     {
         const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -52,7 +52,7 @@ internal static partial class Program
         }
         finally { service.SetGridLines(previousLines.Item1, previousLines.Item2); }
 
-        var zoom = typeof(ExplorerPage).GetMethod("TryZoomTrial", BindingFlags.NonPublic | BindingFlags.Static)!;
+        var zoom = typeof(ExplorerPage).GetMethod("TryZoomFastDetails", BindingFlags.NonPublic | BindingFlags.Static)!;
         var originalSize = model.DetailsIconSize;
         var originalHeight = model.ListViewItemHeight;
         var originalDensity = model.DisplayDensity;

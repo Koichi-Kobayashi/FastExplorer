@@ -1,4 +1,4 @@
-#if FASTDATAGRID_TRIAL
+#if FASTDATAGRID_DETAILS
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -11,13 +11,13 @@ using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
-using TrialGrid = FastDataGrid.FastDataGrid;
+using FastGrid = FastDataGrid.FastDataGrid;
 
 namespace FastExplorer.Views.Pages;
 
 public partial class ExplorerPage
 {
-    private sealed class TrialDetailsColumns : IDisposable
+    private sealed class FastDetailsColumnSettings : IDisposable
     {
         private const string CloudId = "CloudStatus";
         private sealed record WidthState(string? Folder, Task<Dictionary<string, double>>? Loading)
@@ -26,7 +26,7 @@ public partial class ExplorerPage
         }
 
         private static readonly ConditionalWeakTable<ExplorerViewModel, WidthState> TabWidths = new();
-        private readonly TrialGrid grid;
+        private readonly FastGrid grid;
         private readonly ExplorerViewModel model;
         private readonly WindowSettingsService settings;
         private readonly Dictionary<string, FastDataGridColumn> catalog;
@@ -41,12 +41,12 @@ public partial class ExplorerPage
         internal event EventHandler? SettingsApplied;
         internal ContextMenu? Menu { get; private set; }
 
-        internal TrialDetailsColumns(TrialGrid grid, ExplorerViewModel model, WindowSettingsService settings, bool supportsCloud)
+        internal FastDetailsColumnSettings(FastGrid grid, ExplorerViewModel model, WindowSettingsService settings, bool supportsCloud)
         {
             this.grid = grid;
             this.model = model;
             this.settings = settings;
-            catalog = grid.Columns.ToDictionary(column => DetailsGridTrial.SortMember(column)!);
+            catalog = grid.Columns.ToDictionary(column => FastDetailsView.SortMember(column)!);
             if (supportsCloud)
             {
                 CloudColumn = new FastDataGridImageColumn
@@ -116,14 +116,14 @@ public partial class ExplorerPage
                     else if (current != position) grid.Columns.Move(current, position);
                     position++;
                 }
-                DetailsGridTrial.UpdateTrialSortIndicator(grid, model);
+                FastDetailsView.UpdateDetailsSortIndicator(grid, model);
             }
             finally { applying = false; }
         }
 
         private bool IsEligible(string id) => id != CloudId || cloudEligible;
 
-        private string Id(FastDataGridColumn column) => column == CloudColumn ? CloudId : DetailsGridTrial.SortMember(column)!;
+        private string Id(FastDataGridColumn column) => column == CloudColumn ? CloudId : FastDetailsView.SortMember(column)!;
 
         private void ColumnChanged(object? sender, PropertyChangedEventArgs e)
         {

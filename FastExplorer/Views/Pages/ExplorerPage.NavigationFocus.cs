@@ -10,8 +10,8 @@ using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
-#if FASTDATAGRID_TRIAL
-using TrialGrid = FastDataGrid.FastDataGrid;
+#if FASTDATAGRID_DETAILS
+using FastGrid = FastDataGrid.FastDataGrid;
 #endif
 
 namespace FastExplorer.Views.Pages;
@@ -57,8 +57,8 @@ public partial class ExplorerPage
 
     private static bool IsNavigationList(FrameworkElement element) =>
         element is DataGrid or ListView
-#if FASTDATAGRID_TRIAL
-            or TrialGrid
+#if FASTDATAGRID_DETAILS
+            or FastGrid
 #endif
             ;
 
@@ -119,22 +119,22 @@ public partial class ExplorerPage
                 if (request.Version != model.NavigationRequestVersion || SelectedNavigationTab != tab ||
                     !CanFinishNavigationFocus(revision, focus)) return;
                 var destination = FindNavigationList(tab);
-#if FASTDATAGRID_TRIAL
-                if (destination is TrialGrid trial && trial.ItemsSource is IndexedFileView source)
+#if FASTDATAGRID_DETAILS
+                if (destination is FastGrid fastGrid && fastGrid.ItemsSource is IndexedFileView source)
                 {
-                    if (scrollToTop) trial.ScrollToOffsets(0, 0);
+                    if (scrollToTop) fastGrid.ScrollToOffsets(0, 0);
                     var previousFolder = returnedToParent ? source.FirstOrDefault(item =>
                         item.IsDirectory && NavigationPathIdentity.Equals(item.FullPath, origin)) : null;
                     if (previousFolder is not null)
                     {
-                        if (keepListFocus) Keyboard.Focus(trial);
-                        trial.SelectedItem = previousFolder;
-                        trial.ScrollIntoView(trial.SelectedIndex);
+                        if (keepListFocus) Keyboard.Focus(fastGrid);
+                        fastGrid.SelectedItem = previousFolder;
+                        fastGrid.ScrollIntoView(fastGrid.SelectedIndex);
                     }
                     else if (keepListFocus)
                     {
-                        if (selectFirst) FocusFileListFirstItem(trial);
-                        else if (!trial.IsKeyboardFocusWithin) Keyboard.Focus(trial);
+                        if (selectFirst) FocusFileListFirstItem(fastGrid);
+                        else if (!fastGrid.IsKeyboardFocusWithin) Keyboard.Focus(fastGrid);
                     }
                     return;
                 }
@@ -256,8 +256,8 @@ public partial class ExplorerPage
         }
 
         static bool HasRows(FrameworkElement list) => list is ItemsControl { HasItems: true }
-#if FASTDATAGRID_TRIAL
-            or TrialGrid { RowCount: > 0 }
+#if FASTDATAGRID_DETAILS
+            or FastGrid { RowCount: > 0 }
 #endif
             ;
     }
@@ -266,11 +266,11 @@ public partial class ExplorerPage
     {
         Keyboard.Focus(element);
         if (!element.IsKeyboardFocusWithin) return;
-#if FASTDATAGRID_TRIAL
-        if (element is TrialGrid { RowCount: > 0 } trial)
+#if FASTDATAGRID_DETAILS
+        if (element is FastGrid { RowCount: > 0 } fastGrid)
         {
-            trial.SelectedIndex = 0;
-            trial.ScrollIntoView(0);
+            fastGrid.SelectedIndex = 0;
+            fastGrid.ScrollIntoView(0);
             return;
         }
 #endif
@@ -377,17 +377,17 @@ public partial class ExplorerPage
     private static void SelectPastedRows(FrameworkElement element, ExplorerViewModel model, string[] paths)
     {
         var destinations = paths.ToHashSet(StringComparer.OrdinalIgnoreCase);
-#if FASTDATAGRID_TRIAL
-        if (element is TrialGrid trial && trial.ItemsSource is IndexedFileView source)
+#if FASTDATAGRID_DETAILS
+        if (element is FastGrid fastGrid && fastGrid.ItemsSource is IndexedFileView source)
         {
             var indices = new List<int>();
             for (int row = 0; row < source.Count; row++)
                 if (destinations.Contains(source[row].FullPath)) indices.Add(row);
             if (indices.Count == 0) return;
 
-            Keyboard.Focus(trial);
-            trial.SetSelectedRows(indices, indices[0]);
-            trial.ScrollIntoView(indices[0]);
+            Keyboard.Focus(fastGrid);
+            fastGrid.SetSelectedRows(indices, indices[0]);
+            fastGrid.ScrollIntoView(indices[0]);
             return;
         }
 #endif

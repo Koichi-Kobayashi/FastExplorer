@@ -7,15 +7,15 @@ using FastExplorer.Views.Pages;
 
 internal static partial class Program
 {
-    private static void CheckTrialFileDragDrop(ExplorerPage page, ExplorerTab tab, FrameworkElement trial, string folder)
+    private static void CheckFastGridFileDragDrop(ExplorerPage page, ExplorerTab tab, FrameworkElement trial, string folder)
     {
         const BindingFlags hiddenStatic = BindingFlags.NonPublic | BindingFlags.Static;
         var gridType = trial.GetType();
         var source = (IReadOnlyList<FileSystemItem>)gridType.GetProperty("ItemsSource")!.GetValue(trial)!;
         var getBounds = gridType.GetMethod("GetVisibleCellBounds")!;
-        var hitName = typeof(ExplorerPage).GetMethod("HitTrialFileName", hiddenStatic)!;
-        var getDestination = typeof(ExplorerPage).GetMethod("GetTrialDropDestination", hiddenStatic)!;
-        var buildData = typeof(ExplorerPage).GetMethod("BuildTrialDragPayload", hiddenStatic)!;
+        var hitName = typeof(ExplorerPage).GetMethod("HitDetailsFileName", hiddenStatic)!;
+        var getDestination = typeof(ExplorerPage).GetMethod("GetDetailsDropDestination", hiddenStatic)!;
+        var buildData = typeof(ExplorerPage).GetMethod("BuildDetailsDragPayload", hiddenStatic)!;
         var drop = typeof(ExplorerPage).GetMethod("DropFileItemsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
         var columns = (IList)gridType.GetProperty("Columns")!.GetValue(trial)!;
         var folderRow = Row("subfolder");

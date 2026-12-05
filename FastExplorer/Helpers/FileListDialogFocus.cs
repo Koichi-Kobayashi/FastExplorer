@@ -59,7 +59,7 @@ internal sealed class FileListDialogFocus(FrameworkElement list, ExplorerTab tab
         {
             if (element is TextBoxBase or PasswordBox or ComboBox) return null;
             if (element is DataGrid or ListView
-#if FASTDATAGRID_TRIAL
+#if FASTDATAGRID_DETAILS
                 or FastDataGrid.FastDataGrid
 #endif
                )

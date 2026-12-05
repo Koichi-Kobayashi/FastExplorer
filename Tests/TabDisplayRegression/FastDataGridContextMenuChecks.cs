@@ -9,12 +9,12 @@ using FastExplorer.Views.Pages;
 
 internal static partial class Program
 {
-    private static void CheckTrialContextMenus(ExplorerPage page, Window window, ExplorerTab tab,
+    private static void CheckFastGridContextMenus(ExplorerPage page, Window window, ExplorerTab tab,
         FrameworkElement trial, ListCollectionView view)
     {
         const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
         var type = trial.GetType();
-        var showMenu = typeof(ExplorerPage).GetMethod("ShowTrialContextMenu", hidden)!;
+        var showMenu = typeof(ExplorerPage).GetMethod("ShowFastDetailsContextMenu", hidden)!;
         var getBounds = type.GetMethod("GetVisibleCellBounds")!;
         var isBody = type.GetMethod("IsBodyPoint")!;
         var hitTest = type.GetMethod("HitTestCell")!;

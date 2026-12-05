@@ -83,7 +83,7 @@
   </ItemGroup>
 
   <PropertyGroup Condition="'$(EnableFastDataGridTrial)' == 'true'">
-    <DefineConstants>$(DefineConstants);FASTDATAGRID_TRIAL</DefineConstants>
+    <DefineConstants>$(DefineConstants);FASTDATAGRID_DETAILS</DefineConstants>
     <FastDataGridTrialByDefault Condition="'$(FastDataGridTrialByDefault)' == ''">true</FastDataGridTrialByDefault>
   </PropertyGroup>
   <ItemGroup Condition="'$(EnableFastDataGridTrial)' == 'true'">

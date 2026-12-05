@@ -1,4 +1,4 @@
-#if FASTDATAGRID_TRIAL
+#if FASTDATAGRID_DETAILS
 using System.Collections.Specialized;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -7,21 +7,21 @@ using FastDataGrid;
 using FastExplorer.Controls;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
-using TrialGrid = FastDataGrid.FastDataGrid;
+using FastGrid = FastDataGrid.FastDataGrid;
 
 namespace FastExplorer.Views.Pages;
 
 public partial class ExplorerPage
 {
-    private sealed class TrialCloudStatus : IDisposable
+    private sealed class FastDetailsCloudStatus : IDisposable
     {
         private const double CellPadding = 8;
         private static readonly TimeSpan MaxBadgeWait = TimeSpan.FromMilliseconds(300);
-        private readonly TrialGrid trial;
+        private readonly FastGrid fastGrid;
         private readonly Grid host;
         private readonly IndexedFileView source;
         private readonly ExplorerViewModel model;
-        private readonly TrialDetailsColumns columns;
+        private readonly FastDetailsColumnSettings columns;
         private readonly CloudStatusSession session;
         private readonly ScrollViewer scroll;
         private readonly FastDataGridImageColumn column;
@@ -34,16 +34,16 @@ public partial class ExplorerPage
         private DispatcherTimer? badgeDeadline;
         private int firstDrawn, endDrawn;
 
-        internal TrialCloudStatus(TrialGrid trial, Grid host, IndexedFileView source,
-            ExplorerViewModel model, TrialDetailsColumns columns)
+        internal FastDetailsCloudStatus(FastGrid fastGrid, Grid host, IndexedFileView source,
+            ExplorerViewModel model, FastDetailsColumnSettings columns)
         {
-            this.trial = trial;
+            this.fastGrid = fastGrid;
             this.host = host;
             this.source = source;
             this.model = model;
             this.columns = columns;
             column = columns.CloudColumn!;
-            scroll = (ScrollViewer)trial.Child;
+            scroll = (ScrollViewer)fastGrid.Child;
             session = model.CloudStatus;
             session.PropertyChanged += SessionChanged;
             columns.SettingsApplied += SessionChanged;
@@ -53,7 +53,7 @@ public partial class ExplorerPage
         private void SessionChanged(object? sender, EventArgs e) => QueueColumnLayout();
 
         private void QueueColumnLayout() =>
-            pendingColumns ??= trial.Dispatcher.InvokeAsync(ApplyColumnLayout, DispatcherPriority.DataBind);
+            pendingColumns ??= fastGrid.Dispatcher.InvokeAsync(ApplyColumnLayout, DispatcherPriority.DataBind);
 
         private void ApplyColumnLayout()
         {
@@ -62,7 +62,7 @@ public partial class ExplorerPage
             var hasStatus = columns.WantsCloudColumn && session.IsEligible;
             // 対象フォルダーか分かるまで初回表示を待ち、列の位置は既存の列設定から決める。
             if (!waiting) columns.SetCloudEligibility(session.IsEligible);
-            trial.Visibility = waiting ? Visibility.Hidden : Visibility.Visible;
+            fastGrid.Visibility = waiting ? Visibility.Hidden : Visibility.Visible;
             if (!hasStatus || !session.IsActive) HideBadges();
             else QueueUpdate();
         }
@@ -73,7 +73,7 @@ public partial class ExplorerPage
         private void QueueUpdate()
         {
             // セッションや列設定の通知が WPF のツリー走査中に届いても、子要素の変更は後で行う。
-            pendingUpdate ??= trial.Dispatcher.InvokeAsync(Update, DispatcherPriority.Loaded);
+            pendingUpdate ??= fastGrid.Dispatcher.InvokeAsync(Update, DispatcherPriority.Loaded);
         }
 
         private void Update()
@@ -86,19 +86,19 @@ public partial class ExplorerPage
             }
 
             if (overlay is null) ShowBadges();
-            if (!TryGetTrialColumnViewport(trial, scroll, trial.Columns.IndexOf(column), out var viewport))
+            if (!TryGetDetailsColumnViewport(fastGrid, scroll, fastGrid.Columns.IndexOf(column), out var viewport))
             {
                 ClearBadges();
                 return;
             }
 
-            var bounds = new Rect(trial.TranslatePoint(viewport.Bounds.TopLeft, overlay!),
-                trial.TranslatePoint(viewport.Bounds.BottomRight, overlay!));
+            var bounds = new Rect(fastGrid.TranslatePoint(viewport.Bounds.TopLeft, overlay!),
+                fastGrid.TranslatePoint(viewport.Bounds.BottomRight, overlay!));
             if (clip!.Rect != bounds) clip.Rect = bounds;
 
-            var origin = trial.TranslatePoint(new Point(viewport.ColumnLeft + CellPadding, viewport.FirstRowTop), overlay!);
+            var origin = fastGrid.TranslatePoint(new Point(viewport.ColumnLeft + CellPadding, viewport.FirstRowTop), overlay!);
             int first = viewport.First, end = viewport.End;
-            double rowHeight = trial.RowHeight;
+            double rowHeight = fastGrid.RowHeight;
             double iconSize = model.CloudStatusIconSize;
             bool viewportChanged = firstDrawn != first || endDrawn != end;
             for (int row = firstDrawn; row < Math.Min(first, endDrawn); row++) RemoveBadge(row);
@@ -118,7 +118,7 @@ public partial class ExplorerPage
                 badge.Item = item;
                 badge.Height = iconSize;
                 Canvas.SetLeft(badge, origin.X);
-                Canvas.SetTop(badge, origin.Y + trial.GetRowVerticalOffset(row) - trial.GetRowVerticalOffset(first) + (rowHeight - iconSize) / 2);
+                Canvas.SetTop(badge, origin.Y + fastGrid.GetRowVerticalOffset(row) - fastGrid.GetRowVerticalOffset(first) + (rowHeight - iconSize) / 2);
             }
             firstDrawn = first;
             endDrawn = end;
@@ -136,7 +136,7 @@ public partial class ExplorerPage
         }
 
         private void QueueBadgePublish() => pendingBadgePublish ??=
-            trial.Dispatcher.InvokeAsync(() =>
+            fastGrid.Dispatcher.InvokeAsync(() =>
             {
                 pendingBadgePublish = null;
                 PublishBadges(deadlineReached: false);
@@ -161,7 +161,7 @@ public partial class ExplorerPage
             {
                 // 一件の遅延で列全体を空欄にし続けない。すでに準備できた分は期限にまとめて出す。
                 badgeDeadline ??= new DispatcherTimer(MaxBadgeWait, DispatcherPriority.Background,
-                    (_, _) => PublishBadges(deadlineReached: true), trial.Dispatcher);
+                    (_, _) => PublishBadges(deadlineReached: true), fastGrid.Dispatcher);
                 badgeDeadline.Start();
                 return;
             }
@@ -173,8 +173,8 @@ public partial class ExplorerPage
         private void ShowBadges()
         {
             clip = new RectangleGeometry();
-            overlay = AddTrialColumnOverlay(trial, host, clip);
-            trial.LayoutUpdated += LayoutChanged;
+            overlay = AddDetailsColumnOverlay(fastGrid, host, clip);
+            fastGrid.LayoutUpdated += LayoutChanged;
             scroll.ScrollChanged += ScrollChanged;
             source.CollectionChanged += RowsChanged;
         }
@@ -199,7 +199,7 @@ public partial class ExplorerPage
         private void HideBadges()
         {
             if (overlay is null) return;
-            trial.LayoutUpdated -= LayoutChanged;
+            fastGrid.LayoutUpdated -= LayoutChanged;
             scroll.ScrollChanged -= ScrollChanged;
             source.CollectionChanged -= RowsChanged;
             ClearBadges();
