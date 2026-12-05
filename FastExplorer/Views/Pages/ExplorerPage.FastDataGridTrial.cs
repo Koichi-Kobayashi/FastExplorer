@@ -20,15 +20,10 @@ namespace FastExplorer.Views.Pages;
 
 public partial class ExplorerPage
 {
-    private void AttachFastDataGridTrial(DataGrid standard)
+    private void AttachFastDataGridTrial(FrameworkElement detailsHost)
     {
-        if (!InitialTrialLayoutBinding.IsEnabled) return;
-
-        if (standard.Name is ("FileDataGrid" or "SplitFileDataGrid") &&
-            standard.Parent is Grid host)
-            new DetailsGridTrial(this, host, standard).Attach();
-        else
-            InitialTrialLayoutBinding.Complete(standard);
+        if (TrialDetailsLayoutBinding.IsEnabled && detailsHost.Parent is Grid host)
+            new DetailsGridTrial(this, host, detailsHost).Attach();
     }
 
     private Task? OpenTrialHitAsync(TrialGrid trial, ExplorerTab targetTab, IReadOnlyList<FileSystemItem> source, Point point)
@@ -68,7 +63,7 @@ public partial class ExplorerPage
         return true;
     }
 
-    private sealed partial class DetailsGridTrial(ExplorerPage page, Grid host, DataGrid standard)
+    private sealed partial class DetailsGridTrial(ExplorerPage page, Grid host, FrameworkElement detailsHost)
     {
         private ExplorerTab? tab;
         private TrialGrid? grid;
@@ -81,8 +76,8 @@ public partial class ExplorerPage
 
         internal void Attach()
         {
-            standard.DataContextChanged += DataContextChanged;
-            standard.Unloaded += Unloaded;
+            detailsHost.DataContextChanged += DataContextChanged;
+            detailsHost.Unloaded += Unloaded;
             PropertyChangedEventManager.AddHandler(page.ViewModel, ViewChanged, nameof(ExplorerPageViewModel.IsSplitPaneEnabled));
             // 初回の Loaded では DataContext の継承通知が済んでいるため、試作グリッドの接続を次の Dispatcher 処理に持ち越さない。
             ApplyPendingRefresh();
@@ -113,13 +108,13 @@ public partial class ExplorerPage
         {
             if (pendingRefresh is not null) return;
             // DataContext の継承中は WPF が論理ツリーを走査しているため、一覧の付け替えは通知の終了後に行う。
-            pendingRefresh = standard.Dispatcher.InvokeAsync(ApplyPendingRefresh, DispatcherPriority.Loaded);
+            pendingRefresh = detailsHost.Dispatcher.InvokeAsync(ApplyPendingRefresh, DispatcherPriority.Loaded);
         }
 
         private void ApplyPendingRefresh()
         {
             pendingRefresh = null;
-            var next = standard.DataContext as ExplorerTab;
+            var next = detailsHost.DataContext as ExplorerTab;
             // 続けて切り替えられた場合は、最後に選ばれたタブの表示だけを構成する。
             if (!ReferenceEquals(tab, next))
             {
@@ -133,7 +128,6 @@ public partial class ExplorerPage
                 grid?.ScrollToOffsets(0, 0);
             }
             Refresh();
-            InitialTrialLayoutBinding.Complete(standard);
         }
 
         private void ViewChanged(object? sender, PropertyChangedEventArgs e)
@@ -180,11 +174,10 @@ public partial class ExplorerPage
         private void Refresh()
         {
             // 分割状態に対応するテンプレートだけを置き換え、左右それぞれのタブに一覧を持たせる。
-            if (page.ViewModel.IsSplitPaneEnabled != (standard.Name == "SplitFileDataGrid") ||
-                tab is not { } target || InitialTrialLayoutBinding.GetView(target.ViewModel) is not { } view)
+            if (page.ViewModel.IsSplitPaneEnabled != (detailsHost.Name == "SplitDetailsHost") ||
+                tab is not { } target || TrialDetailsLayoutBinding.GetView(target.ViewModel) is not { } view)
             {
                 RemoveGrid();
-                RestoreStandardGrid();
                 return;
             }
             if (ReferenceEquals(rows?.View, view)) return;
@@ -196,17 +189,12 @@ public partial class ExplorerPage
             trial.DataContext = target;
             trial.ItemsSource = indexed;
             trial.SelectedItem = model.SelectedItem;
-            Grid.SetRow(trial, Grid.GetRow(standard));
-            Grid.SetColumn(trial, Grid.GetColumn(standard));
-            Grid.SetRowSpan(trial, Grid.GetRowSpan(standard));
-            Grid.SetColumnSpan(trial, Grid.GetColumnSpan(standard));
+            Grid.SetRow(trial, Grid.GetRow(detailsHost));
+            Grid.SetColumn(trial, Grid.GetColumn(detailsHost));
+            Grid.SetRowSpan(trial, Grid.GetRowSpan(detailsHost));
+            Grid.SetColumnSpan(trial, Grid.GetColumnSpan(detailsHost));
             grid = trial;
             rows = indexed;
-            // 非表示の標準グリッドでは、一覧の通知と列設定の復元を行わない。
-            standard.Visibility = Visibility.Collapsed;
-            standard.SetValue(ItemsControl.ItemsSourceProperty, null);
-            FolderSortStateBehavior.SetEnabled(standard, false);
-            DetailsColumnBehavior.SetEnabled(standard, false);
             trial.SelectionChanged += SelectionChanged;
             trial.Sorting += SortTrialColumn;
             trial.IsKeyboardFocusWithinChanged += page.FileList_KeyboardFocusWithinChanged;
@@ -382,26 +370,16 @@ public partial class ExplorerPage
             rows = null;
         }
 
-        private void RestoreStandardGrid()
-        {
-            standard.ClearValue(ItemsControl.ItemsSourceProperty);
-            standard.ClearValue(UIElement.VisibilityProperty);
-            standard.ClearValue(FolderSortStateBehavior.EnabledProperty);
-            standard.ClearValue(DetailsColumnBehavior.EnabledProperty);
-        }
-
         private void Unloaded(object sender, RoutedEventArgs e)
         {
             pendingRefresh?.Abort();
             pendingRefresh = null;
             resetScrollOnRefresh = false;
-            standard.Unloaded -= Unloaded;
-            standard.DataContextChanged -= DataContextChanged;
+            detailsHost.Unloaded -= Unloaded;
+            detailsHost.DataContextChanged -= DataContextChanged;
             PropertyChangedEventManager.RemoveHandler(page.ViewModel, ViewChanged, nameof(ExplorerPageViewModel.IsSplitPaneEnabled));
             SetTab(null);
             RemoveGrid();
-            InitialTrialLayoutBinding.Reset(standard);
-            RestoreStandardGrid();
         }
     }
 

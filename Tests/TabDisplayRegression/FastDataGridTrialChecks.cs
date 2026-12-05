@@ -41,20 +41,20 @@ internal static partial class Program
             var model = tab.ViewModel;
             var view = (System.Windows.Data.ListCollectionView)model.FilteredItemsView!;
             Assert(view.Count == files + 1, "The view contains all real fixture files and the subfolder.");
-            var standard = Descendants<DataGrid>(page).Single(grid => grid.Name == "FileDataGrid");
+            var standard = StandardVisual();
             var alternate = TrialVisual();
             Assert((alternate is not null) == experimental, $"Trial detail surface active: {experimental}");
-            Assert(standard.IsVisible == !experimental, "Only the chosen details surface is visible.");
+            Assert((standard?.IsVisible == true) == !experimental, "Only the chosen details surface is visible.");
             if (alternate is not null)
             {
-                Assert(standard.ItemsSource is null, "The hidden DataGrid does not observe collection updates.");
+                Assert(standard?.ItemsSource is null, "An existing fallback does not observe collection updates while the trial is active.");
                 var source = (IReadOnlyList<FileSystemItem>)alternate.GetType().GetProperty("ItemsSource")!.GetValue(alternate)!;
                 Assert(source.Count == view.Count && ReferenceEquals(source[9], view.GetItemAt(9)), "Trial reuses the filtered and sorted indexed view.");
                 var names = source.Select(item => item.Name).ToList();
                 Assert(names.IndexOf("item2.txt") < names.IndexOf("item10.txt"), "The source keeps the existing natural sort.");
             }
 
-            FrameworkElement active = alternate ?? standard;
+            FrameworkElement active = alternate ?? standard!;
             var viewer = Descendants<ScrollViewer>(active).First();
             var scrollMs = new List<double>();
             var selectionMs = new List<double>();
@@ -66,7 +66,7 @@ internal static partial class Program
                 Pump();
                 scrollMs.Add(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
                 start = Stopwatch.GetTimestamp();
-                if (alternate is null) standard.SelectedIndex = i + 35;
+                if (alternate is null) standard!.SelectedIndex = i + 35;
                 else alternate.GetType().GetProperty("SelectedIndex")!.SetValue(alternate, i + 35);
                 window.UpdateLayout();
                 Pump();
@@ -98,8 +98,8 @@ internal static partial class Program
                 CheckTrialFileDragDrop(page, tab, TrialVisual()!, folder);
                 model.SetGroupBy("Name");
                 Pump();
-                Assert(TrialVisual() is null && standard.IsVisible && ReferenceEquals(standard.ItemsSource, view),
-                    "Grouping restores the existing DataGrid and its view binding.");
+                Assert(TrialVisual() is null && StandardVisual() is { IsVisible: true } fallback && ReferenceEquals(fallback.ItemsSource, view),
+                    "Grouping opens the standard DataGrid with the original view binding.");
                 model.SetGroupBy("None");
                 Pump();
                 Assert(TrialVisual() is not null, "Removing grouping reactivates the trial.");
@@ -126,6 +126,7 @@ internal static partial class Program
             CheckTrialShellIcons(service, root);
         }
 
+        DataGrid? StandardVisual() => Descendants<DataGrid>(page).SingleOrDefault(grid => grid.Name == "FileDataGrid");
         FrameworkElement? TrialVisual() => Descendants<FrameworkElement>(page)
             .SingleOrDefault(element => AutomationProperties.GetAutomationId(element) == "FastDataGridTrial");
         static double Median(List<double> times) => times.Order().ElementAt(times.Count / 2);

@@ -46,7 +46,7 @@ internal static partial class Program
             $"single-median={Median(firstSamples):F2} ms split-median={Median(secondSamples):F2} ms");
         foreach (var startup in startupCounts)
         {
-            Assert(startup.Grids == startup.Expected, "Each visible details pane must load its WPF fallback grid exactly once.");
+            Assert(startup.Grids == (startup.Trial ? 0 : startup.Expected), "Only panes that need a WPF fallback may load one.");
             Assert(startup.Trial
                 ? startup.Visible == 0 && startup.Rows == 0 && startup.Items == 0 && startup.DetailsEnabled == 0
                 : startup.Visible == startup.Expected && startup.Rows >= startup.Expected && startup.DetailsEnabled == startup.Expected,
@@ -103,6 +103,19 @@ internal static partial class Program
                     entry.Key.DataContext is ExplorerTab tab && tabs.Contains(tab)).Select(entry => entry.Value).ToArray();
                 startupCounts.Add((tabs.Count, expectTrial, relevant.Length, relevant.Count(entry => entry.Visible),
                     relevant.Sum(entry => entry.Rows), relevant.Sum(entry => entry.Items), relevant.Count(entry => entry.DetailsEnabled)));
+                if (expectTrial && !record)
+                {
+                    Assert(!Descendants<DataGrid>(page).Any(grid => grid.Name is "FileDataGrid" or "SplitFileDataGrid"),
+                        "FastDataGrid startup does not construct the standard grid.");
+                    var model = tabs[0].ViewModel;
+                    model.SetGroupBy("Name");
+                    SettleColumns(() => Descendants<DataGrid>(page).Count(grid => grid.IsVisible && ReferenceEquals(grid.DataContext, tabs[0])) == 1,
+                        "Enabling groups realizes the standard grid in the affected pane.");
+                    model.SetGroupBy("None");
+                    SettleColumns(() => Descendants<FrameworkElement>(page).Any(element => element.IsVisible &&
+                        ReferenceEquals(element.DataContext, tabs[0]) && AutomationProperties.GetAutomationId(element) == "FastDataGridTrial"),
+                        "Disabling groups restores FastDataGrid in the same pane.");
+                }
                 if (!record || grouped)
                     Console.WriteLine($"LAYOUT split={split} grouped={grouped} first={firstLayout:F2} ms " +
                         $"standard-loaded={relevant.Length} standard-visible={relevant.Count(entry => entry.Visible)} " +

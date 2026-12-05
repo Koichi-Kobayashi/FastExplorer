@@ -1252,6 +1252,27 @@
       </ScrollViewer>
     </DataTemplate>
 
+    <!-- 試作グリッドを使うときは標準グリッドを構築せず、必要な表示へ切り替えたときに生成する。 -->
+    <Style x:Key="StandardDetailsHostStyle" TargetType="controls:DeferredContentControl">
+      <Setter Property="Content" Value="{Binding}" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="IsTabStop" Value="False" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+      <Setter Property="Visibility" Value="Collapsed" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
+          <Setter Property="Visibility" Value="{Binding ViewModel.IsHomePage, Converter={StaticResource InverseBooleanToVisibilityConverter}, FallbackValue=Collapsed}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding ViewModel.IsNetworkRoot}" Value="True">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </DataTrigger>
+        <DataTrigger Binding="{local:TrialDetailsLayoutBinding}" Value="True">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
     <DataTemplate x:Key="ExplorerTabContentTemplate" DataType="{x:Type models:ExplorerTab}">
       <Grid AllowDrop="True" PreviewMouseDown="SplitPaneContent_PreviewMouseDown">
         <Grid.RowDefinitions>
@@ -1771,518 +1792,523 @@
         <!--  DataGrid（詳細モード用）  -->
         <!--  behaviors:BoxSelectBehavior.IsEnabled="True"で矩形選択  -->
         <!--  RowHeight、SelectionMode="Extended"、SelectionUnit="FullRow"は矩形選択に必要  -->
-        <DataGrid
-          x:Name="SplitFileDataGrid"
-          Loaded="FileDataGrid_Loaded"
-          PreviewMouseLeftButtonUp="ListView_PreviewMouseLeftButtonUp"
-          FocusVisualStyle="{x:Null}"
-          Grid.Row="2"
-          Grid.Column="1"
-          behaviors:BoxSelectBehavior.IsEnabled="True"
-          behaviors:BoxSelectBehavior.DeferRowSelectionClear="True"
-          behaviors:BoxSelectBehavior.IsRowSelectionFirstColumnOnly="{Binding ViewModel.IsRowSelectionFirstColumnOnly, RelativeSource={RelativeSource AncestorType=local:ExplorerPage}}"
-          behaviors:DataGridDragDropBehavior.BuildPayload="{Binding ViewModel.BuildDragPayload}"
-          behaviors:DataGridDragDropBehavior.IsEnabled="True"
-          BeginningEdit="FileDataGrid_BeginningEdit"
-          LostKeyboardFocus="FileDataGrid_LostKeyboardFocus"
-          behaviors:TypeAheadSearchBehavior.IsEnabled="True"
-          behaviors:TypeAheadSearchBehavior.SearchPropertyName="Name"
-          d:ItemsSource="{x:Static models:DesignTimeFileSystemItem.SampleItems}"
-          d:Visibility="Visible"
-          AllowDrop="True"
-          AutoGenerateColumns="False"
-          Background="{DynamicResource FileDetailsBackgroundBrush}"
-          BorderThickness="0"
-          CanUserAddRows="False"
-          CanUserDeleteRows="False"
-          EnableColumnVirtualization="True"
-          EnableRowVirtualization="True"
-          DragEnter="FileDataGrid_DragEnter"
-          DragLeave="FileDataGrid_DragLeave"
-          DragOver="ListView_DragOver"
-          Drop="ListView_Drop"
-          Focusable="True"
-          IsKeyboardFocusWithinChanged="FileList_KeyboardFocusWithinChanged"
-          GridLinesVisibility="{Binding ViewModel.DetailsGridLinesVisibility}"
-          HorizontalGridLinesBrush="{StaticResource FileListHorizontalGridLinesBrush}"
-          VerticalGridLinesBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-          HeadersVisibility="Column"
-          IsReadOnly="{Binding ViewModel.IsRecycleBinView}"
-          MouseDoubleClick="ListView_MouseDoubleClick"
-          PreviewMouseDoubleClick="ListView_PreviewMouseDoubleClick"
-          MouseDown="ListView_MouseButtonDown"
-          MouseRightButtonUp="ListView_MouseRightButtonUp"
-          PreviewKeyDown="ListView_PreviewKeyDown"
-          PreviewMouseDown="ListView_PreviewMouseDown"
-          PreviewMouseRightButtonDown="ListViewOrDataGrid_PreviewMouseRightButtonDown"
-          PreviewMouseWheel="ListView_PreviewMouseWheel"
-          RenderOptions.ClearTypeHint="Enabled"
-          RowHeaderWidth="0"
-          ScrollViewer.CanContentScroll="True"
-          ScrollViewer.HorizontalScrollBarVisibility="Auto"
-          ScrollViewer.VerticalScrollBarVisibility="Auto"
-          SelectedItem="{Binding ViewModel.SelectedItem, Mode=OneWay}"
-          SelectionChanged="ListView_SelectionChanged"
-          SelectionMode="Extended"
-          SelectionUnit="FullRow"
-          Sorting="FileDataGrid_Sorting"
-          Template="{StaticResource FileDataGridTemplate}"
-          UseLayoutRounding="True"
-          VirtualizingStackPanel.CacheLength="2,2"
-          VirtualizingStackPanel.CacheLengthUnit="Item"
-          VirtualizingStackPanel.IsVirtualizingWhenGrouping="True">
-          <DataGrid.GroupStyle>
-            <GroupStyle ContainerStyleSelector="{StaticResource DetailsGroupStyleSelector}" HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
-          </DataGrid.GroupStyle>
-          <DataGrid.Resources>
-            <!--  DataGridColumn から ViewModel を参照するため  -->
-            <SolidColorBrush x:Key="DebugGridLineBrush" Color="#80FF0000" />
-            <Style x:Key="DebugGridLineBorder" TargetType="Border">
-              <Setter Property="BorderBrush" Value="{StaticResource DebugGridLineBrush}" />
-              <Setter Property="BorderThickness" Value="0" />
-              <Setter Property="SnapsToDevicePixels" Value="True" />
-              <Style.Triggers>
-                <Trigger Property="local:ExplorerPage.IsDebugGridLinesVisible" Value="True">
-                  <Setter Property="BorderThickness" Value="1" />
-                </Trigger>
-              </Style.Triggers>
-            </Style>
-            <helpers:BindingProxy x:Key="CellDensityProxy" Data="{Binding ViewModel}" />
-            <helpers:BindingProxy x:Key="TagViewProxy" Data="{Binding ViewModel}" />
-            <helpers:BindingProxy x:Key="RecycleBinViewProxy" Data="{Binding ViewModel}" />
-          </DataGrid.Resources>
-          <DataGrid.Style>
-            <Style TargetType="DataGrid">
-              <Setter Property="helpers:FolderSortStateBehavior.Enabled" Value="True" />
-              <Setter Property="helpers:DetailsColumnBehavior.Enabled" Value="True" />
-              <!--  ViewModeがDetails以外のときはDataGridが上に残って切り替わらないため、既定はCollapsed  -->
-              <Setter Property="Visibility" Value="Collapsed" />
-              <Setter Property="ItemsSource" Value="{Binding ViewModel.FilteredItemsView, Mode=OneWay}" />
-              <Setter Property="RowBackground" Value="Transparent" />
-              <Setter Property="AlternatingRowBackground" Value="Transparent" />
-              <Style.Triggers>
-                <!--  実行時はViewModel.ViewModeに基づいて表示/非表示を切り替え  -->
-                <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
-                  <Setter Property="Visibility" Value="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
-                </DataTrigger>
-
-                <DataTrigger Binding="{Binding ViewModel.IsNetworkRoot}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-                <DataTrigger Binding="{local:InitialTrialLayoutBinding}" Value="True">
-                  <!-- 試作グリッドが使うビューを、初回レイアウト中に標準グリッドにも接続しない。 -->
-                  <Setter Property="helpers:FolderSortStateBehavior.Enabled" Value="False" />
-                  <Setter Property="helpers:DetailsColumnBehavior.Enabled" Value="False" />
-                  <Setter Property="ItemsSource" Value="{x:Null}" />
-                  <Setter Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
-              </Style.Triggers>
-            </Style>
-          </DataGrid.Style>
-          <DataGrid.RowStyle>
-            <Style TargetType="DataGridRow">
-              <Setter Property="Background" Value="Transparent" />
-              <Setter Property="MinHeight" Value="{Binding Data.ListViewItemHeight, Source={StaticResource CellDensityProxy}}" />
-              <!--  BorderThickness はレイアウトに影響して行高が増えやすいので、テンプレート内の Stroke(描画)で罫線を出す  -->
-              <Setter Property="Template">
-                <Setter.Value>
-                  <ControlTemplate TargetType="{x:Type DataGridRow}">
-                    <Grid SnapsToDevicePixels="True">
-                      <Border Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
-                        <DataGridCellsPresenter
-                          ItemsPanel="{TemplateBinding ItemsPanel}"
-                          SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
-                      </Border>
-
-                      <!--  選択時の罫線（描画のみ。高さは増えない）  -->
-                      <Rectangle
-                        x:Name="SelectionBorder"
-                        IsHitTestVisible="False"
-                        SnapsToDevicePixels="True"
-                        Stroke="{DynamicResource ControlElevationBorderBrush}"
-                        StrokeThickness="1"
-                        Visibility="Collapsed" />
-                      <Rectangle
-                        x:Name="DebugRowBorder"
-                        IsHitTestVisible="False"
-                        SnapsToDevicePixels="True"
-                        Stroke="{StaticResource DebugGridLineBrush}"
-                        StrokeThickness="1"
-                        Visibility="Collapsed" />
-                    </Grid>
-
-                    <ControlTemplate.Triggers>
-                      <Trigger Property="IsSelected" Value="True">
-                        <Setter TargetName="SelectionBorder" Property="Visibility" Value="Visible" />
-                      </Trigger>
+        <controls:DeferredContentControl x:Name="SplitDetailsHost" Grid.Row="2" Grid.Column="1"
+          Loaded="DetailsHost_Loaded" Style="{StaticResource StandardDetailsHostStyle}">
+          <controls:DeferredContentControl.DeferredTemplate>
+            <DataTemplate>
+              <DataGrid
+                x:Name="SplitFileDataGrid"
+                Loaded="FileDataGrid_Loaded"
+                PreviewMouseLeftButtonUp="ListView_PreviewMouseLeftButtonUp"
+                FocusVisualStyle="{x:Null}"
+                behaviors:BoxSelectBehavior.IsEnabled="True"
+                behaviors:BoxSelectBehavior.DeferRowSelectionClear="True"
+                behaviors:BoxSelectBehavior.IsRowSelectionFirstColumnOnly="{Binding ViewModel.IsRowSelectionFirstColumnOnly, RelativeSource={RelativeSource AncestorType=local:ExplorerPage}}"
+                behaviors:DataGridDragDropBehavior.BuildPayload="{Binding ViewModel.BuildDragPayload}"
+                behaviors:DataGridDragDropBehavior.IsEnabled="True"
+                BeginningEdit="FileDataGrid_BeginningEdit"
+                LostKeyboardFocus="FileDataGrid_LostKeyboardFocus"
+                behaviors:TypeAheadSearchBehavior.IsEnabled="True"
+                behaviors:TypeAheadSearchBehavior.SearchPropertyName="Name"
+                d:ItemsSource="{x:Static models:DesignTimeFileSystemItem.SampleItems}"
+                d:Visibility="Visible"
+                AllowDrop="True"
+                AutoGenerateColumns="False"
+                Background="{DynamicResource FileDetailsBackgroundBrush}"
+                BorderThickness="0"
+                CanUserAddRows="False"
+                CanUserDeleteRows="False"
+                EnableColumnVirtualization="True"
+                EnableRowVirtualization="True"
+                DragEnter="FileDataGrid_DragEnter"
+                DragLeave="FileDataGrid_DragLeave"
+                DragOver="ListView_DragOver"
+                Drop="ListView_Drop"
+                Focusable="True"
+                IsKeyboardFocusWithinChanged="FileList_KeyboardFocusWithinChanged"
+                GridLinesVisibility="{Binding ViewModel.DetailsGridLinesVisibility}"
+                HorizontalGridLinesBrush="{StaticResource FileListHorizontalGridLinesBrush}"
+                VerticalGridLinesBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                HeadersVisibility="Column"
+                IsReadOnly="{Binding ViewModel.IsRecycleBinView}"
+                MouseDoubleClick="ListView_MouseDoubleClick"
+                PreviewMouseDoubleClick="ListView_PreviewMouseDoubleClick"
+                MouseDown="ListView_MouseButtonDown"
+                MouseRightButtonUp="ListView_MouseRightButtonUp"
+                PreviewKeyDown="ListView_PreviewKeyDown"
+                PreviewMouseDown="ListView_PreviewMouseDown"
+                PreviewMouseRightButtonDown="ListViewOrDataGrid_PreviewMouseRightButtonDown"
+                PreviewMouseWheel="ListView_PreviewMouseWheel"
+                RenderOptions.ClearTypeHint="Enabled"
+                RowHeaderWidth="0"
+                ScrollViewer.CanContentScroll="True"
+                ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                ScrollViewer.VerticalScrollBarVisibility="Auto"
+                SelectedItem="{Binding ViewModel.SelectedItem, Mode=OneWay}"
+                SelectionChanged="ListView_SelectionChanged"
+                SelectionMode="Extended"
+                SelectionUnit="FullRow"
+                Sorting="FileDataGrid_Sorting"
+                Template="{StaticResource FileDataGridTemplate}"
+                UseLayoutRounding="True"
+                VirtualizingStackPanel.CacheLength="2,2"
+                VirtualizingStackPanel.CacheLengthUnit="Item"
+                VirtualizingStackPanel.IsVirtualizingWhenGrouping="True">
+                <DataGrid.GroupStyle>
+                  <GroupStyle ContainerStyleSelector="{StaticResource DetailsGroupStyleSelector}" HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
+                </DataGrid.GroupStyle>
+                <DataGrid.Resources>
+                  <!--  DataGridColumn から ViewModel を参照するため  -->
+                  <SolidColorBrush x:Key="DebugGridLineBrush" Color="#80FF0000" />
+                  <Style x:Key="DebugGridLineBorder" TargetType="Border">
+                    <Setter Property="BorderBrush" Value="{StaticResource DebugGridLineBrush}" />
+                    <Setter Property="BorderThickness" Value="0" />
+                    <Setter Property="SnapsToDevicePixels" Value="True" />
+                    <Style.Triggers>
                       <Trigger Property="local:ExplorerPage.IsDebugGridLinesVisible" Value="True">
-                        <Setter TargetName="DebugRowBorder" Property="Visibility" Value="Visible" />
+                        <Setter Property="BorderThickness" Value="1" />
                       </Trigger>
-                      <!--  ドラッグ操作中(IsDragActive=True)は背景を透明に強制（スタイルトリガーより優先）  -->
-                      <Trigger Property="local:ExplorerPage.IsDragActive" Value="True">
-                        <Setter Property="Background" Value="Transparent" />
-                      </Trigger>
-                      <!--  ドラッグ元(IsDraggingSource=True)は背景を透明に強制  -->
-                      <Trigger Property="behaviors:DataGridDragDropBehavior.IsDraggingSource" Value="True">
-                        <Setter Property="Background" Value="Transparent" />
-                      </Trigger>
-                    </ControlTemplate.Triggers>
-                  </ControlTemplate>
-                </Setter.Value>
-              </Setter>
-              <EventSetter Event="PreviewMouseLeftButtonDown" Handler="ListViewItem_PreviewMouseLeftButtonDown" />
-              <EventSetter Event="PreviewMouseMove" Handler="ListViewItem_PreviewMouseMove" />
-              <EventSetter Event="PreviewMouseRightButtonDown" Handler="DataGridRow_PreviewMouseRightButtonDown" />
-              <EventSetter Event="MouseRightButtonUp" Handler="DataGridRow_MouseRightButtonUp" />
-              <Style.Triggers>
-                <!--  IsMouseOverホバー効果：ドラッグ操作中(IsDragActive=True または IsDraggingSource=True)以外のみ適用  -->
-                <MultiDataTrigger>
-                  <MultiDataTrigger.Conditions>
-                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
-                    <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="False" />
-                    <Condition Binding="{Binding Path=(local:ExplorerPage.IsDragActive), RelativeSource={RelativeSource Self}}" Value="False" />
-                    <Condition Binding="{Binding Path=(behaviors:DataGridDragDropBehavior.IsDraggingSource), RelativeSource={RelativeSource Self}}" Value="False" />
-                  </MultiDataTrigger.Conditions>
-                  <Setter Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
-                </MultiDataTrigger>
-                <!--  1列目選択モードでないときのみ、選択時に行全体の背景色を適用  -->
-                <MultiDataTrigger>
-                  <MultiDataTrigger.Conditions>
-                    <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
-                    <Condition Binding="{Binding Data.IsRowSelectionFirstColumnOnly, Source={StaticResource RowSelectionProxy}, FallbackValue=True}" Value="False" />
-                  </MultiDataTrigger.Conditions>
-                  <Setter Property="Background" Value="{DynamicResource FileDetailsSelectionBackgroundBrush}" />
-                </MultiDataTrigger>
-              </Style.Triggers>
-            </Style>
-          </DataGrid.RowStyle>
-          <DataGrid.CellStyle>
-            <Style TargetType="DataGridCell">
-              <Setter Property="FontSize" Value="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}" />
-              <!--  点線/枠のフォーカス表示を消す  -->
-              <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                    </Style.Triggers>
+                  </Style>
+                  <helpers:BindingProxy x:Key="CellDensityProxy" Data="{Binding ViewModel}" />
+                  <helpers:BindingProxy x:Key="TagViewProxy" Data="{Binding ViewModel}" />
+                  <helpers:BindingProxy x:Key="RecycleBinViewProxy" Data="{Binding ViewModel}" />
+                </DataGrid.Resources>
+                <DataGrid.Style>
+                  <Style TargetType="DataGrid">
+                    <Setter Property="helpers:FolderSortStateBehavior.Enabled" Value="True" />
+                    <Setter Property="helpers:DetailsColumnBehavior.Enabled" Value="True" />
+                    <!--  ViewModeがDetails以外のときはDataGridが上に残って切り替わらないため、既定はCollapsed  -->
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Setter Property="ItemsSource" Value="{Binding ViewModel.FilteredItemsView, Mode=OneWay}" />
+                    <Setter Property="RowBackground" Value="Transparent" />
+                    <Setter Property="AlternatingRowBackground" Value="Transparent" />
+                    <Style.Triggers>
+                      <!--  実行時はViewModel.ViewModeに基づいて表示/非表示を切り替え  -->
+                      <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
+                        <Setter Property="Visibility" Value="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
+                      </DataTrigger>
 
-              <!--  既定テンプレートが出す枠を消す（環境によって効く/効かないが安全）  -->
-              <Setter Property="BorderThickness" Value="0" />
-              <Setter Property="Padding" Value="{Binding Data.FileCellPadding, Source={StaticResource CellDensityProxy}}" />
+                      <DataTrigger Binding="{Binding ViewModel.IsNetworkRoot}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                      <DataTrigger Binding="{local:TrialDetailsLayoutBinding}" Value="True">
+                        <!-- 一度生成した標準グリッドも、試作グリッド表示中は一覧の通知を受けない。 -->
+                        <Setter Property="helpers:FolderSortStateBehavior.Enabled" Value="False" />
+                        <Setter Property="helpers:DetailsColumnBehavior.Enabled" Value="False" />
+                        <Setter Property="ItemsSource" Value="{x:Null}" />
+                        <Setter Property="Visibility" Value="Collapsed" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </DataGrid.Style>
+                <DataGrid.RowStyle>
+                  <Style TargetType="DataGridRow">
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="MinHeight" Value="{Binding Data.ListViewItemHeight, Source={StaticResource CellDensityProxy}}" />
+                    <!--  BorderThickness はレイアウトに影響して行高が増えやすいので、テンプレート内の Stroke(描画)で罫線を出す  -->
+                    <Setter Property="Template">
+                      <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type DataGridRow}">
+                          <Grid SnapsToDevicePixels="True">
+                            <Border Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
+                              <DataGridCellsPresenter
+                                ItemsPanel="{TemplateBinding ItemsPanel}"
+                                SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                            </Border>
 
-              <Setter Property="Background" Value="Transparent" />
-              <Setter Property="BorderBrush" Value="Transparent" />
-              <Setter Property="VerticalAlignment" Value="Stretch" />
-              <Setter Property="VerticalContentAlignment" Value="Center" />
-              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-              <!--  セルの上下余白は表示密度と一時倍率に連動させる  -->
-              <Setter Property="Template">
-                <Setter.Value>
-                  <ControlTemplate TargetType="{x:Type DataGridCell}">
-                    <Border
-                      Padding="{TemplateBinding Padding}"
-                      Background="{TemplateBinding Background}"
-                      BorderBrush="{TemplateBinding BorderBrush}"
-                      BorderThickness="{TemplateBinding BorderThickness}"
-                      SnapsToDevicePixels="True">
-                      <ContentPresenter
-                        Margin="0"
-                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                        SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
-                    </Border>
-                  </ControlTemplate>
-                </Setter.Value>
-              </Setter>
-              <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DataGridCell_PreviewMouseLeftButtonDown" />
-              <Style.Triggers>
-                <!--  1列目選択モードのとき、選択行の1列目セルにのみ背景色を適用  -->
-                <MultiDataTrigger>
-                  <MultiDataTrigger.Conditions>
-                    <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
-                    <Condition Binding="{Binding Data.IsRowSelectionFirstColumnOnly, Source={StaticResource RowSelectionProxy}, FallbackValue=True}" Value="True" />
-                    <Condition Binding="{Binding Column.DisplayIndex, RelativeSource={RelativeSource Self}}" Value="0" />
-                  </MultiDataTrigger.Conditions>
-                  <Setter Property="Background" Value="{DynamicResource FileDetailsSelectionBackgroundBrush}" />
-                </MultiDataTrigger>
-              </Style.Triggers>
-            </Style>
-          </DataGrid.CellStyle>
-          <DataGrid.Columns>
-            <!--  ファイル名  -->
-            <DataGridTemplateColumn
-              Width="350"
-              Header="{localization:LocalizationHelperExtension Name}"
-              IsReadOnly="False"
-              SortMemberPath="Name">
-              <DataGridTemplateColumn.CellTemplate>
-                <DataTemplate>
-                  <DockPanel
-                    VerticalAlignment="Center"
-                    Margin="0,0,8,0"
-                    UseLayoutRounding="True">
-                    <controls:ShellIconImage Item="{Binding IconItem}"
-                      Width="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
-                      Height="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
-                      Margin="4,0,12,0"
-                      VerticalAlignment="Center"
-                      Opacity="{helpers:CutOpacity Icon=True}"
-                      RenderOptions.BitmapScalingMode="HighQuality"
-                      FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
-                    <Border Style="{StaticResource DebugGridLineBorder}">
-                      <TextBlock
-                        VerticalAlignment="Center"
-                        FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
-                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                        Opacity="{helpers:CutOpacity}"
-                        Text="{Binding VisibleName, Mode=OneWay, FallbackValue=''}"
-                        TextOptions.TextFormattingMode="Display"
-                        TextOptions.TextRenderingMode="ClearType"
-                        TextTrimming="CharacterEllipsis" />
-                    </Border>
-                  </DockPanel>
-                </DataTemplate>
-              </DataGridTemplateColumn.CellTemplate>
-              <DataGridTemplateColumn.CellEditingTemplate>
-                <DataTemplate>
-                  <DockPanel
-                    VerticalAlignment="Center"
-                    UseLayoutRounding="True">
-                    <controls:ShellIconImage Item="{Binding IconItem}"
-                      Width="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
-                      Height="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
-                      Margin="4,0,12,0"
-                      VerticalAlignment="Center"
-                      Opacity="{helpers:CutOpacity Icon=True}"
-                      RenderOptions.BitmapScalingMode="HighQuality"
-                      FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
-                    <TextBox
-                      x:Name="FileNameTextBox"
-                      MinHeight="0"
-                      Padding="2,0"
-                      HorizontalAlignment="Stretch"
-                      VerticalAlignment="Center"
-                      VerticalContentAlignment="Center"
-                      Background="{DynamicResource ControlFillColorDefaultBrush}"
-                      BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
-                      BorderThickness="1"
-                      FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
-                      Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                      ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                      Opacity="{helpers:CutOpacity}"
-                      Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=Explicit}"
-                      TextOptions.TextFormattingMode="Display"
-                      TextOptions.TextRenderingMode="ClearType" />
-                  </DockPanel>
-                </DataTemplate>
-              </DataGridTemplateColumn.CellEditingTemplate>
-            </DataGridTemplateColumn>
-                <DataGridTemplateColumn Width="56" MinWidth="40"
-                  Header="{localization:LocalizationHelperExtension CloudStatus}"
-                  IsReadOnly="True" CanUserSort="False" SortMemberPath="CloudStatus">
-                  <DataGridTemplateColumn.Visibility>
-                    <Binding Path="Data.CloudStatus.IsEligible" Source="{StaticResource CellDensityProxy}"
-                      Converter="{StaticResource BooleanToVisibilityConverter}" FallbackValue="Collapsed" />
-                  </DataGridTemplateColumn.Visibility>
-                  <DataGridTemplateColumn.CellTemplate>
-                    <DataTemplate>
-                      <controls:CloudStatusImage Item="{Binding IconItem}"
-                        Margin="8,0"
-                        Session="{Binding Data.CloudStatus, Source={StaticResource CellDensityProxy}}"
-                        Height="{Binding Data.CloudStatusIconSize, Source={StaticResource CellDensityProxy}}"
-                        HorizontalAlignment="Left" VerticalAlignment="Center" UseLayoutRounding="True" />
-                    </DataTemplate>
-                  </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-            <!--  フルパス（ごみ箱のときに表示）  -->
-            <DataGridTemplateColumn
-              Width="420"
-              Header="{localization:LocalizationHelperExtension FullPath}"
-              IsReadOnly="True"
-              SortMemberPath="FullPath">
-              <DataGridTemplateColumn.Visibility>
-                <Binding
-                  Converter="{StaticResource BooleanToVisibilityConverter}"
-                  Path="Data.IsTagView"
-                  Source="{StaticResource TagViewProxy}" />
-              </DataGridTemplateColumn.Visibility>
-              <DataGridTemplateColumn.CellTemplate>
-                <DataTemplate>
-                  <Border Style="{StaticResource DebugGridLineBorder}">
-                    <TextBlock
-                      Padding="8,0"
-                      VerticalAlignment="Center"
-                      FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
-                      Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                      Text="{Binding FullPath, Mode=OneWay, FallbackValue=''}"
-                      TextOptions.TextFormattingMode="Display"
-                      TextOptions.TextRenderingMode="ClearType"
-                      TextTrimming="CharacterEllipsis" />
-                  </Border>
-                </DataTemplate>
-              </DataGridTemplateColumn.CellTemplate>
-            </DataGridTemplateColumn>
-            <!--  元の場所（ごみ箱のときに表示）  -->
-            <DataGridTemplateColumn
-              Width="420"
-              Header="{localization:LocalizationHelperExtension Location}"
-              IsReadOnly="True"
-              SortMemberPath="OriginalPath">
-              <DataGridTemplateColumn.Visibility>
-                <Binding
-                  Converter="{StaticResource BooleanToVisibilityConverter}"
-                  Path="Data.IsRecycleBinView"
-                  Source="{StaticResource RecycleBinViewProxy}" />
-              </DataGridTemplateColumn.Visibility>
-              <DataGridTemplateColumn.CellTemplate>
-                <DataTemplate>
-                  <Border Style="{StaticResource DebugGridLineBorder}">
-                    <TextBlock
-                      Padding="8,0"
-                      VerticalAlignment="Center"
-                      FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
-                      Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                      Text="{Binding OriginalPath, Mode=OneWay, FallbackValue=''}"
-                      TextOptions.TextFormattingMode="Display"
-                      TextOptions.TextRenderingMode="ClearType"
-                      TextTrimming="CharacterEllipsis" />
-                  </Border>
-                </DataTemplate>
-              </DataGridTemplateColumn.CellTemplate>
-            </DataGridTemplateColumn>
-            <!--  削除日時（ごみ箱のときに表示）  -->
-            <DataGridTemplateColumn
-              Width="160"
-              Header="{localization:LocalizationHelperExtension DeletedDate}"
-              IsReadOnly="True"
-              SortMemberPath="DeletedDate">
-              <DataGridTemplateColumn.Visibility>
-                <Binding
-                  Converter="{StaticResource BooleanToVisibilityConverter}"
-                  Path="Data.IsRecycleBinView"
-                  Source="{StaticResource RecycleBinViewProxy}" />
-              </DataGridTemplateColumn.Visibility>
-              <DataGridTemplateColumn.CellTemplate>
-                <DataTemplate>
-                  <Border Style="{StaticResource DebugGridLineBorder}">
-                    <TextBlock
-                      Padding="8,0"
-                      VerticalAlignment="Center"
-                      FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
-                      Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                      Text="{Binding DeletedDateText, Mode=OneWay, FallbackValue=''}"
-                      TextOptions.TextFormattingMode="Display"
-                      TextOptions.TextRenderingMode="ClearType"
-                      TextTrimming="CharacterEllipsis" />
-                  </Border>
-                </DataTemplate>
-              </DataGridTemplateColumn.CellTemplate>
-            </DataGridTemplateColumn>
-            <!--  サイズ  -->
-            <DataGridTemplateColumn
-              Width="100"
-              Header="{localization:LocalizationHelperExtension Size}"
-              IsReadOnly="True"
-              SortMemberPath="Size">
-              <DataGridTemplateColumn.CellTemplate>
-                <DataTemplate>
-                  <Border Style="{StaticResource DebugGridLineBorder}">
-                    <TextBlock
-                      Padding="8,0"
-                      HorizontalAlignment="Right"
-                      VerticalAlignment="Center"
-                      FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
-                      Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                      Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
-                      TextOptions.TextFormattingMode="Display"
-                      TextOptions.TextRenderingMode="ClearType"
-                      TextTrimming="CharacterEllipsis" />
-                  </Border>
-                </DataTemplate>
-              </DataGridTemplateColumn.CellTemplate>
-            </DataGridTemplateColumn>
-            <!--  拡張子  -->
-            <DataGridTemplateColumn
-              Width="90"
-              Header="{localization:LocalizationHelperExtension Type}"
-              IsReadOnly="True"
-              SortMemberPath="Extension">
-              <DataGridTemplateColumn.CellTemplate>
-                <DataTemplate>
-                  <Border Style="{StaticResource DebugGridLineBorder}">
-                    <TextBlock
-                      Padding="8,0"
-                      VerticalAlignment="Center"
-                      FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
-                      Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                      Text="{Binding Extension, Mode=OneWay, FallbackValue=''}"
-                      TextOptions.TextFormattingMode="Display"
-                      TextOptions.TextRenderingMode="ClearType"
-                      TextTrimming="CharacterEllipsis" />
-                  </Border>
-                </DataTemplate>
-              </DataGridTemplateColumn.CellTemplate>
-            </DataGridTemplateColumn>
-            <!--  更新日時  -->
-            <DataGridTemplateColumn
-              Width="200"
-              Header="{localization:LocalizationHelperExtension LastModified}"
-              IsReadOnly="True"
-              SortMemberPath="LastModified">
-              <DataGridTemplateColumn.Visibility>
-                <Binding
-                  Converter="{StaticResource InverseBooleanToVisibilityConverter}"
-                  Path="Data.IsRecycleBinView"
-                  Source="{StaticResource RecycleBinViewProxy}" />
-              </DataGridTemplateColumn.Visibility>
-              <DataGridTemplateColumn.CellTemplate>
-                <DataTemplate>
-                  <Border Style="{StaticResource DebugGridLineBorder}">
-                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource ModifiedDateCellTemplate}" />
-                  </Border>
-                </DataTemplate>
-              </DataGridTemplateColumn.CellTemplate>
-            </DataGridTemplateColumn>
-            <!--  タグ  -->
-            <DataGridTemplateColumn
-              Width="150"
-              Header="{localization:LocalizationHelperExtension Tags}"
-              IsReadOnly="True"
-              SortMemberPath="TagsText">
-              <DataGridTemplateColumn.Visibility>
-                <Binding
-                  Converter="{StaticResource InverseBooleanToVisibilityConverter}"
-                  Path="Data.IsRecycleBinView"
-                  Source="{StaticResource RecycleBinViewProxy}" />
-              </DataGridTemplateColumn.Visibility>
-              <DataGridTemplateColumn.CellTemplate>
-                <DataTemplate>
-                  <ItemsControl Margin="8,0" ItemsSource="{Binding Tags, Mode=OneWay}">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate>
-                        <WrapPanel />
-                      </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
+                            <!--  選択時の罫線（描画のみ。高さは増えない）  -->
+                            <Rectangle
+                              x:Name="SelectionBorder"
+                              IsHitTestVisible="False"
+                              SnapsToDevicePixels="True"
+                              Stroke="{DynamicResource ControlElevationBorderBrush}"
+                              StrokeThickness="1"
+                              Visibility="Collapsed" />
+                            <Rectangle
+                              x:Name="DebugRowBorder"
+                              IsHitTestVisible="False"
+                              SnapsToDevicePixels="True"
+                              Stroke="{StaticResource DebugGridLineBrush}"
+                              StrokeThickness="1"
+                              Visibility="Collapsed" />
+                          </Grid>
+
+                          <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                              <Setter TargetName="SelectionBorder" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <Trigger Property="local:ExplorerPage.IsDebugGridLinesVisible" Value="True">
+                              <Setter TargetName="DebugRowBorder" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                            <!--  ドラッグ操作中(IsDragActive=True)は背景を透明に強制（スタイルトリガーより優先）  -->
+                            <Trigger Property="local:ExplorerPage.IsDragActive" Value="True">
+                              <Setter Property="Background" Value="Transparent" />
+                            </Trigger>
+                            <!--  ドラッグ元(IsDraggingSource=True)は背景を透明に強制  -->
+                            <Trigger Property="behaviors:DataGridDragDropBehavior.IsDraggingSource" Value="True">
+                              <Setter Property="Background" Value="Transparent" />
+                            </Trigger>
+                          </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                      </Setter.Value>
+                    </Setter>
+                    <EventSetter Event="PreviewMouseLeftButtonDown" Handler="ListViewItem_PreviewMouseLeftButtonDown" />
+                    <EventSetter Event="PreviewMouseMove" Handler="ListViewItem_PreviewMouseMove" />
+                    <EventSetter Event="PreviewMouseRightButtonDown" Handler="DataGridRow_PreviewMouseRightButtonDown" />
+                    <EventSetter Event="MouseRightButtonUp" Handler="DataGridRow_MouseRightButtonUp" />
+                    <Style.Triggers>
+                      <!--  IsMouseOverホバー効果：ドラッグ操作中(IsDragActive=True または IsDraggingSource=True)以外のみ適用  -->
+                      <MultiDataTrigger>
+                        <MultiDataTrigger.Conditions>
+                          <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                          <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="False" />
+                          <Condition Binding="{Binding Path=(local:ExplorerPage.IsDragActive), RelativeSource={RelativeSource Self}}" Value="False" />
+                          <Condition Binding="{Binding Path=(behaviors:DataGridDragDropBehavior.IsDraggingSource), RelativeSource={RelativeSource Self}}" Value="False" />
+                        </MultiDataTrigger.Conditions>
+                        <Setter Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+                      </MultiDataTrigger>
+                      <!--  1列目選択モードでないときのみ、選択時に行全体の背景色を適用  -->
+                      <MultiDataTrigger>
+                        <MultiDataTrigger.Conditions>
+                          <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
+                          <Condition Binding="{Binding Data.IsRowSelectionFirstColumnOnly, Source={StaticResource RowSelectionProxy}, FallbackValue=True}" Value="False" />
+                        </MultiDataTrigger.Conditions>
+                        <Setter Property="Background" Value="{DynamicResource FileDetailsSelectionBackgroundBrush}" />
+                      </MultiDataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </DataGrid.RowStyle>
+                <DataGrid.CellStyle>
+                  <Style TargetType="DataGridCell">
+                    <Setter Property="FontSize" Value="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}" />
+                    <!--  点線/枠のフォーカス表示を消す  -->
+                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+
+                    <!--  既定テンプレートが出す枠を消す（環境によって効く/効かないが安全）  -->
+                    <Setter Property="BorderThickness" Value="0" />
+                    <Setter Property="Padding" Value="{Binding Data.FileCellPadding, Source={StaticResource CellDensityProxy}}" />
+
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="BorderBrush" Value="Transparent" />
+                    <Setter Property="VerticalAlignment" Value="Stretch" />
+                    <Setter Property="VerticalContentAlignment" Value="Center" />
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <!--  セルの上下余白は表示密度と一時倍率に連動させる  -->
+                    <Setter Property="Template">
+                      <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type DataGridCell}">
+                          <Border
+                            Padding="{TemplateBinding Padding}"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            SnapsToDevicePixels="True">
+                            <ContentPresenter
+                              Margin="0"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                              SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                          </Border>
+                        </ControlTemplate>
+                      </Setter.Value>
+                    </Setter>
+                    <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DataGridCell_PreviewMouseLeftButtonDown" />
+                    <Style.Triggers>
+                      <!--  1列目選択モードのとき、選択行の1列目セルにのみ背景色を適用  -->
+                      <MultiDataTrigger>
+                        <MultiDataTrigger.Conditions>
+                          <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
+                          <Condition Binding="{Binding Data.IsRowSelectionFirstColumnOnly, Source={StaticResource RowSelectionProxy}, FallbackValue=True}" Value="True" />
+                          <Condition Binding="{Binding Column.DisplayIndex, RelativeSource={RelativeSource Self}}" Value="0" />
+                        </MultiDataTrigger.Conditions>
+                        <Setter Property="Background" Value="{DynamicResource FileDetailsSelectionBackgroundBrush}" />
+                      </MultiDataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </DataGrid.CellStyle>
+                <DataGrid.Columns>
+                  <!--  ファイル名  -->
+                  <DataGridTemplateColumn
+                    Width="350"
+                    Header="{localization:LocalizationHelperExtension Name}"
+                    IsReadOnly="False"
+                    SortMemberPath="Name">
+                    <DataGridTemplateColumn.CellTemplate>
                       <DataTemplate>
-                        <StackPanel Margin="0,0,8,0" Orientation="Horizontal">
-                          <ic:FluentIcon
+                        <DockPanel
+                          VerticalAlignment="Center"
+                          Margin="0,0,8,0"
+                          UseLayoutRounding="True">
+                          <controls:ShellIconImage Item="{Binding IconItem}"
+                            Width="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
+                            Height="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
+                            Margin="4,0,12,0"
                             VerticalAlignment="Center"
-                            FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
-                            Foreground="{Binding Brush}"
-                            Icon="Tag"
-                            IconVariant="Filled" />
+                            Opacity="{helpers:CutOpacity Icon=True}"
+                            RenderOptions.BitmapScalingMode="HighQuality"
+                            FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                           <Border Style="{StaticResource DebugGridLineBorder}">
                             <TextBlock
-                              Margin="4,0,0,0"
                               VerticalAlignment="Center"
                               FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                              Text="{Binding DisplayName, Mode=OneWay}" />
+                              Opacity="{helpers:CutOpacity}"
+                              Text="{Binding VisibleName, Mode=OneWay, FallbackValue=''}"
+                              TextOptions.TextFormattingMode="Display"
+                              TextOptions.TextRenderingMode="ClearType"
+                              TextTrimming="CharacterEllipsis" />
                           </Border>
-                        </StackPanel>
+                        </DockPanel>
                       </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </DataTemplate>
-              </DataGridTemplateColumn.CellTemplate>
-            </DataGridTemplateColumn>
-          </DataGrid.Columns>
-        </DataGrid>
+                    </DataGridTemplateColumn.CellTemplate>
+                    <DataGridTemplateColumn.CellEditingTemplate>
+                      <DataTemplate>
+                        <DockPanel
+                          VerticalAlignment="Center"
+                          UseLayoutRounding="True">
+                          <controls:ShellIconImage Item="{Binding IconItem}"
+                            Width="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
+                            Height="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
+                            Margin="4,0,12,0"
+                            VerticalAlignment="Center"
+                            Opacity="{helpers:CutOpacity Icon=True}"
+                            RenderOptions.BitmapScalingMode="HighQuality"
+                            FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                          <TextBox
+                            x:Name="FileNameTextBox"
+                            MinHeight="0"
+                            Padding="2,0"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            Background="{DynamicResource ControlFillColorDefaultBrush}"
+                            BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                            BorderThickness="1"
+                            FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
+                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                            ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                            Opacity="{helpers:CutOpacity}"
+                            Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=Explicit}"
+                            TextOptions.TextFormattingMode="Display"
+                            TextOptions.TextRenderingMode="ClearType" />
+                        </DockPanel>
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellEditingTemplate>
+                  </DataGridTemplateColumn>
+                      <DataGridTemplateColumn Width="56" MinWidth="40"
+                        Header="{localization:LocalizationHelperExtension CloudStatus}"
+                        IsReadOnly="True" CanUserSort="False" SortMemberPath="CloudStatus">
+                        <DataGridTemplateColumn.Visibility>
+                          <Binding Path="Data.CloudStatus.IsEligible" Source="{StaticResource CellDensityProxy}"
+                            Converter="{StaticResource BooleanToVisibilityConverter}" FallbackValue="Collapsed" />
+                        </DataGridTemplateColumn.Visibility>
+                        <DataGridTemplateColumn.CellTemplate>
+                          <DataTemplate>
+                            <controls:CloudStatusImage Item="{Binding IconItem}"
+                              Margin="8,0"
+                              Session="{Binding Data.CloudStatus, Source={StaticResource CellDensityProxy}}"
+                              Height="{Binding Data.CloudStatusIconSize, Source={StaticResource CellDensityProxy}}"
+                              HorizontalAlignment="Left" VerticalAlignment="Center" UseLayoutRounding="True" />
+                          </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                      </DataGridTemplateColumn>
+                  <!--  フルパス（ごみ箱のときに表示）  -->
+                  <DataGridTemplateColumn
+                    Width="420"
+                    Header="{localization:LocalizationHelperExtension FullPath}"
+                    IsReadOnly="True"
+                    SortMemberPath="FullPath">
+                    <DataGridTemplateColumn.Visibility>
+                      <Binding
+                        Converter="{StaticResource BooleanToVisibilityConverter}"
+                        Path="Data.IsTagView"
+                        Source="{StaticResource TagViewProxy}" />
+                    </DataGridTemplateColumn.Visibility>
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate>
+                        <Border Style="{StaticResource DebugGridLineBorder}">
+                          <TextBlock
+                            Padding="8,0"
+                            VerticalAlignment="Center"
+                            FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
+                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                            Text="{Binding FullPath, Mode=OneWay, FallbackValue=''}"
+                            TextOptions.TextFormattingMode="Display"
+                            TextOptions.TextRenderingMode="ClearType"
+                            TextTrimming="CharacterEllipsis" />
+                        </Border>
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <!--  元の場所（ごみ箱のときに表示）  -->
+                  <DataGridTemplateColumn
+                    Width="420"
+                    Header="{localization:LocalizationHelperExtension Location}"
+                    IsReadOnly="True"
+                    SortMemberPath="OriginalPath">
+                    <DataGridTemplateColumn.Visibility>
+                      <Binding
+                        Converter="{StaticResource BooleanToVisibilityConverter}"
+                        Path="Data.IsRecycleBinView"
+                        Source="{StaticResource RecycleBinViewProxy}" />
+                    </DataGridTemplateColumn.Visibility>
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate>
+                        <Border Style="{StaticResource DebugGridLineBorder}">
+                          <TextBlock
+                            Padding="8,0"
+                            VerticalAlignment="Center"
+                            FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
+                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                            Text="{Binding OriginalPath, Mode=OneWay, FallbackValue=''}"
+                            TextOptions.TextFormattingMode="Display"
+                            TextOptions.TextRenderingMode="ClearType"
+                            TextTrimming="CharacterEllipsis" />
+                        </Border>
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <!--  削除日時（ごみ箱のときに表示）  -->
+                  <DataGridTemplateColumn
+                    Width="160"
+                    Header="{localization:LocalizationHelperExtension DeletedDate}"
+                    IsReadOnly="True"
+                    SortMemberPath="DeletedDate">
+                    <DataGridTemplateColumn.Visibility>
+                      <Binding
+                        Converter="{StaticResource BooleanToVisibilityConverter}"
+                        Path="Data.IsRecycleBinView"
+                        Source="{StaticResource RecycleBinViewProxy}" />
+                    </DataGridTemplateColumn.Visibility>
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate>
+                        <Border Style="{StaticResource DebugGridLineBorder}">
+                          <TextBlock
+                            Padding="8,0"
+                            VerticalAlignment="Center"
+                            FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
+                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                            Text="{Binding DeletedDateText, Mode=OneWay, FallbackValue=''}"
+                            TextOptions.TextFormattingMode="Display"
+                            TextOptions.TextRenderingMode="ClearType"
+                            TextTrimming="CharacterEllipsis" />
+                        </Border>
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <!--  サイズ  -->
+                  <DataGridTemplateColumn
+                    Width="100"
+                    Header="{localization:LocalizationHelperExtension Size}"
+                    IsReadOnly="True"
+                    SortMemberPath="Size">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate>
+                        <Border Style="{StaticResource DebugGridLineBorder}">
+                          <TextBlock
+                            Padding="8,0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
+                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                            Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
+                            TextOptions.TextFormattingMode="Display"
+                            TextOptions.TextRenderingMode="ClearType"
+                            TextTrimming="CharacterEllipsis" />
+                        </Border>
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <!--  拡張子  -->
+                  <DataGridTemplateColumn
+                    Width="90"
+                    Header="{localization:LocalizationHelperExtension Type}"
+                    IsReadOnly="True"
+                    SortMemberPath="Extension">
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate>
+                        <Border Style="{StaticResource DebugGridLineBorder}">
+                          <TextBlock
+                            Padding="8,0"
+                            VerticalAlignment="Center"
+                            FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
+                            Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                            Text="{Binding Extension, Mode=OneWay, FallbackValue=''}"
+                            TextOptions.TextFormattingMode="Display"
+                            TextOptions.TextRenderingMode="ClearType"
+                            TextTrimming="CharacterEllipsis" />
+                        </Border>
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <!--  更新日時  -->
+                  <DataGridTemplateColumn
+                    Width="200"
+                    Header="{localization:LocalizationHelperExtension LastModified}"
+                    IsReadOnly="True"
+                    SortMemberPath="LastModified">
+                    <DataGridTemplateColumn.Visibility>
+                      <Binding
+                        Converter="{StaticResource InverseBooleanToVisibilityConverter}"
+                        Path="Data.IsRecycleBinView"
+                        Source="{StaticResource RecycleBinViewProxy}" />
+                    </DataGridTemplateColumn.Visibility>
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate>
+                        <Border Style="{StaticResource DebugGridLineBorder}">
+                          <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource ModifiedDateCellTemplate}" />
+                        </Border>
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                  <!--  タグ  -->
+                  <DataGridTemplateColumn
+                    Width="150"
+                    Header="{localization:LocalizationHelperExtension Tags}"
+                    IsReadOnly="True"
+                    SortMemberPath="TagsText">
+                    <DataGridTemplateColumn.Visibility>
+                      <Binding
+                        Converter="{StaticResource InverseBooleanToVisibilityConverter}"
+                        Path="Data.IsRecycleBinView"
+                        Source="{StaticResource RecycleBinViewProxy}" />
+                    </DataGridTemplateColumn.Visibility>
+                    <DataGridTemplateColumn.CellTemplate>
+                      <DataTemplate>
+                        <ItemsControl Margin="8,0" ItemsSource="{Binding Tags, Mode=OneWay}">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                              <WrapPanel />
+                            </ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                              <StackPanel Margin="0,0,8,0" Orientation="Horizontal">
+                                <ic:FluentIcon
+                                  VerticalAlignment="Center"
+                                  FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
+                                  Foreground="{Binding Brush}"
+                                  Icon="Tag"
+                                  IconVariant="Filled" />
+                                <Border Style="{StaticResource DebugGridLineBorder}">
+                                  <TextBlock
+                                    Margin="4,0,0,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
+                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                    Text="{Binding DisplayName, Mode=OneWay}" />
+                                </Border>
+                              </StackPanel>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                  </DataGridTemplateColumn>
+                </DataGrid.Columns>
+              </DataGrid>
+            </DataTemplate>
+          </controls:DeferredContentControl.DeferredTemplate>
+        </controls:DeferredContentControl>
 
         <!--  ローディング表示  -->
         <Grid
@@ -3292,477 +3318,482 @@
             <!--  DataGrid（詳細モード用）  -->
             <!--  behaviors:BoxSelectBehavior.IsEnabled="True"で矩形選択  -->
             <!--  RowHeight、SelectionMode="Extended"、SelectionUnit="FullRow"は矩形選択に必要  -->
-            <DataGrid
-              x:Name="FileDataGrid"
-              Loaded="FileDataGrid_Loaded"
-          PreviewMouseLeftButtonUp="ListView_PreviewMouseLeftButtonUp"
-              FocusVisualStyle="{x:Null}"
-              Grid.Row="2"
-              Grid.Column="1"
-              behaviors:BoxSelectBehavior.IsEnabled="True"
-              behaviors:BoxSelectBehavior.DeferRowSelectionClear="True"
-              behaviors:BoxSelectBehavior.IsRowSelectionFirstColumnOnly="{Binding ViewModel.IsRowSelectionFirstColumnOnly, RelativeSource={RelativeSource AncestorType=local:ExplorerPage}}"
-              behaviors:DataGridDragDropBehavior.BuildPayload="{Binding ViewModel.BuildDragPayload}"
-              behaviors:DataGridDragDropBehavior.IsEnabled="True"
-              BeginningEdit="FileDataGrid_BeginningEdit"
-              LostKeyboardFocus="FileDataGrid_LostKeyboardFocus"
-              behaviors:TypeAheadSearchBehavior.IsEnabled="True"
-              behaviors:TypeAheadSearchBehavior.SearchPropertyName="Name"
-              d:ItemsSource="{x:Static models:DesignTimeFileSystemItem.SampleItems}"
-              d:Visibility="Visible"
-              AllowDrop="True"
-              AutoGenerateColumns="False"
-              Background="{DynamicResource FileDetailsBackgroundBrush}"
-              BorderThickness="0"
-              CanUserAddRows="False"
-              CanUserDeleteRows="False"
-              EnableColumnVirtualization="True"
-              EnableRowVirtualization="True"
-              DragEnter="FileDataGrid_DragEnter"
-              DragLeave="FileDataGrid_DragLeave"
-              DragOver="ListView_DragOver"
-              Drop="ListView_Drop"
-              Focusable="True"
-              IsKeyboardFocusWithinChanged="FileList_KeyboardFocusWithinChanged"
-              GridLinesVisibility="{Binding ViewModel.DetailsGridLinesVisibility}"
-              HorizontalGridLinesBrush="{StaticResource FileListHorizontalGridLinesBrush}"
-              VerticalGridLinesBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-              HeadersVisibility="Column"
-              IsReadOnly="{Binding ViewModel.IsRecycleBinView}"
-              MouseDoubleClick="ListView_MouseDoubleClick"
-          PreviewMouseDoubleClick="ListView_PreviewMouseDoubleClick"
-              MouseDown="ListView_MouseButtonDown"
-              MouseRightButtonUp="ListView_MouseRightButtonUp"
-              PreviewKeyDown="ListView_PreviewKeyDown"
-              PreviewMouseDown="ListView_PreviewMouseDown"
-              PreviewMouseRightButtonDown="ListViewOrDataGrid_PreviewMouseRightButtonDown"
-              PreviewMouseWheel="ListView_PreviewMouseWheel"
-              RenderOptions.ClearTypeHint="Enabled"
-              RowHeaderWidth="0"
-              ScrollViewer.CanContentScroll="True"
-              ScrollViewer.HorizontalScrollBarVisibility="Auto"
-              ScrollViewer.VerticalScrollBarVisibility="Auto"
-              SelectedItem="{Binding ViewModel.SelectedItem, Mode=OneWay}"
-              SelectionChanged="ListView_SelectionChanged"
-              SelectionMode="Extended"
-              SelectionUnit="FullRow"
-              Sorting="FileDataGrid_Sorting"
-              Template="{StaticResource FileDataGridTemplate}"
-              UseLayoutRounding="True"
-              VirtualizingStackPanel.CacheLength="2,2"
-              VirtualizingStackPanel.CacheLengthUnit="Item"
-              VirtualizingStackPanel.IsVirtualizingWhenGrouping="True">
-              <DataGrid.GroupStyle>
-                <GroupStyle ContainerStyleSelector="{StaticResource DetailsGroupStyleSelector}" HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
-              </DataGrid.GroupStyle>
-              <DataGrid.Resources>
-                <!--  DataGridColumn から ViewModel を参照するため  -->
-                <helpers:BindingProxy x:Key="CellDensityProxy" Data="{Binding ViewModel}" />
-                <helpers:BindingProxy x:Key="TagViewProxy" Data="{Binding ViewModel}" />
-                <helpers:BindingProxy x:Key="RecycleBinViewProxy" Data="{Binding ViewModel}" />
-              </DataGrid.Resources>
-              <DataGrid.Style>
-                <Style TargetType="DataGrid">
-                  <Setter Property="helpers:FolderSortStateBehavior.Enabled" Value="True" />
-                  <Setter Property="helpers:DetailsColumnBehavior.Enabled" Value="True" />
-                  <!--  ViewModeがDetails以外のときはDataGridが上に残って切り替わらないため、既定はCollapsed  -->
-                  <Setter Property="Visibility" Value="Collapsed" />
-                  <Setter Property="ItemsSource" Value="{Binding ViewModel.FilteredItemsView, Mode=OneWay}" />
-                  <Setter Property="RowBackground" Value="Transparent" />
-                  <Setter Property="AlternatingRowBackground" Value="Transparent" />
-                  <Style.Triggers>
-                    <!--  実行時はViewModel.ViewModeに基づいて表示/非表示を切り替え  -->
-                    <DataTrigger Binding="{Binding ViewModel.ViewMode, FallbackValue={x:Static models:ViewMode.Details}}" Value="{x:Static models:ViewMode.Details}">
-                      <Setter Property="Visibility" Value="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}, FallbackValue=Collapsed}" />
-                    </DataTrigger>
-                    <DataTrigger Binding="{Binding ViewModel.ViewMode, FallbackValue={x:Static models:ViewMode.Details}}" Value="{x:Null}">
-                      <Setter Property="Visibility" Value="Collapsed" />
-                    </DataTrigger>
+            <controls:DeferredContentControl x:Name="DetailsHost" Grid.Row="2" Grid.Column="1"
+              Loaded="DetailsHost_Loaded" Style="{StaticResource StandardDetailsHostStyle}">
+              <controls:DeferredContentControl.DeferredTemplate>
+                <DataTemplate>
+                  <DataGrid
+                    x:Name="FileDataGrid"
+                    Loaded="FileDataGrid_Loaded"
+                    PreviewMouseLeftButtonUp="ListView_PreviewMouseLeftButtonUp"
+                    FocusVisualStyle="{x:Null}"
+                    behaviors:BoxSelectBehavior.IsEnabled="True"
+                    behaviors:BoxSelectBehavior.DeferRowSelectionClear="True"
+                    behaviors:BoxSelectBehavior.IsRowSelectionFirstColumnOnly="{Binding ViewModel.IsRowSelectionFirstColumnOnly, RelativeSource={RelativeSource AncestorType=local:ExplorerPage}}"
+                    behaviors:DataGridDragDropBehavior.BuildPayload="{Binding ViewModel.BuildDragPayload}"
+                    behaviors:DataGridDragDropBehavior.IsEnabled="True"
+                    BeginningEdit="FileDataGrid_BeginningEdit"
+                    LostKeyboardFocus="FileDataGrid_LostKeyboardFocus"
+                    behaviors:TypeAheadSearchBehavior.IsEnabled="True"
+                    behaviors:TypeAheadSearchBehavior.SearchPropertyName="Name"
+                    d:ItemsSource="{x:Static models:DesignTimeFileSystemItem.SampleItems}"
+                    d:Visibility="Visible"
+                    AllowDrop="True"
+                    AutoGenerateColumns="False"
+                    Background="{DynamicResource FileDetailsBackgroundBrush}"
+                    BorderThickness="0"
+                    CanUserAddRows="False"
+                    CanUserDeleteRows="False"
+                    EnableColumnVirtualization="True"
+                    EnableRowVirtualization="True"
+                    DragEnter="FileDataGrid_DragEnter"
+                    DragLeave="FileDataGrid_DragLeave"
+                    DragOver="ListView_DragOver"
+                    Drop="ListView_Drop"
+                    Focusable="True"
+                    IsKeyboardFocusWithinChanged="FileList_KeyboardFocusWithinChanged"
+                    GridLinesVisibility="{Binding ViewModel.DetailsGridLinesVisibility}"
+                    HorizontalGridLinesBrush="{StaticResource FileListHorizontalGridLinesBrush}"
+                    VerticalGridLinesBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                    HeadersVisibility="Column"
+                    IsReadOnly="{Binding ViewModel.IsRecycleBinView}"
+                    MouseDoubleClick="ListView_MouseDoubleClick"
+                PreviewMouseDoubleClick="ListView_PreviewMouseDoubleClick"
+                    MouseDown="ListView_MouseButtonDown"
+                    MouseRightButtonUp="ListView_MouseRightButtonUp"
+                    PreviewKeyDown="ListView_PreviewKeyDown"
+                    PreviewMouseDown="ListView_PreviewMouseDown"
+                    PreviewMouseRightButtonDown="ListViewOrDataGrid_PreviewMouseRightButtonDown"
+                    PreviewMouseWheel="ListView_PreviewMouseWheel"
+                    RenderOptions.ClearTypeHint="Enabled"
+                    RowHeaderWidth="0"
+                    ScrollViewer.CanContentScroll="True"
+                    ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                    ScrollViewer.VerticalScrollBarVisibility="Auto"
+                    SelectedItem="{Binding ViewModel.SelectedItem, Mode=OneWay}"
+                    SelectionChanged="ListView_SelectionChanged"
+                    SelectionMode="Extended"
+                    SelectionUnit="FullRow"
+                    Sorting="FileDataGrid_Sorting"
+                    Template="{StaticResource FileDataGridTemplate}"
+                    UseLayoutRounding="True"
+                    VirtualizingStackPanel.CacheLength="2,2"
+                    VirtualizingStackPanel.CacheLengthUnit="Item"
+                    VirtualizingStackPanel.IsVirtualizingWhenGrouping="True">
+                    <DataGrid.GroupStyle>
+                      <GroupStyle ContainerStyleSelector="{StaticResource DetailsGroupStyleSelector}" HeaderTemplate="{StaticResource GroupHeaderTemplate}" />
+                    </DataGrid.GroupStyle>
+                    <DataGrid.Resources>
+                      <!--  DataGridColumn から ViewModel を参照するため  -->
+                      <helpers:BindingProxy x:Key="CellDensityProxy" Data="{Binding ViewModel}" />
+                      <helpers:BindingProxy x:Key="TagViewProxy" Data="{Binding ViewModel}" />
+                      <helpers:BindingProxy x:Key="RecycleBinViewProxy" Data="{Binding ViewModel}" />
+                    </DataGrid.Resources>
+                    <DataGrid.Style>
+                      <Style TargetType="DataGrid">
+                        <Setter Property="helpers:FolderSortStateBehavior.Enabled" Value="True" />
+                        <Setter Property="helpers:DetailsColumnBehavior.Enabled" Value="True" />
+                        <!--  ViewModeがDetails以外のときはDataGridが上に残って切り替わらないため、既定はCollapsed  -->
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Setter Property="ItemsSource" Value="{Binding ViewModel.FilteredItemsView, Mode=OneWay}" />
+                        <Setter Property="RowBackground" Value="Transparent" />
+                        <Setter Property="AlternatingRowBackground" Value="Transparent" />
+                        <Style.Triggers>
+                          <!--  実行時はViewModel.ViewModeに基づいて表示/非表示を切り替え  -->
+                          <DataTrigger Binding="{Binding ViewModel.ViewMode, FallbackValue={x:Static models:ViewMode.Details}}" Value="{x:Static models:ViewMode.Details}">
+                            <Setter Property="Visibility" Value="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}, FallbackValue=Collapsed}" />
+                          </DataTrigger>
+                          <DataTrigger Binding="{Binding ViewModel.ViewMode, FallbackValue={x:Static models:ViewMode.Details}}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                          </DataTrigger>
 
-                    <DataTrigger Binding="{Binding ViewModel.IsNetworkRoot}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-                    <DataTrigger Binding="{local:InitialTrialLayoutBinding}" Value="True">
-                      <!-- 試作グリッドが使うビューを、初回レイアウト中に標準グリッドにも接続しない。 -->
-                      <Setter Property="helpers:FolderSortStateBehavior.Enabled" Value="False" />
-                      <Setter Property="helpers:DetailsColumnBehavior.Enabled" Value="False" />
-                      <Setter Property="ItemsSource" Value="{x:Null}" />
-                      <Setter Property="Visibility" Value="Collapsed" />
-                    </DataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </DataGrid.Style>
-              <DataGrid.RowStyle>
-                <Style TargetType="DataGridRow">
-                  <Setter Property="Background" Value="Transparent" />
-                  <Setter Property="MinHeight" Value="{Binding Data.ListViewItemHeight, Source={StaticResource CellDensityProxy}}" />
-                  <!--  BorderThickness はレイアウトに影響して行高が増えやすいので、テンプレート内の Stroke(描画)で罫線を出す  -->
-                  <Setter Property="Template">
-                    <Setter.Value>
-                      <ControlTemplate TargetType="{x:Type DataGridRow}">
-                        <Grid SnapsToDevicePixels="True">
-                          <Border Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
-                            <DataGridCellsPresenter
-                              ItemsPanel="{TemplateBinding ItemsPanel}"
-                              SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
-                          </Border>
+                          <DataTrigger Binding="{Binding ViewModel.IsNetworkRoot}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                          <DataTrigger Binding="{local:TrialDetailsLayoutBinding}" Value="True">
+                            <!-- 一度生成した標準グリッドも、試作グリッド表示中は一覧の通知を受けない。 -->
+                            <Setter Property="helpers:FolderSortStateBehavior.Enabled" Value="False" />
+                            <Setter Property="helpers:DetailsColumnBehavior.Enabled" Value="False" />
+                            <Setter Property="ItemsSource" Value="{x:Null}" />
+                            <Setter Property="Visibility" Value="Collapsed" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </DataGrid.Style>
+                    <DataGrid.RowStyle>
+                      <Style TargetType="DataGridRow">
+                        <Setter Property="Background" Value="Transparent" />
+                        <Setter Property="MinHeight" Value="{Binding Data.ListViewItemHeight, Source={StaticResource CellDensityProxy}}" />
+                        <!--  BorderThickness はレイアウトに影響して行高が増えやすいので、テンプレート内の Stroke(描画)で罫線を出す  -->
+                        <Setter Property="Template">
+                          <Setter.Value>
+                            <ControlTemplate TargetType="{x:Type DataGridRow}">
+                              <Grid SnapsToDevicePixels="True">
+                                <Border Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
+                                  <DataGridCellsPresenter
+                                    ItemsPanel="{TemplateBinding ItemsPanel}"
+                                    SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                                </Border>
 
-                          <!--  選択時の罫線（描画のみ。高さは増えない）  -->
-                          <Rectangle
-                            x:Name="SelectionBorder"
-                            IsHitTestVisible="False"
-                            SnapsToDevicePixels="True"
-                            Stroke="{DynamicResource ControlElevationBorderBrush}"
-                            StrokeThickness="1"
-                            Visibility="Collapsed" />
-                        </Grid>
+                                <!--  選択時の罫線（描画のみ。高さは増えない）  -->
+                                <Rectangle
+                                  x:Name="SelectionBorder"
+                                  IsHitTestVisible="False"
+                                  SnapsToDevicePixels="True"
+                                  Stroke="{DynamicResource ControlElevationBorderBrush}"
+                                  StrokeThickness="1"
+                                  Visibility="Collapsed" />
+                              </Grid>
 
-                        <ControlTemplate.Triggers>
-                          <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="SelectionBorder" Property="Visibility" Value="Visible" />
-                          </Trigger>
-                          <!--  ドラッグ操作中(IsDragActive=True)は背景を透明に強制（スタイルトリガーより優先）  -->
-                          <Trigger Property="local:ExplorerPage.IsDragActive" Value="True">
-                            <Setter Property="Background" Value="Transparent" />
-                          </Trigger>
-                          <!--  ドラッグ元(IsDraggingSource=True)は背景を透明に強制  -->
-                          <Trigger Property="behaviors:DataGridDragDropBehavior.IsDraggingSource" Value="True">
-                            <Setter Property="Background" Value="Transparent" />
-                          </Trigger>
-                        </ControlTemplate.Triggers>
-                      </ControlTemplate>
-                    </Setter.Value>
-                  </Setter>
-                  <EventSetter Event="PreviewMouseRightButtonDown" Handler="DataGridRow_PreviewMouseRightButtonDown" />
-                  <EventSetter Event="MouseRightButtonUp" Handler="DataGridRow_MouseRightButtonUp" />
-                  <Style.Triggers>
-                    <!--  IsMouseOverホバー効果：ドラッグ操作中(IsDragActive=True または IsDraggingSource=True)以外のみ適用  -->
-                    <MultiDataTrigger>
-                      <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
-                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="False" />
-                        <Condition Binding="{Binding Path=(local:ExplorerPage.IsDragActive), RelativeSource={RelativeSource Self}}" Value="False" />
-                        <Condition Binding="{Binding Path=(behaviors:DataGridDragDropBehavior.IsDraggingSource), RelativeSource={RelativeSource Self}}" Value="False" />
-                      </MultiDataTrigger.Conditions>
-                      <Setter Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
-                    </MultiDataTrigger>
-                    <!--  1列目選択モードでないときのみ、選択時に行全体の背景色を適用  -->
-                    <MultiDataTrigger>
-                      <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
-                        <Condition Binding="{Binding Data.IsRowSelectionFirstColumnOnly, Source={StaticResource RowSelectionProxy}, FallbackValue=True}" Value="False" />
-                      </MultiDataTrigger.Conditions>
-                      <Setter Property="Background" Value="{DynamicResource FileDetailsSelectionBackgroundBrush}" />
-                    </MultiDataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </DataGrid.RowStyle>
-              <DataGrid.CellStyle>
-                <Style TargetType="DataGridCell">
-                  <Setter Property="FontSize" Value="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}" />
-                  <!--  点線/枠のフォーカス表示を消す  -->
-                  <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                              <ControlTemplate.Triggers>
+                                <Trigger Property="IsSelected" Value="True">
+                                  <Setter TargetName="SelectionBorder" Property="Visibility" Value="Visible" />
+                                </Trigger>
+                                <!--  ドラッグ操作中(IsDragActive=True)は背景を透明に強制（スタイルトリガーより優先）  -->
+                                <Trigger Property="local:ExplorerPage.IsDragActive" Value="True">
+                                  <Setter Property="Background" Value="Transparent" />
+                                </Trigger>
+                                <!--  ドラッグ元(IsDraggingSource=True)は背景を透明に強制  -->
+                                <Trigger Property="behaviors:DataGridDragDropBehavior.IsDraggingSource" Value="True">
+                                  <Setter Property="Background" Value="Transparent" />
+                                </Trigger>
+                              </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                          </Setter.Value>
+                        </Setter>
+                        <EventSetter Event="PreviewMouseRightButtonDown" Handler="DataGridRow_PreviewMouseRightButtonDown" />
+                        <EventSetter Event="MouseRightButtonUp" Handler="DataGridRow_MouseRightButtonUp" />
+                        <Style.Triggers>
+                          <!--  IsMouseOverホバー効果：ドラッグ操作中(IsDragActive=True または IsDraggingSource=True)以外のみ適用  -->
+                          <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                              <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True" />
+                              <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="False" />
+                              <Condition Binding="{Binding Path=(local:ExplorerPage.IsDragActive), RelativeSource={RelativeSource Self}}" Value="False" />
+                              <Condition Binding="{Binding Path=(behaviors:DataGridDragDropBehavior.IsDraggingSource), RelativeSource={RelativeSource Self}}" Value="False" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+                          </MultiDataTrigger>
+                          <!--  1列目選択モードでないときのみ、選択時に行全体の背景色を適用  -->
+                          <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                              <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
+                              <Condition Binding="{Binding Data.IsRowSelectionFirstColumnOnly, Source={StaticResource RowSelectionProxy}, FallbackValue=True}" Value="False" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource FileDetailsSelectionBackgroundBrush}" />
+                          </MultiDataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </DataGrid.RowStyle>
+                    <DataGrid.CellStyle>
+                      <Style TargetType="DataGridCell">
+                        <Setter Property="FontSize" Value="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}" />
+                        <!--  点線/枠のフォーカス表示を消す  -->
+                        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
 
-                  <!--  既定テンプレートが出す枠を消す（環境によって効く/効かないが安全）  -->
-                  <Setter Property="BorderThickness" Value="0" />
-                  <Setter Property="Padding" Value="{Binding Data.FileCellPadding, Source={StaticResource CellDensityProxy}}" />
+                        <!--  既定テンプレートが出す枠を消す（環境によって効く/効かないが安全）  -->
+                        <Setter Property="BorderThickness" Value="0" />
+                        <Setter Property="Padding" Value="{Binding Data.FileCellPadding, Source={StaticResource CellDensityProxy}}" />
 
-                  <Setter Property="Background" Value="Transparent" />
-                  <Setter Property="BorderBrush" Value="Transparent" />
-                  <Setter Property="VerticalAlignment" Value="Stretch" />
-                  <Setter Property="VerticalContentAlignment" Value="Center" />
-                  <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                  <!--  セルの上下余白は表示密度と一時倍率に連動させる  -->
-                  <Setter Property="Template">
-                    <Setter.Value>
-                      <ControlTemplate TargetType="{x:Type DataGridCell}">
-                        <Border
-                          Padding="{TemplateBinding Padding}"
-                          Background="{TemplateBinding Background}"
-                          BorderBrush="{TemplateBinding BorderBrush}"
-                          BorderThickness="{TemplateBinding BorderThickness}"
-                          SnapsToDevicePixels="True">
-                          <ContentPresenter
-                            Margin="0"
-                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                            SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
-                        </Border>
-                      </ControlTemplate>
-                    </Setter.Value>
-                  </Setter>
-                  <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DataGridCell_PreviewMouseLeftButtonDown" />
-                  <Style.Triggers>
-                    <!--  1列目選択モードのとき、選択行の1列目セルにのみ背景色を適用  -->
-                    <MultiDataTrigger>
-                      <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
-                        <Condition Binding="{Binding Data.IsRowSelectionFirstColumnOnly, Source={StaticResource RowSelectionProxy}, FallbackValue=True}" Value="True" />
-                        <Condition Binding="{Binding Column.DisplayIndex, RelativeSource={RelativeSource Self}}" Value="0" />
-                      </MultiDataTrigger.Conditions>
-                      <Setter Property="Background" Value="{DynamicResource FileDetailsSelectionBackgroundBrush}" />
-                    </MultiDataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </DataGrid.CellStyle>
-              <DataGrid.Columns>
-                <!--  ファイル名  -->
-                <DataGridTemplateColumn
-                  Width="350"
-                  Header="{localization:LocalizationHelperExtension Name}"
-                  IsReadOnly="False"
-                  SortMemberPath="Name">
-                  <DataGridTemplateColumn.CellTemplate>
-                    <DataTemplate>
-                      <DockPanel
-                        VerticalAlignment="Center"
-                        Margin="0,0,8,0"
-                        UseLayoutRounding="True">
-                        <controls:ShellIconImage Item="{Binding IconItem}"
-                          Width="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
-                          Height="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
-                          Margin="4,0,12,0"
-                          VerticalAlignment="Center"
-                          Opacity="{helpers:CutOpacity Icon=True}"
-                          RenderOptions.BitmapScalingMode="HighQuality"
-                          FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
-                        <TextBlock
-                          VerticalAlignment="Center"
-                          FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
-                          Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                          Opacity="{helpers:CutOpacity}"
-                          Text="{Binding VisibleName, Mode=OneWay, FallbackValue=''}"
-                          TextOptions.TextFormattingMode="Display"
-                          TextOptions.TextRenderingMode="ClearType"
-                          TextTrimming="CharacterEllipsis" />
-                      </DockPanel>
-                    </DataTemplate>
-                  </DataGridTemplateColumn.CellTemplate>
-                  <DataGridTemplateColumn.CellEditingTemplate>
-                    <DataTemplate>
-                      <DockPanel
-                        VerticalAlignment="Center"
-                        UseLayoutRounding="True">
-                        <controls:ShellIconImage Item="{Binding IconItem}"
-                          Width="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
-                          Height="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
-                          Margin="4,0,12,0"
-                          VerticalAlignment="Center"
-                          Opacity="{helpers:CutOpacity Icon=True}"
-                          RenderOptions.BitmapScalingMode="HighQuality"
-                          FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
-                        <TextBox
-                          x:Name="FileNameTextBox"
-                          MinHeight="0"
-                          Padding="2,0"
-                          HorizontalAlignment="Stretch"
-                          VerticalAlignment="Center"
-                          Background="{DynamicResource ControlFillColorDefaultBrush}"
-                          BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
-                          BorderThickness="1"
-                          FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
-                          Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                          Opacity="{helpers:CutOpacity}"
-                          Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=Explicit}"
-                          TextOptions.TextFormattingMode="Display"
-                          TextOptions.TextRenderingMode="ClearType" />
-                      </DockPanel>
-                    </DataTemplate>
-                  </DataGridTemplateColumn.CellEditingTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTemplateColumn Width="56" MinWidth="40"
-                  Header="{localization:LocalizationHelperExtension CloudStatus}"
-                  IsReadOnly="True" CanUserSort="False" SortMemberPath="CloudStatus">
-                  <DataGridTemplateColumn.Visibility>
-                    <Binding Path="Data.CloudStatus.IsEligible" Source="{StaticResource CellDensityProxy}"
-                      Converter="{StaticResource BooleanToVisibilityConverter}" FallbackValue="Collapsed" />
-                  </DataGridTemplateColumn.Visibility>
-                  <DataGridTemplateColumn.CellTemplate>
-                    <DataTemplate>
-                      <controls:CloudStatusImage Item="{Binding IconItem}"
-                        Margin="8,0"
-                        Session="{Binding Data.CloudStatus, Source={StaticResource CellDensityProxy}}"
-                        Height="{Binding Data.CloudStatusIconSize, Source={StaticResource CellDensityProxy}}"
-                        HorizontalAlignment="Left" VerticalAlignment="Center" UseLayoutRounding="True" />
-                    </DataTemplate>
-                  </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <!--  フルパス（ごみ箱のときに表示）  -->
-                <DataGridTemplateColumn
-                  Width="420"
-                  Header="{localization:LocalizationHelperExtension FullPath}"
-                  IsReadOnly="True"
-                  SortMemberPath="FullPath">
-                  <DataGridTemplateColumn.Visibility>
-                    <Binding
-                      Converter="{StaticResource BooleanToVisibilityConverter}"
-                      Path="Data.IsTagView"
-                      Source="{StaticResource TagViewProxy}" />
-                  </DataGridTemplateColumn.Visibility>
-                  <DataGridTemplateColumn.CellTemplate>
-                    <DataTemplate>
-                      <TextBlock
-                        Padding="8,0"
-                        VerticalAlignment="Center"
-                        FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
-                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                        Text="{Binding FullPath, Mode=OneWay, FallbackValue=''}"
-                        TextOptions.TextFormattingMode="Display"
-                        TextOptions.TextRenderingMode="ClearType"
-                        TextTrimming="CharacterEllipsis" />
-                    </DataTemplate>
-                  </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <!--  元の場所（ごみ箱のときに表示）  -->
-                <DataGridTemplateColumn
-                  Width="420"
-                  Header="{localization:LocalizationHelperExtension Location}"
-                  IsReadOnly="True"
-                  SortMemberPath="OriginalPath">
-                  <DataGridTemplateColumn.Visibility>
-                    <Binding
-                      Converter="{StaticResource BooleanToVisibilityConverter}"
-                      Path="Data.IsRecycleBinView"
-                      Source="{StaticResource RecycleBinViewProxy}" />
-                  </DataGridTemplateColumn.Visibility>
-                  <DataGridTemplateColumn.CellTemplate>
-                    <DataTemplate>
-                      <TextBlock
-                        Padding="8,0"
-                        VerticalAlignment="Center"
-                        FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
-                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                        Text="{Binding OriginalPath, Mode=OneWay, FallbackValue=''}"
-                        TextOptions.TextFormattingMode="Display"
-                        TextOptions.TextRenderingMode="ClearType"
-                        TextTrimming="CharacterEllipsis" />
-                    </DataTemplate>
-                  </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <!--  削除日時（ごみ箱のときに表示）  -->
-                <DataGridTemplateColumn
-                  Width="160"
-                  Header="{localization:LocalizationHelperExtension DeletedDate}"
-                  IsReadOnly="True"
-                  SortMemberPath="DeletedDate">
-                  <DataGridTemplateColumn.Visibility>
-                    <Binding
-                      Converter="{StaticResource BooleanToVisibilityConverter}"
-                      Path="Data.IsRecycleBinView"
-                      Source="{StaticResource RecycleBinViewProxy}" />
-                  </DataGridTemplateColumn.Visibility>
-                  <DataGridTemplateColumn.CellTemplate>
-                    <DataTemplate>
-                      <TextBlock
-                        Padding="8,0"
-                        VerticalAlignment="Center"
-                        FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
-                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                        Text="{Binding DeletedDateText, Mode=OneWay, FallbackValue=''}"
-                        TextOptions.TextFormattingMode="Display"
-                        TextOptions.TextRenderingMode="ClearType"
-                        TextTrimming="CharacterEllipsis" />
-                    </DataTemplate>
-                  </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <!--  サイズ  -->
-                <DataGridTemplateColumn
-                  Width="100"
-                  Header="{localization:LocalizationHelperExtension Size}"
-                  IsReadOnly="True"
-                  SortMemberPath="Size">
-                  <DataGridTemplateColumn.CellTemplate>
-                    <DataTemplate>
-                      <TextBlock
-                        Padding="8,0"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Center"
-                        FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
-                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                        Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
-                        TextOptions.TextFormattingMode="Display"
-                        TextOptions.TextRenderingMode="ClearType"
-                        TextTrimming="CharacterEllipsis" />
-                    </DataTemplate>
-                  </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <!--  拡張子  -->
-                <DataGridTemplateColumn
-                  Width="120"
-                  Header="{localization:LocalizationHelperExtension Type}"
-                  IsReadOnly="True"
-                  SortMemberPath="Extension">
-                  <DataGridTemplateColumn.CellTemplate>
-                    <DataTemplate>
-                      <TextBlock
-                        Padding="8,0"
-                        VerticalAlignment="Center"
-                        FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
-                        Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                        Text="{Binding Extension, Mode=OneWay, FallbackValue=''}"
-                        TextOptions.TextFormattingMode="Display"
-                        TextOptions.TextRenderingMode="ClearType"
-                        TextTrimming="CharacterEllipsis" />
-                    </DataTemplate>
-                  </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <!--  更新日時  -->
-                <DataGridTemplateColumn
-                  Width="200"
-                  Header="{localization:LocalizationHelperExtension LastModified}"
-                  IsReadOnly="True"
-                  CellTemplate="{StaticResource ModifiedDateCellTemplate}"
-                  SortMemberPath="LastModified">
-                  <DataGridTemplateColumn.Visibility>
-                    <Binding
-                      Converter="{StaticResource InverseBooleanToVisibilityConverter}"
-                      Path="Data.IsRecycleBinView"
-                      Source="{StaticResource RecycleBinViewProxy}" />
-                  </DataGridTemplateColumn.Visibility>
-                </DataGridTemplateColumn>
-                <!--  タグ  -->
-                <DataGridTemplateColumn
-                  Width="200"
-                  Header="{localization:LocalizationHelperExtension Tags}"
-                  IsReadOnly="True"
-                  SortMemberPath="TagsText">
-                  <DataGridTemplateColumn.Visibility>
-                    <Binding
-                      Converter="{StaticResource InverseBooleanToVisibilityConverter}"
-                      Path="Data.IsRecycleBinView"
-                      Source="{StaticResource RecycleBinViewProxy}" />
-                  </DataGridTemplateColumn.Visibility>
-                  <DataGridTemplateColumn.CellTemplate>
-                    <DataTemplate>
-                      <ItemsControl Margin="8,0" ItemsSource="{Binding Tags, Mode=OneWay}">
-                        <ItemsControl.ItemsPanel>
-                          <ItemsPanelTemplate>
-                            <WrapPanel />
-                          </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
+                        <Setter Property="Background" Value="Transparent" />
+                        <Setter Property="BorderBrush" Value="Transparent" />
+                        <Setter Property="VerticalAlignment" Value="Stretch" />
+                        <Setter Property="VerticalContentAlignment" Value="Center" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <!--  セルの上下余白は表示密度と一時倍率に連動させる  -->
+                        <Setter Property="Template">
+                          <Setter.Value>
+                            <ControlTemplate TargetType="{x:Type DataGridCell}">
+                              <Border
+                                Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                SnapsToDevicePixels="True">
+                                <ContentPresenter
+                                  Margin="0"
+                                  HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                              </Border>
+                            </ControlTemplate>
+                          </Setter.Value>
+                        </Setter>
+                        <EventSetter Event="PreviewMouseLeftButtonDown" Handler="DataGridCell_PreviewMouseLeftButtonDown" />
+                        <Style.Triggers>
+                          <!--  1列目選択モードのとき、選択行の1列目セルにのみ背景色を適用  -->
+                          <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                              <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
+                              <Condition Binding="{Binding Data.IsRowSelectionFirstColumnOnly, Source={StaticResource RowSelectionProxy}, FallbackValue=True}" Value="True" />
+                              <Condition Binding="{Binding Column.DisplayIndex, RelativeSource={RelativeSource Self}}" Value="0" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="{DynamicResource FileDetailsSelectionBackgroundBrush}" />
+                          </MultiDataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </DataGrid.CellStyle>
+                    <DataGrid.Columns>
+                      <!--  ファイル名  -->
+                      <DataGridTemplateColumn
+                        Width="350"
+                        Header="{localization:LocalizationHelperExtension Name}"
+                        IsReadOnly="False"
+                        SortMemberPath="Name">
+                        <DataGridTemplateColumn.CellTemplate>
                           <DataTemplate>
-                            <StackPanel Margin="0,0,8,0" Orientation="Horizontal">
-                              <ic:FluentIcon
+                            <DockPanel
+                              VerticalAlignment="Center"
+                              Margin="0,0,8,0"
+                              UseLayoutRounding="True">
+                              <controls:ShellIconImage Item="{Binding IconItem}"
+                                Width="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
+                                Height="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
+                                Margin="4,0,12,0"
                                 VerticalAlignment="Center"
-                                FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
-                                Foreground="{Binding Brush}"
-                                Icon="Tag"
-                                IconVariant="Filled" />
+                                Opacity="{helpers:CutOpacity Icon=True}"
+                                RenderOptions.BitmapScalingMode="HighQuality"
+                                FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
                               <TextBlock
-                                Margin="4,0,0,0"
                                 VerticalAlignment="Center"
                                 FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
                                 Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                Text="{Binding DisplayName, Mode=OneWay}" />
-                            </StackPanel>
+                                Opacity="{helpers:CutOpacity}"
+                                Text="{Binding VisibleName, Mode=OneWay, FallbackValue=''}"
+                                TextOptions.TextFormattingMode="Display"
+                                TextOptions.TextRenderingMode="ClearType"
+                                TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
                           </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                    </DataTemplate>
-                  </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-              </DataGrid.Columns>
-            </DataGrid>
+                        </DataGridTemplateColumn.CellTemplate>
+                        <DataGridTemplateColumn.CellEditingTemplate>
+                          <DataTemplate>
+                            <DockPanel
+                              VerticalAlignment="Center"
+                              UseLayoutRounding="True">
+                              <controls:ShellIconImage Item="{Binding IconItem}"
+                                Width="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
+                                Height="{Binding Data.DetailsIconSize, Source={StaticResource CellDensityProxy}}"
+                                Margin="4,0,12,0"
+                                VerticalAlignment="Center"
+                                Opacity="{helpers:CutOpacity Icon=True}"
+                                RenderOptions.BitmapScalingMode="HighQuality"
+                                FallbackSource="{Binding IconItem, Converter={StaticResource FileIconConverter}, Mode=OneWay}" />
+                              <TextBox
+                                x:Name="FileNameTextBox"
+                                MinHeight="0"
+                                Padding="2,0"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Center"
+                                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                BorderThickness="1"
+                                FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
+                                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                Opacity="{helpers:CutOpacity}"
+                                Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=Explicit}"
+                                TextOptions.TextFormattingMode="Display"
+                                TextOptions.TextRenderingMode="ClearType" />
+                            </DockPanel>
+                          </DataTemplate>
+                        </DataGridTemplateColumn.CellEditingTemplate>
+                      </DataGridTemplateColumn>
+                      <DataGridTemplateColumn Width="56" MinWidth="40"
+                        Header="{localization:LocalizationHelperExtension CloudStatus}"
+                        IsReadOnly="True" CanUserSort="False" SortMemberPath="CloudStatus">
+                        <DataGridTemplateColumn.Visibility>
+                          <Binding Path="Data.CloudStatus.IsEligible" Source="{StaticResource CellDensityProxy}"
+                            Converter="{StaticResource BooleanToVisibilityConverter}" FallbackValue="Collapsed" />
+                        </DataGridTemplateColumn.Visibility>
+                        <DataGridTemplateColumn.CellTemplate>
+                          <DataTemplate>
+                            <controls:CloudStatusImage Item="{Binding IconItem}"
+                              Margin="8,0"
+                              Session="{Binding Data.CloudStatus, Source={StaticResource CellDensityProxy}}"
+                              Height="{Binding Data.CloudStatusIconSize, Source={StaticResource CellDensityProxy}}"
+                              HorizontalAlignment="Left" VerticalAlignment="Center" UseLayoutRounding="True" />
+                          </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                      </DataGridTemplateColumn>
+                      <!--  フルパス（ごみ箱のときに表示）  -->
+                      <DataGridTemplateColumn
+                        Width="420"
+                        Header="{localization:LocalizationHelperExtension FullPath}"
+                        IsReadOnly="True"
+                        SortMemberPath="FullPath">
+                        <DataGridTemplateColumn.Visibility>
+                          <Binding
+                            Converter="{StaticResource BooleanToVisibilityConverter}"
+                            Path="Data.IsTagView"
+                            Source="{StaticResource TagViewProxy}" />
+                        </DataGridTemplateColumn.Visibility>
+                        <DataGridTemplateColumn.CellTemplate>
+                          <DataTemplate>
+                            <TextBlock
+                              Padding="8,0"
+                              VerticalAlignment="Center"
+                              FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
+                              Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                              Text="{Binding FullPath, Mode=OneWay, FallbackValue=''}"
+                              TextOptions.TextFormattingMode="Display"
+                              TextOptions.TextRenderingMode="ClearType"
+                              TextTrimming="CharacterEllipsis" />
+                          </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                      </DataGridTemplateColumn>
+                      <!--  元の場所（ごみ箱のときに表示）  -->
+                      <DataGridTemplateColumn
+                        Width="420"
+                        Header="{localization:LocalizationHelperExtension Location}"
+                        IsReadOnly="True"
+                        SortMemberPath="OriginalPath">
+                        <DataGridTemplateColumn.Visibility>
+                          <Binding
+                            Converter="{StaticResource BooleanToVisibilityConverter}"
+                            Path="Data.IsRecycleBinView"
+                            Source="{StaticResource RecycleBinViewProxy}" />
+                        </DataGridTemplateColumn.Visibility>
+                        <DataGridTemplateColumn.CellTemplate>
+                          <DataTemplate>
+                            <TextBlock
+                              Padding="8,0"
+                              VerticalAlignment="Center"
+                              FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
+                              Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                              Text="{Binding OriginalPath, Mode=OneWay, FallbackValue=''}"
+                              TextOptions.TextFormattingMode="Display"
+                              TextOptions.TextRenderingMode="ClearType"
+                              TextTrimming="CharacterEllipsis" />
+                          </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                      </DataGridTemplateColumn>
+                      <!--  削除日時（ごみ箱のときに表示）  -->
+                      <DataGridTemplateColumn
+                        Width="160"
+                        Header="{localization:LocalizationHelperExtension DeletedDate}"
+                        IsReadOnly="True"
+                        SortMemberPath="DeletedDate">
+                        <DataGridTemplateColumn.Visibility>
+                          <Binding
+                            Converter="{StaticResource BooleanToVisibilityConverter}"
+                            Path="Data.IsRecycleBinView"
+                            Source="{StaticResource RecycleBinViewProxy}" />
+                        </DataGridTemplateColumn.Visibility>
+                        <DataGridTemplateColumn.CellTemplate>
+                          <DataTemplate>
+                            <TextBlock
+                              Padding="8,0"
+                              VerticalAlignment="Center"
+                              FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
+                              Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                              Text="{Binding DeletedDateText, Mode=OneWay, FallbackValue=''}"
+                              TextOptions.TextFormattingMode="Display"
+                              TextOptions.TextRenderingMode="ClearType"
+                              TextTrimming="CharacterEllipsis" />
+                          </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                      </DataGridTemplateColumn>
+                      <!--  サイズ  -->
+                      <DataGridTemplateColumn
+                        Width="100"
+                        Header="{localization:LocalizationHelperExtension Size}"
+                        IsReadOnly="True"
+                        SortMemberPath="Size">
+                        <DataGridTemplateColumn.CellTemplate>
+                          <DataTemplate>
+                            <TextBlock
+                              Padding="8,0"
+                              HorizontalAlignment="Right"
+                              VerticalAlignment="Center"
+                              FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
+                              Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                              Text="{Binding FormattedSize, Mode=OneWay, FallbackValue=''}"
+                              TextOptions.TextFormattingMode="Display"
+                              TextOptions.TextRenderingMode="ClearType"
+                              TextTrimming="CharacterEllipsis" />
+                          </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                      </DataGridTemplateColumn>
+                      <!--  拡張子  -->
+                      <DataGridTemplateColumn
+                        Width="120"
+                        Header="{localization:LocalizationHelperExtension Type}"
+                        IsReadOnly="True"
+                        SortMemberPath="Extension">
+                        <DataGridTemplateColumn.CellTemplate>
+                          <DataTemplate>
+                            <TextBlock
+                              Padding="8,0"
+                              VerticalAlignment="Center"
+                              FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
+                              Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                              Text="{Binding Extension, Mode=OneWay, FallbackValue=''}"
+                              TextOptions.TextFormattingMode="Display"
+                              TextOptions.TextRenderingMode="ClearType"
+                              TextTrimming="CharacterEllipsis" />
+                          </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                      </DataGridTemplateColumn>
+                      <!--  更新日時  -->
+                      <DataGridTemplateColumn
+                        Width="200"
+                        Header="{localization:LocalizationHelperExtension LastModified}"
+                        IsReadOnly="True"
+                        CellTemplate="{StaticResource ModifiedDateCellTemplate}"
+                        SortMemberPath="LastModified">
+                        <DataGridTemplateColumn.Visibility>
+                          <Binding
+                            Converter="{StaticResource InverseBooleanToVisibilityConverter}"
+                            Path="Data.IsRecycleBinView"
+                            Source="{StaticResource RecycleBinViewProxy}" />
+                        </DataGridTemplateColumn.Visibility>
+                      </DataGridTemplateColumn>
+                      <!--  タグ  -->
+                      <DataGridTemplateColumn
+                        Width="200"
+                        Header="{localization:LocalizationHelperExtension Tags}"
+                        IsReadOnly="True"
+                        SortMemberPath="TagsText">
+                        <DataGridTemplateColumn.Visibility>
+                          <Binding
+                            Converter="{StaticResource InverseBooleanToVisibilityConverter}"
+                            Path="Data.IsRecycleBinView"
+                            Source="{StaticResource RecycleBinViewProxy}" />
+                        </DataGridTemplateColumn.Visibility>
+                        <DataGridTemplateColumn.CellTemplate>
+                          <DataTemplate>
+                            <ItemsControl Margin="8,0" ItemsSource="{Binding Tags, Mode=OneWay}">
+                              <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                  <WrapPanel />
+                                </ItemsPanelTemplate>
+                              </ItemsControl.ItemsPanel>
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                  <StackPanel Margin="0,0,8,0" Orientation="Horizontal">
+                                    <ic:FluentIcon
+                                      VerticalAlignment="Center"
+                                      FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
+                                      Foreground="{Binding Brush}"
+                                      Icon="Tag"
+                                      IconVariant="Filled" />
+                                    <TextBlock
+                                      Margin="4,0,0,0"
+                                      VerticalAlignment="Center"
+                                      FontSize="{Binding Data.ListViewFontSize, Source={StaticResource CellDensityProxy}}"
+                                      Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                      Text="{Binding DisplayName, Mode=OneWay}" />
+                                  </StackPanel>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                          </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                      </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                  </DataGrid>
+                </DataTemplate>
+              </controls:DeferredContentControl.DeferredTemplate>
+            </controls:DeferredContentControl>
 
             <!--  ローディング表示  -->
             <Grid

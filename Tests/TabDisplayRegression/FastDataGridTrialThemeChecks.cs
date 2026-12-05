@@ -7,7 +7,7 @@ using Wpf.Ui.Appearance;
 
 internal static partial class Program
 {
-    private static void CheckDetailsTheme(Application app, WindowSettingsService service, DataGrid standard, FrameworkElement? trial, ExplorerPageViewModel pageModel)
+    private static void CheckDetailsTheme(Application app, WindowSettingsService service, DataGrid? standard, FrameworkElement? trial, ExplorerPageViewModel pageModel)
     {
         var original = ApplicationThemeManager.GetAppTheme();
         var settings = new WindowSettings { ThemeColorCode = "#CAE2F4", ThemeSecondaryColorCode = "#EFF6FC" };
@@ -52,23 +52,23 @@ internal static partial class Program
             var header = (SolidColorBrush)app.FindResource("FileDetailsHeaderBackgroundBrush");
             Assert(body.Color.R > header.Color.R && header.Color.R > navigation.R,
                 "The body is lighter than the header and the navigation surface.");
-            Assert(ReferenceEquals(standard.Background, body), "The standard DataGrid follows the current list palette.");
+            if (standard is not null) Assert(ReferenceEquals(standard.Background, body), "The standard DataGrid follows the current list palette.");
             var selection = (SolidColorBrush)app.FindResource("FileDetailsSelectionBackgroundBrush");
             var hover = (SolidColorBrush)app.FindResource("SubtleFillColorTertiaryBrush");
             Assert(hover.Color.A < selection.Color.A && selection.Color.A <= 25 &&
                 selection.Color.R == (body.Color.R < 64 ? 255 : 0),
                 "Selection has slightly more contrast than hover and preserves the list tint in both themes.");
-            if (standard.IsVisible)
+            if (standard?.IsVisible == true)
             {
                 var cell = Descendants<System.Windows.Controls.Primitives.DataGridColumnHeader>(standard).First(h => h.Column is not null);
                 var surface = (Panel)cell.Template.FindName("HeaderSurface", cell);
                 Assert(ReferenceEquals(surface.Background, header), "The standard header uses the shared list header colour.");
-                CheckStandardSelection(selection);
+                CheckStandardSelection(standard, selection);
             }
             return body.Color;
         }
 
-        void CheckStandardSelection(Brush selection)
+        void CheckStandardSelection(DataGrid standard, Brush selection)
         {
             var previous = pageModel.IsRowSelectionFirstColumnOnly;
             try

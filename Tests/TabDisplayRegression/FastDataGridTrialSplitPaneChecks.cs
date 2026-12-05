@@ -47,8 +47,8 @@ internal static partial class Program
                 Badges(left).Any(badge => badge.Opacity == 1), "Both split trials and the eligible pane badges are drawn.");
             var first = FindTrial(left)!;
             var second = FindTrial(right)!;
-            Assert(Descendants<DataGrid>(page).Count(grid => grid.Name == "SplitFileDataGrid" && !grid.IsVisible &&
-                grid.ItemsSource is null) == 2, "Each trial replaces its own standard details grid.");
+            Assert(!Descendants<DataGrid>(page).Any(grid => grid.Name == "SplitFileDataGrid" && (grid.IsVisible ||
+                grid.ItemsSource is not null)), "Each trial avoids displaying or attaching its standard DataGrid.");
             Assert(HasStatus(first) && leftSession.IsActive && leftSession.IsEligible &&
                 !HasStatus(second) && rightSession.IsActive && !rightSession.IsEligible && !Badges(right).Any(),
                 "Only the OneDrive pane shows status while both sessions remain active.");

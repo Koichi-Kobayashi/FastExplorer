@@ -1571,41 +1571,15 @@ namespace FastExplorer.Views.Pages
             }
             else if (propertyName == nameof(ExplorerPageViewModel.ActivePane))
             {
-                // ActivePaneが変更された場合、ListViewのキャッシュをクリアして、背景色を更新
-                // キャッシュをクリアすることで、確実に最新のListViewを取得できるようにする
-                _cachedLeftListView = null;
-                _cachedRightListView = null;
-                _cachedSinglePaneListView = null;
-
-                // UIスレッドで背景色を更新
-                // Dispatcher.BeginInvokeを使用して、UI更新後に確実に実行されるようにする
-                Dispatcher.BeginInvoke(new System.Action(() =>
-                {
-                    UpdateListViewBackgroundColors();
-                }), DispatcherPriority.Loaded);
-
-                // さらに、Render優先度でも実行（ListViewが表示された後に確実に更新されるようにする）
-                Dispatcher.BeginInvoke(new System.Action(() =>
-                {
-                    UpdateListViewBackgroundColors();
-                }), DispatcherPriority.Render);
+                UpdateListViewBackgroundColorsDelayed();
             }
             else if (propertyName == nameof(ExplorerPageViewModel.IsSplitPaneEnabled))
             {
-                // 分割ペインの有効/無効が変更された場合はキャッシュをクリア
-                _cachedLeftListView = null;
-                _cachedRightListView = null;
-                _cachedSinglePaneListView = null;
                 _cachedLeftTabControl = null;
                 _cachedRightTabControl = null;
                 _cachedSingleTabControl = null;
-                // ペインキャッシュもクリア（UI構造が変わるため）
                 _paneCache.Clear();
-                // UI構築完了後に背景色を更新（分割ペイン切り替え時）
-                Dispatcher.BeginInvoke(new System.Action(() =>
-                {
-                    UpdateListViewBackgroundColors();
-                }), DispatcherPriority.Loaded);
+                UpdateListViewBackgroundColorsDelayed();
             }
         }
 
@@ -1613,14 +1587,15 @@ namespace FastExplorer.Views.Pages
 
         #region 背景色管理
 
-        /// <summary>
-        /// ListViewの背景色を遅延更新します（複数の優先度で実行して確実に更新）
-        /// </summary>
+        private DispatcherOperation? _listBackgroundUpdate;
+
         private void UpdateListViewBackgroundColorsDelayed()
         {
-            // Loaded優先度で実行
-            Dispatcher.BeginInvoke(new System.Action(() =>
+            // 起動時のペイン復元で同じ更新が続いても、レイアウト後の走査はまとめて一度だけ行う。
+            _listBackgroundUpdate ??= Dispatcher.InvokeAsync(() =>
             {
+                _listBackgroundUpdate = null;
+                if (!IsLoaded) return;
                 _cachedLeftListView = null;
                 _cachedRightListView = null;
                 _cachedSinglePaneListView = null;
@@ -1628,13 +1603,7 @@ namespace FastExplorer.Views.Pages
                 _cachedRightDataGrid = null;
                 _cachedSinglePaneDataGrid = null;
                 UpdateListViewBackgroundColors();
-            }), DispatcherPriority.Loaded);
-
-            // Render優先度でも実行（ListViewが表示された後に確実に更新されるようにする）
-            Dispatcher.BeginInvoke(new System.Action(() =>
-            {
-                UpdateListViewBackgroundColors();
-            }), DispatcherPriority.Render);
+            }, DispatcherPriority.Loaded);
         }
 
         /// <summary>
@@ -6436,6 +6405,13 @@ namespace FastExplorer.Views.Pages
                 EndBoxSelection();
         }
 
+        private void DetailsHost_Loaded(object sender, RoutedEventArgs e)
+        {
+#if FASTDATAGRID_TRIAL
+            AttachFastDataGridTrial((FrameworkElement)sender);
+#endif
+        }
+
         /// <summary>
         /// タブの切り替えなどで生成されたDataGridにも終了コールバックを設定します。
         /// </summary>
@@ -6443,9 +6419,6 @@ namespace FastExplorer.Views.Pages
         {
             var dataGrid = (DataGrid)sender;
 
-#if FASTDATAGRID_TRIAL
-            AttachFastDataGridTrial(dataGrid);
-#endif
             DataGridDragDropBehavior.SetOnDropComplete(dataGrid, () =>
             {
                 ClearDataGridDragFeedback();
