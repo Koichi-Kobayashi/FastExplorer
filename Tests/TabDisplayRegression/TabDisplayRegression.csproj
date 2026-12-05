@@ -7,6 +7,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(EnableFastDataGridTrial)' == 'true'">
+    <DefineConstants>$(DefineConstants);FASTDATAGRID_TRIAL</DefineConstants>
+  </PropertyGroup>
   <ItemGroup><ProjectReference Include="../../FastExplorer/FastExplorer.csproj" /></ItemGroup>
   <ItemGroup>
     <Compile Include="../ShellOverlayRegression/AutomationShutdownChecks.cs" Link="AutomationShutdownChecks.cs" />

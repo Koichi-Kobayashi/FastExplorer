@@ -80,7 +80,7 @@ public partial class ExplorerPage
             var column = NameColumn(edit.Grid);
             // 行が移動したときだけ項目を引き直し、通常のスクロールでは行番号を再利用する。
             if (edit.Row >= source.Count || !ReferenceEquals(source[edit.Row], edit.Item))
-                edit.Row = source.View.IndexOf(edit.Item);
+                edit.Row = source.IndexOf(edit.Item);
             if (column < 0 || edit.Row < 0 || edit.Item.FullPath != edit.OldPath)
             {
                 CloseRename(restoreFocus: edit.Editor.IsKeyboardFocusWithin);

@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows.Input;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
+using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
 using TrialGrid = FastDataGrid.FastDataGrid;
 
@@ -17,9 +18,11 @@ public partial class ExplorerPage
     private static string? GetTrialDropDestination(TrialGrid trial, IReadOnlyList<FileSystemItem> source,
         ExplorerViewModel model, Point position)
     {
-        if (!trial.IsBodyPoint(position)) return null;
+        if (model.IsNetworkContainer || model.IsRecycleBinView || !trial.IsBodyPoint(position) ||
+            trial.HitTestGroupHeader(position) >= 0) return null;
         var row = HitTrialFileName(trial, position);
-        return row >= 0 && source[row].IsDirectory ? source[row].FullPath : model.CurrentPath;
+        if (row >= 0 && source[row].IsDirectory) return source[row].FullPath;
+        return model.IsTagView ? null : model.CurrentPath;
     }
 
     private static IDataObject? BuildTrialDragPayload(TrialGrid trial, ExplorerViewModel model,
@@ -28,7 +31,11 @@ public partial class ExplorerPage
         System.Collections.IList items = trial.IsRowSelected(row)
             ? trial.SelectedItems.ToArray()
             : new[] { source[row] };
-        return model.BuildDragPayload(items);
+        if (model.IsNetworkContainer) return null;
+        if (!model.IsRecycleBinView) return model.BuildDragPayload(items);
+        // ごみ箱からのドラッグには Shell のデータを使い、元のパスとして扱わない。
+        var service = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
+        return service?.CreateShellDataObjectForRecycleBinItems(items.OfType<FileSystemItem>().ToArray());
     }
 
     private sealed partial class DetailsGridTrial
@@ -67,7 +74,7 @@ public partial class ExplorerPage
 
         private void BeginFileDragPress(MouseButtonEventArgs e)
         {
-            if (grid is not { } trial || rows is not { } source) return;
+            if (grid is not { } trial || rows is not { } source || tab?.ViewModel.IsNetworkContainer != false) return;
             var point = e.GetPosition(trial);
             var row = HitTrialFileName(trial, point);
             if (row < 0 || !trial.CaptureMouse()) return;
@@ -105,11 +112,13 @@ public partial class ExplorerPage
 
             ClearFileDragPress(trial);
             e.Handled = true;
-            if (!ReferenceEquals(grid, trial) || rows is not { } source || tab?.ViewModel is not { } model) return;
-            var row = source.View.IndexOf(press.Item);
+            if (!ReferenceEquals(grid, trial) || rows is not { } source || tab is not { } target) return;
+            var model = target.ViewModel;
+            var row = source.IndexOf(press.Item);
             if (row < 0 || BuildTrialDragPayload(trial, model, source, row) is not { } data) return;
             try { DragDrop.DoDragDrop(trial, data, DragDropEffects.Copy | DragDropEffects.Move); }
             finally { page.ClearDataGridDragFeedback(); }
+            if (model.IsRecycleBinView) _ = RefreshRecycleBinAfterDragAsync(target);
         }
 
         private void ClearFileDragPress(TrialGrid trial)

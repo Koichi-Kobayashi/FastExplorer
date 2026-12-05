@@ -145,7 +145,7 @@ public partial class ExplorerPage
                 badge.Item = item;
                 badge.Height = iconSize;
                 Canvas.SetLeft(badge, origin.X);
-                Canvas.SetTop(badge, origin.Y + (row - first) * rowHeight + (rowHeight - iconSize) / 2);
+                Canvas.SetTop(badge, origin.Y + trial.GetRowVerticalOffset(row) - trial.GetRowVerticalOffset(first) + (rowHeight - iconSize) / 2);
             }
             firstDrawn = first;
             endDrawn = end;

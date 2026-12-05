@@ -24,9 +24,7 @@ public partial class ExplorerPage
         viewport = default;
         if (column < 0 || scroll.ViewportHeight <= 0 || !trial.IsVisible) return false;
         var offset = trial.VerticalOffset;
-        var height = trial.RowHeight;
-        int first = (int)Math.Min(trial.RowCount, Math.Floor(offset / height));
-        int end = (int)Math.Min(trial.RowCount, Math.Ceiling((offset + scroll.ViewportHeight) / height));
+        var (first, end) = trial.GetVisibleRowRange();
         if (first >= end) return false;
 
         var firstCell = trial.GetVisibleCellBounds(first, column);
@@ -36,7 +34,7 @@ public partial class ExplorerPage
         // 行や列の端が隠れている場合も、描画位置は実際のセル先頭から計算する。
         double clippedWidth = Math.Max(0, trial.HorizontalOffset - trial.Columns.Take(column).Sum(c => c.Width));
         viewport = new(first, end, new Rect(firstCell.TopLeft, lastCell.BottomRight),
-            firstCell.Left - clippedWidth, firstCell.Top - (offset - first * height));
+            firstCell.Left - clippedWidth, firstCell.Top - Math.Max(0, offset - trial.GetRowVerticalOffset(first)));
         return true;
     }
 
@@ -129,7 +127,7 @@ public partial class ExplorerPage
                 // スクロール中はアイコンの表示位置だけを変え、親の再レイアウトを要求しない。
                 var position = (TranslateTransform)icon.RenderTransform;
                 position.X = origin.X;
-                position.Y = origin.Y + (row - viewport.First) * trial.RowHeight;
+                position.Y = origin.Y + trial.GetRowVerticalOffset(row) - trial.GetRowVerticalOffset(viewport.First);
             }
             firstDrawn = viewport.First;
             endDrawn = viewport.End;

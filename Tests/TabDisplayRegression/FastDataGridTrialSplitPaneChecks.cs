@@ -115,9 +115,11 @@ internal static partial class Program
 
             right.ViewModel.SetGroupBy("Name");
             Pump();
-            Assert(FindTrial(right) is null && ReferenceEquals(FindTrial(left), first) &&
-                Descendants<DataGrid>(page).Any(grid => grid.IsVisible && ReferenceEquals(grid.DataContext, right)),
-                "Grouping falls back only on the affected side.");
+#if FASTDATAGRID_TRIAL
+            Assert(ReferenceEquals(FindTrial(right), second) && ReferenceEquals(FindTrial(left), first) &&
+                second is FastDataGrid.FastDataGrid { ItemsSource: FastDataGrid.IFastDataGridGroupedItems { GroupHeaders.Count: > 0 } },
+                "Grouping updates only the affected trial grid.");
+#endif
             right.ViewModel.SetGroupBy("None");
             SettleColumns(() => FindTrial(right)?.IsVisible == true, "Removing grouping restores only the right trial.");
             vm.ToggleSplitPaneCommand.Execute(null);

@@ -1,6 +1,4 @@
 #if FASTDATAGRID_TRIAL
-using System.Collections;
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
 using System.Windows.Automation;
@@ -26,9 +24,20 @@ public partial class ExplorerPage
             new DetailsGridTrial(this, host, detailsHost).Attach();
     }
 
+    private enum TrialViewKind { Files, RecycleBin, Tags, Network }
+
+    private static TrialViewKind GetTrialViewKind(ExplorerViewModel model)
+    {
+        if (model.IsRecycleBinView) return TrialViewKind.RecycleBin;
+        if (model.IsTagView) return TrialViewKind.Tags;
+        if (model.IsNetworkContainer) return TrialViewKind.Network;
+        return TrialViewKind.Files;
+    }
+
     private Task? OpenTrialHitAsync(TrialGrid trial, ExplorerTab targetTab, IReadOnlyList<FileSystemItem> source, Point point)
     {
-        if (!trial.IsBodyPoint(point)) return null;
+        if (targetTab.ViewModel.IsRecycleBinView || !trial.IsBodyPoint(point) ||
+            trial.HitTestGroupHeader(point) >= 0) return null;
         if (trial.HitTestCell(point) is { Row: >= 0 } hit)
         {
             if (trial.Columns[hit.Column].AutomationId == "name")
@@ -36,6 +45,7 @@ public partial class ExplorerPage
             // 列を入れ替えた場合も、現在の名前列より右にあるセルを余白として扱う。
             if (!trial.Columns.Take(hit.Column).Any(column => column.AutomationId == "name")) return null;
         }
+        if (targetTab.ViewModel.IsTagView) return null;
         return NavigateWithListFocusAsync(targetTab,
             () => targetTab.ViewModel.NavigateToParentDirectoryCommand.ExecuteAsync(null));
     }
@@ -43,13 +53,20 @@ public partial class ExplorerPage
     private bool ShowTrialContextMenu(TrialGrid trial, ExplorerTab targetTab, IReadOnlyList<FileSystemItem> source,
         Point point, Action<FileSystemItem> renameItem)
     {
-        if (_isShowingContextMenu || !trial.IsBodyPoint(point) || Window.GetWindow(trial) is not { } window)
+        if (_isShowingContextMenu || !trial.IsBodyPoint(point) || trial.HitTestGroupHeader(point) >= 0 || Window.GetWindow(trial) is not { } window)
             return false;
 
         var screenPoint = trial.PointToScreen(point);
         if (trial.HitTestCell(point) is not { Row: >= 0 } hit)
         {
-            var folderPath = targetTab.ViewModel.CurrentPath;
+            var model = targetTab.ViewModel;
+            if (model.IsNetworkContainer || model.IsRecycleBinView)
+            {
+                ShowNetworkContextMenu(model, null, trial);
+                return true;
+            }
+            if (model.IsTagView) return false;
+            var folderPath = model.CurrentPath;
             if (string.IsNullOrWhiteSpace(folderPath)) return false;
             ShowFolderContextMenuCore(folderPath, window, screenPoint, targetTab, null, null, trial);
             return true;
@@ -68,6 +85,7 @@ public partial class ExplorerPage
         private ExplorerTab? tab;
         private TrialGrid? grid;
         private IndexedFileView? rows;
+        private TrialViewKind viewKind;
         private TrialCloudStatus? cloudStatus;
         private TrialFileIcons? fileIcons;
         private bool publishingSelection;
@@ -160,6 +178,7 @@ public partial class ExplorerPage
                 case nameof(ExplorerViewModel.ViewMode):
                 case nameof(ExplorerViewModel.IsHomePage):
                 case nameof(ExplorerViewModel.IsNetworkContainer):
+                case nameof(ExplorerViewModel.IsNetworkRoot):
                 case nameof(ExplorerViewModel.IsTagView):
                 case nameof(ExplorerViewModel.IsRecycleBinView):
                 case nameof(ExplorerViewModel.IsGroupingEnabled):
@@ -180,11 +199,13 @@ public partial class ExplorerPage
                 RemoveGrid();
                 return;
             }
-            if (ReferenceEquals(rows?.View, view)) return;
+            var model = target.ViewModel;
+            var kind = GetTrialViewKind(model);
+            if (ReferenceEquals(rows?.View, view) && viewKind == kind) return;
             RemoveGrid();
 
-            var model = target.ViewModel;
-            var trial = CreateGrid(model, out var name);
+            viewKind = kind;
+            var trial = CreateGrid(model, kind, out var name);
             var indexed = new IndexedFileView(view);
             trial.DataContext = target;
             trial.ItemsSource = indexed;
@@ -204,12 +225,13 @@ public partial class ExplorerPage
             AttachFileDrag(trial);
             trial.MouseRightButtonUp += OpenContextMenu;
             trial.PreviewKeyDown += OpenByKeyboard;
-            cloudStatus = new TrialCloudStatus(trial, host, indexed, model, page.ViewModel.TabSettingsService);
+            if (kind == TrialViewKind.Files)
+                cloudStatus = new TrialCloudStatus(trial, host, indexed, model, page.ViewModel.TabSettingsService);
             host.Children.Add(trial);
             fileIcons = new TrialFileIcons(trial, host, indexed, name, page.TrialShellOverlayCache);
         }
 
-        private static TrialGrid CreateGrid(ExplorerViewModel model, out FastDataGridTextColumn name)
+        private static TrialGrid CreateGrid(ExplorerViewModel model, TrialViewKind kind, out FastDataGridTextColumn name)
         {
             var result = new TrialGrid
             {
@@ -218,7 +240,9 @@ public partial class ExplorerPage
                 HighlightSelectionByColumn = true,
                 CanUserSortColumns = true,
                 CanUserReorderColumns = true,
-                RowAutomationIdSelector = item => (item as FileSystemItem)?.FullPath
+                RowAutomationIdSelector = item => item is FileSystemItem file
+                    ? kind == TrialViewKind.RecycleBin ? $"{file.FullPath}|{file.DeletedDate.Ticks}" : file.FullPath
+                    : null
             };
             // リソースを直接参照し、設定画面がブラシを差し替えたときも表示中の一覧に反映する。
             result.SetResourceReference(TrialGrid.BackgroundProperty, "FileDetailsBackgroundBrush");
@@ -254,11 +278,22 @@ public partial class ExplorerPage
             name.LeadingImageSize = model.DetailsIconSize;
             // 名前の前に画像の幅を確保し、見えている行に ShellIconImage を配置する。
             name.LeadingImageSelector = _ => null;
-            AddText("size", "Size", "サイズ", nameof(FileSystemItem.FormattedSize), 100);
-            AddText("type", "Type", "種類", nameof(FileSystemItem.Extension), 90);
-            AddText("modified", "LastModified", "更新日時", nameof(FileSystemItem.FormattedDate), 200);
-            // タグ名は一覧が持つ表示用文字列を再利用し、セルごとのコントロール生成を避ける。
-            AddText("tags", "Tags", "タグ", nameof(FileSystemItem.TagsText), 150);
+            if (kind == TrialViewKind.RecycleBin)
+            {
+                AddText("original", "Location", "元の場所", nameof(FileSystemItem.OriginalPath), 420);
+                AddText("deleted", "DeletedDate", "削除日時", nameof(FileSystemItem.DeletedDateText), 160);
+            }
+            if (kind == TrialViewKind.Tags)
+                AddText("path", "FullPath", "フルパス", nameof(FileSystemItem.FullPath), 420);
+            if (kind != TrialViewKind.Network)
+            {
+                AddText("size", "Size", "サイズ", nameof(FileSystemItem.FormattedSize), 100);
+                AddText("type", "Type", "種類", nameof(FileSystemItem.Extension), 90);
+                AddText("modified", "LastModified", "更新日時", nameof(FileSystemItem.FormattedDate), 200);
+                // タグ名は一覧が持つ表示用文字列を再利用し、セルごとのコントロール生成を避ける。
+                if (kind != TrialViewKind.RecycleBin)
+                    AddText("tags", "Tags", "タグ", nameof(FileSystemItem.TagsText), 150);
+            }
             SetTrialGridLines(result, model);
             UpdateTrialSortIndicator(result, model);
             return result;
@@ -337,12 +372,22 @@ public partial class ExplorerPage
             if (e.Key == Key.F2)
             {
                 e.Handled = true;
-                if (!e.IsRepeat) BeginRename(trial);
+                if (!e.IsRepeat && !targetTab.ViewModel.IsRecycleBinView && !targetTab.ViewModel.IsNetworkContainer)
+                    BeginRename(trial);
+                return;
+            }
+            if (e.Key == Key.Delete && targetTab.ViewModel.IsRecycleBinView)
+            {
+                // 元のパスに同名ファイルがあっても、ごみ箱の項目だけを削除する。
+                e.Handled = true;
+                if (!e.IsRepeat && trial.SelectedItems.OfType<FileSystemItem>().ToArray() is { Length: > 0 } selected)
+                    await page.DeleteRecycleBinItemsAsync(selected, targetTab.ViewModel);
                 return;
             }
             if (e.Key != Key.Enter || trial.SelectedItem is not FileSystemItem item) return;
             e.Handled = true;
-            if (!e.IsRepeat && !renamePending) await page.OpenFileListItemAsync(targetTab, item);
+            if (!e.IsRepeat && !renamePending && !targetTab.ViewModel.IsRecycleBinView)
+                await page.OpenFileListItemAsync(targetTab, item);
         }
 
         private void RemoveGrid()
@@ -401,23 +446,5 @@ public partial class ExplorerPage
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
     }
 
-    private sealed class IndexedFileView : IReadOnlyList<FileSystemItem>, INotifyCollectionChanged, IDisposable
-    {
-        internal IndexedFileView(ListCollectionView view)
-        {
-            View = view;
-            CollectionChangedEventManager.AddHandler(view, ForwardChanges);
-        }
-
-        internal ListCollectionView View { get; }
-        // 表示済みの順序に直接アクセスし、一覧のコピーやフィルターの二重適用を避ける。
-        public int Count => View.Count;
-        public FileSystemItem this[int index] => (FileSystemItem)View.GetItemAt(index);
-        public event NotifyCollectionChangedEventHandler? CollectionChanged;
-        public IEnumerator<FileSystemItem> GetEnumerator() => View.Cast<FileSystemItem>().GetEnumerator();
-        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-        private void ForwardChanges(object? sender, NotifyCollectionChangedEventArgs e) => CollectionChanged?.Invoke(this, e);
-        public void Dispose() => CollectionChangedEventManager.RemoveHandler(View, ForwardChanges);
-    }
 }
 #endif

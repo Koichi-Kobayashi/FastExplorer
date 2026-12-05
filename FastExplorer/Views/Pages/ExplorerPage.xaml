@@ -1784,6 +1784,9 @@
                   <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetails}" />
                   <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></Setter.Value></Setter>
                 </DataTrigger>
+                <DataTrigger Binding="{local:TrialDetailsLayoutBinding}" Value="True">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
               </Style.Triggers>
             </Style>
           </ListView.Style>
@@ -3312,6 +3315,9 @@
                       <Setter Property="ItemTemplate" Value="{StaticResource NetworkDeviceTemplate}" />
                       <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetailsNormal}" />
                       <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></Setter.Value></Setter>
+                    </DataTrigger>
+                    <DataTrigger Binding="{local:TrialDetailsLayoutBinding}" Value="True">
+                      <Setter Property="Visibility" Value="Collapsed" />
                     </DataTrigger>
                   </Style.Triggers>
                 </Style>

@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
@@ -98,8 +99,11 @@ internal static partial class Program
                 CheckTrialFileDragDrop(page, tab, TrialVisual()!, folder);
                 model.SetGroupBy("Name");
                 Pump();
-                Assert(TrialVisual() is null && StandardVisual() is { IsVisible: true } fallback && ReferenceEquals(fallback.ItemsSource, view),
-                    "Grouping opens the standard DataGrid with the original view binding.");
+#if FASTDATAGRID_TRIAL
+                Assert(TrialVisual() is FastDataGrid.FastDataGrid
+                    { ItemsSource: FastDataGrid.IFastDataGridGroupedItems { GroupHeaders.Count: > 0 } } &&
+                    StandardVisual()?.IsVisible != true, "Grouping stays on the trial grid.");
+#endif
                 model.SetGroupBy("None");
                 Pump();
                 Assert(TrialVisual() is not null, "Removing grouping reactivates the trial.");
@@ -109,6 +113,9 @@ internal static partial class Program
                     "Navigation to another folder starts at the top of the trial list.");
                 CheckTrialDownloadsTabSwitch(page, vm, tab, service, root);
                 CheckTrialSplitPanes(page, window, vm, tab, service, root);
+#if FASTDATAGRID_TRIAL
+                CheckTrialVirtualViews(page, vm, tab, service, folder);
+#endif
             }
             else
             {
@@ -131,6 +138,83 @@ internal static partial class Program
             .SingleOrDefault(element => AutomationProperties.GetAutomationId(element) == "FastDataGridTrial");
         static double Median(List<double> times) => times.Order().ElementAt(times.Count / 2);
     }
+
+#if FASTDATAGRID_TRIAL
+    private static void CheckTrialVirtualViews(ExplorerPage page, ExplorerPageViewModel owner,
+        ExplorerTab normal, WindowSettingsService service, string folder)
+    {
+        var tab = Tab("Virtual views", service);
+        var model = tab.ViewModel;
+        model.ViewMode = ViewMode.Details;
+        owner.Tabs.Add(tab);
+        owner.SelectedTab = tab;
+        try
+        {
+            Await(model.TryNavigateToPathAsync(folder));
+            Pump();
+            var normalGrid = Trial();
+            model.IsRecycleBinView = true;
+            Pump();
+            var recycle = Trial();
+            Assert(!ReferenceEquals(normalGrid, recycle) &&
+                recycle.Columns.Any(column => column.AutomationId == "original") &&
+                recycle.Columns.Any(column => column.AutomationId == "deleted"),
+                "Recycle Bin uses its own location and deletion columns.");
+            int confirmationRequests = 0;
+            model.ConfirmRecycleBinDeletionOverride = _ =>
+            {
+                confirmationRequests++;
+                return Task.FromResult(false);
+            };
+            recycle.SelectedIndex = 0;
+            var delete = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(recycle)!, 0, Key.Delete)
+                { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            recycle.RaiseEvent(delete);
+            Pump();
+            Assert(delete.Handled && confirmationRequests == 1 && recycle.SelectedIndex == 0,
+                "Delete uses Recycle Bin confirmation and cancel keeps the selected entry.");
+            model.IsRecycleBinView = false;
+            model.IsTagView = true;
+            Pump();
+            var tags = Trial();
+            Assert(tags.Columns.Any(column => column.AutomationId == "path") &&
+                tags.Columns.All(column => column.AutomationId != "deleted"),
+                "Tag results show the full path and use their own column set.");
+            model.IsTagView = false;
+
+            var server = new FileSystemItem { Name = "MockServer", FullPath = @"\\MockServer",
+                IsDirectory = true, Kind = FileSystemItemKind.NetworkComputer };
+            var share = new FileSystemItem { Name = "Share", FullPath = @"\\MockServer\Share",
+                IsDirectory = true, Kind = FileSystemItemKind.NetworkShare };
+            model.NetworkItemsLoader = (path, _) => Task.FromResult<IReadOnlyList<FileSystemItem>>(
+                NetworkBrowserService.IsRoot(path) ? [server] : [share]);
+            model.ViewMode = ViewMode.Content;
+            Await(model.NavigateToDirectoryAsync(NetworkBrowserService.RootPath));
+            Pump();
+            var network = Trial();
+            Assert(network.RowCount == 1 && network.Columns.Count == 1 &&
+                network.ItemsSource is FastDataGrid.IFastDataGridGroupedItems { GroupHeaders.Count: 1 },
+                "Network root uses the category headings and a single name column.");
+            Assert(!Descendants<ListView>(page).Any(list => list.IsVisible && ReferenceEquals(list.DataContext, tab)),
+                "The trial network grid is the only visible listing.");
+            model.ViewMode = ViewMode.Details;
+            Await(model.NavigateToItemCommand.ExecuteAsync(server));
+            Pump();
+            Assert(Trial() is { RowCount: 1 } shares && shares.ItemsSource is IReadOnlyList<FileSystemItem> items && ReferenceEquals(items[0], share),
+                "Opening a network computer displays its shares in the trial.");
+        }
+        finally
+        {
+            owner.SelectedTab = normal;
+            owner.Tabs.Remove(tab);
+            Pump();
+        }
+
+        FastDataGrid.FastDataGrid Trial() => Descendants<FastDataGrid.FastDataGrid>(page)
+            .Single(grid => grid.IsVisible && ReferenceEquals(grid.DataContext, tab));
+    }
+
+#endif
 
     private static void CheckTrialDownloadsTabSwitch(ExplorerPage page, ExplorerPageViewModel vm,
         ExplorerTab normal, WindowSettingsService service, string root)
@@ -166,10 +250,18 @@ internal static partial class Program
             Select(downloads);
             Pump();
             Assert(logicalTreeErrors == 0, "Switching side tabs must not remove the trial grid during WPF's inherited-data walk.");
-            Assert(ReferenceEquals(vm.SelectedTab, downloads) && !TrialVisible() &&
-                Descendants<DataGrid>(page).Any(grid => grid.Name == "FileDataGrid" && grid.IsVisible &&
-                    ReferenceEquals(grid.ItemsSource, downloadsView)),
-                "Grouped Downloads shows its standard DataGrid and original binding.");
+#if FASTDATAGRID_TRIAL
+            var grid = Descendants<FastDataGrid.FastDataGrid>(page).Single(grid => grid.IsVisible);
+            Assert(ReferenceEquals(vm.SelectedTab, downloads) && grid.ItemsSource is FastDataGrid.IFastDataGridGroupedItems,
+                "Grouped Downloads is displayed by the trial.");
+            var groups = (FastDataGrid.IFastDataGridGroupedItems)grid.ItemsSource!;
+            Assert(groups.GroupHeaders is [{ FirstRow: 0, IsExpanded: true, SelectionLabel: "1" }] && grid.RowCount == 1,
+                "Downloads starts expanded with its date heading.");
+            grid.SetGroupExpanded(0, false);
+            Assert(grid.RowCount == 0 && groups.GroupHeaders is [{ IsExpanded: false }], "Collapse retains the date heading.");
+            grid.SetGroupExpanded(0, true);
+            Assert(grid.RowCount == 1 && groups.GroupHeaders is [{ IsExpanded: true }], "Expand restores the download.");
+#endif
 
             Select(normal);
             Pump();

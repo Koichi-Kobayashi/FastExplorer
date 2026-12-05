@@ -30,6 +30,9 @@ public partial class ExplorerPage
             "size" => "Size",
             "type" => nameof(FileSystemItem.Extension),
             "tags" => nameof(FileSystemItem.TagsText),
+            "path" => nameof(FileSystemItem.FullPath),
+            "original" => nameof(FileSystemItem.OriginalPath),
+            "deleted" => nameof(FileSystemItem.DeletedDate),
             _ => null
         };
 
@@ -75,13 +78,13 @@ public partial class ExplorerPage
             // Reset 中は選択の一時的な消失を VM に送らず、更新済みの一覧で同じ項目を選び直す。
             var selected = model.SelectedItems;
             if (selected.Count == 0) return;
-            var primary = model.SelectedItem is { } item ? source.View.IndexOf(item) : -1;
+            var primary = model.SelectedItem is { } item ? source.IndexOf(item) : -1;
             refreshDepth++;
             try
             {
                 if (selected.Count == 1)
                 {
-                    trial.SelectedIndex = primary >= 0 ? primary : source.View.IndexOf(selected[0]);
+                    trial.SelectedIndex = primary >= 0 ? primary : source.IndexOf(selected[0]);
                 }
                 else
                 {
@@ -89,7 +92,7 @@ public partial class ExplorerPage
                     if (selected.Count <= 8)
                     {
                         foreach (var selectedItem in selected)
-                            if (source.View.IndexOf(selectedItem) is >= 0 and var index) indices.Add(index);
+                            if (source.IndexOf(selectedItem) is >= 0 and var index) indices.Add(index);
                     }
                     else
                     {

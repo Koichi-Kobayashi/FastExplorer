@@ -90,7 +90,7 @@ internal static partial class Program
                 ShowActivated = false, ShowInTaskbar = false };
             observedPage = page;
             firstLoaded.Clear();
-            bool expectTrial = trialEnabled && !grouped;
+            bool expectTrial = trialEnabled;
             long start = Stopwatch.GetTimestamp();
             double firstLayout = -1;
             page.LayoutUpdated += ObserveLayout;
@@ -108,13 +108,14 @@ internal static partial class Program
                     Assert(!Descendants<DataGrid>(page).Any(grid => grid.Name is "FileDataGrid" or "SplitFileDataGrid"),
                         "FastDataGrid startup does not construct the standard grid.");
                     var model = tabs[0].ViewModel;
-                    model.SetGroupBy("Name");
-                    SettleColumns(() => Descendants<DataGrid>(page).Count(grid => grid.IsVisible && ReferenceEquals(grid.DataContext, tabs[0])) == 1,
-                        "Enabling groups realizes the standard grid in the affected pane.");
-                    model.SetGroupBy("None");
-                    SettleColumns(() => Descendants<FrameworkElement>(page).Any(element => element.IsVisible &&
-                        ReferenceEquals(element.DataContext, tabs[0]) && AutomationProperties.GetAutomationId(element) == "FastDataGridTrial"),
-                        "Disabling groups restores FastDataGrid in the same pane.");
+#if FASTDATAGRID_TRIAL
+                    var grid = Descendants<FastDataGrid.FastDataGrid>(page).Single(element => element.IsVisible &&
+                        ReferenceEquals(element.DataContext, tabs[0]));
+                    model.SetGroupBy(grouped ? "None" : "Name");
+                    SettleColumns(() => grid.ItemsSource is FastDataGrid.IFastDataGridGroupedItems groups &&
+                        (groups.GroupHeaders.Count != 0) == !grouped && grid.IsVisible,
+                        "Switching groups keeps FastDataGrid in the same pane.");
+#endif
                 }
                 if (!record || grouped)
                     Console.WriteLine($"LAYOUT split={split} grouped={grouped} first={firstLayout:F2} ms " +

@@ -32,7 +32,8 @@ public sealed class TrialDetailsLayoutBinding : MultiBinding
         foreach (var property in new[]
         {
             nameof(ExplorerViewModel.ViewMode), nameof(ExplorerViewModel.IsHomePage), nameof(ExplorerViewModel.IsNetworkContainer),
-            nameof(ExplorerViewModel.IsTagView), nameof(ExplorerViewModel.IsRecycleBinView), nameof(ExplorerViewModel.IsGroupingEnabled),
+            nameof(ExplorerViewModel.IsNetworkRoot), nameof(ExplorerViewModel.IsTagView), nameof(ExplorerViewModel.IsRecycleBinView),
+            nameof(ExplorerViewModel.IsGroupingEnabled),
             nameof(ExplorerViewModel.FilteredItemsView)
         })
             Bindings.Add(new Binding($"ViewModel.{property}"));
@@ -41,9 +42,8 @@ public sealed class TrialDetailsLayoutBinding : MultiBinding
     internal static ListCollectionView? GetView(ExplorerViewModel? model) =>
         model is
         {
-            ViewMode: ViewMode.Details, IsHomePage: false, IsNetworkContainer: false, IsTagView: false,
-            IsRecycleBinView: false, IsGroupingEnabled: false, FilteredItemsView: ListCollectionView view
-        } && view.GroupDescriptions.Count == 0 ? view : null;
+            IsHomePage: false, FilteredItemsView: ListCollectionView view
+        } && (model.ViewMode == ViewMode.Details || model.IsNetworkRoot) ? view : null;
 
     private sealed class InitialVisibilityConverter : IMultiValueConverter
     {
