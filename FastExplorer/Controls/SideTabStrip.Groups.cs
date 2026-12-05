@@ -12,6 +12,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using FastExplorer.Models;
 using Wpf.Ui.Controls;
+using Button = System.Windows.Controls.Button;
 
 namespace FastExplorer.Controls;
 
@@ -154,6 +155,49 @@ public partial class SideTabStrip
             return section;
         }
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
+    }
+
+    private FrameworkElement? FindGroupedKeyboardTarget(ListBoxItem? current, FrameworkElement source, int direction)
+    {
+        if (_groupView?.Groups is not { } groups ||
+            FindAncestor<GroupItem>(source)?.Content is not CollectionViewGroup section ||
+            section.Name is not SideGroupSection name)
+            return null;
+
+        // グループの表示順と折りたたみ状態から移動先を決め、未生成の行や見出しも扱う。
+        if (current?.DataContext is ExplorerTab tab)
+        {
+            int next = section.Items.IndexOf(tab) + direction;
+            if (next >= 0 && next < section.Items.Count && section.Items[next] is ExplorerTab member)
+                return RevealTabRow(member);
+            if (direction < 0 && name.Group != null) return RevealGroupHeader(section);
+        }
+        else if (direction > 0 && name.Group?.IsExpanded == true && section.Items[0] is ExplorerTab first)
+        {
+            return RevealTabRow(first);
+        }
+
+        int index = groups.IndexOf(section) + direction;
+        if (index < 0 || index >= groups.Count || groups[index] is not CollectionViewGroup neighbor ||
+            neighbor.Name is not SideGroupSection neighborName)
+            return null;
+        if (neighborName.Group is { } group && (direction > 0 || !group.IsExpanded))
+            return RevealGroupHeader(neighbor);
+        int memberIndex = direction > 0 ? 0 : neighbor.Items.Count - 1;
+        return neighbor.Items[memberIndex] is ExplorerTab edge ? RevealTabRow(edge) : null;
+    }
+
+    private Button? RevealGroupHeader(CollectionViewGroup section)
+    {
+        if (TabList.ItemContainerGenerator.ContainerFromItem(section) is not GroupItem)
+        {
+            // WPF の ScrollIntoView は項目を受け取るため、最初の所属タブから見出しを実体化する。
+            TabList.ScrollIntoView(section.Items[0]);
+            TabList.UpdateLayout();
+        }
+
+        var container = TabList.ItemContainerGenerator.ContainerFromItem(section) as GroupItem;
+        return container?.Template?.FindName("GroupHeader", container) as Button;
     }
 
     private void GroupHeader_Click(object sender, RoutedEventArgs e)

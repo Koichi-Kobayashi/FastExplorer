@@ -86,6 +86,11 @@ internal static partial class Program
             {
                 CheckTabSelectionHistory(service, root);
             }
+            else if (args.Contains("--side-tab-performance"))
+            {
+                ConfigurePageResources(app);
+                CheckSideTabVirtualization(service, args.Contains("--baseline"));
+            }
             else if (args.Contains("--side-tab-keys-only"))
             {
                 CheckLayout(app, service, "Light");
@@ -806,7 +811,7 @@ internal static partial class Program
         var selected = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(list.SelectedItem);
         var selectedBorder = (Border)selected.Template.FindName("TabBorder", selected);
         var selectedIndicator = (Border)selected.Template.FindName("SelectionIndicator", selected);
-        var other = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(0);
+        var other = Descendants<ListBoxItem>(list).First(row => row.IsVisible && !row.IsSelected);
         var otherBorder = (Border)other.Template.FindName("TabBorder", other);
         try
         {
@@ -882,8 +887,8 @@ internal static partial class Program
             var horizontal = (ScrollBar)strip.FindName("HorizontalBar");
             var titleViewers = Descendants<ScrollViewer>(list).Where(s => s.Name == "TitleScrollViewer").ToArray();
             Assert(horizontal.IsVisible && horizontal.Maximum > 0 && scroll.ScrollableHeight > 0, "Long names and many tabs offer horizontal and vertical scrolling together");
-            var firstRow = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(0);
-            var firstTitle = titleViewers[0];
+            var firstRow = Descendants<ListBoxItem>(list).First(item => item.IsVisible && !item.IsSelected);
+            var firstTitle = Descendants<ScrollViewer>(firstRow).Single(viewer => viewer.Name == "TitleScrollViewer");
             var trimmedTitle = (TextBlock)firstTitle.Template.FindName("TrimmedTitle", firstTitle);
             Assert(trimmedTitle.IsVisible && trimmedTitle.TextTrimming == TextTrimming.CharacterEllipsis,
                 "Overflowing titles show an ellipsis at the start of the horizontal range");

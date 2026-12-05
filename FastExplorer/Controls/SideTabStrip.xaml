@@ -100,11 +100,14 @@
       PreviewKeyDown="Tabs_PreviewKeyDown"
       PreviewMouseLeftButtonDown="Tabs_MouseDown"
       PreviewMouseMove="Tabs_MouseMove"
-      ScrollViewer.CanContentScroll="False"
+      ScrollViewer.CanContentScroll="True"
       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
       ScrollViewer.VerticalScrollBarVisibility="Auto"
       SelectedItem="{Binding Owner.SelectedItem, ElementName=Strip, Mode=TwoWay}"
-      VirtualizingPanel.IsVirtualizing="False">
+      VirtualizingPanel.IsVirtualizing="True"
+      VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+      VirtualizingPanel.ScrollUnit="Pixel"
+      VirtualizingPanel.VirtualizationMode="Recycling">
       <ListBox.Resources>
         <!-- Leave the item/group panels intact; reserve an append drop gutter
              outside the viewport, still inside the list's drop surface. -->
@@ -120,59 +123,62 @@
                 <Setter.Value>
                   <ControlTemplate TargetType="GroupItem">
                     <StackPanel>
-                      <Button x:Name="GroupHeader" Style="{DynamicResource DefaultButtonStyle}" Margin="5,5,5,2"
-                        Height="30" Padding="7,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                        Tag="{Binding Name.Group}" Click="GroupHeader_Click" PreviewMouseLeftButtonDown="GroupHeader_MouseDown"
-                        PreviewMouseMove="GroupHeader_MouseMove" ContextMenuOpening="GroupHeader_ContextMenuOpening">
-                        <Button.Template>
-                          <ControlTemplate TargetType="Button">
-                            <Border x:Name="GroupHeaderSurface" Background="Transparent" Padding="{TemplateBinding Padding}"
-                              CornerRadius="{StaticResource SideTabCornerRadius}">
-                              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
-                            </Border>
-                            <ControlTemplate.Triggers>
-                              <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="GroupHeaderSurface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
-                              </Trigger>
-                              <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="GroupHeaderSurface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
-                              </Trigger>
-                              <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="GroupHeaderSurface" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
-                              </Trigger>
-                            </ControlTemplate.Triggers>
-                          </ControlTemplate>
-                        </Button.Template>
-                        <Grid>
-                          <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="18" />
-                            <ColumnDefinition Width="15" />
-                            <ColumnDefinition Width="*" />
-                          </Grid.ColumnDefinitions>
-                          <ui:SymbolIcon x:Name="Arrow" Symbol="ChevronDown12" FontSize="12" HorizontalAlignment="Left"
-                            VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                          <Border Grid.Column="1" Width="8" Height="8" CornerRadius="4" HorizontalAlignment="Left"
-                            Background="{Binding Name.Group.Color, Converter={StaticResource GroupColorConverter}}"/>
-                          <TextBlock Grid.Column="2" Text="{Binding Name.Group.Header}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Name.Group.Header}">
-                            <TextBlock.Style>
-                              <Style TargetType="TextBlock">
-                                <Setter Property="FontWeight" Value="SemiBold" />
-                                <Style.Triggers>
-                                  <DataTrigger Value="True">
-                                    <DataTrigger.Binding>
-                                      <MultiBinding Converter="{StaticResource GroupSelectedConverter}">
-                                        <Binding Path="Name.Group.Id"/>
-                                        <Binding Path="SelectedItem.GroupId" RelativeSource="{RelativeSource AncestorType=ListBox}"/>
-                                      </MultiBinding>
-                                    </DataTrigger.Binding>
-                                    <Setter Property="FontWeight" Value="Bold"/>
-                                  </DataTrigger>
-                                </Style.Triggers>
-                              </Style>
-                            </TextBlock.Style>
-                          </TextBlock>
-                        </Grid>
-                      </Button>
+                      <!-- グループのヘッダー高を仮想化パネルのスクロール範囲に含める。 -->
+                      <Grid x:Name="PART_Header">
+                        <Button x:Name="GroupHeader" Style="{DynamicResource DefaultButtonStyle}" Margin="5,5,5,2"
+                          Height="30" Padding="7,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                          Tag="{Binding Name.Group}" Click="GroupHeader_Click" PreviewMouseLeftButtonDown="GroupHeader_MouseDown"
+                          PreviewMouseMove="GroupHeader_MouseMove" ContextMenuOpening="GroupHeader_ContextMenuOpening">
+                          <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                              <Border x:Name="GroupHeaderSurface" Background="Transparent" Padding="{TemplateBinding Padding}"
+                                CornerRadius="{StaticResource SideTabCornerRadius}">
+                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+                              </Border>
+                              <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                  <Setter TargetName="GroupHeaderSurface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                  <Setter TargetName="GroupHeaderSurface" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                  <Setter TargetName="GroupHeaderSurface" Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+                                </Trigger>
+                              </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                          </Button.Template>
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="18" />
+                              <ColumnDefinition Width="15" />
+                              <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <ui:SymbolIcon x:Name="Arrow" Symbol="ChevronDown12" FontSize="12" HorizontalAlignment="Left"
+                              VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <Border Grid.Column="1" Width="8" Height="8" CornerRadius="4" HorizontalAlignment="Left"
+                              Background="{Binding Name.Group.Color, Converter={StaticResource GroupColorConverter}}"/>
+                            <TextBlock Grid.Column="2" Text="{Binding Name.Group.Header}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Name.Group.Header}">
+                              <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                  <Setter Property="FontWeight" Value="SemiBold" />
+                                  <Style.Triggers>
+                                    <DataTrigger Value="True">
+                                      <DataTrigger.Binding>
+                                        <MultiBinding Converter="{StaticResource GroupSelectedConverter}">
+                                          <Binding Path="Name.Group.Id"/>
+                                          <Binding Path="SelectedItem.GroupId" RelativeSource="{RelativeSource AncestorType=ListBox}"/>
+                                        </MultiBinding>
+                                      </DataTrigger.Binding>
+                                      <Setter Property="FontWeight" Value="Bold"/>
+                                    </DataTrigger>
+                                  </Style.Triggers>
+                                </Style>
+                              </TextBlock.Style>
+                            </TextBlock>
+                          </Grid>
+                        </Button>
+                      </Grid>
                       <ItemsPresenter x:Name="Members"/>
                     </StackPanel>
                     <ControlTemplate.Triggers>

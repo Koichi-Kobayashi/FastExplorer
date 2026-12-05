@@ -116,44 +116,31 @@ public partial class SideTabStrip : UserControl
             e.Key is not (Key.Up or Key.Down)) return;
 
         var source = e.OriginalSource as DependencyObject;
-        FrameworkElement? current = GetTabRow(source);
-        if (current == null && FindAncestor<Button>(source) is { Name: "GroupHeader", Tag: Wpf.Ui.Controls.TabGroup } header)
-            current = header;
-        if (current == null) return;
+        var current = GetTabRow(source);
+        int direction = e.Key == Key.Up ? -1 : 1;
+        FrameworkElement? target;
+        if (TabList.IsGrouping)
+        {
+            var header = FindAncestor<Button>(source);
+            if (current == null && header is not { Name: "GroupHeader", Tag: Wpf.Ui.Controls.TabGroup }) return;
+            target = FindGroupedKeyboardTarget(current, (FrameworkElement?)current ?? header!, direction);
+        }
+        else
+        {
+            if (current == null) return;
+            // 仮想化された行の生成順に依存せず、項目順にカーソルを移動する。
+            int currentIndex = TabList.ItemContainerGenerator.IndexFromContainer(current);
+            int nextIndex = currentIndex + direction;
+            if (currentIndex < 0 || nextIndex < 0 || nextIndex >= TabList.Items.Count) return;
+            target = TabList.Items[nextIndex] is ExplorerTab nextTab ? RevealTabRow(nextTab) : null;
+        }
 
-        // Directional navigation also filters on IsTabStop. Walk the rendered rows
-        // and group headers so unselected rows stay out of the Tab key sequence.
-        var entries = GetVisibleKeyboardEntries(TabList).ToList();
-        int index = entries.IndexOf(current);
-        int next = index + (e.Key == Key.Up ? -1 : 1);
-        // Leave boundary traversal to the existing WPF navigation.
-        if (index < 0 || next < 0 || next >= entries.Count) return;
-
+        if (target == null) return;
         e.Handled = true;
-        var target = entries[next];
         if (!target.Focus()) return;
-        if (target is ListBoxItem { IsSelected: false } row &&
-            TabList.ItemContainerGenerator.ItemFromContainer(row) is ExplorerTab tab)
+        if (target is ListBoxItem { IsSelected: false, DataContext: ExplorerTab tab })
             TabList.SetCurrentValue(Selector.SelectedItemProperty, tab);
         target.BringIntoView();
-    }
-
-    private static IEnumerable<FrameworkElement> GetVisibleKeyboardEntries(DependencyObject parent)
-    {
-        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
-        {
-            var child = VisualTreeHelper.GetChild(parent, i);
-            if (child is UIElement { IsVisible: false }) continue;
-            if (child is ListBoxItem or Button { Name: "GroupHeader", Tag: Wpf.Ui.Controls.TabGroup })
-            {
-                var entry = (FrameworkElement)child;
-                if (entry.IsEnabled && entry.Focusable) yield return entry;
-            }
-            else
-            {
-                foreach (var entry in GetVisibleKeyboardEntries(child)) yield return entry;
-            }
-        }
     }
 
     internal ListBoxItem? GetTabRow(DependencyObject? source)
@@ -174,12 +161,28 @@ public partial class SideTabStrip : UserControl
     internal void RevealTab(ExplorerTab tab, bool focusRow = false)
     {
         if (!IsLoaded || !IsVisible || Mode != TabDisplayMode.Side || TabList.SelectedItem != tab) return;
+        if (focusRow)
+        {
+            RevealTabRow(tab)?.Focus();
+            return;
+        }
+        if (TabList.ItemContainerGenerator.ContainerFromItem(tab) is ListBoxItem { IsVisible: true } row &&
+            TabHeaderViewport.Contains(row, Orientation.Vertical)) return;
+        TabList.ScrollIntoView(tab);
+    }
+
+    private ListBoxItem? RevealTabRow(ExplorerTab tab)
+    {
         if (TabList.ItemContainerGenerator.ContainerFromItem(tab) is ListBoxItem { IsVisible: true } row)
         {
-            if (focusRow) row.Focus();
-            if (TabHeaderViewport.Contains(row, Orientation.Vertical)) return;
+            if (!TabHeaderViewport.Contains(row, Orientation.Vertical)) row.BringIntoView();
+            return row;
         }
+
+        // キーボードフォーカスを渡す前に、仮想化された行を表示範囲へ取り込む。
         TabList.ScrollIntoView(tab);
+        TabList.UpdateLayout();
+        return TabList.ItemContainerGenerator.ContainerFromItem(tab) as ListBoxItem;
     }
 
     private void AddTabButton_Click(object sender, RoutedEventArgs e)
@@ -234,6 +237,7 @@ public partial class SideTabStrip : UserControl
     private void Owner_LayoutUpdated(object? sender, EventArgs e)
     {
         UpdatePresentation(); // Also handles a template being reapplied after a theme change.
+        if (!IsVisible) return;
         RefreshScrollViewer();
         if (Parent is FrameworkElement parent)
             MaxWidth = Math.Max(MinWidth, Math.Min(320, parent.ActualWidth * .45));
@@ -245,15 +249,20 @@ public partial class SideTabStrip : UserControl
 
     private void RefreshHorizontalRange()
     {
-        var viewers = TitleViewers().ToArray();
-        double maximum = viewers.Length == 0 ? 0 : viewers.Max(viewer => viewer.ScrollableWidth);
+        double maximum = 0;
+        double viewport = double.PositiveInfinity;
+        // 再利用した行に横スクロール位置を引き継ぎながら、生成済みのタイトルだけで範囲を求める。
+        foreach (var viewer in TitleViewers())
+        {
+            maximum = Math.Max(maximum, viewer.ScrollableWidth);
+            viewport = Math.Min(viewport, viewer.ViewportWidth);
+            double offset = Math.Min(HorizontalBar.Value, viewer.ScrollableWidth);
+            if (Math.Abs(viewer.HorizontalOffset - offset) > .5) viewer.ScrollToHorizontalOffset(offset);
+        }
         HorizontalBar.Maximum = maximum;
         HorizontalBar.Visibility = maximum > .5 ? Visibility.Visible : Visibility.Collapsed;
-        HorizontalBar.ViewportSize = viewers.Length == 0 ? 0 : viewers.Min(viewer => viewer.ViewportWidth);
+        HorizontalBar.ViewportSize = double.IsFinite(viewport) ? viewport : 0;
         HorizontalBar.LargeChange = Math.Max(16, HorizontalBar.ViewportSize);
-        foreach (var viewer in viewers)
-            if (Math.Abs(viewer.HorizontalOffset - Math.Min(HorizontalBar.Value, viewer.ScrollableWidth)) > .5)
-                viewer.ScrollToHorizontalOffset(HorizontalBar.Value);
     }
 
     private void HorizontalBar_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -271,7 +280,7 @@ public partial class SideTabStrip : UserControl
 
     private void RefreshScrollViewer()
     {
-        var current = FindChild<ScrollViewer>(TabList);
+        var current = TabList.Template?.FindName("PART_ContentHost", TabList) as ScrollViewer ?? FindChild<ScrollViewer>(TabList);
         if (ReferenceEquals(current, _scroll)) return;
         if (_scroll != null) _scroll.ScrollChanged -= ScrollChanged;
         _scroll = current;
@@ -307,7 +316,7 @@ public partial class SideTabStrip : UserControl
         ClearDropFeedback();
         if (!IsVisible || _restoring || Mode != TabDisplayMode.Side) return;
         // A detached viewer can report offset zero while its replacement is being constructed.
-        if (!ReferenceEquals(sender, FindChild<ScrollViewer>(TabList))) return;
+        if (!ReferenceEquals(e.OriginalSource, _scroll) || _scroll?.IsDescendantOf(TabList) != true) return;
         if (e.ExtentHeightChange != 0) QueueRestore();
         else StoreOffset();
     }
