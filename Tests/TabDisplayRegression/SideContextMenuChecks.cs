@@ -21,8 +21,42 @@ using TabView = Wpf.Ui.Controls.TabView;
 
 internal static partial class Program
 {
+    private static void CheckSideContextMenuDuringContainerPreparation()
+    {
+        using var trace = new StringWriter();
+        using var listener = new TextWriterTraceListener(trace);
+        var bindingSource = PresentationTraceSources.DataBindingSource;
+        var previousLevel = bindingSource.Switch.Level;
+        bindingSource.Switch.Level = SourceLevels.Error;
+        bindingSource.Listeners.Add(listener);
+        try
+        {
+            var strip = new SideTabStrip { ItemContextMenu = new ContextMenu() };
+            var list = (ListBox)strip.FindName("TabList");
+            // 仮想化された行は親ツリーに追加される前にスタイルを適用される。
+            var row = new ListBoxItem { Style = list.ItemContainerStyle };
+            Pump();
+            Assert(ReferenceEquals(row.ContextMenu, strip.ItemContextMenu),
+                "The prepared row resolves its menu before attachment.");
+            strip.ItemContextMenu = new ContextMenu();
+            Pump();
+            Assert(ReferenceEquals(row.ContextMenu, strip.ItemContextMenu),
+                "The prepared row follows a replacement menu on the same strip.");
+            listener.Flush();
+            Assert(!trace.ToString().Contains("ItemContextMenu;", StringComparison.Ordinal),
+                "Preparing a detached side tab produces no missing-menu-source binding error: " + trace);
+        }
+        finally
+        {
+            bindingSource.Listeners.Remove(listener);
+            bindingSource.Switch.Level = previousLevel;
+        }
+    }
+
     private static void CheckSideContextMenus(Application app, WindowSettingsService service, bool interactive, bool ascending = false)
     {
+        if (!interactive) CheckSideContextMenuDuringContainerPreparation();
+
         var vm = new ExplorerPageViewModel(new FileSystemService(), windowSettingsService: service);
         foreach (string name in ascending
             ? new[] { "ダウンロード", "日本語 folder", "FastExplorer", "AppPackages", "KanjiVariants", "KanjiVariants.Benchmarks" }
