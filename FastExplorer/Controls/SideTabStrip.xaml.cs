@@ -217,21 +217,28 @@ public partial class SideTabStrip : UserControl
     private void UpdatePresentation()
     {
         Visibility = Mode == TabDisplayMode.Side ? Visibility.Visible : Visibility.Collapsed;
-        // Hide only the existing header row. Never replace the owner's template/content host.
-        if (Owner?.Template?.FindName("HeaderPanel", Owner) is FrameworkElement header &&
-            VisualTreeHelper.GetParent(header) is FrameworkElement headerRow)
+        if (Owner is not { } owner) return;
+        var (row, outerRow) = FindOwnerHeaderRows(owner);
+        if (row is not null) Apply(row);
+        if (outerRow is not null) Apply(outerRow);
+
+        void Apply(FrameworkElement target)
         {
-            headerRow.Visibility = Mode == TabDisplayMode.Side ? Visibility.Collapsed : Visibility.Visible;
-            headerRow.ContextMenu = ContextMenu;
-            // The group-aware TabView template nests this panel inside a scroller.
-            // Hide its entire header row, including the native add/scroll buttons.
-            if (Owner.Template.FindName("PART_AddButton", Owner) is FrameworkElement add &&
-                VisualTreeHelper.GetParent(add) is FrameworkElement outerRow && outerRow != headerRow)
-            {
-                outerRow.Visibility = headerRow.Visibility;
-                outerRow.ContextMenu = ContextMenu;
-            }
+            if (owner is not ExplorerTabView)
+                target.Visibility = Mode == TabDisplayMode.Side ? Visibility.Collapsed : Visibility.Visible;
+            target.ContextMenu = ContextMenu;
         }
+    }
+
+    internal static (FrameworkElement? Row, FrameworkElement? OuterRow) FindOwnerHeaderRows(TabControl owner)
+    {
+        var template = owner.Template;
+        var header = template?.FindName("HeaderPanel", owner) as FrameworkElement;
+        var row = header is null ? null : VisualTreeHelper.GetParent(header) as FrameworkElement;
+        // グループ対応テンプレートでは、上部タブがスクローラー内にあり、追加ボタンを含む外側の行もある。
+        var add = template?.FindName("PART_AddButton", owner) as FrameworkElement;
+        var outer = add is null ? null : VisualTreeHelper.GetParent(add) as FrameworkElement;
+        return (row, ReferenceEquals(outer, row) ? null : outer);
     }
 
     private void Owner_LayoutUpdated(object? sender, EventArgs e)

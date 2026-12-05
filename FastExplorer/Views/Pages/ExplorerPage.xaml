@@ -2709,8 +2709,9 @@
       </Grid.ColumnDefinitions>
 
       <!--  左ペイン  -->
-      <uiControls:TabView
+      <controls:ExplorerTabView
         x:Name="LeftPaneTabControl"
+        DisplayMode="{Binding ViewModel.TabDisplayMode}"
       FocusVisualStyle="{x:Null}"
         Grid.Column="0"
         Margin="0,0,0,0"
@@ -2770,8 +2771,9 @@
       </controls:LivePaneGridSplitter>
 
       <!--  右ペイン  -->
-      <uiControls:TabView
+      <controls:ExplorerTabView
         x:Name="RightPaneTabControl"
+        DisplayMode="{Binding ViewModel.TabDisplayMode}"
       FocusVisualStyle="{x:Null}"
         Grid.Column="2"
         Margin="0,0,0,0"
@@ -2795,8 +2797,9 @@
     </Grid>
 
     <!--  通常モード（分割ペイン無効時）  -->
-    <uiControls:TabView
+    <controls:ExplorerTabView
       x:Name="SinglePaneTabControl"
+      DisplayMode="{Binding ViewModel.TabDisplayMode}"
       FocusVisualStyle="{x:Null}"
       Grid.ColumnSpan="2"
       Margin="0,0,0,4"
@@ -2816,7 +2819,7 @@
       TabAdding="TabControl_TabAdding"
       TabClosing="TabControl_TabClosing"
       Visibility="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-      <uiControls:TabView.ContentTemplate>
+      <controls:ExplorerTabView.ContentTemplate>
         <DataTemplate DataType="{x:Type models:ExplorerTab}">
           <Grid Margin="0" AllowDrop="True">
             <Grid.RowDefinitions>
@@ -3919,8 +3922,8 @@
             </Border>
           </Grid>
         </DataTemplate>
-      </uiControls:TabView.ContentTemplate>
-    </uiControls:TabView>
+      </controls:ExplorerTabView.ContentTemplate>
+    </controls:ExplorerTabView>
 
   </Grid>
 </UserControl>
