@@ -97,7 +97,7 @@ public partial class ExplorerPage
             // 日付グループでは、標準表示と同様に件数のボタンからグループ内をまとめて選択できるようにする。
             var header = group.Name is DownloadsDateGroupConverter.GroupName dateName
                 ? new FastDataGridGroupHeader(visibleCount, dateName.ToString(), expanded, depth)
-                    { SelectionLabel = group.ItemCount.ToString("N0") }
+                    { SelectionLabel = $"({group.ItemCount:N0})" }
                 : new FastDataGridGroupHeader(visibleCount, $"{group.Name} ({group.ItemCount:N0})", expanded, depth);
             headings.Add(new(group, key, header));
             if (expanded && !group.IsBottomLevel)

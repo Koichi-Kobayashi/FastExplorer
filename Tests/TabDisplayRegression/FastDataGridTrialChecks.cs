@@ -255,7 +255,7 @@ internal static partial class Program
             Assert(ReferenceEquals(vm.SelectedTab, downloads) && grid.ItemsSource is FastDataGrid.IFastDataGridGroupedItems,
                 "Grouped Downloads is displayed by the trial.");
             var groups = (FastDataGrid.IFastDataGridGroupedItems)grid.ItemsSource!;
-            Assert(groups.GroupHeaders is [{ FirstRow: 0, IsExpanded: true, SelectionLabel: "1" }] && grid.RowCount == 1,
+            Assert(groups.GroupHeaders is [{ FirstRow: 0, IsExpanded: true, SelectionLabel: "(1)" }] && grid.RowCount == 1,
                 "Downloads starts expanded with its date heading.");
             grid.SetGroupExpanded(0, false);
             Assert(grid.RowCount == 0 && groups.GroupHeaders is [{ IsExpanded: false }], "Collapse retains the date heading.");
