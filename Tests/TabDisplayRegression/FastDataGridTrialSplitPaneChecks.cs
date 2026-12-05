@@ -122,10 +122,35 @@ internal static partial class Program
 #endif
             right.ViewModel.SetGroupBy("None");
             SettleColumns(() => FindTrial(right)?.IsVisible == true, "Removing grouping restores only the right trial.");
+            Invoke(page, "CommandBarService_SelectionRequested", "right-01?.txt", 2);
+            Assert(right.ViewModel.SelectedItems.Count == 10 && left.ViewModel.SelectedItems.Single() == dragged,
+                "Command-bar wildcard selection targets only the requested pane.");
+            Invoke(page, "CommandBarControl_FocusPaneRequested", null!, 2);
+            Pump();
+            Assert(second.IsKeyboardFocused && vm.ActivePane == 2 && right.ViewModel.SelectedItems.Count == 10,
+                "Command-bar focus targets the trial and preserves its selected rows.");
+
+            Type("R", "right-000.txt");
+            Type("r", "right-001.txt");
+            Type("ight-01", "right-010.txt");
+            Assert(left.ViewModel.SelectedItems.Single() == dragged,
+                "Typing moves selection in the focused pane only.");
+
             vm.ToggleSplitPaneCommand.Execute(null);
             SettleColumns(() => Descendants<FrameworkElement>(page).Count(element => IsTrial(element) && element.IsVisible) == 1,
                 "Exiting split mode leaves one trial grid.");
             Assert(!first.IsLoaded && !second.IsLoaded, "Split controls are detached after exiting split mode.");
+
+            void Type(string text, string expected)
+            {
+                var input = new TextCompositionEventArgs(Keyboard.PrimaryDevice,
+                    new TextComposition(InputManager.Current, second, text))
+                    { RoutedEvent = TextCompositionManager.PreviewTextInputEvent };
+                second.RaiseEvent(input);
+                Pump();
+                Assert(input.Handled && right.ViewModel.SelectedItems.Single().Name == expected,
+                    "Typing selects the expected visible filename in natural order: " + expected);
+            }
         }
         finally
         {

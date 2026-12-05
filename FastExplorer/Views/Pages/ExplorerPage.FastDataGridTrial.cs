@@ -18,6 +18,17 @@ namespace FastExplorer.Views.Pages;
 
 public partial class ExplorerPage
 {
+    private readonly Dictionary<TrialGrid, DetailsGridTrial> _trialLists = new();
+
+    private bool TryStartTrialNewItemRename(ExplorerTab tab, string path)
+    {
+        if (FindNavigationList(tab) is not TrialGrid trial || !_trialLists.TryGetValue(trial, out var connection))
+            return false;
+
+        connection.StartNewItemRename(path);
+        return true;
+    }
+
     private void AttachFastDataGridTrial(FrameworkElement detailsHost)
     {
         if (TrialDetailsLayoutBinding.IsEnabled && detailsHost.Parent is Grid host)
@@ -142,6 +153,8 @@ public partial class ExplorerPage
             if (resetScrollOnRefresh)
             {
                 resetScrollOnRefresh = false;
+                ResetTypeAhead();
+                CancelNewItemRename();
                 CloseRename(restoreFocus: false);
                 grid?.ScrollToOffsets(0, 0);
             }
@@ -216,6 +229,7 @@ public partial class ExplorerPage
             Grid.SetColumnSpan(trial, Grid.GetColumnSpan(detailsHost));
             grid = trial;
             rows = indexed;
+            page._trialLists.Add(trial, this);
             trial.SelectionChanged += SelectionChanged;
             trial.Sorting += SortTrialColumn;
             trial.IsKeyboardFocusWithinChanged += page.FileList_KeyboardFocusWithinChanged;
@@ -225,6 +239,8 @@ public partial class ExplorerPage
             AttachFileDrag(trial);
             trial.MouseRightButtonUp += OpenContextMenu;
             trial.PreviewKeyDown += OpenByKeyboard;
+            trial.PreviewTextInput += SearchByTyping;
+            trial.LostKeyboardFocus += ResetTypeAheadOnFocusLoss;
             if (kind == TrialViewKind.Files)
                 cloudStatus = new TrialCloudStatus(trial, host, indexed, model, page.ViewModel.TabSettingsService);
             host.Children.Add(trial);
@@ -330,6 +346,8 @@ public partial class ExplorerPage
 
         private void ActivatePaneOnMouseDown(object sender, MouseButtonEventArgs e)
         {
+            CancelNewItemRename();
+            ResetTypeAhead();
             // 右クリックや見出し操作でフォーカスが移る前にも、操作対象のペインを確定する。
             int pane = page.GetPaneForElement(grid);
             if (pane is 0 or 2) page.ViewModel.ActivePane = pane;
@@ -368,6 +386,8 @@ public partial class ExplorerPage
         {
             if (grid is not { } trial || tab is not { } targetTab) return;
             if (renamePending && e.Key is not (Key.F2 or Key.Enter)) renameInputRevision++;
+            CancelNewItemRename();
+            if (e.Key is Key.Back or Key.Delete or Key.Escape) UpdateTypeAheadAfterKey(e.Key);
             if (Keyboard.Modifiers != ModifierKeys.None) return;
             if (e.Key == Key.F2)
             {
@@ -393,7 +413,10 @@ public partial class ExplorerPage
         private void RemoveGrid()
         {
             if (grid is not { } trial) return;
+            CancelNewItemRename();
+            ResetTypeAhead();
             CloseRename(restoreFocus: false);
+            page._trialLists.Remove(trial);
             grid = null;
             trial.SelectionChanged -= SelectionChanged;
             trial.Sorting -= SortTrialColumn;
@@ -409,6 +432,8 @@ public partial class ExplorerPage
             cloudStatus = null;
             trial.MouseRightButtonUp -= OpenContextMenu;
             trial.PreviewKeyDown -= OpenByKeyboard;
+            trial.PreviewTextInput -= SearchByTyping;
+            trial.LostKeyboardFocus -= ResetTypeAheadOnFocusLoss;
             host.Children.Remove(trial);
             trial.ItemsSource = null;
             rows?.Dispose();

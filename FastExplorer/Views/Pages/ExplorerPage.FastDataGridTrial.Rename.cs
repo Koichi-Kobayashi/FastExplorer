@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
 using TrialGrid = FastDataGrid.FastDataGrid;
@@ -17,6 +18,56 @@ public partial class ExplorerPage
         private TrialRename? rename;
         private bool renamePending;
         private int renameInputRevision;
+        private DispatcherTimer? newItemRenameTimer;
+
+        internal void StartNewItemRename(string path)
+        {
+            CancelNewItemRename();
+            if (grid is not { } trial || tab is not { } target || target.ViewModel.IsRecycleBinView ||
+                target.ViewModel.IsTagView || target.ViewModel.IsNetworkContainer) return;
+
+            var model = target.ViewModel;
+            if (!string.Equals(Path.GetDirectoryName(path), Path.TrimEndingDirectorySeparator(model.CurrentPath),
+                StringComparison.OrdinalIgnoreCase)) return;
+            var folderRevision = model.FolderPathRevision;
+            if (TryBegin()) return;
+
+            // Shell の新規作成では通知後に行が追加されるため、表示中のフォルダーでだけ待つ。
+            var timer = new DispatcherTimer(DispatcherPriority.Background, trial.Dispatcher)
+            {
+                Interval = TimeSpan.FromMilliseconds(120)
+            };
+            int attempts = 25;
+            newItemRenameTimer = timer;
+            timer.Tick += (_, _) =>
+            {
+                if (--attempts == 0 || !ReferenceEquals(grid, trial) || !trial.IsVisible ||
+                    !page.IsNewItemTabSelected(target) || model.FolderPathRevision != folderRevision || TryBegin())
+                    CancelNewItemRename();
+            };
+            timer.Start();
+
+            bool TryBegin()
+            {
+                if (rename is not null) return true;
+                if (renamePending || model.HasPendingSessionEdits || rows is not { } source) return false;
+                var item = model.Items.FirstOrDefault(item => string.Equals(item.FullPath, path, StringComparison.OrdinalIgnoreCase));
+                if (item is null) return false;
+                int row = source.IndexOf(item);
+                if (row >= 0)
+                {
+                    trial.SelectedIndex = row;
+                    BeginRename(trial);
+                }
+                return true;
+            }
+        }
+
+        private void CancelNewItemRename()
+        {
+            newItemRenameTimer?.Stop();
+            newItemRenameTimer = null;
+        }
 
         private void BeginRename(TrialGrid trial)
         {
@@ -143,7 +194,7 @@ public partial class ExplorerPage
                 // 非同期の処理中に別のタブや行へ移った場合は、その操作を優先する。
                 if (ReferenceEquals(grid, edit.Grid) && ReferenceEquals(tab, targetTab) &&
                     model.FolderPathRevision == folderRevision && renameInputRevision == inputRevision &&
-                    edit.Grid.IsKeyboardFocusWithin && rows?.View.IndexOf(edit.Item) is >= 0 and var index)
+                    edit.Grid.IsKeyboardFocusWithin && rows?.IndexOf(edit.Item) is >= 0 and var index)
                 {
                     edit.Grid.SelectedIndex = index;
                     var column = NameColumn(edit.Grid);

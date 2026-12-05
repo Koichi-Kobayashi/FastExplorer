@@ -117,6 +117,23 @@ internal static partial class Program
         Await(tab.ViewModel.TryNavigateToPathAsync(folder));
         Pump();
 
+        var created = tab.ViewModel.CreateNewFolderAsync();
+        Await(created);
+        var createdPath = created.GetAwaiter().GetResult();
+        SettleColumns(() => Editor()?.IsKeyboardFocused == true, "Creating a folder starts inline rename in the trial.");
+        Assert(createdPath is not null && Directory.Exists(createdPath) && Editor()?.Text == Path.GetFileName(createdPath) &&
+            tab.ViewModel.SelectedItem?.FullPath == createdPath, "Creation selects the published folder and edits its name.");
+        Assert(Press(Editor()!, Key.Escape) && Editor() is null, "Escape closes the automatically opened editor.");
+
+        var delayedPath = Path.Combine(folder, "shell-created-fixture");
+        Invoke(page, "StartRenameForNewItem", delayedPath, null!, null!, tab);
+        Assert(Editor() is null, "Shell creation does not edit a row before it is published.");
+        Directory.CreateDirectory(delayedPath);
+        Await(tab.ViewModel.Refresh());
+        SettleColumns(() => Editor()?.Text == Path.GetFileName(delayedPath),
+            "The trial opens the editor when a Shell-created row reaches the view.");
+        Assert(Press(Editor()!, Key.Escape) && Editor() is null, "The delayed editor can be cancelled.");
+
         FrameworkElement ActiveTrial() => Descendants<FrameworkElement>(page).Single(element =>
             element.IsVisible && AutomationProperties.GetAutomationId(element) == "FastDataGridTrial");
 

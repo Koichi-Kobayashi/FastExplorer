@@ -463,6 +463,9 @@ namespace FastExplorer.Views.Pages
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
             {
                 if (!IsNewItemTabSelected(targetTab)) return;
+#if FASTDATAGRID_TRIAL
+                if (TryStartTrialNewItemRename(targetTab, itemPath)) return;
+#endif
                 var list = FindVisibleFileList(targetTab);
                 if (list != null) StartRenameForNewItem(itemPath, list as ListView, list as DataGrid, targetTab);
             }));
@@ -9670,6 +9673,9 @@ namespace FastExplorer.Views.Pages
             if (tab?.ViewModel == null || !IsNewItemTabSelected(tab))
                 return;
 
+#if FASTDATAGRID_TRIAL
+            if (TryStartTrialNewItemRename(tab, itemPath)) return;
+#endif
             // Details表示は DataGrid 経由でリネーム開始（ListView前提だとコンテナが生成されず失敗する）
             if (tab.ViewModel.ViewMode == Models.ViewMode.Details)
             {
@@ -11050,13 +11056,8 @@ namespace FastExplorer.Views.Pages
             // Preserve selections made by commands such as "select".
             var owner = ViewModel.IsSplitPaneEnabled
                 ? (targetPane == 2 ? RightPaneTabControl : LeftPaneTabControl) : SinglePaneTabControl;
-            var tab = owner.SelectedItem;
-            var grid = FindChild<DataGrid>(owner, control => control.IsVisible && ReferenceEquals(control.DataContext, tab));
-            var list = FindChild<ListView>(owner, control => control.IsVisible && ReferenceEquals(control.DataContext, tab));
-            if (grid?.IsVisible == true)
-                grid.Focus();
-            else if (list?.IsVisible == true)
-                list.Focus();
+            if (owner.SelectedItem is ExplorerTab tab)
+                FindNavigationList(tab)?.Focus();
         }
 
         /// <summary>
@@ -11262,6 +11263,16 @@ namespace FastExplorer.Views.Pages
             var owner = ViewModel.IsSplitPaneEnabled
                 ? (targetPane == 2 ? RightPaneTabControl : LeftPaneTabControl) : SinglePaneTabControl;
             var tab = owner.SelectedItem;
+#if FASTDATAGRID_TRIAL
+            if (tab is ExplorerTab target && FindNavigationList(target) is FastDataGrid.FastDataGrid trial &&
+                trial.ItemsSource is IndexedFileView rows)
+            {
+                if (pattern == "*") trial.SelectAll();
+                else trial.SetSelectedRows(Enumerable.Range(0, rows.Count)
+                    .Where(index => MatchWildcard(rows[index].Name, pattern)));
+                return;
+            }
+#endif
             var grid = FindChild<DataGrid>(owner, control => control.IsVisible && ReferenceEquals(control.DataContext, tab));
             var list = FindChild<ListView>(owner, control => control.IsVisible && ReferenceEquals(control.DataContext, tab));
             System.Collections.IList? selectedItems = grid?.IsVisible == true ? grid.SelectedItems
