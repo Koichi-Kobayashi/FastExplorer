@@ -1252,13 +1252,31 @@
       </ScrollViewer>
     </DataTemplate>
 
-    <!-- 試作グリッドを使うときは標準グリッドを構築せず、必要な表示へ切り替えたときに生成する。 -->
-    <Style x:Key="StandardDetailsHostStyle" TargetType="controls:DeferredContentControl">
-      <Setter Property="Content" Value="{Binding}" />
+    <Style x:Key="DeferredExplorerContentStyle" TargetType="controls:DeferredContentControl">
       <Setter Property="Focusable" Value="False" />
       <Setter Property="IsTabStop" Value="False" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+    <!-- 一覧・アイコン表示の項目ツリーは、その表示形式を初めて開いたときに生成する。 -->
+    <Style x:Key="AlternateFileListHostStyle" TargetType="controls:DeferredContentControl"
+           BasedOn="{StaticResource DeferredExplorerContentStyle}">
+      <Setter Property="Visibility" Value="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}, FallbackValue=Collapsed}" />
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding ViewModel.IsNetworkRoot}" Value="True">
+          <Setter Property="Visibility" Value="Visible" />
+        </DataTrigger>
+        <DataTrigger Binding="{local:TrialDetailsLayoutBinding}" Value="True">
+          <Setter Property="Visibility" Value="Collapsed" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <!-- 試作グリッドを使うときは標準グリッドを構築せず、必要な表示へ切り替えたときに生成する。 -->
+    <Style x:Key="StandardDetailsHostStyle" TargetType="controls:DeferredContentControl"
+           BasedOn="{StaticResource DeferredExplorerContentStyle}">
       <Setter Property="Visibility" Value="Collapsed" />
       <Style.Triggers>
         <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
@@ -1272,6 +1290,81 @@
         </DataTrigger>
       </Style.Triggers>
     </Style>
+
+    <DataTemplate x:Key="ExplorerPreviewTemplate">
+      <Border x:Name="PreviewPaneBorder"
+        Background="{DynamicResource ControlFillColorDefaultBrush}"
+        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+        BorderThickness="1,0,0,0">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+
+          <!--  プレビューヘッダー  -->
+          <Border
+            Grid.Row="0"
+            Background="{DynamicResource ControlFillColorSecondaryBrush}"
+            BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+            BorderThickness="0,0,0,1">
+            <Grid Margin="12,8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock
+                Grid.Column="0"
+                VerticalAlignment="Center"
+                FontWeight="SemiBold"
+                Text="{localization:LocalizationHelperExtension Key=Preview}" />
+              <ui:Button
+                Grid.Column="1"
+                Padding="4,2"
+                Appearance="Secondary"
+                Command="{Binding ViewModel.TogglePreviewPaneCommand, Mode=OneWay}"
+                Style="{StaticResource HoverableButtonStyle}"
+                ToolTip="{localization:LocalizationHelperExtension Key=Close}">
+                <ui:SymbolIcon Symbol="Dismiss24" />
+              </ui:Button>
+            </Grid>
+          </Border>
+
+          <!--  プレビューコンテンツ  -->
+          <ScrollViewer
+            Grid.Row="1"
+            HorizontalScrollBarVisibility="Auto"
+            VerticalScrollBarVisibility="Auto">
+            <Grid Margin="12">
+              <!--  画像プレビュー  -->
+              <Image
+                RenderOptions.BitmapScalingMode="HighQuality"
+                Source="{Binding ViewModel.PreviewImage, Mode=OneWay}"
+                Stretch="Uniform"
+                Visibility="{Binding ViewModel.PreviewType, Mode=OneWay, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=Image}" />
+
+              <!--  テキストプレビュー  -->
+              <TextBlock
+                FontFamily="Consolas, Courier New"
+                FontSize="14"
+                Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                Text="{Binding ViewModel.PreviewText, Mode=OneWay}"
+                TextWrapping="Wrap"
+                Visibility="{Binding ViewModel.PreviewType, Mode=OneWay, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=Text}" />
+
+              <!--  プレビューなし  -->
+              <TextBlock
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                Text="{localization:LocalizationHelperExtension Key=NoPreview}"
+                TextWrapping="Wrap"
+                Visibility="{Binding ViewModel.PreviewType, Mode=OneWay, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=None}" />
+            </Grid>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </DataTemplate>
 
     <DataTemplate x:Key="ExplorerTabContentTemplate" DataType="{x:Type models:ExplorerTab}">
       <Grid AllowDrop="True" PreviewMouseDown="SplitPaneContent_PreviewMouseDown">
@@ -1599,14 +1692,15 @@
           Visibility="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}" />
 
         <!--  ファイルリスト  -->
+        <controls:DeferredContentControl Grid.Row="2" Grid.Column="1" Content="{Binding}" Style="{StaticResource AlternateFileListHostStyle}">
+          <controls:DeferredContentControl.DeferredTemplate>
+            <DataTemplate>
         <ListView
           helpers:FileListPresentation.RowHeight="{Binding ViewModel.ListViewItemHeight}"
           helpers:FileListPresentation.ItemMargin="{Binding ViewModel.FileItemMargin}"
           FontSize="{Binding ViewModel.ListViewFontSize}"
           x:Name="FileListView"
           FocusVisualStyle="{x:Null}"
-          Grid.Row="2"
-          Grid.Column="1"
           d:Visibility="Collapsed"
           AllowDrop="True"
           Background="Transparent"
@@ -1673,7 +1767,6 @@
                 ※ ListView.Resources 内のスタイルを参照するため、解決順に依存しない DynamicResource を使用。
               -->
               <Setter Property="ItemContainerStyle" Value="{DynamicResource ListViewItemStyleNonDetails}" />
-              <Setter Property="Visibility" Value="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
               <Style.Triggers>
                 <!--  グループ化が有効な場合、仮想化を無効にし、ItemsPanelをStackPanelに設定  -->
                 <DataTrigger Binding="{Binding ViewModel.IsGroupingEnabled}" Value="True">
@@ -1691,9 +1784,6 @@
                 <DataTrigger Binding="{Binding ViewModel.IsGroupingEnabled}" Value="False">
                   <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
                   <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
-                  <Setter Property="Visibility" Value="Collapsed" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.List}">
                   <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetails}" />
@@ -1778,25 +1868,24 @@
                 </DataTrigger>
 
                 <DataTrigger Binding="{Binding ViewModel.IsNetworkRoot}" Value="True">
-                  <Setter Property="Visibility" Value="Visible" />
                   <Setter Property="View" Value="{x:Null}" />
                   <Setter Property="ItemTemplate" Value="{StaticResource NetworkDeviceTemplate}" />
                   <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetails}" />
                   <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></Setter.Value></Setter>
                 </DataTrigger>
-                <DataTrigger Binding="{local:TrialDetailsLayoutBinding}" Value="True">
-                  <Setter Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
               </Style.Triggers>
             </Style>
           </ListView.Style>
         </ListView>
+            </DataTemplate>
+          </controls:DeferredContentControl.DeferredTemplate>
+        </controls:DeferredContentControl>
 
         <!--  DataGrid（詳細モード用）  -->
         <!--  behaviors:BoxSelectBehavior.IsEnabled="True"で矩形選択  -->
         <!--  RowHeight、SelectionMode="Extended"、SelectionUnit="FullRow"は矩形選択に必要  -->
         <controls:DeferredContentControl x:Name="SplitDetailsHost" Grid.Row="2" Grid.Column="1"
-          Loaded="DetailsHost_Loaded" Style="{StaticResource StandardDetailsHostStyle}">
+          Content="{Binding}" Loaded="DetailsHost_Loaded" Style="{StaticResource StandardDetailsHostStyle}">
           <controls:DeferredContentControl.DeferredTemplate>
             <DataTemplate>
               <DataGrid
@@ -2338,82 +2427,10 @@
         </Grid>
 
         <!--  プレビューペイン  -->
-        <Border
-          x:Name="PreviewPaneBorder"
-          Grid.Row="2"
-          Grid.Column="3"
-          Background="{DynamicResource ControlFillColorDefaultBrush}"
-          BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-          BorderThickness="1,0,0,0"
-          Visibility="{Binding ViewModel.IsPreviewPaneVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
-          <Grid>
-            <Grid.RowDefinitions>
-              <RowDefinition Height="Auto" />
-              <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-
-            <!--  プレビューヘッダー  -->
-            <Border
-              Grid.Row="0"
-              Background="{DynamicResource ControlFillColorSecondaryBrush}"
-              BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-              BorderThickness="0,0,0,1">
-              <Grid Margin="12,8">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock
-                  Grid.Column="0"
-                  VerticalAlignment="Center"
-                  FontWeight="SemiBold"
-                  Text="{localization:LocalizationHelperExtension Key=Preview}" />
-                <ui:Button
-                  Grid.Column="1"
-                  Padding="4,2"
-                  Appearance="Secondary"
-                  Command="{Binding ViewModel.TogglePreviewPaneCommand, Mode=OneWay}"
-                  Style="{StaticResource HoverableButtonStyle}"
-                  ToolTip="{localization:LocalizationHelperExtension Key=Close}">
-                  <ui:SymbolIcon Symbol="Dismiss24" />
-                </ui:Button>
-              </Grid>
-            </Border>
-
-            <!--  プレビューコンテンツ  -->
-            <ScrollViewer
-              Grid.Row="1"
-              HorizontalScrollBarVisibility="Auto"
-              VerticalScrollBarVisibility="Auto">
-              <Grid Margin="12">
-                <!--  画像プレビュー  -->
-                <Image
-                  RenderOptions.BitmapScalingMode="HighQuality"
-                  Source="{Binding ViewModel.PreviewImage, Mode=OneWay}"
-                  Stretch="Uniform"
-                  Visibility="{Binding ViewModel.PreviewType, Mode=OneWay, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=Image}" />
-
-                <!--  テキストプレビュー  -->
-                <TextBlock
-                  FontFamily="Consolas, Courier New"
-                  FontSize="14"
-                  Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                  Text="{Binding ViewModel.PreviewText, Mode=OneWay}"
-                  TextWrapping="Wrap"
-                  Visibility="{Binding ViewModel.PreviewType, Mode=OneWay, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=Text}" />
-
-                <!--  プレビューなし  -->
-                <TextBlock
-                  HorizontalAlignment="Center"
-                  VerticalAlignment="Center"
-                  Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                  Text="{localization:LocalizationHelperExtension Key=NoPreview}"
-                  TextWrapping="Wrap"
-                  Visibility="{Binding ViewModel.PreviewType, Mode=OneWay, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=None}" />
-              </Grid>
-            </ScrollViewer>
-          </Grid>
-        </Border>
+        <controls:DeferredContentControl x:Name="PreviewHost" Grid.Row="2" Grid.Column="3"
+          Content="{Binding}" Style="{StaticResource DeferredExplorerContentStyle}"
+          DeferredTemplate="{StaticResource ExplorerPreviewTemplate}"
+          Visibility="{Binding ViewModel.IsPreviewPaneVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}" />
 
         <!--  プレビューペインの区切り線  -->
         <GridSplitter
@@ -2665,15 +2682,6 @@
       </Grid>
     </DataTemplate>
 
-    <!--  TabControl用のContentTemplate（共通化）  -->
-    <DataTemplate x:Key="TabItemContentTemplate" DataType="{x:Type models:ExplorerTab}">
-      <ContentControl
-        AllowDrop="True"
-        Content="{Binding}"
-        ContentTemplate="{StaticResource ExplorerTabContentTemplate}"
-        IsTabStop="False" />
-    </DataTemplate>
-
     <!--  コマンドバー  -->
     <controls:CommandBar
       x:Key="TitleBarCommandBar"
@@ -2723,7 +2731,7 @@
         AllowDrop="True"
         CanAddTabs="True"
         CanReorderTabs="False"
-        ContentTemplate="{StaticResource TabItemContentTemplate}"
+        ContentTemplate="{StaticResource ExplorerTabContentTemplate}"
         ItemContainerStyle="{StaticResource SplitPaneTabItemStyle}"
         ItemTemplate="{StaticResource TabItemHeaderTemplate}"
         ItemsSource="{Binding ViewModel.LeftPaneTabs, Mode=OneWay}"
@@ -2785,7 +2793,7 @@
         AllowDrop="True"
         CanAddTabs="True"
         CanReorderTabs="False"
-        ContentTemplate="{StaticResource TabItemContentTemplate}"
+        ContentTemplate="{StaticResource ExplorerTabContentTemplate}"
         ItemContainerStyle="{StaticResource SplitPaneTabItemStyle}"
         ItemTemplate="{StaticResource TabItemHeaderTemplate}"
         ItemsSource="{Binding ViewModel.RightPaneTabs, Mode=OneWay}"
@@ -3134,14 +3142,15 @@
               Visibility="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}" />
 
             <!--  ファイルリスト  -->
+            <controls:DeferredContentControl Grid.Row="2" Grid.Column="1" Content="{Binding}" Style="{StaticResource AlternateFileListHostStyle}">
+              <controls:DeferredContentControl.DeferredTemplate>
+                <DataTemplate>
             <ListView
           helpers:FileListPresentation.RowHeight="{Binding ViewModel.ListViewItemHeight}"
           helpers:FileListPresentation.ItemMargin="{Binding ViewModel.FileItemMargin}"
           FontSize="{Binding ViewModel.ListViewFontSize}"
               x:Name="FileListView"
           FocusVisualStyle="{x:Null}"
-              Grid.Row="2"
-              Grid.Column="1"
               AllowDrop="True"
               Background="Transparent"
               DragEnter="ListView_DragEnter"
@@ -3208,11 +3217,7 @@
                   <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
                   <!--  ViewMode切替時に ItemContainerStyle が null に戻らないようにベース値を固定（バインドエラー根絶）  -->
                   <Setter Property="ItemContainerStyle" Value="{DynamicResource ListViewItemStyleNonDetailsNormal}" />
-                  <Setter Property="Visibility" Value="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
                   <Style.Triggers>
-                    <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
-                      <Setter Property="Visibility" Value="Collapsed" />
-                    </DataTrigger>
                     <!--  グループ化が有効な場合、仮想化を無効にし、ItemsPanelをStackPanelに設定  -->
                     <DataTrigger Binding="{Binding ViewModel.IsGroupingEnabled}" Value="True">
                       <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="False" />
@@ -3229,9 +3234,6 @@
                     <DataTrigger Binding="{Binding ViewModel.IsGroupingEnabled}" Value="False">
                       <Setter Property="VirtualizingStackPanel.IsVirtualizing" Value="True" />
                       <Setter Property="VirtualizingStackPanel.VirtualizationMode" Value="Recycling" />
-                    </DataTrigger>
-                    <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.Details}">
-                      <Setter Property="Visibility" Value="Collapsed" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding ViewModel.ViewMode}" Value="{x:Static models:ViewMode.List}">
                       <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetailsNormal}" />
@@ -3310,25 +3312,24 @@
                     </DataTrigger>
 
                     <DataTrigger Binding="{Binding ViewModel.IsNetworkRoot}" Value="True">
-                      <Setter Property="Visibility" Value="Visible" />
                       <Setter Property="View" Value="{x:Null}" />
                       <Setter Property="ItemTemplate" Value="{StaticResource NetworkDeviceTemplate}" />
                       <Setter Property="ItemContainerStyle" Value="{StaticResource ListViewItemStyleNonDetailsNormal}" />
                       <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><StackPanel /></ItemsPanelTemplate></Setter.Value></Setter>
                     </DataTrigger>
-                    <DataTrigger Binding="{local:TrialDetailsLayoutBinding}" Value="True">
-                      <Setter Property="Visibility" Value="Collapsed" />
-                    </DataTrigger>
                   </Style.Triggers>
                 </Style>
               </ListView.Style>
             </ListView>
+                </DataTemplate>
+              </controls:DeferredContentControl.DeferredTemplate>
+            </controls:DeferredContentControl>
 
             <!--  DataGrid（詳細モード用）  -->
             <!--  behaviors:BoxSelectBehavior.IsEnabled="True"で矩形選択  -->
             <!--  RowHeight、SelectionMode="Extended"、SelectionUnit="FullRow"は矩形選択に必要  -->
             <controls:DeferredContentControl x:Name="DetailsHost" Grid.Row="2" Grid.Column="1"
-              Loaded="DetailsHost_Loaded" Style="{StaticResource StandardDetailsHostStyle}">
+              Content="{Binding}" Loaded="DetailsHost_Loaded" Style="{StaticResource StandardDetailsHostStyle}">
               <controls:DeferredContentControl.DeferredTemplate>
                 <DataTemplate>
                   <DataGrid
@@ -3828,81 +3829,10 @@
             </Grid>
 
             <!--  プレビューペイン  -->
-            <Border
-              Grid.Row="2"
-              Grid.Column="3"
-              Background="{DynamicResource ControlFillColorDefaultBrush}"
-              BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-              BorderThickness="1,0,0,0"
-              Visibility="{Binding ViewModel.IsPreviewPaneVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}">
-              <Grid>
-                <Grid.RowDefinitions>
-                  <RowDefinition Height="Auto" />
-                  <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <!--  プレビューヘッダー  -->
-                <Border
-                  Grid.Row="0"
-                  Background="{DynamicResource ControlFillColorSecondaryBrush}"
-                  BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                  BorderThickness="0,0,0,1">
-                  <Grid Margin="12,8">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock
-                      Grid.Column="0"
-                      VerticalAlignment="Center"
-                      FontWeight="SemiBold"
-                      Text="{localization:LocalizationHelperExtension Key=Preview}" />
-                    <ui:Button
-                      Grid.Column="1"
-                      Padding="4,2"
-                      Appearance="Secondary"
-                      Command="{Binding ViewModel.TogglePreviewPaneCommand, Mode=OneWay}"
-                      Style="{StaticResource HoverableButtonStyle}"
-                      ToolTip="{localization:LocalizationHelperExtension Key=Close}">
-                      <ui:SymbolIcon Symbol="Dismiss24" />
-                    </ui:Button>
-                  </Grid>
-                </Border>
-
-                <!--  プレビューコンテンツ  -->
-                <ScrollViewer
-                  Grid.Row="1"
-                  HorizontalScrollBarVisibility="Auto"
-                  VerticalScrollBarVisibility="Auto">
-                  <Grid Margin="12">
-                    <!--  画像プレビュー  -->
-                    <Image
-                      RenderOptions.BitmapScalingMode="HighQuality"
-                      Source="{Binding ViewModel.PreviewImage, Mode=OneWay}"
-                      Stretch="Uniform"
-                      Visibility="{Binding ViewModel.PreviewType, Mode=OneWay, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=Image}" />
-
-                    <!--  テキストプレビュー  -->
-                    <TextBlock
-                      FontFamily="Consolas, Courier New"
-                      FontSize="14"
-                      Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                      Text="{Binding ViewModel.PreviewText, Mode=OneWay}"
-                      TextWrapping="Wrap"
-                      Visibility="{Binding ViewModel.PreviewType, Mode=OneWay, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=Text}" />
-
-                    <!--  プレビューなし  -->
-                    <TextBlock
-                      HorizontalAlignment="Center"
-                      VerticalAlignment="Center"
-                      Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                      Text="{localization:LocalizationHelperExtension Key=NoPreview}"
-                      TextWrapping="Wrap"
-                      Visibility="{Binding ViewModel.PreviewType, Mode=OneWay, Converter={StaticResource EnumToVisibilityConverter}, ConverterParameter=None}" />
-                  </Grid>
-                </ScrollViewer>
-              </Grid>
-            </Border>
+            <controls:DeferredContentControl x:Name="PreviewHost" Grid.Row="2" Grid.Column="3"
+              Content="{Binding}" Style="{StaticResource DeferredExplorerContentStyle}"
+              DeferredTemplate="{StaticResource ExplorerPreviewTemplate}"
+              Visibility="{Binding ViewModel.IsPreviewPaneVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}" />
 
             <!--  プレビューペインの区切り線  -->
             <GridSplitter

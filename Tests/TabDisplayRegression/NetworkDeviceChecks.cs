@@ -75,7 +75,9 @@ internal static partial class Program
                 !navigation.MenuItems.OfType<Wpf.Ui.Controls.NavigationViewItem>().Any(item => Equals(item.Tag, "NETWORK")),
                 "NavigationView network metadata uses the same canonical path as restoration");
             SetField(navigation, "_cachedExplorerPageViewModel", owner);
-            var request = (Task)typeof(MainWindowViewModel).GetMethod("NavigateToPathInternal", hidden)!.Invoke(navigation, [NetworkBrowserService.RootPath])!;
+            var navigate = typeof(MainWindowViewModel).GetMethod("NavigateToPathInternal", hidden)!;
+            Task NavigateToNetwork() => (Task)navigate.Invoke(navigation, [NetworkBrowserService.RootPath, false, false])!;
+            var request = NavigateToNetwork();
             Await(request); Pump();
             Assert(loads == 1 && tab.CurrentPath == NetworkBrowserService.RootPath, "NavigationView awaits exactly one network request");
             // Aの探索中にBへ切り替えて同じ要求を発行し、待機表示と戻るを検証する。
@@ -88,21 +90,22 @@ internal static partial class Program
                 typeof(ExplorerViewModel).GetProperty("NetworkItemsLoader", hidden)!.SetValue(value.ViewModel,
                     (Func<string, CancellationToken, Task<IReadOnlyList<FileSystemItem>>>)((_, _) => sharedResult.Task));
             owner.SelectedTab = tab; Pump();
-            var searchA = (Task)typeof(MainWindowViewModel).GetMethod("NavigateToPathInternal", hidden)!.Invoke(navigation, [NetworkBrowserService.RootPath])!;
+            var searchA = NavigateToNetwork();
             owner.SelectedTab = second; Pump();
-            var searchB = (Task)typeof(MainWindowViewModel).GetMethod("NavigateToPathInternal", hidden)!.Invoke(navigation, [NetworkBrowserService.RootPath])!;
+            var searchB = NavigateToNetwork();
             Pump();
             Assert(tab.ViewModel.IsNetworkSearchPending && second.ViewModel.IsNetworkSearchPending, "A and B retain their own pending request");
             second.ViewModel.IsLoading = false; Pump();
             Assert(Descendants<Wpf.Ui.Controls.ProgressRing>(page).Any(ring => ring.IsVisible && ReferenceEquals(ring.DataContext, second)), "B shows progress immediately, including when starting from Home");
             SavePreview(page, "network-loading-B");
-            var backButton = Descendants<Button>(page).Single(button => button.IsVisible && ReferenceEquals(button.Command, second.ViewModel.NavigateToParentCommand));
+            var backButton = Descendants<Button>(page).Single(button => button.IsVisible &&
+                button.Name is "BackButton" or "BackButtonNormal" && ReferenceEquals(button.DataContext, second));
             Assert(backButton.IsEnabled, "Back button is enabled during B's search without committed history");
             var backPeer = new System.Windows.Automation.Peers.ButtonAutomationPeer(backButton);
             ((System.Windows.Automation.Provider.IInvokeProvider)backPeer.GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke)!).Invoke();
             Pump();
             Assert(!second.ViewModel.IsNetworkSearchPending && second.ViewModel.IsHomePage && tab.ViewModel.IsNetworkSearchPending, "Actual Back button cancels B only");
-            var retrySearchB = (Task)typeof(MainWindowViewModel).GetMethod("NavigateToPathInternal", hidden)!.Invoke(navigation, [NetworkBrowserService.RootPath])!;
+            var retrySearchB = NavigateToNetwork();
             Pump();
             var backWhileSearching = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.XButton1) { RoutedEvent = Mouse.PreviewMouseDownEvent };
             page.RaiseEvent(backWhileSearching); Pump();
@@ -131,7 +134,9 @@ internal static partial class Program
                 Assert(!Descendants<DataGrid>(page).Any(grid => grid.IsVisible && ReferenceEquals(grid.DataContext, value)), "Network root hides ordinary file details without changing ViewMode");
                 Assert(Descendants<FastExplorer.Controls.ShellIconImage>(list).Any(icon => icon.Source != null && icon.Width == 48), "Network devices display Windows Shell images");
                 SavePreview(page, "network");
-                Invoke(page, "FocusFileListFirstItem", value); Pump();
+                typeof(ExplorerPage).GetMethod("FocusFileListFirstItem", BindingFlags.Static | BindingFlags.NonPublic)!
+                    .Invoke(null, [list]);
+                Pump();
                 Assert(list.IsKeyboardFocusWithin, "Device navigation focuses the visible grouped list");
                 foreach (var device in rows.Where(row => row.Kind == FileSystemItemKind.NetworkDevice))
                 {

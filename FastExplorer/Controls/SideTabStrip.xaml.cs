@@ -15,7 +15,8 @@ namespace FastExplorer.Controls;
 public partial class SideTabStrip : UserControl
 {
     public static readonly DependencyProperty OwnerProperty = DependencyProperty.Register(
-        nameof(Owner), typeof(TabControl), typeof(SideTabStrip), new PropertyMetadata(null));
+        nameof(Owner), typeof(TabControl), typeof(SideTabStrip),
+        new PropertyMetadata(null, (sender, _) => ((SideTabStrip)sender).PrepareInitialWidth()));
     public TabControl Owner { get => (TabControl)GetValue(OwnerProperty); set => SetValue(OwnerProperty, value); }
     public static readonly DependencyProperty ModeProperty = DependencyProperty.Register(
         nameof(Mode), typeof(TabDisplayMode), typeof(SideTabStrip), new PropertyMetadata(TabDisplayMode.Top, PresentationChanged));
@@ -42,7 +43,10 @@ public partial class SideTabStrip : UserControl
 
     public SideTabStrip()
     {
+        // Mode の既定値は Top。バインディングが同じ値を設定しても変更通知が来ないため、最初から折りたたむ。
+        Visibility = Visibility.Collapsed;
         InitializeComponent();
+        DataContextChanged += (_, _) => PrepareInitialWidth();
         ((Helpers.BindingProxy)Resources["StripCommands"]).Data = this;
         Loaded += (_, _) =>
         {
@@ -198,6 +202,17 @@ public partial class SideTabStrip : UserControl
         }));
     }
 
+    private void PrepareInitialWidth()
+    {
+        if (IsLoaded || Mode != TabDisplayMode.Side || Owner is not { } owner || DataContext is not ExplorerPage page)
+            return;
+
+        // 保存幅は初回の計測前に反映し、Loaded 後の再計測を避ける。
+        IsRightPane = owner.Name == "RightPaneTabControl";
+        SettingsService ??= page.ViewModel.TabSettingsService;
+        RestoreWidth();
+    }
+
     private void RestoreWidth()
     {
         var settings = SettingsService?.GetSettings();
@@ -210,6 +225,7 @@ public partial class SideTabStrip : UserControl
         var strip = (SideTabStrip)d;
         PaneTabDrop.Clear(strip.TabList);
         strip._dragTab = null;
+        strip.PrepareInitialWidth();
         strip.UpdatePresentation();
         if (strip.Mode == TabDisplayMode.Side) strip.QueueRestore();
     }

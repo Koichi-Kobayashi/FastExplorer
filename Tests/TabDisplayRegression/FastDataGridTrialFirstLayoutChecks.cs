@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using FastExplorer.Controls;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
@@ -11,6 +12,30 @@ using FastExplorer.Views.Pages;
 
 internal static partial class Program
 {
+    private static void CheckSideTabInitialPresentation(ExplorerPage page, WindowSettingsService service)
+    {
+        var settings = service.GetSettings();
+        var previousLeft = settings.LeftSideTabWidth;
+        var previousRight = settings.RightSideTabWidth;
+        settings.LeftSideTabWidth = 232;
+        settings.RightSideTabWidth = 266;
+        try
+        {
+            var left = new SideTabStrip { DataContext = page, Owner = new TabControl { Name = "LeftPaneTabControl" } };
+            Assert(left.Visibility == Visibility.Collapsed, "The default Top mode collapses the side strip before Loaded.");
+            left.Mode = TabDisplayMode.Side;
+            var right = new SideTabStrip { Mode = TabDisplayMode.Side, DataContext = page,
+                Owner = new TabControl { Name = "RightPaneTabControl" } };
+            Assert(left.Visibility == Visibility.Visible && right.Visibility == Visibility.Visible &&
+                left.Width == 232 && right.Width == 266, "Both Side strips have their saved widths before Loaded.");
+        }
+        finally
+        {
+            settings.LeftSideTabWidth = previousLeft;
+            settings.RightSideTabWidth = previousRight;
+        }
+    }
+
     private static void CheckTrialFirstLayout(Application app, WindowSettingsService service, string root)
     {
         const int rowCount = 1000;
@@ -83,6 +108,7 @@ internal static partial class Program
             }
 
             var page = new ExplorerPage(vm);
+            if (!split && !grouped && !record) CheckSideTabInitialPresentation(page, service);
             SetField(page, "_cachedWindowSettingsService", service);
             typeof(ExplorerPage).GetProperty("TrialShellOverlayCache", BindingFlags.Instance | BindingFlags.NonPublic)
                 ?.SetValue(page, new ShellOverlayCache(_ => default, (_, _) => null));
@@ -99,6 +125,10 @@ internal static partial class Program
                 window.Show();
                 SettleColumns(() => firstLayout >= 0, "The initial list is laid out in every pane.");
                 if (record) samples.Add(firstLayout);
+                Assert(!Descendants<ListView>(page).Any(list => list.Name == "FileListView"),
+                    "Details startup leaves the alternate list unconstructed.");
+                Assert(!Descendants<Border>(page).Any(border => border.Name == "PreviewPaneBorder"),
+                    "Startup leaves closed preview panes unconstructed.");
                 var relevant = firstLoaded.Where(entry => entry.Key.Name == (split ? "SplitFileDataGrid" : "FileDataGrid") &&
                     entry.Key.DataContext is ExplorerTab tab && tabs.Contains(tab)).Select(entry => entry.Value).ToArray();
                 startupCounts.Add((tabs.Count, expectTrial, relevant.Length, relevant.Count(entry => entry.Visible),
@@ -116,6 +146,33 @@ internal static partial class Program
                         (groups.GroupHeaders.Count != 0) == !grouped && grid.IsVisible,
                         "Switching groups keeps FastDataGrid in the same pane.");
 #endif
+                }
+                if (!record && !grouped)
+                {
+                    var selected = tabs[^1];
+                    selected.ViewModel.ViewMode = ViewMode.List;
+                    ListView? list = null;
+                    SettleColumns(() =>
+                    {
+                        list = Descendants<ListView>(page).SingleOrDefault(view => view.Name == "FileListView");
+                        return list is { IsVisible: true } && list.Items.Count == rowCount;
+                    }, "Changing the view mode creates the alternate list.");
+                    Assert(ReferenceEquals(list?.DataContext, selected), "Only the chosen pane creates its alternate list.");
+                    selected.ViewModel.ViewMode = ViewMode.Details;
+                    SettleColumns(() => !list!.IsVisible, "Changing back to Details hides the alternate list.");
+                    selected.ViewModel.ViewMode = ViewMode.List;
+                    SettleColumns(() => list!.IsVisible, "Returning to List reuses the realized list.");
+
+                    selected.ViewModel.TogglePreviewPaneCommand.Execute(null);
+                    Border? preview = null;
+                    SettleColumns(() =>
+                    {
+                        preview = Descendants<Border>(page).SingleOrDefault(border => border.Name == "PreviewPaneBorder");
+                        return preview is { IsVisible: true };
+                    }, "Opening preview constructs the requested pane.");
+                    Assert(ReferenceEquals(preview?.DataContext, selected), "Preview belongs to the chosen pane.");
+                    selected.ViewModel.TogglePreviewPaneCommand.Execute(null);
+                    SettleColumns(() => !preview!.IsVisible, "Closing preview hides the realized pane.");
                 }
                 if (!record || grouped)
                     Console.WriteLine($"LAYOUT split={split} grouped={grouped} first={firstLayout:F2} ms " +
