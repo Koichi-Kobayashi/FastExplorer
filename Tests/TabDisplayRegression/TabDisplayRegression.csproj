@@ -6,6 +6,7 @@
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <EnableFastDataGridTrial Condition="'$(EnableFastDataGridTrial)' == ''">true</EnableFastDataGridTrial>
   </PropertyGroup>
   <PropertyGroup Condition="'$(EnableFastDataGridTrial)' == 'true'">
     <DefineConstants>$(DefineConstants);FASTDATAGRID_TRIAL</DefineConstants>

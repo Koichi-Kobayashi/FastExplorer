@@ -1,16 +1,15 @@
-# FastDataGrid の試験表示
+# FastDataGrid の詳細表示
 
 FastExplorer と FastDataGrid を同じ親フォルダーにチェックアウトし、FastExplorer のリポジトリから実行します。
 
 ```powershell
-dotnet build FastExplorer/FastExplorer.csproj -c Release -p:EnableFastDataGridTrial=true
-$env:FASTEXPLORER_FASTDATAGRID = '1'
-& ./FastExplorer/bin/FastDataGridTrial/Release/net10.0-windows10.0.22621.0/FastExplorer.exe
+dotnet build FastExplorer/FastExplorer.csproj -c Release
+& ./FastExplorer/bin/Release/net10.0-windows10.0.22621.0/FastExplorer.exe
 ```
 
-試験表示は、新しく起動したプロセスの単一ペインと左右分割ペインにある通常フォルダーの詳細表示に適用します。起動要求を常駐プロセスへ転送する設定の場合は、先に FastExplorer を終了してください。同じビルドで標準表示と比較する場合は、環境変数を `0` にして起動します。
+通常版は単一ペインと左右分割ペインのファイル詳細一覧に FastDataGrid を使います。同じビルドで WPF DataGrid の詳細一覧に切り替えるには、`FASTEXPLORER_FASTDATAGRID=0` を設定して新しいプロセスを起動します。起動要求が常駐プロセスに転送される設定では、終了してから起動し直してください。
 
-名前セルの先頭に標準表示と同じファイルアイコンを表示します。Google ドライブや Git などが Windows に登録した Shell オーバーレイは、可視行だけを対象に取得します。選択色は名前セルに付き、サイズ・種類・更新日時・タグの列から矩形選択できます。種類は拡張子、タグはタグ名を文字で表示します。名前セルのダブルクリックまたは Enter で項目を開きます。ヘッダーのドラッグで列を移動でき、クリックで FastExplorer のソート順を切り替えます。ソート中の列には昇順・降順の矢印を表示します。横罫線・縦罫線は FastExplorer の表示設定に従い、Ctrl＋ホイールで文字・行・アイコンを拡大縮小できます。絞り込みと表示順には既存のファイル一覧を使います。グループ表示、タグ、ホーム、ごみ箱、ネットワークのルート・サーバー一覧では、そのペインが既存表示に切り替わります。
+名前セルの先頭に標準表示と同じファイルアイコンを表示します。Google ドライブや Git などが Windows に登録した Shell オーバーレイは、可視行だけを対象に取得します。選択色は名前セルに付き、サイズ・種類・更新日時・タグの列から矩形選択できます。種類は拡張子、タグはタグ名を文字で表示します。名前セルのダブルクリックまたは Enter で項目を開きます。ヘッダーのドラッグで列を移動でき、クリックで FastExplorer のソート順を切り替えます。ソート中の列には昇順・降順の矢印を表示します。横罫線・縦罫線は FastExplorer の表示設定に従い、Ctrl＋ホイールで文字・行・アイコンを拡大縮小できます。絞り込みと表示順には既存のファイル一覧を使います。ダウンロードのグループ表示、ごみ箱、タグ、ネットワークの詳細一覧も FastDataGrid で表示します。ホームやアイコン表示などは、それぞれの表示を使います。
 
 F2 で選択項目の名前欄を編集できます。Enter で確定し、Escape または入力欄からフォーカスを外すと取り消します。名前列より右のセル、列の右端や行の下の余白をダブルクリックすると親フォルダーに移動します。
 
@@ -20,33 +19,30 @@ F2 で選択項目の名前欄を編集できます。Enter で確定し、Escap
 
 名前セルからファイルをドラッグできます。フォルダーの名前セルへ落とすとそのフォルダーがコピー・移動先になり、他の列や本文の余白では現在のフォルダーが対象です。ファイルのドロップは左右のペイン間と Windows 標準形式にも対応しています。OneDrive 配下では、標準表示と同じアイコンを名前列の隣の「状態」列に表示します。OneDrive の場所を判定してから列を確定して一覧を表示し、同期アイコンは表示範囲内の行だけ取得し、準備ができた分をまとめて表示します。列を非表示にする既存の設定も反映します。
 
-## 起動時間を重視した試作ビルド
+## 起動時間を重視した発行ビルド
 
 Windows x64 では ReadyToRun を有効にした発行版で、初回起動時の JIT コンパイルを減らせます。.NET 10 Desktop Runtime の x64 版が必要です。
 
 ```powershell
-dotnet publish FastExplorer/FastExplorer.csproj -c Release -r win-x64 --self-contained false -p:EnableFastDataGridTrial=true -p:FastDataGridTrialByDefault=true -p:PublishReadyToRun=true -o ./FastExplorer/bin/FastDataGridTrial/win-x64
-& ./FastExplorer/bin/FastDataGridTrial/win-x64/FastExplorer.exe
+dotnet publish FastExplorer/FastExplorer.csproj -c Release -r win-x64 --self-contained false -o ./FastExplorer/bin/publish/win-x64
+& ./FastExplorer/bin/publish/win-x64/FastExplorer.exe
 ```
-
-この発行版では環境変数を設定せずに試作表示が有効になります。`FASTEXPLORER_FASTDATAGRID=0` を指定すると標準表示で比較できます。
 
 ## Visual Studio での起動
 
 Visual Studio と常駐している FastExplorer を終了します。Developer PowerShell for Visual Studio で FastExplorer のリポジトリを開き、次を実行します。
 
 ```powershell
-$env:FASTEXPLORER_FASTDATAGRID = '1'
-devenv .\FastExplorer.FastDataGridTrial.slnx
+devenv .\FastExplorer.slnx
 ```
 
-ソリューション エクスプローラーで `FastExplorer` をスタートアップ プロジェクトに設定して F5 で起動します。試験用ソリューションには FastDataGrid の参照先プロジェクトも含まれるため、Visual Studio がまとめて NuGet を復元できます。試験用ソリューションは試作ビルドを選び、生成ファイルを `FastExplorer/obj/FastDataGridTrial` と `FastExplorer/bin/FastDataGridTrial` に出力します。通常の `FastExplorer.slnx` は MSIX を含む通常開発用です。
+ソリューション エクスプローラーで `FastExplorer` をスタートアップ プロジェクトに設定して F5 で起動します。通常のソリューションに FastDataGrid と MSIX のプロジェクトが含まれます。
 
 
 ## 自動比較
 
 ```powershell
-dotnet build Tests/TabDisplayRegression/TabDisplayRegression.csproj -c Release -p:EnableFastDataGridTrial=true
+dotnet build Tests/TabDisplayRegression/TabDisplayRegression.csproj -c Release
 $probe = './Tests/TabDisplayRegression/bin/Release/net10.0-windows10.0.22621.0/TabDisplayRegression.exe'
 $env:FASTEXPLORER_FASTDATAGRID = '0'
 & $probe --fast-data-grid-trial-only

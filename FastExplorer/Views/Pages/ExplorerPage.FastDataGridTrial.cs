@@ -296,7 +296,7 @@ public partial class ExplorerPage
             BindingOperations.SetBinding(result, Control.FontSizeProperty,
                 new Binding(nameof(ExplorerViewModel.ListViewFontSize)) { Source = model });
             AutomationProperties.SetAutomationId(result, "FastDataGridTrial");
-            AutomationProperties.SetName(result, "FastDataGrid (Experimental)");
+            AutomationProperties.SetName(result, LocalizationHelper.GetString("Details", "Details"));
             name = AddText("name", "Name", "名前", nameof(FileSystemItem.VisibleName), 356);
             name.ShowSelectionHighlight = true;
             name.CanStartMarqueeSelection = false;

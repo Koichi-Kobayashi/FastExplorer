@@ -1,11 +1,10 @@
 <Project>
-  <!-- 両方のソリューションを開いても、WPFの生成コードとNuGetの中間ファイルを共用しない。 -->
   <PropertyGroup Condition="'$(MSBuildProjectDirectory)' == '$(MSBuildThisFileDirectory)FastExplorer'">
-    <EnableFastDataGridTrial Condition="'$(SolutionName)' == 'FastExplorer.FastDataGridTrial'">true</EnableFastDataGridTrial>
-    <EnableFastDataGridTrial Condition="'$(SolutionName)' == 'FastExplorer'">false</EnableFastDataGridTrial>
+    <EnableFastDataGridTrial Condition="'$(EnableFastDataGridTrial)' == ''">true</EnableFastDataGridTrial>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(MSBuildProjectDirectory)' == '$(MSBuildThisFileDirectory)FastExplorer' and '$(EnableFastDataGridTrial)' == 'true'">
+  <!-- 旧試験用ソリューションと通常版の生成物を分け、通常版の出力先と MSIX の参照先を維持する。 -->
+  <PropertyGroup Condition="'$(MSBuildProjectDirectory)' == '$(MSBuildThisFileDirectory)FastExplorer' and '$(SolutionName)' == 'FastExplorer.FastDataGridTrial'">
     <BaseOutputPath>bin\FastDataGridTrial\</BaseOutputPath>
     <BaseIntermediateOutputPath>obj\FastDataGridTrial\</BaseIntermediateOutputPath>
     <DefaultItemExcludes>$(DefaultItemExcludes);bin\**;obj\**</DefaultItemExcludes>

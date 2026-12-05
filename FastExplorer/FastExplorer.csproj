@@ -84,6 +84,7 @@
 
   <PropertyGroup Condition="'$(EnableFastDataGridTrial)' == 'true'">
     <DefineConstants>$(DefineConstants);FASTDATAGRID_TRIAL</DefineConstants>
+    <FastDataGridTrialByDefault Condition="'$(FastDataGridTrialByDefault)' == ''">true</FastDataGridTrialByDefault>
   </PropertyGroup>
   <ItemGroup Condition="'$(EnableFastDataGridTrial)' == 'true'">
     <ProjectReference Include="..\..\FastDataGrid\src\FastDataGrid\FastDataGrid.csproj" />
@@ -110,7 +111,7 @@
   </ItemGroup>
 
   <!-- Ensure project.assets.json and NuGet generated files exist in wappublish directory for MSIX packaging -->
-  <Target Name="EnsureWappublishAssetsFile" AfterTargets="Restore" BeforeTargets="PrepareResourceFiles" Condition="'$(EnableFastDataGridTrial)' != 'true'">
+  <Target Name="EnsureWappublishAssetsFile" AfterTargets="Restore" BeforeTargets="PrepareResourceFiles" Condition="'$(SolutionName)' != 'FastExplorer.FastDataGridTrial'">
     <PropertyGroup>
       <SourceAssetsFile>$(MSBuildProjectDirectory)\obj\project.assets.json</SourceAssetsFile>
       <SourceNugetTargets>$(MSBuildProjectDirectory)\obj\$(MSBuildProjectFile).nuget.g.targets</SourceNugetTargets>
