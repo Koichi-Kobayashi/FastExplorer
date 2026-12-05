@@ -21,6 +21,7 @@ public partial class ExplorerPage
     public static RoutedCommand NavigateBreadcrumbCommand { get; } = new();
 
     private int _navigationFocusRevision;
+    private int _listFocusRequest;
     private Windows.MainWindow? _tabHistoryWindow;
     private readonly ConditionalWeakTable<ExplorerTab, TabFileListScroll> _tabFileListScroll = new();
     private sealed class TabFileListScroll
@@ -212,9 +213,10 @@ public partial class ExplorerPage
         });
     }
 
-    private void FocusSelectedTabList()
+    private void FocusSelectedTabList(bool selectFirst = false)
     {
-        if (_isInitializing || SelectedNavigationTab is not { } tab) return;
+        int request = ++_listFocusRequest;
+        if (_isInitializing || SelectedNavigationTab is not { } tab || tab.ViewModel.IsHomePage) return;
         var focus = Keyboard.FocusedElement;
         if (IsTextInput(focus as DependencyObject)) return;
         // WPF can focus the first button in the newly selected tab's content.
@@ -225,12 +227,39 @@ public partial class ExplorerPage
             (focus is not DependencyObject element || VirtualTreeUtil.FindAncestor<TabItem>(element) == null))
             return;
         int revision = _navigationFocusRevision;
-        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => TryFocus(0));
+
+        void TryFocus(int retry)
         {
-            if (SelectedNavigationTab == tab && CanFinishNavigationFocus(revision, focus) &&
-                FindNavigationList(tab) is { IsKeyboardFocusWithin: false } list)
-                Keyboard.Focus(list);
-        });
+            // 一覧の実体化を待つ途中でタブが変わったり入力欄に移ったりしたら、古い要求を破棄する。
+            if (request != _listFocusRequest || revision != _navigationFocusRevision ||
+                !IsLoaded || SelectedNavigationTab != tab || tab.ViewModel.IsHomePage ||
+                Keyboard.FocusedElement is { } current && current is not Window && !ReferenceEquals(current, focus))
+                return;
+
+            if (Window.GetWindow(this)?.IsActive == true && FindNavigationList(tab) is { } list &&
+                (!selectFirst || HasRows(list) || retry == InitialFocusMaxRetries))
+            {
+                if (selectFirst && HasRows(list)) FocusFileListFirstItem(list);
+                else if (!list.IsKeyboardFocusWithin) Keyboard.Focus(list);
+                return;
+            }
+
+            if (retry >= InitialFocusMaxRetries) return;
+            var timer = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(InitialFocusRetryDelayMs) };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                TryFocus(retry + 1);
+            };
+            timer.Start();
+        }
+
+        static bool HasRows(FrameworkElement list) => list is ItemsControl { HasItems: true }
+#if FASTDATAGRID_TRIAL
+            or TrialGrid { RowCount: > 0 }
+#endif
+            ;
     }
 
     private static void FocusFileListFirstItem(FrameworkElement element)

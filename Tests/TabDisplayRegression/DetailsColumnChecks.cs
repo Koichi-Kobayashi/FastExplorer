@@ -68,6 +68,8 @@ internal static partial class Program
     {
         var service = (WindowSettingsService)FastExplorer.App.Services.GetService(typeof(WindowSettingsService))!;
         service.SetDetailsColumns(DetailsColumnSetting.Defaults());
+        var folder = Directory.CreateDirectory(Path.Combine(root, "header-menu-" + theme)).FullName;
+        for (int index = 0; index < 1000; index++) File.WriteAllText(Path.Combine(folder, $"A file {index}.txt"), "");
         var vm = new ExplorerPageViewModel(new FileSystemService(), windowSettingsService: service);
         var first = Tab("First", service); var hidden = Tab("Hidden", service);
         foreach (var tab in new[] { first, hidden })
@@ -95,9 +97,18 @@ internal static partial class Program
                     var grid = grids[0];
                     DataGridColumn Column(DataGrid target, string id) => target.Columns.Single(column => column.SortMemberPath == id);
                     var model = ((ExplorerTab)grid.DataContext).ViewModel;
-                    model.Items.Clear();
-                    for (var i = 0; i < 1000; i++) model.Items.Add(new FileSystemItem { Name = "A file " + i, FullPath = "C:\\column-fixture-" + i + ".txt" });
-                    model.SelectedItem = model.Items[0]; model.SortByColumn("Name"); Pump();
+                    // ペイン切り替え時のフォルダー復元を待ち、表示中の一覧に実在する行を選ぶ。
+                    Await(model.TryNavigateToPathAsync(folder));
+                    model.SortByColumn("Name");
+                    Await(model.PendingSort);
+                    // ソート完了後に Dispatcher に積まれた選択の復元も済ませてから、新しく行を選ぶ。
+                    Pump();
+                    SettleColumns(() => grid.Items.OfType<FileSystemItem>().Any(),
+                        $"The selected pane has loaded files before the header menu test ({theme}, {mode}, {split}).");
+                    model.SelectedItem = grid.Items.OfType<FileSystemItem>().First();
+                    Pump();
+                    SettleColumns(() => grid.SelectedItem != null && ReferenceEquals(model.SelectedItem, grid.SelectedItem),
+                        $"The selected file reaches the displayed list ({theme}, {mode}, {split}).");
                     var sort = (GetField(model, "_sortColumn"), GetField(model, "_sortAscending"));
                     var itemOrder = model.FilteredItemsView!.Cast<FileSystemItem>().ToArray();
                     var name = Column(grid, "Name"); var size = Column(grid, "Size");
@@ -105,9 +116,16 @@ internal static partial class Program
                     ContextMenu Open(string id)
                     {
                         var header = Descendants<DataGridColumnHeader>(grid).First(header => header.Column == Column(grid, id));
-                        var e = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Right) { RoutedEvent = UIElement.MouseRightButtonUpEvent, Source = header };
-                        Invoke(page, "ListView_MouseRightButtonUp", grid, e); Pump();
-                        Assert(e.Handled && model.SelectedItem != null, "Header menu does not clear file selection");
+                        var item = grid.SelectedItem;
+                        Assert(item != null && ReferenceEquals(model.SelectedItem, item),
+                            $"A file is still selected before opening the {id} menu ({theme}, {mode}, {split}).");
+                        var e = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Right) { RoutedEvent = Mouse.MouseUpEvent };
+                        header.RaiseEvent(e);
+                        Pump();
+                        Assert(e.Handled && DetailsMenu(grid)?.IsOpen == true,
+                            $"The {id} header opens its own menu ({theme}, {mode}, {split}).");
+                        Assert(ReferenceEquals(model.SelectedItem, item) && ReferenceEquals(grid.SelectedItem, item),
+                            $"The {id} header menu preserves file selection ({theme}, {mode}, {split}).");
                         return DetailsMenu(grid)!;
                     }
                     var menu = Open("Size");

@@ -1,11 +1,13 @@
 #if FASTDATAGRID_TRIAL
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Threading;
 using FastDataGrid;
 using FastExplorer.Controls;
+using FastExplorer.Helpers;
 using FastExplorer.Helpers.Converter;
 using FastExplorer.Models;
 using FastExplorer.Services;
@@ -78,7 +80,17 @@ public partial class ExplorerPage
             trial.IsVisibleChanged += VisibilityChanged;
             scroll.ScrollChanged += ScrollChanged;
             source.CollectionChanged += RowsChanged;
+            PropertyChangedEventManager.AddHandler(CutClipboardState.Current, CutChanged, nameof(CutClipboardState.Revision));
+            CutChanged(null, null);
             QueueUpdate();
+        }
+
+        private void CutChanged(object? sender, PropertyChangedEventArgs? e)
+        {
+            // 切り取り中だけ名前の描画でパスを照合し、スクロールや選択の状態は維持する。
+            name.TextOpacitySelector = CutClipboardState.Current.HasCutItems
+                ? static item => CutOpacityExtension.NameOpacity((item as FileSystemItem)?.FullPath)
+                : null;
         }
 
         private void LayoutChanged(object? sender, EventArgs e) => QueueUpdate();
@@ -142,6 +154,7 @@ public partial class ExplorerPage
             };
             RenderOptions.SetBitmapScalingMode(icon, BitmapScalingMode.HighQuality);
             BindingOperations.SetBinding(icon, ShellIconImage.ItemProperty, new Binding(nameof(FileSystemItem.IconItem)));
+            BindingOperations.SetBinding(icon, UIElement.OpacityProperty, new CutOpacityExtension { Icon = true }.CreateBinding());
             BindingOperations.SetBinding(icon, ShellIconImage.FallbackSourceProperty,
                 new Binding(nameof(FileSystemItem.IconItem)) { Converter = fallback });
             return icon;
@@ -168,6 +181,7 @@ public partial class ExplorerPage
             trial.IsVisibleChanged -= VisibilityChanged;
             scroll.ScrollChanged -= ScrollChanged;
             source.CollectionChanged -= RowsChanged;
+            PropertyChangedEventManager.RemoveHandler(CutClipboardState.Current, CutChanged, nameof(CutClipboardState.Revision));
             pending?.Abort();
             pending = null;
             Clear();

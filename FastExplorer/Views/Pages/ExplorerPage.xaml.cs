@@ -481,50 +481,6 @@ namespace FastExplorer.Views.Pages
         }
 
         /// <summary>
-        /// 初期表示時に左ペイン（またはシングルペイン）の最初のアイテムにフォーカスを当てます（リトライあり）。
-        /// 意図：起動直後やフォルダ移動直後に一覧の先頭が選択されキーボード操作が効くようにする。必要性：DataGrid/ListView の生成や
-        /// アイテムの準備が非同期のため、準備できていなければ DispatcherTimer でリトライする。
-        /// </summary>
-        private void FocusFirstItemOnInitialLoad(int retryCount = 0)
-        {
-            var isSplit = ViewModel.IsSplitPaneEnabled;
-            
-            // ホームページの場合はスキップ
-            if ((isSplit ? ViewModel.SelectedLeftPaneTab : ViewModel.SelectedTab)?.ViewModel?.IsHomePage == true)
-                return;
-
-            // DataGridを取得
-            var dataGrid = isSplit
-                ? FindDataGridInPane(0)
-                : (FindName("SinglePaneTabControl") is TabControl tc ? FindChild<DataGrid>(tc, null) : null);
-
-            // 準備ができていない場合はリトライ
-            if (dataGrid == null || !dataGrid.IsVisible || !dataGrid.IsLoaded || dataGrid.Items.Count == 0)
-            {
-                if (retryCount < InitialFocusMaxRetries)
-                {
-                    var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(InitialFocusRetryDelayMs) };
-                    timer.Tick += (s, e) => { timer.Stop(); FocusFirstItemOnInitialLoad(retryCount + 1); };
-                    timer.Start();
-                }
-                return;
-            }
-
-            // 最初のアイテムを選択してフォーカス
-            var firstItem = dataGrid.Items[0];
-            dataGrid.SelectedItem = firstItem;
-            dataGrid.ScrollIntoView(firstItem);
-            Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
-            {
-                if (!dataGrid.IsVisible || !dataGrid.IsLoaded) return;
-                dataGrid.Focus();
-                (dataGrid.ItemContainerGenerator.ContainerFromItem(firstItem) as DataGridRow)
-                    ?.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
-            });
-        }
-
-
-        /// <summary>
         /// タブのViewModelのPropertyChangedイベントを処理します。
         /// 意図：ViewMode 変更時にコンテキストメニューのチェック状態を更新、IsHomePage/CurrentPath 変更時に背景色やアクティブペインを更新する。
         /// 必要性：タブごとの ViewModel の状態は View の見た目に直結するため、変更をここで受け取り UI に反映する。
@@ -675,8 +631,8 @@ namespace FastExplorer.Views.Pages
                     // 初期化完了後、フラグを解除（これ以降はフォーカス移動が有効になる）
                     _isInitializing = false;
 
-                    // 初期表示時に左ペインの最初のアイテムにフォーカスを当てる
-                    FocusFirstItemOnInitialLoad();
+                    // 初期表示時にアクティブなペインの先頭項目にフォーカスを当てる。
+                    FocusSelectedTabList(selectFirst: true);
                 }));
 
             // F2で編集中から抜けたときの処理を登録

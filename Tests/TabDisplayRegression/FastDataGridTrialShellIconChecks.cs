@@ -73,6 +73,42 @@ internal static partial class Program
                 cache.Statistics.Queries < total && Icons().All(icon => icon.Parent is Canvas { IsHitTestVisible: false }),
                 "Requests and controls are limited to visible rows and do not intercept the list.");
 
+            var cutState = CutClipboardState.Current;
+            var cutPath = Path.Combine(folder, drive);
+            var beforeCut = TextPixels(0);
+            var unaffected = TextPixels(1);
+            try
+            {
+                cutState.Apply(91, [cutPath]);
+                Until(() => Icon(drive)?.Opacity == 0.55);
+                Pump();
+                Assert(Icon(git)!.Opacity == 1, "The uncut icon keeps its normal opacity.");
+                Assert(!TextPixels(0).SequenceEqual(beforeCut), "The rendered name of the cut item changes.");
+                Assert(TextPixels(1).SequenceEqual(unaffected), "An uncut item keeps its rendered name.");
+                cutState.Apply(92, []);
+                Until(() => Icon(drive)?.Opacity == 1);
+                Pump();
+                Assert(TextPixels(0).SequenceEqual(beforeCut), "Clearing the cut snapshot restores the drawn name.");
+            }
+            finally { cutState.Apply(93, []); }
+
+            byte[] TextPixels(int row)
+            {
+                var surface = (FrameworkElement)type.GetProperty("Surface", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(trial)!;
+                var bounds = (Rect)getTextBounds.Invoke(trial, [row, 0])!;
+                var start = trial.TranslatePoint(bounds.TopLeft, surface);
+                var dpi = VisualTreeHelper.GetDpi(surface);
+                var bitmap = new RenderTargetBitmap((int)Math.Ceiling(surface.ActualWidth * dpi.DpiScaleX),
+                    (int)Math.Ceiling(surface.ActualHeight * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+                bitmap.Render(surface);
+                int stride = (int)(160 * dpi.DpiScaleX) * 4;
+                int height = (int)((bounds.Height - 6) * dpi.DpiScaleY);
+                var pixels = new byte[stride * height];
+                bitmap.CopyPixels(new Int32Rect((int)((start.X + 5) * dpi.DpiScaleX),
+                    (int)((start.Y + 3) * dpi.DpiScaleY), stride / 4, height), pixels, stride, 0);
+                return pixels;
+            }
+
             Volatile.Write(ref driveSlot, 3);
             cache.InvalidateFolder(folder);
             Until(() => Red(Icon(drive)) == 180);

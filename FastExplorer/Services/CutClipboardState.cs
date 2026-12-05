@@ -26,6 +26,7 @@ public sealed class CutClipboardState : INotifyPropertyChanged, IDisposable
     private bool _reading;
     private int _revision;
     public int Revision => _revision;
+    internal bool HasCutItems => _paths.Count != 0;
     public event PropertyChangedEventHandler? PropertyChanged;
 
     internal static string Normalize(string path)

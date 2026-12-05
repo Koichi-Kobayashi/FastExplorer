@@ -10,21 +10,25 @@ namespace FastExplorer.Helpers;
 public sealed class CutOpacityExtension : MarkupExtension
 {
     public bool Icon { get; set; }
-    public override object ProvideValue(IServiceProvider serviceProvider)
+    public override object ProvideValue(IServiceProvider serviceProvider) => CreateBinding().ProvideValue(serviceProvider);
+
+    internal MultiBinding CreateBinding()
     {
         var binding = new MultiBinding { Mode = BindingMode.OneWay, Converter = Converter.Instance };
         binding.Bindings.Add(new Binding("FullPath"));
         binding.Bindings.Add(new Binding(nameof(CutClipboardState.Revision)) { Source = CutClipboardState.Current });
         if (Icon) binding.Bindings.Add(new Binding("IsHidden"));
-        return binding.ProvideValue(serviceProvider);
+        return binding;
     }
+
+    internal static double NameOpacity(string? path) =>
+        path != null && CutClipboardState.Current.Contains(path) ? 0.55 : 1;
 
     private sealed class Converter : IMultiValueConverter
     {
         internal static readonly Converter Instance = new();
         public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture) =>
-            values.Length > 2 && values[2] is true ? 0.5 :
-            values[0] is string path && CutClipboardState.Current.Contains(path) ? 0.55 : 1.0;
+            values.Length > 2 && values[2] is true ? 0.5 : NameOpacity(values[0] as string);
         public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
     }
 }

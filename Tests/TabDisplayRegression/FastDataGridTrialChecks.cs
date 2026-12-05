@@ -114,6 +114,9 @@ internal static partial class Program
                 CheckTrialDownloadsTabSwitch(page, vm, tab, service, root);
                 CheckTrialSplitPanes(page, window, vm, tab, service, root);
 #if FASTDATAGRID_TRIAL
+                CheckTrialInitialFocus(service, root);
+#endif
+#if FASTDATAGRID_TRIAL
                 CheckTrialVirtualViews(page, vm, tab, service, folder);
 #endif
             }

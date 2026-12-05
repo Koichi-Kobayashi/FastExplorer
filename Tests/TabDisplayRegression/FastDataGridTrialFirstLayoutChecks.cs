@@ -48,7 +48,7 @@ internal static partial class Program
 
         CheckLayout(app, service, "Light");
         ConfigurePageResources(app);
-        bool trialEnabled = Environment.GetEnvironmentVariable("FASTEXPLORER_FASTDATAGRID") == "1";
+        bool trialEnabled = TrialDetailsLayoutBinding.IsEnabled;
         ExplorerPage? observedPage = null;
         var firstLoaded = new Dictionary<DataGrid, (bool Visible, int Rows, int Items, bool DetailsEnabled)>();
         EventManager.RegisterClassHandler(typeof(DataGrid), FrameworkElement.LoadedEvent, new RoutedEventHandler((sender, _) =>
