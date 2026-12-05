@@ -84,7 +84,8 @@ public partial class ExplorerPage
             standard.DataContextChanged += DataContextChanged;
             standard.Unloaded += Unloaded;
             PropertyChangedEventManager.AddHandler(page.ViewModel, ViewChanged, nameof(ExplorerPageViewModel.IsSplitPaneEnabled));
-            QueueRefresh();
+            // 初回の Loaded では DataContext の継承通知が済んでいるため、試作グリッドの接続を次の Dispatcher 処理に持ち越さない。
+            ApplyPendingRefresh();
         }
 
         private void SetTab(ExplorerTab? next)
