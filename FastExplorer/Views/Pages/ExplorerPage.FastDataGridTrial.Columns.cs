@@ -61,6 +61,7 @@ public partial class ExplorerPage
 
         private void ZoomTrialByWheel(object sender, MouseWheelEventArgs e)
         {
+            ++refreshInputRevision;
             if (tab is not null && TryZoomTrial(tab.ViewModel, Keyboard.Modifiers, e.Delta)) e.Handled = true;
         }
 

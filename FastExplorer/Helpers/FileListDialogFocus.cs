@@ -11,7 +11,7 @@ namespace FastExplorer.Helpers;
 
 // Dialog closure can leave keyboard focus on Window. Keep the originating list,
 // rather than a row/cell that deletion and the watcher may remove.
-internal sealed class FileListDialogFocus(ItemsControl list, ExplorerTab tab, Window owner)
+internal sealed class FileListDialogFocus(FrameworkElement list, ExplorerTab tab, Window owner)
 {
     internal Window Owner => owner;
 
@@ -58,9 +58,13 @@ internal sealed class FileListDialogFocus(ItemsControl list, ExplorerTab tab, Wi
              element = element is Visual ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element))
         {
             if (element is TextBoxBase or PasswordBox or ComboBox) return null;
-            if (element is DataGrid or ListView)
+            if (element is DataGrid or ListView
+#if FASTDATAGRID_TRIAL
+                or FastDataGrid.FastDataGrid
+#endif
+               )
             {
-                var control = (ItemsControl)element;
+                var control = (FrameworkElement)element;
                 return control.DataContext is ExplorerTab tab && ReferenceEquals(tab.ViewModel, model) &&
                     Window.GetWindow(control) is { } owner
                     ? new FileListDialogFocus(control, tab, owner) : null;

@@ -10812,6 +10812,13 @@ namespace FastExplorer.Views.Pages
         {
             if (e.Handled || e.Key != Key.F5 || Keyboard.Modifiers != ModifierKeys.None) return false;
             e.Handled = true;
+#if FASTDATAGRID_TRIAL
+            if (GetFileList(e.OriginalSource as DependencyObject) is FastDataGrid.FastDataGrid { DataContext: ExplorerTab target })
+            {
+                _ = RefreshTabAsync(target);
+                return true;
+            }
+#endif
             _ = RefreshActiveTabAsync();
             return true;
         }
@@ -10823,6 +10830,13 @@ namespace FastExplorer.Views.Pages
         private async Task RefreshTabAsync(ExplorerTab? tab)
         {
             if (tab?.ViewModel == null) return;
+#if FASTDATAGRID_TRIAL
+            if (FindNavigationList(tab) is FastDataGrid.FastDataGrid trial && _trialLists.TryGetValue(trial, out var connection))
+            {
+                await connection.RefreshWithViewportAsync();
+                return;
+            }
+#endif
             var model = tab.ViewModel;
             var path = model.CurrentPath;
             var list = FindVisibleFileList(tab);
@@ -11267,6 +11281,7 @@ namespace FastExplorer.Views.Pages
             if (tab is ExplorerTab target && FindNavigationList(target) is FastDataGrid.FastDataGrid trial &&
                 trial.ItemsSource is IndexedFileView rows)
             {
+                if (_trialLists.TryGetValue(trial, out var connection)) connection.InvalidateRefreshViewport();
                 if (pattern == "*") trial.SelectAll();
                 else trial.SetSelectedRows(Enumerable.Range(0, rows.Count)
                     .Where(index => MatchWildcard(rows[index].Name, pattern)));

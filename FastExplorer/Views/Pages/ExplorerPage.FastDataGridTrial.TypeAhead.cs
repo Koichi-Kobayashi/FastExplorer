@@ -17,6 +17,7 @@ public partial class ExplorerPage
         {
             if (sender is not TrialGrid trial || rename is not null || string.IsNullOrEmpty(e.Text) ||
                 char.IsControl(e.Text[0])) return;
+            ++refreshInputRevision;
             CancelNewItemRename();
             if (Stopwatch.GetElapsedTime(lastSearchInput) >= TimeSpan.FromSeconds(1)) ResetTypeAhead();
 

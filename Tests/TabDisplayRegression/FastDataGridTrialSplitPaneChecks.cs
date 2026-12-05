@@ -136,6 +136,100 @@ internal static partial class Program
             Assert(left.ViewModel.SelectedItems.Single() == dragged,
                 "Typing moves selection in the focused pane only.");
 
+#if FASTDATAGRID_TRIAL
+            var rightGrid = (FastDataGrid.FastDataGrid)second;
+            Invoke(page, "CommandBarService_SelectionRequested", "right-01?.txt", 2);
+            var selectedPaths = right.ViewModel.SelectedItems.Select(item => item.FullPath).ToArray();
+            var primaryPath = right.ViewModel.SelectedItem?.FullPath;
+            rightGrid.ScrollToOffsets(30, 320);
+            Pump();
+            var rightOffset = new Point(rightGrid.HorizontalOffset, rightGrid.VerticalOffset);
+            var leftBeforeRefresh = new Point(Scroll(first).HorizontalOffset, Scroll(first).VerticalOffset);
+            Assert(rightOffset.X > 0 && rightOffset.Y > 0, "The right trial has a viewport to restore on both axes.");
+            File.WriteAllText(Path.Combine(rightFolder, "new-on-refresh.txt"), "refresh");
+            vm.ActivePane = 0;
+            int leftNavigation = left.ViewModel.NavigationRequestVersion;
+            int rightNavigation = right.ViewModel.NavigationRequestVersion;
+            Assert(SendKey(Key.F5) && right.ViewModel.NavigationRequestVersion == rightNavigation + 1 &&
+                left.ViewModel.NavigationRequestVersion == leftNavigation, "F5 starts a refresh in the focused right trial only.");
+            Await(right.ViewModel.Refresh());
+            SettleColumns(() => Source(second).Any(item => item.Name == "new-on-refresh.txt") &&
+                right.ViewModel.SelectedItems.Select(item => item.FullPath).SequenceEqual(selectedPaths) &&
+                right.ViewModel.SelectedItem?.FullPath == primaryPath &&
+                new Point(rightGrid.HorizontalOffset, rightGrid.VerticalOffset) == rightOffset,
+                "F5 reloads the right pane while preserving selection, primary row, and both offsets.");
+            Assert(left.ViewModel.SelectedItems.Single().FullPath == dragged.FullPath &&
+                new Point(Scroll(first).HorizontalOffset, Scroll(first).VerticalOffset) == leftBeforeRefresh,
+                "Refreshing the right pane preserves the left selection and viewport.");
+
+            var deleteName = "right-013.txt";
+            var deletePath = Path.Combine(rightFolder, deleteName);
+            var deleteRow = Source(second).Select((item, index) => (item, index))
+                .Single(entry => entry.item.Name == deleteName).index;
+            rightGrid.SelectedIndex = deleteRow;
+            SettleColumns(() => rightGrid.IsKeyboardFocused, "The right trial has keyboard focus before Delete.");
+            var fileSystem = (FileSystemService)GetField(right.ViewModel, "_fileSystemService")!;
+            var previousRecycle = fileSystem.RecycleItemOverride;
+            // テスト用ファイルだけを削除し、Windows のごみ箱には書き込まない。
+            fileSystem.RecycleItemOverride = (path, directory) =>
+            {
+                if (directory || path != deletePath) throw new InvalidOperationException("Unexpected deletion target.");
+                File.Delete(path);
+            };
+            try
+            {
+                ConfirmDelete(Wpf.Ui.Controls.MessageBoxButton.Close);
+                Assert(File.Exists(deletePath) && right.ViewModel.SelectedItems.Single().Name == deleteName,
+                    "Cancelling Delete preserves the selected file.");
+
+                ConfirmDelete(Wpf.Ui.Controls.MessageBoxButton.Primary);
+                SettleColumns(() => !File.Exists(deletePath) && Source(second).All(item => item.Name != deleteName),
+                    "Confirming Delete removes the selected file from disk and the right pane.");
+                Assert(rightGrid.IsKeyboardFocused && rightGrid.FocusVisualStyle == null &&
+                    System.Windows.Documents.AdornerLayer.GetAdornerLayer(rightGrid)?.GetAdorners(rightGrid)?
+                        .Any(adorner => adorner.GetType().Name == "FocusVisualAdorner") != true,
+                    "Deleting a row keeps keyboard focus without drawing a focus border around the grid.");
+                Assert(File.Exists(dragged.FullPath) && left.ViewModel.SelectedItems.Single().FullPath == dragged.FullPath,
+                    "Deleting in the right pane preserves the left pane file and selection.");
+            }
+            finally { fileSystem.RecycleItemOverride = previousRecycle; }
+
+            void ConfirmDelete(Wpf.Ui.Controls.MessageBoxButton response)
+            {
+                vm.ActivePane = 0;
+                Assert(SendKey(Key.Delete), "Delete is handled by the focused right trial.");
+                bool? confirmsRightFile = null;
+                // モーダル表示中にも操作できるよう、ダイアログの Dispatcher ループ内で応答する。
+                var answerConfirmation = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(20) };
+                answerConfirmation.Tick += (_, _) =>
+                {
+                    var dialog = Application.Current.Windows.OfType<Wpf.Ui.Controls.MessageBox>().FirstOrDefault(box => box.IsVisible);
+                    if (dialog == null) return;
+                    bool isExpected = confirmsRightFile == null && dialog.Owner == window &&
+                        dialog.Content is string message && message.Contains(deleteName);
+                    confirmsRightFile ??= isExpected;
+                    dialog.TemplateButtonCommand.Execute(isExpected ? response : Wpf.Ui.Controls.MessageBoxButton.Close);
+                };
+                answerConfirmation.Start();
+                try
+                {
+                    SettleColumns(() => confirmsRightFile != null, "Delete shows the normal folder confirmation.");
+                    Await(right.ViewModel.DeleteItemsCommand.ExecutionTask!);
+                }
+                finally { answerConfirmation.Stop(); }
+                Assert(confirmsRightFile == true, "The confirmation names the selected file and is owned by the file list window.");
+                SettleColumns(() => rightGrid.IsKeyboardFocused, "Closing the confirmation restores trial keyboard focus.");
+            }
+
+            bool SendKey(Key key)
+            {
+                var input = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(second),
+                    Environment.TickCount, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                second.RaiseEvent(input);
+                return input.Handled;
+            }
+#endif
+
             vm.ToggleSplitPaneCommand.Execute(null);
             SettleColumns(() => Descendants<FrameworkElement>(page).Count(element => IsTrial(element) && element.IsVisible) == 1,
                 "Exiting split mode leaves one trial grid.");

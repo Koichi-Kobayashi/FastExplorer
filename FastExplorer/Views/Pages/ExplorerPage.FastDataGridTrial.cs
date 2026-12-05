@@ -102,6 +102,8 @@ public partial class ExplorerPage
         private bool publishingSelection;
         private DispatcherOperation? pendingRefresh;
         private bool resetScrollOnRefresh;
+        private int refreshInputRevision;
+        private Task? refreshWithViewport;
 
         internal void Attach()
         {
@@ -251,6 +253,8 @@ public partial class ExplorerPage
         {
             var result = new TrialGrid
             {
+                // 詳細一覧のフォーカスは行で示し、削除確認から戻ったときの既定の外枠を抑える。
+                FocusVisualStyle = null,
                 RowHeight = model.ListViewItemHeight,
                 CanUserMarqueeSelect = true,
                 HighlightSelectionByColumn = true,
@@ -346,6 +350,7 @@ public partial class ExplorerPage
 
         private void ActivatePaneOnMouseDown(object sender, MouseButtonEventArgs e)
         {
+            ++refreshInputRevision;
             CancelNewItemRename();
             ResetTypeAhead();
             // 右クリックや見出し操作でフォーカスが移る前にも、操作対象のペインを確定する。
@@ -385,6 +390,7 @@ public partial class ExplorerPage
         private async void OpenByKeyboard(object sender, KeyEventArgs e)
         {
             if (grid is not { } trial || tab is not { } targetTab) return;
+            ++refreshInputRevision;
             if (renamePending && e.Key is not (Key.F2 or Key.Enter)) renameInputRevision++;
             CancelNewItemRename();
             if (e.Key is Key.Back or Key.Delete or Key.Escape) UpdateTypeAheadAfterKey(e.Key);
@@ -396,12 +402,13 @@ public partial class ExplorerPage
                     BeginRename(trial);
                 return;
             }
-            if (e.Key == Key.Delete && targetTab.ViewModel.IsRecycleBinView)
+            if (e.Key == Key.Delete)
             {
-                // 元のパスに同名ファイルがあっても、ごみ箱の項目だけを削除する。
                 e.Handled = true;
-                if (!e.IsRepeat && trial.SelectedItems.OfType<FileSystemItem>().ToArray() is { Length: > 0 } selected)
-                    await page.DeleteRecycleBinItemsAsync(selected, targetTab.ViewModel);
+                // クリックや確認中の選択変更に備え、操作元のペインの行を既存の削除処理に渡す。
+                var command = targetTab.ViewModel.DeleteItemsCommand;
+                if (!e.IsRepeat && trial.SelectedItems.Count > 0 && command.CanExecute(null))
+                    await command.ExecuteAsync(trial.SelectedItems.OfType<FileSystemItem>().ToList());
                 return;
             }
             if (e.Key != Key.Enter || trial.SelectedItem is not FileSystemItem item) return;
@@ -417,6 +424,7 @@ public partial class ExplorerPage
             ResetTypeAhead();
             CloseRename(restoreFocus: false);
             page._trialLists.Remove(trial);
+            refreshWithViewport = null;
             grid = null;
             trial.SelectionChanged -= SelectionChanged;
             trial.Sorting -= SortTrialColumn;
