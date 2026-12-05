@@ -92,15 +92,14 @@ internal static partial class Program
         var columns = type.GetProperty("Columns")!.GetValue(active)!;
         var move = columns.GetType().GetMethod("Move")!;
         Task? fromRight;
-        move.Invoke(columns, [0, 1]);
+        move.Invoke(columns, [1, 2]);
         try
         {
             Pump();
-            Assert(Click(Cell(active, 0, 0), active) is null, "A column moved to the left of the name is not a parent target.");
             fromRight = Click(Cell(active, 0, 2), active);
-            Assert(fromRight is not null, "A populated cell to the right of the moved name targets the parent.");
+            Assert(fromRight is not null, "A reordered data cell to the right of Name targets the parent.");
         }
-        finally { move.Invoke(columns, [1, 0]); }
+        finally { move.Invoke(columns, [2, 1]); }
         Await(fromRight!);
         Pump();
         Assert(tab.ViewModel.CurrentPath == Path.GetDirectoryName(folder), "A right-side data cell opens the parent folder.");

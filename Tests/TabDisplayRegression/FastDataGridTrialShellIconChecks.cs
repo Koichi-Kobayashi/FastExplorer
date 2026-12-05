@@ -82,9 +82,9 @@ internal static partial class Program
             var move = columns.GetType().GetMethod("Move")!;
             var beforeMove = ((TranslateTransform)Icon(drive)!.RenderTransform).X;
             move.Invoke(columns, [0, 1]);
-            Until(() => Icon(drive) is { } moved && ((TranslateTransform)moved.RenderTransform).X > beforeMove);
-            Assert(Icon(drive)!.Source != null, "The filename overlay follows a moved name column.");
-            move.Invoke(columns, [1, 0]);
+            Pump();
+            Assert(Icon(drive) is { Source: not null } icon && ((TranslateTransform)icon.RenderTransform).X == beforeMove,
+                "Keeping the Name column first also keeps the filename overlay aligned.");
             var previous = Icons().ToHashSet();
             type.GetMethod("ScrollToOffsets")!.Invoke(trial, [0d, 60d * tab.ViewModel.ListViewItemHeight]);
             Until(() => Icon(drive) is null && Icon(git) is null && Icon("060-plain.txt")?.Source is not null);

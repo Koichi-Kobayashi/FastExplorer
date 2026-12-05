@@ -11,6 +11,7 @@ using FastDataGrid;
 using FastExplorer.Helpers;
 
 using FastExplorer.Models;
+using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
 using TrialGrid = FastDataGrid.FastDataGrid;
 
@@ -98,6 +99,7 @@ public partial class ExplorerPage
         private IndexedFileView? rows;
         private TrialViewKind viewKind;
         private TrialCloudStatus? cloudStatus;
+        private TrialDetailsColumns? columnSettings;
         private TrialFileIcons? fileIcons;
         private bool publishingSelection;
         private DispatcherOperation? pendingRefresh;
@@ -161,6 +163,7 @@ public partial class ExplorerPage
                 grid?.ScrollToOffsets(0, 0);
             }
             Refresh();
+            columnSettings?.ChangeFolder();
         }
 
         private void ViewChanged(object? sender, PropertyChangedEventArgs e)
@@ -243,8 +246,10 @@ public partial class ExplorerPage
             trial.PreviewKeyDown += OpenByKeyboard;
             trial.PreviewTextInput += SearchByTyping;
             trial.LostKeyboardFocus += ResetTypeAheadOnFocusLoss;
+            var settings = page.ViewModel.TabSettingsService ?? (WindowSettingsService)App.Services.GetService(typeof(WindowSettingsService))!;
+            columnSettings = new TrialDetailsColumns(trial, model, settings, kind == TrialViewKind.Files);
             if (kind == TrialViewKind.Files)
-                cloudStatus = new TrialCloudStatus(trial, host, indexed, model, page.ViewModel.TabSettingsService);
+                cloudStatus = new TrialCloudStatus(trial, host, indexed, model, columnSettings);
             host.Children.Add(trial);
             fileIcons = new TrialFileIcons(trial, host, indexed, name, page.TrialShellOverlayCache);
         }
@@ -362,7 +367,14 @@ public partial class ExplorerPage
         {
             if (grid is not { } trial || rows is not { } source || tab is not { } targetTab) return;
             if (renamePending) renameInputRevision++;
-            if (page.ShowTrialContextMenu(trial, targetTab, source, e.GetPosition(trial), RenameSelection))
+            var point = e.GetPosition(trial);
+            if (trial.HitTestCell(point) is { Row: -1 })
+            {
+                columnSettings?.OpenMenu();
+                e.Handled = true;
+                return;
+            }
+            if (page.ShowTrialContextMenu(trial, targetTab, source, point, RenameSelection))
                 e.Handled = true;
 
             void RenameSelection(FileSystemItem item)
@@ -438,6 +450,8 @@ public partial class ExplorerPage
             fileIcons = null;
             cloudStatus?.Dispose();
             cloudStatus = null;
+            columnSettings?.Dispose();
+            columnSettings = null;
             trial.MouseRightButtonUp -= OpenContextMenu;
             trial.PreviewKeyDown -= OpenByKeyboard;
             trial.PreviewTextInput -= SearchByTyping;

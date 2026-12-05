@@ -38,14 +38,14 @@ internal static partial class Program
             "The folder name targets that folder, the body targets the current folder, and the header rejects a drop.");
 
         var move = columns.GetType().GetMethod("Move")!;
-        move.Invoke(columns, [0, 1]);
+        move.Invoke(columns, [1, 2]);
         try
         {
             Pump();
-            Assert(Destination(Cell(folderRow, 1)) == destination && Destination(Cell(folderRow, 0)) == folder,
-                "Moving the name column also moves the folder drop target.");
+            Assert(Destination(Cell(folderRow, 0)) == destination && Destination(Cell(folderRow, 1)) == folder,
+                "Reordering metadata columns preserves the Name cell's folder drop target.");
         }
-        finally { move.Invoke(columns, [1, 0]); }
+        finally { move.Invoke(columns, [2, 1]); }
         Pump();
 
         gridType.GetMethod("SetSelectedRows")!.Invoke(trial, [new[] { firstRow, secondRow }, secondRow]);

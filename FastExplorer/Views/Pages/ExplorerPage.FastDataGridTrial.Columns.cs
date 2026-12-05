@@ -23,7 +23,7 @@ public partial class ExplorerPage
         private int refreshDepth;
         private bool selectionChangedDuringRefresh;
 
-        private static string? SortMember(FastDataGridColumn column) => column.AutomationId switch
+        internal static string? SortMember(FastDataGridColumn column) => column.AutomationId switch
         {
             "name" => "Name",
             "modified" => "LastModified",
@@ -43,7 +43,7 @@ public partial class ExplorerPage
             trial.ShowHeaderColumnSeparators = visibility is DataGridGridLinesVisibility.Vertical or DataGridGridLinesVisibility.All;
         }
 
-        private static void UpdateTrialSortIndicator(TrialGrid trial, ExplorerViewModel model)
+        internal static void UpdateTrialSortIndicator(TrialGrid trial, ExplorerViewModel model)
         {
             var column = trial.Columns.FirstOrDefault(column => SortMember(column) == model.SortColumn);
             trial.SetSortIndicator(column, column is null ? null : model.SortAscending

@@ -221,6 +221,8 @@ internal static partial class Program
                 SettleColumns(() => rightGrid.IsKeyboardFocused, "Closing the confirmation restores trial keyboard focus.");
             }
 
+            CheckTrialColumnSettings(page, (FastDataGrid.FastDataGrid)first, rightGrid, left, right, service, destination, rightFolder);
+
             bool SendKey(Key key)
             {
                 var input = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(second),
@@ -263,4 +265,66 @@ internal static partial class Program
         static bool HasStatus(FrameworkElement trial) =>
             ((IList)trial.GetType().GetProperty("Columns")!.GetValue(trial)!).Cast<object>().Any(column => ColumnId(column) == "CloudStatus");
     }
+
+#if FASTDATAGRID_TRIAL
+    private static void CheckTrialColumnSettings(ExplorerPage page, FastDataGrid.FastDataGrid leftGrid, FastDataGrid.FastDataGrid rightGrid,
+        ExplorerTab left, ExplorerTab right, WindowSettingsService service, string destination, string rightFolder)
+    {
+        var original = service.GetDetailsColumns();
+        var name = rightGrid.Columns.Single(column => column.AutomationId == "name");
+        var leftName = leftGrid.Columns.Single(column => column.AutomationId == "name");
+        try
+        {
+            var modified = rightGrid.Columns.Single(column => column.AutomationId == "modified");
+            rightGrid.Columns.Move(rightGrid.Columns.IndexOf(modified), 0);
+            SettleColumns(() => rightGrid.Columns[0] == name && rightGrid.Columns[1] == modified &&
+                leftGrid.Columns[0] == leftName && leftGrid.Columns.First(column => column != leftName && column.AutomationId != "CloudStatus").AutomationId == "modified",
+                "Moving a column keeps Name first and shares the remaining order with the other pane.");
+            Assert(service.GetDetailsColumns().Single(column => column.Id == "LastModified").DisplayIndex <
+                service.GetDetailsColumns().Single(column => column.Id == "Size").DisplayIndex,
+                "The reordered columns are saved in the existing settings.");
+
+            var connections = (IDictionary)GetField(page, "_trialLists")!;
+            var columns = GetField(connections[rightGrid]!, "columnSettings")!;
+            columns.GetType().GetMethod("OpenMenu", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(columns, null);
+            var menu = (ContextMenu)columns.GetType().GetProperty("Menu", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(columns)!;
+            try
+            {
+                var item = menu.Items.OfType<MenuItem>().Single(entry => entry.Uid == "DetailsColumn.Size");
+                Assert(item.IsChecked && !menu.Items.OfType<MenuItem>().Single(entry => entry.Uid == "DetailsColumn.Name").IsEnabled,
+                    "The header menu reflects visible columns and keeps Name available.");
+                Invoke(item, "OnClick");
+                item.IsChecked = true;
+                Pump();
+                Assert(!leftGrid.Columns.Any(column => column.AutomationId == "size") &&
+                    !rightGrid.Columns.Any(column => column.AutomationId == "size") &&
+                    !service.GetDetailsColumns().Single(column => column.Id == "Size").IsVisible,
+                    "Turning off a column from the header saves and applies the choice in both panes.");
+            }
+            finally { menu.IsOpen = false; }
+
+            service.FolderColumnWidths.Set(destination, "Name", 270);
+            name.Width = 310;
+            Assert(leftName.Width != 310 &&
+                service.GetDetailsColumns().Single(column => column.Id == "Name").Width == original.Single(column => column.Id == "Name").Width,
+                "Resizing a folder column keeps the other pane and global width independent.");
+            Await(right.ViewModel.TryNavigateToPathAsync(destination));
+            SettleColumns(() => name.Width == 270, "The destination loads its existing saved width.");
+            Await(right.ViewModel.TryNavigateToPathAsync(rightFolder));
+            SettleColumns(() => name.Width == 310, "Returning restores the edited folder width.");
+            Await(service.FlushFolderColumnWidthsAsync());
+            var reopened = new WindowSettingsService((string)GetField(service, "_settingsFilePath")!);
+            var restoredColumns = reopened.GetDetailsColumns();
+            Assert(!restoredColumns.Single(column => column.Id == "Size").IsVisible &&
+                restoredColumns.Single(column => column.Id == "LastModified").DisplayIndex <
+                restoredColumns.Single(column => column.Id == "Size").DisplayIndex,
+                "A new settings service reads the shared visibility and order.");
+            var restored = reopened.FolderColumnWidths.ReadAsync(rightFolder);
+            Await(restored);
+            Assert(restored.Result["Name"] == 310 && left.ViewModel.CurrentPath != right.ViewModel.CurrentPath,
+                "A new settings service reads the saved width and the panes retain their own folders.");
+        }
+        finally { service.SetDetailsColumns(original); }
+    }
+#endif
 }

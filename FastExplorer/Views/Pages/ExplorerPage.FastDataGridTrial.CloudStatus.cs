@@ -1,12 +1,10 @@
 #if FASTDATAGRID_TRIAL
 using System.Collections.Specialized;
-using System.ComponentModel;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using FastDataGrid;
 using FastExplorer.Controls;
-using FastExplorer.Helpers;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
 using TrialGrid = FastDataGrid.FastDataGrid;
@@ -17,22 +15,16 @@ public partial class ExplorerPage
 {
     private sealed class TrialCloudStatus : IDisposable
     {
-        private const string ColumnId = "CloudStatus";
         private const double CellPadding = 8;
         private static readonly TimeSpan MaxBadgeWait = TimeSpan.FromMilliseconds(300);
         private readonly TrialGrid trial;
         private readonly Grid host;
         private readonly IndexedFileView source;
         private readonly ExplorerViewModel model;
-        private readonly WindowSettingsService? settings;
+        private readonly TrialDetailsColumns columns;
         private readonly CloudStatusSession session;
         private readonly ScrollViewer scroll;
-        private readonly FastDataGridImageColumn column = new()
-        {
-            AutomationId = ColumnId, Header = LocalizationHelper.GetString(ColumnId, "状態"),
-            Width = 56, CanUserSort = false, CanStartMarqueeSelection = true,
-            ValueSelector = _ => null
-        };
+        private readonly FastDataGridImageColumn column;
         private readonly Dictionary<int, CloudStatusImage> badges = new();
         private Canvas? overlay;
         private RectangleGeometry? clip;
@@ -40,35 +32,25 @@ public partial class ExplorerPage
         private DispatcherOperation? pendingUpdate;
         private DispatcherOperation? pendingBadgePublish;
         private DispatcherTimer? badgeDeadline;
-        private bool showColumn = true;
         private int firstDrawn, endDrawn;
 
         internal TrialCloudStatus(TrialGrid trial, Grid host, IndexedFileView source,
-            ExplorerViewModel model, WindowSettingsService? settings)
+            ExplorerViewModel model, TrialDetailsColumns columns)
         {
             this.trial = trial;
             this.host = host;
             this.source = source;
             this.model = model;
-            this.settings = settings;
+            this.columns = columns;
+            column = columns.CloudColumn!;
             scroll = (ScrollViewer)trial.Child;
             session = model.CloudStatus;
             session.PropertyChanged += SessionChanged;
-            if (settings is not null) settings.DetailsColumnsChanged += SettingsChanged;
-            ReadSettings();
+            columns.SettingsApplied += SessionChanged;
             ApplyColumnLayout();
         }
 
-        private void ReadSettings()
-        {
-            if (settings?.GetDetailsColumns().FirstOrDefault(setting => setting.Id == ColumnId) is not { } saved)
-                return;
-            showColumn = saved.IsVisible;
-            column.Width = saved.Width;
-        }
-
-        private void SessionChanged(object? sender, PropertyChangedEventArgs e) => QueueColumnLayout();
-        private void SettingsChanged(object? sender, EventArgs e) { ReadSettings(); QueueColumnLayout(); }
+        private void SessionChanged(object? sender, EventArgs e) => QueueColumnLayout();
 
         private void QueueColumnLayout() =>
             pendingColumns ??= trial.Dispatcher.InvokeAsync(ApplyColumnLayout, DispatcherPriority.DataBind);
@@ -76,19 +58,10 @@ public partial class ExplorerPage
         private void ApplyColumnLayout()
         {
             pendingColumns = null;
-            var waiting = showColumn && session.IsResolvingEligibility;
-            var hasStatus = showColumn && session.IsEligible;
-            // 初回描画より前に列を確定し、初回のルート検出中だけ一覧の表示を待つ。
-            if (!waiting)
-            {
-                if (hasStatus && !trial.Columns.Contains(column))
-                {
-                    int index = 0;
-                    while (index < trial.Columns.Count && trial.Columns[index].AutomationId != "name") index++;
-                    trial.Columns.Insert(Math.Min(index + 1, trial.Columns.Count), column);
-                }
-                else if (!hasStatus) trial.Columns.Remove(column);
-            }
+            var waiting = columns.WantsCloudColumn && session.IsResolvingEligibility;
+            var hasStatus = columns.WantsCloudColumn && session.IsEligible;
+            // 対象フォルダーか分かるまで初回表示を待ち、列の位置は既存の列設定から決める。
+            if (!waiting) columns.SetCloudEligibility(session.IsEligible);
             trial.Visibility = waiting ? Visibility.Hidden : Visibility.Visible;
             if (!hasStatus || !session.IsActive) HideBadges();
             else QueueUpdate();
@@ -106,7 +79,7 @@ public partial class ExplorerPage
         private void Update()
         {
             pendingUpdate = null;
-            if (!showColumn || !session.IsEligible || !session.IsActive)
+            if (!columns.WantsCloudColumn || !session.IsEligible || !session.IsActive)
             {
                 HideBadges();
                 return;
@@ -238,7 +211,7 @@ public partial class ExplorerPage
         public void Dispose()
         {
             session.PropertyChanged -= SessionChanged;
-            if (settings is not null) settings.DetailsColumnsChanged -= SettingsChanged;
+            columns.SettingsApplied -= SessionChanged;
             HideBadges();
             pendingColumns?.Abort();
             pendingUpdate?.Abort();

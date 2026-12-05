@@ -81,14 +81,14 @@ internal static partial class Program
         var update = type.GetMethod("UpdateColumnHeaderPress", hidden)!;
         var finish = type.GetMethod("CompleteColumnHeaderPress", hidden)!;
         var headerPress = type.GetField("headerPress", hidden)!;
-        var far = new Point(400, 12);
-        var near = new Point(45, 12);
+        var far = new Point(480, 12);
+        var near = new Point(365, 12);
         var drag = Begin(far);
         update.Invoke(trial, [drag, near]);
         Await((Task)finish.Invoke(trial, [drag, near])!);
         Pump();
-        Assert(ReferenceEquals(columns[0], size) && ReferenceEquals(columns[1], name) && model.SortColumn == "Name",
-            "Dragging a header moves the column without changing the sort.");
+        Assert(ReferenceEquals(columns[0], name) && ReferenceEquals(columns[1], fileType) && ReferenceEquals(columns[2], size) && model.SortColumn == "Name",
+            "Dragging a header moves the column without changing the sort or displacing Name.");
 
         var fileA = (FileSystemItem)view.GetItemAt(2);
         var fileB = (FileSystemItem)view.GetItemAt(3);
@@ -99,7 +99,7 @@ internal static partial class Program
         Assert(model.SelectedItems.Count == 2 && model.SelectedItems.Contains(fileA) && model.SelectedItems.Contains(fileB) &&
             ReferenceEquals(model.SelectedItem, fileB), "Sorting preserves selected items and the primary item.");
         var move = columns.GetType().GetMethod("Move")!;
-        move.Invoke(columns, [0, 1]);
+        move.Invoke(columns, [1, 2]);
         Pump();
         CheckSort(2, fileType, nameof(FileSystemItem.Extension));
         CheckSort(4, tags, nameof(FileSystemItem.TagsText));
@@ -122,8 +122,10 @@ internal static partial class Program
 
         void Sort(ListSortDirection expected)
         {
-            var press = Begin(near);
-            Await((Task)finish.Invoke(trial, [press, near])!);
+            var bounds = (Rect)type.GetMethod("GetVisibleCellBounds")!.Invoke(trial, [0, columns.IndexOf(size)])!;
+            var point = new Point(bounds.Left + 12, 12);
+            var press = Begin(point);
+            Await((Task)finish.Invoke(trial, [press, point])!);
             Await(model.PendingSort);
             Pump();
             Assert(model.SortColumn == "Size" && Equals(Property("SortIndicatorDirection"), expected) &&
