@@ -1315,6 +1315,12 @@ This action cannot be undone.</value>
   <data name="TabHistoryForward" xml:space="preserve"><value>Go forward to the next tab</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide1120Body" xml:space="preserve"><value>We redesigned the file Details view. Lists appear sooner at startup and in folders with many files, and scrolling and tab switching are smoother.
+• The new Details view also applies to both split panes, Downloads, Recycle Bin, tag search, and network lists.
+• Column order and widths can be saved and restored. The view supports rectangle selection, drag and drop, F2 to rename, and Ctrl+mouse wheel to zoom.
+• Reduced flicker from the OneDrive sync status column appearing late. The new view also shows status badges on file icons for Google Drive, Git, and other services.
+• Adjusted selection and hover colors in the file list, as well as colors in Settings and message boxes.
+• Fixed an issue where opening Properties from the context menu could close the app.</value></data>
   <data name="Guide1110Body" xml:space="preserve"><value>• Use the Back and Forward buttons in the title bar to revisit tabs in the order you selected them. The tab strip stays in place if the destination tab is already visible.
 • Fixed vertical tab navigation with the Up and Down arrow keys so keyboard focus follows the selected tab.
 • Fixed Enter when renaming a folder directly in the list. The first press confirms the name and the next opens the folder.

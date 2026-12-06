@@ -1253,6 +1253,12 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="TabHistoryForward" xml:space="preserve"><value>Zum nächsten Tab vor</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide1120Body" xml:space="preserve"><value>Die Detailansicht für Dateien wurde neu gestaltet. Listen erscheinen beim Start und in Ordnern mit vielen Dateien schneller. Auch das Scrollen und der Tabwechsel wurden verbessert.
+• Die neue Detailansicht gilt auch für beide Bereiche der geteilten Ansicht, Downloads, den Papierkorb, die Tag-Suche und Netzwerklisten.
+• Spaltenreihenfolge und -breiten lassen sich speichern und wiederherstellen. Die Ansicht unterstützt die Rechteckauswahl, Ziehen und Ablegen, Umbenennen mit F2 und Zoomen mit Strg und Mausrad.
+• Das Flackern durch das nachträgliche Einblenden der OneDrive-Synchronisierungsstatusspalte wurde reduziert. Die neue Ansicht zeigt auch Statussymbole auf Dateisymbolen für Google Drive, Git und weitere Dienste.
+• Die Auswahl- und Mauszeigerfarben in der Dateiliste sowie die Farben der Einstellungen und Meldungsfenster wurden angepasst.
+• Ein Fehler wurde behoben, bei dem die App beim Öffnen von „Eigenschaften“ über das Kontextmenü beendet werden konnte.</value></data>
   <data name="Guide1110Body" xml:space="preserve"><value>• Über die Schaltflächen Zurück und Vorwärts in der Titelleiste können Sie den Tab-Auswahlverlauf durchlaufen. Die Tableiste bleibt an ihrer Position, wenn der Zieltab bereits sichtbar ist.
 • Beim Wechsel zwischen vertikalen Tabs mit den Pfeiltasten nach oben und unten folgt der Tastaturfokus jetzt dem ausgewählten Tab.
 • Die Eingabetaste beim direkten Umbenennen eines Ordners in der Liste wurde korrigiert. Der erste Tastendruck bestätigt den Namen, der nächste öffnet den Ordner.

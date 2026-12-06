@@ -1253,6 +1253,12 @@ Esta acción no se puede deshacer.</value>
   <data name="TabHistoryForward" xml:space="preserve"><value>Avanzar a la siguiente pestaña</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Cambios de Git desde el 4 de octubre de 2026, agrupados por etiqueta de versión, del más reciente al más antiguo.</value></data>
+  <data name="Guide1120Body" xml:space="preserve"><value>Se renovó la vista Detalles. Las listas aparecen antes al iniciar la aplicación y al abrir carpetas con muchos archivos. También mejoraron el desplazamiento y el cambio de pestañas.
+• La nueva vista Detalles también se aplica a ambos paneles de la vista dividida, Descargas, la Papelera, la búsqueda por etiquetas y las listas de red.
+• Se pueden guardar y restaurar el orden y el ancho de las columnas. La vista admite la selección rectangular, arrastrar y soltar, cambiar el nombre con F2 y ajustar el zoom con Ctrl y la rueda del ratón.
+• Se redujo el parpadeo al aparecer con retraso la columna de sincronización de OneDrive. La vista también muestra los indicadores de estado de Google Drive, Git y otros servicios en los iconos de archivo.
+• Se ajustaron los colores de selección y del puntero en la lista de archivos, así como los colores de Configuración y los cuadros de mensaje.
+• Se corrigió un problema que podía cerrar la aplicación al abrir Propiedades desde el menú contextual.</value></data>
   <data name="Guide1110Body" xml:space="preserve"><value>• Use los botones Atrás y Adelante de la barra de título para recorrer el historial de selección de pestañas. La barra de pestañas conserva su posición si la pestaña de destino ya está visible.
 • Se corrigió la navegación por pestañas verticales con las flechas arriba y abajo para que el foco del teclado siga a la pestaña seleccionada.
 • Se corrigió el uso de Intro al cambiar el nombre de una carpeta en la lista. La primera pulsación confirma el nombre y la siguiente abre la carpeta.
