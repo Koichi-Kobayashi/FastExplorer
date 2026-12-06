@@ -5,6 +5,27 @@
 
 FastExplorer 本体には [MIT ライセンス](LICENSE) が適用されます。同梱の Microsoft Fluent System Icons のライセンスは [サードパーティーのライセンス表記](THIRD-PARTY-NOTICES.md) を参照してください。
 
+## ソースからのビルドと起動
+
+Windows 上で Git と .NET 10 SDK 以降を使用します。起動には .NET 10 Desktop Runtime が必要です。
+
+FastExplorer は、独自の修正を含む WPF UI の `main_独自` ブランチを使用します。以下ではビルドを確認したコミット `67dd3018fd3b2de58875724c2d7312b5381b217b` に固定します。[WPF UI の公開ブランチ](https://github.com/Koichi-Kobayashi/wpfui/tree/main_%E7%8B%AC%E8%87%AA)
+
+FastExplorer を `FastExplorer` フォルダーにクローンしたら、その親フォルダーで以下を実行します。`wpfui` は `FastExplorer` と同じ階層に配置してください。
+
+```powershell
+git clone --branch 'main_独自' https://github.com/Koichi-Kobayashi/wpfui.git wpfui
+git -C wpfui checkout --detach 67dd3018fd3b2de58875724c2d7312b5381b217b
+
+dotnet build wpfui/src/Wpf.Ui.Tray/Wpf.Ui.Tray.csproj -c Release -f net10.0-windows -p:GeneratePackageOnBuild=false
+dotnet build wpfui/src/Wpf.Ui.DependencyInjection/Wpf.Ui.DependencyInjection.csproj -c Release -f net10.0 -p:GeneratePackageOnBuild=false
+
+dotnet build FastExplorer/FastExplorer/FastExplorer.csproj -c Debug
+dotnet run --project FastExplorer/FastExplorer/FastExplorer.csproj -c Debug --no-build
+```
+
+最初の2つのビルドで FastExplorer が参照する WPF UI の DLL が揃います。`FastExplorer.slnx` に含まれる MSIX プロジェクトを署名付きでビルドする場合は、別途、署名用の証明書が必要です。
+
 ## テスト
 
 [テスト一覧と日本語の検証内容](Tests/README.md)に、全29プロジェクトの対象と実行方法をまとめています。
