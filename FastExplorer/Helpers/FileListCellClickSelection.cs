@@ -64,7 +64,7 @@ internal sealed class FileListCellClickSelection
         if (_press is not { } press) return;
         var position = e.GetPosition(press.Grid);
         var hit = press.Grid.InputHitTest(position) as DependencyObject;
-        var row = Chappy.Wpf.Controls.Util.VirtualTreeUtil.FindAncestor<DataGridRow>(hit);
+        var row = VirtualTreeUtil.FindAncestor<DataGridRow>(hit);
         Release(position, row?.Item as FileSystemItem);
     }
 

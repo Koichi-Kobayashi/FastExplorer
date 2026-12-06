@@ -4,7 +4,6 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Chappy.Wpf.Controls.Behaviors;
-using Chappy.Wpf.Controls.Util;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;

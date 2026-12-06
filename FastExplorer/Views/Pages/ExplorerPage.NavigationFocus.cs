@@ -1,4 +1,3 @@
-using Chappy.Wpf.Controls.Util;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;

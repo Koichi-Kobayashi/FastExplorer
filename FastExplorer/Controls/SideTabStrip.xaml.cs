@@ -5,6 +5,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.Views.Pages;
@@ -369,7 +370,7 @@ public partial class SideTabStrip : UserControl
     {
         _dragTab = null;
         if (TabActionArea.IsActionSource(e.OriginalSource as DependencyObject)) return;
-        var tab = Chappy.Wpf.Controls.Util.VirtualTreeUtil.FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject)?.DataContext as ExplorerTab;
+        var tab = VirtualTreeUtil.FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject)?.DataContext as ExplorerTab;
         if (tab != null && e.ClickCount == 2 && _pageViewModel != null)
         {
             _pageViewModel.ToggleTabLockCommand.Execute(tab);

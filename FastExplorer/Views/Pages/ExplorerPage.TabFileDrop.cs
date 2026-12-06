@@ -5,7 +5,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Controls;
 using System.Windows.Threading;
-using Chappy.Wpf.Controls.Util;
 using FastExplorer.Controls;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
