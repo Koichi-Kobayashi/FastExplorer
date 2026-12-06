@@ -54,15 +54,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Remove="Assets\Drive-Regular_48_48.svg" />
-    <None Remove="Assets\Folder-Regular_48_48.svg" />
     <None Remove="Assets\Icon\FastExplorer.ico" />
-    <None Remove="Assets\Icon\ic_fluent_folder_24_filled.png" />
   </ItemGroup>
 
   <ItemGroup>
-    <Resource Include="Assets\Drive-Regular_48_48.svg" />
-    <Resource Include="Assets\Folder-Regular_48_48.svg" />
     <Resource Include="Assets\Icon\FastExplorer.ico">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>
@@ -72,10 +67,6 @@
     <None Include="Strings\**\*.resw">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-  </ItemGroup>
-
-  <ItemGroup>
-    <Content Include="Assets\Icon\ic_fluent_folder_24_filled.png" />
   </ItemGroup>
 
   <ItemGroup>

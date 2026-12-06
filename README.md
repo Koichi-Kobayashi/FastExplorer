@@ -1,6 +1,10 @@
 # FastExplorer
 高速に動作するエクスプローラー
 
+## ライセンス
+
+FastExplorer 本体には [MIT ライセンス](LICENSE) が適用されます。同梱の Microsoft Fluent System Icons のライセンスは [サードパーティーのライセンス表記](THIRD-PARTY-NOTICES.md) を参照してください。
+
 ## テスト
 
 [テスト一覧と日本語の検証内容](Tests/README.md)に、全29プロジェクトの対象と実行方法をまとめています。
