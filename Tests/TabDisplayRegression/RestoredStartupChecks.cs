@@ -11,6 +11,70 @@ using FastExplorer.ViewModels.Pages;
 
 internal static partial class Program
 {
+    private static void CheckSplitReopen(string root)
+    {
+        string leftFolder = Directory.CreateDirectory(Path.Combine(root, "split-left")).FullName;
+        string rightFolder = Directory.CreateDirectory(Path.Combine(root, "split-right")).FullName;
+        string hiddenFolder = Directory.CreateDirectory(Path.Combine(root, "split-hidden")).FullName;
+        string leftFile = Path.Combine(leftFolder, "left.txt");
+        string rightFile = Path.Combine(rightFolder, "right.txt");
+        File.WriteAllText(leftFile, "left");
+        File.WriteAllText(rightFile, "right");
+
+        var settingsPath = Path.Combine(root, "split-reopen.json");
+        var service = new WindowSettingsService(settingsPath);
+        var settings = service.GetSettings();
+        settings.IsSplitPaneEnabled = true;
+        settings.LeftPaneTabPaths = [leftFolder];
+        settings.RightPaneTabPaths = [hiddenFolder, rightFolder];
+        settings.SelectedRightPaneTabIndex = 1;
+        service.SaveSettings(settings);
+
+        var initial = Restore(service);
+        SettleColumns(() => initial.SelectedRightPaneTab is { IsItemsLoaded: true } tab &&
+            tab.ViewModel.Items.Any(item => item.FullPath == rightFile), "The selected right folder loads in the original session.");
+        initial.ToggleSplitPaneCommand.Execute(null);
+        initial.SaveTabSession(settings);
+        service.SaveSettings(settings);
+
+        var reopened = Restore(new WindowSettingsService(settingsPath));
+        Assert(!reopened.IsSplitPaneEnabled && reopened.SelectedRightPaneTab is { CurrentPath: var path } &&
+            path == rightFolder, "Single-pane startup preserves the selected right tab.");
+        var right = reopened.SelectedRightPaneTab!;
+        SettleColumns(() => reopened.SelectedTab is { IsItemsLoaded: true } tab &&
+            tab.ViewModel.Items.Any(item => item.FullPath == leftFile), "Single-pane startup loads the left folder.");
+        Assert(!right.IsItemsLoaded && right.ViewModel.Items.Count == 0, "The hidden right folder stays unloaded during startup.");
+
+        reopened.ToggleSplitPaneCommand.Execute(null);
+        Assert(reopened.IsSplitPaneEnabled && ReferenceEquals(reopened.SelectedRightPaneTab, right),
+            "Returning to split mode keeps the restored right tab selected.");
+        SettleColumns(() => right.IsItemsLoaded && right.ViewModel.Items.Any(item => item.FullPath == rightFile),
+            "Returning to split mode loads the selected right folder without reselecting its tab.");
+        Assert(reopened.SelectedLeftPaneTab?.ViewModel.Items.Any(item => item.FullPath == leftFile) == true &&
+            !reopened.RightPaneTabs[0].IsItemsLoaded, "Reopening split preserves the left list and leaves the unselected right tab unloaded.");
+
+        ExplorerPageViewModel Restore(WindowSettingsService session)
+        {
+            var owner = new ExplorerPageViewModel(new FileSystemService((_, _) => { }), windowSettingsService: session);
+            foreach (var tabs in new[] { owner.Tabs, owner.LeftPaneTabs, owner.RightPaneTabs })
+                tabs.CollectionChanged += TrackModels;
+            Await(owner.OnNavigatedToAsync());
+            foreach (var tabs in new[] { owner.Tabs, owner.LeftPaneTabs, owner.RightPaneTabs })
+                tabs.CollectionChanged -= TrackModels;
+            return owner;
+        }
+
+        void TrackModels(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            if (e.NewItems == null) return;
+            foreach (ExplorerTab tab in e.NewItems)
+            {
+                Models.Add(tab.ViewModel);
+                tab.ViewModel.TagDatabase = new TagDatabaseService(Path.Combine(root, "split-tags.sqlite"), 1);
+            }
+        }
+    }
+
     private static void CheckRestoredStartup(Application app, WindowSettingsService service, string root)
     {
         const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;

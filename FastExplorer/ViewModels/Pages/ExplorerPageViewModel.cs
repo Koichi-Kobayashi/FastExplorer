@@ -420,6 +420,11 @@ namespace FastExplorer.ViewModels.Pages
                     // タブは存在するが選択されていない場合は、最初のタブを選択
                     SelectedRightPaneTab = RightPaneTabs[0];
                 }
+                else if (SelectedRightPaneTab is { IsItemsLoaded: false } rightTab)
+                {
+                    // 単一ペインで復元した右タブは、選択が変わらなくても初回表示時に読み込む。
+                    HandleTabSelectionChanged(rightTab);
+                }
 
                 // 分割ペインモードが有効になったとき、ActivePaneを初期化
                 // 最初は左ペインをデフォルトにする

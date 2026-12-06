@@ -521,6 +521,10 @@ internal static partial class Program
             {
                 CheckRestoredStartup(app, service, root);
             }
+            else if (args.Contains("--split-reopen-only"))
+            {
+                CheckSplitReopen(root);
+            }
             else if (args.Contains("--split-startup-only"))
             {
                 CheckActualPaneStartup(app, service, root, args.Contains("--pane-counts") ? new[] { 10, 50, 200, 1000 } : new[] { 3000 });
