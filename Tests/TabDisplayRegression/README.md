@@ -42,10 +42,9 @@
 
 `--file-double-click-only` はSingle／Split左右で、選択前後・名前／アイコン・ファイル／フォルダー・連続／時間を空けた2回目の押下、遅延候補の取り消し、Dispatcher上のBeginEdit失効、マウスによるDataGrid編集の禁止、F2、メニューと同じ明示的な名前変更開始、Enter／Esc、全7表示モードを確認します。ファイルの外部起動はコマンド境界で記録し、関連付けアプリを起動しません。マウス入力は実際のWPF行・セルに対してイベントハンドラー順を再生し、キーはエディターからルーティングします。物理マウスによる手動操作の検証とは区別してください。
 
-FastExplorerの詳細表示はChappyの編集ガードを使い、遅延名前変更だけをFastExplorerで管理します。参照先 `../Chappy/Chappy.Wpf.Controls/Behavior/DataGridEditGuardBehavior.cs` の `IsDelayedRenameEnabled` とマウス編集ガードの変更も必要です。現状のプロジェクトはChappyのRelease DLLを参照するため、先に以下をビルドします（出力ログはFastExplorerの `logs/`）。
+FastExplorer の詳細表示は、NuGet から復元される Chappy.Wpf.Controls の編集ガードを使います。遅延名前変更は FastExplorer が管理します。
 
 ```powershell
-./scripts/Invoke-LoggedCommand.ps1 -Name chappy-rename -Command @('dotnet','build','../Chappy/Chappy.Wpf.Controls/Chappy.Wpf.Controls.csproj','-c','Release','-f','net10.0-windows','-p:GeneratePackageOnBuild=false','-p:UseSharedCompilation=false')
 ./scripts/Invoke-LoggedCommand.ps1 -Name file-clicks -Command @('dotnet','run','--project','Tests/TabDisplayRegression','-p:UseSharedCompilation=false','--','--file-double-click-only')
 ```
 
@@ -167,7 +166,7 @@ dotnet run --no-build --no-restore --project Tests/TabDisplayRegression -- --win
 ./scripts/Invoke-LoggedCommand.ps1 -Name grid-selection -Command @('dotnet','Tests/TabDisplayRegression/bin/Debug/net10.0-windows10.0.22621.0/TabDisplayRegression.dll','--cell-click-selection-only','--test-root','logs')
 ```
 
-共有コントロールの `BoxSelectBehavior.DeferRowSelectionClear` と、処理済みキーを尊重する `DataGridEditGuardBehavior` が必要です。先に隣接する Chappy の `Chappy.Wpf.Controls` を Release/net10.0-windows でビルドしてください。
+これらのテストは Chappy.Wpf.Controls の `BoxSelectBehavior.DeferRowSelectionClear` と、処理済みキーを尊重する `DataGridEditGuardBehavior` を使用します。
 
 ## タブ選択履歴
 

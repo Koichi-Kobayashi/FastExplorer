@@ -9,8 +9,5 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../FastExplorer/FastExplorer.csproj" />
-    <Reference Include="Chappy.Wpf.Controls">
-      <HintPath>../../../Chappy/Chappy.Wpf.Controls/bin/Release/net10.0-windows/Chappy.Wpf.Controls.dll</HintPath>
-    </Reference>
   </ItemGroup>
 </Project>

@@ -1,10 +1,9 @@
 # ドラッグ＆ドロップ・複数選択・イベント処理の回帰テスト
 
 Windows / .NET 10 SDK で、FastExplorer リポジトリのルートから実行します。
-FastExplorer と同じ Release の Chappy DLL を先に更新してください。
+Chappy.Wpf.Controls は FastExplorer のプロジェクト参照を通じて NuGet から復元されます。
 
 ```powershell
-dotnet build ../Chappy/Chappy.Wpf.Controls/Chappy.Wpf.Controls.csproj -c Release -f net10.0-windows -p:GeneratePackageOnBuild=false
 dotnet run --project Tests/DragDropRegression/DragDropRegression.csproj
 ```
 
@@ -30,7 +29,7 @@ dotnet run --project Tests/DragDropRegression/DragDropRegression.csproj
 - 名前列のみで行を選択する設定では、サイズ・種類列のクリックで単一／複数選択を解除し、そのままドラッグすると矩形選択できること。名前列のD&Dと行全体を選択する設定は維持すること。
 - ListView/DataGridの矩形選択中、リネーム後のMouseUp抑止・処理済みMouseUp・MouseUpの取りこぼし・キャプチャ喪失でもマウス捕捉と選択状態を解除し、別の入力部品の捕捉は解除しないこと。
 
-矩形選択の共通判定はChappy.Wpf.Controlsにあります。変更時はChappy側のRelease DLLを先にビルドしてください。
+既定の詳細表示は FastDataGrid の矩形選択機能を使います。このテストで扱う ListView と WPF DataGrid では、矩形選択を開始できる領域の判定に Chappy.Wpf.Controls の `BoxSelectionHitTest` を使います。
 
 実際の画面でのマウス操作は別途確認が必要です。
 同一ペイン内のファイル行・空領域・2列目以降へのドロップ、フォルダー名へのドロップ、
