@@ -84,10 +84,11 @@
 
   <PropertyGroup Condition="'$(EnableFastDataGridTrial)' == 'true'">
     <DefineConstants>$(DefineConstants);FASTDATAGRID_DETAILS</DefineConstants>
+    <FastDataGridPackageVersion Condition="'$(FastDataGridPackageVersion)' == ''">0.1.0-preview.1</FastDataGridPackageVersion>
     <FastDataGridTrialByDefault Condition="'$(FastDataGridTrialByDefault)' == ''">true</FastDataGridTrialByDefault>
   </PropertyGroup>
   <ItemGroup Condition="'$(EnableFastDataGridTrial)' == 'true'">
-    <ProjectReference Include="..\..\FastDataGrid\src\FastDataGrid\FastDataGrid.csproj" />
+    <PackageReference Include="FastDataGrid" Version="[$(FastDataGridPackageVersion)]" />
     <RuntimeHostConfigurationOption Include="FastExplorer.FastDataGridTrial" Value="true"
                                     Condition="'$(FastDataGridTrialByDefault)' == 'true'" />
   </ItemGroup>

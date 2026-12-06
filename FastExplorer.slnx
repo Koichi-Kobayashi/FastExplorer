@@ -13,5 +13,4 @@
     <Deploy />
   </Project>
   <Project Path="FastExplorer/FastExplorer.csproj" />
-  <Project Path="../FastDataGrid/src/FastDataGrid/FastDataGrid.csproj" />
 </Solution>

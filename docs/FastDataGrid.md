@@ -1,6 +1,6 @@
 # FastDataGrid の詳細表示
 
-FastExplorer と FastDataGrid を同じ親フォルダーにチェックアウトし、FastExplorer のリポジトリから実行します。
+FastExplorer は NuGet.org の FastDataGrid 0.1.0-preview.1 を復元します。使用するバージョンは FastExplorer.csproj の FastDataGridPackageVersion で管理します。FastExplorer のリポジトリから実行します。
 
 ```powershell
 dotnet build FastExplorer/FastExplorer.csproj -c Release
@@ -36,8 +36,19 @@ Visual Studio と常駐している FastExplorer を終了します。Developer 
 devenv .\FastExplorer.slnx
 ```
 
-ソリューション エクスプローラーで `FastExplorer` をスタートアップ プロジェクトに設定して F5 で起動します。通常のソリューションに FastDataGrid と MSIX のプロジェクトが含まれます。
+ソリューション エクスプローラーで `FastExplorer` をスタートアップ プロジェクトに設定して F5 で起動します。通常のソリューションに MSIX のプロジェクトが含まれます。FastDataGrid は NuGet パッケージとして復元されます。
 
+
+## 公開前の NuGet パッケージを検証する
+
+FastDataGrid のリポジトリで `dotnet pack src/FastDataGrid/FastDataGrid.csproj -c Release -o artifacts/nuget-preview/feed` を実行します。続いて FastExplorer のリポジトリで、作成したパッケージのフォルダーとバージョンを指定します。
+
+```powershell
+$localFeed = (Resolve-Path ../FastDataGrid/artifacts/nuget-preview/feed).Path
+dotnet build FastExplorer/FastExplorer.csproj -c Release -p:FastDataGridPackageVersion=0.1.0-preview.2 "-p:RestoreAdditionalProjectSources=$localFeed"
+```
+
+同じプロパティを Visual Studio の MSBuild で MSIX プロジェクトをビルドするときにも使えます。
 
 ## 自動比較
 
