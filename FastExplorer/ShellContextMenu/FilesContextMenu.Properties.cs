@@ -25,7 +25,6 @@ public partial class FilesContextMenu
         return PropertiesWorker.Value.RunAsync(() =>
         {
             var items = new List<ShellItem>();
-            IContextMenu? nativeMenu = null;
             try
             {
                 foreach (var path in selection) items.Add(new ShellItem(path));
@@ -39,7 +38,8 @@ public partial class FilesContextMenu
                     if (otherParent == null || !parent.Equals(otherParent))
                         throw new NotSupportedException("異なるフォルダーにある項目の一括プロパティ表示には対応していません。");
                 }
-                nativeMenu = parent.GetChildrenUIObjects<IContextMenu>(owner, items.ToArray());
+                // プロパティ画面は InvokeCommand の完了後も動くため、COM ラッパーの寿命はランタイムに委ねる。
+                var nativeMenu = parent.GetChildrenUIObjects<IContextMenu>(owner, items.ToArray());
                 using var menu = User32.CreatePopupMenu();
                 Marshal.ThrowExceptionForHR((int)nativeMenu.QueryContextMenu(menu, 0, 1, 0x7FFF, CMF.CMF_OPTIMIZEFORINVOKE));
                 using var verb = new SafeResourceId("properties", CharSet.Ansi);
@@ -51,7 +51,6 @@ public partial class FilesContextMenu
             }
             finally
             {
-                if (nativeMenu != null) Marshal.ReleaseComObject(nativeMenu);
                 foreach (var item in items) item.Dispose();
             }
         });
