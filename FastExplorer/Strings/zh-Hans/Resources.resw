@@ -1253,6 +1253,9 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="TabHistoryForward" xml:space="preserve"><value>前进到下一个选项卡</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
+  <data name="Guide1121Body" xml:space="preserve"><value>• 加快了在包含大量文件的文件夹中点击列标题进行排序的速度。
+• 在详细信息视图中，双击列标题的右边缘即可按标题和可见单元格的内容调整列宽。
+• 修复了以单窗格视图重启应用后切回左右分栏时，右侧窗格无法加载文件列表的问题。</value></data>
   <data name="Guide1120Body" xml:space="preserve"><value>重新设计了文件详细信息视图。缩短了启动后及打开含有大量文件的文件夹时等待列表显示的时间，并改善了滚动和标签页切换。
 • 新的详细信息视图也适用于左右分栏、下载、回收站、标签搜索和网络列表。
 • 可以保存和恢复列顺序及列宽，并支持框选、拖放、按 F2 重命名以及按住 Ctrl 滚动鼠标滚轮进行缩放。

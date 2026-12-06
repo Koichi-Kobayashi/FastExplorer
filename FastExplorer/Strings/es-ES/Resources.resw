@@ -1253,6 +1253,9 @@ Esta acción no se puede deshacer.</value>
   <data name="TabHistoryForward" xml:space="preserve"><value>Avanzar a la siguiente pestaña</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Cambios de Git desde el 4 de octubre de 2026, agrupados por etiqueta de versión, del más reciente al más antiguo.</value></data>
+  <data name="Guide1121Body" xml:space="preserve"><value>• Se aceleró la ordenación al pulsar el encabezado de una columna en carpetas con muchos archivos.
+• En la vista Detalles, haga doble clic en el borde derecho de un encabezado para ajustar el ancho al encabezado y a las celdas visibles.
+• Se corrigió un problema por el que el panel derecho no cargaba la lista de archivos al volver a la vista dividida tras reiniciar la aplicación en vista de panel único.</value></data>
   <data name="Guide1120Body" xml:space="preserve"><value>Se renovó la vista Detalles. Las listas aparecen antes al iniciar la aplicación y al abrir carpetas con muchos archivos. También mejoraron el desplazamiento y el cambio de pestañas.
 • La nueva vista Detalles también se aplica a ambos paneles de la vista dividida, Descargas, la Papelera, la búsqueda por etiquetas y las listas de red.
 • Se pueden guardar y restaurar el orden y el ancho de las columnas. La vista admite la selección rectangular, arrastrar y soltar, cambiar el nombre con F2 y ajustar el zoom con Ctrl y la rueda del ratón.

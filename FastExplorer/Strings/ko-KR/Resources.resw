@@ -1253,6 +1253,9 @@ Ctrl+C, X, V: 복사, 잘라내기, 붙여넣기 / Ctrl+Z, Y: 실행 취소, 다
   <data name="TabHistoryForward" xml:space="preserve"><value>다음 탭으로 이동</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>2026년 10월 4일 이후의 Git 변경 사항을 버전 태그별로 묶어 최신순으로 표시합니다.</value></data>
+  <data name="Guide1121Body" xml:space="preserve"><value>• 파일이 많은 폴더에서 열 머리글을 클릭할 때 정렬 속도를 높였습니다.
+• 자세히 보기에서 열 머리글의 오른쪽 가장자리를 두 번 클릭하면 머리글과 화면에 보이는 셀에 맞춰 열 너비를 조정할 수 있습니다.
+• 단일 창 보기로 앱을 다시 시작한 뒤 좌우 분할 보기로 돌아갈 때 오른쪽 창의 파일 목록이 로드되지 않는 문제를 수정했습니다.</value></data>
   <data name="Guide1120Body" xml:space="preserve"><value>파일의 자세히 보기를 새로 디자인했습니다. 앱을 시작하거나 파일이 많은 폴더를 열 때 목록이 더 빨리 표시되며, 스크롤과 탭 전환도 개선했습니다.
 • 새 자세히 보기를 좌우 분할 창, 다운로드, 휴지통, 태그 검색, 네트워크 목록에도 적용했습니다.
 • 열 순서와 너비를 저장하고 복원할 수 있습니다. 사각형 선택, 끌어서 놓기, F2로 이름 바꾸기, Ctrl과 마우스 휠로 확대 및 축소도 지원합니다.

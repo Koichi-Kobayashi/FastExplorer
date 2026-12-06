@@ -1253,6 +1253,9 @@ Cette action est irréversible.</value>
   <data name="TabHistoryForward" xml:space="preserve"><value>Avancer à l’onglet suivant</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1121Body" xml:space="preserve"><value>• Le tri par clic sur un en-tête de colonne est plus rapide dans les dossiers contenant de nombreux fichiers.
+• Dans l’affichage Détails, double-cliquez sur le bord droit d’un en-tête pour adapter la largeur de la colonne à son titre et aux cellules visibles.
+• Correction d’un problème qui empêchait le chargement de la liste dans le volet droit au retour à la vue fractionnée après un redémarrage en mode à un seul volet.</value></data>
   <data name="Guide1120Body" xml:space="preserve"><value>L’affichage Détails a été repensé. Les listes s’affichent plus vite au démarrage et dans les dossiers contenant de nombreux fichiers. Le défilement et le changement d’onglet ont aussi été améliorés.
 • Le nouvel affichage s’applique aux deux volets de la vue fractionnée, à Téléchargements, à la Corbeille, à la recherche par étiquette et aux listes réseau.
 • L’ordre et la largeur des colonnes peuvent être enregistrés et restaurés. La sélection rectangulaire, le glisser-déposer, le renommage avec F2 et le zoom avec Ctrl et la molette sont pris en charge.
