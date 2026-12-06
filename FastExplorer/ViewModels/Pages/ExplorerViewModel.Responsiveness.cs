@@ -216,36 +216,11 @@ public partial class ExplorerViewModel
             if (IsItemsViewEditing || Publish(SortSmall)) await PublishAsync(SortSmall);
             return;
         }
-        // 比較中にUIで名前やパスが変わっても、一回の並べ替えの規則・データを固定する。
-        var entries = original.Select(item => (Original: item, SizeKnown: item.HasCachedSize, Metadata: new FileSystemItem
-        {
-            Name = item.Name, FullPath = item.FullPath, Extension = item.Extension,
-            IsDirectory = item.IsDirectory, LastModified = item.LastModified, DeletedDate = item.DeletedDate,
-            DateCreated = item.DateCreated,
-            OriginalPath = item.OriginalPath, TagsText = item.TagsText,
-            Size = item.HasCachedSize ? item.Size : 0
-        })).ToArray();
-        bool sizes = _sortColumn == "Size";
-        var comparison = CreateItemComparison();
-        await Task.Run(() =>
-        {
-            if (sizes)
-                foreach (var entry in entries)
-                {
-                    ct.ThrowIfCancellationRequested();
-                    if (entry.SizeKnown || entry.Metadata.IsDirectory) continue;
-                    try { entry.Metadata.Size = new FileInfo(entry.Metadata.FullPath).Length; }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { entry.Metadata.Size = 0; }
-                }
-            ct.ThrowIfCancellationRequested();
-            Array.Sort(entries, (x, y) => comparison(x.Metadata, y.Metadata));
-        }, ct);
-        await PublishAsync(() => entries.Select(e => e.Original).ToArray(), () => entries.All(e => e.Original.FullPath == e.Metadata.FullPath &&
-                e.Original.Name == e.Metadata.Name && e.Original.Extension == e.Metadata.Extension &&
-                e.Original.LastModified == e.Metadata.LastModified && e.Original.DeletedDate == e.Metadata.DeletedDate &&
-                e.Original.DateCreated == e.Metadata.DateCreated &&
-                e.Original.OriginalPath == e.Metadata.OriginalPath && e.Original.TagsText == e.Metadata.TagsText &&
-                e.Original.IsDirectory == e.Metadata.IsDirectory));
+        // UI スレッドでキーの元データを固定し、ワーカーではスナップショットだけを比較する。
+        var folderMode = _windowSettingsService?.GetSettings().FolderSortMode ?? FolderSortMode.AlwaysFoldersFirst;
+        var snapshot = new Helpers.FileListSort(original, _sortColumn, _sortAscending, folderMode, ct);
+        var sorted = await Task.Run(() => snapshot.Sort(ct), ct);
+        await PublishAsync(() => sorted, snapshot.IsCurrent);
     }
 
     private async Task PublishNavigationItemsAsync(IReadOnlyList<FileSystemItem> newItems, CancellationToken ct)

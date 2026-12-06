@@ -38,6 +38,7 @@ internal static partial class Program
         var settings = new WindowSettingsService(Path.Combine(root, "settings.json"), new WindowSettings { IsNetworkPlacesWidgetEnabled = false, IsQuickAccessWidgetEnabled = false, IsRecentFilesWidgetEnabled = false });
         var vm = new ExplorerViewModel(new FileSystemService((_, _) => { }), windowSettingsService: settings);
         var other = new ExplorerViewModel(new FileSystemService((_, _) => { }), windowSettingsService: settings);
+        CheckTypedSort(vm, settings, root);
         string[][] cases = [ ["file1", "file2", "file9", "file10", "file11", "file20", "file100"],
             ["file1.txt", "file01.txt", "file001.txt", "file2.txt", "file10.txt"],
             ["file1-2.txt", "file1-10.txt", "file2-1.txt", "file10-1.txt"],

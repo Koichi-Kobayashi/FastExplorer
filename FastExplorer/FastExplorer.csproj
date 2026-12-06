@@ -84,7 +84,7 @@
 
   <PropertyGroup Condition="'$(EnableFastDataGridTrial)' == 'true'">
     <DefineConstants>$(DefineConstants);FASTDATAGRID_DETAILS</DefineConstants>
-    <FastDataGridPackageVersion Condition="'$(FastDataGridPackageVersion)' == ''">0.1.0-preview.1</FastDataGridPackageVersion>
+    <FastDataGridPackageVersion Condition="'$(FastDataGridPackageVersion)' == ''">0.2.0</FastDataGridPackageVersion>
     <FastDataGridTrialByDefault Condition="'$(FastDataGridTrialByDefault)' == ''">true</FastDataGridTrialByDefault>
   </PropertyGroup>
   <ItemGroup Condition="'$(EnableFastDataGridTrial)' == 'true'">

@@ -1,6 +1,6 @@
 # FastDataGrid の詳細表示
 
-FastExplorer は NuGet.org の FastDataGrid 0.1.0-preview.1 を復元します。使用するバージョンは FastExplorer.csproj の FastDataGridPackageVersion で管理します。FastExplorer のリポジトリから実行します。
+FastExplorer は NuGet.org の FastDataGrid 0.2.0 を復元します。使用するバージョンは FastExplorer.csproj の FastDataGridPackageVersion で管理します。FastExplorer のリポジトリから実行します。
 
 ```powershell
 dotnet build FastExplorer/FastExplorer.csproj -c Release
@@ -9,9 +9,9 @@ dotnet build FastExplorer/FastExplorer.csproj -c Release
 
 通常版は単一ペインと左右分割ペインのファイル詳細一覧に FastDataGrid を使います。同じビルドで WPF DataGrid の詳細一覧に切り替えるには、`FASTEXPLORER_FASTDATAGRID=0` を設定して新しいプロセスを起動します。起動要求が常駐プロセスに転送される設定では、終了してから起動し直してください。
 
-名前セルの先頭に標準表示と同じファイルアイコンを表示します。Google ドライブや Git などが Windows に登録した Shell オーバーレイは、可視行だけを対象に取得します。選択色は名前セルに付き、サイズ・種類・更新日時・タグの列から矩形選択できます。種類は拡張子、タグはタグ名を文字で表示します。名前セルのダブルクリックまたは Enter で項目を開きます。ヘッダーのドラッグで列を移動でき、クリックで FastExplorer のソート順を切り替えます。ソート中の列には昇順・降順の矢印を表示します。横罫線・縦罫線は FastExplorer の表示設定に従い、Ctrl＋ホイールで文字・行・アイコンを拡大縮小できます。絞り込みと表示順には既存のファイル一覧を使います。ダウンロードのグループ表示、ごみ箱、タグ、ネットワークの詳細一覧も FastDataGrid で表示します。ホームやアイコン表示などは、それぞれの表示を使います。
+名前セルの先頭に標準表示と同じファイルアイコンを表示します。Google ドライブや Git などが Windows に登録した Shell オーバーレイは、可視行だけを対象に取得します。選択色は名前セルに付き、サイズ・種類・更新日時・タグの列から矩形選択できます。種類は拡張子、タグはタグ名を文字で表示します。名前セルのダブルクリックまたは Enter で項目を開きます。ヘッダーのドラッグで列を移動でき、クリックで FastExplorer のソート順を切り替えます。 ヘッダーの右端をダブルクリックすると、見出しと表示中のセルに合わせて列幅を調整します。ソート中の列には昇順・降順の矢印を表示します。横罫線・縦罫線は FastExplorer の表示設定に従い、Ctrl＋ホイールで文字・行・アイコンを拡大縮小できます。絞り込みと表示順には既存のファイル一覧を使います。 大きな一覧を列見出しからソートするときは、FastExplorer が型付きのキー配列を作り、バックグラウンドで行番号を並べ替えます。Windows の自然な名前順やフォルダーの優先設定を維持します。ダウンロードのグループ表示、ごみ箱、タグ、ネットワークの詳細一覧も FastDataGrid で表示します。ホームやアイコン表示などは、それぞれの表示を使います。
 
-F2 で選択項目の名前欄を編集できます。Enter で確定し、Escape または入力欄からフォーカスを外すと取り消します。名前列より右のセル、列の右端や行の下の余白をダブルクリックすると親フォルダーに移動します。
+F2 で選択項目の名前欄を編集できます。Enter で確定し、Escape または入力欄からフォーカスを外すと取り消します。一覧本文の名前列より右のセルや、行・列の外側にある余白をダブルクリックすると親フォルダーに移動します。
 
 ファイル行を右クリックすると既存のファイル用メニュー、一覧本文の余白を右クリックするとフォルダー用メニューが開きます。選択済みの行への右クリックは現在の複数選択に適用します。FastExplorer で使っている既存のメニューを開きます。
 
@@ -41,11 +41,11 @@ devenv .\FastExplorer.slnx
 
 ## 公開前の NuGet パッケージを検証する
 
-FastDataGrid のリポジトリで `dotnet pack src/FastDataGrid/FastDataGrid.csproj -c Release -o artifacts/nuget-preview/feed` を実行します。続いて FastExplorer のリポジトリで、作成したパッケージのフォルダーとバージョンを指定します。
+FastDataGrid のリポジトリで `dotnet pack src/FastDataGrid/FastDataGrid.csproj -c Release -o artifacts/nuget` を実行します。続いて FastExplorer のリポジトリで、作成したパッケージのフォルダーとバージョンを指定します。
 
 ```powershell
-$localFeed = (Resolve-Path ../FastDataGrid/artifacts/nuget-preview/feed).Path
-dotnet build FastExplorer/FastExplorer.csproj -c Release -p:FastDataGridPackageVersion=0.1.0-preview.2 "-p:RestoreAdditionalProjectSources=$localFeed"
+$localFeed = (Resolve-Path ../FastDataGrid/artifacts/nuget).Path
+dotnet build FastExplorer/FastExplorer.csproj -c Release -p:FastDataGridPackageVersion=0.2.0 "-p:RestoreAdditionalProjectSources=$localFeed"
 ```
 
 同じプロパティを Visual Studio の MSBuild で MSIX プロジェクトをビルドするときにも使えます。
