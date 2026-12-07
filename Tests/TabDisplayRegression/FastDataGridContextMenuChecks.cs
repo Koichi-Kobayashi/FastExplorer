@@ -35,6 +35,12 @@ internal static partial class Program
         ShowRow(2, selected);
         ShowRow(4, [source[4]]);
 
+        var details = (Rect)getBounds.Invoke(trial, [2, 1])!;
+        Assert(!details.IsEmpty, "A cell to the right of Name is visible.");
+        ShowBackground(new Point(details.Left + 4, details.Top + 4));
+        Assert(tab.ViewModel.SelectedItems.SequenceEqual([source[4]]),
+            "Right-clicking a cell to the right of Name keeps the existing selection.");
+
         var row = (Rect)getBounds.Invoke(trial, [0, 0])!;
         var right = Enumerable.Range(0, (int)trial.ActualWidth).Select(x => new Point(x, row.Top + 4))
             .First(point => (bool)isBody.Invoke(trial, [point])! && hitTest.Invoke(trial, [point]) is null);
@@ -58,9 +64,9 @@ internal static partial class Program
 
         void ShowRow(int index, FileSystemItem[] expected)
         {
-            var bounds = (Rect)getBounds.Invoke(trial, [index, 1])!;
+            var bounds = (Rect)getBounds.Invoke(trial, [index, 0])!;
             Assert(!bounds.IsEmpty, "The test row is visible.");
-            Assert(ShowMenu(new(bounds.Left + 4, bounds.Top + 4)), "An occupied cell dispatches the item menu.");
+            Assert(ShowMenu(new(bounds.Left + 4, bounds.Top + 4)), "A Name cell dispatches the item menu.");
             Pump();
             var menu = (ContextMenu?)menuField.GetValue(null);
             Assert(menu is { IsOpen: true } && ReferenceEquals(menu.PlacementTarget, trial) &&
@@ -89,7 +95,7 @@ internal static partial class Program
 
         void ShowBackground(Point position)
         {
-            Assert(ShowMenu(position), "Body whitespace dispatches the folder menu.");
+            Assert(ShowMenu(position), "A background position dispatches the folder menu.");
             Pump();
             var menu = PresentationSource.CurrentSources.Cast<PresentationSource>()
                 .Where(presentation => presentation.RootVisual is not null)

@@ -2,21 +2,40 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Windows.Input;
+using FastExplorer.Controls;
+using FastExplorer.Helpers;
 using FastGrid = FastDataGrid.FastDataGrid;
 
 namespace FastExplorer.Views.Pages;
 
 public partial class ExplorerPage
 {
+    private void HostWindow_PreviewDetailsTextInput(object sender, TextCompositionEventArgs e)
+    {
+        if (!FastDetailsView.IsTypeAheadText(e.Text) || SelectedNavigationTab is not { } tab ||
+            Keyboard.FocusedElement is not DependencyObject focus) return;
+
+        // タブの矢印操作ではサイドタブにフォーカスを残し、文字入力で詳細一覧に移す。
+        if (!ReferenceEquals(focus, sender) &&
+            (focus is not System.Windows.Controls.ListBoxItem { IsSelected: true } row ||
+             VirtualTreeUtil.FindAncestor<SideTabStrip>(row)?.GetTabRow(row) != row ||
+             !ReferenceEquals(row.DataContext, tab))) return;
+
+        if (FindNavigationList(tab) is FastGrid { RowCount: > 0 } fastGrid &&
+            _fastDetailsViews.TryGetValue(fastGrid, out var details) && fastGrid.Focus())
+            details.SearchByTyping(fastGrid, e);
+    }
+
     private sealed partial class FastDetailsView
     {
         private string searchPrefix = string.Empty;
         private long lastSearchInput;
 
-        private void SearchByTyping(object sender, TextCompositionEventArgs e)
+        internal static bool IsTypeAheadText(string text) => !string.IsNullOrEmpty(text) && !char.IsControl(text[0]);
+
+        internal void SearchByTyping(object sender, TextCompositionEventArgs e)
         {
-            if (sender is not FastGrid fastGrid || rename is not null || string.IsNullOrEmpty(e.Text) ||
-                char.IsControl(e.Text[0])) return;
+            if (sender is not FastGrid fastGrid || rename is not null || !IsTypeAheadText(e.Text)) return;
             ++refreshInputRevision;
             CancelNewItemRename();
             if (Stopwatch.GetElapsedTime(lastSearchInput) >= TimeSpan.FromSeconds(1)) ResetTypeAhead();

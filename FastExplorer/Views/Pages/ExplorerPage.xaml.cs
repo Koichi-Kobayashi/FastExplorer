@@ -702,6 +702,9 @@ namespace FastExplorer.Views.Pages
                 new MouseButtonEventHandler(HostWindow_PreviewMouseDown));
             _hostWindow.RemoveHandler(UIElement.PreviewKeyDownEvent,
                 new KeyEventHandler(HostWindow_PreviewKeyDown));
+#if FASTDATAGRID_DETAILS
+            _hostWindow.PreviewTextInput -= HostWindow_PreviewDetailsTextInput;
+#endif
 
             _hostWindow.RemoveHandler(Keyboard.GotKeyboardFocusEvent,
                 new KeyboardFocusChangedEventHandler(HostWindow_GotNavigationFocus));
@@ -1353,6 +1356,9 @@ namespace FastExplorer.Views.Pages
                 new MouseButtonEventHandler(HostWindow_PreviewMouseDown), true);
             _hostWindow.AddHandler(UIElement.PreviewKeyDownEvent,
                 new KeyEventHandler(HostWindow_PreviewKeyDown), true);
+#if FASTDATAGRID_DETAILS
+            _hostWindow.PreviewTextInput += HostWindow_PreviewDetailsTextInput;
+#endif
             _hostWindow.AddHandler(Keyboard.GotKeyboardFocusEvent,
                 new KeyboardFocusChangedEventHandler(HostWindow_GotNavigationFocus), true);
         }
@@ -6897,7 +6903,7 @@ namespace FastExplorer.Views.Pages
             if (dataGridRow == null) return false;
 
             var dataGrid = ItemsControl.ItemsControlFromItemContainer(dataGridRow) as DataGrid;
-            if (dataGrid != null && IsRightEmptyArea(dataGrid, e)) return false;
+            if (dataGrid != null && IsDataGridContextMenuBackground(dataGrid, e)) return false;
 
             if (dataGridRow.DataContext is not FileSystemItem fileItem) return false;
             var filePath = fileItem.FullPath;
@@ -7104,6 +7110,16 @@ namespace FastExplorer.Views.Pages
             return pos.X > columnsWidth;
         }
 
+        private bool IsDataGridContextMenuBackground(DataGrid dataGrid, MouseButtonEventArgs e)
+        {
+            if (IsRightEmptyArea(dataGrid, e)) return true;
+            if (e.OriginalSource is not DependencyObject source ||
+                VirtualTreeUtil.FindAncestor<DataGridCell>(source)?.Column is not { } clickedColumn) return false;
+
+            return dataGrid.Columns.Any(column => column.SortMemberPath == nameof(FileSystemItem.Name) &&
+                column.DisplayIndex < clickedColumn.DisplayIndex);
+        }
+
         private void ListView_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
             if (SuppressFileListHeaderContextMenu(e, showColumnMenu: true)) return;
@@ -7125,8 +7141,8 @@ namespace FastExplorer.Views.Pages
             var listView = sender as ListView;
             var dataGrid = sender as DataGrid;
             
-            // DataGridの右端の余白をクリックした場合は、フォルダーのコンテキストメニューを表示
-            if (dataGrid != null && IsRightEmptyArea(dataGrid, e))
+            // 名前列より右のセルや右端の余白では、フォルダーのコンテキストメニューを表示する。
+            if (dataGrid != null && IsDataGridContextMenuBackground(dataGrid, e))
             {
                 e.Handled = true;
 

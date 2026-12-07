@@ -55,12 +55,15 @@ public partial class ExplorerPage
             if (fastGrid.Columns[hit.Column].AutomationId == "name")
                 return OpenFileListItemAsync(targetTab, source[hit.Row]);
             // 列を入れ替えた場合も、現在の名前列より右にあるセルを余白として扱う。
-            if (!fastGrid.Columns.Take(hit.Column).Any(column => column.AutomationId == "name")) return null;
+            if (!IsRightOfDetailsNameColumn(fastGrid, hit.Column)) return null;
         }
         if (targetTab.ViewModel.IsTagView) return null;
         return NavigateWithListFocusAsync(targetTab,
             () => targetTab.ViewModel.NavigateToParentDirectoryCommand.ExecuteAsync(null));
     }
+
+    private static bool IsRightOfDetailsNameColumn(FastGrid fastGrid, int columnIndex) =>
+        fastGrid.Columns.Take(columnIndex).Any(column => column.AutomationId == "name");
 
     private bool ShowFastDetailsContextMenu(FastGrid fastGrid, ExplorerTab targetTab, IReadOnlyList<FileSystemItem> source,
         Point point, Action<FileSystemItem> renameItem)
@@ -69,7 +72,7 @@ public partial class ExplorerPage
             return false;
 
         var screenPoint = fastGrid.PointToScreen(point);
-        if (fastGrid.HitTestCell(point) is not { Row: >= 0 } hit)
+        if (fastGrid.HitTestCell(point) is not { Row: >= 0 } hit || IsRightOfDetailsNameColumn(fastGrid, hit.Column))
         {
             var model = targetTab.ViewModel;
             if (model.IsNetworkContainer || model.IsRecycleBinView)
@@ -224,6 +227,7 @@ public partial class ExplorerPage
 
             viewKind = kind;
             var fastGrid = CreateGrid(model, kind, out var name);
+            ((ScrollViewer)fastGrid.Child).SetResourceReference(Control.TemplateProperty, "FastDetailsScrollViewerTemplate");
             var indexed = new IndexedFileView(view);
             fastGrid.DataContext = target;
             fastGrid.ItemsSource = indexed;

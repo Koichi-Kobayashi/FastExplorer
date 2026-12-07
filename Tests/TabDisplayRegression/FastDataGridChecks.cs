@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using FastExplorer.Models;
 using FastExplorer.Services;
@@ -76,6 +77,23 @@ internal static partial class Program
                     "Selection reaches the tab ViewModel and status bar.");
             }
             Assert(viewer.VerticalOffset > 0, "The chosen detail surface actually scrolled.");
+            if (alternate is not null)
+            {
+                var previousWidth = window.Width;
+                try
+                {
+                    window.Width = 650;
+                    window.UpdateLayout();
+                    Pump();
+                    CheckFastGridScrollbar(viewer, alternate, model);
+                }
+                finally
+                {
+                    window.Width = previousWidth;
+                    window.UpdateLayout();
+                    Pump();
+                }
+            }
             Console.WriteLine($"DETAIL mode={(experimental ? "trial" : "standard")}, rows={view.Count}, " +
                 $"navigation+layout+idle={navigationMs:F2} ms, scroll median={Median(scrollMs):F2} ms, selection median={Median(selectionMs):F2} ms");
 
@@ -140,6 +158,28 @@ internal static partial class Program
         FrameworkElement? FastGridVisual() => Descendants<FrameworkElement>(page)
             .SingleOrDefault(element => AutomationProperties.GetAutomationId(element) == "FastDataGridTrial");
         static double Median(List<double> times) => times.Order().ElementAt(times.Count / 2);
+    }
+
+    private static void CheckFastGridScrollbar(ScrollViewer viewer, FrameworkElement grid, ExplorerViewModel model)
+    {
+        var bar = (ScrollBar)viewer.Template.FindName("PART_HorizontalScrollBar", viewer);
+        Assert(bar.IsVisible && bar.Maximum > 0, "The detail grid has a visible horizontal scrollbar.");
+        var thumb = Descendants<Thumb>(bar).Single();
+        var point = thumb.TranslatePoint(new Point(thumb.ActualWidth / 2, thumb.ActualHeight / 2), grid);
+        Assert(HitsControl(grid.InputHitTest(point) as DependencyObject, thumb),
+            "The horizontal scrollbar thumb receives mouse input.");
+        Assert(!(bool)grid.GetType().GetMethod("IsBodyPoint")!.Invoke(grid, [point])!,
+            "The horizontal scrollbar is outside the file selection area.");
+
+        var selected = model.SelectedItems.ToArray();
+        thumb.RaiseEvent(new DragStartedEventArgs(0, 0) { RoutedEvent = Thumb.DragStartedEvent });
+        thumb.RaiseEvent(new DragDeltaEventArgs(30, 0) { RoutedEvent = Thumb.DragDeltaEvent });
+        thumb.RaiseEvent(new DragCompletedEventArgs(30, 0, false) { RoutedEvent = Thumb.DragCompletedEvent });
+        Pump();
+        Assert(viewer.HorizontalOffset > 0 && model.SelectedItems.SequenceEqual(selected),
+            "Dragging the horizontal scrollbar scrolls without changing the selected files.");
+        viewer.ScrollToHorizontalOffset(0);
+        Pump();
     }
 
 #if FASTDATAGRID_DETAILS

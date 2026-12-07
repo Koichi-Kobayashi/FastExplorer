@@ -37,6 +37,38 @@
       CanExecute="BreadcrumbNavigate_CanExecute" Executed="BreadcrumbNavigate_Executed" />
   </UserControl.CommandBindings>
   <UserControl.Resources>
+    <!-- 一覧本文とスクロールバーを別の領域に配置し、選択とスクロールの入力範囲を分ける。 -->
+    <ControlTemplate x:Key="FastDetailsScrollViewerTemplate" TargetType="{x:Type ScrollViewer}">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <ScrollContentPresenter
+          x:Name="PART_ScrollContentPresenter"
+          CanContentScroll="{TemplateBinding CanContentScroll}" />
+        <ScrollBar
+          x:Name="PART_VerticalScrollBar"
+          Grid.Column="1"
+          Maximum="{TemplateBinding ScrollableHeight}"
+          Orientation="Vertical"
+          ViewportSize="{TemplateBinding ViewportHeight}"
+          Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"
+          Value="{TemplateBinding VerticalOffset}" />
+        <ScrollBar
+          x:Name="PART_HorizontalScrollBar"
+          Grid.Row="1"
+          Maximum="{TemplateBinding ScrollableWidth}"
+          Orientation="Horizontal"
+          ViewportSize="{TemplateBinding ViewportWidth}"
+          Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}"
+          Value="{TemplateBinding HorizontalOffset}" />
+      </Grid>
+    </ControlTemplate>
     <converter:TabTagWidthConverter x:Key="TabTagWidthConverter" />
     <DrawingBrush x:Key="FileListHorizontalGridLinesBrush" Opacity="0.65">
       <DrawingBrush.Drawing>
