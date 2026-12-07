@@ -1329,6 +1329,7 @@ This action cannot be undone.</value>
   <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>Could not load the bundled 7-Zip library.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide1124Body" xml:space="preserve"><value>• Fixed Esc while renaming an item in Details view so it cancels the edit without closing the navigation pane. During IME composition, Esc cancels the composition.</value></data>
   <data name="Guide1123Body" xml:space="preserve"><value>• Create ZIP and 7z archives with the bundled 7-Zip engine. Both formats show compression progress and let you cancel.
 • Fixed item selection changing when dragging the horizontal scrollbar in Details view.
 • Right-clicking to the right of the Name column in Details view now opens the folder context menu.

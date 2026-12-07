@@ -1267,6 +1267,7 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>Die mitgelieferte 7-Zip-Bibliothek konnte nicht geladen werden.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide1124Body" xml:space="preserve"><value>• In der Detailansicht bricht Esc das Umbenennen ab, ohne den Navigationsbereich zu schließen. Während der IME-Eingabe bricht Esc die laufende Zeichenumwandlung ab.</value></data>
   <data name="Guide1123Body" xml:space="preserve"><value>• ZIP- und 7z-Archive lassen sich mit der mitgelieferten 7-Zip-Komponente erstellen. Beide Formate zeigen den Komprimierungsfortschritt an und lassen sich abbrechen.
 • Beim Ziehen der horizontalen Bildlaufleiste in der Detailansicht bleibt die Auswahl erhalten.
 • Ein Rechtsklick rechts neben der Spalte „Name“ öffnet in der Detailansicht jetzt das Kontextmenü des Ordners.

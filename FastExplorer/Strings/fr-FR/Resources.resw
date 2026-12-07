@@ -1267,6 +1267,7 @@ Cette action est irréversible.</value>
   <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>Impossible de charger la bibliothèque 7-Zip fournie.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1124Body" xml:space="preserve"><value>• Dans l’affichage Détails, Échap annule le renommage sans fermer le volet de navigation. Pendant la saisie avec un IME, Échap annule la composition en cours.</value></data>
   <data name="Guide1123Body" xml:space="preserve"><value>• Créez des archives ZIP et 7z avec le moteur 7-Zip intégré. Les deux formats affichent la progression de la compression et permettent de l’annuler.
 • Correction d’un problème qui modifiait la sélection en faisant glisser la barre de défilement horizontale dans l’affichage Détails.
 • Dans l’affichage Détails, un clic droit à droite de la colonne Nom ouvre désormais le menu contextuel du dossier.
