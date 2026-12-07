@@ -199,7 +199,6 @@
       </ListBox.GroupStyle>
       <ListBox.ItemContainerStyle>
         <Style BasedOn="{StaticResource {x:Type ListBoxItem}}" TargetType="ListBoxItem">
-          <EventSetter Event="RequestBringIntoView" Handler="TabRow_RequestBringIntoView" />
           <Setter Property="HorizontalContentAlignment" Value="Stretch" />
           <Setter Property="IsTabStop" Value="{Binding IsSelected, RelativeSource={RelativeSource Self}}" />
           <Setter Property="Margin" Value="5,0" />

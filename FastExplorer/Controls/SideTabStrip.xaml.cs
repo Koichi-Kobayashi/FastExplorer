@@ -37,7 +37,6 @@ public partial class SideTabStrip : UserControl
     private ScrollViewer? _scroll;
     private bool _restoring;
     private DispatcherOperation? _restoreOperation;
-    private ListBoxItem? _mouseDownRow;
     private Point _dragStart;
     private ExplorerTab? _dragTab;
     private ViewModels.Pages.ExplorerPageViewModel? _pageViewModel;
@@ -83,7 +82,6 @@ public partial class SideTabStrip : UserControl
         IsVisibleChanged += (_, _) => { ClearDropFeedback(); if (IsVisible) { RestoreWidth(); QueueRestore(); } };
         PreviewMouseDown += (_, e) => { if (e.ChangedButton != MouseButton.Right) ActivatePane(); };
         GotKeyboardFocus += (_, _) => ActivatePane();
-        TabList.AddHandler(Mouse.MouseDownEvent, new MouseButtonEventHandler((_, _) => _mouseDownRow = null), handledEventsToo: true);
         TabList.PreviewMouseRightButtonDown += (_, e) =>
         {
             if (FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject) is { DataContext: ExplorerTab })
@@ -115,6 +113,16 @@ public partial class SideTabStrip : UserControl
     {
         if (DataContext is ExplorerPage page && page.ViewModel.IsSplitPaneEnabled)
             page.ViewModel.ActivePane = IsRightPane ? 2 : 0;
+    }
+
+    protected override Size MeasureOverride(Size constraint)
+    {
+        // 親 Grid は列幅の計算中に一時的に高さ無制限で測定する。
+        // スクロール中の一覧は直前の高さで測定し、仮想化パネルの位置が先頭に戻るのを防ぐ。
+        if (double.IsPositiveInfinity(constraint.Height) && _scroll is { VerticalOffset: > 0 } && ActualHeight > 0)
+            constraint.Height = ActualHeight;
+
+        return base.MeasureOverride(constraint);
     }
 
     private void Tabs_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -370,28 +378,17 @@ public partial class SideTabStrip : UserControl
 
     private void Tabs_MouseDown(object sender, MouseButtonEventArgs e)
     {
-        _mouseDownRow = null;
         _dragTab = null;
-        var source = e.OriginalSource as DependencyObject;
-        if (TabActionArea.IsActionSource(source)) return;
-        var row = GetTabRow(source);
-        var tab = row?.DataContext as ExplorerTab;
+        if (TabActionArea.IsActionSource(e.OriginalSource as DependencyObject)) return;
+        var tab = VirtualTreeUtil.FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject)?.DataContext as ExplorerTab;
         if (tab != null && e.ClickCount == 2 && _pageViewModel != null)
         {
             _pageViewModel.ToggleTabLockCommand.Execute(tab);
             e.Handled = true;
             return;
         }
-        _mouseDownRow = row;
         _dragStart = e.GetPosition(TabList);
         _dragTab = tab;
-    }
-
-    private void TabRow_RequestBringIntoView(object sender, RequestBringIntoViewEventArgs e)
-    {
-        // クリックで行にフォーカスが移る際、部分的に見えている行もその位置で選択する。
-        if (ReferenceEquals(sender, _mouseDownRow) && ReferenceEquals(e.TargetObject, sender) && e.TargetRect.IsEmpty)
-            e.Handled = true;
     }
 
     private void Tabs_MouseMove(object sender, MouseEventArgs e)

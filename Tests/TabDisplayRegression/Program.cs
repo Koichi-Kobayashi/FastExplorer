@@ -97,6 +97,12 @@ internal static partial class Program
                 ConfigurePageResources(app);
                 CheckSideTabKeys(service);
             }
+            else if (args.Contains("--side-tab-scroll-only"))
+            {
+                CheckLayout(app, service, "Light");
+                ConfigurePageResources(app);
+                CheckSplitSideTabScroll(service);
+            }
             else if (args.Contains("--tab-history-window") || args.Contains("--side-tab-history-keys-only"))
             {
                 string theme = args.Contains("--dark") ? "Dark" : "Light";

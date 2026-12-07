@@ -119,33 +119,33 @@ internal static partial class Program
             Pump();
             list = List();
             var scroll = (ScrollViewer)list.Template.FindName("PART_ContentHost", list);
-            var clicked = many[^17];
-            list.ScrollIntoView(clicked);
-            Pump();
             var viewport = Child<ScrollContentPresenter>(scroll)!;
-            scroll.ScrollToVerticalOffset(scroll.VerticalOffset + Row(clicked).TranslatePoint(new Point(), viewport).Y + 12);
-            Pump();
-            double offset = scroll.VerticalOffset;
-            var clickedRow = Row(clicked);
-            double rowTop = clickedRow.TranslatePoint(new Point(), viewport).Y;
-            Assert(offset > 0 && rowTop < -1 && rowTop + clickedRow.ActualHeight > 1,
-                "The clicked tab is partly visible at the top of the scrolled viewport");
-            var offsets = new List<double>();
-            ScrollChangedEventHandler recordOffset = (_, e) =>
+            foreach (var (clicked, clippedAtTop) in new[] { (many[^17], true), (many[^16], false) })
             {
-                if (ReferenceEquals(e.OriginalSource, scroll)) offsets.Add(e.VerticalOffset);
-            };
-            scroll.ScrollChanged += recordOffset;
-            var click = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
-                { RoutedEvent = Mouse.PreviewMouseDownEvent };
-            clickedRow.RaiseEvent(click);
-            click.RoutedEvent = Mouse.MouseDownEvent;
-            clickedRow.RaiseEvent(click);
-            Pump();
-            scroll.ScrollChanged -= recordOffset;
-            CheckRow(clicked, "Click selects a tab in the scrolled viewport");
-            Assert(Math.Abs(scroll.VerticalOffset - offset) < 1 && offsets.All(value => Math.Abs(value - offset) < 1),
-                $"Clicking a visible side tab keeps the scroll position throughout selection ({offset}: {string.Join(", ", offsets)})");
+                list.ScrollIntoView(clicked);
+                Pump();
+                var clickedRow = Row(clicked);
+                double rowHeight = clickedRow.ActualHeight;
+                double clippedTop = clippedAtTop ? -12 : viewport.ActualHeight - rowHeight + 12;
+                scroll.ScrollToVerticalOffset(scroll.VerticalOffset + clickedRow.TranslatePoint(new Point(), viewport).Y - clippedTop);
+                Pump();
+
+                double rowTop = clickedRow.TranslatePoint(new Point(), viewport).Y;
+                Assert(Math.Abs(rowTop - clippedTop) < 1, $"The row is partly visible before the click (clippedAtTop={clippedAtTop})");
+                double expectedOffset = scroll.VerticalOffset + (clippedAtTop ? -12 : 12);
+                var click = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+                    { RoutedEvent = Mouse.PreviewMouseDownEvent };
+                clickedRow.RaiseEvent(click);
+                click.RoutedEvent = Mouse.MouseDownEvent;
+                clickedRow.RaiseEvent(click);
+                clickedRow.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+                    { RoutedEvent = Mouse.MouseUpEvent });
+                Pump();
+
+                CheckRow(clicked, "Click selects the partly visible tab");
+                Assert(TabHeaderViewport.Contains(clickedRow, Orientation.Vertical) && Math.Abs(scroll.VerticalOffset - expectedOffset) < 1,
+                    $"Clicking a clipped tab scrolls only enough to show the full row (clippedAtTop={clippedAtTop})");
+            }
             list.ScrollIntoView(added);
             Pump();
             Assert(Row(added).Focus(), "Refocus the selected tab after expanding the collection");
