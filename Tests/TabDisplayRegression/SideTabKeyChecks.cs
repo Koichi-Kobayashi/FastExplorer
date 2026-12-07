@@ -118,13 +118,42 @@ internal static partial class Program
             foreach (var tab in many) model.Tabs.Add(tab);
             Pump();
             list = List();
+            var scroll = (ScrollViewer)list.Template.FindName("PART_ContentHost", list);
+            var clicked = many[^17];
+            list.ScrollIntoView(clicked);
+            Pump();
+            var viewport = Child<ScrollContentPresenter>(scroll)!;
+            scroll.ScrollToVerticalOffset(scroll.VerticalOffset + Row(clicked).TranslatePoint(new Point(), viewport).Y + 12);
+            Pump();
+            double offset = scroll.VerticalOffset;
+            var clickedRow = Row(clicked);
+            double rowTop = clickedRow.TranslatePoint(new Point(), viewport).Y;
+            Assert(offset > 0 && rowTop < -1 && rowTop + clickedRow.ActualHeight > 1,
+                "The clicked tab is partly visible at the top of the scrolled viewport");
+            var offsets = new List<double>();
+            ScrollChangedEventHandler recordOffset = (_, e) =>
+            {
+                if (ReferenceEquals(e.OriginalSource, scroll)) offsets.Add(e.VerticalOffset);
+            };
+            scroll.ScrollChanged += recordOffset;
+            var click = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left)
+                { RoutedEvent = Mouse.PreviewMouseDownEvent };
+            clickedRow.RaiseEvent(click);
+            click.RoutedEvent = Mouse.MouseDownEvent;
+            clickedRow.RaiseEvent(click);
+            Pump();
+            scroll.ScrollChanged -= recordOffset;
+            CheckRow(clicked, "Click selects a tab in the scrolled viewport");
+            Assert(Math.Abs(scroll.VerticalOffset - offset) < 1 && offsets.All(value => Math.Abs(value - offset) < 1),
+                $"Clicking a visible side tab keeps the scroll position throughout selection ({offset}: {string.Join(", ", offsets)})");
+            list.ScrollIntoView(added);
+            Pump();
             Assert(Row(added).Focus(), "Refocus the selected tab after expanding the collection");
             int selections = 0;
             list.SelectionChanged += (_, e) => { if (e.Source == list) selections++; };
             PressNativeArrow(window, Key.Down, many.Length);
             CheckRow(many[^1], "Held Down reaches the last tab");
             Assert(selections == many.Length, "One selection change per native key down, including repeats");
-            var scroll = (ScrollViewer)list.Template.FindName("PART_ContentHost", list);
             var last = Row(many[^1]);
             double bottom = last.TranslatePoint(new Point(0, last.ActualHeight), scroll).Y;
             Assert(scroll.VerticalOffset > 0 && bottom <= scroll.ViewportHeight + 1, "Last tab is scrolled into view");
