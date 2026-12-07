@@ -1313,6 +1313,20 @@ This action cannot be undone.</value>
   <data name="FileRecoveryRequiredDetails" xml:space="preserve"><value>The overwrite failed and automatic recovery could not be verified.&#10;&#10;Destination: {0}&#10;Backup of the original file: {1}&#10;&#10;Keep the backup. Check the connection, permissions, and both files.</value></data>
   <data name="TabHistoryBack" xml:space="preserve"><value>Go back to the previous tab</value></data>
   <data name="TabHistoryForward" xml:space="preserve"><value>Go forward to the next tab</value></data>
+  <data name="ArchiveProgressTitle" xml:space="preserve"><value>Creating {0}</value></data>
+  <data name="ArchiveProgressUnencrypted" xml:space="preserve"><value>No encryption</value></data>
+  <data name="ArchiveProgressEncrypted" xml:space="preserve"><value>AES-256 encryption</value></data>
+  <data name="ArchiveProgressGraph" xml:space="preserve"><value>Compression speed history</value></data>
+  <data name="ArchiveProgressCancelling" xml:space="preserve"><value>Cancelling…</value></data>
+  <data name="ArchiveProgressEnumerating" xml:space="preserve"><value>Checking files…</value></data>
+  <data name="ArchiveProgressFinalizing" xml:space="preserve"><value>Finalizing {0}…</value></data>
+  <data name="ArchiveProgressParallel" xml:space="preserve"><value>Processing {0:N0} files in parallel</value></data>
+  <data name="ArchiveProgressFiles" xml:space="preserve"><value>Files read {0} / {1}</value></data>
+  <data name="ArchiveProgressBytes" xml:space="preserve"><value>Input data {0} / {1}</value></data>
+  <data name="ArchiveProgressSpeed" xml:space="preserve"><value>Speed {0}</value></data>
+  <data name="ArchiveProgressPerSecond" xml:space="preserve"><value>{0}/s</value></data>
+  <data name="ArchiveProgressTime" xml:space="preserve"><value>Elapsed {0} · Remaining {1}</value></data>
+  <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>Could not load the bundled 7-Zip library.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
   <data name="Guide1122Body" xml:space="preserve"><value>• Fixed the vertical tab list scrolling when you click a tab to switch to it. The scroll position stays in place even if the clicked tab is only partially visible.</value></data>
@@ -1514,18 +1528,4 @@ This action cannot be undone.</value>
 • Kept Recycle Bin items visible when restore or permanent deletion fails.
 • Improved rename input, selection during tag updates and preview synchronization; reloaded file lists after watcher recovery.
 • Fixed command completion, watcher cleanup when closing tabs or leaving split view, list binding warnings and Store update check exceptions.</value></data>
-  <data name="ArchiveProgressTitle" xml:space="preserve"><value>Creating {0}</value></data>
-  <data name="ArchiveProgressUnencrypted" xml:space="preserve"><value>No encryption</value></data>
-  <data name="ArchiveProgressEncrypted" xml:space="preserve"><value>AES-256 encryption</value></data>
-  <data name="ArchiveProgressGraph" xml:space="preserve"><value>Compression speed history</value></data>
-  <data name="ArchiveProgressCancelling" xml:space="preserve"><value>Cancelling…</value></data>
-  <data name="ArchiveProgressEnumerating" xml:space="preserve"><value>Checking files…</value></data>
-  <data name="ArchiveProgressFinalizing" xml:space="preserve"><value>Finalizing {0}…</value></data>
-  <data name="ArchiveProgressParallel" xml:space="preserve"><value>Processing {0:N0} files in parallel</value></data>
-  <data name="ArchiveProgressFiles" xml:space="preserve"><value>Files read {0} / {1}</value></data>
-  <data name="ArchiveProgressBytes" xml:space="preserve"><value>Input data {0} / {1}</value></data>
-  <data name="ArchiveProgressSpeed" xml:space="preserve"><value>Speed {0}</value></data>
-  <data name="ArchiveProgressPerSecond" xml:space="preserve"><value>{0}/s</value></data>
-  <data name="ArchiveProgressTime" xml:space="preserve"><value>Elapsed {0} · Remaining {1}</value></data>
-  <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>Could not load the bundled 7-Zip library.</value></data>
 </root>

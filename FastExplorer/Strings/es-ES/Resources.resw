@@ -1251,6 +1251,20 @@ Esta acción no se puede deshacer.</value>
   <data name="FileRecoveryRequiredDetails" xml:space="preserve"><value>No se pudo sobrescribir el archivo ni verificar la recuperación automática.&#10;&#10;Destino: {0}&#10;Copia de seguridad del archivo original: {1}&#10;&#10;Conserva la copia de seguridad. Comprueba la conexión, los permisos y ambos archivos.</value></data>
   <data name="TabHistoryBack" xml:space="preserve"><value>Volver a la pestaña anterior</value></data>
   <data name="TabHistoryForward" xml:space="preserve"><value>Avanzar a la siguiente pestaña</value></data>
+  <data name="ArchiveProgressTitle" xml:space="preserve"><value>Creando {0}</value></data>
+  <data name="ArchiveProgressUnencrypted" xml:space="preserve"><value>Sin cifrado</value></data>
+  <data name="ArchiveProgressEncrypted" xml:space="preserve"><value>Cifrado AES-256</value></data>
+  <data name="ArchiveProgressGraph" xml:space="preserve"><value>Historial de velocidad de compresión</value></data>
+  <data name="ArchiveProgressCancelling" xml:space="preserve"><value>Cancelando…</value></data>
+  <data name="ArchiveProgressEnumerating" xml:space="preserve"><value>Comprobando archivos…</value></data>
+  <data name="ArchiveProgressFinalizing" xml:space="preserve"><value>Finalizando {0}…</value></data>
+  <data name="ArchiveProgressParallel" xml:space="preserve"><value>Procesando {0:N0} archivos en paralelo</value></data>
+  <data name="ArchiveProgressFiles" xml:space="preserve"><value>Archivos leídos {0} / {1}</value></data>
+  <data name="ArchiveProgressBytes" xml:space="preserve"><value>Datos de entrada {0} / {1}</value></data>
+  <data name="ArchiveProgressSpeed" xml:space="preserve"><value>Velocidad {0}</value></data>
+  <data name="ArchiveProgressPerSecond" xml:space="preserve"><value>{0}/s</value></data>
+  <data name="ArchiveProgressTime" xml:space="preserve"><value>Transcurrido {0} · Restante {1}</value></data>
+  <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>No se pudo cargar la biblioteca 7-Zip incluida.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Cambios de Git desde el 4 de octubre de 2026, agrupados por etiqueta de versión, del más reciente al más antiguo.</value></data>
   <data name="Guide1122Body" xml:space="preserve"><value>• Se corrigió el desplazamiento automático de la lista de pestañas verticales al hacer clic en una pestaña. La posición se conserva incluso si la pestaña solo está visible en parte.</value></data>
@@ -1452,18 +1466,4 @@ Esta acción no se puede deshacer.</value>
 • Los elementos de la Papelera siguen visibles si falla la restauración o la eliminación definitiva.
 • Mejoradas la entrada al renombrar, la selección durante actualizaciones de etiquetas y la sincronización de la vista previa; recargadas las listas tras recuperar la supervisión de archivos.
 • Corregidos el autocompletado de comandos, la liberación de supervisores al cerrar pestañas o salir de la vista dividida, las advertencias de enlace de listas y las excepciones al buscar actualizaciones en la Store.</value></data>
-  <data name="ArchiveProgressTitle" xml:space="preserve"><value>Creando {0}</value></data>
-  <data name="ArchiveProgressUnencrypted" xml:space="preserve"><value>Sin cifrado</value></data>
-  <data name="ArchiveProgressEncrypted" xml:space="preserve"><value>Cifrado AES-256</value></data>
-  <data name="ArchiveProgressGraph" xml:space="preserve"><value>Historial de velocidad de compresión</value></data>
-  <data name="ArchiveProgressCancelling" xml:space="preserve"><value>Cancelando…</value></data>
-  <data name="ArchiveProgressEnumerating" xml:space="preserve"><value>Comprobando archivos…</value></data>
-  <data name="ArchiveProgressFinalizing" xml:space="preserve"><value>Finalizando {0}…</value></data>
-  <data name="ArchiveProgressParallel" xml:space="preserve"><value>Procesando {0:N0} archivos en paralelo</value></data>
-  <data name="ArchiveProgressFiles" xml:space="preserve"><value>Archivos leídos {0} / {1}</value></data>
-  <data name="ArchiveProgressBytes" xml:space="preserve"><value>Datos de entrada {0} / {1}</value></data>
-  <data name="ArchiveProgressSpeed" xml:space="preserve"><value>Velocidad {0}</value></data>
-  <data name="ArchiveProgressPerSecond" xml:space="preserve"><value>{0}/s</value></data>
-  <data name="ArchiveProgressTime" xml:space="preserve"><value>Transcurrido {0} · Restante {1}</value></data>
-  <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>No se pudo cargar la biblioteca 7-Zip incluida.</value></data>
 </root>

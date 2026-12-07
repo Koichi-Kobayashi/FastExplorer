@@ -1251,6 +1251,20 @@ Ctrl+C, X, V: 복사, 잘라내기, 붙여넣기 / Ctrl+Z, Y: 실행 취소, 다
   <data name="FileRecoveryRequiredDetails" xml:space="preserve"><value>덮어쓰기에 실패했으며 자동 복구를 확인할 수 없습니다.&#10;&#10;대상: {0}&#10;원본 파일 백업: {1}&#10;&#10;백업을 보관하고 연결 상태, 권한 및 두 파일을 확인하세요.</value></data>
   <data name="TabHistoryBack" xml:space="preserve"><value>이전 탭으로 돌아가기</value></data>
   <data name="TabHistoryForward" xml:space="preserve"><value>다음 탭으로 이동</value></data>
+  <data name="ArchiveProgressTitle" xml:space="preserve"><value>{0} 만드는 중</value></data>
+  <data name="ArchiveProgressUnencrypted" xml:space="preserve"><value>암호화 없음</value></data>
+  <data name="ArchiveProgressEncrypted" xml:space="preserve"><value>AES-256 암호화</value></data>
+  <data name="ArchiveProgressGraph" xml:space="preserve"><value>압축 속도 기록</value></data>
+  <data name="ArchiveProgressCancelling" xml:space="preserve"><value>취소하는 중…</value></data>
+  <data name="ArchiveProgressEnumerating" xml:space="preserve"><value>파일을 확인하는 중…</value></data>
+  <data name="ArchiveProgressFinalizing" xml:space="preserve"><value>{0}을 마무리하는 중…</value></data>
+  <data name="ArchiveProgressParallel" xml:space="preserve"><value>파일 {0:N0}개를 병렬로 처리하는 중</value></data>
+  <data name="ArchiveProgressFiles" xml:space="preserve"><value>읽은 파일 {0} / {1}</value></data>
+  <data name="ArchiveProgressBytes" xml:space="preserve"><value>입력 데이터 {0} / {1}</value></data>
+  <data name="ArchiveProgressSpeed" xml:space="preserve"><value>속도 {0}</value></data>
+  <data name="ArchiveProgressPerSecond" xml:space="preserve"><value>{0}/초</value></data>
+  <data name="ArchiveProgressTime" xml:space="preserve"><value>경과 {0} · 남은 시간 {1}</value></data>
+  <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>포함된 7-Zip 라이브러리를 로드할 수 없습니다.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>2026년 10월 4일 이후의 Git 변경 사항을 버전 태그별로 묶어 최신순으로 표시합니다.</value></data>
   <data name="Guide1122Body" xml:space="preserve"><value>• 세로 탭을 클릭해 전환할 때 탭 목록이 자동으로 스크롤되는 문제를 수정했습니다. 일부만 보이는 탭을 클릭해도 스크롤 위치가 유지됩니다.</value></data>
@@ -1452,18 +1466,4 @@ Ctrl+C, X, V: 복사, 잘라내기, 붙여넣기 / Ctrl+Z, Y: 실행 취소, 다
 • 복원이나 영구 삭제에 실패하면 휴지통 항목이 계속 표시되도록 했습니다.
 • 이름 바꾸기 입력, 태그 갱신 중 선택 및 미리 보기 동기화를 개선하고 파일 감시 복구 후 파일 목록을 다시 불러오도록 했습니다.
 • 명령 자동 완성, 탭 닫기 또는 분할 보기 종료 시 파일 감시 해제, 목록 바인딩 경고 및 Store 업데이트 확인 예외를 수정했습니다.</value></data>
-  <data name="ArchiveProgressTitle" xml:space="preserve"><value>{0} 만드는 중</value></data>
-  <data name="ArchiveProgressUnencrypted" xml:space="preserve"><value>암호화 없음</value></data>
-  <data name="ArchiveProgressEncrypted" xml:space="preserve"><value>AES-256 암호화</value></data>
-  <data name="ArchiveProgressGraph" xml:space="preserve"><value>압축 속도 기록</value></data>
-  <data name="ArchiveProgressCancelling" xml:space="preserve"><value>취소하는 중…</value></data>
-  <data name="ArchiveProgressEnumerating" xml:space="preserve"><value>파일을 확인하는 중…</value></data>
-  <data name="ArchiveProgressFinalizing" xml:space="preserve"><value>{0}을 마무리하는 중…</value></data>
-  <data name="ArchiveProgressParallel" xml:space="preserve"><value>파일 {0:N0}개를 병렬로 처리하는 중</value></data>
-  <data name="ArchiveProgressFiles" xml:space="preserve"><value>읽은 파일 {0} / {1}</value></data>
-  <data name="ArchiveProgressBytes" xml:space="preserve"><value>입력 데이터 {0} / {1}</value></data>
-  <data name="ArchiveProgressSpeed" xml:space="preserve"><value>속도 {0}</value></data>
-  <data name="ArchiveProgressPerSecond" xml:space="preserve"><value>{0}/초</value></data>
-  <data name="ArchiveProgressTime" xml:space="preserve"><value>경과 {0} · 남은 시간 {1}</value></data>
-  <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>포함된 7-Zip 라이브러리를 로드할 수 없습니다.</value></data>
 </root>
