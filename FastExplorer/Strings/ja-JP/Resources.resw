@@ -1315,6 +1315,7 @@ Ctrl+C・X・V：コピー・切り取り・貼り付け / Ctrl+Z・Y：元に�
   <data name="TabHistoryForward" xml:space="preserve"><value>次のタブに進む</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>2026年10月4日以降のGit履歴を、バージョンタグごとにまとめています。新しい順に表示しています。</value></data>
+  <data name="Guide1122Body" xml:space="preserve"><value>• 縦タブをクリックして切り替えたときに、タブ一覧が自動でスクロールする問題を修正しました。一部だけ見えているタブをクリックしても、スクロール位置を維持します。</value></data>
   <data name="Guide1121Body" xml:space="preserve"><value>• ファイル数の多いフォルダーで、列見出しをクリックしたときの並べ替えを高速化しました。
 • 詳細表示で列見出しの右端をダブルクリックすると、見出しと表示中の内容に合わせて列幅を調整できるようにしました。
 • 単一ペイン表示でアプリを再起動した後、左右分割表示に戻すと右ペインのファイル一覧が読み込まれない問題を修正しました。</value></data>

@@ -1253,6 +1253,7 @@ Esta acción no se puede deshacer.</value>
   <data name="TabHistoryForward" xml:space="preserve"><value>Avanzar a la siguiente pestaña</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Cambios de Git desde el 4 de octubre de 2026, agrupados por etiqueta de versión, del más reciente al más antiguo.</value></data>
+  <data name="Guide1122Body" xml:space="preserve"><value>• Se corrigió el desplazamiento automático de la lista de pestañas verticales al hacer clic en una pestaña. La posición se conserva incluso si la pestaña solo está visible en parte.</value></data>
   <data name="Guide1121Body" xml:space="preserve"><value>• Se aceleró la ordenación al pulsar el encabezado de una columna en carpetas con muchos archivos.
 • En la vista Detalles, haga doble clic en el borde derecho de un encabezado para ajustar el ancho al encabezado y a las celdas visibles.
 • Se corrigió un problema por el que el panel derecho no cargaba la lista de archivos al volver a la vista dividida tras reiniciar la aplicación en vista de panel único.</value></data>

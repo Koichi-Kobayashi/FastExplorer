@@ -1315,6 +1315,7 @@ This action cannot be undone.</value>
   <data name="TabHistoryForward" xml:space="preserve"><value>Go forward to the next tab</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide1122Body" xml:space="preserve"><value>• Fixed the vertical tab list scrolling when you click a tab to switch to it. The scroll position stays in place even if the clicked tab is only partially visible.</value></data>
   <data name="Guide1121Body" xml:space="preserve"><value>• Improved sorting speed when clicking a column header in folders with many files.
 • In Details view, double-click the right edge of a column header to fit the width to the header and visible cells.
 • Fixed the right pane failing to load its file list when returning to split view after restarting the app in single-pane view.</value></data>

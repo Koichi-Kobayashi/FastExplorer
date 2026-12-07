@@ -1253,6 +1253,7 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="TabHistoryForward" xml:space="preserve"><value>前进到下一个选项卡</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
+  <data name="Guide1122Body" xml:space="preserve"><value>• 修复了点击垂直标签页切换时标签列表自动滚动的问题。即使点击仅部分可见的标签页，也会保留当前滚动位置。</value></data>
   <data name="Guide1121Body" xml:space="preserve"><value>• 加快了在包含大量文件的文件夹中点击列标题进行排序的速度。
 • 在详细信息视图中，双击列标题的右边缘即可按标题和可见单元格的内容调整列宽。
 • 修复了以单窗格视图重启应用后切回左右分栏时，右侧窗格无法加载文件列表的问题。</value></data>
