@@ -1267,6 +1267,10 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>无法加载随附的 7-Zip 库。</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
+  <data name="Guide1123Body" xml:space="preserve"><value>• 可使用内置的 7-Zip 引擎创建 ZIP 和 7z 压缩包。两种格式均可显示压缩进度，并支持中途取消。
+• 修复了在详细信息视图中拖动水平滚动条时选中项发生变化的问题。
+• 在详细信息视图中右键点击名称列右侧时，现在会打开文件夹的上下文菜单。
+• 键盘焦点位于垂直标签页时，输入文字也能在详细信息视图中按文件名开头查找文件。</value></data>
   <data name="Guide1122Body" xml:space="preserve"><value>• 修复了点击垂直标签页切换时标签列表自动滚动的问题。即使点击仅部分可见的标签页，也会保留当前滚动位置。</value></data>
   <data name="Guide1121Body" xml:space="preserve"><value>• 加快了在包含大量文件的文件夹中点击列标题进行排序的速度。
 • 在详细信息视图中，双击列标题的右边缘即可按标题和可见单元格的内容调整列宽。

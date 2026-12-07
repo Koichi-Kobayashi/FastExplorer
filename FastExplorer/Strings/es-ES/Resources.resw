@@ -1267,6 +1267,10 @@ Esta acción no se puede deshacer.</value>
   <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>No se pudo cargar la biblioteca 7-Zip incluida.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Cambios de Git desde el 4 de octubre de 2026, agrupados por etiqueta de versión, del más reciente al más antiguo.</value></data>
+  <data name="Guide1123Body" xml:space="preserve"><value>• Cree archivos ZIP y 7z con el motor 7-Zip incluido. Ambos formatos muestran el progreso de compresión y permiten cancelarla.
+• Se corrigió el cambio de selección al arrastrar la barra de desplazamiento horizontal en la vista Detalles.
+• Al hacer clic derecho a la derecha de la columna Nombre en la vista Detalles, se abre el menú contextual de la carpeta.
+• Al escribir con el foco en una pestaña vertical, la vista Detalles busca archivos por el inicio del nombre.</value></data>
   <data name="Guide1122Body" xml:space="preserve"><value>• Se corrigió el desplazamiento automático de la lista de pestañas verticales al hacer clic en una pestaña. La posición se conserva incluso si la pestaña solo está visible en parte.</value></data>
   <data name="Guide1121Body" xml:space="preserve"><value>• Se aceleró la ordenación al pulsar el encabezado de una columna en carpetas con muchos archivos.
 • En la vista Detalles, haga doble clic en el borde derecho de un encabezado para ajustar el ancho al encabezado y a las celdas visibles.

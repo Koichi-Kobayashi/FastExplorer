@@ -1267,6 +1267,10 @@ Cette action est irréversible.</value>
   <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>Impossible de charger la bibliothèque 7-Zip fournie.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1123Body" xml:space="preserve"><value>• Créez des archives ZIP et 7z avec le moteur 7-Zip intégré. Les deux formats affichent la progression de la compression et permettent de l’annuler.
+• Correction d’un problème qui modifiait la sélection en faisant glisser la barre de défilement horizontale dans l’affichage Détails.
+• Dans l’affichage Détails, un clic droit à droite de la colonne Nom ouvre désormais le menu contextuel du dossier.
+• La recherche par début de nom dans l’affichage Détails fonctionne désormais même lorsqu’un onglet vertical a le focus clavier.</value></data>
   <data name="Guide1122Body" xml:space="preserve"><value>• La liste des onglets verticaux ne défile plus automatiquement lorsque vous cliquez sur un onglet. La position est conservée même si l’onglet est partiellement visible.</value></data>
   <data name="Guide1121Body" xml:space="preserve"><value>• Le tri par clic sur un en-tête de colonne est plus rapide dans les dossiers contenant de nombreux fichiers.
 • Dans l’affichage Détails, double-cliquez sur le bord droit d’un en-tête pour adapter la largeur de la colonne à son titre et aux cellules visibles.

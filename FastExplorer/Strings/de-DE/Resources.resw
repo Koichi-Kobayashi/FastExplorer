@@ -1267,6 +1267,10 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>Die mitgelieferte 7-Zip-Bibliothek konnte nicht geladen werden.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide1123Body" xml:space="preserve"><value>• ZIP- und 7z-Archive lassen sich mit der mitgelieferten 7-Zip-Komponente erstellen. Beide Formate zeigen den Komprimierungsfortschritt an und lassen sich abbrechen.
+• Beim Ziehen der horizontalen Bildlaufleiste in der Detailansicht bleibt die Auswahl erhalten.
+• Ein Rechtsklick rechts neben der Spalte „Name“ öffnet in der Detailansicht jetzt das Kontextmenü des Ordners.
+• Die Suche nach dem Anfang eines Dateinamens in der Detailansicht funktioniert jetzt auch, wenn ein vertikaler Tab den Tastaturfokus hat.</value></data>
   <data name="Guide1122Body" xml:space="preserve"><value>• Die vertikale Tableiste scrollt beim Anklicken eines Tabs nicht mehr automatisch. Die Position bleibt auch dann erhalten, wenn der angeklickte Tab nur teilweise sichtbar ist.</value></data>
   <data name="Guide1121Body" xml:space="preserve"><value>• Das Sortieren per Klick auf eine Spaltenüberschrift in Ordnern mit vielen Dateien wurde beschleunigt.
 • In der Detailansicht passt ein Doppelklick auf den rechten Rand einer Spaltenüberschrift die Breite an die Überschrift und die sichtbaren Zellen an.
