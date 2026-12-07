@@ -51,11 +51,14 @@ internal sealed class NavigationPaneOverlay
 
             // Window preview runs before the inline editor. Keep ownership of an
             // Escape that cancels a rename until the user releases the key.
-            if (renameEscapeHeld ||
-                _navigation is StartupNavigationView { CurrentContent: ExplorerPage page } && page.TryCancelInlineRename())
+            if (renameEscapeHeld)
             {
-                renameEscapeHeld = true;
                 e.Handled = true;
+                return;
+            }
+            if (_navigation is StartupNavigationView { CurrentContent: ExplorerPage page } && page.TryHandleInlineRenameEscape(e))
+            {
+                renameEscapeHeld = e.Handled;
                 return;
             }
 

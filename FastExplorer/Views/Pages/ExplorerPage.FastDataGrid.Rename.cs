@@ -150,6 +150,18 @@ public partial class ExplorerPage
             edit.Editor.Height = bounds.Height;
         }
 
+        internal bool TryHandleRenameEscape(KeyEventArgs e)
+        {
+            if (rename is not { } edit || !ReferenceEquals(e.OriginalSource, edit.Editor)) return false;
+
+            // 変換中の Escape は編集欄へ届け、ナビゲーションメニューには使わない。
+            if (edit.Composing) return true;
+
+            CloseRename(restoreFocus: true);
+            e.Handled = true;
+            return true;
+        }
+
         private async void RenameKeyDown(object sender, KeyEventArgs e)
         {
             if (rename is not { } edit || tab is not { } targetTab) return;
@@ -167,8 +179,7 @@ public partial class ExplorerPage
             }
             if (e.Key == Key.Escape)
             {
-                e.Handled = true;
-                CloseRename(restoreFocus: true);
+                TryHandleRenameEscape(e);
                 return;
             }
             if (e.Key != Key.Enter) return;

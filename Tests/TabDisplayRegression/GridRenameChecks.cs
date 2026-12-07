@@ -109,12 +109,12 @@ internal static partial class Program
                 {
                     if (split) owner.ActivePane = ReferenceEquals(tab, tabs[0]) ? 0 : 2;
                     Await(tab.ViewModel.NavigateToDirectoryAsync(paths[tab], forceRefresh: true)); Pump();
-                    var grid = Descendants<DataGrid>(page).Single(g => g.IsVisible && ReferenceEquals(g.DataContext, tab));
                     if (navigation != null)
                     {
-                        CheckRenameNavigationEscape(window, navigation, page, grid);
+                        CheckRenameNavigationEscape(window, navigation, page, tab);
                         continue;
                     }
+                    var grid = Descendants<DataGrid>(page).Single(g => g.IsVisible && ReferenceEquals(g.DataContext, tab));
                     if (editingKeysOnly)
                     {
                         CheckRenameEditingEntryPoints(page, window, grid, tab);

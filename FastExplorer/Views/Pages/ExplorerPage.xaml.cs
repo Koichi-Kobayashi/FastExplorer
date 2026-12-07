@@ -1411,11 +1411,7 @@ namespace FastExplorer.Views.Pages
                 e.Handled = true;
                 return;
             }
-            if (e.Key == Key.Escape && !e.Handled && TryCancelInlineRename())
-            {
-                e.Handled = true;
-                return;
-            }
+            if (e.Key == Key.Escape && !e.Handled && TryHandleInlineRenameEscape(e)) return;
             if (TryRefreshActivePaneShortcut(e)) return;
 
             if (!e.Handled && TryReopenClosedTabShortcut(e.Key, Keyboard.Modifiers))
@@ -10188,10 +10184,15 @@ namespace FastExplorer.Views.Pages
             }), DispatcherPriority.Input);
         }
 
-        internal bool TryCancelInlineRename()
+        internal bool TryHandleInlineRenameEscape(KeyEventArgs e)
         {
+#if FASTDATAGRID_DETAILS
+            foreach (var view in _fastDetailsViews.Values)
+                if (view.TryHandleRenameEscape(e)) return true;
+#endif
             if (!_isRenaming || _isCommittingRename) return false;
             CancelRename();
+            e.Handled = true;
             return true;
         }
 
@@ -10415,9 +10416,9 @@ namespace FastExplorer.Views.Pages
                 CommitRename();
                 e.Handled = true;
             }
-            else if (e.Key == Key.Escape && TryCancelInlineRename())
+            else if (e.Key == Key.Escape)
             {
-                e.Handled = true;
+                TryHandleInlineRenameEscape(e);
             }
         }
 
