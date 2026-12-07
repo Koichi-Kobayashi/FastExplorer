@@ -1452,4 +1452,18 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
 • Papierkorbeinträge bleiben sichtbar, wenn Wiederherstellung oder endgültiges Löschen fehlschlägt.
 • Umbenennungseingabe, Auswahl bei Tag-Aktualisierungen und Synchronisierung der Vorschau verbessert; Dateilisten nach Wiederherstellung der Dateiüberwachung neu geladen.
 • Befehlsvervollständigung, Freigabe der Dateiüberwachung beim Schließen von Registerkarten oder Verlassen der geteilten Ansicht, Listenbindungswarnungen und Ausnahmen bei Store-Updateprüfungen korrigiert.</value></data>
+  <data name="ArchiveProgressTitle" xml:space="preserve"><value>ZIP wird erstellt</value></data>
+  <data name="ArchiveProgressUnencrypted" xml:space="preserve"><value>Keine Verschlüsselung</value></data>
+  <data name="ArchiveProgressEncrypted" xml:space="preserve"><value>AES-256-Verschlüsselung</value></data>
+  <data name="ArchiveProgressGraph" xml:space="preserve"><value>Verlauf der Komprimierungsgeschwindigkeit</value></data>
+  <data name="ArchiveProgressCancelling" xml:space="preserve"><value>Wird abgebrochen…</value></data>
+  <data name="ArchiveProgressEnumerating" xml:space="preserve"><value>Dateien werden geprüft…</value></data>
+  <data name="ArchiveProgressFinalizing" xml:space="preserve"><value>ZIP wird fertiggestellt…</value></data>
+  <data name="ArchiveProgressParallel" xml:space="preserve"><value>{0:N0} Dateien werden parallel verarbeitet</value></data>
+  <data name="ArchiveProgressFiles" xml:space="preserve"><value>Gelesene Dateien {0} / {1}</value></data>
+  <data name="ArchiveProgressBytes" xml:space="preserve"><value>Eingabedaten {0} / {1}</value></data>
+  <data name="ArchiveProgressSpeed" xml:space="preserve"><value>Geschwindigkeit {0}</value></data>
+  <data name="ArchiveProgressPerSecond" xml:space="preserve"><value>{0}/s</value></data>
+  <data name="ArchiveProgressTime" xml:space="preserve"><value>Vergangen {0} · Verbleibend {1}</value></data>
+  <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>Die mitgelieferte 7-Zip-Bibliothek konnte nicht geladen werden.</value></data>
 </root>

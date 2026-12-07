@@ -18,7 +18,7 @@ internal sealed class FileListDialogFocus(FrameworkElement list, ExplorerTab tab
     internal static void RevealFolders(Window owner, ExplorerViewModel model, string[] paths) =>
         RevealItems(owner, model, paths, directoriesOnly: true);
 
-    internal static void RevealItems(Window owner, ExplorerViewModel model, string[] paths, bool directoriesOnly = false)
+    internal static void RevealItems(Window owner, ExplorerViewModel model, string[] paths, bool directoriesOnly = false, bool focus = true)
     {
         ItemsControl? Find(DependencyObject root)
         {
@@ -39,7 +39,7 @@ internal sealed class FileListDialogFocus(FrameworkElement list, ExplorerTab tab
         {
             if (list is DataGrid grid) grid.ScrollIntoView(items[0]);
             else ((ListView)list).ScrollIntoView(items[0]);
-            if (owner.IsActive)
+            if (focus && owner.IsActive)
             {
                 System.Windows.Input.Keyboard.Focus(list);
                 FileListDirectionalNavigation.FocusItem(list, items[0]);

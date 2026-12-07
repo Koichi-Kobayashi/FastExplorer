@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
-using System.IO.Compression;
 using System.Text;
 using SharpCompress.Common;
 using SharpCompress.Compressors.LZMA;
@@ -20,7 +19,10 @@ internal static class ArchiveCreation
     private static readonly object PublishLock = new();
     private static readonly int[] ManagedDictionaryMiB = [1, 1, 2, 8, 16, 32];
     private static readonly int[] NativeLevels = [0, 1, 3, 5, 7, 9];
+    private const string NoArchiveEntries = "There are no files or folders to archive. Links and junctions are skipped.";
     internal static string Extension(Format format) => format == Format.Zip ? ".zip" : ".7z";
+    internal static uint ZipLevel(Level level) => level == Level.Normal ? 3u : (uint)NativeLevels[(int)level];
+    internal static uint ZipDefaultThreads => (uint)Math.Min(Environment.ProcessorCount, 4);
     private static string Parent(string path) => Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(path))!;
 
     internal static long EstimateSevenZipMemory(Level level, int dictionaryMiB, int threads, bool encrypted)
@@ -68,23 +70,27 @@ internal static class ArchiveCreation
 
     internal static async Task<string[]> CreateAsync(string[] sources, Options options, string? nativeCompressor)
     {
-        var directory = Parent(sources[0]);
+        if (options.Format == Format.Zip)
+            return CreateZip(sources, options, null, CancellationToken.None);
+
+        var directory = Parent(Path.GetFullPath(sources[0]));
         var staging = Path.Combine(directory, ".fastexplorer-archive-" + Guid.NewGuid().ToString("N"));
         var archive = Path.Combine(staging, "archive" + Extension(options.Format));
-        bool needsNative = options.Threads > 0 || options.Password != null ||
-            (options.Format == Format.SevenZip && options.Level == Level.None);
+        bool needsNative = options.Threads > 0 || options.Password != null || options.Level == Level.None;
         if (needsNative && nativeCompressor == null) throw new InvalidOperationException("7-Zip is required for these settings.");
-        var entries = needsNative ? null : GetEntries(sources).ToArray();
+        var excluded = needsNative ? new List<string>() : null;
+        var candidates = GetEntries(sources, onSkip: excluded == null ? null : excluded.Add);
+        var entries = (needsNative ? candidates.Where(entry => !entry.Name.Contains('/')) : candidates).ToArray();
+        if (entries.Length == 0) throw new IOException(NoArchiveEntries);
         Directory.CreateDirectory(staging);
         try
         {
             File.SetAttributes(staging, File.GetAttributes(staging) | FileAttributes.Hidden);
             if (needsNative)
-                await WriteNativeAsync(nativeCompressor!, sources, options, archive).ConfigureAwait(false);
-            else if (options.Format == Format.Zip)
-                WriteZip(entries!, archive, options.Level);
+                await WriteSevenZipWithCliAsync(nativeCompressor!, entries, excluded!, directory, options, archive)
+                    .ConfigureAwait(false);
             else
-                WriteSevenZip(entries!, archive, options);
+                WriteSevenZip(entries, archive, options);
 
             var volumes = options.SplitMiB == 0 ? [archive] : SplitArchive(archive, options.SplitMiB);
             return Publish(volumes, directory, options);
@@ -96,16 +102,74 @@ internal static class ArchiveCreation
         }
     }
 
-    private sealed record Entry(string Path, string Name, bool IsDirectory);
+    internal static string[] CreateZip(string[] sources, Options options, ArchiveCompressionProgress? progress,
+        CancellationToken token)
+    {
+        var directory = Parent(Path.GetFullPath(sources[0]));
+        var entries = GetEntries(sources, token)
+            .Select(entry =>
+            {
+                FileSystemInfo info = entry.Info;
+                var attributes = info.Attributes;
+                if ((attributes & FileAttributes.ReparsePoint) != 0 ||
+                    attributes.HasFlag(FileAttributes.Directory) != entry.IsDirectory)
+                    throw new IOException($"The source item changed during archive creation: {entry.Path}");
+                return new SevenZipWriterNative.Item(entry.Path, entry.Name, attributes,
+                    info is FileInfo file ? file.Length : 0, info.LastWriteTimeUtc);
+            }).ToArray();
+        if (entries.Length == 0)
+            throw new IOException(NoArchiveEntries);
+        progress?.Begin(entries.Sum(item => item.Length), entries.Count(item => !item.IsDirectory));
 
-    private static IEnumerable<Entry> GetEntries(string[] paths)
+        token.ThrowIfCancellationRequested();
+        string temporary = Path.Combine(directory, ".fastexplorer-archive-" + Guid.NewGuid().ToString("N") + ".tmp");
+        bool created = false;
+        List<string>? parts = options.SplitMiB > 0 ? [] : null;
+        try
+        {
+            using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 64 * 1024))
+            {
+                created = true;
+                uint threads = options.Threads > 0 ? (uint)options.Threads : ZipDefaultThreads;
+                SevenZipWriterNative.WriteZip(entries, output, ZipLevel(options.Level),
+                    threads, options.Password, progress, token);
+                progress?.Finalizing();
+                output.Flush(flushToDisk: true);
+            }
+
+            var volumes = parts == null ? [temporary] : SplitArchive(temporary, options.SplitMiB, token, parts);
+            var published = Publish(volumes, directory, options, token);
+            if (parts == null) created = false;
+            else parts.Clear();
+            return published;
+        }
+        finally
+        {
+            if (created) File.Delete(temporary);
+            if (parts != null)
+                foreach (var part in parts) File.Delete(part);
+        }
+    }
+
+    private sealed record Entry(FileSystemInfo Info, string Name, bool IsDirectory)
+    {
+        internal string Path => Info.FullName;
+    }
+
+    private static IEnumerable<Entry> GetEntries(string[] paths, CancellationToken token = default, Action<string>? onSkip = null)
     {
         paths = paths.Select(path => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path))).ToArray();
         var reserved = paths.Select(Path.GetFileName).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var path in paths)
         {
+            token.ThrowIfCancellationRequested();
             var attributes = File.GetAttributes(path);
+            if (SkipArchiveItem(path, attributes))
+            {
+                onSkip?.Invoke(path);
+                continue;
+            }
             bool isDirectory = attributes.HasFlag(FileAttributes.Directory);
             var name = Path.GetFileName(path);
             if (name.Length == 0) throw new IOException("The archive entry has no name.");
@@ -121,43 +185,48 @@ internal static class ArchiveCreation
                     break;
                 }
             }
-            foreach (var entry in Walk(path, name, isDirectory)) yield return entry;
+            FileSystemInfo info = isDirectory ? new DirectoryInfo(path) : new FileInfo(path);
+            foreach (var entry in Walk(info, name, isDirectory, token, onSkip)) yield return entry;
         }
     }
 
-    private static IEnumerable<Entry> Walk(string path, string name, bool isDirectory)
+    private static IEnumerable<Entry> Walk(FileSystemInfo info, string name, bool isDirectory, CancellationToken token,
+        Action<string>? onSkip)
     {
-        yield return new(path, name, isDirectory);
+        if (isDirectory)
+        {
+            const FileAttributes mask = FileAttributes.Directory | FileAttributes.ReparsePoint;
+            if ((File.GetAttributes(info.FullName) & mask) != FileAttributes.Directory)
+                throw new IOException($"The source directory changed during archive creation: {info.FullName}");
+        }
+        yield return new(info, name, isDirectory);
         if (!isDirectory) yield break;
-        foreach (var child in new DirectoryInfo(path).EnumerateFileSystemInfos())
+        foreach (var child in ((DirectoryInfo)info).EnumerateFileSystemInfos())
         {
-            var childName = name + "/" + child.Name;
-            foreach (var entry in Walk(child.FullName, childName, child is DirectoryInfo)) yield return entry;
-        }
-    }
-
-    private static void WriteZip(Entry[] entries, string output, Level level)
-    {
-        var compression = level switch
-        {
-            Level.None => CompressionLevel.NoCompression,
-            Level.Fast or Level.Low => CompressionLevel.Fastest,
-            Level.Normal => CompressionLevel.Optimal,
-            _ => CompressionLevel.SmallestSize
-        };
-        using var file = new FileStream(output, FileMode.CreateNew, FileAccess.Write);
-        using var archive = new ZipArchive(file, ZipArchiveMode.Create);
-        foreach (var entry in entries)
-        {
-            if (entry.IsDirectory)
+            token.ThrowIfCancellationRequested();
+            if (SkipArchiveItem(child.Name, child.Attributes))
             {
-                archive.CreateEntry(entry.Name + "/");
+                onSkip?.Invoke(child.FullName);
                 continue;
             }
-            using var source = File.OpenRead(entry.Path);
-            using var target = archive.CreateEntry(entry.Name, compression).Open();
-            source.CopyTo(target);
+            var childName = name + "/" + child.Name;
+            foreach (var entry in Walk(child, childName, child is DirectoryInfo, token, onSkip))
+                yield return entry;
         }
+    }
+
+    private static bool SkipArchiveItem(string path, FileAttributes attributes)
+    {
+        if ((attributes & FileAttributes.ReparsePoint) != 0) return true;
+        var name = Path.GetFileName(path);
+        const string prefix = ".fastexplorer-archive-";
+        const int guidLength = 32;
+        if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+            name.Length < prefix.Length + guidLength ||
+            !Guid.TryParseExact(name.AsSpan(prefix.Length, guidLength), "N", out _)) return false;
+        var suffix = name.AsSpan(prefix.Length + guidLength);
+        return suffix.IsEmpty || suffix.Equals(".tmp", StringComparison.OrdinalIgnoreCase) ||
+            suffix.StartsWith(".tmp.", StringComparison.OrdinalIgnoreCase);
     }
 
     private static void WriteSevenZip(Entry[] entries, string output, Options options)
@@ -182,13 +251,14 @@ internal static class ArchiveCreation
         }
     }
 
-    private static async Task WriteNativeAsync(string executable, string[] sources, Options options, string output)
+    private static async Task WriteSevenZipWithCliAsync(string executable, Entry[] entries, List<string> excluded,
+        string directory, Options options, string output)
     {
         var list = Path.Combine(Parent(output), "sources.txt");
-        File.WriteAllLines(list, sources.Select(path => @".\" + Path.GetFileName(Path.TrimEndingDirectorySeparator(path))), Encoding.UTF8);
+        File.WriteAllLines(list, entries.Select(entry => @".\" + Path.GetRelativePath(directory, entry.Path)), Encoding.UTF8);
         var start = new ProcessStartInfo(executable)
         {
-            WorkingDirectory = Parent(sources[0]),
+            WorkingDirectory = directory,
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardInput = true,
@@ -198,17 +268,23 @@ internal static class ArchiveCreation
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8
         };
-        bool zip = options.Format == Format.Zip;
-        foreach (var argument in new[] { "a", "-t" + (zip ? "zip" : "7z"), "-mx=" + NativeLevels[(int)options.Level],
+        foreach (var argument in new[] { "a", "-t7z", "-mx=" + NativeLevels[(int)options.Level],
             "-scsUTF-8", "-sccUTF-8", "-spd", "-snl", "-bso0", "-bsp0", "-i@" + list })
             start.ArgumentList.Add(argument);
+        if (excluded.Count > 0)
+        {
+            // 7-Zip scans selected directories itself, so exclude skipped descendants explicitly.
+            var excludeList = Path.Combine(Parent(output), "excluded.txt");
+            File.WriteAllLines(excludeList, excluded.Select(path => Path.GetRelativePath(directory, path)), Encoding.UTF8);
+            start.ArgumentList.Add("-x@" + excludeList);
+        }
         if (options.Threads > 0) start.ArgumentList.Add(Invariant($"-mmt={options.Threads}"));
         if (options.DictionaryMiB > 0) start.ArgumentList.Add(Invariant($"-md={options.DictionaryMiB}m"));
         if (options.WordSize > 0) start.ArgumentList.Add(Invariant($"-mfb={options.WordSize}"));
         if (options.Password != null)
         {
             start.ArgumentList.Add("-p");
-            start.ArgumentList.Add(zip ? "-mem=AES256" : "-mhe=on");
+            start.ArgumentList.Add("-mhe=on");
         }
         start.ArgumentList.Add("--");
         start.ArgumentList.Add(output);
@@ -235,34 +311,38 @@ internal static class ArchiveCreation
 
     private static string Invariant(FormattableString value) => value.ToString(CultureInfo.InvariantCulture);
 
-    private static string[] SplitArchive(string archive, int sizeMiB)
+    private static string[] SplitArchive(string archive, int sizeMiB, CancellationToken token = default,
+        List<string>? createdParts = null)
     {
-        var parts = new List<string>();
+        var parts = createdParts ?? [];
         using var source = File.OpenRead(archive);
         var buffer = new byte[128 * 1024];
         while (source.Position < source.Length)
         {
+            token.ThrowIfCancellationRequested();
             string path = archive + Invariant($".{parts.Count + 1:D3}");
             using var part = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+            parts.Add(path);
             long remaining = sizeMiB * 1024L * 1024;
             while (remaining > 0)
             {
+                token.ThrowIfCancellationRequested();
                 int count = source.Read(buffer, 0, (int)Math.Min(remaining, buffer.Length));
                 if (count == 0) break;
                 part.Write(buffer, 0, count);
                 remaining -= count;
             }
-            parts.Add(path);
         }
         return parts.ToArray();
     }
 
-    private static string[] Publish(string[] volumes, string directory, Options options)
+    private static string[] Publish(string[] volumes, string directory, Options options, CancellationToken token = default)
     {
         lock (PublishLock)
         {
             for (int index = 0; ; index++)
             {
+                token.ThrowIfCancellationRequested();
                 string stem = index == 0 ? options.Name : $"{options.Name} ({index})";
                 string archive = Path.Combine(directory, stem + Extension(options.Format));
                 string[] paths = options.SplitMiB == 0 ? [archive] :
@@ -274,6 +354,7 @@ internal static class ArchiveCreation
                     // Publish the entry point (.001) last, after the remaining parts.
                     while (publishedFrom > 0)
                     {
+                        token.ThrowIfCancellationRequested();
                         int part = publishedFrom - 1;
                         File.Move(volumes[part], paths[part], overwrite: false);
                         publishedFrom = part;

@@ -1,0 +1,21 @@
+Fast Explorer uses the unmodified 7-Zip 26.06 library (7z.dll).
+Copyright (C) 1999-2026 Igor Pavlov. See License.txt and COPYING.LIB.txt.
+
+Official site: https://www.7-zip.org/
+Corresponding source and build files are supplied as 7z2606-src.tar.xz.
+https://github.com/ip7z/7zip/releases/download/26.06/7z2606-src.tar.xz
+Source archive SHA-256:
+A4E374C8F864F51DF48C2CFD0E1413EC3B2EA030DEAE852D6A655402EBB61AC4
+
+Official release: https://github.com/ip7z/7zip/releases/tag/26.06
+Extract 7z.dll without running the installer (7z e <installer> 7z.dll).
+Architecture | Installer name | Installer SHA-256 | Extracted DLL SHA-256
+x64 | 7z2606-x64.exe | 9B697F65ECC2D9B0152F5EE96D72DDE522A7827690349D9307935DACF40F42EC | 500DB9EB17F3C21B729BA41DD02ECFE1823DA05028C7E4BA129084CC74CC364E
+x86 | 7z2606.exe | 5E38F80C3752DE43887E7A99AD10668C14BF64DCC929A636510B54616EA7DEC7 | AF55CDA37BB7C02B9DBC91786E33D2A86095CE83878FE79A820EA9E22AB1E5B1
+arm64 | 7z2606-arm64.exe | 036A00D478EF81F4B4B85FB37B0F934D558341F3F51AA7D36D2A26454740E625 | 61812C2D4AB562C23D1AB0F39D8E591FE5BBF3BF80318652F5BC3E4E9E0C6611
+
+In an unpackaged copy of Fast Explorer, exit the application and replace
+7-Zip/<architecture>/7z.dll with an interface-compatible library built for
+the same architecture. Fast Explorer does not enforce a DLL hash at runtime.
+Reverse engineering Fast Explorer for debugging modifications to the LGPL
+library is permitted to the extent specified by LGPL section 6.

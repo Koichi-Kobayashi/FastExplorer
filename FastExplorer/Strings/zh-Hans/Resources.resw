@@ -1452,4 +1452,18 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
 • 恢复或永久删除失败时，回收站项目保持可见。
 • 改进重命名输入、标记更新时的选择和预览同步；文件监视恢复后重新加载文件列表。
 • 修复命令补全、关闭标签页或退出分栏视图时的文件监视清理、列表绑定警告和 Store 更新检查异常。</value></data>
+  <data name="ArchiveProgressTitle" xml:space="preserve"><value>正在创建 ZIP</value></data>
+  <data name="ArchiveProgressUnencrypted" xml:space="preserve"><value>未加密</value></data>
+  <data name="ArchiveProgressEncrypted" xml:space="preserve"><value>AES-256 加密</value></data>
+  <data name="ArchiveProgressGraph" xml:space="preserve"><value>压缩速度记录</value></data>
+  <data name="ArchiveProgressCancelling" xml:space="preserve"><value>正在取消…</value></data>
+  <data name="ArchiveProgressEnumerating" xml:space="preserve"><value>正在检查文件…</value></data>
+  <data name="ArchiveProgressFinalizing" xml:space="preserve"><value>正在完成 ZIP…</value></data>
+  <data name="ArchiveProgressParallel" xml:space="preserve"><value>正在并行处理 {0:N0} 个文件</value></data>
+  <data name="ArchiveProgressFiles" xml:space="preserve"><value>已读取文件 {0} / {1}</value></data>
+  <data name="ArchiveProgressBytes" xml:space="preserve"><value>输入数据 {0} / {1}</value></data>
+  <data name="ArchiveProgressSpeed" xml:space="preserve"><value>速度 {0}</value></data>
+  <data name="ArchiveProgressPerSecond" xml:space="preserve"><value>{0}/秒</value></data>
+  <data name="ArchiveProgressTime" xml:space="preserve"><value>已用时 {0} · 剩余 {1}</value></data>
+  <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>无法加载随附的 7-Zip 库。</value></data>
 </root>

@@ -16,7 +16,8 @@ namespace FastExplorer.Views.Windows;
 
 internal static class CreateArchiveDialog
 {
-    internal static async Task<ArchiveCreation.Options?> ShowAsync(Window owner, string name, bool nativeAvailable)
+    internal static async Task<ArchiveCreation.Options?> ShowAsync(Window owner, string name,
+        bool zipAvailable, bool sevenZipNativeAvailable)
     {
         var panel = new StackPanel { Width = 410 };
         var nameBox = new TextBox { Text = name };
@@ -34,7 +35,6 @@ internal static class CreateArchiveDialog
         var word = Choices(words.Select(size => size == 0 ? L("ArchiveAutomatic", "自動") : size.ToString(CultureInfo.CurrentCulture)));
         var threads = Choices(new[] { L("ArchiveAutomatic", "自動") }.Concat(
             Enumerable.Range(1, Environment.ProcessorCount).Select(value => value.ToString(CultureInfo.CurrentCulture))));
-        threads.IsEnabled = nativeAvailable;
 
         panel.Children.Add(Group(Row(L("Name", "名前"), nameBox)));
         panel.Children.Add(Group(
@@ -45,7 +45,7 @@ internal static class CreateArchiveDialog
             Row(L("ArchiveWordSize", "単語のサイズ"), word),
             Row(L("ArchiveCpuThreads", "CPU スレッド数"), threads)));
 
-        var password = new System.Windows.Controls.PasswordBox { IsEnabled = nativeAvailable };
+        var password = new System.Windows.Controls.PasswordBox();
         var passwordRow = Row(L("ArchivePassword", "パスワード"), password);
         var encryptionExpander = new System.Windows.Controls.Expander
         {
@@ -53,17 +53,9 @@ internal static class CreateArchiveDialog
             HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
         panel.Children.Add(encryptionExpander);
-        if (nativeAvailable)
-            encryptionExpander.Content = Group(passwordRow);
-        else
-        {
-            var unavailable = L("ArchiveNativeOptionsUnavailable",
-                "暗号化と CPU スレッド数の指定には、7-Zip の標準インストールと同じフォルダー内の項目が必要です。");
-            threads.ToolTip = unavailable;
-            ToolTipService.SetShowOnDisabled(threads, true);
-            encryptionExpander.Content = Group(passwordRow,
-                new TextBlock { Text = unavailable, TextWrapping = TextWrapping.Wrap });
-        }
+        var nativeHint = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        ToolTipService.SetShowOnDisabled(threads, true);
+        encryptionExpander.Content = Group(passwordRow, nativeHint);
 
         var estimatedMemory = new TextBlock();
         var availableMemory = new TextBlock();
@@ -89,18 +81,28 @@ internal static class CreateArchiveDialog
         {
             var selectedLevel = SelectedLevel();
             ArchiveCreation.Level[] supported = format.SelectedIndex == (int)ArchiveCreation.Format.SevenZip
-                ? Enum.GetValues<ArchiveCreation.Level>().Where(level => nativeAvailable || level != ArchiveCreation.Level.None).ToArray()
+                ? Enum.GetValues<ArchiveCreation.Level>().Where(level => sevenZipNativeAvailable || level != ArchiveCreation.Level.None).ToArray()
                 : [ArchiveCreation.Level.None, ArchiveCreation.Level.Fast, ArchiveCreation.Level.Normal, ArchiveCreation.Level.Ultra];
             levels.ItemsSource = supported.Select(level => KeyValuePair.Create(level, levelLabels[(int)level])).ToArray();
             levels.SelectedValue = supported.Contains(selectedLevel) ? selectedLevel : ArchiveCreation.Level.Normal;
             UpdateSettings();
         }
 
+        bool IsSevenZip() => format.SelectedIndex == (int)ArchiveCreation.Format.SevenZip;
+        bool NativeOptionsAvailable() => IsSevenZip() ? sevenZipNativeAvailable : zipAvailable;
+
         void UpdateSettings()
         {
-            bool sevenZip = format.SelectedIndex == (int)ArchiveCreation.Format.SevenZip;
+            bool sevenZip = IsSevenZip();
+            bool nativeAvailable = NativeOptionsAvailable();
             split.IsEnabled = sevenZip;
             dictionary.IsEnabled = word.IsEnabled = sevenZip && SelectedLevel() != ArchiveCreation.Level.None;
+            threads.IsEnabled = password.IsEnabled = nativeAvailable;
+            nativeHint.Visibility = nativeAvailable ? Visibility.Collapsed : Visibility.Visible;
+            nativeHint.Text = sevenZip
+                ? L("ArchiveNativeOptionsUnavailable", "暗号化と CPU スレッド数の指定には、7-Zip の標準インストールと同じフォルダー内の項目が必要です。")
+                : L("ArchiveBundledZipUnavailable", "同梱の 7-Zip DLL を読み込めませんでした。");
+            threads.ToolTip = nativeAvailable ? null : nativeHint.Text;
             bool encrypted = nativeAvailable && encryptionExpander.IsExpanded;
             memory.Visibility = sevenZip ? Visibility.Visible : Visibility.Collapsed;
             if (sevenZip)
@@ -118,7 +120,9 @@ internal static class CreateArchiveDialog
                     "利用可能なメモリの量: {0}", available);
             }
             string? validation = null;
-            if (!FileSystemService.IsValidNewItemName(nameBox.Text) || nameBox.Text.Length + (sevenZip && split.SelectedIndex > 0 ? 7 : 4) > 255)
+            if (!sevenZip && !zipAvailable)
+                validation = nativeHint.Text;
+            else if (!FileSystemService.IsValidNewItemName(nameBox.Text) || nameBox.Text.Length + (sevenZip && split.SelectedIndex > 0 ? 7 : 4) > 255)
                 validation = L("ArchiveInvalidName", "有効なアーカイブ名を入力してください。");
             else if (encrypted)
             {
@@ -134,7 +138,7 @@ internal static class CreateArchiveDialog
         }
 
         nameBox.TextChanged += (_, _) => UpdateSettings();
-        format.SelectionChanged += (_, _) => UpdateFormat();
+        format.SelectionChanged += (_, _) => { password.Clear(); UpdateFormat(); };
         levels.SelectionChanged += (_, _) => UpdateSettings();
         split.SelectionChanged += (_, _) => UpdateSettings();
         dictionary.SelectionChanged += (_, _) => UpdateSettings();
@@ -142,7 +146,7 @@ internal static class CreateArchiveDialog
         encryptionExpander.Expanded += (_, _) =>
         {
             UpdateSettings();
-            if (nativeAvailable)
+            if (NativeOptionsAvailable())
                 dialog.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () =>
                 {
                     if (encryptionExpander.IsExpanded) password.Focus();
@@ -165,8 +169,8 @@ internal static class CreateArchiveDialog
         return new ArchiveCreation.Options(nameBox.Text, (ArchiveCreation.Format)format.SelectedIndex,
             SelectedLevel(), split.IsEnabled ? splitSizes[split.SelectedIndex] : 0,
             dictionary.IsEnabled ? dictionaries[dictionary.SelectedIndex] : 0,
-            word.IsEnabled ? words[word.SelectedIndex] : 0, nativeAvailable ? threads.SelectedIndex : 0,
-            nativeAvailable && encryptionExpander.IsExpanded ? password.Password : null);
+            word.IsEnabled ? words[word.SelectedIndex] : 0, NativeOptionsAvailable() ? threads.SelectedIndex : 0,
+            NativeOptionsAvailable() && encryptionExpander.IsExpanded ? password.Password : null);
     }
 
     private static string FormatMemory(double bytes) => bytes >= 1024 * 1024 * 1024

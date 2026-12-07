@@ -1,5 +1,21 @@
 # Third-party notices
 
+## 7-Zip 26.06
+
+Fast Explorer uses the unmodified 7-Zip library (`7z.dll`) for ZIP creation.
+Copyright (C) 1999-2026 Igor Pavlov.
+
+The library contains code under the GNU LGPL 2.1 or later, GNU LGPL code with
+the unRAR restriction, and code under the BSD 2-Clause and BSD 3-Clause licenses.
+The unRAR restriction applies to use of that code to develop a RAR-compatible archiver.
+
+[Official license](FastExplorer/ThirdParty/7-Zip/License.txt),
+[GNU LGPL 2.1](FastExplorer/ThirdParty/7-Zip/COPYING.LIB.txt),
+[source and SHA-256 details](FastExplorer/ThirdParty/7-Zip/SOURCE.txt),
+and the matching source archive are included in the application under `7-Zip/`.
+See the [official site](https://www.7-zip.org/) and
+[26.06 release](https://github.com/ip7z/7zip/releases/tag/26.06).
+
 ## Microsoft Fluent System Icons
 
 Source: https://github.com/microsoft/fluentui-system-icons

@@ -11,7 +11,22 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <SupportedOSPlatformVersion>10.0.22621.0</SupportedOSPlatformVersion>
     <RuntimeIdentifiers>win-x64;win-x86;win-arm64</RuntimeIdentifiers>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+
+  <PropertyGroup>
+    <SevenZipArchitecture Condition="'$(RuntimeIdentifier)' == 'win-x64' Or '$(RuntimeIdentifier)' == 'win-x86' Or '$(RuntimeIdentifier)' == 'win-arm64'">$(RuntimeIdentifier.Substring(4))</SevenZipArchitecture>
+    <SevenZipArchitecture Condition="'$(RuntimeIdentifier)' == '' And ('$(PlatformTarget)' == 'x64' Or '$(PlatformTarget)' == 'x86' Or '$(PlatformTarget)' == 'arm64')">$(PlatformTarget.ToLowerInvariant())</SevenZipArchitecture>
+    <SevenZipArchitecture Condition="'$(RuntimeIdentifier)' == '' And '$(SevenZipArchitecture)' == '' And ('$(Platform)' == 'x64' Or '$(Platform)' == 'x86' Or '$(Platform)' == 'arm64')">$(Platform.ToLowerInvariant())</SevenZipArchitecture>
+    <SevenZipArchitecture Condition="'$(RuntimeIdentifier)' == '' And '$(SevenZipArchitecture)' == ''">$(NETCoreSdkRuntimeIdentifier.Replace('win-', ''))</SevenZipArchitecture>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="ThirdParty\7-Zip\$(SevenZipArchitecture)\7z.dll" Link="7-Zip\$(SevenZipArchitecture)\7z.dll"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="ThirdParty\7-Zip\License.txt;ThirdParty\7-Zip\COPYING.LIB.txt;ThirdParty\7-Zip\SOURCE.txt;ThirdParty\7-Zip\7z2606-src.tar.xz"
+             Link="7-Zip\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 
   <PropertyGroup>
     <AssemblyVersion>$(AssemblyVersion)</AssemblyVersion>

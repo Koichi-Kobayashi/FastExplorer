@@ -343,3 +343,9 @@ FodyWeavers.xsd
 # Isolated regression fixtures and logs
 .test-results/
 outputs/
+
+# Pinned official 7-Zip runtime files
+!/FastExplorer/ThirdParty/7-Zip/x64/
+!/FastExplorer/ThirdParty/7-Zip/x86/
+!/FastExplorer/ThirdParty/7-Zip/arm64/
+!/FastExplorer/ThirdParty/7-Zip/*/7z.dll

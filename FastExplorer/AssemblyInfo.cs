@@ -2,6 +2,7 @@
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ShellOverlayRegression")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ArchiveExtractionRegression")]
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ArchiveCompressionRegression")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("StoreRestartRegression")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CloudStatusRegression")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("TabDisplayRegression")]

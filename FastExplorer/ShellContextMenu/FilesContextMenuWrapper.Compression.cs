@@ -61,11 +61,15 @@ public partial class FilesContextMenuWrapper
             string? native = null;
             if (options == null)
             {
-                native = await Task.Run(() => ArchiveCreation.FindNativeCompressor(paths));
-                options = await CreateArchiveDialog.ShowAsync(owner, name, native != null);
+                var availability = await Task.Run(() => (Zip: SevenZipWriterNative.IsAvailable(),
+                    Legacy: ArchiveCreation.FindNativeCompressor(paths)));
+                native = availability.Legacy;
+                options = await CreateArchiveDialog.ShowAsync(owner, name, availability.Zip, native != null);
                 if (options == null) return;
             }
-            var published = await Task.Run(() => ArchiveCreation.CreateAsync(paths, options, native));
+            var published = options.Format == ArchiveCreation.Format.Zip
+                ? await new ArchiveProgressDialog(owner, options).RunAsync(paths, options)
+                : await Task.Run(() => ArchiveCreation.CreateAsync(paths, options, native));
             FileOperationChanges.Notify(published);
             if (model == null || revision != model.FolderPathRevision ||
                 !string.Equals(Path.GetDirectoryName(published[0]), Path.TrimEndingDirectorySeparator(model.CurrentPath),
@@ -74,9 +78,10 @@ public partial class FilesContextMenuWrapper
             model.AfterPasteRowsPublished([published[0]], () => owner.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () =>
             {
                 if (revision == model.FolderPathRevision)
-                    FileListDialogFocus.RevealItems(owner, model, [published[0]]);
+                    FileListDialogFocus.RevealItems(owner, model, [published[0]], focus: options.Format != ArchiveCreation.Format.Zip);
             }));
         }
+        catch (OperationCanceledException) { }
         catch (Exception error)
         {
             var message = new Wpf.Ui.Controls.MessageBox
