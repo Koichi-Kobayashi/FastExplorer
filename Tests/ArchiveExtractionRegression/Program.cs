@@ -251,22 +251,21 @@ internal static class Program
         var file = Path.Combine(folder, "@日本語 [1].txt");
         File.WriteAllText(file, "archive contents");
         string[] selection = [file, empty];
-        var sevenZip = ArchiveCreation.CreateAsync(selection, new("result", ArchiveCreation.Format.SevenZip), null)
-            .GetAwaiter().GetResult().Single();
+        var sevenZip = ArchiveCreation.Create(selection, new("result", ArchiveCreation.Format.SevenZip)).Single();
         using (var archive = SharpCompress.Archives.SevenZip.SevenZipArchive.OpenArchive(sevenZip))
         {
             var entry = archive.Entries.Single(item => !item.IsDirectory);
             using var reader = new StreamReader(entry.OpenEntryStream());
             Check(entry.Key == Path.GetFileName(file) && reader.ReadToEnd() == "archive contents" &&
-                archive.Entries.Any(item => item.IsDirectory && item.Key == "空"), "Managed 7z preserves Unicode names, bytes, and empty directories");
+                archive.Entries.Any(item => item.IsDirectory && item.Key == "空"), "7z preserves Unicode names, bytes, and empty directories");
         }
 
         var large = Path.Combine(folder, "large.bin");
         var contents = new byte[1024 * 1024 + 123];
         new Random(42).NextBytes(contents);
         File.WriteAllBytes(large, contents);
-        var split = ArchiveCreation.CreateAsync([large],
-            new("split", ArchiveCreation.Format.SevenZip, ArchiveCreation.Level.Fast, SplitMiB: 1), null).GetAwaiter().GetResult();
+        var split = ArchiveCreation.Create([large],
+            new("split", ArchiveCreation.Format.SevenZip, ArchiveCreation.Level.Fast, SplitMiB: 1));
         Check(split.Length == 2 && split[0].EndsWith(".7z.001") && new FileInfo(split[0]).Length == 1024 * 1024,
             "7z split size and file ordering");
         using (var joined = new MemoryStream())
@@ -281,17 +280,10 @@ internal static class Program
             Check(archive.Entries.Single().Size == new FileInfo(large).Length, "Split parts reassemble into a readable 7z archive");
         }
 
-        var executable = ArchiveCreation.FindNativeCompressor(selection);
-        if (executable == null)
-        {
-            Console.WriteLine("SKIP: no standard 7-Zip installation for encrypted creation assertions");
-            return;
-        }
         foreach (var format in Enum.GetValues<ArchiveCreation.Format>())
         {
             var password = format == ArchiveCreation.Format.Zip ? "Zip-test-secret" : "日本語の鍵";
-            var path = ArchiveCreation.CreateAsync(selection, new("encrypted", format, Threads: 2, Password: password), executable)
-                .GetAwaiter().GetResult().Single();
+            var path = ArchiveCreation.Create(selection, new("encrypted", format, Threads: 2, Password: password)).Single();
             var options = new SharpCompress.Readers.ReaderOptions { Password = password };
             using SharpCompress.Archives.IArchive archive = format == ArchiveCreation.Format.Zip
                 ? SharpCompress.Archives.Zip.ZipArchive.OpenArchive(path, options)

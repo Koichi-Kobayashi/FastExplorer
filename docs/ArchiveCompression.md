@@ -1,4 +1,4 @@
-# ZIP 作成と 7-Zip ネイティブ DLL
+# ZIP・7z 作成と 7-Zip ネイティブ DLL
 
 ## 採用方式
 
@@ -25,7 +25,7 @@
 - パスワードの有無で同じ ZIP 経路を使う。進捗画面はモデルレスで、完了すると自動で閉じる。ファイル一覧に変更を通知し、元のフォルダーの一覧が表示されていればアーカイブを選択する。フォーカスは維持する。
 - キャンセルはネイティブの進捗・ストリームコールバックで `E_ABORT` として返す。元データのファイルハンドルは参照カウントに従って閉じる。ワーカーの終了を待って一時ファイルを削除する。OS の I/O 待ちやフラッシュ中はコールバックへ制御が戻るまで待つ。
 - 出力先と同じフォルダーで GUID 付き一時ファイルを `CreateNew` で確保する。アーカイブを閉じてフラッシュした後、既存ファイルを上書きせず移動する。既存名には番号を付ける。列挙時にリパースポイントと作成用一時ファイルを除外し、ファイルを開いた時点で記録したサイズと更新日時を検証する。異なる時刻に開く複数ファイル全体を単一時点のスナップショットとしては扱わない。
-- 進捗画面と同梱 DLL は ZIP 作成で使用する。7z 形式の作成でもリパースポイントを除外し、外部 7-Zip を使う設定では除外一覧を渡して、外部プロセスによる再列挙でもリンクをたどらないようにする。7z の作成に ABI を再利用するには、ハンドラー GUID、プロパティ、進捗の意味を形式ごとに定義する。
+- 7z の作成も同梱 DLL の 7z ハンドラーを使う。ZIP と同じ入力ストリーム集計とキャンセルを利用する。7z の空ファイルは入力ストリームを開かずに記録される場合があり、ネイティブ処理の成功後に件数を確定する。標準の自動スレッド・暗号化なしでは、従来の非ソリッド LZMA の辞書・単語サイズを引き継ぐ。スレッド指定や暗号化では LZMA2 を使い、パスワード指定時はヘッダーも暗号化する。両形式ともリパースポイントを列挙から除外する。[7zHandlerOut.cpp](https://github.com/ip7z/7zip/blob/26.06/CPP/7zip/Archive/7z/7zHandlerOut.cpp)
 
 ## 同梱と更新
 
@@ -52,9 +52,10 @@ Store 署名付き MSIX のインストールディレクトリは読み取り�
 テスト用ジャンクションを作るため、ジャンクション作成が許可されている Windows セッションで実行する。引数には未作成のフォルダーを指定する。検証用の入力・ZIP・ログは `logs/` に置く。
 
 ```powershell
-./scripts/Invoke-LoggedCommand.ps1 -Name zip-regression -Command @(`dotnet`,`run`,`-c`,`Release`,`--project`,`Tests/ArchiveCompressionRegression`,`--`,`logs/zip-regression-new`)
-./scripts/Invoke-LoggedCommand.ps1 -Name zip-benchmark -Command @(`dotnet`,`run`,`-c`,`Release`,`--project`,`Tests/ArchiveCompressionRegression`,`--`,`logs/zip-benchmark-new`,`--benchmark`)
-./scripts/Invoke-LoggedCommand.ps1 -Name zip-ui -Command @(`dotnet`,`run`,`-c`,`Release`,`--project`,`Tests/ArchiveCompressionRegression`,`--`,`logs/zip-ui-new`,`--ui`)
+./scripts/Invoke-LoggedCommand.ps1 -Name zip-regression -Command @('dotnet','run','-c','Release','--project','Tests/ArchiveCompressionRegression','--','logs/zip-regression-new')
+./scripts/Invoke-LoggedCommand.ps1 -Name zip-benchmark -Command @('dotnet','run','-c','Release','--project','Tests/ArchiveCompressionRegression','--','logs/zip-benchmark-new','--benchmark')
+./scripts/Invoke-LoggedCommand.ps1 -Name zip-ui -Command @('dotnet','run','-c','Release','--project','Tests/ArchiveCompressionRegression','--','logs/zip-ui-new','--ui')
+./scripts/Invoke-LoggedCommand.ps1 -Name 7z-ui -Command @('dotnet','run','-c','Release','--project','Tests/ArchiveCompressionRegression','--','logs/7z-ui-new','--ui-7z')
 ```
 
 性能比較は固定内容の 2 KiB ファイルを多階層に 1,000／10,000／100,000 件、単一テキスト、事前圧縮済みの単一ファイルで実施する。7-Zip は Deflate のレベル 3 を使用し、10,000 件と単一テキストでレベル 5 も計測する。ZipArchive は Optimal で、レベルは実装間で厳密に等価ではない。事前列挙した項目を .NET と DLL に共通で渡し、CLI はコマンド内で列挙する。CLI の暗号化測定には固定のテスト用パスワードを標準入力で渡す。ZipArchive は AES-256 がないため対象外。CPU 使用率は 1 コアを 100% としたプロセスの CPU 時間、メモリはサンプリングしたピークワーキングセット、GC は測定区間の .NET の割り当て量。CLI の GC 割り当ては対象外。単発計測で、ディスクキャッシュや OS のバックグラウンド負荷は統制していない。
@@ -80,6 +81,7 @@ Windows 11 x64、論理 16 CPU。7-Zip DLL 26.06 とインストール済み CLI
 ## 動作確認と残る確認
 
 - Windows x64 で通常 ZIP と AES-256 を作成した。混在選択、同名回避、空ファイル・空フォルダー、長い日本語・Unicode パス、単一／複数フォルダー、ジャンクション除外、分割、入力ロック後の再試行を回帰テストで確認した。Windows 標準の圧縮フォルダーでも通常 ZIP を展開し、ハッシュを照合した。7-Zip 24.09 は正しいパスワードを受け入れ、誤ったパスワードを拒否した。
+- 7z の単一スレッド・並列圧縮で進捗とジャンクション除外を確認した。日本語パスワード、辞書・単語サイズ、分割を組み合わせた 7z を作成し、結合・展開後のハッシュが元のファイルと一致した。
 - 上限を超える 4 GiB ＋ 1,234 バイトの入力を ZIP64 で圧縮し、展開した全バイトを検証した。ネイティブの読み取りが始まった後のキャンセルは 4.5 ms で戻った。途中 ZIP の削除、入力ファイルの排他再オープン、I/O エラー後の 10 回の再実行を確認した。
 - WPF の 25 ms DispatcherTimer による 64 MiB 入力のウォームアップ後計測では、進捗グラフありの処理時間が 3.25 秒／3.15 秒、画面なしが 3.26 秒／3.06 秒。進捗ありのタイマーの最大遅延は 70.6 ms。自動で閉じることとウィンドウを閉じた場合のキャンセルも確認した。DPI 切り替えや支援技術での一連の操作、長時間のメモリリーク計測は未実施。
 - 既存の ArchiveExtractionRegression は実行用 DLL の版をアプリに合わせて実施した。既存解凍およびアーカイブ作成の検証を通過した後、GUI 部の `Compression submenu opens` で中断した。変更前に生成されていた同版のローカル MSIX のバイナリでも同じアサーションで中断を再現した。

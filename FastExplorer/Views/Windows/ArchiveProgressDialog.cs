@@ -25,6 +25,7 @@ internal sealed class ArchiveProgressDialog : FluentWindow
     private readonly Button _cancel = new() { MinWidth = 90, Padding = new(12, 5, 12, 5), HorizontalAlignment = HorizontalAlignment.Right };
     private readonly Polyline _graph = new() { StrokeThickness = 2 };
     private readonly double[] _history = new double[60];
+    private readonly string _formatName;
     private readonly Stopwatch _clock = new();
     private TimeSpan _sampleTime;
     private long _sampleBytes;
@@ -35,7 +36,8 @@ internal sealed class ArchiveProgressDialog : FluentWindow
     internal ArchiveProgressDialog(Window owner, ArchiveCreation.Options options)
     {
         Owner = owner;
-        Title = L("ArchiveProgressTitle", "ZIP を作成中");
+        _formatName = options.Format == ArchiveCreation.Format.Zip ? "ZIP" : "7z";
+        Title = L("ArchiveProgressTitle", "{0} を作成中", _formatName);
         Width = 500;
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
@@ -120,7 +122,7 @@ internal sealed class ArchiveProgressDialog : FluentWindow
         timer.Start();
         try
         {
-            var output = await Task.Run(() => ArchiveCreation.CreateZip(paths, options, progress, cancellation.Token));
+            var output = await Task.Run(() => ArchiveCreation.Create(paths, options, progress, cancellation.Token));
             _bar.IsIndeterminate = false;
             _bar.Value = 100;
             return output;
@@ -157,7 +159,7 @@ internal sealed class ArchiveProgressDialog : FluentWindow
         _bar.Value = percent;
         if (!cancelling)
             _status.Text = enumerating ? L("ArchiveProgressEnumerating", "ファイルを確認しています…")
-                : finalizing ? L("ArchiveProgressFinalizing", "ZIP を確定しています…") + $" {percent}%"
+                : finalizing ? L("ArchiveProgressFinalizing", "{0} を確定しています…", _formatName) + $" {percent}%"
                 : percent.ToString() + "%";
 
         _current.Text = snapshot.CurrentFile ?? (snapshot.ActiveFiles > 1

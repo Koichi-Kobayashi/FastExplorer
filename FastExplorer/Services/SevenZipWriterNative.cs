@@ -18,6 +18,7 @@ internal static unsafe class SevenZipWriterNative
     private const int Fail = unchecked((int)0x80004005);
     private static readonly Guid Unknown = new("00000000-0000-0000-C000-000000000046");
     private static readonly Guid Zip = new("23170F69-40C1-278A-1000-000110010000");
+    private static readonly Guid SevenZip = new("23170F69-40C1-278A-1000-000110070000");
 
     private static Guid Interface(byte group, byte id) => new(0x23170F69, 0x40C1, 0x278A, 0, 0, 0, group, 0, id, 0, 0);
 
@@ -93,17 +94,25 @@ internal static unsafe class SevenZipWriterNative
     }
 
     internal static void WriteZip(Item[] items, Stream output, uint level, uint threads, string? password,
-        ArchiveCompressionProgress? progress, CancellationToken token)
+        ArchiveCompressionProgress? progress, CancellationToken token) =>
+        Write(items, output, Zip, level, threads, level == 0 ? "Copy" : "Deflate", false, password, progress, token);
+
+    internal static void WriteSevenZip(Item[] items, Stream output, uint level, uint threads, string method, bool solid,
+        string? password, ArchiveCompressionProgress? progress, CancellationToken token) =>
+        Write(items, output, SevenZip, level, threads, method, solid, password, progress, token);
+
+    private static void Write(Item[] items, Stream output, Guid cls, uint level, uint threads, string method, bool solid,
+        string? password, ArchiveCompressionProgress? progress, CancellationToken token)
     {
         var state = new Job(items, password, progress, token);
-        Guid cls = Zip, iid = Interface(6, 0xA0);
+        Guid iid = Interface(6, 0xA0);
         nint archive = 0;
         var create = (delegate* unmanaged[Stdcall]<Guid*, Guid*, nint*, int>)Factory.Value;
         Check(create(&cls, &iid, &archive));
         nint callback = 0, stream = 0;
         try
         {
-            SetProperties(archive, level, threads, password != null);
+            SetProperties(archive, cls == SevenZip, level, threads, method, solid, password != null);
             callback = Create(state, UpdateTable, PasswordTable);
             stream = Create(new ArchiveStream(state, output, null, 0), OutputTable);
             var update = (delegate* unmanaged[Stdcall]<nint, nint, uint, nint, int>)Table(archive)[3];
@@ -137,7 +146,8 @@ internal static unsafe class SevenZipWriterNative
         internal static Variant Boolean(bool value) => new() { Type = 11, Integer = value ? ushort.MaxValue : 0UL };
     }
 
-    private static void SetProperties(nint archive, uint level, uint threads, bool encrypted)
+    private static void SetProperties(nint archive, bool sevenZip, uint level, uint threads, string method,
+        bool solid, bool encrypted)
     {
         Guid iid = Interface(6, 3);
         nint properties = 0;
@@ -148,13 +158,14 @@ internal static unsafe class SevenZipWriterNative
         try
         {
             values[0] = Variant.UInt32(level);
-            values[1] = Variant.String(level == 0 ? "Copy" : "Deflate");
+            values[1] = Variant.String(method);
             values[2] = Variant.UInt32(threads);
-            values[3] = Variant.Boolean(true); // Always encode UTF-8 entry names.
-            if (encrypted) values[4] = Variant.String("AES256");
-            fixed (char* x = "x", m = "m", mt = "mt", cu = "cu", em = "em")
+            values[3] = Variant.Boolean(!sevenZip || solid);
+            if (encrypted) values[4] = sevenZip ? Variant.Boolean(true) : Variant.String("AES256");
+            fixed (char* x = "x", methodName = sevenZip ? "0" : "m", mt = "mt",
+                formatOption = sevenZip ? "s" : "cu", encryption = sevenZip ? "he" : "em")
             {
-                char** names = stackalloc char*[] { x, m, mt, cu, em };
+                char** names = stackalloc char*[] { x, methodName, mt, formatOption, encryption };
                 var set = (delegate* unmanaged[Stdcall]<nint, char**, Variant*, uint, int>)Table(properties)[3];
                 Check(set(properties, names, values, encrypted ? 5u : 4u));
             }
@@ -162,7 +173,7 @@ internal static unsafe class SevenZipWriterNative
         finally
         {
             Marshal.FreeBSTR(values[1].Text);
-            Marshal.FreeBSTR(values[4].Text);
+            if (values[4].Type == 8) Marshal.FreeBSTR(values[4].Text);
             ReleaseNative(properties);
         }
     }

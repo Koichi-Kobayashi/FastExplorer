@@ -1452,13 +1452,13 @@ Ctrl+C, X, V: कॉपी, कट, पेस्ट / Ctrl+Z, Y: पूर्व
 • पुनर्स्थापन या स्थायी रूप से हटाना विफल होने पर रीसायकल बिन के आइटम दिखाई देते रहते हैं।
 • नाम बदलने का इनपुट, टैग अपडेट के दौरान चयन और पूर्वावलोकन समन्वय सुधारा; फ़ाइल निगरानी बहाल होने पर सूचियाँ फिर लोड कीं।
 • कमांड पूर्णता, टैब बंद करने या विभाजित दृश्य छोड़ने पर निगरानी संसाधन मुक्त करना, सूची बाइंडिंग चेतावनियाँ और Store अपडेट जाँच के अपवाद ठीक किए।</value></data>
-  <data name="ArchiveProgressTitle" xml:space="preserve"><value>ZIP बनाई जा रही है</value></data>
+  <data name="ArchiveProgressTitle" xml:space="preserve"><value>{0} बनाई जा रही है</value></data>
   <data name="ArchiveProgressUnencrypted" xml:space="preserve"><value>एन्क्रिप्शन नहीं</value></data>
   <data name="ArchiveProgressEncrypted" xml:space="preserve"><value>AES-256 एन्क्रिप्शन</value></data>
   <data name="ArchiveProgressGraph" xml:space="preserve"><value>संपीड़न गति का इतिहास</value></data>
   <data name="ArchiveProgressCancelling" xml:space="preserve"><value>रद्द किया जा रहा है…</value></data>
   <data name="ArchiveProgressEnumerating" xml:space="preserve"><value>फ़ाइलों की जाँच हो रही है…</value></data>
-  <data name="ArchiveProgressFinalizing" xml:space="preserve"><value>ZIP को अंतिम रूप दिया जा रहा है…</value></data>
+  <data name="ArchiveProgressFinalizing" xml:space="preserve"><value>{0} को अंतिम रूप दिया जा रहा है…</value></data>
   <data name="ArchiveProgressParallel" xml:space="preserve"><value>{0:N0} फ़ाइलें समानांतर रूप से संसाधित हो रही हैं</value></data>
   <data name="ArchiveProgressFiles" xml:space="preserve"><value>पढ़ी गई फ़ाइलें {0} / {1}</value></data>
   <data name="ArchiveProgressBytes" xml:space="preserve"><value>इनपुट डेटा {0} / {1}</value></data>

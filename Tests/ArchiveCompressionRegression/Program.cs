@@ -10,18 +10,20 @@ using FastExplorer.Views.Windows;
 
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 if (args.Length is < 1 or > 3 || (args.Length == 3 && args[1] != "--benchmark"))
-    throw new ArgumentException("Usage: ArchiveCompressionRegression <new-work-directory> [--ui|--benchmark [existing-fixtures]]");
+    throw new ArgumentException("Usage: ArchiveCompressionRegression <new-work-directory> [--ui|--ui-7z|--benchmark [existing-fixtures]]");
 
 string root = Path.GetFullPath(args[0]);
 if (Path.Exists(root)) throw new IOException("Choose a new fixture directory.");
 Directory.CreateDirectory(root);
-string? cli = ArchiveCreation.FindNativeCompressor([Path.Combine(root, "probe")]);
+string? cli = new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 }
+    .Select(Environment.GetFolderPath).Where(path => path.Length > 0)
+    .Select(path => Path.Combine(path, "7-Zip", "7z.exe")).FirstOrDefault(File.Exists);
 const string fixturePassword = "archive-regression-fixture";
 Require(SevenZipWriterNative.IsAvailable(), "Bundled DLL is unavailable.");
 Console.WriteLine($"Processors={Environment.ProcessorCount}; 7z.exe={(cli == null ? "unavailable" : FileVersionInfo.GetVersionInfo(cli).FileVersion)}");
 
-if (args.ElementAtOrDefault(1) == "--ui")
-    CheckUi();
+if (args.ElementAtOrDefault(1) is "--ui" or "--ui-7z")
+    CheckUi(args[1] == "--ui" ? ArchiveCreation.Format.Zip : ArchiveCreation.Format.SevenZip);
 else if (args.ElementAtOrDefault(1) == "--benchmark")
 {
     if (cli == null) throw new InvalidOperationException("Benchmark requires a local 7z.exe baseline.");
@@ -57,8 +59,8 @@ async Task CheckRoundTrip()
     string archive;
     try
     {
-        archive = ArchiveCreation.CreateZip([source, extra, tree], options, progress, default).Single();
-        await CheckSevenZipJunction(source, extra, unicode, options);
+        archive = ArchiveCreation.Create([source, extra, tree], options, progress, default).Single();
+        CheckSevenZipJunction(source, extra, unicode, options);
     }
     finally
     {
@@ -82,13 +84,13 @@ async Task CheckRoundTrip()
     Require(stats.InputBytes == stats.TotalBytes && stats.FilesRead == 3 && stats.TotalFiles == 3, "Final native input counters.");
 
     var foldersProgress = new ArchiveCompressionProgress();
-    string foldersZip = ArchiveCreation.CreateZip([Path.Combine(source, "空")], options with { Name = "folders" },
+    string foldersZip = ArchiveCreation.Create([Path.Combine(source, "空")], options with { Name = "folders" },
         foldersProgress, default).Single();
     using (var zip = ZipFile.OpenRead(foldersZip))
         Require(zip.Entries.Single().FullName == "空/" && foldersProgress.GetSnapshot().DirectoryProgress > 0,
             "Folder-only ZIP or native work estimate.");
 
-    string[] parts = ArchiveCreation.CreateZip([binary],
+    string[] parts = ArchiveCreation.Create([binary],
         options with { Name = "split", Level = ArchiveCreation.Level.None, SplitMiB = 1 }, null, default);
     Require(parts.Length == 2 && parts[0].EndsWith(".001", StringComparison.Ordinal), "Split volume naming or size.");
     using (var combined = new MemoryStream())
@@ -105,9 +107,36 @@ async Task CheckRoundTrip()
         Require(SHA256.HashData(original).SequenceEqual(SHA256.HashData(restored)), "Split volume content changed.");
     }
 
+    const string sevenZipPassword = "日本語の鍵";
+    var sevenZipProgress = new ArchiveCompressionProgress();
+    string[] encryptedParts = ArchiveCreation.Create([binary], options with
+    {
+        Name = "encrypted-split", Format = ArchiveCreation.Format.SevenZip, Password = sevenZipPassword,
+        Level = ArchiveCreation.Level.Fast, SplitMiB = 1, DictionaryMiB = 2, WordSize = 32, Threads = 2
+    }, sevenZipProgress);
+    Require(encryptedParts.Length == 2 && encryptedParts[0].EndsWith(".7z.001", StringComparison.Ordinal),
+        "Encrypted 7z split volume naming or size.");
+    using (var combined = new MemoryStream())
+    {
+        foreach (string part in encryptedParts)
+        {
+            using var input = File.OpenRead(part);
+            input.CopyTo(combined);
+        }
+        combined.Position = 0;
+        using var archive7z = SharpCompress.Archives.SevenZip.SevenZipArchive.OpenArchive(combined,
+            new() { Password = sevenZipPassword });
+        using var original = File.OpenRead(binary);
+        using var restored = archive7z.Entries.Single().OpenEntryStream();
+        Require(SHA256.HashData(original).SequenceEqual(SHA256.HashData(restored)), "Encrypted 7z content changed.");
+    }
+    var sevenZipStats = sevenZipProgress.GetSnapshot();
+    Require(sevenZipStats.InputBytes == sevenZipStats.TotalBytes && sevenZipStats.FilesRead == 1,
+        "Encrypted 7z native input counters.");
+
     if (cli != null)
     {
-        string aes = ArchiveCreation.CreateZip([binary, extra], options with
+        string aes = ArchiveCreation.Create([binary, extra], options with
         {
             Name = "encrypted", Password = fixturePassword
         }, null, default).Single();
@@ -124,18 +153,17 @@ async Task CheckRoundTrip()
     Console.WriteLine("PASS: mixed paths, long Unicode names, empty entries, folder-only progress, split, junction, conflict, and round trips.");
 }
 
-async Task CheckSevenZipJunction(string source, string extra, string unicode, ArchiveCreation.Options zipOptions)
+void CheckSevenZipJunction(string source, string extra, string unicode, ArchiveCreation.Options zipOptions)
 {
     var options = zipOptions with { Name = "junction-safe", Format = ArchiveCreation.Format.SevenZip, Threads = 0 };
-    string managed = (await ArchiveCreation.CreateAsync([source, extra], options, null)).Single();
-    CheckContents(managed);
-    if (cli != null)
-    {
-        string native = (await ArchiveCreation.CreateAsync([source, extra],
-            options with { Name = "junction-safe-cli", Threads = 2 }, cli)).Single();
-        CheckContents(native);
-    }
-    Console.WriteLine("PASS: .7z creation skips the junction in both compressor paths when available.");
+    var progress = new ArchiveCompressionProgress();
+    string archive = ArchiveCreation.Create([source, extra], options, progress).Single();
+    CheckContents(archive);
+    CheckContents(ArchiveCreation.Create([source, extra], options with { Name = "junction-safe-mt", Threads = 2 }).Single());
+    var stats = progress.GetSnapshot();
+    Require(stats.InputBytes == stats.TotalBytes && stats.FilesRead == 2 &&
+        stats.Stage == ArchiveCompressionProgress.Phase.Finalizing, $"7z native input counters: {stats}");
+    Console.WriteLine("PASS: .7z creation reports progress and skips the junction in single-threaded and parallel mode.");
 
     void CheckContents(string path)
     {
@@ -156,28 +184,31 @@ async Task CheckCancellationAndRecovery()
         for (int i = 0; i < 128; i++) file.Write(block);
     }
     var options = new ArchiveCreation.Options("cancelled", ArchiveCreation.Format.Zip, Threads: 1);
-    var progress = new ArchiveCompressionProgress();
-    using var cancellation = new CancellationTokenSource();
-    var job = Task.Run(() => ArchiveCreation.CreateZip([large], options, progress, cancellation.Token));
-    while (progress.GetSnapshot().InputBytes == 0 && !job.IsCompleted) await Task.Delay(2);
-    Require(!job.IsCompleted, "The cancellation fixture finished before cancellation.");
-    var timer = Stopwatch.StartNew();
-    cancellation.Cancel();
-    try
+    foreach (var format in Enum.GetValues<ArchiveCreation.Format>())
     {
-        await job;
-        throw new Exception("Compression did not cancel.");
+        var progress = new ArchiveCompressionProgress();
+        using var cancellation = new CancellationTokenSource();
+        var job = Task.Run(() => ArchiveCreation.Create([large], options with { Format = format }, progress, cancellation.Token));
+        while (progress.GetSnapshot().InputBytes == 0 && !job.IsCompleted) await Task.Delay(2);
+        Require(!job.IsCompleted, "The cancellation fixture finished before cancellation.");
+        var timer = Stopwatch.StartNew();
+        cancellation.Cancel();
+        try
+        {
+            await job;
+            throw new Exception("Compression did not cancel.");
+        }
+        catch (OperationCanceledException) { }
+        Console.WriteLine($"{format} cancellation after native reads: {timer.Elapsed.TotalMilliseconds:F1} ms");
+        Require(!Directory.EnumerateFiles(root, ".fastexplorer-archive-*").Any(), "Temporary archive remains.");
+        Require(!File.Exists(Path.Combine(root, "cancelled" + ArchiveCreation.Extension(format))), "Cancelled final archive exists.");
     }
-    catch (OperationCanceledException) { }
-    Console.WriteLine($"Cancellation after native reads: {timer.Elapsed.TotalMilliseconds:F1} ms");
-    Require(!Directory.EnumerateFiles(root, ".fastexplorer-archive-*").Any(), "Temporary archive remains.");
-    Require(!File.Exists(Path.Combine(root, "cancelled.zip")), "Cancelled final archive exists.");
     using (File.Open(large, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
     using (File.Open(large, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
     {
         try
         {
-            ArchiveCreation.CreateZip([large], options, null, default);
+            ArchiveCreation.Create([large], options, null, default);
             throw new Exception("Archive unexpectedly accepted a locked source.");
         }
         catch (IOException) { }
@@ -185,7 +216,7 @@ async Task CheckCancellationAndRecovery()
     Require(!Directory.EnumerateFiles(root, ".fastexplorer-archive-*").Any(), "Error left a temporary archive.");
     for (int i = 0; i < 10; i++)
     {
-        var result = ArchiveCreation.CreateZip([Path.Combine(root, "empty.bin")], options, null, default).Single();
+        var result = ArchiveCreation.Create([Path.Combine(root, "empty.bin")], options, null, default).Single();
         File.Delete(result);
     }
     Console.WriteLine("PASS: cancellation, source handles, recovery after a read error, and repeated jobs.");
@@ -198,7 +229,7 @@ void CheckZip64()
     using (var source = File.Create(big)) source.SetLength(size);
     var options = new ArchiveCreation.Options("zip64", ArchiveCreation.Format.Zip, ArchiveCreation.Level.Fast, Threads: 1);
     var timer = Stopwatch.StartNew();
-    string output = ArchiveCreation.CreateZip([big], options, null, default).Single();
+    string output = ArchiveCreation.Create([big], options, null, default).Single();
     using var zip = ZipFile.OpenRead(output);
     var entry = zip.Entries.Single();
     Require(entry.Length == size, "ZIP64 uncompressed size.");
@@ -217,7 +248,7 @@ void CheckZip64()
     Console.WriteLine($"PASS: byte-for-byte round trip above 4 GiB ({timer.Elapsed.TotalSeconds:F1} s).");
 }
 
-void CheckUi()
+void CheckUi(ArchiveCreation.Format format)
 {
     string source = Path.Combine(root, "ui-input.bin");
     using (var file = File.Create(source))
@@ -249,11 +280,11 @@ void CheckUi()
                 {
                     var owner = new Window
                     {
-                        Title = "ZIP regression", Width = 300, Height = 150, ShowInTaskbar = false,
+                        Title = "Archive regression", Width = 300, Height = 150, ShowInTaskbar = false,
                         Style = new Style(typeof(Window))
                     };
                     owner.Show();
-                    var options = new ArchiveCreation.Options("ui-test", ArchiveCreation.Format.Zip, Threads: 1);
+                    var options = new ArchiveCreation.Options("ui-test", format, ArchiveCreation.Level.Fast, Threads: 1);
                     string warmup = Path.Combine(root, "warmup.txt");
                     File.WriteAllText(warmup, "Warm up the progress window and ZIP handler.");
                     var warmupOutput = await new ArchiveProgressDialog(owner, options).RunAsync([warmup], options);
@@ -278,7 +309,7 @@ void CheckUi()
                         try
                         {
                             output = showProgress ? await new ArchiveProgressDialog(owner, options).RunAsync([source], options) :
-                                await Task.Run(() => ArchiveCreation.CreateZip([source], options, null, default));
+                                await Task.Run(() => ArchiveCreation.Create([source], options, null, default));
                         }
                         finally { heartbeat.Stop(); }
                         Console.WriteLine($"UI progress={showProgress}; time={stopwatch.Elapsed.TotalMilliseconds:F1} ms; " +
@@ -290,10 +321,14 @@ void CheckUi()
                     var cancel = new ArchiveProgressDialog(owner, options);
                     var job = cancel.RunAsync([source], options);
                     await Task.Delay(350);
+                    string formatName = format == ArchiveCreation.Format.Zip ? "ZIP" : "7z";
+                    Require(cancel.IsVisible && cancel.Title.Contains(formatName, StringComparison.Ordinal) && owner.IsEnabled,
+                        "The format-specific progress window is visible and modeless.");
                     cancel.Close();
                     try { await job; throw new Exception("Window close did not cancel compression."); }
                     catch (OperationCanceledException) { }
-                    Require(!File.Exists(Path.Combine(root, "ui-test.zip")), "UI cancellation published a ZIP.");
+                    Require(!File.Exists(Path.Combine(root, "ui-test" + ArchiveCreation.Extension(format))),
+                        "UI cancellation published an archive.");
                     owner.Close();
                     Console.WriteLine("PASS: modeless progress on the WPF dispatcher, automatic close and window cancellation.");
                 }

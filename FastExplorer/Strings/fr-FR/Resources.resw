@@ -1452,13 +1452,13 @@ Cette action est irréversible.</value>
 • Les éléments de la Corbeille restent visibles si la restauration ou la suppression définitive échoue.
 • Amélioration de la saisie de renommage, de la sélection pendant les mises à jour d’étiquettes et de la synchronisation de l’aperçu ; rechargement des listes après rétablissement de la surveillance des fichiers.
 • Correction de la complétion des commandes, de la libération des surveillances à la fermeture des onglets ou à la sortie de la vue divisée, des avertissements de liaison des listes et des exceptions de recherche de mises à jour du Store.</value></data>
-  <data name="ArchiveProgressTitle" xml:space="preserve"><value>Création du ZIP</value></data>
+  <data name="ArchiveProgressTitle" xml:space="preserve"><value>Création du {0}</value></data>
   <data name="ArchiveProgressUnencrypted" xml:space="preserve"><value>Aucun chiffrement</value></data>
   <data name="ArchiveProgressEncrypted" xml:space="preserve"><value>Chiffrement AES-256</value></data>
   <data name="ArchiveProgressGraph" xml:space="preserve"><value>Historique de la vitesse de compression</value></data>
   <data name="ArchiveProgressCancelling" xml:space="preserve"><value>Annulation…</value></data>
   <data name="ArchiveProgressEnumerating" xml:space="preserve"><value>Vérification des fichiers…</value></data>
-  <data name="ArchiveProgressFinalizing" xml:space="preserve"><value>Finalisation du ZIP…</value></data>
+  <data name="ArchiveProgressFinalizing" xml:space="preserve"><value>Finalisation du {0}…</value></data>
   <data name="ArchiveProgressParallel" xml:space="preserve"><value>Traitement de {0:N0} fichiers en parallèle</value></data>
   <data name="ArchiveProgressFiles" xml:space="preserve"><value>Fichiers lus {0} / {1}</value></data>
   <data name="ArchiveProgressBytes" xml:space="preserve"><value>Données d’entrée {0} / {1}</value></data>

@@ -543,8 +543,8 @@ internal static partial class Program
         File.WriteAllText(Path.Combine(secondDirectory, "child.txt"), "second directory contents");
         var numberedDirectory = Path.Combine(folder, "seven", "same.txt (1)"); Directory.CreateDirectory(numberedDirectory);
         File.WriteAllText(Path.Combine(numberedDirectory, "child.txt"), "numbered directory contents");
-        var zip = ArchiveCreation.CreateAsync([first, second, numbered, differentCase, firstDirectory, secondDirectory, numberedDirectory],
-            new("result", ArchiveCreation.Format.Zip), null).GetAwaiter().GetResult().Single();
+        var zip = ArchiveCreation.Create([first, second, numbered, differentCase, firstDirectory, secondDirectory, numberedDirectory],
+            new("result", ArchiveCreation.Format.Zip)).Single();
         using (var archive = ZipFile.OpenRead(zip))
         {
             var names = archive.Entries.Select(e => e.FullName.TrimEnd('/')).ToArray();
@@ -636,8 +636,7 @@ internal static partial class Program
     private static void CheckZipRoundTripAndFailure(string root)
     {
         static string Compress(string[] paths, string output) =>
-            ArchiveCreation.CreateAsync(paths, new(Path.GetFileNameWithoutExtension(output), ArchiveCreation.Format.Zip), null)
-                .GetAwaiter().GetResult().Single();
+            ArchiveCreation.Create(paths, new(Path.GetFileNameWithoutExtension(output), ArchiveCreation.Format.Zip)).Single();
         var folder = Path.Combine(root, "zip-roundtrip"); Directory.CreateDirectory(folder);
         var empty = Path.Combine(folder, "空フォルダー"); Directory.CreateDirectory(Path.Combine(empty, "nested-empty"));
         var emptyZip = Path.Combine(folder, "empty.zip"); Compress([empty], emptyZip);

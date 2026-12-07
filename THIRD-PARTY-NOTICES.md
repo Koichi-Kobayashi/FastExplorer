@@ -2,7 +2,7 @@
 
 ## 7-Zip 26.06
 
-Fast Explorer uses the unmodified 7-Zip library (`7z.dll`) for ZIP creation.
+Fast Explorer uses the unmodified 7-Zip library (`7z.dll`) for ZIP and 7z creation.
 Copyright (C) 1999-2026 Igor Pavlov.
 
 The library contains code under the GNU LGPL 2.1 or later, GNU LGPL code with

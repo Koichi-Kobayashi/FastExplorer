@@ -49,7 +49,12 @@ internal sealed class ArchiveCompressionProgress
 
     internal void Finalizing()
     {
-        lock (_gate) _stage = Phase.Finalizing;
+        lock (_gate)
+        {
+            // 7z can write empty files from metadata without requesting an input stream.
+            _filesRead = _totalFiles;
+            _stage = Phase.Finalizing;
+        }
     }
 
     internal Snapshot GetSnapshot()
