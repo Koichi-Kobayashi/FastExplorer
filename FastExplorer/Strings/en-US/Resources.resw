@@ -1332,6 +1332,10 @@ This action cannot be undone.</value>
   <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>On a precision touchpad, swipe right to go back or left to go forward.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide1130Body" xml:space="preserve"><value>• Navigate folder history with a two-finger swipe on a precision touchpad. Enable it in Settings, then swipe right to go back or left to go forward.
+• Fixed the vertical tab list so it keeps its scroll position when you close a tab.
+• Unified the colors of dialog title bars, content, and button areas to match the app theme.
+• Fixed the scrollbar overlapping content in the file sorting dialog.</value></data>
   <data name="Guide1124Body" xml:space="preserve"><value>• Fixed Esc while renaming an item in Details view so it cancels the edit without closing the navigation pane. During IME composition, Esc cancels the composition.</value></data>
   <data name="Guide1123Body" xml:space="preserve"><value>• Create ZIP and 7z archives with the bundled 7-Zip engine. Both formats show compression progress and let you cancel.
 • Fixed item selection changing when dragging the horizontal scrollbar in Details view.

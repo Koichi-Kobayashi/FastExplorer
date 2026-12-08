@@ -1270,6 +1270,10 @@ Cette action est irréversible.</value>
   <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>Sur un pavé tactile de précision, balayez vers la droite pour revenir en arrière ou vers la gauche pour avancer.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1130Body" xml:space="preserve"><value>• Parcourez l’historique des dossiers en balayant à deux doigts sur un pavé tactile de précision. Activez l’option dans les paramètres, puis balayez vers la droite pour revenir en arrière ou vers la gauche pour avancer.
+• La liste des onglets verticaux conserve désormais sa position de défilement à la fermeture d’un onglet.
+• Les couleurs des barres de titre, du contenu et des zones de boutons des boîtes de dialogue ont été harmonisées avec le thème de l’application.
+• Correction du chevauchement de la barre de défilement et du contenu dans la boîte de dialogue de classement des fichiers.</value></data>
   <data name="Guide1124Body" xml:space="preserve"><value>• Dans l’affichage Détails, Échap annule le renommage sans fermer le volet de navigation. Pendant la saisie avec un IME, Échap annule la composition en cours.</value></data>
   <data name="Guide1123Body" xml:space="preserve"><value>• Créez des archives ZIP et 7z avec le moteur 7-Zip intégré. Les deux formats affichent la progression de la compression et permettent de l’annuler.
 • Correction d’un problème qui modifiait la sélection en faisant glisser la barre de défilement horizontale dans l’affichage Détails.

@@ -11,7 +11,7 @@
   </PropertyGroup>
   <PropertyGroup>
     <!-- ここだけ変えれば全部変わる -->
-    <AppVersion>1.12.4</AppVersion>
+    <AppVersion>1.13.0</AppVersion>
 
     <!-- NuGet/製品バージョン用（3桁） -->
     <Version>$(AppVersion)</Version>

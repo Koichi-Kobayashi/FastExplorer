@@ -1270,6 +1270,10 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>在精确式触摸板上，双指向右滑动可返回，向左滑动可前进。</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
+  <data name="Guide1130Body" xml:space="preserve"><value>• 支持在高精度触控板上用双指滑动浏览文件夹历史记录。在设置中启用后，向右滑动可后退，向左滑动可前进。
+• 修复了关闭垂直标签页时标签列表滚动位置发生变化的问题。
+• 统一了对话框标题栏、内容区和按钮区的配色，使其与应用主题一致。
+• 修复了文件归类对话框中的滚动条遮挡内容的问题。</value></data>
   <data name="Guide1124Body" xml:space="preserve"><value>• 修复了详细信息视图中的重命名操作。按 Esc 可取消编辑，导航窗格保持打开。输入法正在转换文字时，按 Esc 可取消转换。</value></data>
   <data name="Guide1123Body" xml:space="preserve"><value>• 可使用内置的 7-Zip 引擎创建 ZIP 和 7z 压缩包。两种格式均可显示压缩进度，并支持中途取消。
 • 修复了在详细信息视图中拖动水平滚动条时选中项发生变化的问题。

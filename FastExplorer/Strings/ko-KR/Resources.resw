@@ -1270,6 +1270,10 @@ Ctrl+C, X, V: 복사, 잘라내기, 붙여넣기 / Ctrl+Z, Y: 실행 취소, 다
   <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>정밀 터치패드에서 오른쪽으로 스와이프하면 뒤로, 왼쪽으로 스와이프하면 앞으로 이동합니다.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>2026년 10월 4일 이후의 Git 변경 사항을 버전 태그별로 묶어 최신순으로 표시합니다.</value></data>
+  <data name="Guide1130Body" xml:space="preserve"><value>• 정밀 터치패드에서 두 손가락으로 밀어 폴더 탐색 기록을 이동할 수 있습니다. 설정에서 켠 뒤 오른쪽으로 밀면 뒤로, 왼쪽으로 밀면 앞으로 이동합니다.
+• 세로 탭을 닫을 때 탭 목록의 스크롤 위치를 유지하도록 수정했습니다.
+• 대화 상자의 제목 표시줄, 본문, 버튼 영역 색상을 앱 테마에 맞춰 통일했습니다.
+• 파일 분류 대화 상자에서 스크롤 막대가 내용을 가리는 문제를 수정했습니다.</value></data>
   <data name="Guide1124Body" xml:space="preserve"><value>• 자세히 보기에서 이름을 편집하는 중 Esc 키를 누르면 탐색 창을 열린 상태로 유지하면서 편집을 취소합니다. IME에서 문자를 변환하는 중에는 Esc 키로 변환을 취소할 수 있습니다.</value></data>
   <data name="Guide1123Body" xml:space="preserve"><value>• 내장된 7-Zip 엔진으로 ZIP과 7z 파일을 만들 수 있습니다. 두 형식 모두 압축 진행 상황을 확인하고 도중에 취소할 수 있습니다.
 • 자세히 보기에서 가로 스크롤 막대를 끌 때 선택한 항목이 바뀌는 문제를 수정했습니다.

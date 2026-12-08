@@ -1270,6 +1270,10 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>Wischen Sie auf einem Präzisionstouchpad nach rechts, um zurückzugehen, oder nach links, um vorwärtszugehen.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide1130Body" xml:space="preserve"><value>• Mit einer Zwei-Finger-Wischgeste auf einem Präzisionstouchpad können Sie im Ordnerverlauf navigieren. Aktivieren Sie die Funktion in den Einstellungen. Wischen Sie nach rechts, um zurückzugehen, und nach links, um vorzugehen.
+• Die vertikale Tableiste behält jetzt ihre Scrollposition, wenn ein Tab geschlossen wird.
+• Die Farben von Titelleisten, Inhalten und Schaltflächenbereichen in Dialogen wurden an das App-Design angepasst.
+• Ein Fehler wurde behoben, bei dem die Bildlaufleiste den Inhalt im Dialog zum Einsortieren von Dateien überdeckte.</value></data>
   <data name="Guide1124Body" xml:space="preserve"><value>• In der Detailansicht bricht Esc das Umbenennen ab, ohne den Navigationsbereich zu schließen. Während der IME-Eingabe bricht Esc die laufende Zeichenumwandlung ab.</value></data>
   <data name="Guide1123Body" xml:space="preserve"><value>• ZIP- und 7z-Archive lassen sich mit der mitgelieferten 7-Zip-Komponente erstellen. Beide Formate zeigen den Komprimierungsfortschritt an und lassen sich abbrechen.
 • Beim Ziehen der horizontalen Bildlaufleiste in der Detailansicht bleibt die Auswahl erhalten.
