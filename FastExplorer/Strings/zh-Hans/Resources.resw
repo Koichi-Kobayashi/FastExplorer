@@ -1265,6 +1265,9 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="ArchiveProgressPerSecond" xml:space="preserve"><value>{0}/秒</value></data>
   <data name="ArchiveProgressTime" xml:space="preserve"><value>已用时 {0} · 剩余 {1}</value></data>
   <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>无法加载随附的 7-Zip 库。</value></data>
+  <data name="TouchpadSettingsTitle" xml:space="preserve"><value>触摸板</value></data>
+  <data name="TouchpadHistorySwipe" xml:space="preserve"><value>双指滑动以返回或前进</value></data>
+  <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>在精确式触摸板上，双指向右滑动可返回，向左滑动可前进。</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
   <data name="Guide1124Body" xml:space="preserve"><value>• 修复了详细信息视图中的重命名操作。按 Esc 可取消编辑，导航窗格保持打开。输入法正在转换文字时，按 Esc 可取消转换。</value></data>

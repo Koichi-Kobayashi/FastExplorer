@@ -214,6 +214,15 @@ namespace FastExplorer.Services
 
         public event EventHandler? BackgroundTabRefreshChanged;
         public event EventHandler? KeepRunningInBackgroundChanged;
+        public event EventHandler? TouchpadHistorySwipeChanged;
+
+        public void SetTouchpadHistorySwipe(bool enabled)
+        {
+            if (_settings.IsTouchpadHistorySwipeEnabled == enabled) return;
+            _settings.IsTouchpadHistorySwipeEnabled = enabled;
+            SaveSettings(_settings);
+            TouchpadHistorySwipeChanged?.Invoke(this, EventArgs.Empty);
+        }
 
         public void SetKeepRunningInBackground(bool enabled)
         {
@@ -484,6 +493,7 @@ namespace FastExplorer.Services
             set => _tabDisplayMode = Enum.IsDefined(value) ? value : Models.TabDisplayMode.Top;
         }
         public bool KeepRunningInBackground { get; set; }
+        public bool IsTouchpadHistorySwipeEnabled { get; set; }
 
         private Models.BackgroundTabRefreshMode _backgroundTabRefreshMode = Models.BackgroundTabRefreshMode.WhenManyTabs;
         public Models.BackgroundTabRefreshMode BackgroundTabRefreshMode

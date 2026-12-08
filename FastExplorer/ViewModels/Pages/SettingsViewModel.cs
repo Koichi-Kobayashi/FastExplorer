@@ -32,6 +32,12 @@ namespace FastExplorer.ViewModels.Pages
             get => _windowSettingsService.GetSettings().ShowWindowBorder;
             set => _windowSettingsService.SetShowWindowBorder(value);
         }
+        public bool IsTouchpadHistorySwipeEnabled
+        {
+            get => _windowSettingsService.GetSettings().IsTouchpadHistorySwipeEnabled;
+            set => _windowSettingsService.SetTouchpadHistorySwipe(value);
+        }
+
         public bool ShowHorizontalGridLines
         {
             get => _windowSettingsService.GetSettings().ShowHorizontalGridLines;
@@ -111,6 +117,7 @@ namespace FastExplorer.ViewModels.Pages
             };
             windowSettingsService.DisplayDensityChanged += (_, _) => OnPropertyChanged(nameof(DisplayDensity));
             windowSettingsService.KeepRunningInBackgroundChanged += (_, _) => OnPropertyChanged(nameof(KeepRunningInBackground));
+            windowSettingsService.TouchpadHistorySwipeChanged += (_, _) => OnPropertyChanged(nameof(IsTouchpadHistorySwipeEnabled));
             windowSettingsService.TabDisplayModeChanged += (_, _) => OnPropertyChanged(nameof(TabDisplayMode));
             windowSettingsService.FolderSortModeChanged += (_, _) => OnPropertyChanged(nameof(FolderSortMode));
             windowSettingsService.SideTabInsertionPositionChanged += (_, _) => OnPropertyChanged(nameof(SideTabInsertionPosition));

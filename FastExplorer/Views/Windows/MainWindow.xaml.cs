@@ -662,6 +662,8 @@ public partial class MainWindow : INavigationWindow
     /// <param name="e">イベント引数</param>
     protected override void OnClosed(EventArgs e)
     {
+        _windowSettingsService.TouchpadHistorySwipeChanged -= OnTouchpadHistorySwipeChanged;
+        CancelTouchpadHistorySwipe();
         CutClipboardState.Current.Dispose();
         (Application.Current as App)?.PrepareForExit();
         UiInteractionGate.SetActive(false);
@@ -1461,6 +1463,8 @@ public partial class MainWindow : INavigationWindow
         {
             _wndProcHook = WndProc;
             _hwndSource.AddHook(_wndProcHook);
+            _windowSettingsService.TouchpadHistorySwipeChanged += OnTouchpadHistorySwipeChanged;
+            UpdateTouchpadHistoryRegistration();
             CutClipboardState.Current.Attach(_hwndSource);
         }
     }
@@ -1472,6 +1476,7 @@ public partial class MainWindow : INavigationWindow
     /// </summary>
     public void DisableMessageHook()
     {
+        CancelTouchpadHistorySwipe();
         if (_hwndSource != null && _wndProcHook != null)
         {
             _hwndSource.RemoveHook(_wndProcHook);
@@ -1496,6 +1501,8 @@ public partial class MainWindow : INavigationWindow
     /// </summary>
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        // Observe the contacts while Windows continues handling scrolling and zoom.
+        ObserveTouchpadHistoryMessage(msg, wParam);
         if (UiInteractionGate.ProcessWindowMessage(msg)) // WM_ENTERSIZEMOVE / WM_EXITSIZEMOVE
         {
             handled = false;

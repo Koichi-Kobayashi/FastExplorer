@@ -1327,6 +1327,9 @@ This action cannot be undone.</value>
   <data name="ArchiveProgressPerSecond" xml:space="preserve"><value>{0}/s</value></data>
   <data name="ArchiveProgressTime" xml:space="preserve"><value>Elapsed {0} · Remaining {1}</value></data>
   <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>Could not load the bundled 7-Zip library.</value></data>
+  <data name="TouchpadSettingsTitle" xml:space="preserve"><value>Touchpad</value></data>
+  <data name="TouchpadHistorySwipe" xml:space="preserve"><value>Go back and forward with a two-finger swipe</value></data>
+  <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>On a precision touchpad, swipe right to go back or left to go forward.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
   <data name="Guide1124Body" xml:space="preserve"><value>• Fixed Esc while renaming an item in Details view so it cancels the edit without closing the navigation pane. During IME composition, Esc cancels the composition.</value></data>

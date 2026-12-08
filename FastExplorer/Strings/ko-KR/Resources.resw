@@ -1265,6 +1265,9 @@ Ctrl+C, X, V: 복사, 잘라내기, 붙여넣기 / Ctrl+Z, Y: 실행 취소, 다
   <data name="ArchiveProgressPerSecond" xml:space="preserve"><value>{0}/초</value></data>
   <data name="ArchiveProgressTime" xml:space="preserve"><value>경과 {0} · 남은 시간 {1}</value></data>
   <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>포함된 7-Zip 라이브러리를 로드할 수 없습니다.</value></data>
+  <data name="TouchpadSettingsTitle" xml:space="preserve"><value>터치패드</value></data>
+  <data name="TouchpadHistorySwipe" xml:space="preserve"><value>두 손가락으로 스와이프하여 뒤로 또는 앞으로 이동</value></data>
+  <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>정밀 터치패드에서 오른쪽으로 스와이프하면 뒤로, 왼쪽으로 스와이프하면 앞으로 이동합니다.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>2026년 10월 4일 이후의 Git 변경 사항을 버전 태그별로 묶어 최신순으로 표시합니다.</value></data>
   <data name="Guide1124Body" xml:space="preserve"><value>• 자세히 보기에서 이름을 편집하는 중 Esc 키를 누르면 탐색 창을 열린 상태로 유지하면서 편집을 취소합니다. IME에서 문자를 변환하는 중에는 Esc 키로 변환을 취소할 수 있습니다.</value></data>

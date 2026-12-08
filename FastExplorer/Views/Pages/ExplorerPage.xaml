@@ -3893,5 +3893,21 @@
       </controls:ExplorerTabView.ContentTemplate>
     </controls:ExplorerTabView>
 
+    <Canvas Grid.ColumnSpan="2" Panel.ZIndex="2" ClipToBounds="True" IsHitTestVisible="False">
+      <Grid x:Name="HistorySwipeViewport" Width="0" Height="0" ClipToBounds="True">
+        <Border x:Name="HistorySwipeIndicator"
+                Width="44" Height="44" VerticalAlignment="Center"
+                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                BorderThickness="1" CornerRadius="22" Visibility="Collapsed">
+          <Border.RenderTransform>
+            <TranslateTransform x:Name="HistorySwipeOffset" />
+          </Border.RenderTransform>
+          <ui:SymbolIcon x:Name="HistorySwipeArrow" Symbol="ArrowLeft24" FontSize="22"
+                         Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+      </Grid>
+    </Canvas>
   </Grid>
 </UserControl>

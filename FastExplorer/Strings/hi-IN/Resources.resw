@@ -1265,6 +1265,9 @@ Ctrl+C, X, V: कॉपी, कट, पेस्ट / Ctrl+Z, Y: पूर्व
   <data name="ArchiveProgressPerSecond" xml:space="preserve"><value>{0}/सेकंड</value></data>
   <data name="ArchiveProgressTime" xml:space="preserve"><value>बीता समय {0} · शेष समय {1}</value></data>
   <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>साथ दी गई 7-Zip लाइब्रेरी लोड नहीं की जा सकी।</value></data>
+  <data name="TouchpadSettingsTitle" xml:space="preserve"><value>टचपैड</value></data>
+  <data name="TouchpadHistorySwipe" xml:space="preserve"><value>दो उँगलियों से स्वाइप करके पीछे या आगे जाएँ</value></data>
+  <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>प्रिसीज़न टचपैड पर पीछे जाने के लिए दाईं ओर और आगे जाने के लिए बाईं ओर स्वाइप करें।</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>4 अक्टूबर 2026 से Git में हुए बदलाव, संस्करण टैग के अनुसार समूहों में, सबसे नए पहले।</value></data>
   <data name="Guide1124Body" xml:space="preserve"><value>• विवरण दृश्य में नाम बदलते समय Esc दबाने से संपादन रद्द होता है और नेविगेशन पेन खुला रहता है। IME में अक्षर बदलते समय Esc उस बदलाव को रद्द करता है।</value></data>

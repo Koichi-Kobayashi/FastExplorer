@@ -10930,14 +10930,17 @@ namespace FastExplorer.Views.Pages
             if (tab == null) return false;
             // Handle at the page so Home, toolbars and every list view share one route.
             e.Handled = true;
+            NavigateFromHistoryInput(tab, pane, e.ChangedButton == MouseButton.XButton1);
+            return true;
+        }
+
+        private void NavigateFromHistoryInput(ExplorerTab tab, int pane, bool back)
+        {
             if (ViewModel.IsSplitPaneEnabled) { ViewModel.ActivePane = pane; SyncCommandBarTargetPane(); }
             if (_isRenaming) CommitRename();
-            if (e.ChangedButton == MouseButton.XButton1)
-            {
-                if (tab.ViewModel.CanGoBack) _ = NavigateWithListFocusAsync(tab, () => tab.ViewModel.NavigateToParentCommand.ExecuteAsync(null));
-            }
-            else if (tab.ViewModel.CanGoForward) _ = NavigateWithListFocusAsync(tab, () => tab.ViewModel.NavigateForwardCommand.ExecuteAsync(null));
-            return true;
+            if (!HasHistory(tab, back)) return;
+            var command = back ? tab.ViewModel.NavigateToParentCommand : tab.ViewModel.NavigateForwardCommand;
+            _ = NavigateWithListFocusAsync(tab, () => command.ExecuteAsync(null));
         }
 
         private bool TryCommitRenameFromClick(DependencyObject? source, DataGridRow? clickedRow = null)

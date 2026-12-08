@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
+using System.Windows;
 using System.Windows.Media;
 using FastExplorer.Helpers;
 using FastExplorer.Models;
@@ -21,6 +22,34 @@ internal static class Program
     {
         var audits = new (string Name, Action Check)[]
         {
+            ("2本指スワイプの方向と確定距離を判定する", () => {
+                var leftFinger = new Point(5000, 2000);
+                var rightFinger = new Point(7000, 2000);
+                var back = new TouchpadHistorySwipe(leftFinger, rightFinger);
+                back.Update(new Point(5800, 2100), new Point(7800, 2100));
+                Assert(back.Back && back.Progress > 0 && !back.IsReady, "Short rightward pan should preview Back.");
+                back.Update(new Point(6899, 2100), new Point(8899, 2100));
+                Assert(!back.IsReady, "A swipe just under 19 mm must stay in preview.");
+                back.Update(new Point(6900, 2100), new Point(8900, 2100));
+                Assert(back.IsReady, "A rightward swipe of 19 mm should arm Back.");
+                back.Update(new Point(5800, 2100), new Point(7800, 2100));
+                Assert(!back.IsReady, "Retreating past the threshold should disarm history navigation.");
+                back.Update(new Point(1200, 2100), new Point(3200, 2100));
+                Assert(!back.IsReady, "Crossing the starting point should preserve the initial swipe direction.");
+
+                var forward = new TouchpadHistorySwipe(leftFinger, rightFinger);
+                forward.Update(new Point(3100, 2100), new Point(5100, 2100));
+                Assert(!forward.Back && forward.IsReady, "A leftward swipe of 19 mm should arm Forward.");
+
+                var vertical = new TouchpadHistorySwipe(leftFinger, rightFinger);
+                vertical.Update(new Point(5100, 2900), new Point(7100, 2900));
+                vertical.Update(new Point(9400, 2900), new Point(11400, 2900));
+                Assert(vertical.IsRejected && vertical.Progress == 0, "A vertical scroll must not become a swipe.");
+
+                var pinch = new TouchpadHistorySwipe(leftFinger, rightFinger);
+                pinch.Update(new Point(8400, 2000), new Point(11600, 2000));
+                Assert(pinch.IsRejected && pinch.Progress == 0, "A pinch with a moving midpoint must not arm navigation.");
+            }),
             ("01 色選択のRGB・16進数入力を同期する", () => {
                 var model = new ColorPickerDialogViewModel();
                 var expected = Color.FromRgb(18, 52, 86);

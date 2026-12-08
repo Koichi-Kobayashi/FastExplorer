@@ -2,11 +2,14 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Controls;
 using System.Windows.Media;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
 using FastExplorer.Views.Pages;
+using FastExplorer.Views.Pages.SettingsPage;
+using ToggleSwitch = Wpf.Ui.Controls.ToggleSwitch;
 
 internal static partial class Program
 {
@@ -41,6 +44,7 @@ internal static partial class Program
 
         CheckLayout(app, service, "Light");
         ConfigurePageResources(app);
+        CheckSwipeSetting();
         var vm = new ExplorerPageViewModel(new FileSystemService(), windowSettingsService: service) { IsSplitPaneEnabled = true };
         var left = Tab("Left", service);
         left.ViewModel.TagDatabase = database;
@@ -61,6 +65,11 @@ internal static partial class Program
             Await(left.ViewModel.TryNavigateToPathAsync(leftSource));
             Await(left.ViewModel.PendingInitialTags);
             _ = Measure(0);
+            window.Width = 780;
+            window.UpdateLayout();
+            CheckSwipeOverlay();
+            window.Width = 1400;
+            window.UpdateLayout();
             foreach (int delay in new[] { 0, 750 })
             {
                 var samples = Enumerable.Range(0, 5).Select(_ => Measure(delay)).ToArray();
@@ -75,6 +84,81 @@ internal static partial class Program
             window.Close();
             model.CleanupTabResources();
             left.ViewModel.CleanupTabResources();
+        }
+
+        void CheckSwipeSetting()
+        {
+            var settingsFile = Path.Combine(root, "swipe-settings.json");
+            File.WriteAllText(settingsFile, "{}");
+            var swipeSettings = new WindowSettingsService(settingsFile);
+            var settingsPage = new GeneralSettingsPage(new SettingsViewModel(swipeSettings));
+            var toggle = (ToggleSwitch)settingsPage.FindName("TouchpadHistorySwipeToggle");
+
+            Assert(toggle.IsChecked == false, "An existing settings file without a swipe setting leaves it off.");
+            toggle.SetCurrentValue(ToggleSwitch.IsCheckedProperty, true);
+            Pump();
+            Assert(swipeSettings.GetSettings().IsTouchpadHistorySwipeEnabled &&
+                new WindowSettingsService(settingsFile).GetSettings().IsTouchpadHistorySwipeEnabled,
+                "The Settings toggle enables swipes and saves the preference.");
+            toggle.SetCurrentValue(ToggleSwitch.IsCheckedProperty, false);
+            Pump();
+            Assert(!swipeSettings.GetSettings().IsTouchpadHistorySwipeEnabled &&
+                !new WindowSettingsService(settingsFile).GetSettings().IsTouchpadHistorySwipeEnabled,
+                "The Settings toggle disables swipes and saves the preference.");
+        }
+
+        void CheckSwipeOverlay()
+        {
+            var grid = Descendants<FrameworkElement>(page).Single(element =>
+                element.IsVisible && ReferenceEquals(element.DataContext, right) &&
+                AutomationProperties.GetAutomationId(element) == "FastDataGridTrial");
+            var scroll = Descendants<ScrollViewer>(grid).First();
+            Assert(scroll.ScrollableWidth > 0, "The right file list can scroll horizontally.");
+            scroll.ScrollToRightEnd();
+            SettleColumns(() => scroll.HorizontalOffset > 0, "The file list has room to scroll left.");
+            var center = new Point(grid.ActualWidth / 2, grid.ActualHeight / 2);
+            var point = grid.PointToScreen(center);
+            var indicator = (FrameworkElement)page.FindName("HistorySwipeIndicator");
+            var backTarget = page.GetTouchpadHistoryTarget(point) ??
+                throw new InvalidOperationException("The right detail grid should accept history swipes.");
+            Assert(ReferenceEquals(backTarget.Surface, grid) && backTarget.Pane == 2, "The swipe targets the right detail grid.");
+            Assert(!page.CanNavigateTouchpadHistory(backTarget, back: false),
+                "Forward is unavailable when the history stack is empty.");
+            Assert(page.CanNavigateTouchpadHistory(backTarget, back: true),
+                "Back is available even when the file list can scroll left.");
+            page.ShowTouchpadHistorySwipe(backTarget, back: true, progress: 0.5);
+            window.UpdateLayout();
+            var indicatorCenter = new Point(indicator.ActualWidth / 2, indicator.ActualHeight / 2);
+            double readyInset = Math.Min(166, center.X);
+            var previewPosition = indicator.TranslatePoint(indicatorCenter, grid);
+            Assert(indicator.IsVisible && previewPosition.X > 0 && previewPosition.X < readyInset,
+                "The Back arrow is already moving into the list before the swipe is ready.");
+            page.ShowTouchpadHistorySwipe(backTarget, back: true, progress: 1);
+            window.UpdateLayout();
+            var backPosition = indicator.TranslatePoint(indicatorCenter, grid);
+            Assert(indicator.IsVisible && Math.Abs(backPosition.X - readyInset) < 1 &&
+                Math.Abs(backPosition.Y - center.Y) < 1, "The Back arrow reaches its inset from the left edge of the right file list.");
+            page.HideTouchpadHistorySwipe();
+
+            page.CompleteTouchpadHistorySwipe(backTarget, back: true);
+            SettleColumns(() => string.Equals(model.CurrentPath, source, StringComparison.OrdinalIgnoreCase),
+                "Releasing the Back swipe opens the previous folder in the right pane.");
+            scroll.ScrollToLeftEnd();
+            SettleColumns(() => scroll.ScrollableWidth > 0 && scroll.HorizontalOffset == 0,
+                "The file list has room to scroll right.");
+            var forwardTarget = page.GetTouchpadHistoryTarget(point) ??
+                throw new InvalidOperationException("Returning to the previous folder should allow Forward.");
+            Assert(page.CanNavigateTouchpadHistory(forwardTarget, back: false),
+                "Forward is available after going back even when the list can scroll right.");
+            page.ShowTouchpadHistorySwipe(forwardTarget, back: false, progress: 1);
+            window.UpdateLayout();
+            var forwardPosition = indicator.TranslatePoint(indicatorCenter, grid);
+            Assert(indicator.IsVisible && Math.Abs(grid.ActualWidth - forwardPosition.X - readyInset) < 1 &&
+                Math.Abs(forwardPosition.Y - center.Y) < 1, "The Forward arrow reaches the matching inset from the right edge.");
+            page.HideTouchpadHistorySwipe();
+            page.CompleteTouchpadHistorySwipe(forwardTarget, back: false);
+            SettleColumns(() => string.Equals(model.CurrentPath, target, StringComparison.OrdinalIgnoreCase),
+                "Releasing the Forward swipe opens the forward history entry in the right pane.");
         }
 
         (double Rows, double Command, double Tags) Measure(int delay)

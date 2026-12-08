@@ -67,6 +67,21 @@
             SelectedValuePath="Code" />
         </StackPanel>
       </HeaderedContentControl>
+      <HeaderedContentControl
+        Style="{StaticResource SettingsSectionStyle}"
+        Header="{localization:LocalizationHelperExtension TouchpadSettingsTitle}">
+        <StackPanel>
+          <ui:ToggleSwitch
+            x:Name="TouchpadHistorySwipeToggle"
+            Margin="0"
+            Content="{localization:LocalizationHelperExtension TouchpadHistorySwipe}"
+            IsChecked="{Binding ViewModel.IsTouchpadHistorySwipeEnabled, Mode=TwoWay}" />
+          <TextBlock
+            TextWrapping="Wrap"
+            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+            Text="{localization:LocalizationHelperExtension TouchpadHistorySwipeDescription}" />
+        </StackPanel>
+      </HeaderedContentControl>
     </StackPanel>
   </ScrollViewer>
 </UserControl>

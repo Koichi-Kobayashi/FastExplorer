@@ -1265,6 +1265,9 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="ArchiveProgressPerSecond" xml:space="preserve"><value>{0}/s</value></data>
   <data name="ArchiveProgressTime" xml:space="preserve"><value>Vergangen {0} · Verbleibend {1}</value></data>
   <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>Die mitgelieferte 7-Zip-Bibliothek konnte nicht geladen werden.</value></data>
+  <data name="TouchpadSettingsTitle" xml:space="preserve"><value>Touchpad</value></data>
+  <data name="TouchpadHistorySwipe" xml:space="preserve"><value>Mit zwei Fingern zurück und vorwärts navigieren</value></data>
+  <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>Wischen Sie auf einem Präzisionstouchpad nach rechts, um zurückzugehen, oder nach links, um vorwärtszugehen.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
   <data name="Guide1124Body" xml:space="preserve"><value>• In der Detailansicht bricht Esc das Umbenennen ab, ohne den Navigationsbereich zu schließen. Während der IME-Eingabe bricht Esc die laufende Zeichenumwandlung ab.</value></data>
