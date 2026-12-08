@@ -18,7 +18,7 @@ internal static partial class Program
             {
                 TabDisplayMode = TabDisplayMode.Side
             };
-            var tabs = Enumerable.Range(0, 20)
+            var tabs = Enumerable.Range(0, 40)
                 .Select(i => Tab(i == 7 ? "Project with a long folder name for scrolling" : $"Folder {i}", service))
                 .ToArray();
             foreach (var tab in tabs) model.Tabs.Add(tab);
@@ -82,6 +82,34 @@ internal static partial class Program
                 Assert(Math.Abs(scroll.VerticalOffset - offset) < 1 && offsets.All(value => Math.Abs(value - offset) < 1),
                     $"The left list keeps its scroll position throughout the click (grouped={grouped}, before={offset}, after={scroll.VerticalOffset}, events=[{string.Join(", ", offsets)}])");
                 Assert(Math.Abs(settings.LeftSideTabVerticalOffset - offset) < 1, "The saved position matches the scrolled view");
+
+                model.SelectedLeftPaneTab = tabs[0];
+                Pump();
+                foreach (bool atBottom in new[] { false, true })
+                {
+                    scroll.ScrollToVerticalOffset(scroll.ScrollableHeight * (atBottom ? 1 : 0.5));
+                    Pump();
+                    offset = scroll.VerticalOffset;
+                    var visibleRows = Descendants<ListBoxItem>(leftList).Where(item =>
+                    {
+                        var y = item.TranslatePoint(new Point(), viewport).Y;
+                        return item.IsVisible && y >= 0 && y + item.ActualHeight <= viewport.ActualHeight;
+                    });
+                    row = visibleRows.OrderBy(item => item.TranslatePoint(new Point(), viewport).Y).First();
+                    var closing = (ExplorerTab)row.DataContext;
+                    var close = Descendants<Button>(row).Single(button => button.Name == "SideTabCloseButton");
+                    offsets.Clear();
+                    Assert(close.Focus(), "The close button receives focus on mouse down");
+                    Pump();
+                    Invoke(close, "OnClick");
+                    Pump();
+
+                    double expected = Math.Min(offset, scroll.ScrollableHeight);
+                    Assert(!model.LeftPaneTabs.Contains(closing) && model.SelectedLeftPaneTab == tabs[0],
+                        "Closing an unselected tab preserves the selected tab");
+                    Assert(Math.Abs(scroll.VerticalOffset - expected) < 1 && offsets.All(value => value >= expected - 1),
+                        $"Closing a side tab only clamps to the new scroll limit (grouped={grouped}, bottom={atBottom}, before={offset}, expected={expected}, events=[{string.Join(", ", offsets)}])");
+                }
             }
             finally { window.Close(); Pump(); }
         }

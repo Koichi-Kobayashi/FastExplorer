@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -59,7 +60,10 @@ public partial class SideTabStrip
     {
         ClearDropFeedback();
         RefreshGroupTabSubscriptions();
-        if ((Owner as TabView)?.TabGroups?.Any() == true) QueueGroupRefresh();
+        // ListCollectionView removes the row from its existing section. Rebuilding the groups
+        // also resets the virtualizing panel, which can move the viewport before it is restored.
+        if (e.Action != NotifyCollectionChangedAction.Remove && (Owner as TabView)?.TabGroups?.Any() == true)
+            QueueGroupRefresh();
     }
 
     private void GroupMembership_Changed(object? sender, PropertyChangedEventArgs e) { ClearDropFeedback(); QueueGroupRefresh(); }
@@ -137,8 +141,9 @@ public partial class SideTabStrip
 
     private sealed class GroupNameConverter(TabView owner) : IValueConverter
     {
-        private readonly Dictionary<object, SideGroupSection> _sections = new();
-        private readonly Dictionary<ExplorerTab, SideGroupSection> _memberships = new();
+        private readonly Dictionary<TabGroup, SideGroupSection> _sections = new();
+        private readonly ConditionalWeakTable<ExplorerTab, SideGroupSection> _memberships = new();
+
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
             var tab = (ExplorerTab)value;
@@ -149,11 +154,18 @@ public partial class SideTabStrip
             // converter after the complete native membership/order transaction.
             if (_memberships.TryGetValue(tab, out var membership)) return membership;
             var group = ResolveGroup(owner, tab.GroupId);
-            object key = (object?)group ?? tab;
-            if (!_sections.TryGetValue(key, out var section)) _sections[key] = section = new SideGroupSection(group);
+            var section = group == null ? new SideGroupSection(null) : GetGroupSection(group);
             _memberships.Add(tab, section);
             return section;
         }
+
+        private SideGroupSection GetGroupSection(TabGroup group)
+        {
+            if (!_sections.TryGetValue(group, out var section))
+                _sections[group] = section = new SideGroupSection(group);
+            return section;
+        }
+
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
     }
 
