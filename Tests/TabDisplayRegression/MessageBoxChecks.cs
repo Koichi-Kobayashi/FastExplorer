@@ -130,7 +130,6 @@ internal static partial class Program
         // This harness uses Application rather than App, so its startup theme
         // initialization must be performed explicitly.
         app.Resources.Remove("ControlStrokeColorDefaultBrush");
-        UpdateDialogPalette(app);
         CheckContentDialogPresentation(app, theme);
         CheckMessageBoxTitles();
         var originalMain = app.MainWindow;
@@ -207,9 +206,10 @@ internal static partial class Program
     {
         var host = new Wpf.Ui.Controls.ContentDialogHost();
         var window = new Window { Content = host, Width = 800, Height = 600, Left = -10000, Top = -10000, ShowInTaskbar = false };
-        var background = app.Resources["ApplicationBackgroundBrush"];
+        var background = app.Resources["FileDetailsBackgroundBrush"];
         var foreground = app.Resources["TextFillColorPrimaryBrush"];
         var dialog = new Wpf.Ui.Controls.ContentDialog(host) { Title = "Fast Explorer - エラー", Content = "フォルダーの作成に失敗しました。", CloseButtonText = "閉じる" };
+        var footerBackground = app.Resources["FileDetailsHeaderBackgroundBrush"];
         var show = typeof(FastExplorer.App).Assembly.GetType("FastExplorer.Helpers.ContentDialogPresentation")!
             .GetMethod("ShowThemedAsync", BindingFlags.Static | BindingFlags.NonPublic)!;
         try
@@ -217,12 +217,13 @@ internal static partial class Program
             window.Show(); Pump();
             var shown = (Task<Wpf.Ui.Controls.ContentDialogResult>)show.Invoke(null, [dialog])!;
             Pump();
-            Assert(ReferenceEquals(dialog.Background, app.FindResource("ApplicationBackgroundBrush")), theme + ": error ContentDialog uses application background");
+            Assert(ReferenceEquals(dialog.Background, app.FindResource("FileDetailsBackgroundBrush")), theme + ": error ContentDialog matches settings");
             CheckDialogSurfaceParts(app, dialog, false);
             SaveDialogSurface(dialog, "content-dialog-" + theme);
             var custom = new SolidColorBrush(Color.FromRgb(180, 215, 230));
             var text = new SolidColorBrush(Colors.DarkSlateGray);
-            app.Resources["ApplicationBackgroundBrush"] = custom; UpdateDialogPalette(app);
+            app.Resources["FileDetailsBackgroundBrush"] = custom;
+            app.Resources["FileDetailsHeaderBackgroundBrush"] = new SolidColorBrush(Colors.SlateBlue);
             app.Resources["TextFillColorPrimaryBrush"] = text;
             Pump();
             CheckDialogSurfaceParts(app, dialog, false);
@@ -233,7 +234,8 @@ internal static partial class Program
         finally
         {
             dialog.Hide(); window.Close();
-            app.Resources["ApplicationBackgroundBrush"] = background; UpdateDialogPalette(app);
+            app.Resources["FileDetailsBackgroundBrush"] = background;
+            app.Resources["FileDetailsHeaderBackgroundBrush"] = footerBackground;
             app.Resources["TextFillColorPrimaryBrush"] = foreground;
         }
     }
@@ -252,14 +254,6 @@ internal static partial class Program
         encoder.Save(stream);
     }
 
-    private static void UpdateDialogPalette(Application app)
-    {
-        var brush = (SolidColorBrush)app.FindResource("ApplicationBackgroundBrush");
-        typeof(FastExplorer.App).Assembly.GetType("FastExplorer.Helpers.DialogSurfaces")!
-            .GetMethod("UpdatePalette", BindingFlags.NonPublic | BindingFlags.Static)!
-            .Invoke(null, [app.Resources, brush.Color]);
-    }
-
     private static void CheckDialogSurfaceParts(Application app, System.Windows.Controls.Control dialog, bool message)
     {
         var part = (FrameworkElement)dialog.Template.FindName(message ? "ContentPresenter" : "PART_ContentScroll", dialog)!;
@@ -267,10 +261,10 @@ internal static partial class Program
         if (!message) grid = (System.Windows.Controls.Grid)VisualTreeHelper.GetParent(grid);
         var borders = grid.Children.OfType<System.Windows.Controls.Border>().ToArray();
         var footer = borders.Single(b => System.Windows.Controls.Grid.GetRow(b) == (message ? 2 : 1));
-        Assert(ReferenceEquals(footer.Background, app.FindResource(message ? "FileDetailsHeaderBackgroundBrush" : "DialogFooterBackgroundBrush")), "Footer follows the live shared surface");
+        Assert(ReferenceEquals(footer.Background, app.FindResource("FileDetailsHeaderBackgroundBrush")), "Footer follows the live shared surface");
         Assert(ReferenceEquals(footer.BorderBrush, app.FindResource("ControlStrokeColorDefaultBrush")), "Footer uses the theme separator");
         var overlay = borders.Single(b => System.Windows.Controls.Grid.GetRow(b) == 0);
         Assert(System.Windows.Controls.Grid.GetRowSpan(overlay) == 1, "Caption overlay does not cover the body");
-        Assert(ReferenceEquals(overlay.Background, app.FindResource(message ? "TabAndNavigationBackgroundBrush" : "ApplicationBackgroundBrush")), "Upper surface follows the live theme");
+        Assert(ReferenceEquals(overlay.Background, app.FindResource(message ? "TabAndNavigationBackgroundBrush" : "FileDetailsBackgroundBrush")), "Upper surface follows the live theme");
     }
 }

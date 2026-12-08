@@ -415,6 +415,15 @@ internal static partial class Program
                     CheckUpdateMessageBoxes(app, service);
                 }
             }
+            else if (args.Contains("--progress-dialog-theme-only"))
+            {
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    CheckLayout(app, service, theme);
+                    ConfigurePageResources(app);
+                    CheckProgressDialogTheme(service, theme);
+                }
+            }
             else if (args.Contains("--breadcrumb-edit-only"))
             {
                 foreach (var theme in new[] { "Light", "Dark" })

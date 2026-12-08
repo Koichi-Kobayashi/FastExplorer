@@ -78,7 +78,7 @@ internal sealed class ArchiveProgressDialog : FluentWindow
             Children = { archiveName, _status, _bar, _current, _files, _bytes, _speed, chartView, _time, encryption, footer }
         };
         var layout = new DockPanel { Children = { titleBar, panel } };
-        layout.SetResourceReference(Panel.BackgroundProperty, "ApplicationBackgroundBrush");
+        layout.SetResourceReference(StyleProperty, "DialogContentSurfaceStyle");
         SetResourceReference(ForegroundProperty, "TextFillColorPrimaryBrush");
         Content = layout;
     }

@@ -7,24 +7,6 @@ namespace FastExplorer.Helpers;
 /// <summary>Application-colour surfaces, shared by window and hosted dialogs.</summary>
 internal static class DialogSurfaces
 {
-    internal static void UpdatePalette(ResourceDictionary resources, Color body)
-    {
-        // Keep the selected hue. A little more separation is needed near black.
-        bool dark = 0.299 * body.R + 0.587 * body.G + 0.114 * body.B < 128;
-        Color Blend(byte target, double amount) => Color.FromArgb(body.A,
-            (byte)Math.Round(body.R + (target - body.R) * amount),
-            (byte)Math.Round(body.G + (target - body.G) * amount),
-            (byte)Math.Round(body.B + (target - body.B) * amount));
-        void Set(string key, Color color)
-        {
-            var brush = new SolidColorBrush(color);
-            brush.Freeze();
-            resources[key] = brush;
-        }
-        Set("DialogTitleBarBackgroundBrush", Blend(0, dark ? 0.25 : 0.08));
-        Set("DialogFooterBackgroundBrush", Blend(dark ? (byte)255 : (byte)0, dark ? 0.035 : 0.03));
-    }
-
     internal static void Attach(Control dialog)
     {
         dialog.Loaded -= OnLoaded;
@@ -53,12 +35,11 @@ internal static class DialogSurfaces
             }
             else if (Grid.GetRow(border) == (message ? 2 : 1))
             {
-                // メッセージボックスのボタン領域には一覧のヘッダー色を使い、本文と区別する。
-                border.SetResourceReference(Border.BackgroundProperty, message ? "FileDetailsHeaderBackgroundBrush" : "DialogFooterBackgroundBrush");
+                border.SetResourceReference(Border.BackgroundProperty, "FileDetailsHeaderBackgroundBrush");
                 border.SetResourceReference(Border.BorderBrushProperty, "ControlStrokeColorDefaultBrush");
             }
             else if (!message && Grid.GetRow(border) == 0)
-                border.SetResourceReference(Border.BackgroundProperty, "ApplicationBackgroundBrush");
+                border.SetResourceReference(Border.BackgroundProperty, "FileDetailsBackgroundBrush");
         }
     }
 }

@@ -15,7 +15,7 @@ internal static class ContentDialogPresentation
     {
         // Leave buttons and checkboxes on WPF-UI's live theme resources.
         // Copying brushes into dialog.Resources freezes the theme at opening.
-        dialog.SetResourceReference(Control.BackgroundProperty, "ApplicationBackgroundBrush");
+        dialog.SetResourceReference(Control.BackgroundProperty, "FileDetailsBackgroundBrush");
         dialog.SetResourceReference(Control.ForegroundProperty, "TextFillColorPrimaryBrush");
         DialogSurfaces.Attach(dialog);
     }

@@ -21,8 +21,9 @@ internal static class Program
         app.Resources.MergedDictionaries.Add(new ThemesDictionary());
         app.Resources.MergedDictionaries.Add(new ControlsDictionary());
         app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("Resources/DialogStyles.xaml", UriKind.Relative) });
-        app.Resources["ApplicationBackgroundBrush"] = Brushes.LightCyan;
-        app.Resources["DialogTitleBarBackgroundBrush"] = Brushes.LightBlue;
+        app.Resources["FileDetailsBackgroundBrush"] = Brushes.LightCyan;
+        app.Resources["TabAndNavigationBackgroundBrush"] = Brushes.LightBlue;
+        app.Resources["FileDetailsHeaderBackgroundBrush"] = Brushes.AliceBlue;
         var owner = new Window { Style = null, Title = "Update test owner", Width = 320, Height = 180 };
         var disabled = new Window { Style = null, IsEnabled = false, Width = 200, Height = 100 };
         owner.Show();
@@ -42,17 +43,22 @@ internal static class Program
                     Assert(!IsWindowEnabled(new WindowInteropHelper(owner).Handle), "Native modality must block file commands.");
                     Assert(!disabled.IsEnabled, "Existing disabled state must be preserved.");
                     var layout = (DockPanel)dialog.Content;
-                    Assert(ReferenceEquals(layout.Background, app.Resources["ApplicationBackgroundBrush"]),
-                        "The visible progress dialog body must use the application theme background.");
+                    Assert(ReferenceEquals(layout.Background, app.Resources["FileDetailsBackgroundBrush"]),
+                        "The visible progress dialog body must use the settings content background.");
                     var titleBar = (TitleBar)layout.Children[0];
-                    Assert(dialog.ExtendsContentIntoTitleBar && ReferenceEquals(titleBar.Background, app.Resources["DialogTitleBarBackgroundBrush"]),
-                        "Progress caption must use the shared dialog title bar color.");
+                    var footer = ((StackPanel)layout.Children[1]).Children.OfType<Border>().Single();
+                    Assert(dialog.ExtendsContentIntoTitleBar && ReferenceEquals(titleBar.Background, app.Resources["TabAndNavigationBackgroundBrush"]),
+                        "Progress caption must use the settings title bar color.");
+                    Assert(ReferenceEquals(footer.Background, app.Resources["FileDetailsHeaderBackgroundBrush"]),
+                        "Progress footer must use the shared footer color.");
                     if (mode == "success")
                     {
-                        app.Resources["ApplicationBackgroundBrush"] = Brushes.MidnightBlue;
+                        app.Resources["FileDetailsBackgroundBrush"] = Brushes.MidnightBlue;
                         Assert(ReferenceEquals(layout.Background, Brushes.MidnightBlue), "Progress dialog body must follow live color changes.");
-                        app.Resources["DialogTitleBarBackgroundBrush"] = Brushes.SteelBlue;
+                        app.Resources["TabAndNavigationBackgroundBrush"] = Brushes.SteelBlue;
                         Assert(ReferenceEquals(titleBar.Background, Brushes.SteelBlue), "Progress caption must follow live color changes.");
+                        app.Resources["FileDetailsHeaderBackgroundBrush"] = Brushes.SlateBlue;
+                        Assert(ReferenceEquals(footer.Background, Brushes.SlateBlue), "Progress footer must follow live color changes.");
                     }
                     if (mode == "failure") throw new InvalidOperationException("Simulated Store failure");
                     if (mode == "timeout") await new TaskCompletionSource().Task.WaitAsync(TimeSpan.FromMilliseconds(20), cancellation);
@@ -60,8 +66,7 @@ internal static class Program
                         titleBar.TemplateButtonCommand.Execute(Wpf.Ui.Controls.TitleBarButtonType.Close);
                     if (mode == "cancel")
                     {
-                        var panel = (StackPanel)layout.Children[1];
-                        var button = (Button)panel.Children.OfType<Border>().Single().Child;
+                        var button = (Button)footer.Child;
                         var peer = new ButtonAutomationPeer(button);
                         ((IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)).Invoke();
                     }

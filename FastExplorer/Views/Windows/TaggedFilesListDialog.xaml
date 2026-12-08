@@ -24,7 +24,7 @@
   <Window.Resources>
     <converter:StringToBrushConverter x:Key="ColorToBrushConverter" />
   </Window.Resources>
-  <Grid x:Name="RootGrid" Background="{DynamicResource ApplicationBackgroundBrush}">
+  <Grid x:Name="RootGrid" Style="{StaticResource DialogContentSurfaceStyle}">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />

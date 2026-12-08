@@ -67,7 +67,7 @@
     </ControlTemplate>
   </Window.Resources>
 
-  <Grid x:Name="RootGrid" Background="{DynamicResource FileDetailsBackgroundBrush}">
+  <Grid x:Name="RootGrid" Style="{StaticResource DialogContentSurfaceStyle}">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
@@ -75,7 +75,6 @@
 
     <ui:TitleBar Style="{StaticResource DialogTitleBarStyle}"
       x:Name="TitleBar"
-      Background="{DynamicResource TabAndNavigationBackgroundBrush}"
       Title="{helpers:LocalizationHelperExtension Settings}"
       Grid.Row="0"
       Panel.ZIndex="1000"

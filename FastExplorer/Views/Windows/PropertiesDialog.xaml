@@ -27,7 +27,7 @@
     <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
   </Window.Resources>
 
-  <Grid x:Name="RootGrid" Background="{DynamicResource ApplicationBackgroundBrush}">
+  <Grid x:Name="RootGrid" Style="{StaticResource DialogContentSurfaceStyle}">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />

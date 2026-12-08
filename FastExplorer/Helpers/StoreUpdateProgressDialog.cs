@@ -39,7 +39,7 @@ internal sealed class StoreUpdateProgressDialog : FluentWindow
         footer.SetResourceReference(StyleProperty, "DialogFooterStyle");
         panel.Children.Add(footer);
         var layout = new DockPanel { Children = { titleBar, panel } };
-        layout.SetResourceReference(Panel.BackgroundProperty, "ApplicationBackgroundBrush");
+        layout.SetResourceReference(StyleProperty, "DialogContentSurfaceStyle");
         Content = layout;
         SetResourceReference(ForegroundProperty, "TextFillColorPrimaryBrush");
     }

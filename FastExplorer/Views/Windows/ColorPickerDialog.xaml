@@ -20,7 +20,7 @@
   WindowCornerPreference="Round"
   WindowStartupLocation="CenterOwner"
   mc:Ignorable="d">
-  <Grid x:Name="RootGrid" Background="{DynamicResource ApplicationBackgroundBrush}">
+  <Grid x:Name="RootGrid" Style="{StaticResource DialogContentSurfaceStyle}">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />

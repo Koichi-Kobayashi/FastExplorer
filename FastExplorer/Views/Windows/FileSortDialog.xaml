@@ -71,7 +71,7 @@
       </Setter>
     </Style>
   </Window.Resources>
-  <Grid x:Name="RootGrid" Background="{DynamicResource ApplicationBackgroundBrush}">
+  <Grid x:Name="RootGrid" Style="{StaticResource DialogContentSurfaceStyle}">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
@@ -88,6 +88,30 @@
                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                ItemsSource="{Binding SortFolders}" SelectedItem="{Binding SelectedFolder, Mode=TwoWay}">
+        <ListBox.Resources>
+          <!-- Keep the themed scroll bar beside the folder rows. -->
+          <Style TargetType="{x:Type ui:PassiveScrollViewer}" BasedOn="{StaticResource UiScrollViewer}">
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ScrollViewer}">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ScrollContentPresenter x:Name="PART_ScrollContentPresenter"
+                                            CanContentScroll="{TemplateBinding CanContentScroll}" />
+                    <ScrollBar x:Name="PART_VerticalScrollBar" Grid.Column="1" Orientation="Vertical"
+                               Maximum="{TemplateBinding ScrollableHeight}"
+                               ViewportSize="{TemplateBinding ViewportHeight}"
+                               Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"
+                               Value="{TemplateBinding VerticalOffset}" />
+                  </Grid>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </ListBox.Resources>
         <ListBox.ItemTemplate>
           <DataTemplate>
             <StackPanel>

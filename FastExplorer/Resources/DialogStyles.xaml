@@ -3,13 +3,17 @@
   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
   xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
   <!-- Explicit styles: the main explorer and native windows keep their own chrome. -->
+  <!-- Paint the content panel with the settings surface independently of the window backdrop. -->
+  <Style x:Key="DialogContentSurfaceStyle" TargetType="Panel">
+    <Setter Property="Background" Value="{DynamicResource FileDetailsBackgroundBrush}" />
+  </Style>
   <Style x:Key="DialogTitleBarStyle" TargetType="ui:TitleBar" BasedOn="{StaticResource {x:Type ui:TitleBar}}">
-    <Setter Property="Background" Value="{DynamicResource DialogTitleBarBackgroundBrush}" />
+    <Setter Property="Background" Value="{DynamicResource TabAndNavigationBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
     <Setter Property="BorderThickness" Value="0,0,0,1" />
   </Style>
   <Style x:Key="DialogFooterStyle" TargetType="Border">
-    <Setter Property="Background" Value="{DynamicResource DialogFooterBackgroundBrush}" />
+    <Setter Property="Background" Value="{DynamicResource FileDetailsHeaderBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
     <Setter Property="BorderThickness" Value="0,1,0,0" />
   </Style>
