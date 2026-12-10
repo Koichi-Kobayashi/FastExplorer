@@ -1548,9 +1548,16 @@ namespace FastExplorer.ViewModels.Pages
                 // タブを表示してから、非同期でアイテムを読み込む
                 _ = dispatcher.InvokeAsync(async () =>
                 {
-                    // タブが表示されるまで少し待機（UIの応答性を保つ）
-                    await Task.Yield();
                     if (!viewModel.IsTabVisible || requestVersion != viewModel.NavigationRequestVersion || viewModel.IsNavigationPending || tab.IsItemsLoaded || FindTabCollection(tab) == null) return;
+
+                    // タブ選択後、初回レイアウト中に完了した先読みも通常の読み込みを始める前に使う。
+                    if (viewModel.TryDisplayStartupItems(currentPath))
+                    {
+                        tab.IsItemsLoaded = true;
+                        return;
+                    }
+                    // 一覧の公開通知から新しい移動が始まった場合は、そちらを優先する。
+                    if (requestVersion != viewModel.NavigationRequestVersion || !viewModel.IsTabVisible) return;
 
                     viewModel.StartWatchingInitialFolder();
                     if (viewModel.NavigateToPathCommand is IAsyncRelayCommand<string?> asyncCommand)
@@ -1790,6 +1797,7 @@ namespace FastExplorer.ViewModels.Pages
             {
                 // 復元された全タブが揃ってからバックグラウンド更新設定を適用する。
                 _isRestoringTabs = false;
+                SyncTabGroupMemberships();
                 SyncVisibleTabHistories();
                 UpdateBackgroundTabRefreshPolicy();
             }

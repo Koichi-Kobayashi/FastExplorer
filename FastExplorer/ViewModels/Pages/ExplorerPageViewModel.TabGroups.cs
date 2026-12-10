@@ -22,18 +22,23 @@ public partial class ExplorerPageViewModel
         foreach (var tabs in new[] { Tabs, LeftPaneTabs, RightPaneTabs })
             tabs.CollectionChanged += (_, _) =>
             {
-                var current = Tabs.Concat(LeftPaneTabs).Concat(RightPaneTabs).ToHashSet();
-                foreach (var tab in _groupTrackedTabs.Except(current).ToArray())
-                {
-                    PropertyChangedEventManager.RemoveHandler(tab, GroupMembershipChanged, nameof(ExplorerTab.GroupId));
-                    _groupTrackedTabs.Remove(tab);
-                }
-                foreach (var tab in current.Except(_groupTrackedTabs))
-                {
-                    PropertyChangedEventManager.AddHandler(tab, GroupMembershipChanged, nameof(ExplorerTab.GroupId));
-                    _groupTrackedTabs.Add(tab);
-                }
+                if (!_isRestoringTabs) SyncTabGroupMemberships();
             };
+    }
+
+    private void SyncTabGroupMemberships()
+    {
+        var current = Tabs.Concat(LeftPaneTabs).Concat(RightPaneTabs).ToHashSet();
+        foreach (var tab in _groupTrackedTabs.Except(current).ToArray())
+        {
+            PropertyChangedEventManager.RemoveHandler(tab, GroupMembershipChanged, nameof(ExplorerTab.GroupId));
+            _groupTrackedTabs.Remove(tab);
+        }
+        foreach (var tab in current.Except(_groupTrackedTabs))
+        {
+            PropertyChangedEventManager.AddHandler(tab, GroupMembershipChanged, nameof(ExplorerTab.GroupId));
+            _groupTrackedTabs.Add(tab);
+        }
     }
 
     private void GroupMembershipChanged(object? sender, PropertyChangedEventArgs e)
