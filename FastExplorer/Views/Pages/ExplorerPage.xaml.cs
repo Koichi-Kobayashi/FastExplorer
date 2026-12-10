@@ -6365,10 +6365,11 @@ namespace FastExplorer.Views.Pages
                 EndBoxSelection();
         }
 
-        private void DetailsHost_Loaded(object sender, RoutedEventArgs e)
+        private void FastDetailsPanel_Preparing(object? sender, EventArgs e)
         {
 #if FASTDATAGRID_DETAILS
-            AttachFastDetailsView((FrameworkElement)sender);
+            if (sender is Controls.FileDetailsPanel panel)
+                new FastDetailsView(this, panel).Attach();
 #endif
         }
 

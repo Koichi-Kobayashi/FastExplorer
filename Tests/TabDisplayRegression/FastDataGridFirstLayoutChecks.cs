@@ -117,6 +117,12 @@ internal static partial class Program
             observedPage = page;
             firstLoaded.Clear();
             bool expectFastGrid = fastGridEnabled;
+#if FASTDATAGRID_DETAILS
+            bool fastGridMeasuredBeforeLoaded = false;
+            page.Loaded += (_, _) => fastGridMeasuredBeforeLoaded = Descendants<FastDataGrid.FastDataGrid>(page)
+                .Count(grid => grid.ActualHeight > 0 && grid.RowCount == rowCount &&
+                    !grid.GetVisibleCellBounds(0, 0).IsEmpty) == tabs.Count;
+#endif
             long start = Stopwatch.GetTimestamp();
             double firstLayout = -1;
             page.LayoutUpdated += ObserveLayout;
@@ -124,6 +130,10 @@ internal static partial class Program
             {
                 window.Show();
                 SettleColumns(() => firstLayout >= 0, "The initial list is laid out in every pane.");
+#if FASTDATAGRID_DETAILS
+                if (expectFastGrid)
+                    Assert(fastGridMeasuredBeforeLoaded, "The first page layout includes the file rows before Loaded.");
+#endif
                 if (record) samples.Add(firstLayout);
                 Assert(!Descendants<ListView>(page).Any(list => list.Name == "FileListView"),
                     "Details startup leaves the alternate list unconstructed.");

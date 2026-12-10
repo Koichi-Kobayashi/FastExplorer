@@ -47,13 +47,10 @@ internal static partial class Program
             Await(tab.ViewModel.TryNavigateToPathAsync(cloudFolder));
             Pump();
             var trial = Trial();
-            Assert(session.IsResolvingEligibility && !trial.IsVisible && Badges().Length == 0,
-                "Pending OneDrive discovery does not show a provisional layout without its status column.");
-            bool? firstVisibleHasStatus = null;
-            trial.IsVisibleChanged += (_, args) =>
-            {
-                if (args.NewValue is true) firstVisibleHasStatus ??= StatusColumn(trial) is not null;
-            };
+            var bounds = trial.GetType().GetMethod("GetVisibleCellBounds")!.Invoke(trial, [0, 0]);
+            Assert(session.IsResolvingEligibility && trial.IsVisible && bounds is Rect { IsEmpty: false } &&
+                Equals(trial.GetType().GetProperty("RowCount")!.GetValue(trial), rows) && StatusColumn(trial) is null && Badges().Length == 0,
+                "Files are laid out while OneDrive discovery is pending, with no provisional status column or badges.");
             discovery.SetResult([("Fixture", cloudFolder)]);
             Until(() => Badges().Any(badge => badge.IsPresentationReady) &&
                 Badges().Any(badge => badge.Item?.Name == "cloud-001.txt" && !badge.IsPresentationReady),
@@ -64,9 +61,9 @@ internal static partial class Program
             Until(() => Badges() is { Length: > 0 } views && views.All(view => view.Opacity == 1 &&
                 view.DisplayedStatus?.State == CloudItemState.OnlineOnly),
                 "The trial displays the available Shell status for all visible rows.");
-            Assert(firstVisibleHasStatus == true, "The first visible layout already has the OneDrive status column.");
             var columns = (IList)trial.GetType().GetProperty("Columns")!.GetValue(trial)!;
             var status = StatusColumn(trial)!;
+            Assert(ReferenceEquals(trial, Trial()), "Resolving OneDrive eligibility keeps the existing file list.");
             Assert(columns.IndexOf(status) == 1 && !(bool)status.GetType().GetProperty("CanUserSort")!.GetValue(status)!,
                 "OneDrive has a dedicated, non-sortable status column beside Name.");
 

@@ -58,11 +58,9 @@ public partial class ExplorerPage
         private void ApplyColumnLayout()
         {
             pendingColumns = null;
-            var waiting = columns.WantsCloudColumn && session.IsResolvingEligibility;
             var hasStatus = columns.WantsCloudColumn && session.IsEligible;
-            // 対象フォルダーか分かるまで初回表示を待ち、列の位置は既存の列設定から決める。
-            if (!waiting) columns.SetCloudEligibility(session.IsEligible);
-            fastGrid.Visibility = waiting ? Visibility.Hidden : Visibility.Visible;
+            // ファイル一覧は先に描画し、対象フォルダーだと分かった時点で状態列を追加する。
+            columns.SetCloudEligibility(session.IsEligible);
             if (!hasStatus || !session.IsActive) HideBadges();
             else QueueUpdate();
         }

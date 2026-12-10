@@ -1322,6 +1322,14 @@
         </DataTrigger>
       </Style.Triggers>
     </Style>
+    <Style x:Key="FastDetailsPanelStyle" TargetType="controls:FileDetailsPanel">
+      <Setter Property="Visibility" Value="Collapsed" />
+      <Style.Triggers>
+        <DataTrigger Binding="{local:FastDetailsLayoutBinding}" Value="True">
+          <Setter Property="Visibility" Value="Visible" />
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
 
     <DataTemplate x:Key="ExplorerPreviewTemplate">
       <Border x:Name="PreviewPaneBorder"
@@ -1917,7 +1925,7 @@
         <!--  behaviors:BoxSelectBehavior.IsEnabled="True"で矩形選択  -->
         <!--  RowHeight、SelectionMode="Extended"、SelectionUnit="FullRow"は矩形選択に必要  -->
         <controls:DeferredContentControl x:Name="SplitDetailsHost" Grid.Row="2" Grid.Column="1"
-          Content="{Binding}" Loaded="DetailsHost_Loaded" Style="{StaticResource StandardDetailsHostStyle}">
+          Content="{Binding}" Style="{StaticResource StandardDetailsHostStyle}">
           <controls:DeferredContentControl.DeferredTemplate>
             <DataTemplate>
               <DataGrid
@@ -2433,6 +2441,9 @@
             </DataTemplate>
           </controls:DeferredContentControl.DeferredTemplate>
         </controls:DeferredContentControl>
+
+        <controls:FileDetailsPanel x:Name="SplitFastDetailsPanel" Grid.Row="2" Grid.Column="1"
+          Style="{StaticResource FastDetailsPanelStyle}" Preparing="FastDetailsPanel_Preparing" />
 
         <!--  ローディング表示  -->
         <Grid
@@ -3361,7 +3372,7 @@
             <!--  behaviors:BoxSelectBehavior.IsEnabled="True"で矩形選択  -->
             <!--  RowHeight、SelectionMode="Extended"、SelectionUnit="FullRow"は矩形選択に必要  -->
             <controls:DeferredContentControl x:Name="DetailsHost" Grid.Row="2" Grid.Column="1"
-              Content="{Binding}" Loaded="DetailsHost_Loaded" Style="{StaticResource StandardDetailsHostStyle}">
+              Content="{Binding}" Style="{StaticResource StandardDetailsHostStyle}">
               <controls:DeferredContentControl.DeferredTemplate>
                 <DataTemplate>
                   <DataGrid
@@ -3836,6 +3847,9 @@
                 </DataTemplate>
               </controls:DeferredContentControl.DeferredTemplate>
             </controls:DeferredContentControl>
+
+            <controls:FileDetailsPanel Grid.Row="2" Grid.Column="1"
+              Style="{StaticResource FastDetailsPanelStyle}" Preparing="FastDetailsPanel_Preparing" />
 
             <!--  ローディング表示  -->
             <Grid

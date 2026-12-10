@@ -30,12 +30,6 @@ public partial class ExplorerPage
         return true;
     }
 
-    private void AttachFastDetailsView(FrameworkElement detailsHost)
-    {
-        if (FastDetailsLayoutBinding.IsEnabled && detailsHost.Parent is Grid host)
-            new FastDetailsView(this, host, detailsHost).Attach();
-    }
-
     private enum DetailsViewKind { Files, RecycleBin, Tags, Network }
 
     private static DetailsViewKind GetDetailsViewKind(ExplorerViewModel model)
@@ -95,7 +89,7 @@ public partial class ExplorerPage
         return true;
     }
 
-    private sealed partial class FastDetailsView(ExplorerPage page, Grid host, FrameworkElement detailsHost)
+    private sealed partial class FastDetailsView(ExplorerPage page, Grid host)
     {
         private ExplorerTab? tab;
         private FastGrid? grid;
@@ -112,10 +106,9 @@ public partial class ExplorerPage
 
         internal void Attach()
         {
-            detailsHost.DataContextChanged += DataContextChanged;
-            detailsHost.Unloaded += Unloaded;
+            host.DataContextChanged += DataContextChanged;
+            host.Unloaded += Unloaded;
             PropertyChangedEventManager.AddHandler(page.ViewModel, ViewChanged, nameof(ExplorerPageViewModel.IsSplitPaneEnabled));
-            // 初回の Loaded では DataContext の継承通知が済んでいるため、FastDataGridの接続を次の Dispatcher 処理に持ち越さない。
             ApplyPendingRefresh();
         }
 
@@ -144,13 +137,13 @@ public partial class ExplorerPage
         {
             if (pendingRefresh is not null) return;
             // DataContext の継承中は WPF が論理ツリーを走査しているため、一覧の付け替えは通知の終了後に行う。
-            pendingRefresh = detailsHost.Dispatcher.InvokeAsync(ApplyPendingRefresh, DispatcherPriority.Loaded);
+            pendingRefresh = host.Dispatcher.InvokeAsync(ApplyPendingRefresh, DispatcherPriority.Loaded);
         }
 
         private void ApplyPendingRefresh()
         {
             pendingRefresh = null;
-            var next = detailsHost.DataContext as ExplorerTab;
+            var next = host.DataContext as ExplorerTab;
             // 続けて切り替えられた場合は、最後に選ばれたタブの表示だけを構成する。
             if (!ReferenceEquals(tab, next))
             {
@@ -214,7 +207,7 @@ public partial class ExplorerPage
         private void Refresh()
         {
             // 分割状態に対応するテンプレートだけを置き換え、左右それぞれのタブに一覧を持たせる。
-            if (page.ViewModel.IsSplitPaneEnabled != (detailsHost.Name == "SplitDetailsHost") ||
+            if (page.ViewModel.IsSplitPaneEnabled != (host.Name == "SplitFastDetailsPanel") ||
                 tab is not { } target || FastDetailsLayoutBinding.GetView(target.ViewModel) is not { } view)
             {
                 RemoveGrid();
@@ -232,10 +225,6 @@ public partial class ExplorerPage
             fastGrid.DataContext = target;
             fastGrid.ItemsSource = indexed;
             fastGrid.SelectedItem = model.SelectedItem;
-            Grid.SetRow(fastGrid, Grid.GetRow(detailsHost));
-            Grid.SetColumn(fastGrid, Grid.GetColumn(detailsHost));
-            Grid.SetRowSpan(fastGrid, Grid.GetRowSpan(detailsHost));
-            Grid.SetColumnSpan(fastGrid, Grid.GetColumnSpan(detailsHost));
             grid = fastGrid;
             rows = indexed;
             page._fastDetailsViews.Add(fastGrid, this);
@@ -472,8 +461,8 @@ public partial class ExplorerPage
             pendingRefresh?.Abort();
             pendingRefresh = null;
             resetScrollOnRefresh = false;
-            detailsHost.Unloaded -= Unloaded;
-            detailsHost.DataContextChanged -= DataContextChanged;
+            host.Unloaded -= Unloaded;
+            host.DataContextChanged -= DataContextChanged;
             PropertyChangedEventManager.RemoveHandler(page.ViewModel, ViewChanged, nameof(ExplorerPageViewModel.IsSplitPaneEnabled));
             SetTab(null);
             RemoveGrid();
