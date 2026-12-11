@@ -1385,9 +1385,17 @@ internal static partial class Program
         task.GetAwaiter().GetResult();
     }
     private static void Assert(bool condition, string message) { _checks++; if (!condition) throw new Exception(message); }
-    private static object? GetField(object target, string name) => target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(target);
-    private static void SetField(object target, string name, object? value) => target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(target, value);
-    private static void Invoke(object target, string name, params object[] args) => target.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(target, args);
+    private static T FindPrivateMember<T>(object target, string name) where T : MemberInfo
+    {
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        for (Type? type = target.GetType(); type != null; type = type.BaseType)
+            if (type.GetMember(name, flags).OfType<T>().SingleOrDefault() is { } member) return member;
+        throw new MissingMemberException(target.GetType().FullName, name);
+    }
+
+    private static object? GetField(object target, string name) => FindPrivateMember<FieldInfo>(target, name).GetValue(target);
+    private static void SetField(object target, string name, object? value) => FindPrivateMember<FieldInfo>(target, name).SetValue(target, value);
+    private static void Invoke(object target, string name, params object[] args) => FindPrivateMember<MethodInfo>(target, name).Invoke(target, args);
     private static T? Child<T>(DependencyObject parent) where T : DependencyObject
     {
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
