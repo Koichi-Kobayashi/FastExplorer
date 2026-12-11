@@ -54,7 +54,12 @@ public sealed class OverflowBreadcrumbBar : Panel
         _overflow.Content = MakeText("…");
         AutomationProperties.SetName(_overflow, "…");
         _overflow.Click += (_, _) => OpenOverflowMenu();
-        Loaded += (_, _) => { Unsubscribe(); Rebuild(); Subscribe(); };
+        Loaded += (_, _) =>
+        {
+            // ItemsSource は初回の計測より前にボタンを生成済み。非表示中に変わった場合だけ作り直す。
+            SynchronizeItems();
+            Subscribe();
+        };
         Unloaded += (_, _) => { Unsubscribe(); CloseMenus(); };
         SizeChanged += (_, e) => { if (e.WidthChanged) InvalidateMeasure(); };
     }
@@ -95,6 +100,11 @@ public sealed class OverflowBreadcrumbBar : Panel
     private void OnItemChanged(object? sender, PropertyChangedEventArgs e)
     {
         CloseMenus(); InvalidateMeasure();
+    }
+    private void SynchronizeItems()
+    {
+        if (ItemsSource == null ? _items.Count != 0 : !ItemsSource.OfType<BreadcrumbItem>().SequenceEqual(_items))
+            Rebuild();
     }
     private void Rebuild()
     {

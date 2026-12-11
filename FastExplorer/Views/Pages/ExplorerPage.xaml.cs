@@ -7743,11 +7743,9 @@ namespace FastExplorer.Views.Pages
             // 左クリックでメニューを表示
             if (sender is FrameworkElement buttonElement)
             {
-                var contextMenu = buttonElement.ContextMenu;
+                var contextMenu = PrepareViewModeContextMenu(buttonElement);
                 if (contextMenu != null)
                 {
-                    // 現在のタブのViewModelを取得して設定
-                    SetContextMenuDataContext(contextMenu, buttonElement);
                     contextMenu.PlacementTarget = buttonElement;
                     contextMenu.Placement = PlacementMode.Bottom;
                     contextMenu.IsOpen = true;
@@ -7764,11 +7762,9 @@ namespace FastExplorer.Views.Pages
             e.Handled = true;
             if (sender is FrameworkElement buttonElement)
             {
-                var contextMenu = buttonElement.ContextMenu;
+                var contextMenu = PrepareViewModeContextMenu(buttonElement);
                 if (contextMenu != null)
                 {
-                    // 現在のタブのViewModelを取得して設定
-                    SetContextMenuDataContext(contextMenu, buttonElement);
                     contextMenu.PlacementTarget = buttonElement;
                     contextMenu.Placement = PlacementMode.MousePoint;
                     contextMenu.IsOpen = true;
@@ -7855,12 +7851,26 @@ namespace FastExplorer.Views.Pages
         }
 
 
-        /// <summary>
-        /// 表示モードコンテキストメニューが開かれたときのイベントハンドラー
-        /// </summary>
-        private void ViewModeContextMenu_Opened(object sender, RoutedEventArgs e)
+        private void ViewModeButton_ContextMenuOpening(object sender, ContextMenuEventArgs e)
         {
-            UpdateViewModeContextMenuCheckState(sender as ContextMenu);
+            if (sender is FrameworkElement button) PrepareViewModeContextMenu(button);
+        }
+
+        private ContextMenu? PrepareViewModeContextMenu(FrameworkElement button)
+        {
+            if (button.ContextMenu is not { } menu) return null;
+            SetContextMenuDataContext(menu, button);
+
+            // メニュー項目のツリーは初回レイアウトから外し、開いたペインごとに生成する。
+            if (menu.Items.Count == 0)
+            {
+                var source = (ContextMenu)Resources["ViewModeContextMenuResource"];
+                var items = source.Items.Cast<object>().ToArray();
+                source.Items.Clear();
+                foreach (var item in items) menu.Items.Add(item);
+            }
+            UpdateViewModeContextMenuCheckState(menu);
+            return menu;
         }
 
         /// <summary>
@@ -7912,11 +7922,12 @@ namespace FastExplorer.Views.Pages
             // 各メニューのチェック状態を更新
             foreach (var menu in menusToUpdate)
             {
+                var menuViewMode = (menu.DataContext as ExplorerTab)?.ViewModel.ViewMode ?? currentViewMode;
                 foreach (var item in menu.Items)
                 {
                     if (item is MenuItem menuItem && menuItem.CommandParameter is Models.ViewMode viewMode)
                     {
-                        menuItem.IsChecked = viewMode == currentViewMode;
+                        menuItem.IsChecked = viewMode == menuViewMode;
                     }
                 }
             }

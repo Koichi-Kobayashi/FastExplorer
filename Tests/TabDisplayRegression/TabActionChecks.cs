@@ -86,7 +86,7 @@ internal static partial class Program
         if (mode == TabDisplayMode.Top)
         {
             // Exercise the new TabView events against the real page and bound model collection.
-            Assert(owner.GetType().FullName == "Wpf.Ui.Controls.TabView", "Actual pane uses TabView");
+            Assert(owner is Wpf.Ui.Controls.TabView, "Actual pane uses TabView");
             var before = tabs.ToArray();
             var add = (Button)owner.Template.FindName("PART_AddButton", owner);
             Assert(add.IsVisible, "TabView plus button is available in Top mode");

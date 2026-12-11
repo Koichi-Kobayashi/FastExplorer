@@ -1009,7 +1009,7 @@ internal static partial class Program
         var source = XDocument.Load(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../FastExplorer/Views/Pages/ExplorerPage.xaml")));
         Assert(source.Descendants().Count(e => e.Name.LocalName == "SideTabStrip") == 2, "Side strip wired in Single and shared Split content templates");
         Assert(source.Descendants().Where(e => e.Name.LocalName == "SideTabStrip").All(e => (string?)e.Attribute("Mode") == "{Binding ViewModel.TabDisplayMode}"), "All panes use the global display mode");
-        Assert(source.Descendants().Where(e => e.Name.LocalName == "SideTabStrip").All(e => (string?)e.Attribute("ItemContextMenu") == "{DynamicResource TabContextMenu}"), "Existing context menu is shared");
+        Assert(source.Descendants().Where(e => e.Name.LocalName == "DeferredSideTabStrip").All(e => (string?)e.Attribute("ItemContextMenu") == "{DynamicResource TabContextMenu}"), "Existing context menu is shared");
         foreach (var lang in new[] { "ja-JP", "en-US", "de-DE", "es-ES", "fr-FR", "ko-KR", "zh-Hans", "hi-IN" })
         {
             var strings = XDocument.Load(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, $"../../../../../FastExplorer/Strings/{lang}/Resources.resw")));
@@ -1060,6 +1060,7 @@ internal static partial class Program
         ConfigurePageResources(app);
         var vm = new ExplorerPageViewModel(new FileSystemService(), windowSettingsService: service);
         var original = Tab("Original", service); original.ViewModel.IsHomePage = false;
+        vm.TabDisplayMode = TabDisplayMode.Top;
         vm.Tabs.Add(original); vm.SelectedTab = original;
         var page = new FastExplorer.Views.Pages.ExplorerPage(vm);
         page.Background = (Brush)app.FindResource("ApplicationBackgroundBrush");
@@ -1073,6 +1074,18 @@ internal static partial class Program
         {
             window.Show(); Pump();
             Assert(GetField(page, "_commandBar") is null, "A hidden command bar remains unconstructed after the first page layout.");
+            Assert(strips.All(strip => strip.FindName("TabList") == null), "Top tabs leave the side list unconstructed after the first layout.");
+            var viewModeButton = Descendants<Button>(page).Single(button => button.Name == "ViewModeButtonNormal");
+            var viewModeMenu = viewModeButton.ContextMenu;
+            Assert(viewModeMenu.Items.Count == 0, "The toolbar leaves view mode choices unconstructed at startup.");
+            Invoke(page, "ViewModeButton_Click", viewModeButton, new RoutedEventArgs(ButtonBase.ClickEvent)); Pump();
+            Assert(ReferenceEquals(viewModeMenu.DataContext, original), "The view mode menu targets the owning tab.");
+            var viewModeItem = viewModeMenu.Items.OfType<MenuItem>()
+                .Single(item => Equals(item.CommandParameter, original.ViewModel.ViewMode));
+            Assert(viewModeItem.IsChecked || (viewModeItem.Header is Grid menuHeader &&
+                menuHeader.Children.OfType<RadioButton>().Any(radio => radio.IsChecked == true)),
+                $"The view mode menu checks the owning tab's display mode ({original.ViewModel.ViewMode}).");
+            viewModeMenu.IsOpen = false;
             vm.IsCommandBarVisible = true;
             var bar = GetField(page, "_commandBar");
             Assert(bar is FastExplorer.Controls.CommandBar { Visibility: Visibility.Visible },

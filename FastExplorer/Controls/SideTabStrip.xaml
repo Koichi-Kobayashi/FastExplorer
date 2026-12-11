@@ -7,9 +7,6 @@
   xmlns:localization="clr-namespace:FastExplorer.Helpers"
   xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
   x:Name="Strip"
-  Width="180"
-  MinWidth="96"
-  MaxWidth="320"
   UseLayoutRounding="True"
   Foreground="{DynamicResource TextFillColorPrimaryBrush}">
   <UserControl.Resources>

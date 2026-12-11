@@ -162,8 +162,7 @@
     <!--  表示モード切替用コンテキストメニュー（共通化）  -->
     <ContextMenu
       x:Key="ViewModeContextMenuResource"
-      x:Shared="False"
-      Opened="ViewModeContextMenu_Opened">
+      x:Shared="False">
       <MenuItem
         Padding="0,0,0,0"
         VerticalContentAlignment="Center"
@@ -1421,7 +1420,7 @@
           <ColumnDefinition Width="{Binding ViewModel.IsPreviewPaneVisible, Mode=OneWay, Converter={StaticResource BooleanToGridLengthConverter}, ConverterParameter=350}" />
         </Grid.ColumnDefinitions>
 
-        <controls:SideTabStrip
+        <controls:DeferredSideTabStrip
           Grid.Row="2"
           Grid.RowSpan="2"
           Grid.Column="0"
@@ -1664,6 +1663,7 @@
               Margin="4,0,0,0"
               Appearance="Secondary"
               Click="ViewModeButton_Click"
+              ContextMenuOpening="ViewModeButton_ContextMenuOpening"
               MouseRightButtonDown="ViewModeButton_MouseRightButtonDown"
               Style="{StaticResource FlatButtonStyle}"
               ToolTip="{localization:LocalizationHelperExtension ViewMode}">
@@ -1671,7 +1671,7 @@
                 <ui:SymbolIcon Symbol="Grid24" />
               </ui:Button.Icon>
               <ui:Button.ContextMenu>
-                <StaticResource ResourceKey="ViewModeContextMenuResource" />
+                <ContextMenu />
               </ui:Button.ContextMenu>
             </ui:Button>
 
@@ -2889,7 +2889,7 @@
               <ColumnDefinition Width="{Binding ViewModel.IsPreviewPaneVisible, Mode=OneWay, Converter={StaticResource BooleanToGridLengthConverter}, ConverterParameter=350}" />
             </Grid.ColumnDefinitions>
 
-            <controls:SideTabStrip
+            <controls:DeferredSideTabStrip
               Grid.Row="2"
               Grid.RowSpan="2"
               Grid.Column="0"
@@ -3117,6 +3117,7 @@
                   Margin="4,0,0,0"
                   Appearance="Secondary"
                   Click="ViewModeButton_Click"
+                  ContextMenuOpening="ViewModeButton_ContextMenuOpening"
                   MouseRightButtonDown="ViewModeButton_MouseRightButtonDown"
                   Style="{StaticResource FlatButtonStyle}"
                   ToolTip="{localization:LocalizationHelperExtension ViewMode}">
@@ -3124,7 +3125,7 @@
                     <ui:SymbolIcon Symbol="Grid24" />
                   </ui:Button.Icon>
                   <ui:Button.ContextMenu>
-                    <StaticResource ResourceKey="ViewModeContextMenuResource" />
+                    <ContextMenu />
                   </ui:Button.ContextMenu>
                 </ui:Button>
 

@@ -40,15 +40,20 @@ public partial class SideTabStrip : UserControl
     private Point _dragStart;
     private ExplorerTab? _dragTab;
     private ViewModels.Pages.ExplorerPageViewModel? _pageViewModel;
+    private bool _contentInitialized;
     internal const string DragFormat = "FastExplorer.SideTabReorder";
 
-    public SideTabStrip()
+    public SideTabStrip() : this(deferContent: false) { }
+
+    protected SideTabStrip(bool deferContent)
     {
         // Mode の既定値は Top。バインディングが同じ値を設定しても変更通知が来ないため、最初から折りたたむ。
         Visibility = Visibility.Collapsed;
-        InitializeComponent();
+        Width = 180;
+        MinWidth = 96;
+        MaxWidth = 320;
+        if (!deferContent) InitializeStripContent();
         DataContextChanged += (_, _) => PrepareInitialWidth();
-        ((Helpers.BindingProxy)Resources["StripCommands"]).Data = this;
         Loaded += (_, _) =>
         {
             if (DataContext is ExplorerPage page)
@@ -62,11 +67,9 @@ public partial class SideTabStrip : UserControl
             }
             SettingsService ??= App.Services.GetService(typeof(WindowSettingsService)) as WindowSettingsService;
             RestoreWidth();
-            RefreshScrollViewer();
             Owner.LayoutUpdated += Owner_LayoutUpdated;
-            AttachGroups();
             UpdatePresentation();
-            QueueRestore();
+            if (_contentInitialized) AttachStripContent();
         };
         Unloaded += (_, _) =>
         {
@@ -82,6 +85,13 @@ public partial class SideTabStrip : UserControl
         IsVisibleChanged += (_, _) => { ClearDropFeedback(); if (IsVisible) { RestoreWidth(); QueueRestore(); } };
         PreviewMouseDown += (_, e) => { if (e.ChangedButton != MouseButton.Right) ActivatePane(); };
         GotKeyboardFocus += (_, _) => ActivatePane();
+    }
+
+    private void InitializeStripContent()
+    {
+        InitializeComponent();
+        _contentInitialized = true;
+        ((Helpers.BindingProxy)Resources["StripCommands"]).Data = this;
         TabList.PreviewMouseRightButtonDown += (_, e) =>
         {
             if (FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject) is { DataContext: ExplorerTab })
@@ -109,6 +119,13 @@ public partial class SideTabStrip : UserControl
         };
     }
 
+    private void AttachStripContent()
+    {
+        RefreshScrollViewer();
+        AttachGroups();
+        QueueRestore();
+    }
+
     private void ActivatePane()
     {
         if (DataContext is ExplorerPage page && page.ViewModel.IsSplitPaneEnabled)
@@ -117,6 +134,13 @@ public partial class SideTabStrip : UserControl
 
     protected override Size MeasureOverride(Size constraint)
     {
+        if (!_contentInitialized && Mode == TabDisplayMode.Side)
+        {
+            // 上タブでは使わないリストとリソースを、サイドタブの初回計測まで生成しない。
+            InitializeStripContent();
+            if (IsLoaded) AttachStripContent();
+        }
+
         // 親 Grid は列幅の計算中に一時的に高さ無制限で測定する。
         // スクロール中の一覧は直前の高さで測定し、仮想化パネルの位置が先頭に戻るのを防ぐ。
         if (double.IsPositiveInfinity(constraint.Height) && _scroll is { VerticalOffset: > 0 } && ActualHeight > 0)
@@ -234,7 +258,7 @@ public partial class SideTabStrip : UserControl
     private static void PresentationChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var strip = (SideTabStrip)d;
-        PaneTabDrop.Clear(strip.TabList);
+        strip.ClearDropFeedback();
         strip._dragTab = null;
         strip.PrepareInitialWidth();
         strip.UpdatePresentation();
@@ -271,7 +295,7 @@ public partial class SideTabStrip : UserControl
     private void Owner_LayoutUpdated(object? sender, EventArgs e)
     {
         UpdatePresentation(); // Also handles a template being reapplied after a theme change.
-        if (!IsVisible) return;
+        if (!IsVisible || !_contentInitialized) return;
         RefreshScrollViewer();
         if (Parent is FrameworkElement parent)
             MaxWidth = Math.Max(MinWidth, Math.Min(320, parent.ActualWidth * .45));
@@ -327,7 +351,7 @@ public partial class SideTabStrip : UserControl
 
     private void QueueRestore()
     {
-        if (!IsLoaded || Mode != TabDisplayMode.Side || !IsVisible) return;
+        if (!_contentInitialized || !IsLoaded || Mode != TabDisplayMode.Side || !IsVisible) return;
         _restoring = true;
         _restoreOperation?.Abort();
         // Wait until restored or recreated tab items have their final layout.
@@ -446,6 +470,7 @@ public partial class SideTabStrip : UserControl
 
     private void ClearDropFeedback()
     {
+        if (!_contentInitialized) return;
         PaneTabDrop.Clear(TabList);
         PaneTabDrop.Clear(AppendDropArea);
     }

@@ -178,7 +178,9 @@ internal static class Program
     {
         var collection = new ObservableCollection<BreadcrumbItem>(ConvertPath(@"D:\Test\aaabb\Today"));
         var bar = Bar(collection); var host = Host(bar);
+        var firstButton = bar.Children[0];
         bar.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent)); Layout(host, 400);
+        Assert(ReferenceEquals(firstButton, bar.Children[0]), "Loading an unchanged path must keep its existing breadcrumb buttons.");
         collection[1].Name = new string('W', 100); Layout(host, 320);
         Assert(Items(bar, "OverflowItems").Count > 0, "Changed label did not recompute overflow.");
         collection[1].Name = "Test"; Layout(host, 320);
