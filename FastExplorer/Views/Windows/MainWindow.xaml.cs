@@ -31,6 +31,8 @@ public partial class MainWindow : INavigationWindow
 
     private readonly WindowSettingsService _windowSettingsService;
     private readonly INavigationService _navigationService;
+    private readonly INavigationViewPageProvider _navigationPageProvider;
+    private bool _navigationInitialized;
     private readonly ISnackbarService _snackbarService;
     private HwndSource? _hwndSource;
     private HwndSourceHook? _wndProcHook; // メッセージフックの参照を保持
@@ -112,6 +114,7 @@ public partial class MainWindow : INavigationWindow
         DataContext = this;
         _windowSettingsService = windowSettingsService;
         _navigationService = navigationService;
+        _navigationPageProvider = navigationViewPageProvider;
         _snackbarService = snackbarService;
 
         // 初回のテンプレート適用・描画より前に、保存された開閉状態を復元する。
@@ -144,16 +147,7 @@ public partial class MainWindow : INavigationWindow
         {
             Loaded -= InitializeHandler; // 一度だけ実行されるように解除
             
-            // RootNavigationの初期化（1回だけ取得して再利用）
-            var nav = RootNavigation;
-            if (nav != null)
-            {
-                SetPageService(navigationViewPageProvider);
-                navigationService.SetNavigationControl(nav);
-            }
-            
-            // ViewModelにNavigationServiceを設定
-            viewModel.SetNavigationService(navigationService);
+            InitializeNavigation();
             
             // 背景画像を読み込む（起動を高速化するため遅延実行）
             _ = Dispatcher.BeginInvoke(DispatcherPriority.Background, new System.Action(() =>
@@ -341,6 +335,33 @@ public partial class MainWindow : INavigationWindow
     /// </summary>
     /// <returns>ナビゲーションビュー</returns>
     public INavigationView GetNavigation() => RootNavigation;
+
+    private void InitializeNavigation()
+    {
+        if (_navigationInitialized) return;
+        SetPageService(_navigationPageProvider);
+        _navigationService.SetNavigationControl(RootNavigation);
+        ViewModel.SetNavigationService(_navigationService);
+        _navigationInitialized = true;
+    }
+
+    internal async Task ShowInitialPageAsync(Type pageType)
+    {
+        InitializeNavigation();
+        if (RootNavigation.NavigateBeforeFirstLayout(pageType))
+        {
+            // Frame が遷移先を取り付けてからウィンドウの初回レイアウトを行う。
+            await Dispatcher.Yield(DispatcherPriority.Normal);
+            if (RootNavigation.CurrentContent is { } page && pageType.IsInstanceOfType(page))
+            {
+                ShowWindow();
+                return;
+            }
+        }
+
+        ShowWindow();
+        Navigate(pageType);
+    }
 
     /// <summary>
     /// 指定されたページタイプにナビゲートします。

@@ -72,10 +72,13 @@ namespace FastExplorer.Services
                     _serviceProvider.GetService(typeof(INavigationWindow)) as INavigationWindow
                 )!;
                 
-                // メインウィンドウを表示（MainWindow_LoadedでVisibilityがVisibleに設定される）
-                _navigationWindow!.ShowWindow();
-
-                _navigationWindow.Navigate(ExplorerPageType);
+                if (_navigationWindow is MainWindow mainWindow)
+                    await mainWindow.ShowInitialPageAsync(ExplorerPageType);
+                else
+                {
+                    _navigationWindow!.ShowWindow();
+                    _navigationWindow.Navigate(ExplorerPageType);
+                }
             }
 
             await Task.CompletedTask;

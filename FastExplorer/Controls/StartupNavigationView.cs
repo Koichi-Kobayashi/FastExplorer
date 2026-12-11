@@ -17,6 +17,12 @@ public sealed class StartupNavigationView : NavigationView
         SetResourceReference(StyleProperty, typeof(NavigationView));
     }
 
+    internal bool NavigateBeforeFirstLayout(Type pageType)
+    {
+        ApplyTemplate();
+        return NavigationViewContentPresenter != null && Navigate(pageType);
+    }
+
     public override void OnApplyTemplate()
     {
         if (_initialPresenter != null)

@@ -8,6 +8,7 @@ using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using FastExplorer.Controls;
 using FastExplorer.Helpers;
@@ -114,7 +115,8 @@ internal static partial class Program
     private static void CheckTabHistoryWindow(WindowSettingsService service, string theme, string root, string[] args)
     {
         service.GetSettings().Theme = theme;
-        service.GetSettings().IsNavigationPaneOpen = false;
+        bool checkFirstFrame = args.Contains("--first-window-frame-only");
+        service.GetSettings().IsNavigationPaneOpen = checkFirstFrame;
         var model = new ExplorerPageViewModel(new FileSystemService(), windowSettingsService: service);
         var group = new Wpf.Ui.Controls.TabGroup { Id = "projects", Header = "Projects", IsExpanded = true };
         var otherGroup = new Wpf.Ui.Controls.TabGroup { Id = "other", Header = "Archive", IsExpanded = false };
@@ -132,6 +134,8 @@ internal static partial class Program
             sample.ViewModel.IsHomePage = false;
             sample.ViewModel.ViewMode = ViewMode.Details;
         }
+        if (checkFirstFrame)
+            first.ViewModel.Items.Add(new FileSystemItem { Name = "First.txt", FullPath = Path.Combine(first.CurrentPath, "First.txt") });
         foreach (string fileName in new[] { "Meeting notes.txt", "Project plan.pdf", "Reference.xlsx" })
             middle.ViewModel.Items.Add(new FileSystemItem { Name = fileName, FullPath = Path.Combine(middle.CurrentPath, fileName), Size = 4096 });
         for (int i = 0; i < 90; i++)
@@ -165,6 +169,43 @@ internal static partial class Program
         window.ContentRendered += (_, _) => rendered = true;
         try
         {
+            if (checkFirstFrame)
+            {
+                bool? simultaneous = null;
+                void Observe(object? sender, EventArgs e)
+                {
+                    if (!window.IsVisible) return;
+                    CompositionTarget.Rendering -= Observe;
+                    var root = (StartupNavigationView)window.GetNavigation();
+                    var menu = (FrameworkElement)root.Template.FindName("PaneGrid", root);
+                    simultaneous = menu.IsVisible && menu.ActualWidth > root.CompactPaneLength &&
+                        ReferenceEquals(root.CurrentContent, page) &&
+                        Descendants<FrameworkElement>(page).Any(ContainsFirstRow);
+                }
+
+                bool ContainsFirstRow(FrameworkElement element)
+                {
+                    if (!element.IsVisible || !ReferenceEquals(element.DataContext, first)) return false;
+                    if (element is DataGrid grid)
+                        return grid.ItemContainerGenerator.ContainerFromIndex(0) is DataGridRow;
+#if FASTDATAGRID_DETAILS
+                    if (element is FastDataGrid.FastDataGrid fastGrid)
+                        return fastGrid.RowCount > 0 && !fastGrid.GetVisibleCellBounds(0, 0).IsEmpty;
+#endif
+                    return false;
+                }
+
+                CompositionTarget.Rendering += Observe;
+                try
+                {
+                    Await(window.ShowInitialPageAsync(typeof(ExplorerPage)));
+                    StartupPumpUntil(() => simultaneous.HasValue);
+                    Assert(simultaneous == true, "The first visible frame contains the navigation menu and the prepared file row.");
+                }
+                finally { CompositionTarget.Rendering -= Observe; }
+                return;
+            }
+
             window.Show();
             navigation.GetNavigationControl().ReplaceContent(page);
             StartupPumpUntil(() => rendered);
