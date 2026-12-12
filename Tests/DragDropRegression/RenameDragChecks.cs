@@ -1,11 +1,12 @@
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Chappy.Wpf.Controls.Behaviors;
 using FastExplorer.Views.Pages;
+using FastExplorer.ViewModels.Pages;
+using FastExplorer.Services;
 
 internal static partial class Program
 {
@@ -14,7 +15,9 @@ internal static partial class Program
     {
         var flags = BindingFlags.Instance | BindingFlags.NonPublic;
         var pageType = typeof(ExplorerPage);
-        var page = RuntimeHelpers.GetUninitializedObject(pageType);
+        // The routed Escape handler also checks FastDataGrid connections, which
+        // are initialized by the real page constructor even in a DataGrid test.
+        var page = new ExplorerPage(new ExplorerPageViewModel(new FileSystemService()));
         var suspend = pageType.GetMethod("SuspendFileDragForRename", flags)!;
         var resume = pageType.GetMethod("ResumeFileDragAfterRename", flags)!;
         var forward = typeof(DataGridDragDropBehavior).GetMethod("HandlePendingMouseMove", BindingFlags.Static | BindingFlags.NonPublic)!;

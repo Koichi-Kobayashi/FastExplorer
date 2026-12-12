@@ -332,6 +332,10 @@ internal static partial class Program
                 CheckClosedTabs(root);
                 CheckWiring();
             }
+            else if (args.Contains("--tab-wiring-only"))
+            {
+                CheckWiring();
+            }
             else if (args.Contains("--known-folder-titles-only"))
             {
                 CheckKnownFolderTitles(app, root);
@@ -1008,9 +1012,10 @@ internal static partial class Program
     private static void CheckWiring()
     {
         var source = XDocument.Load(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../FastExplorer/Views/Pages/ExplorerPage.xaml")));
-        Assert(source.Descendants().Count(e => e.Name.LocalName == "SideTabStrip") == 2, "Side strip wired in Single and shared Split content templates");
-        Assert(source.Descendants().Where(e => e.Name.LocalName == "SideTabStrip").All(e => (string?)e.Attribute("Mode") == "{Binding ViewModel.TabDisplayMode}"), "All panes use the global display mode");
-        Assert(source.Descendants().Where(e => e.Name.LocalName == "DeferredSideTabStrip").All(e => (string?)e.Attribute("ItemContextMenu") == "{DynamicResource TabContextMenu}"), "Existing context menu is shared");
+        var strips = source.Descendants().Where(e => e.Name.LocalName == "DeferredSideTabStrip").ToArray();
+        Assert(strips.Length == 2, "Side strip wired in Single and shared Split content templates");
+        Assert(strips.All(e => (string?)e.Attribute("Mode") == "{Binding ViewModel.TabDisplayMode}"), "All panes use the global display mode");
+        Assert(strips.All(e => (string?)e.Attribute("ItemContextMenu") == "{DynamicResource TabContextMenu}"), "Existing context menu is shared");
         foreach (var lang in new[] { "ja-JP", "en-US", "de-DE", "es-ES", "fr-FR", "ko-KR", "zh-Hans", "hi-IN" })
         {
             var strings = XDocument.Load(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, $"../../../../../FastExplorer/Strings/{lang}/Resources.resw")));

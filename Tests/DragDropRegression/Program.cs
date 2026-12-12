@@ -14,6 +14,16 @@ internal static partial class Program
     [STAThread]
     private static void Main()
     {
+        var app = new FastExplorer.App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        app.InitializeComponent();
+        // Drain routed-event/dispatcher work without starting the product's host.
+        const BindingFlags appHandlers = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        var startup = typeof(FastExplorer.App).GetMethod("OnStartup", appHandlers)!;
+        app.Startup -= startup.CreateDelegate<StartupEventHandler>(app);
+        var exit = typeof(FastExplorer.App).GetMethod("OnExit", appHandlers)!;
+        app.Exit -= exit.CreateDelegate<ExitEventHandler>(app);
+        var unhandled = typeof(FastExplorer.App).GetMethod("OnDispatcherUnhandledException", appHandlers)!;
+        app.DispatcherUnhandledException -= unhandled.CreateDelegate<System.Windows.Threading.DispatcherUnhandledExceptionEventHandler>(app);
         var noOp = typeof(ExplorerPageViewModel).GetMethod("IsNoOpDrop", BindingFlags.Static | BindingFlags.NonPublic)!;
         var cases = new (string Source, string Destination, bool Expected)[]
         {

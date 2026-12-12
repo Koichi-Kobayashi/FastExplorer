@@ -15,6 +15,12 @@ internal static partial class Program
 {
     private static void CheckClosedTabs(string root)
     {
+        var undo = (UndoRedoService)FastExplorer.App.Services.GetService(typeof(UndoRedoService))!;
+        Await(undo.CurrentOperation);
+        var undoStack = (Stack<IUndoableOperation>)GetField(undo, "_undoStack")!;
+        var redoStack = (Stack<IUndoableOperation>)GetField(undo, "_redoStack")!;
+        var undoBefore = undoStack.ToArray();
+        var redoBefore = redoStack.ToArray();
         var service = FakeService(Path.Combine(root, "closed-tabs.json"));
         ExplorerTab Make(string name)
         {
@@ -118,8 +124,8 @@ internal static partial class Program
         vm.ToggleSplitPaneCommand.Execute(null); vm.ToggleSplitPaneCommand.Execute(null);
         vm.ChangeTabDisplayModeCommand.Execute(TabDisplayMode.Side);
         Assert(vm.ClosedTabs.Count == before, "Pane and display switches never register closed history");
-        var undo = (UndoRedoService)FastExplorer.App.Services.GetService(typeof(UndoRedoService))!;
-        Assert(!undo.CanUndo && !undo.CanRedo, "Closed tab operations leave file Undo/Redo untouched");
+        Assert(undoBefore.SequenceEqual(undoStack, ReferenceEqualityComparer.Instance) &&
+            redoBefore.SequenceEqual(redoStack, ReferenceEqualityComparer.Instance), "Closed tab operations leave file Undo/Redo untouched");
     }
 
     private static void CheckClosedTabMenus(Application app, string root, string theme)

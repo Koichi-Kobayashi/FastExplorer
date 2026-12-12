@@ -48,7 +48,15 @@ internal static partial class Program
                 var language = Path.GetFileName(locale); LocalizationHelper.LoadLanguage(language);
                 var resources = XDocument.Load(Path.Combine(locale, "Resources.resw"));
                 var navigation = (MainWindowViewModel)RuntimeHelpers.GetUninitializedObject(typeof(MainWindowViewModel));
-                var pinned = new NavigationViewItem(); SetField(navigation, "_pinnedGroup", pinned); Invoke(navigation, "AddPinnedFolders");
+                var favorites = (FavoriteService)RuntimeHelpers.GetUninitializedObject(typeof(FavoriteService));
+                SetField(favorites, "_favorites", KnownFolderDisplayNames.Paths
+                    .Where(pair => !string.IsNullOrEmpty(pair.Value))
+                    .Select(pair => new FavoriteItem { Path = pair.Value, NameResourceKey = pair.Key })
+                    .ToList());
+                var pinned = new NavigationViewItem();
+                SetField(navigation, "_favoriteService", favorites);
+                SetField(navigation, "_pinnedGroup", pinned);
+                Invoke(navigation, "RefreshPinnedFavorites");
                 foreach (var pair in KnownFolderDisplayNames.Paths.Where(pair => !string.IsNullOrEmpty(pair.Value)))
                 {
                     var expected = resources.Descendants("data").Single(e => (string?)e.Attribute("name") == pair.Key).Element("value")!.Value;

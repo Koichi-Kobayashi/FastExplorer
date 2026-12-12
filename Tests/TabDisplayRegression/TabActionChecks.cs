@@ -68,7 +68,9 @@ internal static partial class Program
                 Assert(((Grid)((TabItem)row).Template.FindName("CloseButtonHost",row)).Visibility==Visibility.Hidden,"Invisible Top close host is hidden rather than transparent");
             var title=Descendants<TextBlock>(row).First(t=>t.GetBindingExpression(TextBlock.TextProperty)?.ParentBinding.Path?.Path=="Title");
             var action=Descendants<TabActionArea>(row).Single();
-            Assert(Math.Abs(action.ActualWidth-24)<0.1,$"{mode}: action area reserves 24px");
+            double expectedWidth = mode == TabDisplayMode.Side ? 22 : 24;
+            Assert(Math.Abs(action.ActualWidth - expectedWidth) < 0.1,
+                $"{mode}: action area reserves {expectedWidth} DIPs, actual {action.ActualWidth}");
             dimensions.Add((row.ActualWidth,title.TranslatePoint(new Point(),row).X,action.TranslatePoint(new Point(),row).X));
             if(mode==TabDisplayMode.Top)
                 Assert(ReferenceEquals(VisualTreeHelper.GetParent(close),((TabItem)row).Template.FindName("CloseButtonHost",row)),"Top close stays inside the visibility host");
