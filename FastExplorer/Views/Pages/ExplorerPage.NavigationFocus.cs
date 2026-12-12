@@ -49,8 +49,8 @@ public partial class ExplorerPage
     {
         var owner = !ViewModel.IsSplitPaneEnabled ? SinglePaneTabControl
             : tab == ViewModel.SelectedRightPaneTab ? RightPaneTabControl : LeftPaneTabControl;
-        if (!ReferenceEquals(owner.SelectedItem, tab)) return null;
-        return FindChild<FrameworkElement>(owner, list =>
+        if (!ReferenceEquals(owner?.SelectedItem, tab)) return null;
+        return FindChild<FrameworkElement>(owner!, list =>
             IsNavigationList(list) && list.IsVisible && list.IsLoaded && ReferenceEquals(list.DataContext, tab));
     }
 
@@ -196,7 +196,7 @@ public partial class ExplorerPage
 
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
-            if (!owner.IsVisible || owner.SelectedItem != tab) return;
+            if (owner == null || !owner.IsVisible || owner.SelectedItem != tab) return;
             if (ViewModel.TabDisplayMode == TabDisplayMode.Side)
                 FindVisualChild<SideTabStrip>(owner)?.RevealTab(tab,
                     focusRow: keepSideRowFocus && CanFinishNavigationFocus(focusRevision, focusAfterSelection));

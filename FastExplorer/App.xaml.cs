@@ -104,7 +104,7 @@ namespace FastExplorer
                 services.AddSingleton<Services.FileSystemService>();
 
                 // FavoriteService
-                services.AddSingleton<Services.FavoriteService>();
+                services.AddSingleton<FavoriteService>(_ => (Current as App)?.CreateFavoriteService() ?? new FavoriteService());
 
                 // WindowSettingsService
                 services.AddSingleton<Services.WindowSettingsService>();
@@ -135,6 +135,15 @@ namespace FastExplorer
         // ウィンドウの位置（ドロップ位置）
         private static System.Windows.Point? _windowPosition = null;
         private bool _launchPrepared;
+        private Task<FavoriteService.StartupFile>? _favoritesRead;
+        private FavoriteService.StartupFile? _startupFavorites;
+
+        private FavoriteService CreateFavoriteService()
+        {
+            var file = _startupFavorites;
+            _startupFavorites = null;
+            return new FavoriteService(file);
+        }
         private Services.WindowSettings? _launchSettings;
 
         internal void PrepareLaunch(string[] args)
@@ -148,6 +157,7 @@ namespace FastExplorer
                 _restartActivationRejected = true;
                 return;
             }
+            _favoritesRead = FavoriteService.ReadForStartupAsync();
             _launchSettings = startupSettings;
             bool storeRestartActivation = args.Length > 0 && args[0] == StoreRestartSession.Argument;
             if (storeRestartActivation) _startupSettingsForService = startupSettings;
@@ -233,6 +243,11 @@ namespace FastExplorer
             // リソース更新は既にLoadAndApplyThemeOnStartup内で実行されているため、ここでは実行しない
 
             // ウィンドウを表示
+            if (_favoritesRead is { } favoritesRead)
+            {
+                _startupFavorites = await favoritesRead;
+                _favoritesRead = null;
+            }
             await _host.StartAsync();
             InitializeResident();
             if (_storeRestart != null)

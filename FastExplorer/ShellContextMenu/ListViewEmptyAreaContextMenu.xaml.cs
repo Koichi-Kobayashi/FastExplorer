@@ -675,7 +675,7 @@ namespace FastExplorer.ShellContextMenu
                 var mainWindow = Application.Current.MainWindow;
                 if (mainWindow != null)
                 {
-                    var contentDialogHost = mainWindow.FindName("RootContentDialog") as Wpf.Ui.Controls.ContentDialogHost;
+                    var contentDialogHost = FastExplorer.Views.Windows.MainWindow.GetContentDialogHost(mainWindow);
                     if (contentDialogHost != null)
                     {
                         var contentDialog = new ContentDialog(contentDialogHost)

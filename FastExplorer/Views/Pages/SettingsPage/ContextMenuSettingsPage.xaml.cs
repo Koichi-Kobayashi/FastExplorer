@@ -55,7 +55,7 @@ namespace FastExplorer.Views.Pages.SettingsPage
         private async void AddContextMenuFavorite_Click(object sender, RoutedEventArgs e)
         {
             if (_isAddingContextMenuFavorite) return;
-            var host = Window.GetWindow(this)?.FindName("RootContentDialog") as ContentDialogHost;
+            var host = FastExplorer.Views.Windows.MainWindow.GetContentDialogHost(Window.GetWindow(this));
             if (host == null) return;
             _isAddingContextMenuFavorite = true;
             AddContextMenuFavoriteButton.IsEnabled = false;

@@ -37,14 +37,59 @@ namespace FastExplorer.Services
         /// 意図：LocalApplicationData\FastExplorer\favorites.json からお気に入りを読み込み、Add/Remove 時に保存する。
         /// 必要性：起動時に LoadFavorites で読み込み、以降はメモリ上の _favorites を参照する。
         /// </summary>
-        public FavoriteService()
+        internal sealed record StartupFile(string Path, List<FavoriteItem>? Items, Exception? ReadError);
+
+        public FavoriteService() : this(null) { }
+
+        internal FavoriteService(StartupFile? startupFile)
         {
-            var appDataPath = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "FastExplorer");
-            Directory.CreateDirectory(appDataPath);
-            _favoritesFilePath = Path.Combine(appDataPath, "favorites.json");
-            LoadFavorites();
+            _favoritesFilePath = startupFile?.Path ?? GetFavoritesFilePath();
+            Directory.CreateDirectory(Path.GetDirectoryName(_favoritesFilePath)!);
+            if (startupFile is { Items: not null })
+                RestoreFavorites(startupFile);
+            else
+                LoadFavorites();
+        }
+
+        private static string GetFavoritesFilePath() => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "FastExplorer", "favorites.json");
+
+        internal static Task<StartupFile> ReadForStartupAsync()
+        {
+            var completion = new TaskCompletionSource<StartupFile>(TaskCreationOptions.RunContinuationsAsynchronously);
+            // KnownFolders.Downloads uses the Shell COM API. No WPF objects or localized
+            // display names are created here. The UI owns the result after the await.
+            var worker = new Thread(() =>
+            {
+                try
+                {
+                    var file = ReadFavoritesFile(GetFavoritesFilePath());
+                    _ = KnownFolderDisplayNames.Paths;
+                    completion.SetResult(file);
+                }
+                catch (Exception ex)
+                {
+                    completion.SetException(ex);
+                }
+            }) { IsBackground = true, Name = "Startup favorites" };
+            worker.SetApartmentState(ApartmentState.STA);
+            worker.Start();
+            return completion.Task;
+        }
+
+        private static StartupFile ReadFavoritesFile(string path)
+        {
+            try
+            {
+                return new StartupFile(path, File.Exists(path)
+                    ? JsonSerializer.Deserialize<List<FavoriteItem>>(File.ReadAllText(path)) ?? new()
+                    : null, null);
+            }
+            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+            {
+                return new StartupFile(path, null, ex);
+            }
         }
 
         #endregion
@@ -209,15 +254,17 @@ namespace FastExplorer.Services
         /// <summary>
         /// お気に入りを読み込みます
         /// </summary>
-        private void LoadFavorites()
+        private void LoadFavorites() => RestoreFavorites(ReadFavoritesFile(_favoritesFilePath));
+
+        private void RestoreFavorites(StartupFile file)
         {
             _preserveUnreadFavorites = false;
             try
             {
-                if (File.Exists(_favoritesFilePath))
+                if (file.ReadError != null)
+                    System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(file.ReadError);
+                if (file.Items is { } loaded)
                 {
-                    var json = File.ReadAllText(_favoritesFilePath);
-                    var loaded = JsonSerializer.Deserialize<List<FavoriteItem>>(json) ?? new List<FavoriteItem>();
                     _favorites = new List<FavoriteItem>();
                     var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     var ids = new HashSet<string>(StringComparer.Ordinal);

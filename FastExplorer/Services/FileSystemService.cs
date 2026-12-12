@@ -768,7 +768,7 @@ namespace FastExplorer.Services
             if (mainWindow == null)
                 throw new InvalidOperationException("確認画面の所有ウィンドウがありません。");
 
-            if (mainWindow.FindName("RootContentDialog") is ContentDialogHost host)
+            if (FastExplorer.Views.Windows.MainWindow.GetContentDialogHost(mainWindow) is { } host)
             {
                 try
                 {

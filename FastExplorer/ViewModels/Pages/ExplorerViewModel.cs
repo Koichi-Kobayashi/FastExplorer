@@ -5194,7 +5194,7 @@ namespace FastExplorer.ViewModels.Pages
                 var mainWindow = System.Windows.Application.Current?.MainWindow;
                 if (mainWindow != null)
                 {
-                    var contentDialogHost = mainWindow.FindName("RootContentDialog") as Wpf.Ui.Controls.ContentDialogHost;
+                    var contentDialogHost = MainWindow.GetContentDialogHost(mainWindow);
                     if (contentDialogHost != null)
                     {
                         var contentDialog = new Wpf.Ui.Controls.ContentDialog(contentDialogHost)

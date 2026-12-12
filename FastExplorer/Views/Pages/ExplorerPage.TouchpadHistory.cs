@@ -30,8 +30,8 @@ public partial class ExplorerPage
             2 => RightPaneTabControl,
             _ => SinglePaneTabControl
         };
-        var surface = GetFileList(source) ?? FindNavigationList(tab) ?? FindChild<ScrollViewer>(owner, viewer =>
-            viewer.Name == "HomePageScrollViewer" && viewer.IsLoaded && viewer.IsVisible && ReferenceEquals(viewer.DataContext, tab));
+        var surface = GetFileList(source) ?? FindNavigationList(tab) ?? (owner == null ? null : FindChild<ScrollViewer>(owner, viewer =>
+            viewer.Name == "HomePageScrollViewer" && viewer.IsLoaded && viewer.IsVisible && ReferenceEquals(viewer.DataContext, tab)));
         return surface == null ? null : new(tab, pane, tab.ViewModel.FolderPathRevision, surface);
     }
 

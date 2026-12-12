@@ -233,6 +233,7 @@ namespace FastExplorer.Views.Pages
             _undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
 
             InitializeComponent();
+            EnsureSplitPane();
 
             // 2列目クリック時にDataGridより先に_draggedItemsをクリア（トンネリングでExplorerPageが先に届く）
             AddHandler(UIElement.PreviewMouseLeftButtonDownEvent,
@@ -470,11 +471,35 @@ namespace FastExplorer.Views.Pages
             }));
         }
 
+        private Grid? _splitPane;
+        private ExplorerTabView? LeftPaneTabControl { get; set; }
+        private ExplorerTabView? RightPaneTabControl { get; set; }
+        private LivePaneGridSplitter? SplitPaneGridSplitter { get; set; }
+
+        private void EnsureSplitPane()
+        {
+            if (!ViewModel.IsSplitPaneEnabled || _splitPane != null) return;
+
+            // Keep the same hosts after their first use so tab containers and focus
+            // are handled by the existing visibility and selection bindings.
+            var template = (DataTemplate)FindResource("SplitPaneTemplate");
+            var pane = (Grid)template.LoadContent();
+            LeftPaneTabControl = (ExplorerTabView)pane.FindName(nameof(LeftPaneTabControl));
+            RightPaneTabControl = (ExplorerTabView)pane.FindName(nameof(RightPaneTabControl));
+            SplitPaneGridSplitter = (LivePaneGridSplitter)pane.FindName(nameof(SplitPaneGridSplitter));
+            RegisterName("SplitPaneGrid", pane);
+            RegisterName(nameof(LeftPaneTabControl), LeftPaneTabControl);
+            RegisterName(nameof(RightPaneTabControl), RightPaneTabControl);
+            RegisterName(nameof(SplitPaneGridSplitter), SplitPaneGridSplitter);
+            _splitPane = pane;
+            RootGrid.Children.Insert(0, pane);
+        }
+
         private ItemsControl? FindVisibleFileList(ExplorerTab tab)
         {
             var host = !ViewModel.IsSplitPaneEnabled ? SinglePaneTabControl
                 : tab == ViewModel.SelectedLeftPaneTab ? LeftPaneTabControl : RightPaneTabControl;
-            return FindChild<ItemsControl>(host, control => control is DataGrid or ListView &&
+            return host == null ? null : FindChild<ItemsControl>(host, control => control is DataGrid or ListView &&
                 control.IsVisible && ReferenceEquals(control.DataContext, tab) &&
                 ReferenceEquals(control.ItemsSource, tab.ViewModel.FilteredItemsView));
         }
@@ -1508,6 +1533,9 @@ namespace FastExplorer.Views.Pages
         /// </summary>
         private void ViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
+            if (e.PropertyName == nameof(ExplorerPageViewModel.IsSplitPaneEnabled))
+                EnsureSplitPane();
+
             // プロパティ名をキャッシュ（高速化）
             var propertyName = e.PropertyName;
             if (propertyName == nameof(ExplorerPageViewModel.IsCommandBarVisible) && ViewModel.IsCommandBarVisible && IsLoaded)
@@ -8798,8 +8826,8 @@ namespace FastExplorer.Views.Pages
         private TabItem? GetTopTabDropTarget(TabControl owner, DragEventArgs e)
         {
             // The divider is a transfer to the opposite pane's corresponding tab region.
-            if (_draggedTab != null &&
-                VirtualTreeUtil.FindAncestor<GridSplitter>(e.OriginalSource as DependencyObject) == SplitPaneGridSplitter &&
+            if (_draggedTab != null && SplitPaneGridSplitter is { } splitter &&
+                VirtualTreeUtil.FindAncestor<GridSplitter>(e.OriginalSource as DependencyObject) == splitter &&
                 owner.ItemsSource is ObservableCollection<ExplorerTab> tabs)
             {
                 var first = tabs.FirstOrDefault(tab => tab.IsLocked == _draggedTab.IsLocked);
@@ -8847,8 +8875,8 @@ namespace FastExplorer.Views.Pages
             if (e.Data.GetDataPresent(SideTabStrip.DragFormat) || e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent("FileSystemItem") ||
                 e.Data.GetDataPresent(SideTabStrip.GroupDragFormat) || e.Data.GetDataPresent("FastExplorer.TopTabGroupReorder")) return false;
             var tab = TabDragData.GetData(e.Data, PaneTabDrop.Format) as ExplorerTab;
-            if (sender is TabControl splitterOwner && tab != null &&
-                VirtualTreeUtil.FindAncestor<GridSplitter>(e.OriginalSource as DependencyObject) == SplitPaneGridSplitter &&
+            if (sender is TabControl splitterOwner && tab != null && SplitPaneGridSplitter is { } splitter &&
+                VirtualTreeUtil.FindAncestor<GridSplitter>(e.OriginalSource as DependencyObject) == splitter &&
                 splitterOwner.ItemsSource is ObservableCollection<ExplorerTab> splitterTabs)
             {
                 bool right = ReferenceEquals(splitterTabs, ViewModel.RightPaneTabs);
@@ -11057,7 +11085,7 @@ namespace FastExplorer.Views.Pages
             // Preserve selections made by commands such as "select".
             var owner = ViewModel.IsSplitPaneEnabled
                 ? (targetPane == 2 ? RightPaneTabControl : LeftPaneTabControl) : SinglePaneTabControl;
-            if (owner.SelectedItem is ExplorerTab tab)
+            if (owner?.SelectedItem is ExplorerTab tab)
                 FindNavigationList(tab)?.Focus();
         }
 
@@ -11263,6 +11291,7 @@ namespace FastExplorer.Views.Pages
 
             var owner = ViewModel.IsSplitPaneEnabled
                 ? (targetPane == 2 ? RightPaneTabControl : LeftPaneTabControl) : SinglePaneTabControl;
+            if (owner == null) return;
             var tab = owner.SelectedItem;
 #if FASTDATAGRID_DETAILS
             if (tab is ExplorerTab target && FindNavigationList(target) is FastDataGrid.FastDataGrid fastGrid &&

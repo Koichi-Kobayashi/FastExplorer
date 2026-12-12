@@ -2739,6 +2739,107 @@
       Visibility="{Binding ViewModel.IsCommandBarVisible, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
 
+    <DataTemplate x:Key="SplitPaneTemplate">
+      <!--  分割ペインモード  -->
+      <Grid
+        Grid.ColumnSpan="2"
+        Margin="0,0,0,4"
+        Visibility="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!--  左ペイン  -->
+        <controls:ExplorerTabView
+          x:Name="LeftPaneTabControl"
+          DisplayMode="{Binding ViewModel.TabDisplayMode}"
+        FocusVisualStyle="{x:Null}"
+          Grid.Column="0"
+          Margin="0,0,0,0"
+          d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
+          d:Visibility="Visible"
+          AllowDrop="True"
+          CanAddTabs="True"
+          CanReorderTabs="False"
+          ContentTemplate="{StaticResource ExplorerTabContentTemplate}"
+          ItemContainerStyle="{StaticResource SplitPaneTabItemStyle}"
+          ItemTemplate="{StaticResource TabItemHeaderTemplate}"
+          ItemsSource="{Binding ViewModel.LeftPaneTabs, Mode=OneWay}"
+          TabGroups="{Binding ViewModel.TabGroups}" controls:TabGroupPresentation.IsEnabled="True" controls:ClosedTabMenus.IsEnabled="True"
+          PreviewDragEnter="TabControl_DragOver"
+          PreviewDragOver="TabControl_DragOver" PreviewDragLeave="TabControl_DragLeave"
+          PreviewDrop="TabControl_Drop"
+          SelectedItem="{Binding ViewModel.SelectedLeftPaneTab, Mode=TwoWay}"
+          TabAdding="TabControl_TabAdding"
+          TabClosing="TabControl_TabClosing" />
+
+
+        <!--  操作領域をペインの境界に重ね、間に背景の帯を作らない。  -->
+        <controls:LivePaneGridSplitter
+          x:Name="SplitPaneGridSplitter"
+          Grid.Column="1"
+          Panel.ZIndex="1"
+          Width="4"
+          Margin="-2,0"
+          HorizontalAlignment="Center"
+          VerticalAlignment="Stretch"
+          AllowDrop="True"
+          PreviewDragEnter="PaneSplitter_DragOver"
+          PreviewDragOver="PaneSplitter_DragOver"
+          PreviewDrop="PaneSplitter_Drop"
+          ResizeBehavior="PreviousAndNext"
+          ResizeDirection="Columns"
+          ShowsPreview="False">
+          <controls:LivePaneGridSplitter.Template>
+            <ControlTemplate TargetType="controls:LivePaneGridSplitter">
+              <Grid Background="Transparent" SnapsToDevicePixels="True">
+                <Border x:Name="DividerLine" Width="1" HorizontalAlignment="Center" IsHitTestVisible="False"
+                  Background="{DynamicResource ControlStrokeColorDefaultBrush}" />
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="DividerLine" Property="Background" Value="{DynamicResource TextFillColorTertiaryBrush}" />
+                </Trigger>
+                <Trigger Property="IsDragging" Value="True">
+                  <Setter TargetName="DividerLine" Property="Background" Value="{DynamicResource TextFillColorTertiaryBrush}" />
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                  <Setter TargetName="DividerLine" Property="Background" Value="{DynamicResource TextFillColorTertiaryBrush}" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </controls:LivePaneGridSplitter.Template>
+        </controls:LivePaneGridSplitter>
+
+        <!--  右ペイン  -->
+        <controls:ExplorerTabView
+          x:Name="RightPaneTabControl"
+          DisplayMode="{Binding ViewModel.TabDisplayMode}"
+        FocusVisualStyle="{x:Null}"
+          Grid.Column="2"
+          Margin="0,0,0,0"
+          d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
+          d:Visibility="Visible"
+          AllowDrop="True"
+          CanAddTabs="True"
+          CanReorderTabs="False"
+          ContentTemplate="{StaticResource ExplorerTabContentTemplate}"
+          ItemContainerStyle="{StaticResource SplitPaneTabItemStyle}"
+          ItemTemplate="{StaticResource TabItemHeaderTemplate}"
+          ItemsSource="{Binding ViewModel.RightPaneTabs, Mode=OneWay}"
+          TabGroups="{Binding ViewModel.RightPaneTabGroups}" controls:TabGroupPresentation.IsEnabled="True" controls:ClosedTabMenus.IsEnabled="True"
+          PreviewDragEnter="TabControl_DragOver"
+          PreviewDragOver="TabControl_DragOver" PreviewDragLeave="TabControl_DragLeave"
+          PreviewDrop="TabControl_Drop"
+          SelectedItem="{Binding ViewModel.SelectedRightPaneTab, Mode=TwoWay}"
+          TabAdding="TabControl_TabAdding"
+          TabClosing="TabControl_TabClosing" />
+
+      </Grid>
+    </DataTemplate>
+
   </UserControl.Resources>
 
   <Grid
@@ -2749,106 +2850,6 @@
       <ColumnDefinition Width="279*" />
       <ColumnDefinition Width="521*" />
     </Grid.ColumnDefinitions>
-
-    <!--  分割ペインモード  -->
-    <Grid
-      x:Name="SplitPaneGrid"
-      Grid.ColumnSpan="2"
-      Margin="0,0,0,4"
-      Visibility="{Binding ViewModel.IsSplitPaneEnabled, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="Auto" />
-        <ColumnDefinition Width="*" />
-      </Grid.ColumnDefinitions>
-
-      <!--  左ペイン  -->
-      <controls:ExplorerTabView
-        x:Name="LeftPaneTabControl"
-        DisplayMode="{Binding ViewModel.TabDisplayMode}"
-      FocusVisualStyle="{x:Null}"
-        Grid.Column="0"
-        Margin="0,0,0,0"
-        d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
-        d:Visibility="Visible"
-        AllowDrop="True"
-        CanAddTabs="True"
-        CanReorderTabs="False"
-        ContentTemplate="{StaticResource ExplorerTabContentTemplate}"
-        ItemContainerStyle="{StaticResource SplitPaneTabItemStyle}"
-        ItemTemplate="{StaticResource TabItemHeaderTemplate}"
-        ItemsSource="{Binding ViewModel.LeftPaneTabs, Mode=OneWay}"
-        TabGroups="{Binding ViewModel.TabGroups}" controls:TabGroupPresentation.IsEnabled="True" controls:ClosedTabMenus.IsEnabled="True"
-        PreviewDragEnter="TabControl_DragOver"
-        PreviewDragOver="TabControl_DragOver" PreviewDragLeave="TabControl_DragLeave"
-        PreviewDrop="TabControl_Drop"
-        SelectedItem="{Binding ViewModel.SelectedLeftPaneTab, Mode=TwoWay}"
-        TabAdding="TabControl_TabAdding"
-        TabClosing="TabControl_TabClosing" />
-
-
-      <!--  操作領域をペインの境界に重ね、間に背景の帯を作らない。  -->
-      <controls:LivePaneGridSplitter
-        x:Name="SplitPaneGridSplitter"
-        Grid.Column="1"
-        Panel.ZIndex="1"
-        Width="4"
-        Margin="-2,0"
-        HorizontalAlignment="Center"
-        VerticalAlignment="Stretch"
-        AllowDrop="True"
-        PreviewDragEnter="PaneSplitter_DragOver"
-        PreviewDragOver="PaneSplitter_DragOver"
-        PreviewDrop="PaneSplitter_Drop"
-        ResizeBehavior="PreviousAndNext"
-        ResizeDirection="Columns"
-        ShowsPreview="False">
-        <controls:LivePaneGridSplitter.Template>
-          <ControlTemplate TargetType="controls:LivePaneGridSplitter">
-            <Grid Background="Transparent" SnapsToDevicePixels="True">
-              <Border x:Name="DividerLine" Width="1" HorizontalAlignment="Center" IsHitTestVisible="False"
-                Background="{DynamicResource ControlStrokeColorDefaultBrush}" />
-            </Grid>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="DividerLine" Property="Background" Value="{DynamicResource TextFillColorTertiaryBrush}" />
-              </Trigger>
-              <Trigger Property="IsDragging" Value="True">
-                <Setter TargetName="DividerLine" Property="Background" Value="{DynamicResource TextFillColorTertiaryBrush}" />
-              </Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="DividerLine" Property="Background" Value="{DynamicResource TextFillColorTertiaryBrush}" />
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </controls:LivePaneGridSplitter.Template>
-      </controls:LivePaneGridSplitter>
-
-      <!--  右ペイン  -->
-      <controls:ExplorerTabView
-        x:Name="RightPaneTabControl"
-        DisplayMode="{Binding ViewModel.TabDisplayMode}"
-      FocusVisualStyle="{x:Null}"
-        Grid.Column="2"
-        Margin="0,0,0,0"
-        d:ItemsSource="{x:Static models:DesignTimeExplorerTab.SampleTabs}"
-        d:Visibility="Visible"
-        AllowDrop="True"
-        CanAddTabs="True"
-        CanReorderTabs="False"
-        ContentTemplate="{StaticResource ExplorerTabContentTemplate}"
-        ItemContainerStyle="{StaticResource SplitPaneTabItemStyle}"
-        ItemTemplate="{StaticResource TabItemHeaderTemplate}"
-        ItemsSource="{Binding ViewModel.RightPaneTabs, Mode=OneWay}"
-        TabGroups="{Binding ViewModel.RightPaneTabGroups}" controls:TabGroupPresentation.IsEnabled="True" controls:ClosedTabMenus.IsEnabled="True"
-        PreviewDragEnter="TabControl_DragOver"
-        PreviewDragOver="TabControl_DragOver" PreviewDragLeave="TabControl_DragLeave"
-        PreviewDrop="TabControl_Drop"
-        SelectedItem="{Binding ViewModel.SelectedRightPaneTab, Mode=TwoWay}"
-        TabAdding="TabControl_TabAdding"
-        TabClosing="TabControl_TabClosing" />
-
-    </Grid>
 
     <!--  通常モード（分割ペイン無効時）  -->
     <controls:ExplorerTabView

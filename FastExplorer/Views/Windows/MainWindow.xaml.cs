@@ -55,6 +55,24 @@ public partial class MainWindow : INavigationWindow
     private bool _isPaneOpenedOrClosedFromCode;
     private bool _closeAfterFileWorkRequested;
     private int _backgroundImageRevision;
+    private ContentDialogHost? _contentDialogHost;
+
+    internal static ContentDialogHost? GetContentDialogHost(Window? window) =>
+        window is MainWindow main ? main.EnsureContentDialogHost()
+            : window?.FindName("RootContentDialog") as ContentDialogHost;
+
+    private ContentDialogHost EnsureContentDialogHost()
+    {
+        if (_contentDialogHost is { } existing) return existing;
+
+        var host = new ContentDialogHost { Name = "RootContentDialog" };
+        System.Windows.Controls.Grid.SetRowSpan(host, 2);
+        System.Windows.Controls.Panel.SetZIndex(host, 2);
+        RegisterName(host.Name, host);
+        RootGrid.Children.Add(host);
+        return _contentDialogHost = host;
+    }
+
     private Controls.FavoritesPopup? _favoritesPopup;
     private Views.Pages.ExplorerPage? _tabHistoryPage;
     private static readonly string[] CaptionButtonNames = ["PART_MinimizeButton", "PART_MaximizeButton", "PART_CloseButton"];
