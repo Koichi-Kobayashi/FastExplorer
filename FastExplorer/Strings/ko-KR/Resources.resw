@@ -1270,6 +1270,9 @@ Ctrl+C, X, V: 복사, 잘라내기, 붙여넣기 / Ctrl+Z, Y: 실행 취소, 다
   <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>정밀 터치패드에서 오른쪽으로 스와이프하면 뒤로, 왼쪽으로 스와이프하면 앞으로 이동합니다.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>2026년 10월 4일 이후의 Git 변경 사항을 버전 태그별로 묶어 최신순으로 표시합니다.</value></data>
+  <data name="Guide1140Body" xml:space="preserve"><value>• 시작 과정을 최적화하여 창이 더 빨리 열리도록 했습니다.
+• 시작 시 파일 목록을 더 빠르게 불러오고 탐색 메뉴와 함께 표시하도록 개선했습니다.
+• 화면을 준비하는 동안 즐겨찾기를 불러와 앱을 열자마자 고정된 항목이 표시되도록 했습니다.</value></data>
   <data name="Guide1130Body" xml:space="preserve"><value>• 정밀 터치패드에서 두 손가락으로 밀어 폴더 탐색 기록을 이동할 수 있습니다. 설정에서 켠 뒤 오른쪽으로 밀면 뒤로, 왼쪽으로 밀면 앞으로 이동합니다.
 • 세로 탭을 닫을 때 탭 목록의 스크롤 위치를 유지하도록 수정했습니다.
 • 대화 상자의 제목 표시줄, 본문, 버튼 영역 색상을 앱 테마에 맞춰 통일했습니다.

@@ -1270,6 +1270,9 @@ Cette action est irréversible.</value>
   <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>Sur un pavé tactile de précision, balayez vers la droite pour revenir en arrière ou vers la gauche pour avancer.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Modifications Git depuis le 4 octobre 2026, regroupées par étiquette de version, de la plus récente à la plus ancienne.</value></data>
+  <data name="Guide1140Body" xml:space="preserve"><value>• Le démarrage a été optimisé pour que la fenêtre s’ouvre plus rapidement.
+• La liste initiale des fichiers se charge plus vite et s’affiche en même temps que le menu de navigation.
+• Les favoris sont chargés pendant la préparation de l’interface, ce qui permet d’afficher les éléments épinglés dès le démarrage.</value></data>
   <data name="Guide1130Body" xml:space="preserve"><value>• Parcourez l’historique des dossiers en balayant à deux doigts sur un pavé tactile de précision. Activez l’option dans les paramètres, puis balayez vers la droite pour revenir en arrière ou vers la gauche pour avancer.
 • La liste des onglets verticaux conserve désormais sa position de défilement à la fermeture d’un onglet.
 • Les couleurs des barres de titre, du contenu et des zones de boutons des boîtes de dialogue ont été harmonisées avec le thème de l’application.

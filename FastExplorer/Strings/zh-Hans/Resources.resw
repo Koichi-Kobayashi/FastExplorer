@@ -1270,6 +1270,9 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>在精确式触摸板上，双指向右滑动可返回，向左滑动可前进。</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>自 2026 年 10 月 4 日起的 Git 更改，按版本标签分组，由新到旧排列。</value></data>
+  <data name="Guide1140Body" xml:space="preserve"><value>• 优化了启动流程，缩短了窗口打开前的等待时间。
+• 加快了启动时文件列表的加载速度，并让文件列表与导航菜单同时显示。
+• 在准备界面的同时加载收藏夹，让固定的项目在应用启动时即可显示。</value></data>
   <data name="Guide1130Body" xml:space="preserve"><value>• 支持在高精度触控板上用双指滑动浏览文件夹历史记录。在设置中启用后，向右滑动可后退，向左滑动可前进。
 • 修复了关闭垂直标签页时标签列表滚动位置发生变化的问题。
 • 统一了对话框标题栏、内容区和按钮区的配色，使其与应用主题一致。

@@ -1332,6 +1332,9 @@ This action cannot be undone.</value>
   <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>On a precision touchpad, swipe right to go back or left to go forward.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git changes since October 4, 2026, grouped by version tag, newest first.</value></data>
+  <data name="Guide1140Body" xml:space="preserve"><value>• Optimized startup so the window opens sooner.
+• The initial file list loads faster and appears together with the navigation menu.
+• Favorites load while the interface is being prepared, so pinned items appear as soon as the app opens.</value></data>
   <data name="Guide1130Body" xml:space="preserve"><value>• Navigate folder history with a two-finger swipe on a precision touchpad. Enable it in Settings, then swipe right to go back or left to go forward.
 • Fixed the vertical tab list so it keeps its scroll position when you close a tab.
 • Unified the colors of dialog title bars, content, and button areas to match the app theme.
