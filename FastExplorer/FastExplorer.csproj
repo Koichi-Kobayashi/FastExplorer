@@ -50,6 +50,7 @@
   <!-- MSIXのRelease|x64等にも適用する。事前コンパイルはRIDを指定したpublish時に実行される。 -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <PublishReadyToRun>true</PublishReadyToRun>
+    <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
   </PropertyGroup>
 
   <ItemGroup>
