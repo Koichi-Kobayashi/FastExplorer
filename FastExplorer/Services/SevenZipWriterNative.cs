@@ -6,7 +6,7 @@ using Microsoft.Win32.SafeHandles;
 namespace FastExplorer.Services;
 
 // Windows ABI from 7-Zip 26.06: IArchive.h, IProgress.h, IPassword.h and IStream.h.
-internal static unsafe class SevenZipWriterNative
+internal static unsafe partial class SevenZipWriterNative
 {
     internal sealed record Item(string Path, string Name, FileAttributes Attributes, long Length, DateTime LastWrite)
     {
@@ -208,10 +208,11 @@ internal static unsafe class SevenZipWriterNative
         }
     }
 
-    private sealed class ArchiveStream(Job job, Stream stream, Item? item, uint index)
+    private sealed class ArchiveStream(Job job, Stream stream, Item? item, uint index, Action<int>? writing = null)
     {
         internal readonly Job Job = job;
         internal readonly Stream Stream = stream;
+        internal readonly Action<int>? Writing = writing;
         internal long Position;
         internal long ReadThrough;
 
@@ -276,6 +277,16 @@ internal static unsafe class SevenZipWriterNative
         {
             if (*iid == ProgressId || *iid == UpdateId) result = owner;
             else if (*iid == PasswordId) result = owner + 1;
+        }
+        else if (owner->Vtable == OpenTable)
+        {
+            if (*iid == OpenId) result = owner;
+            else if (*iid == ReadPasswordId) result = owner + 1;
+        }
+        else if (owner->Vtable == ExtractTable)
+        {
+            if (*iid == ProgressId || *iid == ExtractId) result = owner;
+            else if (*iid == ReadPasswordId) result = owner + 1;
         }
         else if (owner->Vtable == InputTable && (*iid == SequentialInId || *iid == InId)) result = owner;
         else if (owner->Vtable == OutputTable && (*iid == SequentialOutId || *iid == OutId)) result = owner;
@@ -464,6 +475,7 @@ internal static unsafe class SevenZipWriterNative
         try
         {
             int count = (int)Math.Min(size, 256 * 1024u);
+            output.Writing?.Invoke(count);
             output.Stream.Write(new ReadOnlySpan<byte>(data, count));
             if (processed != null) *processed = (uint)count;
             return 0;

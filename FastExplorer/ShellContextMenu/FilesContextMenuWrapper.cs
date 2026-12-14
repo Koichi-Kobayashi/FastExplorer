@@ -9,8 +9,6 @@ using FastExplorer.Services;
 using FluentIcons.Common;
 using Microsoft.Data.Sqlite;
 using Microsoft.Win32;
-using SharpCompress.Archives;
-using SharpCompress.Common;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -2228,23 +2226,25 @@ namespace FastExplorer.ShellContextMenu
         /// </summary>
         private static void ExtractZipFile(string zipPath, string extractToPath)
         {
-            using var archive = SharpCompress.Archives.Zip.ZipArchive.OpenArchive(zipPath);
+            using var input = File.OpenRead(zipPath);
+            using var archive = new SevenZipWriterNative.Reader(input, ArchiveCreation.Format.Zip);
             ExtractZipArchive(archive, extractToPath);
         }
 
         private static bool ExtractZipFileWithConfirmation(string zipPath, string extractToPath, Func<string[], bool> confirm)
         {
-            using var archive = SharpCompress.Archives.Zip.ZipArchive.OpenArchive(zipPath);
+            using var input = File.OpenRead(zipPath);
+            using var archive = new SevenZipWriterNative.Reader(input, ArchiveCreation.Format.Zip);
             return ExtractZipArchiveCore(archive, extractToPath, confirm);
         }
 
-        private static void ExtractZipArchive(SharpCompress.Archives.IArchive archive, string extractToPath)
+        internal static void ExtractZipArchive(SevenZipWriterNative.Reader archive, string extractToPath)
             => ExtractZipArchiveCore(archive, extractToPath, null);
 
-        private static bool ExtractZipArchiveCore(SharpCompress.Archives.IArchive archive, string extractToPath, Func<string[], bool>? confirm)
+        private static bool ExtractZipArchiveCore(SevenZipWriterNative.Reader archive, string extractToPath, Func<string[], bool>? confirm)
             => ExtractZipArchiveCancellable(archive, extractToPath, confirm, CancellationToken.None, null);
 
-        private static bool ExtractZipArchiveCancellable(SharpCompress.Archives.IArchive archive, string extractToPath,
+        private static bool ExtractZipArchiveCancellable(SevenZipWriterNative.Reader archive, string extractToPath,
             Func<string[], bool>? confirm, CancellationToken cancellationToken, Action<long, long>? progress)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -2253,9 +2253,9 @@ namespace FastExplorer.ShellContextMenu
                 ? extractionRoot : extractionRoot + Path.DirectorySeparatorChar;
             {
                 // Validate every entry before writing any files.
-                var entries = archive.Entries.Where(e => e.Key is not null).Select(entry =>
+                var entries = archive.Entries.Select(entry =>
                 {
-                    var key = entry.Key!.Replace('/', Path.DirectorySeparatorChar);
+                    var key = entry.Key.Replace('/', Path.DirectorySeparatorChar);
                     if (Path.IsPathRooted(key) || key.Contains(':'))
                         throw new InvalidDataException("ZIP entry contains an absolute path.");
                     if (key.Split(Path.DirectorySeparatorChar).Any(segment =>
@@ -2318,44 +2318,16 @@ namespace FastExplorer.ShellContextMenu
                 var prepared = new List<(string Staging, string Destination)>();
                 try
                 {
-                    long processed = 0;
-                    long total = entries.Where(e => !e.Entry.IsDirectory).Sum(e => e.Entry.Size);
-                    // 後半の破損で前半の既存ファイルを失わないよう、全件を検証してから公開する。
-                    foreach (var (entry, destinationPath) in entries)
+                    var destinationByEntry = entries.ToDictionary(pair => pair.Entry, pair => pair.Destination,
+                        (IEqualityComparer<SevenZipWriterNative.Entry>)ReferenceEqualityComparer.Instance);
+                    // Decode and verify the entire archive before publishing any files.
+                    archive.Extract(entry =>
                     {
-                        cancellationToken.ThrowIfCancellationRequested();
-                        if (entry.IsDirectory) continue;
                         var staging = Path.Combine(stagingRoot, prepared.Count.ToString());
-                        // ストリームを開くとライブラリの値がローカルヘッダーで更新されるため、
-                        // ZIPの中央ディレクトリに記録されたCRCを先に保存する。
-                        var expectedCrc = entry.Crc;
-                        var expectedSize = entry.Size;
-                        using (var fileStream = new FileStream(staging, FileMode.CreateNew, FileAccess.Write))
-                        {
-                            if (entry.IsEncrypted && expectedCrc == 0)
-                            {
-                                // AE-2 omits the CRC. SharpCompress validates the AES authentication code
-                                // and still checks the CRC for formats such as ZipCrypto and AE-1.
-                                entry.WriteTo(fileStream, new ExtractionOptions { CheckCrc = true },
-                                    new ZipExtractionProgress(cancellationToken, bytes => progress?.Invoke(processed + bytes, total)));
-                                if (entry.Crc != expectedCrc)
-                                    throw new InvalidDataException("ZIP entry CRC does not match its central directory.");
-                                processed += fileStream.Length;
-                            }
-                            else
-                            {
-                                using var entryStream = entry.OpenEntryStream();
-                                using var cancellable = new ExtractionReadStream(entryStream, cancellationToken,
-                                    bytes => { processed += bytes; progress?.Invoke(processed, total); });
-                                var crc = new SharpCompress.Compressors.Deflate.CRC32().GetCrc32AndCopy(cancellable, fileStream);
-                                if (crc != expectedCrc)
-                                    throw new InvalidDataException("ZIP entry CRC does not match its contents.");
-                            }
-                            if (fileStream.Length != expectedSize)
-                                throw new InvalidDataException("ZIP entry did not expand to its declared size.");
-                        }
-                        prepared.Add((staging, destinationPath));
-                    }
+                        var output = new FileStream(staging, FileMode.CreateNew, FileAccess.Write);
+                        prepared.Add((staging, destinationByEntry[entry]));
+                        return output;
+                    }, progress);
                     // Honor cancellation before publication. Finish publication without interruption.
                     cancellationToken.ThrowIfCancellationRequested();
                     // 後続の保存先が変更されていた場合も、先頭からの部分上書きを始めない。

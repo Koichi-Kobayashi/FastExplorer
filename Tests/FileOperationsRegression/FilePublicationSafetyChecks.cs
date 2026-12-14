@@ -37,8 +37,6 @@ internal static partial class Program
 
     private static void CheckSavingDuringZipExtraction(string root)
     {
-        var method = typeof(FileSystemService).Assembly.GetType("FastExplorer.ShellContextMenu.FilesContextMenuWrapper")!
-            .GetMethod("ExtractZipArchive", BindingFlags.Static | BindingFlags.NonPublic)!;
         foreach (bool existing in new[] { false, true })
         {
             var output = Path.Combine(root, "zip-concurrent-save-" + existing); Directory.CreateDirectory(output);
@@ -59,10 +57,10 @@ internal static partial class Program
                 saved = true;
                 File.WriteAllText(second, "saved during extraction");
             });
-            using var archive = SharpCompress.Archives.Zip.ZipArchive.OpenArchive(input);
+            using var archive = new SevenZipWriterNative.Reader(input, ArchiveCreation.Format.Zip);
             bool rejected = false;
-            try { method.Invoke(null, [archive, output]); }
-            catch (TargetInvocationException ex) when (ex.InnerException is IOException) { rejected = true; }
+            try { FastExplorer.ShellContextMenu.FilesContextMenuWrapper.ExtractZipArchive(archive, output); }
+            catch (IOException) { rejected = true; }
             Assert(saved, "Test did not inject a save during ZIP decompression.");
             Assert(rejected && File.ReadAllText(first) == "important original" && File.ReadAllText(second) == "saved during extraction", "ZIP publication erased a concurrent save or partially overwrote earlier entries.");
             Assert(Directory.EnumerateFileSystemEntries(output).Count() == 2, "Rejected ZIP left staging data.");

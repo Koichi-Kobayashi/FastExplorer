@@ -237,7 +237,7 @@ internal static class Program
             ExtractArchiveForMode(zip, ExtractionMode.Here, destination, false,
                 "test-password", _ => true, default, null);
         }
-        catch (SharpCompress.Common.InvalidFormatException) { rejected = true; }
+        catch (InvalidDataException) { rejected = true; }
         Check(rejected && File.ReadAllText(extracted) == "existing" &&
             !Directory.EnumerateDirectories(destination, ".fastexplorer-extract-*").Any(),
             "Bad AES authentication rejects extraction without replacing the destination");
@@ -252,11 +252,13 @@ internal static class Program
         File.WriteAllText(file, "archive contents");
         string[] selection = [file, empty];
         var sevenZip = ArchiveCreation.Create(selection, new("result", ArchiveCreation.Format.SevenZip)).Single();
-        using (var archive = SharpCompress.Archives.SevenZip.SevenZipArchive.OpenArchive(sevenZip))
+        using (var input = File.OpenRead(sevenZip))
+        using (var archive = new SevenZipWriterNative.Reader(input, ArchiveCreation.Format.SevenZip))
         {
             var entry = archive.Entries.Single(item => !item.IsDirectory);
-            using var reader = new StreamReader(entry.OpenEntryStream());
-            Check(entry.Key == Path.GetFileName(file) && reader.ReadToEnd() == "archive contents" &&
+            using var output = new MemoryStream();
+            archive.Extract(_ => output);
+            Check(entry.Key == Path.GetFileName(file) && System.Text.Encoding.UTF8.GetString(output.ToArray()) == "archive contents" &&
                 archive.Entries.Any(item => item.IsDirectory && item.Key == "空"), "7z preserves Unicode names, bytes, and empty directories");
         }
 
@@ -276,7 +278,7 @@ internal static class Program
                 input.CopyTo(joined);
             }
             joined.Position = 0;
-            using var archive = SharpCompress.Archives.SevenZip.SevenZipArchive.OpenArchive(joined);
+            using var archive = new SevenZipWriterNative.Reader(joined, ArchiveCreation.Format.SevenZip);
             Check(archive.Entries.Single().Size == new FileInfo(large).Length, "Split parts reassemble into a readable 7z archive");
         }
 
@@ -284,13 +286,13 @@ internal static class Program
         {
             var password = format == ArchiveCreation.Format.Zip ? "Zip-test-secret" : "日本語の鍵";
             var path = ArchiveCreation.Create(selection, new("encrypted", format, Threads: 2, Password: password)).Single();
-            var options = new SharpCompress.Readers.ReaderOptions { Password = password };
-            using SharpCompress.Archives.IArchive archive = format == ArchiveCreation.Format.Zip
-                ? SharpCompress.Archives.Zip.ZipArchive.OpenArchive(path, options)
-                : SharpCompress.Archives.SevenZip.SevenZipArchive.OpenArchive(path, options);
+            using var input = File.OpenRead(path);
+            using var archive = new SevenZipWriterNative.Reader(input, format, password);
             var entry = archive.Entries.Single(item => !item.IsDirectory);
-            using var reader = new StreamReader(entry.OpenEntryStream());
-            Check(entry.Key == Path.GetFileName(file) && reader.ReadToEnd() == "archive contents", $"{format} password and Unicode name round trip");
+            using var output = new MemoryStream();
+            archive.Extract(_ => output);
+            Check(entry.Key == Path.GetFileName(file) && System.Text.Encoding.UTF8.GetString(output.ToArray()) == "archive contents",
+                $"{format} password and Unicode name round trip");
             if (format == ArchiveCreation.Format.Zip)
             {
                 var destination = Path.Combine(folder, "native-zip-output");

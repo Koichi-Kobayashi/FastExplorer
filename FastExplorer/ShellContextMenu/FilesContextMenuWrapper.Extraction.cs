@@ -8,8 +8,6 @@ using System.Windows.Data;
 using FastExplorer.Helpers;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
-using SharpCompress.Archives;
-using SharpCompress.Readers;
 using Wpf.Ui.Controls;
 using MenuItem = Wpf.Ui.Controls.MenuItem;
 using TextBlock = System.Windows.Controls.TextBlock;
@@ -114,15 +112,16 @@ public partial class FilesContextMenuWrapper
         CancellationToken token, Action<long, long>? report)
     {
         token.ThrowIfCancellationRequested();
-        using var archive = SharpCompress.Archives.Zip.ZipArchive.OpenArchive(path, new ReaderOptions { Password = password });
+        using var input = File.OpenRead(path);
+        using var archive = new SevenZipWriterNative.Reader(input, ArchiveCreation.Format.Zip, password, token);
         bool child = mode == ExtractionMode.ChildFolder ||
-            (mode == ExtractionMode.Smart && NeedsSmartExtractionFolder(archive.Entries.Select(e => e.Key ?? "")));
+            (mode == ExtractionMode.Smart && NeedsSmartExtractionFolder(archive.Entries.Select(e => e.Key)));
         if (child) destination = Path.Combine(destination, Path.GetFileNameWithoutExtension(path));
         bool createRoot = child || (mode == ExtractionMode.ChooseDestination && !useExisting);
         bool existed = !createRoot && Directory.Exists(destination);
         if (createRoot) destination = CreateUniqueExtractionFolder(Path.TrimEndingDirectorySeparator(Path.GetFullPath(destination)));
         var existingChildren = existed ? Directory.GetDirectories(destination).ToHashSet(StringComparer.OrdinalIgnoreCase) : [];
-        var archiveChildren = archive.Entries.Select(e => (e.Key ?? "").Split(['/', '\\'])[0]).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var archiveChildren = archive.Entries.Select(e => e.Key.Split(['/', '\\'])[0]).ToHashSet(StringComparer.OrdinalIgnoreCase);
         bool success = false;
         try
         {
@@ -164,7 +163,8 @@ public partial class FilesContextMenuWrapper
                 string? password = null;
                 bool encrypted = await Task.Run(() =>
                 {
-                    using var archive = SharpCompress.Archives.Zip.ZipArchive.OpenArchive(path);
+                    using var input = File.OpenRead(path);
+                    using var archive = new SevenZipWriterNative.Reader(input, ArchiveCreation.Format.Zip);
                     return archive.Entries.Any(e => e.IsEncrypted);
                 });
                 bool choose = mode == ExtractionMode.ChooseDestination;
@@ -258,36 +258,6 @@ public partial class FilesContextMenuWrapper
                     model.AfterPasteRowsPublished(visible, () => owner.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle,
                         () => { if (revision == model.FolderPathRevision) FileListDialogFocus.RevealFolders(owner, model, visible); }));
             }
-        }
-    }
-
-    private sealed class ExtractionReadStream(Stream source, CancellationToken token, Action<int> progress) : Stream
-    {
-        public override int Read(byte[] buffer, int offset, int count)
-        {
-            token.ThrowIfCancellationRequested();
-            int read = source.Read(buffer, offset, count);
-            progress(read);
-            return read;
-        }
-        public override bool CanRead => true;
-        public override bool CanSeek => false;
-        public override bool CanWrite => false;
-        public override long Length => throw new NotSupportedException();
-        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
-        public override void Flush() => throw new NotSupportedException();
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-    }
-
-    private sealed class ZipExtractionProgress(CancellationToken token, Action<long> report) :
-        IProgress<SharpCompress.Common.ProgressReport>
-    {
-        public void Report(SharpCompress.Common.ProgressReport value)
-        {
-            token.ThrowIfCancellationRequested();
-            report(value.BytesTransferred);
         }
     }
 }

@@ -124,11 +124,11 @@ async Task CheckRoundTrip()
             input.CopyTo(combined);
         }
         combined.Position = 0;
-        using var archive7z = SharpCompress.Archives.SevenZip.SevenZipArchive.OpenArchive(combined,
-            new() { Password = sevenZipPassword });
+        using var archive7z = new SevenZipWriterNative.Reader(combined, ArchiveCreation.Format.SevenZip, sevenZipPassword);
         using var original = File.OpenRead(binary);
-        using var restored = archive7z.Entries.Single().OpenEntryStream();
-        Require(SHA256.HashData(original).SequenceEqual(SHA256.HashData(restored)), "Encrypted 7z content changed.");
+        using var restored = new MemoryStream();
+        archive7z.Extract(_ => restored);
+        Require(SHA256.HashData(original).SequenceEqual(SHA256.HashData(restored.ToArray())), "Encrypted 7z content changed.");
     }
     var sevenZipStats = sevenZipProgress.GetSnapshot();
     Require(sevenZipStats.InputBytes == sevenZipStats.TotalBytes && sevenZipStats.FilesRead == 1,
@@ -167,8 +167,9 @@ void CheckSevenZipJunction(string source, string extra, string unicode, ArchiveC
 
     void CheckContents(string path)
     {
-        using var archive = SharpCompress.Archives.SevenZip.SevenZipArchive.OpenArchive(path);
-        var keys = archive.Entries.Select(entry => entry.Key?.Replace('\\', '/')).OfType<string>().ToArray();
+        using var input = File.OpenRead(path);
+        using var archive = new SevenZipWriterNative.Reader(input, ArchiveCreation.Format.SevenZip);
+        var keys = archive.Entries.Select(entry => entry.Key.Replace('\\', '/')).ToArray();
         Require(keys.Contains(Path.GetRelativePath(root, unicode).Replace('\\', '/')) &&
             keys.Contains(Path.GetFileName(extra)) &&
             keys.All(name => !name.Contains("/loop", StringComparison.Ordinal)), "7z input or junction handling.");
