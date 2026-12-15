@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using FastExplorer.Helpers;
 using FastExplorer.Models;
 using FastExplorer.Services;
 using FastExplorer.ViewModels.Pages;
@@ -176,6 +177,33 @@ internal static partial class Program
                 Run(vm.NavigateToDirectoryAsync(destination)); Run(InitialTags(vm));
                 Assert(resets == 1 && individual == 0 && complete && vm.Items.Count == 650,
                     "Navigation from an empty folder must also show all destination rows at once.");
+            }
+            finally { Cleanup(vm); }
+        });
+
+        audit("restored Downloads publishes grouped rows in one reset", () =>
+        {
+            var downloads = KnownFolderDisplayNames.GetPath("Downloads");
+            if (string.IsNullOrEmpty(downloads))
+                downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+            if (!Directory.Exists(downloads) || !new FileSystemService().GetItems(downloads).Any())
+            {
+                Console.WriteLine("SKIP: Downloads has no listable entries.");
+                return;
+            }
+
+            var vm = new NavigationSnapshotProbe(settings);
+            typeof(ExplorerViewModel).GetMethod("RestoreInitialPath", Private)!.Invoke(vm, [downloads]);
+            var changes = new List<(NotifyCollectionChangedAction Action, int Count)>();
+            vm.Items.CollectionChanged += (_, e) => changes.Add((e.Action, vm.Items.Count));
+            try
+            {
+                Run(vm.NavigateToDirectoryAsync(downloads));
+                Run(InitialTags(vm));
+                Assert(vm.IsDownloadsView && vm.IsGroupingEnabled && vm.Items.Count > 0,
+                    "The restored Downloads tab loads with date grouping.");
+                Assert(changes.SequenceEqual([(NotifyCollectionChangedAction.Reset, vm.Items.Count)]),
+                    "The restored Downloads tab must publish every row in a single reset.");
             }
             finally { Cleanup(vm); }
         });

@@ -939,8 +939,6 @@ namespace FastExplorer.ViewModels.Pages
             bool isNetworkContainer = NetworkBrowserService.IsNetworkContainer(path);
             // ホームの表示状態が後から更新されても、移動元の履歴を失わない。
             var networkOriginPath = CurrentPath;
-            bool publishNavigationSnapshot = !NavigationPathIdentity.Equals(CurrentPath, path) &&
-                !isNetworkContainer && Items is FileSystemItemCollection;
             // shell:で始まる特殊なパス（ごみ箱、ネットワークなど）の場合は、パス検証をスキップ
             bool isShellPath = path.StartsWith(ShellPrefix, StringComparison.OrdinalIgnoreCase);
             bool isTagPath = path.StartsWith(TagPrefix, StringComparison.OrdinalIgnoreCase);
@@ -948,6 +946,9 @@ namespace FastExplorer.ViewModels.Pages
                 NetworkBrowserService.IsRemoteFileSystemPath(path);
             bool isRecycleBinPath = string.Equals(path, "shell:RecycleBinFolder", StringComparison.OrdinalIgnoreCase);
             bool isDownloadsPath = IsDownloadsPath(path);
+            // 復元済みのダウンロードタブはパスだけ設定済みなので、初回も日付グループをまとめて公開する。
+            bool publishNavigationSnapshot = !isNetworkContainer && Items is FileSystemItemCollection &&
+                (!NavigationPathIdentity.Equals(CurrentPath, path) || (isDownloadsPath && Items.Count == 0));
             bool refreshingDownloadsView = forceRefresh && IsDownloadsView &&
                 NavigationPathIdentity.Equals(networkOriginPath, path);
             
