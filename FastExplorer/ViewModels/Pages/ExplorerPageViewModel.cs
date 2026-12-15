@@ -1113,24 +1113,27 @@ namespace FastExplorer.ViewModels.Pages
             Func<ExplorerTab?> getSelectedTab,
             Action<ExplorerTab?> setSelectedTab)
         {
-            // Removal can change the bound selection synchronously. Remember the original
-            // selection before the TabView chooses an adjacent item from another group.
             var selected = getSelectedTab();
             var closedTab = CaptureClosedTab(tabs, removedTab, removedIndex);
+            // タブの削除中も SelectedContent を維持する。
+            // 選択内容が空になると、そのテンプレート内にあるサイドタブの項目バインディングが外れる。
+            if (selected == removedTab)
+                setSelectedTab(FindTabAfterRemoval(tabs, removedIndex, removedTab.GroupId, beforeRemoval: true));
             CleanupTab(removedTab);
             tabs.RemoveAt(removedIndex);
             RecordClosedTab(closedTab);
-            if (selected == removedTab)
-                setSelectedTab(FindTabAfterRemoval(tabs, removedIndex, removedTab.GroupId));
-            else if (selected != null && tabs.Contains(selected)) setSelectedTab(selected);
+            if (selected != null && selected != removedTab && tabs.Contains(selected)) setSelectedTab(selected);
         }
 
-        private static ExplorerTab? FindTabAfterRemoval(IList<ExplorerTab> tabs, int removedIndex, string? groupId)
+        private static ExplorerTab? FindTabAfterRemoval(IList<ExplorerTab> tabs, int removedIndex, string? groupId,
+            bool beforeRemoval = false)
         {
+            int nextIndex = removedIndex + (beforeRemoval ? 1 : 0);
             var next = string.IsNullOrEmpty(groupId) ? null
-                : tabs.Skip(removedIndex).FirstOrDefault(t => t.GroupId == groupId)
+                : tabs.Skip(nextIndex).FirstOrDefault(t => t.GroupId == groupId)
                     ?? tabs.Take(removedIndex).LastOrDefault(t => t.GroupId == groupId);
-            return next ?? tabs.ElementAtOrDefault(removedIndex) ?? tabs.LastOrDefault();
+            return next ?? tabs.ElementAtOrDefault(nextIndex)
+                ?? (beforeRemoval ? tabs.ElementAtOrDefault(removedIndex - 1) : tabs.LastOrDefault());
         }
 
         /// <summary>
@@ -2173,8 +2176,8 @@ namespace FastExplorer.ViewModels.Pages
                 var leftIndex = leftPaneTabs.IndexOf(tab);
                 if (leftIndex > 0)
                 {
-                    RemoveTabsInRange(leftPaneTabs, 0, leftIndex, CleanupTab);
                     SelectedLeftPaneTab = tab;
+                    RemoveTabsInRange(leftPaneTabs, 0, leftIndex, CleanupTab);
                     ActivePane = ActivePaneLeft;
                     return;
                 }
@@ -2183,8 +2186,8 @@ namespace FastExplorer.ViewModels.Pages
                 var rightIndex = rightPaneTabs.IndexOf(tab);
                 if (rightIndex > 0)
                 {
-                    RemoveTabsInRange(rightPaneTabs, 0, rightIndex, CleanupTab);
                     SelectedRightPaneTab = tab;
+                    RemoveTabsInRange(rightPaneTabs, 0, rightIndex, CleanupTab);
                     ActivePane = ActivePaneRight;
                 }
             }
@@ -2194,8 +2197,8 @@ namespace FastExplorer.ViewModels.Pages
                 var index = tabs.IndexOf(tab);
                 if (index > 0)
                 {
-                    RemoveTabsInRange(tabs, 0, index, CleanupTab);
                     SelectedTab = tab;
+                    RemoveTabsInRange(tabs, 0, index, CleanupTab);
                 }
             }
         }
@@ -2221,8 +2224,8 @@ namespace FastExplorer.ViewModels.Pages
                     var count = leftPaneTabs.Count;
                     if (leftIndex < count - 1)
                     {
-                        RemoveTabsInRange(leftPaneTabs, leftIndex + 1, count, CleanupTab);
                         SelectedLeftPaneTab = tab;
+                        RemoveTabsInRange(leftPaneTabs, leftIndex + 1, count, CleanupTab);
                         ActivePane = ActivePaneLeft;
                     }
                     return;
@@ -2235,8 +2238,8 @@ namespace FastExplorer.ViewModels.Pages
                     var count = rightPaneTabs.Count;
                     if (rightIndex < count - 1)
                     {
-                        RemoveTabsInRange(rightPaneTabs, rightIndex + 1, count, CleanupTab);
                         SelectedRightPaneTab = tab;
+                        RemoveTabsInRange(rightPaneTabs, rightIndex + 1, count, CleanupTab);
                         ActivePane = ActivePaneRight;
                     }
                 }
@@ -2250,8 +2253,8 @@ namespace FastExplorer.ViewModels.Pages
                     var count = tabs.Count;
                     if (index < count - 1)
                     {
-                        RemoveTabsInRange(tabs, index + 1, count, CleanupTab);
                         SelectedTab = tab;
+                        RemoveTabsInRange(tabs, index + 1, count, CleanupTab);
                     }
                 }
             }
@@ -2275,6 +2278,7 @@ namespace FastExplorer.ViewModels.Pages
                 var leftIndex = leftPaneTabs.IndexOf(tab);
                 if (leftIndex >= 0)
                 {
+                    SelectedLeftPaneTab = tab;
                     // 左側を削除してから右側を削除
                     if (leftIndex > 0)
                         RemoveTabsInRange(leftPaneTabs, 0, leftIndex, CleanupTab);
@@ -2282,7 +2286,6 @@ namespace FastExplorer.ViewModels.Pages
                     var count = leftPaneTabs.Count;
                     if (newIndex >= 0 && newIndex < count - 1)
                         RemoveTabsInRange(leftPaneTabs, newIndex + 1, count, CleanupTab);
-                    SelectedLeftPaneTab = tab;
                     return;
                 }
 
@@ -2290,6 +2293,7 @@ namespace FastExplorer.ViewModels.Pages
                 var rightIndex = rightPaneTabs.IndexOf(tab);
                 if (rightIndex >= 0)
                 {
+                    SelectedRightPaneTab = tab;
                     // 左側を削除してから右側を削除
                     if (rightIndex > 0)
                         RemoveTabsInRange(rightPaneTabs, 0, rightIndex, CleanupTab);
@@ -2297,7 +2301,6 @@ namespace FastExplorer.ViewModels.Pages
                     var count = rightPaneTabs.Count;
                     if (newIndex >= 0 && newIndex < count - 1)
                         RemoveTabsInRange(rightPaneTabs, newIndex + 1, count, CleanupTab);
-                    SelectedRightPaneTab = tab;
                 }
             }
             else
@@ -2306,6 +2309,7 @@ namespace FastExplorer.ViewModels.Pages
                 var index = tabs.IndexOf(tab);
                 if (index >= 0)
                 {
+                    SelectedTab = tab;
                     // 左側を削除してから右側を削除
                     if (index > 0)
                         RemoveTabsInRange(tabs, 0, index, CleanupTab);
@@ -2313,7 +2317,6 @@ namespace FastExplorer.ViewModels.Pages
                     var count = tabs.Count;
                     if (newIndex >= 0 && newIndex < count - 1)
                         RemoveTabsInRange(tabs, newIndex + 1, count, CleanupTab);
-                    SelectedTab = tab;
                 }
             }
         }

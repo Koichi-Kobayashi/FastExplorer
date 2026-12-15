@@ -149,6 +149,14 @@ public partial class SideTabStrip : UserControl
         return base.MeasureOverride(constraint);
     }
 
+    private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        // 所属変更では、選択中の行がいったん削除され、挿入し直されることがある。
+        // 一覧の選択が復元されるまで、タブ側の選択内容を維持する。
+        if (!_updatingGroupSelection && ReferenceEquals(e.OriginalSource, TabList))
+            TabList.GetBindingExpression(Selector.SelectedItemProperty)?.UpdateSource();
+    }
+
     private void Tabs_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (Mode != TabDisplayMode.Side || Keyboard.Modifiers != ModifierKeys.None ||
@@ -231,9 +239,21 @@ public partial class SideTabStrip : UserControl
         // new row's layout and any saved-offset restoration before revealing it.
         Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
         {
-            if (IsLoaded && IsVisible && Mode == TabDisplayMode.Side &&
-                Owner.Items.Count > previousCount && Owner.SelectedItem is ExplorerTab tab)
+            if (!IsLoaded || !IsVisible || Mode != TabDisplayMode.Side ||
+                Owner.Items.Count <= previousCount || Owner.SelectedItem is not ExplorerTab tab)
+                return;
+
+            // 新しい行を表示するとセクションが実体化し、一覧全体の推定高さが変わることがある。
+            // 追加前の位置への復元を抑え、新しい行を表示した位置を保存する。
+            bool restoring = _restoring;
+            _restoring = true;
+            try
+            {
                 TabList.ScrollIntoView(tab);
+                TabList.UpdateLayout();
+                StoreOffset();
+            }
+            finally { _restoring = restoring; }
         }));
     }
 
@@ -357,12 +377,17 @@ public partial class SideTabStrip : UserControl
         // Wait until restored or recreated tab items have their final layout.
         _restoreOperation = Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
         {
+            _groupLayoutOffset = null;
             if (_scroll != null && IsVisible && Owner.Items.Count > 0)
             {
                 var settings = SettingsService?.GetSettings();
                 var saved = (IsRightPane ? settings?.RightSideTabVerticalOffset : settings?.LeftSideTabVerticalOffset) ?? 0;
-                _scroll.ScrollToVerticalOffset(double.IsFinite(saved) ? Math.Clamp(saved, 0, _scroll.ScrollableHeight) : 0);
-                _scroll.UpdateLayout();
+                double offset = double.IsFinite(saved) ? Math.Clamp(saved, 0, _scroll.ScrollableHeight) : 0;
+                if (_scroll.VerticalOffset != offset)
+                {
+                    _scroll.ScrollToVerticalOffset(offset);
+                    _scroll.UpdateLayout();
+                }
                 StoreOffset();
             }
             _restoring = false;
@@ -372,9 +397,20 @@ public partial class SideTabStrip : UserControl
     private void ScrollChanged(object sender, ScrollChangedEventArgs e)
     {
         ClearDropFeedback();
-        if (!IsVisible || _restoring || Mode != TabDisplayMode.Side) return;
+        if (!IsVisible || Mode != TabDisplayMode.Side) return;
         // A detached viewer can report offset zero while its replacement is being constructed.
         if (!ReferenceEquals(e.OriginalSource, _scroll) || _scroll?.IsDescendantOf(TabList) != true) return;
+        if (_groupLayoutOffset is double offset && e.VerticalChange != 0)
+        {
+            _groupLayoutOffset = null;
+            double target = Math.Clamp(offset, 0, _scroll.ScrollableHeight);
+            // ScrollViewer のスクロール指示を待つと、推定位置が一フレーム描画されることがある。
+            // 同じレイアウト処理中にパネルへ位置を適用する。
+            if (Math.Abs(target - e.VerticalOffset) > .5 &&
+                FindChildren<VirtualizingStackPanel>(TabList).FirstOrDefault(panel => ReferenceEquals(panel.ScrollOwner, _scroll)) is { } panel)
+                panel.SetVerticalOffset(target);
+        }
+        if (_restoring) return;
         if (e.ExtentHeightChange != 0) QueueRestore();
         else StoreOffset();
     }

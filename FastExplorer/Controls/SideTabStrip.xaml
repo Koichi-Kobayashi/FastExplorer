@@ -100,7 +100,8 @@
       ScrollViewer.CanContentScroll="True"
       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
       ScrollViewer.VerticalScrollBarVisibility="Auto"
-      SelectedItem="{Binding Owner.SelectedItem, ElementName=Strip, Mode=TwoWay}"
+      SelectedItem="{Binding Owner.SelectedItem, ElementName=Strip, Mode=TwoWay, UpdateSourceTrigger=Explicit}"
+      SelectionChanged="Tabs_SelectionChanged"
       VirtualizingPanel.IsVirtualizing="True"
       VirtualizingPanel.IsVirtualizingWhenGrouping="True"
       VirtualizingPanel.ScrollUnit="Pixel"
@@ -110,6 +111,26 @@
              outside the viewport, still inside the list's drop surface. -->
         <Style TargetType="ui:PassiveScrollViewer" BasedOn="{StaticResource {x:Type ScrollViewer}}">
           <Setter Property="Margin" Value="0,0,0,16" />
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="ui:PassiveScrollViewer">
+                <Grid>
+                  <ScrollContentPresenter x:Name="PART_ScrollContentPresenter"
+                    Margin="{TemplateBinding Padding}" CanContentScroll="{TemplateBinding CanContentScroll}" />
+                  <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right"
+                    Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}"
+                    Value="{TemplateBinding VerticalOffset}" />
+                </Grid>
+                <ControlTemplate.Triggers>
+                  <!-- Auto は Measure 中に ComputedVerticalScrollBarVisibility を一時的に非表示にする。
+                       縦バーの表示判定には、つまみと同じ確定済みのスクロール範囲を使う。 -->
+                  <Trigger Property="ScrollableHeight" Value="0">
+                    <Setter TargetName="PART_VerticalScrollBar" Property="Visibility" Value="Collapsed" />
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
         </Style>
       </ListBox.Resources>
       <ListBox.GroupStyle>

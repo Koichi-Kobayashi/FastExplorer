@@ -88,8 +88,9 @@ internal static partial class Program
             }
             else if (args.Contains("--side-tab-performance"))
             {
+                ConfigureLayoutTheme(app, "Light");
                 ConfigurePageResources(app);
-                CheckSideTabVirtualization(service, args.Contains("--baseline"));
+                CheckSideTabVirtualization(service, args.Contains("--baseline"), args.Contains("--legacy-scroll-template"));
             }
             else if (args.Contains("--side-tab-keys-only"))
             {
@@ -99,7 +100,7 @@ internal static partial class Program
             }
             else if (args.Contains("--side-tab-scroll-only"))
             {
-                CheckLayout(app, service, "Light");
+                CheckLayout(app, service, args.Contains("--dark") ? "Dark" : "Light");
                 ConfigurePageResources(app);
                 CheckSplitSideTabScroll(service);
             }
@@ -621,6 +622,7 @@ internal static partial class Program
                     if (theme == "Light") CheckNavigationFocusLayouts(root, service);
                     CheckHomeItemAutomation(service, root);
                     CheckPage(app, service, theme);
+                    CheckSplitSideTabScroll(service);
                     CheckNetworkDevices(app, root, theme);
                     CheckDisplayDensity(app, root);
                     CheckTabFileDrops(root, theme);
@@ -868,7 +870,7 @@ internal static partial class Program
         }
     }
 
-    private static void CheckLayout(Application app, WindowSettingsService service, string theme)
+    private static void ConfigureLayoutTheme(Application app, string theme)
     {
         app.Resources.MergedDictionaries.Clear();
         app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse(
@@ -883,6 +885,11 @@ internal static partial class Program
         Type.GetType("Wpf.Ui.Appearance.ApplicationThemeManager, Wpf.Ui")!.GetMethods()
             .Single(m => m.Name == "Apply" && m.GetParameters().Length == 3)
             .Invoke(null, new object[] { Enum.Parse(themeType, theme), Type.Missing, false });
+    }
+
+    private static void CheckLayout(Application app, WindowSettingsService service, string theme)
+    {
+        ConfigureLayoutTheme(app, theme);
         var settings = service.GetSettings();
         settings.LeftSideTabWidth = 180; settings.RightSideTabWidth = 220;
         settings.LeftSideTabVerticalOffset = 160; settings.RightSideTabVerticalOffset = 240;

@@ -167,7 +167,9 @@ internal static partial class Program
                         "Side plus follows the preference, expands its target and selects in its own pane");
                     var row = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(added);
                     var y = row.TranslatePoint(new Point(), scroll).Y;
-                    Assert(y >= -.5 && y + row.ActualHeight <= scroll.ViewportHeight + 1, "New tab is visible after saved-offset restoration");
+                    Assert(y >= -.5 && y + row.ActualHeight <= scroll.ViewportHeight + 1,
+                        $"New tab is visible after saved-offset restoration ({theme}, afterSelected={afterSelected}, " +
+                        $"row={y:F1}..{y + row.ActualHeight:F1}, viewport={scroll.ViewportHeight:F1}, offset={scroll.VerticalOffset:F1})");
                     Geometry(strip, true);
                     // The trailing list gutter remains an ungrouped append target, but plus is not a drop target.
                     group.IsExpanded = false; Pump();

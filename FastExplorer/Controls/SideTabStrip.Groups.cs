@@ -25,6 +25,10 @@ public partial class SideTabStrip
     private readonly HashSet<ExplorerTab> _groupTabs = new();
     private ListCollectionView? _groupView;
     private DispatcherOperation? _groupRefresh;
+    private ExplorerTab? _pendingRegroup;
+    private bool _rebuildGroups;
+    private bool _updatingGroupSelection;
+    private double? _groupLayoutOffset;
     private TabGroup? _dragGroup;
     private Point _groupDragStart;
     private bool _groupDragFinished;
@@ -38,7 +42,7 @@ public partial class SideTabStrip
         if (_groupTabsSource != null) _groupTabsSource.CollectionChanged += GroupTabs_Changed;
         RefreshGroupTabSubscriptions();
         // Prepare sections during Loaded, before the first frame can show raw tab items.
-        RefreshGroups();
+        UpdateGroups(null);
     }
 
     private void DetachGroups()
@@ -51,6 +55,9 @@ public partial class SideTabStrip
         _groupTabs.Clear();
         _groupRefresh?.Abort();
         _groupRefresh = null;
+        _pendingRegroup = null;
+        _rebuildGroups = false;
+        _groupLayoutOffset = null;
         _dragGroup = null;
     }
 
@@ -59,14 +66,47 @@ public partial class SideTabStrip
     private void GroupTabs_Changed(object? sender, NotifyCollectionChangedEventArgs e)
     {
         ClearDropFeedback();
-        RefreshGroupTabSubscriptions();
-        // ListCollectionView removes the row from its existing section. Rebuilding the groups
-        // also resets the virtualizing panel, which can move the viewport before it is restored.
-        if (e.Action != NotifyCollectionChangedAction.Remove && (Owner as TabView)?.TabGroups?.Any() == true)
+        if (e.Action != NotifyCollectionChangedAction.Move)
+            RefreshGroupTabSubscriptions();
+        // ListCollectionView は行の削除とセクション内の移動を反映する。
+        // セクションをまたぐ移動で表示順が変わる場合は、セクションの順序も更新する。
+        if (e.Action == NotifyCollectionChangedAction.Remove ||
+            (Owner as TabView)?.TabGroups?.Any() != true ||
+            IsMoveWithinSection(e) ||
+            e.Action == NotifyCollectionChangedAction.Add && e.NewItems is [ExplorerTab added] &&
+                string.IsNullOrEmpty(added.GroupId))
+            return;
+
+        // グループに属さない行は単独のセクションとして扱う。
+        // 所属変更と同じ処理で、新しい位置に挿入し直す。
+        if (e.Action == NotifyCollectionChangedAction.Move && e.NewItems is [ExplorerTab tab] &&
+            (string.IsNullOrEmpty(tab.GroupId) || ReferenceEquals(tab, _pendingRegroup)))
+            QueueGroupUpdate(tab);
+        else
             QueueGroupRefresh();
     }
 
-    private void GroupMembership_Changed(object? sender, PropertyChangedEventArgs e) { ClearDropFeedback(); QueueGroupRefresh(); }
+    private bool IsMoveWithinSection(NotifyCollectionChangedEventArgs e)
+    {
+        if (e.Action != NotifyCollectionChangedAction.Move ||
+            e.NewItems is not [ExplorerTab { GroupId: { Length: > 0 } groupId }] ||
+            _groupTabsSource is not IList<ExplorerTab> tabs)
+            return false;
+
+        int last = Math.Max(e.OldStartingIndex, e.NewStartingIndex);
+        for (int i = Math.Min(e.OldStartingIndex, e.NewStartingIndex); i <= last; i++)
+        {
+            if (tabs[i].GroupId != groupId) return false;
+        }
+        // 所属の変更は GroupMembership_Changed が別途更新を予約する。
+        return true;
+    }
+
+    private void GroupMembership_Changed(object? sender, PropertyChangedEventArgs e)
+    {
+        ClearDropFeedback();
+        QueueGroupUpdate(sender as ExplorerTab);
+    }
 
     private void RefreshGroupTabSubscriptions()
     {
@@ -84,24 +124,36 @@ public partial class SideTabStrip
         }
     }
 
-    private void QueueGroupRefresh()
+    private void QueueGroupRefresh() => QueueGroupUpdate(null);
+
+    private void QueueGroupUpdate(ExplorerTab? tab)
     {
+        if (tab == null || _pendingRegroup != null && !ReferenceEquals(_pendingRegroup, tab))
+            _rebuildGroups = true;
+        else
+            _pendingRegroup = tab;
         if (_groupRefresh?.Status == DispatcherOperationStatus.Pending) return;
         // Batch membership transactions, but finish before layout/render instead of idle.
         _groupRefresh = Dispatcher.BeginInvoke(DispatcherPriority.DataBind, new Action(() =>
         {
             _groupRefresh = null;
-            RefreshGroups();
+            var item = _rebuildGroups ? null : _pendingRegroup;
+            _pendingRegroup = null;
+            _rebuildGroups = false;
+            if (IsVisible && Mode == TabDisplayMode.Side)
+                _groupLayoutOffset = _scroll?.VerticalOffset;
+            UpdateGroups(item);
         }));
     }
 
-    private void RefreshGroups()
+    private void UpdateGroups(ExplorerTab? regroup)
     {
         if (!IsLoaded || Owner is not TabView view || Owner.ItemsSource is not IList source) return;
         ClearDropFeedback();
         var selected = Owner.SelectedItem;
         bool restoring = _restoring;
         _restoring = true;
+        _updatingGroupSelection = true;
         try
         {
             if (view.TabGroups?.Any(g => !string.IsNullOrEmpty(g.Id)) != true)
@@ -113,21 +165,43 @@ public partial class SideTabStrip
             {
                 if (_groupView == null || !ReferenceEquals(_groupView.SourceCollection, source))
                     _groupView = new ListCollectionView(source);
-                using (_groupView.DeferRefresh())
+                if (!TryRegroupItem(regroup, source))
                 {
-                    _groupView.GroupDescriptions.Clear();
-                    _groupView.GroupDescriptions.Add(new PropertyGroupDescription(null, new GroupNameConverter(view)));
-                    // Refresh memberships in one guarded pass. Live grouping asynchronously
-                    // removes/reinserts a selected item and can clear the owner's selection.
-                    _groupView.IsLiveGrouping = false;
+                    using (_groupView.DeferRefresh())
+                    {
+                        _groupView.GroupDescriptions.Clear();
+                        _groupView.GroupDescriptions.Add(new PropertyGroupDescription(null, new GroupNameConverter(view)));
+                        // 移動処理が完了してから、所属の変更をビューに反映する。
+                        _groupView.IsLiveGrouping = false;
+                    }
                 }
                 TabList.SetCurrentValue(ItemsControl.ItemsSourceProperty, _groupView);
             }
             Owner.SetCurrentValue(TabControl.SelectedItemProperty, selected);
             TabList.SetCurrentValue(ListBox.SelectedItemProperty, selected);
         }
-        finally { _restoring = restoring; }
+        finally
+        {
+            _restoring = restoring;
+            _updatingGroupSelection = false;
+        }
         QueueRestore();
+    }
+
+    private bool TryRegroupItem(ExplorerTab? tab, IList source)
+    {
+        if (tab == null || !source.Contains(tab) ||
+            _groupView?.GroupDescriptions is not [PropertyGroupDescription { Converter: GroupNameConverter names }])
+            return false;
+
+        _groupView.EditItem(tab);
+        names.InvalidateMembership(tab);
+        // CommitEdit は変更した行だけを取り除き、新しいセクションに挿入する。
+        _groupView.CommitEdit();
+        // 所属タブが離れた位置に並んでいると、先頭の所属タブが移動してセクションの表示順が変わることがある。
+        // ビューと元の一覧から求めた順序が一致しない場合だけ、ビューを再構築する。
+        return _groupView.Cast<ExplorerTab>()
+            .SequenceEqual(source.Cast<ExplorerTab>().GroupBy(names.SectionFor).SelectMany(section => section));
     }
 
     // View-only sections reference native definitions; each ungrouped tab retains its own slot.
@@ -144,14 +218,15 @@ public partial class SideTabStrip
         private readonly Dictionary<TabGroup, SideGroupSection> _sections = new();
         private readonly ConditionalWeakTable<ExplorerTab, SideGroupSection> _memberships = new();
 
-        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => SectionFor((ExplorerTab)value);
+
+        public void InvalidateMembership(ExplorerTab tab) => _memberships.Remove(tab);
+
+        public SideGroupSection SectionFor(ExplorerTab tab)
         {
-            var tab = (ExplorerTab)value;
-            // This is a non-live grouped view. WPF processes Move using the groups it
-            // already contains; reading a newly written GroupId here makes it move an
-            // item inside a destination group which does not contain that item yet.
-            // Keep the view's membership stable until RefreshGroups replaces this
-            // converter after the complete native membership/order transaction.
+            // ライブグループ化を使わないビューでは、WPF は現在の所属を前提に Move を処理する。
+            // 移動先に行が登録される前に新しい GroupId を参照すると、移動先のセクション内で
+            // 未登録の行を移動しようとするため、移動処理が完了するまでビュー上の所属を維持する。
             if (_memberships.TryGetValue(tab, out var membership)) return membership;
             var group = ResolveGroup(owner, tab.GroupId);
             var section = group == null ? new SideGroupSection(null) : GetGroupSection(group);

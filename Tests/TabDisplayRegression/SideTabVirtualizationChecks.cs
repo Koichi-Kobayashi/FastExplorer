@@ -10,7 +10,7 @@ using Window = System.Windows.Window;
 
 internal static partial class Program
 {
-    private static void CheckSideTabVirtualization(WindowSettingsService service, bool baseline)
+    private static void CheckSideTabVirtualization(WindowSettingsService service, bool baseline, bool legacyScrollTemplate)
     {
         var settings = service.GetSettings();
         foreach (var grouped in new[] { false, true })
@@ -33,6 +33,14 @@ internal static partial class Program
                 }
                 var owner = new TabView { ItemsSource = tabs, TabGroups = groups, SelectedItem = tabs[0] };
                 var strip = new SideTabStrip { Owner = owner, Mode = TabDisplayMode.Side, SettingsService = service };
+                if (legacyScrollTemplate)
+                {
+                    // 同じ実行ファイルで旧 WPF UI テンプレートと性能を比較する。
+                    var list = (ListBox)strip.FindName("TabList");
+                    var style = new Style(typeof(PassiveScrollViewer), (Style)strip.FindResource(typeof(ScrollViewer)));
+                    style.Setters.Add(new Setter(FrameworkElement.MarginProperty, new Thickness(0, 0, 0, 16)));
+                    list.Resources[typeof(PassiveScrollViewer)] = style;
+                }
                 settings.LeftSideTabVerticalOffset = 0;
                 var window = new Window
                 {
@@ -49,6 +57,10 @@ internal static partial class Program
                     long bytes = GC.GetAllocatedBytesForCurrentThread() - allocated;
                     var list = (ListBox)strip.FindName("TabList");
                     var scroll = Child<ScrollViewer>(list)!;
+                    if (run == 0)
+                        Assert(scroll is PassiveScrollViewer &&
+                            scroll.Template.TargetType == (legacyScrollTemplate ? typeof(ScrollViewer) : typeof(PassiveScrollViewer)),
+                            "The performance run exercises the requested WPF UI scroll template");
                     int initialRows = Descendants<ListBoxItem>(list).Count();
                     if (!baseline)
                     {
