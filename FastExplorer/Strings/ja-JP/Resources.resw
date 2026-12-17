@@ -1332,6 +1332,10 @@ Ctrl+C・X・V：コピー・切り取り・貼り付け / Ctrl+Z・Y：元に�
   <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>高精度タッチパッドで右にスワイプすると戻り、左にスワイプすると進みます。</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>2026年10月4日以降のGit履歴を、バージョンタグごとにまとめています。新しい順に表示しています。</value></data>
+  <data name="Guide1141Body" xml:space="preserve"><value>• ZIPファイルの展開に、アプリに同梱の7-Zipを使用するようにしました。
+• 縦タブを並べ替えたり閉じたりしたときに、スクロールバーがちらつく問題を修正しました。
+• 縦タブの右クリックメニューで文字の太さを統一しました。
+• 復元したダウンロードタブを初めて表示するときに、ファイル一覧をまとめて表示するようにしました。</value></data>
   <data name="Guide1140Body" xml:space="preserve"><value>• 起動処理を最適化し、ウィンドウが開くまでの待ち時間を短縮しました。
 • 起動時のファイル一覧の表示を高速化し、ナビゲーションメニューと同時に表示するようにしました。
 • お気に入りを画面の準備と並行して読み込み、ピン留めした項目を起動時の画面に表示するようにしました。</value></data>

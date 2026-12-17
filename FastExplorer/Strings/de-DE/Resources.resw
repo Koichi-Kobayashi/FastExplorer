@@ -1270,6 +1270,10 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>Wischen Sie auf einem Präzisionstouchpad nach rechts, um zurückzugehen, oder nach links, um vorwärtszugehen.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Git-Änderungen seit dem 4. Oktober 2026, nach Versions-Tag gruppiert, neueste zuerst.</value></data>
+  <data name="Guide1141Body" xml:space="preserve"><value>• ZIP-Dateien werden jetzt mit dem mitgelieferten 7-Zip entpackt.
+• Das Flackern der Bildlaufleiste beim Umsortieren oder Schließen vertikaler Tabs wurde behoben.
+• Die Schriftstärke im Kontextmenü vertikaler Tabs wurde vereinheitlicht.
+• Beim ersten Öffnen eines wiederhergestellten Downloads-Tabs wird die Dateiliste jetzt auf einmal angezeigt.</value></data>
   <data name="Guide1140Body" xml:space="preserve"><value>• Der Start wurde optimiert, damit sich das Fenster schneller öffnet.
 • Die erste Dateiliste wird schneller geladen und erscheint zusammen mit dem Navigationsmenü.
 • Favoriten werden geladen, während die Oberfläche vorbereitet wird, damit angeheftete Elemente gleich beim Start sichtbar sind.</value></data>

@@ -1270,6 +1270,10 @@ Esta acción no se puede deshacer.</value>
   <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>En un panel táctil de precisión, desliza dos dedos hacia la derecha para retroceder o hacia la izquierda para avanzar.</value></data>
   <!-- ここから下は更新履歴の定義です。 -->
   <data name="GuideHistoryNote" xml:space="preserve"><value>Cambios de Git desde el 4 de octubre de 2026, agrupados por etiqueta de versión, del más reciente al más antiguo.</value></data>
+  <data name="Guide1141Body" xml:space="preserve"><value>• Los archivos ZIP ahora se extraen con la versión incluida de 7-Zip.
+• Se corrigió el parpadeo de la barra de desplazamiento al reordenar o cerrar pestañas verticales.
+• Se unificó el grosor del texto en el menú contextual de las pestañas verticales.
+• Al abrir por primera vez una pestaña de Descargas restaurada, la lista de archivos se muestra de una sola vez.</value></data>
   <data name="Guide1140Body" xml:space="preserve"><value>• Optimizamos el inicio para que la ventana se abra antes.
 • La lista inicial de archivos se carga más rápido y aparece junto con el menú de navegación.
 • Los favoritos se cargan mientras se prepara la interfaz, por lo que los elementos anclados aparecen desde el inicio.</value></data>
