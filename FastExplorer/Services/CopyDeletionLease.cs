@@ -37,7 +37,10 @@ internal sealed class CopyDeletionLease : IDisposable
         catch (Win32Exception ex) { throw new IOException("削除する対象を保護できませんでした。", ex); }
     }
 
-    private CopyDeletionLease(string path, bool renameOnly, bool deleteDirectory = false)
+    internal static CopyDeletionLease OpenForPermanentDeletion(string path)
+        => new(path, renameOnly: true, permanent: true);
+
+    private CopyDeletionLease(string path, bool renameOnly, bool deleteDirectory = false, bool permanent = false)
     {
         _path = Path.GetFullPath(path);
         var attributes = File.GetAttributes(path);
@@ -45,7 +48,9 @@ internal sealed class CopyDeletionLease : IDisposable
         if (deleteDirectory && !IsDirectory && attributes.HasFlag(FileAttributes.ReadOnly))
             throw new IOException("読み取り専用ファイルは削除できません。");
         _handle = CreateFile(FileIdentity.NativePath(path),
-            (IsDirectory || renameOnly ? 0u : 0x80000000u) | 0x10000u | (renameOnly && !(deleteDirectory && attributes.HasFlag(FileAttributes.ReadOnly)) ? 0x80u : 0x180u), renameOnly ? 3u : 1u, IntPtr.Zero, 3,
+            (IsDirectory || renameOnly ? 0u : 0x80000000u) | 0x10000u |
+            (renameOnly && !((deleteDirectory || permanent) && attributes.HasFlag(FileAttributes.ReadOnly)) ? 0x80u : 0x180u),
+            renameOnly && !permanent ? 3u : 1u, IntPtr.Zero, 3,
             0x02000000 | 0x00200000, IntPtr.Zero);
         try
         {
@@ -65,7 +70,9 @@ internal sealed class CopyDeletionLease : IDisposable
 
     internal void DeleteSelectedItem() => DeleteCore(protectNewStreams: false);
 
-    private void DeleteCore(bool protectNewStreams)
+    internal void DeletePermanently() => DeleteCore(protectNewStreams: false, notify: false);
+
+    private void DeleteCore(bool protectNewStreams, bool notify = true)
     {
         // 既存ストリームのロックだけでは、新しい名前のストリーム作成を禁止できない。
         if (protectNewStreams && !_streamNames.Order(StringComparer.Ordinal).SequenceEqual(FileContentHash.GetNamedStreams(_path).Order(StringComparer.Ordinal)))
@@ -81,7 +88,7 @@ internal sealed class CopyDeletionLease : IDisposable
             if (readOnly) SetAttributes(original.Attributes);
             throw new Win32Exception(error);
         }
-        _deleted = true;
+        _deleted = notify;
     }
 
     // パスを開き直さず、検証した実体を移す。既存の保存先は置き換えない。

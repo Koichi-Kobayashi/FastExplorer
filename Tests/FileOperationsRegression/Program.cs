@@ -30,6 +30,12 @@ internal static partial class Program
         typeof(WindowSettingsService).GetField("_preserveUnreadSettings", fields)!.SetValue(sharedSettings, false);
         try
         {
+            if (args.Contains("--permanent-delete"))
+            {
+                CheckPermanentDelete(root);
+                Console.WriteLine($"PASS: {assertions} permanent deletion assertions.");
+                return;
+            }
             if (args.Contains("--delete-performance"))
             {
                 CheckDeletePerformance(root, args.Contains("--expect-background"));

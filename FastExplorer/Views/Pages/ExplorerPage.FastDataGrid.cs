@@ -400,21 +400,17 @@ public partial class ExplorerPage
             if (renamePending && e.Key is not (Key.F2 or Key.Enter)) renameInputRevision++;
             CancelNewItemRename();
             if (e.Key is Key.Back or Key.Delete or Key.Escape) UpdateTypeAheadAfterKey(e.Key);
+            if (e.Key == Key.Delete)
+            {
+                if (rename is null) page.HandleDeleteKey(e, fastGrid, fastGrid.SelectedItems);
+                return;
+            }
             if (Keyboard.Modifiers != ModifierKeys.None) return;
             if (e.Key == Key.F2)
             {
                 e.Handled = true;
                 if (!e.IsRepeat && !targetTab.ViewModel.IsRecycleBinView && !targetTab.ViewModel.IsNetworkContainer)
                     BeginRename(fastGrid);
-                return;
-            }
-            if (e.Key == Key.Delete)
-            {
-                e.Handled = true;
-                // クリックや確認中の選択変更に備え、操作元のペインの行を既存の削除処理に渡す。
-                var command = targetTab.ViewModel.DeleteItemsCommand;
-                if (!e.IsRepeat && fastGrid.SelectedItems.Count > 0 && command.CanExecute(null))
-                    await command.ExecuteAsync(fastGrid.SelectedItems.OfType<FileSystemItem>().ToList());
                 return;
             }
             if (e.Key != Key.Enter || fastGrid.SelectedItem is not FileSystemItem item) return;

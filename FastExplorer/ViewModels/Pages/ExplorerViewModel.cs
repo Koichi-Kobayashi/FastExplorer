@@ -3301,7 +3301,8 @@ namespace FastExplorer.ViewModels.Pages
                         }
                         // 編集中はタイマーと保留状態を維持し、終了後にまとめて反映する。
                         if (FileOperationChanges.IsBatchActive || _atomicOperationChanges || IsItemsViewEditing ||
-                            IsNavigationPending || IsFileListArrowInputRecent) return;
+                            IsNavigationPending || IsFileListArrowInputRecent ||
+                            _applyingOperationChanges || _operationChanges.Count != 0) return;
                         _refreshTimer.Stop();
                         _refreshPending = false;
                         
@@ -3899,10 +3900,16 @@ namespace FastExplorer.ViewModels.Pages
 
             // パラメータからアイテムリストを取得、またはSelectedItemsを使用
             List<FileSystemItem> itemsToDelete;
+            var permanentSelection = parameter as PermanentDeleteSelection;
+            bool permanently = permanentSelection != null;
             var fixedTargets = parameter as DeleteTarget[];
             if (fixedTargets != null)
             {
                 itemsToDelete = new List<FileSystemItem>();
+            }
+            else if (permanentSelection != null)
+            {
+                itemsToDelete = permanentSelection.Items;
             }
             else if (parameter is List<FileSystemItem> items)
             {
@@ -3945,18 +3952,23 @@ namespace FastExplorer.ViewModels.Pages
             {
                 // 元パスを通常削除すると、同じ場所に作られた別のファイルを削除してしまう。
                 // 完全削除の確認と実行は、ごみ箱のシェル項目に対して行う。
-                if (fixedTargets == null) await DeleteRecycleBinItemsAsync(itemsToDelete);
+                if (fixedTargets == null)
+                {
+                    if (permanently) await DeleteRecycleBinSelectionAsync(itemsToDelete, shiftDelete: true);
+                    else await DeleteRecycleBinItemsAsync(itemsToDelete);
+                }
                 return;
             }
 
             // 確認中に選択やWatcherの項目パスが変わっても、確認した対象だけを削除する。
             var deleteTargets = fixedTargets;
+            DeleteTarget.Selection[]? selection = null;
             if (deleteTargets == null)
             {
                 if (itemsToDelete.Count == 0) return;
                 var parent = CurrentPath;
-                var selection = DeleteTarget.Snapshot(itemsToDelete);
-                deleteTargets = await Task.Run(() => DeleteTarget.CaptureSelections(selection));
+                selection = DeleteTarget.Snapshot(itemsToDelete);
+                deleteTargets = await Task.Run(() => DeleteTarget.CaptureSelections(selection, permanently));
                 if (_isClosed || !string.Equals(parent, CurrentPath, StringComparison.OrdinalIgnoreCase)) return;
             }
             if (deleteTargets.Length == 0)
@@ -3988,7 +4000,7 @@ namespace FastExplorer.ViewModels.Pages
                     ownerWindow.Activate();
                 }
 
-                var messageBox = new Wpf.Ui.Controls.MessageBox
+                var messageBox = permanently ? new PermanentDeleteConfirmation(selection!) : new Wpf.Ui.Controls.MessageBox
                 {
                     Title = LocalizationHelper.GetString("DeleteConfirmTitle"),
                     Content = message,
@@ -3997,6 +4009,7 @@ namespace FastExplorer.ViewModels.Pages
                     Owner = ownerWindow
                 };
 
+                messageBox.Owner = ownerWindow;
                 try { return await messageBox.ShowCenteredAsync(); }
                 finally { if (focus != null) await focus.RestoreAsync(); }
             }, System.Windows.Threading.DispatcherPriority.Normal);
@@ -4005,11 +4018,16 @@ namespace FastExplorer.ViewModels.Pages
 
             if (result == Wpf.Ui.Controls.MessageBoxResult.Primary)
             {
-                // ゴミ箱に移動
-                var recycleBinService = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
-                var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
-                var failedItems = await BackgroundFileWork.RunAsync(() => RecycleWorker.RunAsync(
-                    () => DeleteTargetsToRecycleBin(deleteTargets, recycleBinService, undoRedoService)));
+                List<DeleteTarget> failedItems;
+                if (permanently)
+                    failedItems = await BackgroundFileWork.Run(() => DeleteTargets(deleteTargets, null, null, permanently: true));
+                else
+                {
+                    var recycleBinService = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
+                    var undoRedoService = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
+                    failedItems = await BackgroundFileWork.RunAsync(() => RecycleWorker.RunAsync(
+                        () => DeleteTargetsToRecycleBin(deleteTargets, recycleBinService, undoRedoService)));
+                }
 
                 if (failedItems.Count != 0)
                 {
@@ -4046,12 +4064,21 @@ namespace FastExplorer.ViewModels.Pages
         // The confirmation owns one history entry, including when only some targets succeed.
         internal List<DeleteTarget> DeleteTargetsToRecycleBin(DeleteTarget[] targets,
             RecycleBinService? recycleBinService, UndoRedoService? history)
+            => DeleteTargets(targets, recycleBinService, history, permanently: false);
+
+        internal List<DeleteTarget> DeleteTargets(DeleteTarget[] targets,
+            RecycleBinService? recycleBinService, UndoRedoService? history, bool permanently)
         {
             var changedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var failed = new List<DeleteTarget>();
             var operations = new List<IUndoableOperation>();
             try
             {
+                if (permanently)
+                {
+                    using var batch = FileOperationChanges.BeginBatch();
+                    return _fileSystemService.DeletePermanently(targets, changedPaths);
+                }
                 foreach (var target in targets)
                 {
                     if (_fileSystemService.DeleteToRecycleBin(target, changedPaths))

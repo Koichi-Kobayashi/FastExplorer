@@ -213,6 +213,27 @@
   <data name="DeleteConfirmMessageMultiple" xml:space="preserve">
     <value>{0} आइटम हटाएं?</value>
   </data>
+  <data name="ShiftDeleteTitleFile" xml:space="preserve">
+    <value>फ़ाइल को स्थायी रूप से हटाएँ</value>
+  </data>
+  <data name="ShiftDeleteTitleFolder" xml:space="preserve">
+    <value>फ़ोल्डर को स्थायी रूप से हटाएँ</value>
+  </data>
+  <data name="ShiftDeleteTitleMultiple" xml:space="preserve">
+    <value>आइटम को स्थायी रूप से हटाएँ</value>
+  </data>
+  <data name="ShiftDeleteMessageFile" xml:space="preserve">
+    <value>क्या आप “{0}” को स्थायी रूप से हटाना चाहते हैं?</value>
+  </data>
+  <data name="ShiftDeleteMessageFolder" xml:space="preserve">
+    <value>क्या आप “{0}” और उसकी सामग्री को स्थायी रूप से हटाना चाहते हैं?</value>
+  </data>
+  <data name="ShiftDeleteMessageMultiple" xml:space="preserve">
+    <value>क्या आप चुने गए {0} आइटम को स्थायी रूप से हटाना चाहते हैं?</value>
+  </data>
+  <data name="ShiftDeleteWarning" xml:space="preserve">
+    <value>इस कार्रवाई को पूर्ववत नहीं किया जा सकता।</value>
+  </data>
   <data name="DeleteConfirmTitle" xml:space="preserve">
     <value>हटाने की पुष्टि</value>
   </data>

@@ -69,7 +69,11 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--fast-data-grid-trial-only"))
+            if (args.Contains("--permanent-delete-only"))
+            {
+                CheckPermanentDeleteDialogs(app, service, root, args);
+            }
+            else if (args.Contains("--fast-data-grid-trial-only"))
             {
                 CheckFastDataGridDetails(app, service, root);
             }

@@ -191,13 +191,24 @@ internal static partial class Program
                     "Deleting a row keeps keyboard focus without drawing a focus border around the grid.");
                 Assert(File.Exists(dragged.FullPath) && left.ViewModel.SelectedItems.Single().FullPath == dragged.FullPath,
                     "Deleting in the right pane preserves the left pane file and selection.");
+
+                deleteName = "right-014.txt";
+                deletePath = Path.Combine(rightFolder, deleteName);
+                rightGrid.SelectedIndex = Source(second).Select((item, index) => (item, index))
+                    .Single(entry => entry.item.Name == deleteName).index;
+                ConfirmDelete(Wpf.Ui.Controls.MessageBoxButton.Primary, permanently: true);
+                SettleColumns(() => !File.Exists(deletePath) && Source(second).All(item => item.Name != deleteName),
+                    "Shift+Delete updates the focused right trial and permanently deletes its selected file.");
+                Assert(File.Exists(dragged.FullPath) && left.ViewModel.SelectedItems.Single().FullPath == dragged.FullPath,
+                    "Permanent deletion also preserves the left pane file and selection.");
             }
             finally { fileSystem.RecycleItemOverride = previousRecycle; }
 
-            void ConfirmDelete(Wpf.Ui.Controls.MessageBoxButton response)
+            void ConfirmDelete(Wpf.Ui.Controls.MessageBoxButton response, bool permanently = false)
             {
                 vm.ActivePane = 0;
-                Assert(SendKey(Key.Delete), "Delete is handled by the focused right trial.");
+                Assert(permanently ? SendShiftDelete(window) : SendKey(Key.Delete),
+                    "The deletion shortcut is handled by the focused right trial.");
                 bool? confirmsRightFile = null;
                 // モーダル表示中にも操作できるよう、ダイアログの Dispatcher ループ内で応答する。
                 var answerConfirmation = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(20) };
@@ -206,6 +217,7 @@ internal static partial class Program
                     var dialog = Application.Current.Windows.OfType<Wpf.Ui.Controls.MessageBox>().FirstOrDefault(box => box.IsVisible);
                     if (dialog == null) return;
                     bool isExpected = confirmsRightFile == null && dialog.Owner == window &&
+                        (dialog is FastExplorer.Helpers.PermanentDeleteConfirmation) == permanently &&
                         dialog.Content is string message && message.Contains(deleteName);
                     confirmsRightFile ??= isExpected;
                     dialog.TemplateButtonCommand.Execute(isExpected ? response : Wpf.Ui.Controls.MessageBoxButton.Close);
