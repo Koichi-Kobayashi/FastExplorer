@@ -40,6 +40,32 @@ namespace FastExplorer.Models
         /// </summary>
         public Brush Color { get; set; } = new SolidColorBrush(Colors.White);
 
+        internal static Color EnsureIndicatorContrast(Color color, Color background)
+        {
+            const float contrast = 3.5f;
+            const float offset = 0.05f;
+            float foregroundLuminance = Luminance(color);
+            float backgroundLuminance = Luminance(background);
+            if ((Math.Max(foregroundLuminance, backgroundLuminance) + offset) /
+                (Math.Min(foregroundLuminance, backgroundLuminance) + offset) >= contrast)
+                return color;
+
+            // Interpolate in linear RGB so luminance changes by the same proportion as the color.
+            if (backgroundLuminance >= 0.179f)
+            {
+                float target = (backgroundLuminance + offset) / contrast - offset;
+                float scale = target / foregroundLuminance;
+                return System.Windows.Media.Color.FromScRgb(1, color.ScR * scale, color.ScG * scale, color.ScB * scale);
+            }
+
+            float lighterTarget = contrast * (backgroundLuminance + offset) - offset;
+            float blend = (lighterTarget - foregroundLuminance) / (1 - foregroundLuminance);
+            return System.Windows.Media.Color.FromScRgb(1, color.ScR + (1 - color.ScR) * blend,
+                color.ScG + (1 - color.ScG) * blend, color.ScB + (1 - color.ScB) * blend);
+        }
+
+        private static float Luminance(Color color) => 0.2126f * color.ScR + 0.7152f * color.ScG + 0.0722f * color.ScB;
+
         // パフォーマンス最適化：定義済みテーマカラーのキャッシュ
         private static ThemeColor[]? _cachedDefaultThemeColors;
 

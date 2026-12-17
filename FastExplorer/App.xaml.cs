@@ -670,6 +670,7 @@ namespace FastExplorer
 
                     // コントロールの背景色（タブの非選択時など）を更新
                     mainDictionary["ControlFillColorDefaultBrush"] = secondaryBrush;
+                    UpdateProgressBarPalette(mainDictionary, mainColor, secondaryColor);
 
                     // コントロールの背景色（セカンダリ、ホバー時など）を更新（計算を最適化）
                     var r2 = secondaryColor.R;
@@ -717,6 +718,31 @@ namespace FastExplorer
             }
         }
 
+        private const string ProgressBarForegroundKey = "ProgressBarForeground";
+        private const string ProgressBarBackgroundKey = "ProgressBarBackground";
+
+        private static void UpdateProgressBarPalette(ResourceDictionary resources, Color themeColor, Color surfaceColor)
+        {
+            if (SystemParameters.HighContrast || themeColor.R == themeColor.G && themeColor.G == themeColor.B)
+            {
+                ResetProgressBarPalette(resources);
+                return;
+            }
+
+            var brush = new SolidColorBrush(Models.ThemeColor.EnsureIndicatorContrast(themeColor, surfaceColor));
+            brush.Freeze();
+            resources[ProgressBarForegroundKey] = brush;
+            var track = new SolidColorBrush(themeColor);
+            track.Freeze();
+            resources[ProgressBarBackgroundKey] = track;
+        }
+
+        private static void ResetProgressBarPalette(ResourceDictionary resources)
+        {
+            resources.Remove(ProgressBarForegroundKey);
+            resources.Remove(ProgressBarBackgroundKey);
+        }
+
         /// <summary>
         /// デフォルトのダークテーマカラーにリセットします
         /// </summary>
@@ -735,6 +761,7 @@ namespace FastExplorer
 
                     // リソースを更新
                     mainDictionary["ApplicationBackgroundBrush"] = darkMainBrush;
+                    ResetProgressBarPalette(mainDictionary);
                     mainDictionary["TabAndNavigationBackgroundBrush"] = darkSecondaryBrush;
                     UpdateFileDetailsPalette(mainDictionary, darkSecondaryColor, isDark: true);
 
@@ -942,6 +969,7 @@ namespace FastExplorer
                             var darkSecondaryBrush = new SolidColorBrush(darkSecondaryColor);
 
                             mainDictionary["ControlFillColorDefaultBrush"] = darkSecondaryBrush;
+                            ResetProgressBarPalette(mainDictionary);
                             UpdateFileDetailsPalette(mainDictionary, darkSecondaryColor, isDark: true);
 
                             var controlSecondaryColor = Color.FromRgb(
@@ -994,6 +1022,7 @@ namespace FastExplorer
                                 mainDictionary["TabAndNavigationBackgroundBrush"] = lightSecondaryBrush;
                                 UpdateFileDetailsPalette(mainDictionary, lightSecondaryBrush.Color, isDark: false);
                                 mainDictionary["ControlFillColorDefaultBrush"] = lightSecondaryBrush;
+                                ResetProgressBarPalette(mainDictionary);
                                 mainDictionary["ControlFillColorSecondaryBrush"] = lightControlSecondaryBrush;
                                 mainDictionary["AccentFillColorDefaultBrush"] = lightMainBrush;
                                 mainDictionary["AccentFillColorSecondaryBrush"] = lightAccentSecondaryBrush;
@@ -1005,6 +1034,7 @@ namespace FastExplorer
                             {
                                 var secondaryColor = FastColorConverter.ParseHexColor(settings!.ThemeSecondaryColorCode ?? "#FCFCFC");
                                 var mainColor = FastColorConverter.ParseHexColor(settings.ThemeColorCode ?? "#F5F5F5");
+                                UpdateProgressBarPalette(mainDictionary, mainColor, secondaryColor);
                                 mainDictionary["StatusBarBackgroundBrush"] = new SolidColorBrush(secondaryColor);
                                 var luminance = (0.299 * mainColor.R + 0.587 * mainColor.G + 0.114 * mainColor.B) * 0.00392156862745098;
                                 mainDictionary["StatusBarTextBrush"] = new SolidColorBrush(luminance > 0.5 ? Colors.Black : Colors.White);

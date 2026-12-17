@@ -4,9 +4,9 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Shapes;
 using System.Windows.Threading;
 using FastExplorer.Helpers;
+using FastExplorer.Models;
 using FastExplorer.Services;
 using FluentWindow = Wpf.Ui.Controls.FluentWindow;
 using TitleBar = Wpf.Ui.Controls.TitleBar;
@@ -23,7 +23,10 @@ internal sealed class ArchiveProgressDialog : FluentWindow
     private readonly TextBlock _time = new();
     private readonly ProgressBar _bar = new() { Height = 6, IsIndeterminate = true, Margin = new(0, 8, 0, 12) };
     private readonly Button _cancel = new() { MinWidth = 90, Padding = new(12, 5, 12, 5), HorizontalAlignment = HorizontalAlignment.Right };
-    private readonly Polyline _graph = new() { StrokeThickness = 2 };
+    private const double ChartWidth = 450;
+    private const double ChartHeight = 60;
+    private const double LastPointX = ChartWidth - 2;
+    private readonly RateGraph _graph = new() { Width = ChartWidth, Height = ChartHeight };
     private readonly double[] _history = new double[60];
     private readonly string _formatName;
     private readonly Stopwatch _clock = new();
@@ -63,10 +66,12 @@ internal sealed class ArchiveProgressDialog : FluentWindow
                 : L("ArchiveProgressEncrypted", "暗号化 AES-256"),
             Margin = new(0, 10, 0, 0)
         };
-        _graph.SetResourceReference(Shape.StrokeProperty, "SystemAccentColorPrimaryBrush");
-        var chart = new Canvas { Width = 450, Height = 60, ClipToBounds = true, Children = { _graph } };
+        _graph.SetResourceReference(RateGraph.StrokeProperty, "ProgressBarForeground");
+        _graph.SetResourceReference(RateGraph.ThemeBrushProperty, "ApplicationBackgroundBrush");
+        _graph.SetResourceReference(RateGraph.SurfaceBrushProperty, "ControlFillColorDefaultBrush");
+        var chart = new Canvas { Width = ChartWidth, Height = ChartHeight, ClipToBounds = true, Children = { _graph } };
         chart.SetResourceReference(Panel.BackgroundProperty, "ControlFillColorDefaultBrush");
-        var chartView = new Viewbox { Stretch = Stretch.Fill, Height = 60, Child = chart, Margin = new(0, 6, 0, 8) };
+        var chartView = new Viewbox { Stretch = Stretch.Fill, Height = ChartHeight, Child = chart, Margin = new(0, 6, 0, 8) };
         AutomationProperties.SetName(_bar, Title);
         AutomationProperties.SetName(chartView, L("ArchiveProgressGraph", "圧縮速度の推移"));
         _cancel.Content = L("Cancel", "キャンセル");
@@ -183,13 +188,83 @@ internal sealed class ArchiveProgressDialog : FluentWindow
         _nextSample = (_nextSample + 1) % _history.Length;
         _samples = Math.Min(_samples + 1, _history.Length);
         double peak = Math.Max(1, _history.Max());
-        var points = new PointCollection(_samples);
-        for (int i = 0; i < _samples; i++)
+        int firstSample = (_nextSample + _history.Length - _samples) % _history.Length;
+        var geometry = new StreamGeometry();
+        using (var path = geometry.Open())
         {
-            double sample = _history[(_nextSample + _history.Length - _samples + i) % _history.Length];
-            points.Add(new(448.0 * (_history.Length - _samples + i) / (_history.Length - 1), 58 - 55 * sample / peak));
+            double spacing = LastPointX / (_history.Length - 1);
+            double left = spacing * (_history.Length - _samples);
+            var baseline = new Point(left, ChartHeight);
+            // The edges to and along the baseline close the fill without adding a stroke.
+            path.BeginFigure(baseline, isFilled: true, isClosed: false);
+            for (int i = 0; i < _samples; i++)
+            {
+                double sample = _history[(firstSample + i) % _history.Length];
+                double x = spacing * (_history.Length - _samples + i);
+                path.LineTo(new Point(x, 58 - 55 * sample / peak), isStroked: i > 0, isSmoothJoin: false);
+            }
+            path.LineTo(new Point(LastPointX, ChartHeight), isStroked: false, isSmoothJoin: false);
+            path.LineTo(baseline, isStroked: false, isSmoothJoin: false);
         }
-        _graph.Points = points;
+        geometry.Freeze();
+        _graph.UpdateGeometry(geometry);
+    }
+
+    private sealed class RateGraph : FrameworkElement
+    {
+        internal static readonly DependencyProperty StrokeProperty = RegisterBrush("Stroke");
+        internal static readonly DependencyProperty ThemeBrushProperty = RegisterBrush("ThemeBrush");
+        internal static readonly DependencyProperty SurfaceBrushProperty = RegisterBrush("SurfaceBrush");
+
+        private static DependencyProperty RegisterBrush(string name) => DependencyProperty.Register(
+            name, typeof(Brush), typeof(RateGraph), new FrameworkPropertyMetadata(
+                null, FrameworkPropertyMetadataOptions.AffectsRender, (element, _) => ((RateGraph)element).UpdateBrushes()));
+
+        private StreamGeometry? _geometry;
+        private LinearGradientBrush? _fill;
+        private Pen? _outline;
+
+        internal void UpdateGeometry(StreamGeometry geometry)
+        {
+            _geometry = geometry;
+            InvalidateVisual();
+        }
+
+        private void UpdateBrushes()
+        {
+            var stroke = GetValue(StrokeProperty) as SolidColorBrush;
+            var theme = GetValue(ThemeBrushProperty) as SolidColorBrush;
+            var surface = GetValue(SurfaceBrushProperty) as SolidColorBrush;
+            _outline = null;
+            _fill = null;
+            if (stroke == null) return;
+
+            Color color = theme?.Color ?? stroke.Color;
+            // Neutral window palettes keep the system accent.
+            if (color.R == color.G && color.G == color.B) color = stroke.Color;
+            if (surface != null) color = ThemeColor.EnsureIndicatorContrast(color, surface.Color);
+
+            _outline = new Pen(new SolidColorBrush(color), 2) { LineJoin = PenLineJoin.Round };
+            _outline.Freeze();
+            _fill = new LinearGradientBrush
+            {
+                StartPoint = new Point(0, 0),
+                EndPoint = new Point(0, 1),
+                GradientStops =
+                {
+                    new GradientStop(Color.FromArgb(107, color.R, color.G, color.B), 0),
+                    new GradientStop(Color.FromArgb(51, color.R, color.G, color.B), 0.5),
+                    new GradientStop(Color.FromArgb(0, color.R, color.G, color.B), 1)
+                }
+            };
+            _fill.Freeze();
+        }
+
+        protected override void OnRender(DrawingContext drawingContext)
+        {
+            if (_geometry != null)
+                drawingContext.DrawGeometry(_fill, _outline, _geometry);
+        }
     }
 
     private static string Duration(TimeSpan time) => $"{(long)time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00}";
