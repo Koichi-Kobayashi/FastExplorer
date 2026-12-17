@@ -1,6 +1,8 @@
 # FastExplorer
 高速に動作するエクスプローラー
 
+[Microsoft Store で入手](https://apps.microsoft.com/detail/9N5BQSLB4NXF)
+
 ## ライセンス
 
 FastExplorer 本体には [MIT ライセンス](LICENSE) が適用されます。同梱の Microsoft Fluent System Icons のライセンスは [サードパーティーのライセンス表記](THIRD-PARTY-NOTICES.md) を参照してください。
