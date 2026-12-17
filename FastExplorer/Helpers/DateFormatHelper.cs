@@ -86,8 +86,7 @@ namespace FastExplorer.Helpers
             if (formatType == DateFormatType.App)
             {
                 var now = GetCachedNow(); // キャッシュを使用（ListView表示の高速化）
-                var timeSpan = now - dateTime;
-                return FormatAppDate(dateTime, timeSpan, now);
+                return FormatAppDate(dateTime, now);
             }
 
             // System/Universal形式の場合は直接フォーマット（DateTime.Nowの取得を回避）
@@ -102,10 +101,9 @@ namespace FastExplorer.Helpers
         /// <summary>
         /// アプリ形式で日付をフォーマットします（相対時間と多言語対応形式）
         /// </summary>
-        private static string FormatAppDate(DateTime dateTime, TimeSpan timeSpan, DateTime now)
+        internal static string FormatAppDate(DateTime dateTime, DateTime now)
         {
-            // 今日の日付かどうかを確認
-            var isToday = dateTime.Date == now.Date;
+            var timeSpan = now - dateTime;
             
             // 相対時間を表示（1分未満の場合）
             if (timeSpan.TotalSeconds < 60 && timeSpan.TotalSeconds >= 0)
@@ -121,10 +119,11 @@ namespace FastExplorer.Helpers
                 return LocalizationHelper.GetString("MinutesAgo", new object[] { minutes });
             }
             
+            var culture = CultureInfo.CurrentCulture;
             // 今日の場合、時刻のみ表示
-            if (isToday)
+            if (dateTime.Date == now.Date)
             {
-                return dateTime.ToString("HH:mm");
+                return dateTime.ToString("t", culture);
             }
             
             // それ以外の場合は多言語対応形式で表示（キャッシュを使用して高速化）
@@ -142,17 +141,18 @@ namespace FastExplorer.Helpers
             var month = _cachedMonth ?? "月";
             var day = _cachedDay ?? "日";
             
-            // 英語の場合は異なる形式を使用
+            // 短い時刻をバッファに書き込み、通常は最終結果の文字列だけを生成する。
+            Span<char> timeBuffer = stackalloc char[64];
+            ReadOnlySpan<char> time = dateTime.TryFormat(timeBuffer, out int written, "t", culture)
+                ? timeBuffer[..written]
+                : dateTime.ToString("t", culture).AsSpan();
+
             if (string.IsNullOrEmpty(year) && string.IsNullOrEmpty(month) && string.IsNullOrEmpty(day))
             {
-                // 英語形式: yyyy/MM/dd
-                return dateTime.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture);
+                return string.Create(CultureInfo.InvariantCulture, $"{dateTime:yyyy/MM/dd} {time}");
             }
-            else
-            {
-                // 日本語・中国語形式: yyyy年MM月dd日
-                return string.Create(CultureInfo.InvariantCulture, $"{dateTime:yyyy}{year}{dateTime:MM}{month}{dateTime:dd}{day}");
-            }
+
+            return string.Create(CultureInfo.InvariantCulture, $"{dateTime:yyyy}{year}{dateTime:MM}{month}{dateTime:dd}{day} {time}");
         }
     }
 }

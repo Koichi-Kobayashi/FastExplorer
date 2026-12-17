@@ -79,7 +79,7 @@ namespace FastExplorer.Views.Pages.SettingsPage
             var examplePrefix = LocalizationHelper.GetString("Example", "例: ");
             string exampleText = format switch
             {
-                DateFormatType.App => $"{examplePrefix}{DateFormatHelper.FormatDate(DateTime.Now.AddSeconds(-5), DateFormatType.App)}, {DateFormatHelper.FormatDate(ExampleOldDate, DateFormatType.App)}",
+                DateFormatType.App => $"{examplePrefix}{LocalizationHelper.GetString("SecondsAgo", new object[] { 4 })}, {DateFormatHelper.FormatDate(ExampleOldDate, DateFormatType.App)}",
                 DateFormatType.System => $"{examplePrefix}{DateFormatHelper.FormatDate(ExampleSystemDate1, DateFormatType.System)}, {DateFormatHelper.FormatDate(ExampleSystemDate2, DateFormatType.System)}",
                 DateFormatType.Universal => $"{examplePrefix}{DateFormatHelper.FormatDate(ExampleUniversalDate1, DateFormatType.Universal)}, {DateFormatHelper.FormatDate(ExampleUniversalDate2, DateFormatType.Universal)}",
                 _ => $"{examplePrefix}2025/12/21 16:10, 2020/12/31 14:30"

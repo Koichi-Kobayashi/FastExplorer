@@ -196,7 +196,7 @@
     <value/>
   </data>
   <data name="DateFormatExample" xml:space="preserve">
-    <value>Beispiel: vor 5 Sekunden, 31. Dezember 2020</value>
+    <value>Beispiel: vor 4 Sekunden, 31. Dezember 2020 14:30</value>
   </data>
   <data name="DateFormatMonth" xml:space="preserve">
     <value>/</value>

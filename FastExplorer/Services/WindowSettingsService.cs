@@ -54,7 +54,7 @@ namespace FastExplorer.Services
     public enum DateFormatType
     {
         /// <summary>
-        /// アプリ形式（相対時間と日本語形式、例: 5秒前, 2020年12月31日）
+        /// アプリ形式（相対時間と日時、例: 4秒前, 2020年12月31日 14:30）
         /// </summary>
         App = 0,
 

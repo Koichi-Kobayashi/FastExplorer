@@ -196,7 +196,7 @@
     <value>日</value>
   </data>
   <data name="DateFormatExample" xml:space="preserve">
-    <value>例: 5秒前, 2020年12月31日</value>
+    <value>例: 4秒前, 2020年12月31日 14:30</value>
   </data>
   <data name="DateFormatMonth" xml:space="preserve">
     <value>月</value>
