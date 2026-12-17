@@ -9,12 +9,12 @@ FastExplorer 本体には [MIT ライセンス](LICENSE) が適用されます�
 
 Windows 上で Git と .NET 10 SDK 以降を使用します。起動には .NET 10 Desktop Runtime が必要です。
 
-FastExplorer は、独自の修正を含む WPF UI の `main_独自` ブランチを使用します。以下ではビルドを確認したコミット `67dd3018fd3b2de58875724c2d7312b5381b217b` に固定します。[WPF UI の公開ブランチ](https://github.com/Koichi-Kobayashi/wpfui/tree/main_%E7%8B%AC%E8%87%AA)
+FastExplorer は、独自の修正を含む WPF UI の `feature/main-custom` ブランチを使用します。以下ではビルドを確認したコミット `67dd3018fd3b2de58875724c2d7312b5381b217b` に固定します。[WPF UI の公開ブランチ](https://github.com/Koichi-Kobayashi/wpfui/tree/feature/main-custom)
 
 FastExplorer を `FastExplorer` フォルダーにクローンしたら、その親フォルダーで以下を実行します。`wpfui` は `FastExplorer` と同じ階層に配置してください。
 
 ```powershell
-git clone --branch 'main_独自' https://github.com/Koichi-Kobayashi/wpfui.git wpfui
+git clone --branch 'feature/main-custom' https://github.com/Koichi-Kobayashi/wpfui.git wpfui
 git -C wpfui checkout --detach 67dd3018fd3b2de58875724c2d7312b5381b217b
 
 dotnet build wpfui/src/Wpf.Ui.Tray/Wpf.Ui.Tray.csproj -c Release -f net10.0-windows -p:GeneratePackageOnBuild=false
