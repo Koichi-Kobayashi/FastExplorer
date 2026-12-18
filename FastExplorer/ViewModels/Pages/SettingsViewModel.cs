@@ -1254,9 +1254,7 @@ namespace FastExplorer.ViewModels.Pages
                 key = "Language";
             else if (currentText == "日付の形式" || currentText == "Date format")
                 key = "DateFormat";
-            else if (currentText == "例: 5秒前, 2020年12月31日" || 
-                     currentText == "Example: 5 seconds ago, December 31, 2020" ||
-                     currentText.StartsWith("例:") || 
+            else if (currentText.StartsWith("例:") ||
                      currentText.StartsWith("Example:"))
                 key = "DateFormatExample";
             else if (currentText == "外観" || currentText == "Appearance")

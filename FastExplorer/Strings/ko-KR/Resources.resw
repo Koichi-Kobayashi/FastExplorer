@@ -196,7 +196,7 @@
     <value>일</value>
   </data>
   <data name="DateFormatExample" xml:space="preserve">
-    <value>예: 5초 전, 2020년 12월 31일</value>
+    <value>예: 4초 전, 2020년 12월 31일 오후 2:30</value>
   </data>
   <data name="DateFormatMonth" xml:space="preserve">
     <value>월</value>

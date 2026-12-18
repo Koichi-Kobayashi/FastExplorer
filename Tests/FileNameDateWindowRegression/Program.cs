@@ -77,11 +77,32 @@ internal static class Program
                     Assert(service.RenameItem(source, folder ? "valid-folder" : "valid-file.txt") && movedTags == 1, "Valid renaming must remain supported.");
                 }
             }),
-            ("02 アプリの日時表示に安定した暦を使う", () => {
+            ("02 アプリの日付表示に地域設定に沿った時刻を付ける", () => {
                 try {
-                    LocalizationHelper.CurrentLanguageCode = "ja-JP"; CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("th-TH");
-                    Assert(DateFormatHelper.FormatDate(new DateTime(2020, 2, 3), DateFormatType.App) == "2020年02月03日",
-                        "Japanese application dates must not use a Buddhist year from the OS culture.");
+                    var now = new DateTime(2026, 12, 18, 15, 30, 0);
+                    var old = new DateTime(2020, 12, 31, 14, 30, 59);
+                    LocalizationHelper.CurrentLanguageCode = "ja-JP";
+                    CultureInfo.CurrentCulture = new CultureInfo("ja-JP", useUserOverride: false);
+                    Assert(DateFormatHelper.FormatAppDate(now.AddSeconds(-4), now) == "4秒前", "Seconds stay relative.");
+                    Assert(DateFormatHelper.FormatAppDate(now.AddSeconds(-59), now) == "59秒前", "The seconds boundary is unchanged.");
+                    Assert(DateFormatHelper.FormatAppDate(now.AddMinutes(-1), now) == "1分前", "Minutes start at one minute.");
+                    Assert(DateFormatHelper.FormatAppDate(now.AddMinutes(-5), now) == "5分前", "Minutes stay relative.");
+                    Assert(DateFormatHelper.FormatAppDate(now.AddMinutes(-60), now) == "14:30", "Today keeps the time-only format at one hour.");
+                    Assert(DateFormatHelper.FormatAppDate(now.AddDays(-1), now) == "2026年12月17日 15:30", "Yesterday keeps its calendar date.");
+                    Assert(DateFormatHelper.FormatDate(old, DateFormatType.App) == "2020年12月31日 14:30", "Old dates include hours and minutes.");
+                    Assert(DateFormatHelper.FormatDate(old, DateFormatType.System) == "2020/12/31 14:30", "System format is unchanged.");
+                    Assert(DateFormatHelper.FormatDate(old, DateFormatType.Universal) == "2020-12-31 14:30:59", "Universal format is unchanged.");
+                    Assert(DateFormatHelper.FormatDate(old.ToUniversalTime(), DateFormatType.App) == "2020年12月31日 14:30", "UTC dates display local time.");
+
+                    CultureInfo.CurrentCulture = new CultureInfo("th-TH", useUserOverride: false);
+                    Assert(DateFormatHelper.FormatAppDate(old, now) == $"2020年12月31日 {old:t}",
+                        "Japanese application dates keep the Gregorian year under a Buddhist OS calendar.");
+                    CultureInfo.CurrentCulture = new CultureInfo("en-US", useUserOverride: false);
+                    Assert(DateFormatHelper.FormatAppDate(old, now) == "2020年12月31日 2:30 PM",
+                        "Time follows the regional setting even when the app language differs.");
+                    LocalizationHelper.CurrentLanguageCode = "en-US";
+                    Assert(DateFormatHelper.FormatAppDate(old, now) == "202012/31 2:30 PM",
+                        "English keeps its numeric date and uses the regional short time.");
                 } finally { CultureInfo.CurrentCulture = culture; LocalizationHelper.CurrentLanguageCode = language; }
             }),
             ("03 同じ瞬間のUTC日時とローカル日時を同じグループにする", () => {
