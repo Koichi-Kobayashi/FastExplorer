@@ -1,0 +1,5043 @@
+{
+  "Utc": "2026-12-19T13:47:29.1134636+00:00",
+  "OS": "Microsoft Windows 10.0.28020",
+  "Runtime": ".NET 10.0.16",
+  "CPU": "AMD64 Family 23 Model 104 Stepping 1, AuthenticAMD",
+  "LogicalProcessors": 16,
+  "Window": "1080\u00D7680 DIP client",
+  "Font": "Segoe UI 14 DIP",
+  "RowHeight": 28,
+  "HeaderHeight": 32,
+  "FramesPerTrial": 2,
+  "WarmTrials": 5,
+  "Scenarios": [
+    {
+      "Kind": "Standard",
+      "Rows": 1000,
+      "Columns": 7,
+      "UiaClient": false,
+      "DataPreparationMs": 28.767,
+      "Cold": {
+        "Metrics": {
+          "CreateMs": 106.7539,
+          "SourceSetMs": 14.6308,
+          "ShowAndLayoutMs": 783.9737,
+          "SourceToRenderCallbackMs": 799.6708,
+          "SourceToInputQueueMs": 842.1907,
+          "Visuals": 1213,
+          "FrameworkElements": 1213,
+          "ReplaceToRenderCallbackMs": 555.6965,
+          "ScrollUiAllocatedBytesPerRequest": 157200,
+          "ScrollCpuMsPerRequest": 31.25,
+          "ScrollCpuPercentOfOneCore": 115.89011021613042,
+          "ScrollIntervalsAbove16_67Ms": 0,
+          "ScrollIntervalsAbove33_33Ms": 0,
+          "ScrollRequestToCallbackMs": 17.752299999999998,
+          "MaxInputQueueDelayMs": 32.9482,
+          "PrivateDeltaBytes": 140177408,
+          "AllocationBytes": 23783376,
+          "Gen0Collections": 4,
+          "Gen1Collections": 1,
+          "Gen2Collections": 1,
+          "RetainedManagedDeltaBytes": 4885320,
+          "PublishedFirstToRenderCallbackMs": 454.9647,
+          "PublishedFirstToInputQueueMs": 467.9678,
+          "SortToOrderMs": 98.0677,
+          "SortToNextCallbackMs": 491.9402
+        },
+        "RenderIntervals": [
+          7.9427,
+          8.8429
+        ],
+        "ScrollRenderMs": {
+          "Min": 7.9427,
+          "Median": 8.392800000000001,
+          "P95": 8.8429,
+          "Max": 8.8429
+        },
+        "Dpi": 96,
+        "RenderTier": 2,
+        "UiaQueries": 0
+      },
+      "WarmRenderMs": {
+        "Min": 0.965,
+        "Median": 3.70425,
+        "P95": 6.0366,
+        "Max": 6.0366
+      },
+      "Warm": {
+        "CreateMs": {
+          "Min": 0.4678,
+          "Median": 0.6562,
+          "P95": 1.0717,
+          "Max": 1.0717
+        },
+        "SourceSetMs": {
+          "Min": 0.1403,
+          "Median": 0.234,
+          "P95": 1.0396,
+          "Max": 1.0396
+        },
+        "ShowAndLayoutMs": {
+          "Min": 390.8692,
+          "Median": 469.1707,
+          "P95": 667.6771,
+          "Max": 667.6771
+        },
+        "SourceToRenderCallbackMs": {
+          "Min": 391.1391,
+          "Median": 469.349,
+          "P95": 667.9222,
+          "Max": 667.9222
+        },
+        "SourceToInputQueueMs": {
+          "Min": 434.2011,
+          "Median": 519.4454,
+          "P95": 720.1138,
+          "Max": 720.1138
+        },
+        "Visuals": {
+          "Min": 1213,
+          "Median": 1213,
+          "P95": 1213,
+          "Max": 1213
+        },
+        "FrameworkElements": {
+          "Min": 1213,
+          "Median": 1213,
+          "P95": 1213,
+          "Max": 1213
+        },
+        "ReplaceToRenderCallbackMs": {
+          "Min": 357.5639,
+          "Median": 389.8653,
+          "P95": 540.8666,
+          "Max": 540.8666
+        },
+        "ScrollUiAllocatedBytesPerRequest": {
+          "Min": 139320,
+          "Median": 141520,
+          "P95": 148920,
+          "Max": 148920
+        },
+        "ScrollCpuMsPerRequest": {
+          "Min": 15.625,
+          "Median": 23.4375,
+          "P95": 31.25,
+          "Max": 31.25
+        },
+        "ScrollCpuPercentOfOneCore": {
+          "Min": 128.18251549470247,
+          "Median": 193.27426184693917,
+          "P95": 259.6312820385002,
+          "Max": 259.6312820385002
+        },
+        "ScrollIntervalsAbove16_67Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollIntervalsAbove33_33Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollRequestToCallbackMs": {
+          "Min": 6.5954,
+          "Median": 7.38115,
+          "P95": 7.4985,
+          "Max": 7.4985
+        },
+        "MaxInputQueueDelayMs": {
+          "Min": 11.8571,
+          "Median": 14.8682,
+          "P95": 15.5012,
+          "Max": 15.5012
+        },
+        "PrivateDeltaBytes": {
+          "Min": -2560000,
+          "Median": 4296704,
+          "P95": 8937472,
+          "Max": 8937472
+        },
+        "AllocationBytes": {
+          "Min": 20926272,
+          "Median": 21079792,
+          "P95": 21959656,
+          "Max": 21959656
+        },
+        "Gen0Collections": {
+          "Min": 3,
+          "Median": 3,
+          "P95": 3,
+          "Max": 3
+        },
+        "Gen1Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "Gen2Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "RetainedManagedDeltaBytes": {
+          "Min": -96056,
+          "Median": -92392,
+          "P95": 187728,
+          "Max": 187728
+        },
+        "PublishedFirstToRenderCallbackMs": {
+          "Min": 227.5326,
+          "Median": 293.0869,
+          "P95": 401.0671,
+          "Max": 401.0671
+        },
+        "PublishedFirstToInputQueueMs": {
+          "Min": 233.4862,
+          "Median": 300.8999,
+          "P95": 408.9997,
+          "Max": 408.9997
+        },
+        "SortToOrderMs": {
+          "Min": 48.7511,
+          "Median": 53.0273,
+          "P95": 82.6718,
+          "Max": 82.6718
+        },
+        "SortToNextCallbackMs": {
+          "Min": 263.0558,
+          "Median": 372.5908,
+          "P95": 475.2404,
+          "Max": 475.2404
+        }
+      },
+      "WarmTrials": [
+        {
+          "Metrics": {
+            "CreateMs": 1.0717,
+            "SourceSetMs": 1.0396,
+            "ShowAndLayoutMs": 636.4844,
+            "SourceToRenderCallbackMs": 637.5345,
+            "SourceToInputQueueMs": 683.6303,
+            "Visuals": 1213,
+            "FrameworkElements": 1213,
+            "ReplaceToRenderCallbackMs": 540.8666,
+            "ScrollUiAllocatedBytesPerRequest": 148156,
+            "ScrollCpuMsPerRequest": 15.625,
+            "ScrollCpuPercentOfOneCore": 128.18251549470247,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 7.4985,
+            "MaxInputQueueDelayMs": 15.5012,
+            "PrivateDeltaBytes": 7741440,
+            "AllocationBytes": 21959656,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": 187728,
+            "PublishedFirstToRenderCallbackMs": 401.0671,
+            "PublishedFirstToInputQueueMs": 408.9997,
+            "SortToOrderMs": 82.6718,
+            "SortToNextCallbackMs": 475.2404
+          },
+          "RenderIntervals": [
+            5.4102,
+            1.1095
+          ],
+          "ScrollRenderMs": {
+            "Min": 1.1095,
+            "Median": 3.2598499999999997,
+            "P95": 5.4102,
+            "Max": 5.4102
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.8569,
+            "SourceSetMs": 0.234,
+            "ShowAndLayoutMs": 667.6771,
+            "SourceToRenderCallbackMs": 667.9222,
+            "SourceToInputQueueMs": 720.1138,
+            "Visuals": 1213,
+            "FrameworkElements": 1213,
+            "ReplaceToRenderCallbackMs": 430.1655,
+            "ScrollUiAllocatedBytesPerRequest": 148920,
+            "ScrollCpuMsPerRequest": 23.4375,
+            "ScrollCpuPercentOfOneCore": 193.27426184693917,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 6.81325,
+            "MaxInputQueueDelayMs": 12.3004,
+            "PrivateDeltaBytes": -2560000,
+            "AllocationBytes": 21374232,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -92392,
+            "PublishedFirstToRenderCallbackMs": 345.0975,
+            "PublishedFirstToInputQueueMs": 351.3014,
+            "SortToOrderMs": 71.2285,
+            "SortToNextCallbackMs": 376.8146
+          },
+          "RenderIntervals": [
+            6.0366,
+            1.5943
+          ],
+          "ScrollRenderMs": {
+            "Min": 1.5943,
+            "Median": 3.8154500000000002,
+            "P95": 6.0366,
+            "Max": 6.0366
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.584,
+            "SourceSetMs": 0.1671,
+            "ShowAndLayoutMs": 469.1707,
+            "SourceToRenderCallbackMs": 469.349,
+            "SourceToInputQueueMs": 519.4454,
+            "Visuals": 1213,
+            "FrameworkElements": 1213,
+            "ReplaceToRenderCallbackMs": 389.8653,
+            "ScrollUiAllocatedBytesPerRequest": 139320,
+            "ScrollCpuMsPerRequest": 23.4375,
+            "ScrollCpuPercentOfOneCore": 195.6295829490299,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 7.38115,
+            "MaxInputQueueDelayMs": 14.8682,
+            "PrivateDeltaBytes": 8937472,
+            "AllocationBytes": 20926272,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -96056,
+            "PublishedFirstToRenderCallbackMs": 293.0869,
+            "PublishedFirstToInputQueueMs": 300.8999,
+            "SortToOrderMs": 53.0273,
+            "SortToNextCallbackMs": 372.5908
+          },
+          "RenderIntervals": [
+            4.5763,
+            0.965
+          ],
+          "ScrollRenderMs": {
+            "Min": 0.965,
+            "Median": 2.77065,
+            "P95": 4.5763,
+            "Max": 4.5763
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.6562,
+            "SourceSetMs": 0.1403,
+            "ShowAndLayoutMs": 414.8055,
+            "SourceToRenderCallbackMs": 414.9583,
+            "SourceToInputQueueMs": 456.1494,
+            "Visuals": 1213,
+            "FrameworkElements": 1213,
+            "ReplaceToRenderCallbackMs": 378.6472,
+            "ScrollUiAllocatedBytesPerRequest": 141520,
+            "ScrollCpuMsPerRequest": 31.25,
+            "ScrollCpuPercentOfOneCore": 259.6312820385002,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 6.5954,
+            "MaxInputQueueDelayMs": 11.8571,
+            "PrivateDeltaBytes": 3842048,
+            "AllocationBytes": 21079792,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -57280,
+            "PublishedFirstToRenderCallbackMs": 267.7111,
+            "PublishedFirstToInputQueueMs": 273.6062,
+            "SortToOrderMs": 50.1181,
+            "SortToNextCallbackMs": 324.0764
+          },
+          "RenderIntervals": [
+            5.5148,
+            3.0922
+          ],
+          "ScrollRenderMs": {
+            "Min": 3.0922,
+            "Median": 4.3035,
+            "P95": 5.5148,
+            "Max": 5.5148
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.4678,
+            "SourceSetMs": 0.2622,
+            "ShowAndLayoutMs": 390.8692,
+            "SourceToRenderCallbackMs": 391.1391,
+            "SourceToInputQueueMs": 434.2011,
+            "Visuals": 1213,
+            "FrameworkElements": 1213,
+            "ReplaceToRenderCallbackMs": 357.5639,
+            "ScrollUiAllocatedBytesPerRequest": 139464,
+            "ScrollCpuMsPerRequest": 15.625,
+            "ScrollCpuPercentOfOneCore": 133.65781887547794,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 7.4165,
+            "MaxInputQueueDelayMs": 15.0502,
+            "PrivateDeltaBytes": 4296704,
+            "AllocationBytes": 21012904,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -96056,
+            "PublishedFirstToRenderCallbackMs": 227.5326,
+            "PublishedFirstToInputQueueMs": 233.4862,
+            "SortToOrderMs": 48.7511,
+            "SortToNextCallbackMs": 263.0558
+          },
+          "RenderIntervals": [
+            4.3163,
+            1.2991
+          ],
+          "ScrollRenderMs": {
+            "Min": 1.2991,
+            "Median": 2.8077,
+            "P95": 4.3163,
+            "Max": 4.3163
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        }
+      ]
+    },
+    {
+      "Kind": "Optimized",
+      "Rows": 1000,
+      "Columns": 7,
+      "UiaClient": false,
+      "DataPreparationMs": 28.8298,
+      "Cold": {
+        "Metrics": {
+          "CreateMs": 105.3109,
+          "SourceSetMs": 17.6147,
+          "ShowAndLayoutMs": 722.8659,
+          "SourceToRenderCallbackMs": 741.6689,
+          "SourceToInputQueueMs": 785.3851,
+          "Visuals": 1045,
+          "FrameworkElements": 1045,
+          "ReplaceToRenderCallbackMs": 508.4832,
+          "ScrollUiAllocatedBytesPerRequest": 164664,
+          "ScrollCpuMsPerRequest": 23.4375,
+          "ScrollCpuPercentOfOneCore": 124.86082180396251,
+          "ScrollIntervalsAbove16_67Ms": 0,
+          "ScrollIntervalsAbove33_33Ms": 0,
+          "ScrollRequestToCallbackMs": 9.414900000000001,
+          "MaxInputQueueDelayMs": 16.8242,
+          "PrivateDeltaBytes": 140587008,
+          "AllocationBytes": 21076296,
+          "Gen0Collections": 3,
+          "Gen1Collections": 1,
+          "Gen2Collections": 1,
+          "RetainedManagedDeltaBytes": 4220408,
+          "PublishedFirstToRenderCallbackMs": 355.4484,
+          "PublishedFirstToInputQueueMs": 364.687,
+          "SortToOrderMs": 81.4489,
+          "SortToNextCallbackMs": 460.4798
+        },
+        "RenderIntervals": [
+          7.308,
+          9.1381
+        ],
+        "ScrollRenderMs": {
+          "Min": 7.308,
+          "Median": 8.22305,
+          "P95": 9.1381,
+          "Max": 9.1381
+        },
+        "Dpi": 96,
+        "RenderTier": 2,
+        "UiaQueries": 0
+      },
+      "WarmRenderMs": {
+        "Min": 1.4138,
+        "Median": 3.5372,
+        "P95": 5.5889,
+        "Max": 5.5889
+      },
+      "Warm": {
+        "CreateMs": {
+          "Min": 0.5143,
+          "Median": 0.7771,
+          "P95": 1.4054,
+          "Max": 1.4054
+        },
+        "SourceSetMs": {
+          "Min": 0.1359,
+          "Median": 0.2462,
+          "P95": 1.8048,
+          "Max": 1.8048
+        },
+        "ShowAndLayoutMs": {
+          "Min": 399.9799,
+          "Median": 521.8544,
+          "P95": 527.7688,
+          "Max": 527.7688
+        },
+        "SourceToRenderCallbackMs": {
+          "Min": 400.1244,
+          "Median": 522.1018,
+          "P95": 529.5878,
+          "Max": 529.5878
+        },
+        "SourceToInputQueueMs": {
+          "Min": 446.8284,
+          "Median": 568.536,
+          "P95": 583.8074,
+          "Max": 583.8074
+        },
+        "Visuals": {
+          "Min": 1045,
+          "Median": 1045,
+          "P95": 1045,
+          "Max": 1045
+        },
+        "FrameworkElements": {
+          "Min": 1045,
+          "Median": 1045,
+          "P95": 1045,
+          "Max": 1045
+        },
+        "ReplaceToRenderCallbackMs": {
+          "Min": 297.6353,
+          "Median": 367.2618,
+          "P95": 480.664,
+          "Max": 480.664
+        },
+        "ScrollUiAllocatedBytesPerRequest": {
+          "Min": 147916,
+          "Median": 148468,
+          "P95": 153824,
+          "Max": 153824
+        },
+        "ScrollCpuMsPerRequest": {
+          "Min": 23.4375,
+          "Median": 31.25,
+          "P95": 39.0625,
+          "Max": 39.0625
+        },
+        "ScrollCpuPercentOfOneCore": {
+          "Min": 118.5235567939599,
+          "Median": 226.88660751884066,
+          "P95": 307.46495391469296,
+          "Max": 307.46495391469296
+        },
+        "ScrollIntervalsAbove16_67Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollIntervalsAbove33_33Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollRequestToCallbackMs": {
+          "Min": 5.757700000000001,
+          "Median": 7.8546499999999995,
+          "P95": 14.037049999999999,
+          "Max": 14.037049999999999
+        },
+        "MaxInputQueueDelayMs": {
+          "Min": 10.7951,
+          "Median": 15.4576,
+          "P95": 28.4253,
+          "Max": 28.4253
+        },
+        "PrivateDeltaBytes": {
+          "Min": 1449984,
+          "Median": 4730880,
+          "P95": 5271552,
+          "Max": 5271552
+        },
+        "AllocationBytes": {
+          "Min": 18498440,
+          "Median": 18609464,
+          "P95": 19086120,
+          "Max": 19086120
+        },
+        "Gen0Collections": {
+          "Min": 2,
+          "Median": 3,
+          "P95": 3,
+          "Max": 3
+        },
+        "Gen1Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "Gen2Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "RetainedManagedDeltaBytes": {
+          "Min": -136448,
+          "Median": -125864,
+          "P95": 144200,
+          "Max": 144200
+        },
+        "PublishedFirstToRenderCallbackMs": {
+          "Min": 210.7777,
+          "Median": 258.8236,
+          "P95": 335.9906,
+          "Max": 335.9906
+        },
+        "PublishedFirstToInputQueueMs": {
+          "Min": 217.8126,
+          "Median": 265.2609,
+          "P95": 343.0709,
+          "Max": 343.0709
+        },
+        "SortToOrderMs": {
+          "Min": 36.0247,
+          "Median": 54.434,
+          "P95": 72.5855,
+          "Max": 72.5855
+        },
+        "SortToNextCallbackMs": {
+          "Min": 257.7909,
+          "Median": 327.8446,
+          "P95": 447.4592,
+          "Max": 447.4592
+        }
+      },
+      "WarmTrials": [
+        {
+          "Metrics": {
+            "CreateMs": 1.4054,
+            "SourceSetMs": 1.8048,
+            "ShowAndLayoutMs": 527.7688,
+            "SourceToRenderCallbackMs": 529.5878,
+            "SourceToInputQueueMs": 583.8074,
+            "Visuals": 1045,
+            "FrameworkElements": 1045,
+            "ReplaceToRenderCallbackMs": 480.664,
+            "ScrollUiAllocatedBytesPerRequest": 153520,
+            "ScrollCpuMsPerRequest": 31.25,
+            "ScrollCpuPercentOfOneCore": 226.88660751884066,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 7.8546499999999995,
+            "MaxInputQueueDelayMs": 15.4576,
+            "PrivateDeltaBytes": 4853760,
+            "AllocationBytes": 19086120,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": 144200,
+            "PublishedFirstToRenderCallbackMs": 335.9906,
+            "PublishedFirstToInputQueueMs": 343.0709,
+            "SortToOrderMs": 72.5855,
+            "SortToNextCallbackMs": 447.4592
+          },
+          "RenderIntervals": [
+            5.5889,
+            3.1182
+          ],
+          "ScrollRenderMs": {
+            "Min": 3.1182,
+            "Median": 4.35355,
+            "P95": 5.5889,
+            "Max": 5.5889
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.7771,
+            "SourceSetMs": 0.2378,
+            "ShowAndLayoutMs": 521.8544,
+            "SourceToRenderCallbackMs": 522.1018,
+            "SourceToInputQueueMs": 568.536,
+            "Visuals": 1045,
+            "FrameworkElements": 1045,
+            "ReplaceToRenderCallbackMs": 411.86,
+            "ScrollUiAllocatedBytesPerRequest": 153824,
+            "ScrollCpuMsPerRequest": 39.0625,
+            "ScrollCpuPercentOfOneCore": 307.46495391469296,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 6.52855,
+            "MaxInputQueueDelayMs": 12.9832,
+            "PrivateDeltaBytes": 4730880,
+            "AllocationBytes": 18641000,
+            "Gen0Collections": 2,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -125864,
+            "PublishedFirstToRenderCallbackMs": 279.4324,
+            "PublishedFirstToInputQueueMs": 287.0244,
+            "SortToOrderMs": 60.2495,
+            "SortToNextCallbackMs": 366.2823
+          },
+          "RenderIntervals": [
+            4.3054,
+            1.942
+          ],
+          "ScrollRenderMs": {
+            "Min": 1.942,
+            "Median": 3.1237,
+            "P95": 4.3054,
+            "Max": 4.3054
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.743,
+            "SourceSetMs": 0.2462,
+            "ShowAndLayoutMs": 449.6304,
+            "SourceToRenderCallbackMs": 449.897,
+            "SourceToInputQueueMs": 495.6162,
+            "Visuals": 1045,
+            "FrameworkElements": 1045,
+            "ReplaceToRenderCallbackMs": 367.2618,
+            "ScrollUiAllocatedBytesPerRequest": 148468,
+            "ScrollCpuMsPerRequest": 23.4375,
+            "ScrollCpuPercentOfOneCore": 118.5235567939599,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 14.037049999999999,
+            "MaxInputQueueDelayMs": 28.4253,
+            "PrivateDeltaBytes": 5271552,
+            "AllocationBytes": 18499576,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -136448,
+            "PublishedFirstToRenderCallbackMs": 258.8236,
+            "PublishedFirstToInputQueueMs": 265.2609,
+            "SortToOrderMs": 54.434,
+            "SortToNextCallbackMs": 327.8446
+          },
+          "RenderIntervals": [
+            4.386,
+            2.3704
+          ],
+          "ScrollRenderMs": {
+            "Min": 2.3704,
+            "Median": 3.3782,
+            "P95": 4.386,
+            "Max": 4.386
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.8851,
+            "SourceSetMs": 0.3983,
+            "ShowAndLayoutMs": 522.3069,
+            "SourceToRenderCallbackMs": 522.7188,
+            "SourceToInputQueueMs": 581.8351,
+            "Visuals": 1045,
+            "FrameworkElements": 1045,
+            "ReplaceToRenderCallbackMs": 311.8974,
+            "ScrollUiAllocatedBytesPerRequest": 147916,
+            "ScrollCpuMsPerRequest": 39.0625,
+            "ScrollCpuPercentOfOneCore": 231.77128142447742,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 12.7974,
+            "MaxInputQueueDelayMs": 25.2357,
+            "PrivateDeltaBytes": 1449984,
+            "AllocationBytes": 18609464,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -97608,
+            "PublishedFirstToRenderCallbackMs": 249.8603,
+            "PublishedFirstToInputQueueMs": 258.2425,
+            "SortToOrderMs": 48.1513,
+            "SortToNextCallbackMs": 281.2508
+          },
+          "RenderIntervals": [
+            3.9562,
+            1.4138
+          ],
+          "ScrollRenderMs": {
+            "Min": 1.4138,
+            "Median": 2.685,
+            "P95": 3.9562,
+            "Max": 3.9562
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.5143,
+            "SourceSetMs": 0.1359,
+            "ShowAndLayoutMs": 399.9799,
+            "SourceToRenderCallbackMs": 400.1244,
+            "SourceToInputQueueMs": 446.8284,
+            "Visuals": 1045,
+            "FrameworkElements": 1045,
+            "ReplaceToRenderCallbackMs": 297.6353,
+            "ScrollUiAllocatedBytesPerRequest": 148100,
+            "ScrollCpuMsPerRequest": 23.4375,
+            "ScrollCpuPercentOfOneCore": 219.2090236956186,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 5.757700000000001,
+            "MaxInputQueueDelayMs": 10.7951,
+            "PrivateDeltaBytes": 4124672,
+            "AllocationBytes": 18498440,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -136448,
+            "PublishedFirstToRenderCallbackMs": 210.7777,
+            "PublishedFirstToInputQueueMs": 217.8126,
+            "SortToOrderMs": 36.0247,
+            "SortToNextCallbackMs": 257.7909
+          },
+          "RenderIntervals": [
+            4.8376,
+            2.5059
+          ],
+          "ScrollRenderMs": {
+            "Min": 2.5059,
+            "Median": 3.6717500000000003,
+            "P95": 4.8376,
+            "Max": 4.8376
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        }
+      ]
+    },
+    {
+      "Kind": "Fast",
+      "Rows": 1000,
+      "Columns": 7,
+      "UiaClient": false,
+      "DataPreparationMs": 28.7415,
+      "Cold": {
+        "Metrics": {
+          "CreateMs": 243.2219,
+          "SourceSetMs": 4.105,
+          "ShowAndLayoutMs": 451.6197,
+          "SourceToRenderCallbackMs": 456.6121,
+          "SourceToInputQueueMs": 591.8648,
+          "Visuals": 43,
+          "FrameworkElements": 43,
+          "ReplaceToRenderCallbackMs": 8.8521,
+          "ScrollUiAllocatedBytesPerRequest": 105560,
+          "ScrollCpuMsPerRequest": 15.625,
+          "ScrollCpuPercentOfOneCore": 134.08506785777115,
+          "ScrollIntervalsAbove16_67Ms": 0,
+          "ScrollIntervalsAbove33_33Ms": 0,
+          "ScrollRequestToCallbackMs": 8.5202,
+          "MaxInputQueueDelayMs": 14.9605,
+          "PrivateDeltaBytes": 133283840,
+          "AllocationBytes": 4017056,
+          "Gen0Collections": 0,
+          "Gen1Collections": 0,
+          "Gen2Collections": 0,
+          "RetainedManagedDeltaBytes": 1566608,
+          "PublishedFirstToRenderCallbackMs": 40.0682,
+          "PublishedFirstToInputQueueMs": 40.4031,
+          "SortToOrderMs": 28.1891,
+          "SortToNextCallbackMs": 57.9809
+        },
+        "RenderIntervals": [
+          2.5652,
+          16.6602
+        ],
+        "ScrollRenderMs": {
+          "Min": 2.5652,
+          "Median": 9.6127,
+          "P95": 16.6602,
+          "Max": 16.6602
+        },
+        "Dpi": 96,
+        "RenderTier": 2,
+        "UiaQueries": 0
+      },
+      "WarmRenderMs": {
+        "Min": 0.3845,
+        "Median": 7.56545,
+        "P95": 15.9075,
+        "Max": 15.9075
+      },
+      "Warm": {
+        "CreateMs": {
+          "Min": 0.4378,
+          "Median": 0.4474,
+          "P95": 0.5552,
+          "Max": 0.5552
+        },
+        "SourceSetMs": {
+          "Min": 0.018,
+          "Median": 0.0185,
+          "P95": 0.0236,
+          "Max": 0.0236
+        },
+        "ShowAndLayoutMs": {
+          "Min": 296.5158,
+          "Median": 309.8727,
+          "P95": 343.9153,
+          "Max": 343.9153
+        },
+        "SourceToRenderCallbackMs": {
+          "Min": 296.5398,
+          "Median": 309.8984,
+          "P95": 343.9462,
+          "Max": 343.9462
+        },
+        "SourceToInputQueueMs": {
+          "Min": 318.9044,
+          "Median": 342.3015,
+          "P95": 391.9563,
+          "Max": 391.9563
+        },
+        "Visuals": {
+          "Min": 43,
+          "Median": 43,
+          "P95": 43,
+          "Max": 43
+        },
+        "FrameworkElements": {
+          "Min": 43,
+          "Median": 43,
+          "P95": 43,
+          "Max": 43
+        },
+        "ReplaceToRenderCallbackMs": {
+          "Min": 7.7683,
+          "Median": 9.5724,
+          "P95": 12.5031,
+          "Max": 12.5031
+        },
+        "ScrollUiAllocatedBytesPerRequest": {
+          "Min": 103996,
+          "Median": 104740,
+          "P95": 105116,
+          "Max": 105116
+        },
+        "ScrollCpuMsPerRequest": {
+          "Min": 15.625,
+          "Median": 31.25,
+          "P95": 39.0625,
+          "Max": 39.0625
+        },
+        "ScrollCpuPercentOfOneCore": {
+          "Min": 148.71038355382126,
+          "Median": 314.3199122921717,
+          "P95": 474.69027408996175,
+          "Max": 474.69027408996175
+        },
+        "ScrollIntervalsAbove16_67Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollIntervalsAbove33_33Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollRequestToCallbackMs": {
+          "Min": 6.46845,
+          "Median": 8.00305,
+          "P95": 8.30455,
+          "Max": 8.30455
+        },
+        "MaxInputQueueDelayMs": {
+          "Min": 12.8269,
+          "Median": 15.5407,
+          "P95": 16.89,
+          "Max": 16.89
+        },
+        "PrivateDeltaBytes": {
+          "Min": 503808,
+          "Median": 1310720,
+          "P95": 4788224,
+          "Max": 4788224
+        },
+        "AllocationBytes": {
+          "Min": 1709600,
+          "Median": 1717936,
+          "P95": 1739976,
+          "Max": 1739976
+        },
+        "Gen0Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "Gen1Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "Gen2Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "RetainedManagedDeltaBytes": {
+          "Min": -196952,
+          "Median": -196808,
+          "P95": -191856,
+          "Max": -191856
+        },
+        "PublishedFirstToRenderCallbackMs": {
+          "Min": 41.7403,
+          "Median": 44.0833,
+          "P95": 53.675,
+          "Max": 53.675
+        },
+        "PublishedFirstToInputQueueMs": {
+          "Min": 42.0731,
+          "Median": 44.5941,
+          "P95": 53.9614,
+          "Max": 53.9614
+        },
+        "SortToOrderMs": {
+          "Min": 4.1647,
+          "Median": 4.3453,
+          "P95": 7.4978,
+          "Max": 7.4978
+        },
+        "SortToNextCallbackMs": {
+          "Min": 36.6044,
+          "Median": 37.0704,
+          "P95": 41.2449,
+          "Max": 41.2449
+        }
+      },
+      "WarmTrials": [
+        {
+          "Metrics": {
+            "CreateMs": 0.4474,
+            "SourceSetMs": 0.0185,
+            "ShowAndLayoutMs": 309.8727,
+            "SourceToRenderCallbackMs": 309.8984,
+            "SourceToInputQueueMs": 337.1585,
+            "Visuals": 43,
+            "FrameworkElements": 43,
+            "ReplaceToRenderCallbackMs": 9.5724,
+            "ScrollUiAllocatedBytesPerRequest": 104932,
+            "ScrollCpuMsPerRequest": 15.625,
+            "ScrollCpuPercentOfOneCore": 148.71038355382126,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 8.00305,
+            "MaxInputQueueDelayMs": 15.5407,
+            "PrivateDeltaBytes": 4788224,
+            "AllocationBytes": 1717936,
+            "Gen0Collections": 0,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -191856,
+            "PublishedFirstToRenderCallbackMs": 53.675,
+            "PublishedFirstToInputQueueMs": 53.9614,
+            "SortToOrderMs": 7.4978,
+            "SortToNextCallbackMs": 41.2449
+          },
+          "RenderIntervals": [
+            2.5148,
+            12.6945
+          ],
+          "ScrollRenderMs": {
+            "Min": 2.5148,
+            "Median": 7.6046499999999995,
+            "P95": 12.6945,
+            "Max": 12.6945
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.5552,
+            "SourceSetMs": 0.0196,
+            "ShowAndLayoutMs": 306.4282,
+            "SourceToRenderCallbackMs": 306.4601,
+            "SourceToInputQueueMs": 342.3015,
+            "Visuals": 43,
+            "FrameworkElements": 43,
+            "ReplaceToRenderCallbackMs": 10.1663,
+            "ScrollUiAllocatedBytesPerRequest": 104112,
+            "ScrollCpuMsPerRequest": 39.0625,
+            "ScrollCpuPercentOfOneCore": 474.69027408996175,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 7.1991499999999995,
+            "MaxInputQueueDelayMs": 14.5261,
+            "PrivateDeltaBytes": 3739648,
+            "AllocationBytes": 1739976,
+            "Gen0Collections": 0,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -194472,
+            "PublishedFirstToRenderCallbackMs": 44.0833,
+            "PublishedFirstToInputQueueMs": 44.5941,
+            "SortToOrderMs": 4.3453,
+            "SortToNextCallbackMs": 37.8343
+          },
+          "RenderIntervals": [
+            0.6945,
+            12.6161
+          ],
+          "ScrollRenderMs": {
+            "Min": 0.6945,
+            "Median": 6.6552999999999995,
+            "P95": 12.6161,
+            "Max": 12.6161
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.4378,
+            "SourceSetMs": 0.018,
+            "ShowAndLayoutMs": 340.6355,
+            "SourceToRenderCallbackMs": 340.6617,
+            "SourceToInputQueueMs": 370.2577,
+            "Visuals": 43,
+            "FrameworkElements": 43,
+            "ReplaceToRenderCallbackMs": 8.4784,
+            "ScrollUiAllocatedBytesPerRequest": 105116,
+            "ScrollCpuMsPerRequest": 31.25,
+            "ScrollCpuPercentOfOneCore": 314.3199122921717,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 8.30455,
+            "MaxInputQueueDelayMs": 16.89,
+            "PrivateDeltaBytes": 503808,
+            "AllocationBytes": 1712568,
+            "Gen0Collections": 0,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -196808,
+            "PublishedFirstToRenderCallbackMs": 44.6736,
+            "PublishedFirstToInputQueueMs": 45.3222,
+            "SortToOrderMs": 4.4815,
+            "SortToNextCallbackMs": 37.0704
+          },
+          "RenderIntervals": [
+            0.6789,
+            14.3609
+          ],
+          "ScrollRenderMs": {
+            "Min": 0.6789,
+            "Median": 7.519900000000001,
+            "P95": 14.3609,
+            "Max": 14.3609
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.5294,
+            "SourceSetMs": 0.0236,
+            "ShowAndLayoutMs": 343.9153,
+            "SourceToRenderCallbackMs": 343.9462,
+            "SourceToInputQueueMs": 391.9563,
+            "Visuals": 43,
+            "FrameworkElements": 43,
+            "ReplaceToRenderCallbackMs": 7.7683,
+            "ScrollUiAllocatedBytesPerRequest": 104740,
+            "ScrollCpuMsPerRequest": 15.625,
+            "ScrollCpuPercentOfOneCore": 179.53785519769272,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 8.1508,
+            "MaxInputQueueDelayMs": 16.0985,
+            "PrivateDeltaBytes": 548864,
+            "AllocationBytes": 1728616,
+            "Gen0Collections": 0,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -196880,
+            "PublishedFirstToRenderCallbackMs": 43.6011,
+            "PublishedFirstToInputQueueMs": 43.718,
+            "SortToOrderMs": 4.1647,
+            "SortToNextCallbackMs": 36.7764
+          },
+          "RenderIntervals": [
+            0.3845,
+            14.0738
+          ],
+          "ScrollRenderMs": {
+            "Min": 0.3845,
+            "Median": 7.22915,
+            "P95": 14.0738,
+            "Max": 14.0738
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.4426,
+            "SourceSetMs": 0.0181,
+            "ShowAndLayoutMs": 296.5158,
+            "SourceToRenderCallbackMs": 296.5398,
+            "SourceToInputQueueMs": 318.9044,
+            "Visuals": 43,
+            "FrameworkElements": 43,
+            "ReplaceToRenderCallbackMs": 12.5031,
+            "ScrollUiAllocatedBytesPerRequest": 103996,
+            "ScrollCpuMsPerRequest": 39.0625,
+            "ScrollCpuPercentOfOneCore": 397.14815850341864,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 6.46845,
+            "MaxInputQueueDelayMs": 12.8269,
+            "PrivateDeltaBytes": 1310720,
+            "AllocationBytes": 1709600,
+            "Gen0Collections": 0,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -196952,
+            "PublishedFirstToRenderCallbackMs": 41.7403,
+            "PublishedFirstToInputQueueMs": 42.0731,
+            "SortToOrderMs": 4.2956,
+            "SortToNextCallbackMs": 36.6044
+          },
+          "RenderIntervals": [
+            0.5941,
+            15.9075
+          ],
+          "ScrollRenderMs": {
+            "Min": 0.5941,
+            "Median": 8.2508,
+            "P95": 15.9075,
+            "Max": 15.9075
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        }
+      ]
+    },
+    {
+      "Kind": "Standard",
+      "Rows": 10000,
+      "Columns": 7,
+      "UiaClient": false,
+      "DataPreparationMs": 66.0947,
+      "Cold": {
+        "Metrics": {
+          "CreateMs": 108.5723,
+          "SourceSetMs": 20.044,
+          "ShowAndLayoutMs": 983.0446,
+          "SourceToRenderCallbackMs": 1004.508,
+          "SourceToInputQueueMs": 1147.4628,
+          "Visuals": 1213,
+          "FrameworkElements": 1213,
+          "ReplaceToRenderCallbackMs": 479.4803,
+          "ScrollUiAllocatedBytesPerRequest": 154472,
+          "ScrollCpuMsPerRequest": 23.4375,
+          "ScrollCpuPercentOfOneCore": 139.57996480351608,
+          "ScrollIntervalsAbove16_67Ms": 0,
+          "ScrollIntervalsAbove33_33Ms": 0,
+          "ScrollRequestToCallbackMs": 10.0478,
+          "MaxInputQueueDelayMs": 17.5578,
+          "PrivateDeltaBytes": 138481664,
+          "AllocationBytes": 23713240,
+          "Gen0Collections": 3,
+          "Gen1Collections": 1,
+          "Gen2Collections": 1,
+          "RetainedManagedDeltaBytes": 4929712,
+          "PublishedFirstToRenderCallbackMs": 397.278,
+          "PublishedFirstToInputQueueMs": 407.8144,
+          "SortToOrderMs": 220.4982,
+          "SortToNextCallbackMs": 580.242
+        },
+        "RenderIntervals": [
+          7.1385,
+          6.1624
+        ],
+        "ScrollRenderMs": {
+          "Min": 6.1624,
+          "Median": 6.650449999999999,
+          "P95": 7.1385,
+          "Max": 7.1385
+        },
+        "Dpi": 96,
+        "RenderTier": 2,
+        "UiaQueries": 0
+      },
+      "WarmRenderMs": {
+        "Min": 0.9842,
+        "Median": 2.62415,
+        "P95": 6.3728,
+        "Max": 6.3728
+      },
+      "Warm": {
+        "CreateMs": {
+          "Min": 0.5301,
+          "Median": 0.6042,
+          "P95": 0.8339,
+          "Max": 0.8339
+        },
+        "SourceSetMs": {
+          "Min": 0.1326,
+          "Median": 0.1652,
+          "P95": 1.1223,
+          "Max": 1.1223
+        },
+        "ShowAndLayoutMs": {
+          "Min": 338.5111,
+          "Median": 433.3676,
+          "P95": 519.8568,
+          "Max": 519.8568
+        },
+        "SourceToRenderCallbackMs": {
+          "Min": 338.6506,
+          "Median": 433.5227,
+          "P95": 520.9918,
+          "Max": 520.9918
+        },
+        "SourceToInputQueueMs": {
+          "Min": 385.3789,
+          "Median": 481.8666,
+          "P95": 586.2389,
+          "Max": 586.2389
+        },
+        "Visuals": {
+          "Min": 1213,
+          "Median": 1213,
+          "P95": 1213,
+          "Max": 1213
+        },
+        "FrameworkElements": {
+          "Min": 1213,
+          "Median": 1213,
+          "P95": 1213,
+          "Max": 1213
+        },
+        "ReplaceToRenderCallbackMs": {
+          "Min": 291.5785,
+          "Median": 362.2972,
+          "P95": 486.1911,
+          "Max": 486.1911
+        },
+        "ScrollUiAllocatedBytesPerRequest": {
+          "Min": 141124,
+          "Median": 143188,
+          "P95": 146716,
+          "Max": 146716
+        },
+        "ScrollCpuMsPerRequest": {
+          "Min": 7.8125,
+          "Median": 23.4375,
+          "P95": 39.0625,
+          "Max": 39.0625
+        },
+        "ScrollCpuPercentOfOneCore": {
+          "Min": 59.900325857772664,
+          "Median": 177.46069363943016,
+          "P95": 332.2403953288595,
+          "Max": 332.2403953288595
+        },
+        "ScrollIntervalsAbove16_67Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollIntervalsAbove33_33Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollRequestToCallbackMs": {
+          "Min": 4.93905,
+          "Median": 6.8107500000000005,
+          "P95": 7.11395,
+          "Max": 7.11395
+        },
+        "MaxInputQueueDelayMs": {
+          "Min": 9.5678,
+          "Median": 11.9631,
+          "P95": 13.9857,
+          "Max": 13.9857
+        },
+        "PrivateDeltaBytes": {
+          "Min": 3190784,
+          "Median": 3735552,
+          "P95": 7467008,
+          "Max": 7467008
+        },
+        "AllocationBytes": {
+          "Min": 21030384,
+          "Median": 21104920,
+          "P95": 21894080,
+          "Max": 21894080
+        },
+        "Gen0Collections": {
+          "Min": 3,
+          "Median": 3,
+          "P95": 3,
+          "Max": 3
+        },
+        "Gen1Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "Gen2Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "RetainedManagedDeltaBytes": {
+          "Min": -175936,
+          "Median": -171184,
+          "P95": 157992,
+          "Max": 157992
+        },
+        "PublishedFirstToRenderCallbackMs": {
+          "Min": 219.0624,
+          "Median": 273.3262,
+          "P95": 315.8614,
+          "Max": 315.8614
+        },
+        "PublishedFirstToInputQueueMs": {
+          "Min": 229.5874,
+          "Median": 280.847,
+          "P95": 325.034,
+          "Max": 325.034
+        },
+        "SortToOrderMs": {
+          "Min": 187.4627,
+          "Median": 208.7506,
+          "P95": 233.4413,
+          "Max": 233.4413
+        },
+        "SortToNextCallbackMs": {
+          "Min": 396.2966,
+          "Median": 486.6595,
+          "P95": 531.6659,
+          "Max": 531.6659
+        }
+      },
+      "WarmTrials": [
+        {
+          "Metrics": {
+            "CreateMs": 0.6862,
+            "SourceSetMs": 1.1223,
+            "ShowAndLayoutMs": 519.8568,
+            "SourceToRenderCallbackMs": 520.9918,
+            "SourceToInputQueueMs": 586.2389,
+            "Visuals": 1213,
+            "FrameworkElements": 1213,
+            "ReplaceToRenderCallbackMs": 486.1911,
+            "ScrollUiAllocatedBytesPerRequest": 146716,
+            "ScrollCpuMsPerRequest": 23.4375,
+            "ScrollCpuPercentOfOneCore": 195.09708030716087,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 7.11395,
+            "MaxInputQueueDelayMs": 13.9857,
+            "PrivateDeltaBytes": 7467008,
+            "AllocationBytes": 21894080,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": 157992,
+            "PublishedFirstToRenderCallbackMs": 315.8614,
+            "PublishedFirstToInputQueueMs": 325.034,
+            "SortToOrderMs": 208.7506,
+            "SortToNextCallbackMs": 531.6659
+          },
+          "RenderIntervals": [
+            4.7794,
+            1.0336
+          ],
+          "ScrollRenderMs": {
+            "Min": 1.0336,
+            "Median": 2.9065,
+            "P95": 4.7794,
+            "Max": 4.7794
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.8339,
+            "SourceSetMs": 0.4481,
+            "ShowAndLayoutMs": 516.5598,
+            "SourceToRenderCallbackMs": 517.0218,
+            "SourceToInputQueueMs": 580.0034,
+            "Visuals": 1213,
+            "FrameworkElements": 1213,
+            "ReplaceToRenderCallbackMs": 436.9851,
+            "ScrollUiAllocatedBytesPerRequest": 143188,
+            "ScrollCpuMsPerRequest": 7.8125,
+            "ScrollCpuPercentOfOneCore": 59.900325857772664,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 6.8107500000000005,
+            "MaxInputQueueDelayMs": 11.9631,
+            "PrivateDeltaBytes": 3575808,
+            "AllocationBytes": 21043320,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -171184,
+            "PublishedFirstToRenderCallbackMs": 283.4505,
+            "PublishedFirstToInputQueueMs": 294.7656,
+            "SortToOrderMs": 233.4413,
+            "SortToNextCallbackMs": 522.3582
+          },
+          "RenderIntervals": [
+            5.377,
+            2.5723
+          ],
+          "ScrollRenderMs": {
+            "Min": 2.5723,
+            "Median": 3.9746499999999996,
+            "P95": 5.377,
+            "Max": 5.377
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.5772,
+            "SourceSetMs": 0.1652,
+            "ShowAndLayoutMs": 413.588,
+            "SourceToRenderCallbackMs": 413.7652,
+            "SourceToInputQueueMs": 481.8666,
+            "Visuals": 1213,
+            "FrameworkElements": 1213,
+            "ReplaceToRenderCallbackMs": 362.2972,
+            "ScrollUiAllocatedBytesPerRequest": 143588,
+            "ScrollCpuMsPerRequest": 23.4375,
+            "ScrollCpuPercentOfOneCore": 177.46069363943016,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 6.8883,
+            "MaxInputQueueDelayMs": 11.901,
+            "PrivateDeltaBytes": 3735552,
+            "AllocationBytes": 21504736,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -174768,
+            "PublishedFirstToRenderCallbackMs": 273.3262,
+            "PublishedFirstToInputQueueMs": 280.847,
+            "SortToOrderMs": 212.8502,
+            "SortToNextCallbackMs": 486.6595
+          },
+          "RenderIntervals": [
+            6.3728,
+            0.9842
+          ],
+          "ScrollRenderMs": {
+            "Min": 0.9842,
+            "Median": 3.6784999999999997,
+            "P95": 6.3728,
+            "Max": 6.3728
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.6042,
+            "SourceSetMs": 0.1466,
+            "ShowAndLayoutMs": 433.3676,
+            "SourceToRenderCallbackMs": 433.5227,
+            "SourceToInputQueueMs": 477.5956,
+            "Visuals": 1213,
+            "FrameworkElements": 1213,
+            "ReplaceToRenderCallbackMs": 356.1998,
+            "ScrollUiAllocatedBytesPerRequest": 141124,
+            "ScrollCpuMsPerRequest": 39.0625,
+            "ScrollCpuPercentOfOneCore": 332.2403953288595,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 6.79435,
+            "MaxInputQueueDelayMs": 12.4663,
+            "PrivateDeltaBytes": 5357568,
+            "AllocationBytes": 21104920,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -136168,
+            "PublishedFirstToRenderCallbackMs": 256.2703,
+            "PublishedFirstToInputQueueMs": 264.3103,
+            "SortToOrderMs": 204.6787,
+            "SortToNextCallbackMs": 435.0136
+          },
+          "RenderIntervals": [
+            5.3652,
+            2.676
+          ],
+          "ScrollRenderMs": {
+            "Min": 2.676,
+            "Median": 4.0206,
+            "P95": 5.3652,
+            "Max": 5.3652
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.5301,
+            "SourceSetMs": 0.1326,
+            "ShowAndLayoutMs": 338.5111,
+            "SourceToRenderCallbackMs": 338.6506,
+            "SourceToInputQueueMs": 385.3789,
+            "Visuals": 1213,
+            "FrameworkElements": 1213,
+            "ReplaceToRenderCallbackMs": 291.5785,
+            "ScrollUiAllocatedBytesPerRequest": 141508,
+            "ScrollCpuMsPerRequest": 15.625,
+            "ScrollCpuPercentOfOneCore": 168.08666279394996,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 4.93905,
+            "MaxInputQueueDelayMs": 9.5678,
+            "PrivateDeltaBytes": 3190784,
+            "AllocationBytes": 21030384,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -175936,
+            "PublishedFirstToRenderCallbackMs": 219.0624,
+            "PublishedFirstToInputQueueMs": 229.5874,
+            "SortToOrderMs": 187.4627,
+            "SortToNextCallbackMs": 396.2966
+          },
+          "RenderIntervals": [
+            2.5533,
+            1.6434
+          ],
+          "ScrollRenderMs": {
+            "Min": 1.6434,
+            "Median": 2.09835,
+            "P95": 2.5533,
+            "Max": 2.5533
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        }
+      ]
+    },
+    {
+      "Kind": "Optimized",
+      "Rows": 10000,
+      "Columns": 7,
+      "UiaClient": false,
+      "DataPreparationMs": 62.8428,
+      "Cold": {
+        "Metrics": {
+          "CreateMs": 106.0995,
+          "SourceSetMs": 14.8307,
+          "ShowAndLayoutMs": 701.8539,
+          "SourceToRenderCallbackMs": 717.7631,
+          "SourceToInputQueueMs": 762.1142,
+          "Visuals": 1045,
+          "FrameworkElements": 1045,
+          "ReplaceToRenderCallbackMs": 503.5954,
+          "ScrollUiAllocatedBytesPerRequest": 164440,
+          "ScrollCpuMsPerRequest": 39.0625,
+          "ScrollCpuPercentOfOneCore": 194.06466420913526,
+          "ScrollIntervalsAbove16_67Ms": 0,
+          "ScrollIntervalsAbove33_33Ms": 0,
+          "ScrollRequestToCallbackMs": 10.01905,
+          "MaxInputQueueDelayMs": 17.9639,
+          "PrivateDeltaBytes": 135053312,
+          "AllocationBytes": 21066720,
+          "Gen0Collections": 3,
+          "Gen1Collections": 1,
+          "Gen2Collections": 1,
+          "RetainedManagedDeltaBytes": 4245440,
+          "PublishedFirstToRenderCallbackMs": 364.08,
+          "PublishedFirstToInputQueueMs": 372.9473,
+          "SortToOrderMs": 212.8384,
+          "SortToNextCallbackMs": 510.5517
+        },
+        "RenderIntervals": [
+          7.8411,
+          8.6706
+        ],
+        "ScrollRenderMs": {
+          "Min": 7.8411,
+          "Median": 8.25585,
+          "P95": 8.6706,
+          "Max": 8.6706
+        },
+        "Dpi": 96,
+        "RenderTier": 2,
+        "UiaQueries": 0
+      },
+      "WarmRenderMs": {
+        "Min": 1.3048,
+        "Median": 2.9796,
+        "P95": 4.9223,
+        "Max": 4.9223
+      },
+      "Warm": {
+        "CreateMs": {
+          "Min": 0.5855,
+          "Median": 0.6419,
+          "P95": 0.8551,
+          "Max": 0.8551
+        },
+        "SourceSetMs": {
+          "Min": 0.1785,
+          "Median": 0.2391,
+          "P95": 0.9265,
+          "Max": 0.9265
+        },
+        "ShowAndLayoutMs": {
+          "Min": 339.2577,
+          "Median": 421.402,
+          "P95": 452.7915,
+          "Max": 452.7915
+        },
+        "SourceToRenderCallbackMs": {
+          "Min": 339.4524,
+          "Median": 421.6768,
+          "P95": 453.729,
+          "Max": 453.729
+        },
+        "SourceToInputQueueMs": {
+          "Min": 372.7352,
+          "Median": 478.1523,
+          "P95": 498.9194,
+          "Max": 498.9194
+        },
+        "Visuals": {
+          "Min": 1045,
+          "Median": 1045,
+          "P95": 1045,
+          "Max": 1045
+        },
+        "FrameworkElements": {
+          "Min": 1045,
+          "Median": 1045,
+          "P95": 1045,
+          "Max": 1045
+        },
+        "ReplaceToRenderCallbackMs": {
+          "Min": 270.6473,
+          "Median": 345.5819,
+          "P95": 371.7914,
+          "Max": 371.7914
+        },
+        "ScrollUiAllocatedBytesPerRequest": {
+          "Min": 148280,
+          "Median": 149744,
+          "P95": 157808,
+          "Max": 157808
+        },
+        "ScrollCpuMsPerRequest": {
+          "Min": 23.4375,
+          "Median": 39.0625,
+          "P95": 70.3125,
+          "Max": 70.3125
+        },
+        "ScrollCpuPercentOfOneCore": {
+          "Min": 193.39307374309973,
+          "Median": 317.0400129859589,
+          "P95": 357.11474144257846,
+          "Max": 357.11474144257846
+        },
+        "ScrollIntervalsAbove16_67Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollIntervalsAbove33_33Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollRequestToCallbackMs": {
+          "Min": 5.48705,
+          "Median": 6.808300000000001,
+          "P95": 15.2992,
+          "Max": 15.2992
+        },
+        "MaxInputQueueDelayMs": {
+          "Min": 10.7881,
+          "Median": 13.055,
+          "P95": 29.346,
+          "Max": 29.346
+        },
+        "PrivateDeltaBytes": {
+          "Min": 1355776,
+          "Median": 4304896,
+          "P95": 7311360,
+          "Max": 7311360
+        },
+        "AllocationBytes": {
+          "Min": 18503928,
+          "Median": 18600544,
+          "P95": 19027600,
+          "Max": 19027600
+        },
+        "Gen0Collections": {
+          "Min": 2,
+          "Median": 2,
+          "P95": 3,
+          "Max": 3
+        },
+        "Gen1Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "Gen2Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "RetainedManagedDeltaBytes": {
+          "Min": -201560,
+          "Median": -183728,
+          "P95": 51016,
+          "Max": 51016
+        },
+        "PublishedFirstToRenderCallbackMs": {
+          "Min": 199.8464,
+          "Median": 260.8054,
+          "P95": 275.5426,
+          "Max": 275.5426
+        },
+        "PublishedFirstToInputQueueMs": {
+          "Min": 204.1304,
+          "Median": 266.546,
+          "P95": 282.5081,
+          "Max": 282.5081
+        },
+        "SortToOrderMs": {
+          "Min": 205.7217,
+          "Median": 220.2924,
+          "P95": 231.6915,
+          "Max": 231.6915
+        },
+        "SortToNextCallbackMs": {
+          "Min": 386.824,
+          "Median": 454.8457,
+          "P95": 496.4679,
+          "Max": 496.4679
+        }
+      },
+      "WarmTrials": [
+        {
+          "Metrics": {
+            "CreateMs": 0.7393,
+            "SourceSetMs": 0.9265,
+            "ShowAndLayoutMs": 452.7915,
+            "SourceToRenderCallbackMs": 453.729,
+            "SourceToInputQueueMs": 498.9194,
+            "Visuals": 1045,
+            "FrameworkElements": 1045,
+            "ReplaceToRenderCallbackMs": 371.7914,
+            "ScrollUiAllocatedBytesPerRequest": 157808,
+            "ScrollCpuMsPerRequest": 70.3125,
+            "ScrollCpuPercentOfOneCore": 357.11474144257846,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 15.2992,
+            "MaxInputQueueDelayMs": 29.346,
+            "PrivateDeltaBytes": 7311360,
+            "AllocationBytes": 18911056,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": 51016,
+            "PublishedFirstToRenderCallbackMs": 275.5426,
+            "PublishedFirstToInputQueueMs": 282.5081,
+            "SortToOrderMs": 231.6915,
+            "SortToNextCallbackMs": 496.4679
+          },
+          "RenderIntervals": [
+            4.5832,
+            2.7163
+          ],
+          "ScrollRenderMs": {
+            "Min": 2.7163,
+            "Median": 3.64975,
+            "P95": 4.5832,
+            "Max": 4.5832
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.8551,
+            "SourceSetMs": 0.2658,
+            "ShowAndLayoutMs": 421.402,
+            "SourceToRenderCallbackMs": 421.6768,
+            "SourceToInputQueueMs": 479.5516,
+            "Visuals": 1045,
+            "FrameworkElements": 1045,
+            "ReplaceToRenderCallbackMs": 352.584,
+            "ScrollUiAllocatedBytesPerRequest": 153180,
+            "ScrollCpuMsPerRequest": 39.0625,
+            "ScrollCpuPercentOfOneCore": 193.39307374309973,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 15.232000000000001,
+            "MaxInputQueueDelayMs": 28.8918,
+            "PrivateDeltaBytes": 4304896,
+            "AllocationBytes": 19027600,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -183728,
+            "PublishedFirstToRenderCallbackMs": 260.8054,
+            "PublishedFirstToInputQueueMs": 266.546,
+            "SortToOrderMs": 222.9167,
+            "SortToNextCallbackMs": 465.7573
+          },
+          "RenderIntervals": [
+            4.9223,
+            1.3048
+          ],
+          "ScrollRenderMs": {
+            "Min": 1.3048,
+            "Median": 3.11355,
+            "P95": 4.9223,
+            "Max": 4.9223
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.6249,
+            "SourceSetMs": 0.2391,
+            "ShowAndLayoutMs": 421.5916,
+            "SourceToRenderCallbackMs": 421.845,
+            "SourceToInputQueueMs": 478.1523,
+            "Visuals": 1045,
+            "FrameworkElements": 1045,
+            "ReplaceToRenderCallbackMs": 345.5819,
+            "ScrollUiAllocatedBytesPerRequest": 149744,
+            "ScrollCpuMsPerRequest": 23.4375,
+            "ScrollCpuPercentOfOneCore": 204.1371801850844,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 6.3075,
+            "MaxInputQueueDelayMs": 13.055,
+            "PrivateDeltaBytes": 3297280,
+            "AllocationBytes": 18503928,
+            "Gen0Collections": 2,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -201560,
+            "PublishedFirstToRenderCallbackMs": 267.2096,
+            "PublishedFirstToInputQueueMs": 274.8356,
+            "SortToOrderMs": 218.4379,
+            "SortToNextCallbackMs": 454.8457
+          },
+          "RenderIntervals": [
+            3.7688,
+            1.6008
+          ],
+          "ScrollRenderMs": {
+            "Min": 1.6008,
+            "Median": 2.6848,
+            "P95": 3.7688,
+            "Max": 3.7688
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.6419,
+            "SourceSetMs": 0.1785,
+            "ShowAndLayoutMs": 363.2213,
+            "SourceToRenderCallbackMs": 363.4074,
+            "SourceToInputQueueMs": 410.8427,
+            "Visuals": 1045,
+            "FrameworkElements": 1045,
+            "ReplaceToRenderCallbackMs": 333.2811,
+            "ScrollUiAllocatedBytesPerRequest": 148488,
+            "ScrollCpuMsPerRequest": 39.0625,
+            "ScrollCpuPercentOfOneCore": 333.92174797616707,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 6.808300000000001,
+            "MaxInputQueueDelayMs": 12.2311,
+            "PrivateDeltaBytes": 1355776,
+            "AllocationBytes": 18600544,
+            "Gen0Collections": 2,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -162440,
+            "PublishedFirstToRenderCallbackMs": 215.9998,
+            "PublishedFirstToInputQueueMs": 221.7001,
+            "SortToOrderMs": 220.2924,
+            "SortToNextCallbackMs": 412.6673
+          },
+          "RenderIntervals": [
+            4.5259,
+            3.1481
+          ],
+          "ScrollRenderMs": {
+            "Min": 3.1481,
+            "Median": 3.8369999999999997,
+            "P95": 4.5259,
+            "Max": 4.5259
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.5855,
+            "SourceSetMs": 0.1817,
+            "ShowAndLayoutMs": 339.2577,
+            "SourceToRenderCallbackMs": 339.4524,
+            "SourceToInputQueueMs": 372.7352,
+            "Visuals": 1045,
+            "FrameworkElements": 1045,
+            "ReplaceToRenderCallbackMs": 270.6473,
+            "ScrollUiAllocatedBytesPerRequest": 148280,
+            "ScrollCpuMsPerRequest": 31.25,
+            "ScrollCpuPercentOfOneCore": 317.0400129859589,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 5.48705,
+            "MaxInputQueueDelayMs": 10.7881,
+            "PrivateDeltaBytes": 5218304,
+            "AllocationBytes": 18511376,
+            "Gen0Collections": 2,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -201536,
+            "PublishedFirstToRenderCallbackMs": 199.8464,
+            "PublishedFirstToInputQueueMs": 204.1304,
+            "SortToOrderMs": 205.7217,
+            "SortToNextCallbackMs": 386.824
+          },
+          "RenderIntervals": [
+            2.575,
+            2.8111
+          ],
+          "ScrollRenderMs": {
+            "Min": 2.575,
+            "Median": 2.6930500000000004,
+            "P95": 2.8111,
+            "Max": 2.8111
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        }
+      ]
+    },
+    {
+      "Kind": "Fast",
+      "Rows": 10000,
+      "Columns": 7,
+      "UiaClient": false,
+      "DataPreparationMs": 59.3418,
+      "Cold": {
+        "Metrics": {
+          "CreateMs": 241.6107,
+          "SourceSetMs": 5.3879,
+          "ShowAndLayoutMs": 446.6669,
+          "SourceToRenderCallbackMs": 452.9574,
+          "SourceToInputQueueMs": 579.4555,
+          "Visuals": 43,
+          "FrameworkElements": 43,
+          "ReplaceToRenderCallbackMs": 9.177,
+          "ScrollUiAllocatedBytesPerRequest": 104644,
+          "ScrollCpuMsPerRequest": 15.625,
+          "ScrollCpuPercentOfOneCore": 132.0872748176139,
+          "ScrollIntervalsAbove16_67Ms": 1,
+          "ScrollIntervalsAbove33_33Ms": 0,
+          "ScrollRequestToCallbackMs": 8.5493,
+          "MaxInputQueueDelayMs": 13.5008,
+          "PrivateDeltaBytes": 130101248,
+          "AllocationBytes": 4021528,
+          "Gen0Collections": 0,
+          "Gen1Collections": 0,
+          "Gen2Collections": 0,
+          "RetainedManagedDeltaBytes": 1571440,
+          "PublishedFirstToRenderCallbackMs": 44.5962,
+          "PublishedFirstToInputQueueMs": 45.036,
+          "SortToOrderMs": 105.6461,
+          "SortToNextCallbackMs": 136.8326
+        },
+        "RenderIntervals": [
+          2.995,
+          17.532
+        ],
+        "ScrollRenderMs": {
+          "Min": 2.995,
+          "Median": 10.2635,
+          "P95": 17.532,
+          "Max": 17.532
+        },
+        "Dpi": 96,
+        "RenderTier": 2,
+        "UiaQueries": 0
+      },
+      "WarmRenderMs": {
+        "Min": 0.6012,
+        "Median": 8.0929,
+        "P95": 15.8057,
+        "Max": 15.8057
+      },
+      "Warm": {
+        "CreateMs": {
+          "Min": 0.4497,
+          "Median": 0.6215,
+          "P95": 0.6993,
+          "Max": 0.6993
+        },
+        "SourceSetMs": {
+          "Min": 0.0157,
+          "Median": 0.0269,
+          "P95": 0.0302,
+          "Max": 0.0302
+        },
+        "ShowAndLayoutMs": {
+          "Min": 288.5453,
+          "Median": 318.9095,
+          "P95": 377.7814,
+          "Max": 377.7814
+        },
+        "SourceToRenderCallbackMs": {
+          "Min": 288.5827,
+          "Median": 318.9468,
+          "P95": 377.8221,
+          "Max": 377.8221
+        },
+        "SourceToInputQueueMs": {
+          "Min": 320.3798,
+          "Median": 335.3644,
+          "P95": 402.7859,
+          "Max": 402.7859
+        },
+        "Visuals": {
+          "Min": 43,
+          "Median": 43,
+          "P95": 43,
+          "Max": 43
+        },
+        "FrameworkElements": {
+          "Min": 43,
+          "Median": 43,
+          "P95": 43,
+          "Max": 43
+        },
+        "ReplaceToRenderCallbackMs": {
+          "Min": 8.7019,
+          "Median": 10.0438,
+          "P95": 12.3508,
+          "Max": 12.3508
+        },
+        "ScrollUiAllocatedBytesPerRequest": {
+          "Min": 104656,
+          "Median": 104724,
+          "P95": 105196,
+          "Max": 105196
+        },
+        "ScrollCpuMsPerRequest": {
+          "Min": 15.625,
+          "Median": 15.625,
+          "P95": 31.25,
+          "Max": 31.25
+        },
+        "ScrollCpuPercentOfOneCore": {
+          "Min": 170.73050803935817,
+          "Median": 196.91861747377044,
+          "P95": 282.1619474140422,
+          "Max": 282.1619474140422
+        },
+        "ScrollIntervalsAbove16_67Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollIntervalsAbove33_33Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollRequestToCallbackMs": {
+          "Min": 6.5111,
+          "Median": 7.1247,
+          "P95": 8.787650000000001,
+          "Max": 8.787650000000001
+        },
+        "MaxInputQueueDelayMs": {
+          "Min": 12.8502,
+          "Median": 13.659,
+          "P95": 15.4245,
+          "Max": 15.4245
+        },
+        "PrivateDeltaBytes": {
+          "Min": -1916928,
+          "Median": 1724416,
+          "P95": 5853184,
+          "Max": 5853184
+        },
+        "AllocationBytes": {
+          "Min": 1716768,
+          "Median": 1723600,
+          "P95": 1740856,
+          "Max": 1740856
+        },
+        "Gen0Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "Gen1Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "Gen2Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "RetainedManagedDeltaBytes": {
+          "Min": -267272,
+          "Median": -267176,
+          "P95": -261336,
+          "Max": -261336
+        },
+        "PublishedFirstToRenderCallbackMs": {
+          "Min": 44.1443,
+          "Median": 46.3769,
+          "P95": 48.8053,
+          "Max": 48.8053
+        },
+        "PublishedFirstToInputQueueMs": {
+          "Min": 44.5594,
+          "Median": 46.6141,
+          "P95": 49.1275,
+          "Max": 49.1275
+        },
+        "SortToOrderMs": {
+          "Min": 41.2938,
+          "Median": 41.3324,
+          "P95": 43.5675,
+          "Max": 43.5675
+        },
+        "SortToNextCallbackMs": {
+          "Min": 72.4128,
+          "Median": 76.6304,
+          "P95": 78.4195,
+          "Max": 78.4195
+        }
+      },
+      "WarmTrials": [
+        {
+          "Metrics": {
+            "CreateMs": 0.6215,
+            "SourceSetMs": 0.0174,
+            "ShowAndLayoutMs": 340.6401,
+            "SourceToRenderCallbackMs": 340.6685,
+            "SourceToInputQueueMs": 365.9971,
+            "Visuals": 43,
+            "FrameworkElements": 43,
+            "ReplaceToRenderCallbackMs": 8.8316,
+            "ScrollUiAllocatedBytesPerRequest": 104724,
+            "ScrollCpuMsPerRequest": 15.625,
+            "ScrollCpuPercentOfOneCore": 170.73050803935817,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 8.00255,
+            "MaxInputQueueDelayMs": 15.4245,
+            "PrivateDeltaBytes": 5472256,
+            "AllocationBytes": 1723600,
+            "Gen0Collections": 0,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -261336,
+            "PublishedFirstToRenderCallbackMs": 48.8053,
+            "PublishedFirstToInputQueueMs": 49.1275,
+            "SortToOrderMs": 43.5675,
+            "SortToNextCallbackMs": 76.6304
+          },
+          "RenderIntervals": [
+            0.8969,
+            13.8838
+          ],
+          "ScrollRenderMs": {
+            "Min": 0.8969,
+            "Median": 7.390350000000001,
+            "P95": 13.8838,
+            "Max": 13.8838
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.587,
+            "SourceSetMs": 0.0157,
+            "ShowAndLayoutMs": 308.5336,
+            "SourceToRenderCallbackMs": 308.5599,
+            "SourceToInputQueueMs": 332.5896,
+            "Visuals": 43,
+            "FrameworkElements": 43,
+            "ReplaceToRenderCallbackMs": 12.3508,
+            "ScrollUiAllocatedBytesPerRequest": 104704,
+            "ScrollCpuMsPerRequest": 23.4375,
+            "ScrollCpuPercentOfOneCore": 282.1619474140422,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 7.1247,
+            "MaxInputQueueDelayMs": 13.659,
+            "PrivateDeltaBytes": 1064960,
+            "AllocationBytes": 1740856,
+            "Gen0Collections": 0,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -264728,
+            "PublishedFirstToRenderCallbackMs": 44.1443,
+            "PublishedFirstToInputQueueMs": 44.5594,
+            "SortToOrderMs": 43.1695,
+            "SortToNextCallbackMs": 75.4477
+          },
+          "RenderIntervals": [
+            0.6012,
+            12.8127
+          ],
+          "ScrollRenderMs": {
+            "Min": 0.6012,
+            "Median": 6.70695,
+            "P95": 12.8127,
+            "Max": 12.8127
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.4497,
+            "SourceSetMs": 0.0269,
+            "ShowAndLayoutMs": 288.5453,
+            "SourceToRenderCallbackMs": 288.5827,
+            "SourceToInputQueueMs": 320.3798,
+            "Visuals": 43,
+            "FrameworkElements": 43,
+            "ReplaceToRenderCallbackMs": 10.0438,
+            "ScrollUiAllocatedBytesPerRequest": 104740,
+            "ScrollCpuMsPerRequest": 15.625,
+            "ScrollCpuPercentOfOneCore": 180.11942638446996,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 6.5111,
+            "MaxInputQueueDelayMs": 12.8502,
+            "PrivateDeltaBytes": 1724416,
+            "AllocationBytes": 1720520,
+            "Gen0Collections": 0,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -267272,
+            "PublishedFirstToRenderCallbackMs": 45.4016,
+            "PublishedFirstToInputQueueMs": 45.5035,
+            "SortToOrderMs": 41.3212,
+            "SortToNextCallbackMs": 78.0563
+          },
+          "RenderIntervals": [
+            1.554,
+            11.1711
+          ],
+          "ScrollRenderMs": {
+            "Min": 1.554,
+            "Median": 6.36255,
+            "P95": 11.1711,
+            "Max": 11.1711
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.6993,
+            "SourceSetMs": 0.0302,
+            "ShowAndLayoutMs": 377.7814,
+            "SourceToRenderCallbackMs": 377.8221,
+            "SourceToInputQueueMs": 402.7859,
+            "Visuals": 43,
+            "FrameworkElements": 43,
+            "ReplaceToRenderCallbackMs": 11.5849,
+            "ScrollUiAllocatedBytesPerRequest": 104656,
+            "ScrollCpuMsPerRequest": 15.625,
+            "ScrollCpuPercentOfOneCore": 196.91861747377044,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 7.05975,
+            "MaxInputQueueDelayMs": 13.4553,
+            "PrivateDeltaBytes": -1916928,
+            "AllocationBytes": 1725232,
+            "Gen0Collections": 0,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -267176,
+            "PublishedFirstToRenderCallbackMs": 46.8515,
+            "PublishedFirstToInputQueueMs": 47.2607,
+            "SortToOrderMs": 41.3324,
+            "SortToNextCallbackMs": 78.4195
+          },
+          "RenderIntervals": [
+            0.7778,
+            12.6597
+          ],
+          "ScrollRenderMs": {
+            "Min": 0.7778,
+            "Median": 6.71875,
+            "P95": 12.6597,
+            "Max": 12.6597
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.6299,
+            "SourceSetMs": 0.0293,
+            "ShowAndLayoutMs": 318.9095,
+            "SourceToRenderCallbackMs": 318.9468,
+            "SourceToInputQueueMs": 335.3644,
+            "Visuals": 43,
+            "FrameworkElements": 43,
+            "ReplaceToRenderCallbackMs": 8.7019,
+            "ScrollUiAllocatedBytesPerRequest": 105196,
+            "ScrollCpuMsPerRequest": 31.25,
+            "ScrollCpuPercentOfOneCore": 252.73765427106417,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 8.787650000000001,
+            "MaxInputQueueDelayMs": 14.7477,
+            "PrivateDeltaBytes": 5853184,
+            "AllocationBytes": 1716768,
+            "Gen0Collections": 0,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -267272,
+            "PublishedFirstToRenderCallbackMs": 46.3769,
+            "PublishedFirstToInputQueueMs": 46.6141,
+            "SortToOrderMs": 41.2938,
+            "SortToNextCallbackMs": 72.4128
+          },
+          "RenderIntervals": [
+            5.0147,
+            15.8057
+          ],
+          "ScrollRenderMs": {
+            "Min": 5.0147,
+            "Median": 10.4102,
+            "P95": 15.8057,
+            "Max": 15.8057
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        }
+      ]
+    },
+    {
+      "Kind": "Standard",
+      "Rows": 100000,
+      "Columns": 7,
+      "UiaClient": false,
+      "DataPreparationMs": 145.3111,
+      "Cold": {
+        "Metrics": {
+          "CreateMs": 111.7839,
+          "SourceSetMs": 14.665,
+          "ShowAndLayoutMs": 805.0977,
+          "SourceToRenderCallbackMs": 821.0175,
+          "SourceToInputQueueMs": 946.7901,
+          "Visuals": 1213,
+          "FrameworkElements": 1213,
+          "ReplaceToRenderCallbackMs": 473.8421,
+          "ScrollUiAllocatedBytesPerRequest": 157420,
+          "ScrollCpuMsPerRequest": 31.25,
+          "ScrollCpuPercentOfOneCore": 166.34108172270808,
+          "ScrollIntervalsAbove16_67Ms": 0,
+          "ScrollIntervalsAbove33_33Ms": 0,
+          "ScrollRequestToCallbackMs": 9.854750000000001,
+          "MaxInputQueueDelayMs": 16.9933,
+          "PrivateDeltaBytes": 139730944,
+          "AllocationBytes": 23805984,
+          "Gen0Collections": 3,
+          "Gen1Collections": 1,
+          "Gen2Collections": 0,
+          "RetainedManagedDeltaBytes": 4985008,
+          "PublishedFirstToRenderCallbackMs": 433.6338,
+          "PublishedFirstToInputQueueMs": 443.857,
+          "SortToOrderMs": 1809.4408,
+          "SortToNextCallbackMs": 2122.0538
+        },
+        "RenderIntervals": [
+          7.2358,
+          7.8875
+        ],
+        "ScrollRenderMs": {
+          "Min": 7.2358,
+          "Median": 7.56165,
+          "P95": 7.8875,
+          "Max": 7.8875
+        },
+        "Dpi": 96,
+        "RenderTier": 2,
+        "UiaQueries": 0
+      },
+      "WarmRenderMs": {
+        "Min": 0.6153,
+        "Median": 2.8608000000000002,
+        "P95": 4.7178,
+        "Max": 4.7178
+      },
+      "Warm": {
+        "CreateMs": {
+          "Min": 0.5598,
+          "Median": 0.6353,
+          "P95": 0.776,
+          "Max": 0.776
+        },
+        "SourceSetMs": {
+          "Min": 0.1598,
+          "Median": 0.2094,
+          "P95": 0.9783,
+          "Max": 0.9783
+        },
+        "ShowAndLayoutMs": {
+          "Min": 314.4413,
+          "Median": 400.0379,
+          "P95": 452.0503,
+          "Max": 452.0503
+        },
+        "SourceToRenderCallbackMs": {
+          "Min": 314.662,
+          "Median": 400.2334,
+          "P95": 453.0385,
+          "Max": 453.0385
+        },
+        "SourceToInputQueueMs": {
+          "Min": 361.556,
+          "Median": 465.9568,
+          "P95": 492.0578,
+          "Max": 492.0578
+        },
+        "Visuals": {
+          "Min": 1213,
+          "Median": 1213,
+          "P95": 1213,
+          "Max": 1213
+        },
+        "FrameworkElements": {
+          "Min": 1213,
+          "Median": 1213,
+          "P95": 1213,
+          "Max": 1213
+        },
+        "ReplaceToRenderCallbackMs": {
+          "Min": 200.5452,
+          "Median": 336.7356,
+          "P95": 368.1734,
+          "Max": 368.1734
+        },
+        "ScrollUiAllocatedBytesPerRequest": {
+          "Min": 135428,
+          "Median": 138560,
+          "P95": 141336,
+          "Max": 141336
+        },
+        "ScrollCpuMsPerRequest": {
+          "Min": 15.625,
+          "Median": 39.0625,
+          "P95": 39.0625,
+          "Max": 39.0625
+        },
+        "ScrollCpuPercentOfOneCore": {
+          "Min": 135.56542712870257,
+          "Median": 299.06252272875173,
+          "P95": 378.2889958454789,
+          "Max": 378.2889958454789
+        },
+        "ScrollIntervalsAbove16_67Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollIntervalsAbove33_33Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollRequestToCallbackMs": {
+          "Min": 4.7792,
+          "Median": 6.46675,
+          "P95": 7.2182,
+          "Max": 7.2182
+        },
+        "MaxInputQueueDelayMs": {
+          "Min": 8.8894,
+          "Median": 13.0079,
+          "P95": 14.3361,
+          "Max": 14.3361
+        },
+        "PrivateDeltaBytes": {
+          "Min": -499712,
+          "Median": 2760704,
+          "P95": 3514368,
+          "Max": 3514368
+        },
+        "AllocationBytes": {
+          "Min": 20565320,
+          "Median": 21030240,
+          "P95": 21165016,
+          "Max": 21165016
+        },
+        "Gen0Collections": {
+          "Min": 3,
+          "Median": 3,
+          "P95": 3,
+          "Max": 3
+        },
+        "Gen1Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "Gen2Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "RetainedManagedDeltaBytes": {
+          "Min": -894976,
+          "Median": -891032,
+          "P95": -624528,
+          "Max": -624528
+        },
+        "PublishedFirstToRenderCallbackMs": {
+          "Min": 155.4894,
+          "Median": 186.0184,
+          "P95": 279.5787,
+          "Max": 279.5787
+        },
+        "PublishedFirstToInputQueueMs": {
+          "Min": 160.0226,
+          "Median": 193.3161,
+          "P95": 289.2767,
+          "Max": 289.2767
+        },
+        "SortToOrderMs": {
+          "Min": 1058.6553,
+          "Median": 1639.7244,
+          "P95": 1808.7186,
+          "Max": 1808.7186
+        },
+        "SortToNextCallbackMs": {
+          "Min": 1223.7231,
+          "Median": 1828.6876,
+          "P95": 2070.5853,
+          "Max": 2070.5853
+        }
+      },
+      "WarmTrials": [
+        {
+          "Metrics": {
+            "CreateMs": 0.6353,
+            "SourceSetMs": 0.9783,
+            "ShowAndLayoutMs": 452.0503,
+            "SourceToRenderCallbackMs": 453.0385,
+            "SourceToInputQueueMs": 492.0578,
+            "Visuals": 1213,
+            "FrameworkElements": 1213,
+            "ReplaceToRenderCallbackMs": 368.1734,
+            "ScrollUiAllocatedBytesPerRequest": 141336,
+            "ScrollCpuMsPerRequest": 15.625,
+            "ScrollCpuPercentOfOneCore": 135.56542712870257,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 6.46675,
+            "MaxInputQueueDelayMs": 13.0079,
+            "PrivateDeltaBytes": 3514368,
+            "AllocationBytes": 21165016,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -624528,
+            "PublishedFirstToRenderCallbackMs": 279.5787,
+            "PublishedFirstToInputQueueMs": 289.2767,
+            "SortToOrderMs": 1808.7186,
+            "SortToNextCallbackMs": 2070.5853
+          },
+          "RenderIntervals": [
+            4.4217,
+            0.6153
+          ],
+          "ScrollRenderMs": {
+            "Min": 0.6153,
+            "Median": 2.5185000000000004,
+            "P95": 4.4217,
+            "Max": 4.4217
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.6532,
+            "SourceSetMs": 0.266,
+            "ShowAndLayoutMs": 443.3159,
+            "SourceToRenderCallbackMs": 443.5925,
+            "SourceToInputQueueMs": 490.2262,
+            "Visuals": 1213,
+            "FrameworkElements": 1213,
+            "ReplaceToRenderCallbackMs": 351.5053,
+            "ScrollUiAllocatedBytesPerRequest": 141268,
+            "ScrollCpuMsPerRequest": 39.0625,
+            "ScrollCpuPercentOfOneCore": 299.06252272875173,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 6.61355,
+            "MaxInputQueueDelayMs": 13.2677,
+            "PrivateDeltaBytes": 3198976,
+            "AllocationBytes": 21030240,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -891032,
+            "PublishedFirstToRenderCallbackMs": 274.1178,
+            "PublishedFirstToInputQueueMs": 279.8873,
+            "SortToOrderMs": 1644.6635,
+            "SortToNextCallbackMs": 1843.5586
+          },
+          "RenderIntervals": [
+            3.9676,
+            2.9764
+          ],
+          "ScrollRenderMs": {
+            "Min": 2.9764,
+            "Median": 3.472,
+            "P95": 3.9676,
+            "Max": 3.9676
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.5598,
+            "SourceSetMs": 0.1802,
+            "ShowAndLayoutMs": 400.0379,
+            "SourceToRenderCallbackMs": 400.2334,
+            "SourceToInputQueueMs": 465.9568,
+            "Visuals": 1213,
+            "FrameworkElements": 1213,
+            "ReplaceToRenderCallbackMs": 336.7356,
+            "ScrollUiAllocatedBytesPerRequest": 138560,
+            "ScrollCpuMsPerRequest": 39.0625,
+            "ScrollCpuPercentOfOneCore": 378.2889958454789,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 5.4319,
+            "MaxInputQueueDelayMs": 10.6698,
+            "PrivateDeltaBytes": 2760704,
+            "AllocationBytes": 20790112,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -894808,
+            "PublishedFirstToRenderCallbackMs": 186.0184,
+            "PublishedFirstToInputQueueMs": 193.3161,
+            "SortToOrderMs": 1639.7244,
+            "SortToNextCallbackMs": 1828.6876
+          },
+          "RenderIntervals": [
+            3.2997,
+            1.0384
+          ],
+          "ScrollRenderMs": {
+            "Min": 1.0384,
+            "Median": 2.16905,
+            "P95": 3.2997,
+            "Max": 3.2997
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.776,
+            "SourceSetMs": 0.1598,
+            "ShowAndLayoutMs": 379.46,
+            "SourceToRenderCallbackMs": 379.629,
+            "SourceToInputQueueMs": 431.4933,
+            "Visuals": 1213,
+            "FrameworkElements": 1213,
+            "ReplaceToRenderCallbackMs": 265.7453,
+            "ScrollUiAllocatedBytesPerRequest": 135428,
+            "ScrollCpuMsPerRequest": 39.0625,
+            "ScrollCpuPercentOfOneCore": 326.0302556077204,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 7.2182,
+            "MaxInputQueueDelayMs": 14.3361,
+            "PrivateDeltaBytes": 802816,
+            "AllocationBytes": 21163648,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -842056,
+            "PublishedFirstToRenderCallbackMs": 167.9914,
+            "PublishedFirstToInputQueueMs": 173.7762,
+            "SortToOrderMs": 1058.6553,
+            "SortToNextCallbackMs": 1223.7231
+          },
+          "RenderIntervals": [
+            2.7452,
+            4.7178
+          ],
+          "ScrollRenderMs": {
+            "Min": 2.7452,
+            "Median": 3.7315000000000005,
+            "P95": 4.7178,
+            "Max": 4.7178
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.5866,
+            "SourceSetMs": 0.2094,
+            "ShowAndLayoutMs": 314.4413,
+            "SourceToRenderCallbackMs": 314.662,
+            "SourceToInputQueueMs": 361.556,
+            "Visuals": 1213,
+            "FrameworkElements": 1213,
+            "ReplaceToRenderCallbackMs": 200.5452,
+            "ScrollUiAllocatedBytesPerRequest": 135752,
+            "ScrollCpuMsPerRequest": 23.4375,
+            "ScrollCpuPercentOfOneCore": 280.2590041612857,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 4.7792,
+            "MaxInputQueueDelayMs": 8.8894,
+            "PrivateDeltaBytes": -499712,
+            "AllocationBytes": 20565320,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -894976,
+            "PublishedFirstToRenderCallbackMs": 155.4894,
+            "PublishedFirstToInputQueueMs": 160.0226,
+            "SortToOrderMs": 1097.6418,
+            "SortToNextCallbackMs": 1240.9567
+          },
+          "RenderIntervals": [
+            2.4439,
+            2.0267
+          ],
+          "ScrollRenderMs": {
+            "Min": 2.0267,
+            "Median": 2.2353,
+            "P95": 2.4439,
+            "Max": 2.4439
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        }
+      ]
+    },
+    {
+      "Kind": "Optimized",
+      "Rows": 100000,
+      "Columns": 7,
+      "UiaClient": false,
+      "DataPreparationMs": 146.0558,
+      "Cold": {
+        "Metrics": {
+          "CreateMs": 111.1364,
+          "SourceSetMs": 14.3834,
+          "ShowAndLayoutMs": 728.6746,
+          "SourceToRenderCallbackMs": 744.0919,
+          "SourceToInputQueueMs": 791.8182,
+          "Visuals": 1045,
+          "FrameworkElements": 1045,
+          "ReplaceToRenderCallbackMs": 472.687,
+          "ScrollUiAllocatedBytesPerRequest": 161632,
+          "ScrollCpuMsPerRequest": 31.25,
+          "ScrollCpuPercentOfOneCore": 163.09978314252834,
+          "ScrollIntervalsAbove16_67Ms": 0,
+          "ScrollIntervalsAbove33_33Ms": 0,
+          "ScrollRequestToCallbackMs": 10.0119,
+          "MaxInputQueueDelayMs": 17.5258,
+          "PrivateDeltaBytes": 136855552,
+          "AllocationBytes": 21164976,
+          "Gen0Collections": 3,
+          "Gen1Collections": 1,
+          "Gen2Collections": 0,
+          "RetainedManagedDeltaBytes": 4299776,
+          "PublishedFirstToRenderCallbackMs": 387.6189,
+          "PublishedFirstToInputQueueMs": 396.6376,
+          "SortToOrderMs": 1775.5903,
+          "SortToNextCallbackMs": 2087.1551
+        },
+        "RenderIntervals": [
+          7.9369,
+          9.7808
+        ],
+        "ScrollRenderMs": {
+          "Min": 7.9369,
+          "Median": 8.85885,
+          "P95": 9.7808,
+          "Max": 9.7808
+        },
+        "Dpi": 96,
+        "RenderTier": 2,
+        "UiaQueries": 0
+      },
+      "WarmRenderMs": {
+        "Min": 1.3046,
+        "Median": 2.8617,
+        "P95": 4.289,
+        "Max": 4.289
+      },
+      "Warm": {
+        "CreateMs": {
+          "Min": 0.4138,
+          "Median": 0.5086,
+          "P95": 0.8398,
+          "Max": 0.8398
+        },
+        "SourceSetMs": {
+          "Min": 0.118,
+          "Median": 0.1449,
+          "P95": 0.9026,
+          "Max": 0.9026
+        },
+        "ShowAndLayoutMs": {
+          "Min": 301.5085,
+          "Median": 311.6264,
+          "P95": 456.8268,
+          "Max": 456.8268
+        },
+        "SourceToRenderCallbackMs": {
+          "Min": 301.662,
+          "Median": 311.8526,
+          "P95": 457.742,
+          "Max": 457.742
+        },
+        "SourceToInputQueueMs": {
+          "Min": 340.7725,
+          "Median": 344.6707,
+          "P95": 507.458,
+          "Max": 507.458
+        },
+        "Visuals": {
+          "Min": 1045,
+          "Median": 1045,
+          "P95": 1045,
+          "Max": 1045
+        },
+        "FrameworkElements": {
+          "Min": 1045,
+          "Median": 1045,
+          "P95": 1045,
+          "Max": 1045
+        },
+        "ReplaceToRenderCallbackMs": {
+          "Min": 168.8019,
+          "Median": 200.3249,
+          "P95": 377.5647,
+          "Max": 377.5647
+        },
+        "ScrollUiAllocatedBytesPerRequest": {
+          "Min": 143140,
+          "Median": 143188,
+          "P95": 148984,
+          "Max": 148984
+        },
+        "ScrollCpuMsPerRequest": {
+          "Min": 15.625,
+          "Median": 23.4375,
+          "P95": 31.25,
+          "Max": 31.25
+        },
+        "ScrollCpuPercentOfOneCore": {
+          "Min": 162.52889763800002,
+          "Median": 218.1439959791699,
+          "P95": 307.8372911631817,
+          "Max": 307.8372911631817
+        },
+        "ScrollIntervalsAbove16_67Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollIntervalsAbove33_33Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollRequestToCallbackMs": {
+          "Min": 3.5231,
+          "Median": 4.00325,
+          "P95": 14.336649999999999,
+          "Max": 14.336649999999999
+        },
+        "MaxInputQueueDelayMs": {
+          "Min": 7.0611,
+          "Median": 7.7274,
+          "P95": 28.6329,
+          "Max": 28.6329
+        },
+        "PrivateDeltaBytes": {
+          "Min": 1396736,
+          "Median": 4775936,
+          "P95": 9547776,
+          "Max": 9547776
+        },
+        "AllocationBytes": {
+          "Min": 18108360,
+          "Median": 18269760,
+          "P95": 18940376,
+          "Max": 18940376
+        },
+        "Gen0Collections": {
+          "Min": 2,
+          "Median": 2,
+          "P95": 3,
+          "Max": 3
+        },
+        "Gen1Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "Gen2Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "RetainedManagedDeltaBytes": {
+          "Min": -928472,
+          "Median": -924728,
+          "P95": -657128,
+          "Max": -657128
+        },
+        "PublishedFirstToRenderCallbackMs": {
+          "Min": 125.8002,
+          "Median": 151.0148,
+          "P95": 327.7251,
+          "Max": 327.7251
+        },
+        "PublishedFirstToInputQueueMs": {
+          "Min": 129.2908,
+          "Median": 155.4347,
+          "P95": 333.9938,
+          "Max": 333.9938
+        },
+        "SortToOrderMs": {
+          "Min": 829.0408,
+          "Median": 1169.5732,
+          "P95": 1785.0093,
+          "Max": 1785.0093
+        },
+        "SortToNextCallbackMs": {
+          "Min": 975.4978,
+          "Median": 1309.1218,
+          "P95": 1972.0443,
+          "Max": 1972.0443
+        }
+      },
+      "WarmTrials": [
+        {
+          "Metrics": {
+            "CreateMs": 0.8398,
+            "SourceSetMs": 0.9026,
+            "ShowAndLayoutMs": 456.8268,
+            "SourceToRenderCallbackMs": 457.742,
+            "SourceToInputQueueMs": 507.458,
+            "Visuals": 1045,
+            "FrameworkElements": 1045,
+            "ReplaceToRenderCallbackMs": 377.5647,
+            "ScrollUiAllocatedBytesPerRequest": 148984,
+            "ScrollCpuMsPerRequest": 31.25,
+            "ScrollCpuPercentOfOneCore": 162.52889763800002,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 14.336649999999999,
+            "MaxInputQueueDelayMs": 28.6329,
+            "PrivateDeltaBytes": 5251072,
+            "AllocationBytes": 18940376,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -657128,
+            "PublishedFirstToRenderCallbackMs": 327.7251,
+            "PublishedFirstToInputQueueMs": 333.9938,
+            "SortToOrderMs": 1785.0093,
+            "SortToNextCallbackMs": 1972.0443
+          },
+          "RenderIntervals": [
+            4.289,
+            2.8806
+          ],
+          "ScrollRenderMs": {
+            "Min": 2.8806,
+            "Median": 3.5847999999999995,
+            "P95": 4.289,
+            "Max": 4.289
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.5086,
+            "SourceSetMs": 0.2188,
+            "ShowAndLayoutMs": 311.6264,
+            "SourceToRenderCallbackMs": 311.8526,
+            "SourceToInputQueueMs": 364.9145,
+            "Visuals": 1045,
+            "FrameworkElements": 1045,
+            "ReplaceToRenderCallbackMs": 208.3365,
+            "ScrollUiAllocatedBytesPerRequest": 144728,
+            "ScrollCpuMsPerRequest": 23.4375,
+            "ScrollCpuPercentOfOneCore": 218.1439959791699,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 5.01515,
+            "MaxInputQueueDelayMs": 8.395,
+            "PrivateDeltaBytes": 3821568,
+            "AllocationBytes": 18381664,
+            "Gen0Collections": 2,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -924728,
+            "PublishedFirstToRenderCallbackMs": 168.6905,
+            "PublishedFirstToInputQueueMs": 175.9945,
+            "SortToOrderMs": 1309.6679,
+            "SortToNextCallbackMs": 1468.5058
+          },
+          "RenderIntervals": [
+            3.4504,
+            2.9651
+          ],
+          "ScrollRenderMs": {
+            "Min": 2.9651,
+            "Median": 3.20775,
+            "P95": 3.4504,
+            "Max": 3.4504
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.4138,
+            "SourceSetMs": 0.1422,
+            "ShowAndLayoutMs": 301.5085,
+            "SourceToRenderCallbackMs": 301.662,
+            "SourceToInputQueueMs": 342.9623,
+            "Visuals": 1045,
+            "FrameworkElements": 1045,
+            "ReplaceToRenderCallbackMs": 200.3249,
+            "ScrollUiAllocatedBytesPerRequest": 143156,
+            "ScrollCpuMsPerRequest": 15.625,
+            "ScrollCpuPercentOfOneCore": 214.64386290267188,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 3.9457500000000003,
+            "MaxInputQueueDelayMs": 7.7274,
+            "PrivateDeltaBytes": 4775936,
+            "AllocationBytes": 18178760,
+            "Gen0Collections": 2,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -928472,
+            "PublishedFirstToRenderCallbackMs": 151.0148,
+            "PublishedFirstToInputQueueMs": 155.4347,
+            "SortToOrderMs": 1169.5732,
+            "SortToNextCallbackMs": 1309.1218
+          },
+          "RenderIntervals": [
+            1.5097,
+            2.8428
+          ],
+          "ScrollRenderMs": {
+            "Min": 1.5097,
+            "Median": 2.17625,
+            "P95": 2.8428,
+            "Max": 2.8428
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.5389,
+            "SourceSetMs": 0.1449,
+            "ShowAndLayoutMs": 311.3641,
+            "SourceToRenderCallbackMs": 311.516,
+            "SourceToInputQueueMs": 344.6707,
+            "Visuals": 1045,
+            "FrameworkElements": 1045,
+            "ReplaceToRenderCallbackMs": 175.4599,
+            "ScrollUiAllocatedBytesPerRequest": 143188,
+            "ScrollCpuMsPerRequest": 23.4375,
+            "ScrollCpuPercentOfOneCore": 307.8372911631817,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 4.00325,
+            "MaxInputQueueDelayMs": 7.5522,
+            "PrivateDeltaBytes": 9547776,
+            "AllocationBytes": 18269760,
+            "Gen0Collections": 2,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -889664,
+            "PublishedFirstToRenderCallbackMs": 135.6874,
+            "PublishedFirstToInputQueueMs": 139.2058,
+            "SortToOrderMs": 999.037,
+            "SortToNextCallbackMs": 1112.7906
+          },
+          "RenderIntervals": [
+            1.7637,
+            2.6604
+          ],
+          "ScrollRenderMs": {
+            "Min": 1.7637,
+            "Median": 2.21205,
+            "P95": 2.6604,
+            "Max": 2.6604
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.4183,
+            "SourceSetMs": 0.118,
+            "ShowAndLayoutMs": 318.3544,
+            "SourceToRenderCallbackMs": 318.4837,
+            "SourceToInputQueueMs": 340.7725,
+            "Visuals": 1045,
+            "FrameworkElements": 1045,
+            "ReplaceToRenderCallbackMs": 168.8019,
+            "ScrollUiAllocatedBytesPerRequest": 143140,
+            "ScrollCpuMsPerRequest": 23.4375,
+            "ScrollCpuPercentOfOneCore": 301.2919398380255,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 3.5231,
+            "MaxInputQueueDelayMs": 7.0611,
+            "PrivateDeltaBytes": 1396736,
+            "AllocationBytes": 18108360,
+            "Gen0Collections": 2,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -928448,
+            "PublishedFirstToRenderCallbackMs": 125.8002,
+            "PublishedFirstToInputQueueMs": 129.2908,
+            "SortToOrderMs": 829.0408,
+            "SortToNextCallbackMs": 975.4978
+          },
+          "RenderIntervals": [
+            1.3046,
+            3.8622
+          ],
+          "ScrollRenderMs": {
+            "Min": 1.3046,
+            "Median": 2.5834,
+            "P95": 3.8622,
+            "Max": 3.8622
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        }
+      ]
+    },
+    {
+      "Kind": "Fast",
+      "Rows": 100000,
+      "Columns": 7,
+      "UiaClient": false,
+      "DataPreparationMs": 147.1733,
+      "Cold": {
+        "Metrics": {
+          "CreateMs": 243.7001,
+          "SourceSetMs": 4.0638,
+          "ShowAndLayoutMs": 452.2711,
+          "SourceToRenderCallbackMs": 457.5783,
+          "SourceToInputQueueMs": 584.6566,
+          "Visuals": 43,
+          "FrameworkElements": 43,
+          "ReplaceToRenderCallbackMs": 9.3669,
+          "ScrollUiAllocatedBytesPerRequest": 104640,
+          "ScrollCpuMsPerRequest": 15.625,
+          "ScrollCpuPercentOfOneCore": 147.252156949595,
+          "ScrollIntervalsAbove16_67Ms": 0,
+          "ScrollIntervalsAbove33_33Ms": 0,
+          "ScrollRequestToCallbackMs": 6.77015,
+          "MaxInputQueueDelayMs": 11.3619,
+          "PrivateDeltaBytes": 131112960,
+          "AllocationBytes": 4018960,
+          "Gen0Collections": 0,
+          "Gen1Collections": 0,
+          "Gen2Collections": 0,
+          "RetainedManagedDeltaBytes": 1577584,
+          "PublishedFirstToRenderCallbackMs": 44.451,
+          "PublishedFirstToInputQueueMs": 45.036,
+          "SortToOrderMs": 241.3733,
+          "SortToNextCallbackMs": 271.4258
+        },
+        "RenderIntervals": [
+          2.5572,
+          15.8771
+        ],
+        "ScrollRenderMs": {
+          "Min": 2.5572,
+          "Median": 9.21715,
+          "P95": 15.8771,
+          "Max": 15.8771
+        },
+        "Dpi": 96,
+        "RenderTier": 2,
+        "UiaQueries": 0
+      },
+      "WarmRenderMs": {
+        "Min": 0.4929,
+        "Median": 6.49505,
+        "P95": 15.2823,
+        "Max": 15.2823
+      },
+      "Warm": {
+        "CreateMs": {
+          "Min": 0.4495,
+          "Median": 0.5108,
+          "P95": 0.8026,
+          "Max": 0.8026
+        },
+        "SourceSetMs": {
+          "Min": 0.0179,
+          "Median": 0.02,
+          "P95": 0.0339,
+          "Max": 0.0339
+        },
+        "ShowAndLayoutMs": {
+          "Min": 294.2353,
+          "Median": 302.9324,
+          "P95": 305.5267,
+          "Max": 305.5267
+        },
+        "SourceToRenderCallbackMs": {
+          "Min": 294.2626,
+          "Median": 302.9641,
+          "P95": 305.5547,
+          "Max": 305.5547
+        },
+        "SourceToInputQueueMs": {
+          "Min": 308.8104,
+          "Median": 331.659,
+          "P95": 333.9671,
+          "Max": 333.9671
+        },
+        "Visuals": {
+          "Min": 43,
+          "Median": 43,
+          "P95": 43,
+          "Max": 43
+        },
+        "FrameworkElements": {
+          "Min": 43,
+          "Median": 43,
+          "P95": 43,
+          "Max": 43
+        },
+        "ReplaceToRenderCallbackMs": {
+          "Min": 7.438,
+          "Median": 11.0099,
+          "P95": 17.9436,
+          "Max": 17.9436
+        },
+        "ScrollUiAllocatedBytesPerRequest": {
+          "Min": 104480,
+          "Median": 104692,
+          "P95": 106252,
+          "Max": 106252
+        },
+        "ScrollCpuMsPerRequest": {
+          "Min": 15.625,
+          "Median": 15.625,
+          "P95": 54.6875,
+          "Max": 54.6875
+        },
+        "ScrollCpuPercentOfOneCore": {
+          "Min": 162.99897245447764,
+          "Median": 192.3218945399045,
+          "P95": 549.5927360799152,
+          "Max": 549.5927360799152
+        },
+        "ScrollIntervalsAbove16_67Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollIntervalsAbove33_33Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollRequestToCallbackMs": {
+          "Min": 6.45805,
+          "Median": 7.7004,
+          "P95": 8.11275,
+          "Max": 8.11275
+        },
+        "MaxInputQueueDelayMs": {
+          "Min": 12.2411,
+          "Median": 15.221,
+          "P95": 16.0957,
+          "Max": 16.0957
+        },
+        "PrivateDeltaBytes": {
+          "Min": -184320,
+          "Median": 421888,
+          "P95": 6164480,
+          "Max": 6164480
+        },
+        "AllocationBytes": {
+          "Min": 1715648,
+          "Median": 1718848,
+          "P95": 1722632,
+          "Max": 1722632
+        },
+        "Gen0Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "Gen1Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "Gen2Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "RetainedManagedDeltaBytes": {
+          "Min": -987296,
+          "Median": -987272,
+          "P95": -981304,
+          "Max": -981304
+        },
+        "PublishedFirstToRenderCallbackMs": {
+          "Min": 41.9047,
+          "Median": 46.1356,
+          "P95": 53.742,
+          "Max": 53.742
+        },
+        "PublishedFirstToInputQueueMs": {
+          "Min": 42.042,
+          "Median": 46.9791,
+          "P95": 54.0153,
+          "Max": 54.0153
+        },
+        "SortToOrderMs": {
+          "Min": 157.9345,
+          "Median": 158.4438,
+          "P95": 206.1549,
+          "Max": 206.1549
+        },
+        "SortToNextCallbackMs": {
+          "Min": 187.8646,
+          "Median": 191.5087,
+          "P95": 238.6483,
+          "Max": 238.6483
+        }
+      },
+      "WarmTrials": [
+        {
+          "Metrics": {
+            "CreateMs": 0.5108,
+            "SourceSetMs": 0.02,
+            "ShowAndLayoutMs": 302.9324,
+            "SourceToRenderCallbackMs": 302.9641,
+            "SourceToInputQueueMs": 331.659,
+            "Visuals": 43,
+            "FrameworkElements": 43,
+            "ReplaceToRenderCallbackMs": 11.9504,
+            "ScrollUiAllocatedBytesPerRequest": 104692,
+            "ScrollCpuMsPerRequest": 15.625,
+            "ScrollCpuPercentOfOneCore": 168.27311399493834,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 8.09445,
+            "MaxInputQueueDelayMs": 15.66,
+            "PrivateDeltaBytes": 6164480,
+            "AllocationBytes": 1721648,
+            "Gen0Collections": 0,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -981304,
+            "PublishedFirstToRenderCallbackMs": 53.742,
+            "PublishedFirstToInputQueueMs": 54.0153,
+            "SortToOrderMs": 206.1549,
+            "SortToNextCallbackMs": 238.6483
+          },
+          "RenderIntervals": [
+            0.599,
+            15.2823
+          ],
+          "ScrollRenderMs": {
+            "Min": 0.599,
+            "Median": 7.94065,
+            "P95": 15.2823,
+            "Max": 15.2823
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.4724,
+            "SourceSetMs": 0.0179,
+            "ShowAndLayoutMs": 304.117,
+            "SourceToRenderCallbackMs": 304.1521,
+            "SourceToInputQueueMs": 333.9671,
+            "Visuals": 43,
+            "FrameworkElements": 43,
+            "ReplaceToRenderCallbackMs": 7.438,
+            "ScrollUiAllocatedBytesPerRequest": 104480,
+            "ScrollCpuMsPerRequest": 39.0625,
+            "ScrollCpuPercentOfOneCore": 481.8218261432668,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 7.7004,
+            "MaxInputQueueDelayMs": 15.221,
+            "PrivateDeltaBytes": 4042752,
+            "AllocationBytes": 1715648,
+            "Gen0Collections": 0,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -987272,
+            "PublishedFirstToRenderCallbackMs": 45.4616,
+            "PublishedFirstToInputQueueMs": 45.607,
+            "SortToOrderMs": 158.4438,
+            "SortToNextCallbackMs": 191.7735
+          },
+          "RenderIntervals": [
+            0.4929,
+            12.7392
+          ],
+          "ScrollRenderMs": {
+            "Min": 0.4929,
+            "Median": 6.61605,
+            "P95": 12.7392,
+            "Max": 12.7392
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.6906,
+            "SourceSetMs": 0.0339,
+            "ShowAndLayoutMs": 298.8989,
+            "SourceToRenderCallbackMs": 298.9471,
+            "SourceToInputQueueMs": 323.6278,
+            "Visuals": 43,
+            "FrameworkElements": 43,
+            "ReplaceToRenderCallbackMs": 8.7907,
+            "ScrollUiAllocatedBytesPerRequest": 105124,
+            "ScrollCpuMsPerRequest": 15.625,
+            "ScrollCpuPercentOfOneCore": 192.3218945399045,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 6.495950000000001,
+            "MaxInputQueueDelayMs": 12.2411,
+            "PrivateDeltaBytes": 421888,
+            "AllocationBytes": 1722632,
+            "Gen0Collections": 0,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -987224,
+            "PublishedFirstToRenderCallbackMs": 46.1356,
+            "PublishedFirstToInputQueueMs": 46.9791,
+            "SortToOrderMs": 159.853,
+            "SortToNextCallbackMs": 191.5087
+          },
+          "RenderIntervals": [
+            0.8637,
+            12.1264
+          ],
+          "ScrollRenderMs": {
+            "Min": 0.8637,
+            "Median": 6.49505,
+            "P95": 12.1264,
+            "Max": 12.1264
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.4495,
+            "SourceSetMs": 0.0179,
+            "ShowAndLayoutMs": 305.5267,
+            "SourceToRenderCallbackMs": 305.5547,
+            "SourceToInputQueueMs": 333.28,
+            "Visuals": 43,
+            "FrameworkElements": 43,
+            "ReplaceToRenderCallbackMs": 11.0099,
+            "ScrollUiAllocatedBytesPerRequest": 104572,
+            "ScrollCpuMsPerRequest": 54.6875,
+            "ScrollCpuPercentOfOneCore": 549.5927360799152,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 8.11275,
+            "MaxInputQueueDelayMs": 16.0957,
+            "PrivateDeltaBytes": -184320,
+            "AllocationBytes": 1718848,
+            "Gen0Collections": 0,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -987296,
+            "PublishedFirstToRenderCallbackMs": 49.853,
+            "PublishedFirstToInputQueueMs": 50.1901,
+            "SortToOrderMs": 157.9345,
+            "SortToNextCallbackMs": 187.8646
+          },
+          "RenderIntervals": [
+            0.6963,
+            14.7613
+          ],
+          "ScrollRenderMs": {
+            "Min": 0.6963,
+            "Median": 7.728800000000001,
+            "P95": 14.7613,
+            "Max": 14.7613
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.8026,
+            "SourceSetMs": 0.0212,
+            "ShowAndLayoutMs": 294.2353,
+            "SourceToRenderCallbackMs": 294.2626,
+            "SourceToInputQueueMs": 308.8104,
+            "Visuals": 43,
+            "FrameworkElements": 43,
+            "ReplaceToRenderCallbackMs": 17.9436,
+            "ScrollUiAllocatedBytesPerRequest": 106252,
+            "ScrollCpuMsPerRequest": 15.625,
+            "ScrollCpuPercentOfOneCore": 162.99897245447764,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 6.45805,
+            "MaxInputQueueDelayMs": 12.5042,
+            "PrivateDeltaBytes": 274432,
+            "AllocationBytes": 1718424,
+            "Gen0Collections": 0,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -987272,
+            "PublishedFirstToRenderCallbackMs": 41.9047,
+            "PublishedFirstToInputQueueMs": 42.042,
+            "SortToOrderMs": 158.1327,
+            "SortToNextCallbackMs": 190.0735
+          },
+          "RenderIntervals": [
+            0.7749,
+            15.0581
+          ],
+          "ScrollRenderMs": {
+            "Min": 0.7749,
+            "Median": 7.9165,
+            "P95": 15.0581,
+            "Max": 15.0581
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        }
+      ]
+    },
+    {
+      "Kind": "Standard",
+      "Rows": 1000000,
+      "Columns": 7,
+      "UiaClient": false,
+      "DataPreparationMs": 872.8819,
+      "Cold": {
+        "Metrics": {
+          "CreateMs": 104.6971,
+          "SourceSetMs": 14.9488,
+          "ShowAndLayoutMs": 852.2299,
+          "SourceToRenderCallbackMs": 868.222,
+          "SourceToInputQueueMs": 1010.6866,
+          "Visuals": 1213,
+          "FrameworkElements": 1213,
+          "ReplaceToRenderCallbackMs": 475.4516,
+          "ScrollUiAllocatedBytesPerRequest": 153408,
+          "ScrollCpuMsPerRequest": 23.4375,
+          "ScrollCpuPercentOfOneCore": 161.95066334991708,
+          "ScrollIntervalsAbove16_67Ms": 0,
+          "ScrollIntervalsAbove33_33Ms": 0,
+          "ScrollRequestToCallbackMs": 9.35885,
+          "MaxInputQueueDelayMs": 16.0376,
+          "PrivateDeltaBytes": 136855552,
+          "AllocationBytes": 23707424,
+          "Gen0Collections": 3,
+          "Gen1Collections": 1,
+          "Gen2Collections": 0,
+          "RetainedManagedDeltaBytes": 5045440,
+          "PublishedFirstToRenderCallbackMs": 380.6047,
+          "PublishedFirstToInputQueueMs": 391.7913,
+          "SortToOrderMs": 11934.1442,
+          "SortToNextCallbackMs": 12242.8607
+        },
+        "RenderIntervals": [
+          6.8426,
+          4.7824
+        ],
+        "ScrollRenderMs": {
+          "Min": 4.7824,
+          "Median": 5.8125,
+          "P95": 6.8426,
+          "Max": 6.8426
+        },
+        "Dpi": 96,
+        "RenderTier": 2,
+        "UiaQueries": 0
+      },
+      "WarmRenderMs": {
+        "Min": 1.1579,
+        "Median": 2.274,
+        "P95": 3.4675,
+        "Max": 3.4675
+      },
+      "Warm": {
+        "CreateMs": {
+          "Min": 0.4428,
+          "Median": 0.4689,
+          "P95": 0.5918,
+          "Max": 0.5918
+        },
+        "SourceSetMs": {
+          "Min": 0.1325,
+          "Median": 0.1699,
+          "P95": 0.961,
+          "Max": 0.961
+        },
+        "ShowAndLayoutMs": {
+          "Min": 281.1701,
+          "Median": 298.2416,
+          "P95": 467.3391,
+          "Max": 467.3391
+        },
+        "SourceToRenderCallbackMs": {
+          "Min": 281.3079,
+          "Median": 298.4172,
+          "P95": 468.3131,
+          "Max": 468.3131
+        },
+        "SourceToInputQueueMs": {
+          "Min": 322.8854,
+          "Median": 329.1751,
+          "P95": 500.9614,
+          "Max": 500.9614
+        },
+        "Visuals": {
+          "Min": 1213,
+          "Median": 1213,
+          "P95": 1213,
+          "Max": 1213
+        },
+        "FrameworkElements": {
+          "Min": 1213,
+          "Median": 1213,
+          "P95": 1213,
+          "Max": 1213
+        },
+        "ReplaceToRenderCallbackMs": {
+          "Min": 177.3306,
+          "Median": 195.6123,
+          "P95": 325.0829,
+          "Max": 325.0829
+        },
+        "ScrollUiAllocatedBytesPerRequest": {
+          "Min": 134860,
+          "Median": 135356,
+          "P95": 140788,
+          "Max": 140788
+        },
+        "ScrollCpuMsPerRequest": {
+          "Min": 15.625,
+          "Median": 15.625,
+          "P95": 23.4375,
+          "Max": 23.4375
+        },
+        "ScrollCpuPercentOfOneCore": {
+          "Min": 176.27581383017727,
+          "Median": 206.23251148302626,
+          "P95": 288.28945183490475,
+          "Max": 288.28945183490475
+        },
+        "ScrollIntervalsAbove16_67Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollIntervalsAbove33_33Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollRequestToCallbackMs": {
+          "Min": 3.55915,
+          "Median": 4.067,
+          "P95": 5.03145,
+          "Max": 5.03145
+        },
+        "MaxInputQueueDelayMs": {
+          "Min": 7.0051,
+          "Median": 7.5761,
+          "P95": 10.0395,
+          "Max": 10.0395
+        },
+        "PrivateDeltaBytes": {
+          "Min": 21958656,
+          "Median": 34054144,
+          "P95": 35696640,
+          "Max": 35696640
+        },
+        "AllocationBytes": {
+          "Min": 20549664,
+          "Median": 20553232,
+          "P95": 21040408,
+          "Max": 21040408
+        },
+        "Gen0Collections": {
+          "Min": 3,
+          "Median": 3,
+          "P95": 3,
+          "Max": 3
+        },
+        "Gen1Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "Gen2Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "RetainedManagedDeltaBytes": {
+          "Min": -8095168,
+          "Median": -8091144,
+          "P95": -7824432,
+          "Max": -7824432
+        },
+        "PublishedFirstToRenderCallbackMs": {
+          "Min": 129.2354,
+          "Median": 135.5713,
+          "P95": 237.8755,
+          "Max": 237.8755
+        },
+        "PublishedFirstToInputQueueMs": {
+          "Min": 132.5549,
+          "Median": 140.8314,
+          "P95": 245.0837,
+          "Max": 245.0837
+        },
+        "SortToOrderMs": {
+          "Min": 8978.6156,
+          "Median": 9156.1423,
+          "P95": 9586.146,
+          "Max": 9586.146
+        },
+        "SortToNextCallbackMs": {
+          "Min": 9103.7494,
+          "Median": 9305.6171,
+          "P95": 9718.1835,
+          "Max": 9718.1835
+        }
+      },
+      "WarmTrials": [
+        {
+          "Metrics": {
+            "CreateMs": 0.5918,
+            "SourceSetMs": 0.961,
+            "ShowAndLayoutMs": 467.3391,
+            "SourceToRenderCallbackMs": 468.3131,
+            "SourceToInputQueueMs": 500.9614,
+            "Visuals": 1213,
+            "FrameworkElements": 1213,
+            "ReplaceToRenderCallbackMs": 325.0829,
+            "ScrollUiAllocatedBytesPerRequest": 140788,
+            "ScrollCpuMsPerRequest": 15.625,
+            "ScrollCpuPercentOfOneCore": 190.03545301411432,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 5.03145,
+            "MaxInputQueueDelayMs": 10.0395,
+            "PrivateDeltaBytes": 22171648,
+            "AllocationBytes": 21040408,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -7824432,
+            "PublishedFirstToRenderCallbackMs": 237.8755,
+            "PublishedFirstToInputQueueMs": 245.0837,
+            "SortToOrderMs": 9156.1423,
+            "SortToNextCallbackMs": 9318.9479
+          },
+          "RenderIntervals": [
+            3.4675,
+            1.3726
+          ],
+          "ScrollRenderMs": {
+            "Min": 1.3726,
+            "Median": 2.42005,
+            "P95": 3.4675,
+            "Max": 3.4675
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.4996,
+            "SourceSetMs": 0.1699,
+            "ShowAndLayoutMs": 289.315,
+            "SourceToRenderCallbackMs": 289.4926,
+            "SourceToInputQueueMs": 322.8854,
+            "Visuals": 1213,
+            "FrameworkElements": 1213,
+            "ReplaceToRenderCallbackMs": 190.285,
+            "ScrollUiAllocatedBytesPerRequest": 135356,
+            "ScrollCpuMsPerRequest": 23.4375,
+            "ScrollCpuPercentOfOneCore": 288.28945183490475,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 4.067,
+            "MaxInputQueueDelayMs": 7.0051,
+            "PrivateDeltaBytes": 21958656,
+            "AllocationBytes": 20550840,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -8091144,
+            "PublishedFirstToRenderCallbackMs": 139.1903,
+            "PublishedFirstToInputQueueMs": 143.6052,
+            "SortToOrderMs": 9586.146,
+            "SortToNextCallbackMs": 9718.1835
+          },
+          "RenderIntervals": [
+            2.2787,
+            2.3901
+          ],
+          "ScrollRenderMs": {
+            "Min": 2.2787,
+            "Median": 2.3344,
+            "P95": 2.3901,
+            "Max": 2.3901
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.4455,
+            "SourceSetMs": 0.161,
+            "ShowAndLayoutMs": 298.2416,
+            "SourceToRenderCallbackMs": 298.4172,
+            "SourceToInputQueueMs": 338.0214,
+            "Visuals": 1213,
+            "FrameworkElements": 1213,
+            "ReplaceToRenderCallbackMs": 210.4568,
+            "ScrollUiAllocatedBytesPerRequest": 134860,
+            "ScrollCpuMsPerRequest": 23.4375,
+            "ScrollCpuPercentOfOneCore": 269.7981478177287,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 4.1159,
+            "MaxInputQueueDelayMs": 7.1935,
+            "PrivateDeltaBytes": 35696640,
+            "AllocationBytes": 20553232,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -8094976,
+            "PublishedFirstToRenderCallbackMs": 135.5713,
+            "PublishedFirstToInputQueueMs": 140.8314,
+            "SortToOrderMs": 9175.2419,
+            "SortToNextCallbackMs": 9305.6171
+          },
+          "RenderIntervals": [
+            3.0182,
+            1.5599
+          ],
+          "ScrollRenderMs": {
+            "Min": 1.5599,
+            "Median": 2.28905,
+            "P95": 3.0182,
+            "Max": 3.0182
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.4689,
+            "SourceSetMs": 0.1325,
+            "ShowAndLayoutMs": 281.1701,
+            "SourceToRenderCallbackMs": 281.3079,
+            "SourceToInputQueueMs": 329.1751,
+            "Visuals": 1213,
+            "FrameworkElements": 1213,
+            "ReplaceToRenderCallbackMs": 177.3306,
+            "ScrollUiAllocatedBytesPerRequest": 135008,
+            "ScrollCpuMsPerRequest": 15.625,
+            "ScrollCpuPercentOfOneCore": 176.27581383017727,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 4.0463499999999994,
+            "MaxInputQueueDelayMs": 7.9202,
+            "PrivateDeltaBytes": 34054144,
+            "AllocationBytes": 20639328,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -8056168,
+            "PublishedFirstToRenderCallbackMs": 129.2354,
+            "PublishedFirstToInputQueueMs": 132.5549,
+            "SortToOrderMs": 8978.6156,
+            "SortToNextCallbackMs": 9103.7494
+          },
+          "RenderIntervals": [
+            2.2693,
+            1.2074
+          ],
+          "ScrollRenderMs": {
+            "Min": 1.2074,
+            "Median": 1.73835,
+            "P95": 2.2693,
+            "Max": 2.2693
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.4428,
+            "SourceSetMs": 0.2095,
+            "ShowAndLayoutMs": 298.3606,
+            "SourceToRenderCallbackMs": 298.5827,
+            "SourceToInputQueueMs": 323.4585,
+            "Visuals": 1213,
+            "FrameworkElements": 1213,
+            "ReplaceToRenderCallbackMs": 195.6123,
+            "ScrollUiAllocatedBytesPerRequest": 135500,
+            "ScrollCpuMsPerRequest": 15.625,
+            "ScrollCpuPercentOfOneCore": 206.23251148302626,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 3.55915,
+            "MaxInputQueueDelayMs": 7.5761,
+            "PrivateDeltaBytes": 35389440,
+            "AllocationBytes": 20549664,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -8095168,
+            "PublishedFirstToRenderCallbackMs": 131.174,
+            "PublishedFirstToInputQueueMs": 134.4589,
+            "SortToOrderMs": 9117.7886,
+            "SortToNextCallbackMs": 9242.6363
+          },
+          "RenderIntervals": [
+            1.1579,
+            3.2516
+          ],
+          "ScrollRenderMs": {
+            "Min": 1.1579,
+            "Median": 2.2047499999999998,
+            "P95": 3.2516,
+            "Max": 3.2516
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        }
+      ]
+    },
+    {
+      "Kind": "Optimized",
+      "Rows": 1000000,
+      "Columns": 7,
+      "UiaClient": false,
+      "DataPreparationMs": 913.9115,
+      "Cold": {
+        "Metrics": {
+          "CreateMs": 109.0757,
+          "SourceSetMs": 14.7873,
+          "ShowAndLayoutMs": 768.9577,
+          "SourceToRenderCallbackMs": 784.8392,
+          "SourceToInputQueueMs": 928.6516,
+          "Visuals": 1045,
+          "FrameworkElements": 1045,
+          "ReplaceToRenderCallbackMs": 452.6554,
+          "ScrollUiAllocatedBytesPerRequest": 161080,
+          "ScrollCpuMsPerRequest": 39.0625,
+          "ScrollCpuPercentOfOneCore": 232.32680687062853,
+          "ScrollIntervalsAbove16_67Ms": 0,
+          "ScrollIntervalsAbove33_33Ms": 0,
+          "ScrollRequestToCallbackMs": 10.63515,
+          "MaxInputQueueDelayMs": 18.6991,
+          "PrivateDeltaBytes": 133832704,
+          "AllocationBytes": 21052776,
+          "Gen0Collections": 3,
+          "Gen1Collections": 1,
+          "Gen2Collections": 0,
+          "RetainedManagedDeltaBytes": 4388240,
+          "PublishedFirstToRenderCallbackMs": 373.5333,
+          "PublishedFirstToInputQueueMs": 384.8859,
+          "SortToOrderMs": 12071.6893,
+          "SortToNextCallbackMs": 12340.103
+        },
+        "RenderIntervals": [
+          6.9206,
+          5.9755
+        ],
+        "ScrollRenderMs": {
+          "Min": 5.9755,
+          "Median": 6.44805,
+          "P95": 6.9206,
+          "Max": 6.9206
+        },
+        "Dpi": 96,
+        "RenderTier": 2,
+        "UiaQueries": 0
+      },
+      "WarmRenderMs": {
+        "Min": 1.4363,
+        "Median": 2.2961,
+        "P95": 6.5531,
+        "Max": 6.5531
+      },
+      "Warm": {
+        "CreateMs": {
+          "Min": 0.3554,
+          "Median": 0.5129,
+          "P95": 0.6258,
+          "Max": 0.6258
+        },
+        "SourceSetMs": {
+          "Min": 0.1177,
+          "Median": 0.1657,
+          "P95": 0.9729,
+          "Max": 0.9729
+        },
+        "ShowAndLayoutMs": {
+          "Min": 283.8924,
+          "Median": 304.1032,
+          "P95": 332.0041,
+          "Max": 332.0041
+        },
+        "SourceToRenderCallbackMs": {
+          "Min": 284.016,
+          "Median": 304.2788,
+          "P95": 332.9993,
+          "Max": 332.9993
+        },
+        "SourceToInputQueueMs": {
+          "Min": 322.0738,
+          "Median": 340.2857,
+          "P95": 363.0421,
+          "Max": 363.0421
+        },
+        "Visuals": {
+          "Min": 1045,
+          "Median": 1045,
+          "P95": 1045,
+          "Max": 1045
+        },
+        "FrameworkElements": {
+          "Min": 1045,
+          "Median": 1045,
+          "P95": 1045,
+          "Max": 1045
+        },
+        "ReplaceToRenderCallbackMs": {
+          "Min": 144.855,
+          "Median": 165.9818,
+          "P95": 290.9727,
+          "Max": 290.9727
+        },
+        "ScrollUiAllocatedBytesPerRequest": {
+          "Min": 142936,
+          "Median": 143156,
+          "P95": 147544,
+          "Max": 147544
+        },
+        "ScrollCpuMsPerRequest": {
+          "Min": 15.625,
+          "Median": 23.4375,
+          "P95": 23.4375,
+          "Max": 23.4375
+        },
+        "ScrollCpuPercentOfOneCore": {
+          "Min": 108.36772202378889,
+          "Median": 249.36561387829363,
+          "P95": 305.87076103907964,
+          "Max": 305.87076103907964
+        },
+        "ScrollIntervalsAbove16_67Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollIntervalsAbove33_33Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollRequestToCallbackMs": {
+          "Min": 3.44555,
+          "Median": 4.9704999999999995,
+          "P95": 12.8046,
+          "Max": 12.8046
+        },
+        "MaxInputQueueDelayMs": {
+          "Min": 6.9206,
+          "Median": 8.8686,
+          "P95": 26.6298,
+          "Max": 26.6298
+        },
+        "PrivateDeltaBytes": {
+          "Min": 21852160,
+          "Median": 21929984,
+          "P95": 25903104,
+          "Max": 25903104
+        },
+        "AllocationBytes": {
+          "Min": 18093256,
+          "Median": 18104120,
+          "P95": 18880848,
+          "Max": 18880848
+        },
+        "Gen0Collections": {
+          "Min": 2,
+          "Median": 2,
+          "P95": 3,
+          "Max": 3
+        },
+        "Gen1Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "Gen2Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "RetainedManagedDeltaBytes": {
+          "Min": -8128640,
+          "Median": -8124632,
+          "P95": -7861760,
+          "Max": -7861760
+        },
+        "PublishedFirstToRenderCallbackMs": {
+          "Min": 114.5938,
+          "Median": 127.2048,
+          "P95": 211.7596,
+          "Max": 211.7596
+        },
+        "PublishedFirstToInputQueueMs": {
+          "Min": 117.0386,
+          "Median": 130.9179,
+          "P95": 218.5777,
+          "Max": 218.5777
+        },
+        "SortToOrderMs": {
+          "Min": 9102.8684,
+          "Median": 9365.8555,
+          "P95": 9930.2465,
+          "Max": 9930.2465
+        },
+        "SortToNextCallbackMs": {
+          "Min": 9223.3939,
+          "Median": 9496.6886,
+          "P95": 10050.9748,
+          "Max": 10050.9748
+        }
+      },
+      "WarmTrials": [
+        {
+          "Metrics": {
+            "CreateMs": 0.6258,
+            "SourceSetMs": 0.9729,
+            "ShowAndLayoutMs": 332.0041,
+            "SourceToRenderCallbackMs": 332.9993,
+            "SourceToInputQueueMs": 363.0421,
+            "Visuals": 1045,
+            "FrameworkElements": 1045,
+            "ReplaceToRenderCallbackMs": 290.9727,
+            "ScrollUiAllocatedBytesPerRequest": 147544,
+            "ScrollCpuMsPerRequest": 23.4375,
+            "ScrollCpuPercentOfOneCore": 108.36772202378889,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 12.8046,
+            "MaxInputQueueDelayMs": 26.6298,
+            "PrivateDeltaBytes": 21929984,
+            "AllocationBytes": 18880848,
+            "Gen0Collections": 3,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -7861760,
+            "PublishedFirstToRenderCallbackMs": 211.7596,
+            "PublishedFirstToInputQueueMs": 218.5777,
+            "SortToOrderMs": 9348.4472,
+            "SortToNextCallbackMs": 9482.311
+          },
+          "RenderIntervals": [
+            4.6168,
+            6.5531
+          ],
+          "ScrollRenderMs": {
+            "Min": 4.6168,
+            "Median": 5.584949999999999,
+            "P95": 6.5531,
+            "Max": 6.5531
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.5129,
+            "SourceSetMs": 0.1657,
+            "ShowAndLayoutMs": 304.1032,
+            "SourceToRenderCallbackMs": 304.2788,
+            "SourceToInputQueueMs": 361.5289,
+            "Visuals": 1045,
+            "FrameworkElements": 1045,
+            "ReplaceToRenderCallbackMs": 165.9818,
+            "ScrollUiAllocatedBytesPerRequest": 143156,
+            "ScrollCpuMsPerRequest": 23.4375,
+            "ScrollCpuPercentOfOneCore": 249.36561387829363,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 5.0652,
+            "MaxInputQueueDelayMs": 8.9166,
+            "PrivateDeltaBytes": 23703552,
+            "AllocationBytes": 18104120,
+            "Gen0Collections": 2,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -8124632,
+            "PublishedFirstToRenderCallbackMs": 127.2048,
+            "PublishedFirstToInputQueueMs": 130.9179,
+            "SortToOrderMs": 9698.9513,
+            "SortToNextCallbackMs": 9819.4115
+          },
+          "RenderIntervals": [
+            2.142,
+            3.9337
+          ],
+          "ScrollRenderMs": {
+            "Min": 2.142,
+            "Median": 3.0378499999999997,
+            "P95": 3.9337,
+            "Max": 3.9337
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.4666,
+            "SourceSetMs": 0.135,
+            "ShowAndLayoutMs": 287.711,
+            "SourceToRenderCallbackMs": 287.8985,
+            "SourceToInputQueueMs": 323.424,
+            "Visuals": 1045,
+            "FrameworkElements": 1045,
+            "ReplaceToRenderCallbackMs": 156.8178,
+            "ScrollUiAllocatedBytesPerRequest": 143444,
+            "ScrollCpuMsPerRequest": 23.4375,
+            "ScrollCpuPercentOfOneCore": 299.8062052689142,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 3.44555,
+            "MaxInputQueueDelayMs": 6.9206,
+            "PrivateDeltaBytes": 21884928,
+            "AllocationBytes": 18093256,
+            "Gen0Collections": 2,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -8128384,
+            "PublishedFirstToRenderCallbackMs": 120.1189,
+            "PublishedFirstToInputQueueMs": 123.2454,
+            "SortToOrderMs": 9102.8684,
+            "SortToNextCallbackMs": 9223.3939
+          },
+          "RenderIntervals": [
+            1.4363,
+            4.6251
+          ],
+          "ScrollRenderMs": {
+            "Min": 1.4363,
+            "Median": 3.0307,
+            "P95": 4.6251,
+            "Max": 4.6251
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.3554,
+            "SourceSetMs": 0.1177,
+            "ShowAndLayoutMs": 283.8924,
+            "SourceToRenderCallbackMs": 284.016,
+            "SourceToInputQueueMs": 322.0738,
+            "Visuals": 1045,
+            "FrameworkElements": 1045,
+            "ReplaceToRenderCallbackMs": 144.855,
+            "ScrollUiAllocatedBytesPerRequest": 142936,
+            "ScrollCpuMsPerRequest": 15.625,
+            "ScrollCpuPercentOfOneCore": 198.8913003354103,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 4.9704999999999995,
+            "MaxInputQueueDelayMs": 8.8686,
+            "PrivateDeltaBytes": 25903104,
+            "AllocationBytes": 18180848,
+            "Gen0Collections": 2,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -8089552,
+            "PublishedFirstToRenderCallbackMs": 158.2519,
+            "PublishedFirstToInputQueueMs": 162.7936,
+            "SortToOrderMs": 9365.8555,
+            "SortToNextCallbackMs": 9496.6886
+          },
+          "RenderIntervals": [
+            2.1337,
+            2.4035
+          ],
+          "ScrollRenderMs": {
+            "Min": 2.1337,
+            "Median": 2.2686,
+            "P95": 2.4035,
+            "Max": 2.4035
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.5859,
+            "SourceSetMs": 0.3157,
+            "ShowAndLayoutMs": 313.5499,
+            "SourceToRenderCallbackMs": 313.8725,
+            "SourceToInputQueueMs": 340.2857,
+            "Visuals": 1045,
+            "FrameworkElements": 1045,
+            "ReplaceToRenderCallbackMs": 170.8443,
+            "ScrollUiAllocatedBytesPerRequest": 142952,
+            "ScrollCpuMsPerRequest": 23.4375,
+            "ScrollCpuPercentOfOneCore": 305.87076103907964,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 4.05155,
+            "MaxInputQueueDelayMs": 7.2404,
+            "PrivateDeltaBytes": 21852160,
+            "AllocationBytes": 18093584,
+            "Gen0Collections": 2,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -8128640,
+            "PublishedFirstToRenderCallbackMs": 114.5938,
+            "PublishedFirstToInputQueueMs": 117.0386,
+            "SortToOrderMs": 9930.2465,
+            "SortToNextCallbackMs": 10050.9748
+          },
+          "RenderIntervals": [
+            2.1887,
+            1.9737
+          ],
+          "ScrollRenderMs": {
+            "Min": 1.9737,
+            "Median": 2.0812,
+            "P95": 2.1887,
+            "Max": 2.1887
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        }
+      ]
+    },
+    {
+      "Kind": "Fast",
+      "Rows": 1000000,
+      "Columns": 7,
+      "UiaClient": false,
+      "DataPreparationMs": 866.2132,
+      "Cold": {
+        "Metrics": {
+          "CreateMs": 244.0618,
+          "SourceSetMs": 4.1844,
+          "ShowAndLayoutMs": 450.8505,
+          "SourceToRenderCallbackMs": 456.0761,
+          "SourceToInputQueueMs": 495.1702,
+          "Visuals": 43,
+          "FrameworkElements": 43,
+          "ReplaceToRenderCallbackMs": 101.2249,
+          "ScrollUiAllocatedBytesPerRequest": 105296,
+          "ScrollCpuMsPerRequest": 23.4375,
+          "ScrollCpuPercentOfOneCore": 178.24549395391287,
+          "ScrollIntervalsAbove16_67Ms": 1,
+          "ScrollIntervalsAbove33_33Ms": 0,
+          "ScrollRequestToCallbackMs": 8.27705,
+          "MaxInputQueueDelayMs": 13.7633,
+          "PrivateDeltaBytes": 131129344,
+          "AllocationBytes": 4012064,
+          "Gen0Collections": 0,
+          "Gen1Collections": 0,
+          "Gen2Collections": 0,
+          "RetainedManagedDeltaBytes": 1668488,
+          "PublishedFirstToRenderCallbackMs": 44.9014,
+          "PublishedFirstToInputQueueMs": 45.3393,
+          "SortToOrderMs": 1952.7617,
+          "SortToNextCallbackMs": 1998.279
+        },
+        "RenderIntervals": [
+          2.1293,
+          21.4937
+        ],
+        "ScrollRenderMs": {
+          "Min": 2.1293,
+          "Median": 11.8115,
+          "P95": 21.4937,
+          "Max": 21.4937
+        },
+        "Dpi": 96,
+        "RenderTier": 2,
+        "UiaQueries": 0
+      },
+      "WarmRenderMs": {
+        "Min": 0.3713,
+        "Median": 4.1678,
+        "P95": 18.5962,
+        "Max": 18.5962
+      },
+      "Warm": {
+        "CreateMs": {
+          "Min": 0.398,
+          "Median": 0.5384,
+          "P95": 0.784,
+          "Max": 0.784
+        },
+        "SourceSetMs": {
+          "Min": 0.012,
+          "Median": 0.0176,
+          "P95": 0.0281,
+          "Max": 0.0281
+        },
+        "ShowAndLayoutMs": {
+          "Min": 262.9236,
+          "Median": 284.2844,
+          "P95": 303.327,
+          "Max": 303.327
+        },
+        "SourceToRenderCallbackMs": {
+          "Min": 262.9433,
+          "Median": 284.331,
+          "P95": 303.3471,
+          "Max": 303.3471
+        },
+        "SourceToInputQueueMs": {
+          "Min": 277.5232,
+          "Median": 296.37,
+          "P95": 327.8778,
+          "Max": 327.8778
+        },
+        "Visuals": {
+          "Min": 43,
+          "Median": 43,
+          "P95": 43,
+          "Max": 43
+        },
+        "FrameworkElements": {
+          "Min": 43,
+          "Median": 43,
+          "P95": 43,
+          "Max": 43
+        },
+        "ReplaceToRenderCallbackMs": {
+          "Min": 4.1813,
+          "Median": 9.1266,
+          "P95": 12.9514,
+          "Max": 12.9514
+        },
+        "ScrollUiAllocatedBytesPerRequest": {
+          "Min": 100260,
+          "Median": 102820,
+          "P95": 105432,
+          "Max": 105432
+        },
+        "ScrollCpuMsPerRequest": {
+          "Min": 0,
+          "Median": 15.625,
+          "P95": 46.875,
+          "Max": 46.875
+        },
+        "ScrollCpuPercentOfOneCore": {
+          "Min": 0,
+          "Median": 225.4331924225592,
+          "P95": 414.65054357921923,
+          "Max": 414.65054357921923
+        },
+        "ScrollIntervalsAbove16_67Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 1,
+          "Max": 1
+        },
+        "ScrollIntervalsAbove33_33Ms": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "ScrollRequestToCallbackMs": {
+          "Min": 4.18855,
+          "Median": 5.063,
+          "P95": 9.45235,
+          "Max": 9.45235
+        },
+        "MaxInputQueueDelayMs": {
+          "Min": 7.8283,
+          "Median": 10.7754,
+          "P95": 19.1253,
+          "Max": 19.1253
+        },
+        "PrivateDeltaBytes": {
+          "Min": 1765376,
+          "Median": 4231168,
+          "P95": 7516160,
+          "Max": 7516160
+        },
+        "AllocationBytes": {
+          "Min": 1676192,
+          "Median": 1680440,
+          "P95": 1716480,
+          "Max": 1716480
+        },
+        "Gen0Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "Gen1Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "Gen2Collections": {
+          "Min": 0,
+          "Median": 0,
+          "P95": 0,
+          "Max": 0
+        },
+        "RetainedManagedDeltaBytes": {
+          "Min": -8159536,
+          "Median": -8158552,
+          "P95": -8153792,
+          "Max": -8153792
+        },
+        "PublishedFirstToRenderCallbackMs": {
+          "Min": 22.4453,
+          "Median": 28.0873,
+          "P95": 38.0723,
+          "Max": 38.0723
+        },
+        "PublishedFirstToInputQueueMs": {
+          "Min": 22.6996,
+          "Median": 28.4369,
+          "P95": 39.7846,
+          "Max": 39.7846
+        },
+        "SortToOrderMs": {
+          "Min": 1171.8502,
+          "Median": 1181.6808,
+          "P95": 1990.6122,
+          "Max": 1990.6122
+        },
+        "SortToNextCallbackMs": {
+          "Min": 1195.4167,
+          "Median": 1206.6656,
+          "P95": 2022.1743,
+          "Max": 2022.1743
+        }
+      },
+      "WarmTrials": [
+        {
+          "Metrics": {
+            "CreateMs": 0.6549,
+            "SourceSetMs": 0.0197,
+            "ShowAndLayoutMs": 294.4183,
+            "SourceToRenderCallbackMs": 294.4444,
+            "SourceToInputQueueMs": 313.0666,
+            "Visuals": 43,
+            "FrameworkElements": 43,
+            "ReplaceToRenderCallbackMs": 9.1266,
+            "ScrollUiAllocatedBytesPerRequest": 104656,
+            "ScrollCpuMsPerRequest": 15.625,
+            "ScrollCpuPercentOfOneCore": 211.60474265477617,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 6.05005,
+            "MaxInputQueueDelayMs": 11.5072,
+            "PrivateDeltaBytes": 6434816,
+            "AllocationBytes": 1716480,
+            "Gen0Collections": 0,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -8153792,
+            "PublishedFirstToRenderCallbackMs": 38.0723,
+            "PublishedFirstToInputQueueMs": 39.7846,
+            "SortToOrderMs": 1990.6122,
+            "SortToNextCallbackMs": 2022.1743
+          },
+          "RenderIntervals": [
+            0.7834,
+            10.1392
+          ],
+          "ScrollRenderMs": {
+            "Min": 0.7834,
+            "Median": 5.4613000000000005,
+            "P95": 10.1392,
+            "Max": 10.1392
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.784,
+            "SourceSetMs": 0.0281,
+            "ShowAndLayoutMs": 284.2844,
+            "SourceToRenderCallbackMs": 284.331,
+            "SourceToInputQueueMs": 296.37,
+            "Visuals": 43,
+            "FrameworkElements": 43,
+            "ReplaceToRenderCallbackMs": 10.6611,
+            "ScrollUiAllocatedBytesPerRequest": 105432,
+            "ScrollCpuMsPerRequest": 46.875,
+            "ScrollCpuPercentOfOneCore": 414.65054357921923,
+            "ScrollIntervalsAbove16_67Ms": 1,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 9.45235,
+            "MaxInputQueueDelayMs": 19.1253,
+            "PrivateDeltaBytes": 1765376,
+            "AllocationBytes": 1712480,
+            "Gen0Collections": 0,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -8158552,
+            "PublishedFirstToRenderCallbackMs": 37.6505,
+            "PublishedFirstToInputQueueMs": 37.8523,
+            "SortToOrderMs": 1233.1215,
+            "SortToNextCallbackMs": 1260.4184
+          },
+          "RenderIntervals": [
+            0.7692,
+            18.5962
+          ],
+          "ScrollRenderMs": {
+            "Min": 0.7692,
+            "Median": 9.6827,
+            "P95": 18.5962,
+            "Max": 18.5962
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.398,
+            "SourceSetMs": 0.0132,
+            "ShowAndLayoutMs": 303.327,
+            "SourceToRenderCallbackMs": 303.3471,
+            "SourceToInputQueueMs": 327.8778,
+            "Visuals": 43,
+            "FrameworkElements": 43,
+            "ReplaceToRenderCallbackMs": 6.1566,
+            "ScrollUiAllocatedBytesPerRequest": 100260,
+            "ScrollCpuMsPerRequest": 23.4375,
+            "ScrollCpuPercentOfOneCore": 332.5883354618987,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 4.18855,
+            "MaxInputQueueDelayMs": 7.8283,
+            "PrivateDeltaBytes": 7516160,
+            "AllocationBytes": 1677168,
+            "Gen0Collections": 0,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -8159512,
+            "PublishedFirstToRenderCallbackMs": 28.0873,
+            "PublishedFirstToInputQueueMs": 28.4369,
+            "SortToOrderMs": 1181.6808,
+            "SortToNextCallbackMs": 1206.6656
+          },
+          "RenderIntervals": [
+            0.6988,
+            7.5751
+          ],
+          "ScrollRenderMs": {
+            "Min": 0.6988,
+            "Median": 4.13695,
+            "P95": 7.5751,
+            "Max": 7.5751
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.4018,
+            "SourceSetMs": 0.012,
+            "ShowAndLayoutMs": 262.9236,
+            "SourceToRenderCallbackMs": 262.9433,
+            "SourceToInputQueueMs": 288.8751,
+            "Visuals": 43,
+            "FrameworkElements": 43,
+            "ReplaceToRenderCallbackMs": 4.1813,
+            "ScrollUiAllocatedBytesPerRequest": 100728,
+            "ScrollCpuMsPerRequest": 0,
+            "ScrollCpuPercentOfOneCore": 0,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 4.3802,
+            "MaxInputQueueDelayMs": 8.5606,
+            "PrivateDeltaBytes": 1888256,
+            "AllocationBytes": 1680440,
+            "Gen0Collections": 0,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -8159536,
+            "PublishedFirstToRenderCallbackMs": 22.4453,
+            "PublishedFirstToInputQueueMs": 22.6996,
+            "SortToOrderMs": 1171.8502,
+            "SortToNextCallbackMs": 1195.4167
+          },
+          "RenderIntervals": [
+            0.578,
+            7.5522
+          ],
+          "ScrollRenderMs": {
+            "Min": 0.578,
+            "Median": 4.0651,
+            "P95": 7.5522,
+            "Max": 7.5522
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        },
+        {
+          "Metrics": {
+            "CreateMs": 0.5384,
+            "SourceSetMs": 0.0176,
+            "ShowAndLayoutMs": 271.5815,
+            "SourceToRenderCallbackMs": 271.6108,
+            "SourceToInputQueueMs": 277.5232,
+            "Visuals": 43,
+            "FrameworkElements": 43,
+            "ReplaceToRenderCallbackMs": 12.9514,
+            "ScrollUiAllocatedBytesPerRequest": 102820,
+            "ScrollCpuMsPerRequest": 15.625,
+            "ScrollCpuPercentOfOneCore": 225.4331924225592,
+            "ScrollIntervalsAbove16_67Ms": 0,
+            "ScrollIntervalsAbove33_33Ms": 0,
+            "ScrollRequestToCallbackMs": 5.063,
+            "MaxInputQueueDelayMs": 10.7754,
+            "PrivateDeltaBytes": 4231168,
+            "AllocationBytes": 1676192,
+            "Gen0Collections": 0,
+            "Gen1Collections": 0,
+            "Gen2Collections": 0,
+            "RetainedManagedDeltaBytes": -8158552,
+            "PublishedFirstToRenderCallbackMs": 24.6396,
+            "PublishedFirstToInputQueueMs": 24.7497,
+            "SortToOrderMs": 1179.7524,
+            "SortToNextCallbackMs": 1202.4143
+          },
+          "RenderIntervals": [
+            0.3713,
+            9.8044
+          ],
+          "ScrollRenderMs": {
+            "Min": 0.3713,
+            "Median": 5.0878499999999995,
+            "P95": 9.8044,
+            "Max": 9.8044
+          },
+          "Dpi": 96,
+          "RenderTier": 2,
+          "UiaQueries": 0
+        }
+      ]
+    }
+  ]
+}
