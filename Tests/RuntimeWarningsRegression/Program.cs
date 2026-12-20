@@ -168,7 +168,7 @@ internal static partial class Program
         grid.Resources = (ResourceDictionary)XamlReader.Parse(resources.ToString());
         // Page selection settings and per-tab density deliberately have distinct owners.
         ((FastExplorer.Helpers.BindingProxy)grid.Resources["RowSelectionProxy"]).Data = model;
-        grid.Resources["AccentFillColorDefaultBrush"] = Brushes.Red;
+        grid.Resources["FileDetailsSelectionBackgroundBrush"] = Brushes.Red;
         var rowStyle = (Style)grid.Resources["Row"];
         var cellStyle = (Style)grid.Resources["Cell"];
         page.Content = grid;

@@ -92,6 +92,14 @@ internal static class Program
                 app.Resources.MergedDictionaries.Clear();
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"" + theme + "\" />"));
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
+                app.Resources.MergedDictionaries.Add(new ResourceDictionary
+                {
+                    Source = new Uri("/FastExplorer;component/Resources/DialogStyles.xaml", UriKind.Relative)
+                });
+                // App.xaml supplies these surfaces separately from WPF-UI's application backdrop.
+                app.Resources["FileDetailsBackgroundBrush"] = theme == "Light" ? Brushes.Snow : Brushes.DimGray;
+                app.Resources["TabAndNavigationBackgroundBrush"] = theme == "Light" ? Brushes.WhiteSmoke : Brushes.Black;
+                app.Resources["FileDetailsHeaderBackgroundBrush"] = theme == "Light" ? Brushes.GhostWhite : Brushes.DarkSlateGray;
                 if (args.Length == 0 || args.Contains("--right-click-selection-only"))
                 {
                     RightClickSelectionRegression.Run(owner, vm, settingsService, Assert, () => clipboardText);
@@ -346,7 +354,7 @@ internal static class Program
             {
                 Assert(dialog.Owner == owner && dialog.WindowStartupLocation == WindowStartupLocation.CenterOwner, "Context tag creation is owned and centered");
                 Assert(dialog.Foreground == Application.Current.FindResource("TextFillColorPrimaryBrush") &&
-                    ((Grid)dialog.FindName("RootGrid")).Background == Application.Current.FindResource("ApplicationBackgroundBrush"), theme + ": tag dialog resolves current theme brushes");
+                    ((Grid)dialog.FindName("RootGrid")).Background == Application.Current.FindResource("FileDetailsBackgroundBrush"), theme + ": tag dialog resolves current theme brushes");
                 Assert(Math.Abs((dialog.Left + dialog.ActualWidth / 2) - (owner.Left + owner.ActualWidth / 2)) < 3,
                     "Tag dialog is horizontally centered on its calling window");
                 Assert(!menu.IsOpen, "Creation keeps its targets after the context menu closes");
@@ -539,7 +547,7 @@ internal static class Program
                 Assert(dialog.Owner == owner, "Color picker owner");
                 Assert(dialog.Foreground == Application.Current.FindResource("TextFillColorPrimaryBrush"), theme + " dialog foreground");
                 var grid = (Grid)dialog.FindName("RootGrid");
-                Assert(grid.Background == Application.Current.FindResource("ApplicationBackgroundBrush"), theme + " dialog background");
+                Assert(grid.Background == Application.Current.FindResource("FileDetailsBackgroundBrush"), theme + " dialog background");
                 var picker = (Control)dialog.FindName("ColorPicker");
                 var inputs = VisualDescendants(picker).OfType<TextBox>().ToArray();
                 Assert(inputs.Length == 5, "RGB and both hex fields must exist");
@@ -625,7 +633,7 @@ internal static class Program
                 {
                     Assert(dialog.Foreground == Application.Current.FindResource("TextFillColorPrimaryBrush"), theme + " foreground");
                     var grid = (Grid)dialog.FindName("RootGrid");
-                    Assert(grid.Background == Application.Current.FindResource("ApplicationBackgroundBrush"), theme + " background");
+                    Assert(grid.Background == Application.Current.FindResource("FileDetailsBackgroundBrush"), theme + " background");
                     Assert(Math.Abs(dialog.Left + dialog.ActualWidth / 2 - owner.Left - owner.ActualWidth / 2) < 3, kind + " horizontal center");
                     Assert(Math.Abs(dialog.Top + dialog.ActualHeight / 2 - owner.Top - owner.ActualHeight / 2) < 3, kind + " vertical center");
 
