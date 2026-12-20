@@ -462,6 +462,8 @@ namespace FastExplorer.ViewModels.Pages
         private string _searchText = string.Empty;
         private string _searchPattern = string.Empty;
         private bool _hasSearchWildcard;
+        private int _suffixDigits;
+        private int _suffixOffset;
 
         /// <summary>
         /// SearchTextが変更されたときに呼び出されます
@@ -470,6 +472,19 @@ namespace FastExplorer.ViewModels.Pages
         {
             _searchPattern = value?.Trim() ?? string.Empty;
             _hasSearchWildcard = _searchPattern.AsSpan().IndexOfAny('*', '?') >= 0;
+            _suffixDigits = 0;
+            // 最後の * より後は ? も UTF-16 の1文字。エスケープを含む場合は標準実装に任せる。
+            if (_hasSearchWildcard && !_searchPattern.Contains('\\'))
+            {
+                int start = _searchPattern.LastIndexOf('*') + 1;
+                for (int i = start; i < _searchPattern.Length; i++)
+                {
+                    if (!char.IsAsciiDigit(_searchPattern[i])) continue;
+                    _suffixOffset = _searchPattern.Length - i;
+                    while (i < _searchPattern.Length && char.IsAsciiDigit(_searchPattern[i++])) _suffixDigits++;
+                    break;
+                }
+            }
             InvalidateItemsFilter();
         }
 
@@ -4348,7 +4363,13 @@ namespace FastExplorer.ViewModels.Pages
                 return true;
 
             if (_hasSearchWildcard)
+            {
+                if (_suffixDigits != 0 && (fileItem.Name.Length < _suffixOffset ||
+                    !fileItem.Name.AsSpan(fileItem.Name.Length - _suffixOffset, _suffixDigits)
+                        .SequenceEqual(searchText.AsSpan(searchText.Length - _suffixOffset, _suffixDigits))))
+                    return false;
                 return System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(searchText, fileItem.Name, ignoreCase: true);
+            }
             
             // 名前で検索（大文字小文字を区別しない）
             if (fileItem.Name.Contains(searchText, StringComparison.OrdinalIgnoreCase))

@@ -15,7 +15,13 @@ internal static partial class Program
             model.Items.Add(new FileSystemItem { Name = "名前", Extension = "..Xyz" });
             model.Items.Add(new FileSystemItem { Name = "A\u030a😀", IsDirectory = true });
             model.Items.Add(new FileSystemItem { Name = "Å.txt", Extension = ".txt" });
-            foreach (var input in new[] { "　日", "　日本語　", "*.csv", "日本語?.CsV", "xyz", ".xyz", "A\u030a", "å", "😀", "　 ", "*", "?", "nonexistent", "" }) {
+            foreach (var stem in new[] { "１２", "12", "😀12", "A\u030a12", "日本語02", "2", "12😀" })
+                model.Items.Add(new FileSystemItem { Name = stem + ".Csv", Extension = ".Csv" });
+            var patterns = from prefix in new[] { "*", "??", "??*", "*?*", "日本語", @"*\", "😀*" }
+                           from number in new[] { "12", "1?", "2", "02", "１２", "?2", "0*2" }
+                           from ext in new[] { ".c?v", "??.Csv", ".*", "*.csv", ".csv" }
+                           select prefix + number + ext;
+            foreach (var input in patterns.Concat(new[] { "　日", "　日本語　", "*.csv", "日本語?.CsV", "xyz", ".xyz", "A\u030a", "å", "😀", "　 ", "*", "?", "nonexistent", "" })) {
                 var pattern = input.Trim();
                 var reference = model.Items.Where(row =>
                     pattern.Contains('*') || pattern.Contains('?')
