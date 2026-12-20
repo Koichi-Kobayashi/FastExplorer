@@ -369,7 +369,7 @@ namespace FastExplorer
             {
                 var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
                 settingsFilePath ??= Path.Combine(localAppData, "FastExplorer", "window_settings.json");
-                var json = File.ReadAllText(settingsFilePath);
+                var json = WindowSettingsService.ReadSettingsText(settingsFilePath);
                 return System.Text.Json.JsonSerializer.Deserialize<Services.WindowSettings>(json, WindowSettingsService.ReadOptions);
             }
             catch

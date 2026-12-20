@@ -701,21 +701,11 @@ namespace FastExplorer.ShellContextMenu
                     "FastExplorer");
                 var settingsFilePath = Path.Combine(appDataPath, "window_settings.json");
 
-                if (File.Exists(settingsFilePath))
-                {
-                    var json = File.ReadAllText(settingsFilePath);
-                        var settings = JsonSerializer.Deserialize<WindowSettings>(json);
-                        if (settings != null)
-                        {
-                            var menuType = settings.ContextMenuType;
-                            // ThemedShellが選択されていた場合はOSStandardに変換
-                            if (menuType == ContextMenuType.ThemedShell)
-                            {
-                                return ContextMenuType.OSStandard;
-                            }
-                            return menuType;
-                        }
-                }
+                var json = WindowSettingsService.ReadSettingsText(settingsFilePath);
+                var settings = JsonSerializer.Deserialize<WindowSettings>(json, WindowSettingsService.ReadOptions);
+                if (settings != null)
+                    return settings.ContextMenuType == ContextMenuType.ThemedShell
+                        ? ContextMenuType.OSStandard : settings.ContextMenuType;
             }
             catch (Exception)
             {

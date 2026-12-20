@@ -5,7 +5,7 @@ using FastExplorer.Data;
 using FastExplorer.Services;
 using Microsoft.Data.Sqlite;
 
-internal static class Program
+internal static partial class Program
 {
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
     private static readonly string Root = Path.Combine(Path.GetTempPath(), "FastExplorer-persistence-" + Guid.NewGuid());
@@ -30,11 +30,15 @@ internal static class Program
     }
 
     [STAThread]
-    private static int Main()
+    private static int Main(string[] args)
     {
+        if (args is ["--writer", var id, var lane]) return RunWriter(id, int.Parse(lane));
         Directory.CreateDirectory(Root);
         var audits = new (string, Action)[]
         {
+            ("settings preserve independent changes across processes", ConcurrentSettings),
+            ("settings handle reader contention and preserve the last good file", ReaderContention),
+            ("settings keep related session fields together", SessionSettings),
             ("01 Windows path case and duplicate assignments", () => {
                 using var db = Database(); const string original = @"C:\Ärea\Report.txt", variant = @"c:\äREA\REPORT.TXT";
                 Run(TagAssignmentsRepository.AssignTagAsync(db, original, "home"));

@@ -74,7 +74,7 @@ namespace FastExplorer.Services
     /// 意図：ウィンドウサイズ・位置・テーマ・タブのパス・分割ペイン・背景画像・クイックアクセス等を JSON ファイルに永続化する。
     /// 必要性：起動時に前回の状態を復元し、終了時に現在の状態を保存する窓口として、アプリ全体で 1 インスタンスを共有する。
     /// </summary>
-    public class WindowSettingsService
+    public partial class WindowSettingsService
     {
         public event EventHandler? WindowBorderChanged;
 
@@ -136,6 +136,7 @@ namespace FastExplorer.Services
             // Legacy settings remain readable; the native menu is now an explicit escape hatch.
             _settings.ContextMenuType = ContextMenuType.Custom;
             _settings.ContextMenuFavorites ??= new();
+            _localSnapshot = JsonSerializer.Serialize(_settings, WriteOptions);
         }
 
         #endregion
@@ -272,8 +273,7 @@ namespace FastExplorer.Services
         /// <param name="settings">保存するウィンドウ設定</param>
         public void SaveSettings(WindowSettings settings)
         {
-            _settings = settings;
-            SaveSettings();
+            SaveCore(settings);
         }
 
         #endregion
@@ -285,27 +285,32 @@ namespace FastExplorer.Services
         /// 繰り返し起動・終了で途中終了しても既存ファイルを壊さないよう、一時ファイルに書き出してからリネームする原子書き込みを行います。
         /// </summary>
         private void SaveSettings()
+            => SaveCore(_settings);
+
+        private void SaveCore(WindowSettings settings)
         {
             if (_preserveUnreadSettings)
                 throw new IOException("Unread window settings could not be backed up; refusing to overwrite the original.");
-            var identity = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
-                Path.GetFullPath(_settingsFilePath).ToUpperInvariant()));
-            using var gate = new Mutex(false, @"Local\FastExplorer.SettingsWrite." + Convert.ToHexString(identity));
-            bool entered;
-            try { entered = gate.WaitOne(TimeSpan.FromSeconds(2)); }
-            catch (AbandonedMutexException) { entered = true; }
-            if (!entered) throw new IOException("Window settings are being saved by another window.");
+            using var gate = EnterSettingsGate(_settingsFilePath);
             var tempPath = _settingsFilePath + ".tmp." + Guid.NewGuid().ToString("N");
             try
             {
-                var options = new JsonSerializerOptions
+                _settings = settings;
+                var local = JsonSerializer.Serialize(settings, WriteOptions);
+                if (_published && local == _localSnapshot && File.Exists(_settingsFilePath)) return;
+                string? disk;
+                try { disk = ReadUnderGate(_settingsFilePath); }
+                catch (FileNotFoundException) { disk = null; }
+                string json = disk == null || disk == _localSnapshot || _localSnapshot == null
+                    ? local : MergeChanges(_localSnapshot, local, disk);
+                if (disk != json)
                 {
-                    WriteIndented = true,
-                    NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
-                };
-                var json = JsonSerializer.Serialize(_settings, options);
-                File.WriteAllText(tempPath, json);
-                File.Move(tempPath, _settingsFilePath, overwrite: true);
+                    File.WriteAllText(tempPath, json);
+                    PublishSettings(tempPath, disk != null);
+                }
+                // 他のウィンドウの変更をこのウィンドウの未保存の変更として扱わない。
+                _localSnapshot = local;
+                _published = true;
             }
             finally
             {
@@ -322,23 +327,22 @@ namespace FastExplorer.Services
         /// </summary>
         private void LoadSettings()
         {
+            string? json = null;
             try
             {
-                if (!File.Exists(_settingsFilePath))
-                {
-                    _settings = new WindowSettings();
-                    _hasPersistedWindowSettings = false;
-                    return;
-                }
-
-                var json = File.ReadAllText(_settingsFilePath);
+                json = ReadSettingsText(_settingsFilePath);
                 _settings = JsonSerializer.Deserialize<WindowSettings>(json, ReadOptions) ?? new WindowSettings();
                 _hasPersistedWindowSettings = true;
+            }
+            catch (FileNotFoundException)
+            {
+                _settings = new WindowSettings();
+                _hasPersistedWindowSettings = false;
             }
             catch (JsonException)
             {
                 // JSON のパースに失敗した場合は破損の可能性が高いためバックアップしてデフォルトで再開
-                BackupCorruptedSettingsFile();
+                BackupCorruptedSettingsFile(json);
                 _settings = new WindowSettings();
                 _hasPersistedWindowSettings = false;
             }
@@ -371,12 +375,18 @@ namespace FastExplorer.Services
         /// <summary>
         /// 破損した設定ファイルをバックアップして、次回からデフォルトで起動できるようにします。
         /// </summary>
-        private void BackupCorruptedSettingsFile()
+        private void BackupCorruptedSettingsFile(string? original)
         {
             try
             {
-                var backupPath = _settingsFilePath + ".bak." + DateTime.Now.ToString("yyyyMMdd_HHmmss") + "." + Guid.NewGuid().ToString("N");
-                File.Move(_settingsFilePath, backupPath);
+                using var gate = EnterSettingsGate(_settingsFilePath);
+                try
+                {
+                    if (original != ReadUnderGate(_settingsFilePath)) { _preserveUnreadSettings = true; return; }
+                    var backupPath = _settingsFilePath + ".bak." + DateTime.Now.ToString("yyyyMMdd_HHmmss") + "." + Guid.NewGuid().ToString("N");
+                    File.Move(_settingsFilePath, backupPath);
+                }
+                finally { gate.ReleaseMutex(); }
             }
             catch
             {
