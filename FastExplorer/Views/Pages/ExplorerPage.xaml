@@ -1289,6 +1289,19 @@
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="VerticalContentAlignment" Value="Stretch" />
     </Style>
+    <!-- 新規タブの初回移動中だけホームの展開を保留。失敗時はホームに戻れる。 -->
+    <Style x:Key="HomeHostStyle" TargetType="controls:DeferredContentControl">
+      <Setter Property="Visibility" Value="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}" />
+      <Style.Triggers>
+        <MultiDataTrigger>
+          <MultiDataTrigger.Conditions>
+            <Condition Binding="{Binding IsItemsLoaded}" Value="False" />
+            <Condition Binding="{Binding ViewModel.NavigateToPathCommand.IsRunning}" Value="True" />
+          </MultiDataTrigger.Conditions>
+          <Setter Property="Visibility" Value="Collapsed" />
+        </MultiDataTrigger>
+      </Style.Triggers>
+    </Style>
     <!-- 一覧・アイコン表示の項目ツリーは、その表示形式を初めて開いたときに生成する。 -->
     <Style x:Key="AlternateFileListHostStyle" TargetType="controls:DeferredContentControl"
            BasedOn="{StaticResource DeferredExplorerContentStyle}">
@@ -1729,7 +1742,7 @@
           DeferredTemplate="{StaticResource ExplorerHomeContentTemplate}"
           HorizontalContentAlignment="Stretch"
           VerticalContentAlignment="Stretch"
-          Visibility="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}" />
+          Style="{StaticResource HomeHostStyle}" />
 
         <!--  ファイルリスト  -->
         <controls:DeferredContentControl Grid.Row="2" Grid.Column="1" Content="{Binding}" Style="{StaticResource AlternateFileListHostStyle}">
@@ -3185,7 +3198,7 @@
               DeferredTemplate="{StaticResource ExplorerHomeContentTemplate}"
               HorizontalContentAlignment="Stretch"
               VerticalContentAlignment="Stretch"
-              Visibility="{Binding ViewModel.IsHomePage, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}" />
+              Style="{StaticResource HomeHostStyle}" />
 
             <!--  ファイルリスト  -->
             <controls:DeferredContentControl Grid.Row="2" Grid.Column="1" Content="{Binding}" Style="{StaticResource AlternateFileListHostStyle}">
