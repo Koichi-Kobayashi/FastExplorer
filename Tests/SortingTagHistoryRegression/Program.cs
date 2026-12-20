@@ -167,16 +167,13 @@ internal static class Program
                 Assert(!Directory.EnumerateFileSystemEntries(directory).Any(), "Rejected names must not leave differently named items.");
                 Assert(service.CreateFolder(directory, "valid.folder") != null && service.CreateFile(directory, "valid file.txt") != null, "Valid names remain supported.");
             }),
-            ("10 最近使ったショートカットの環境変数を展開する", () => {
-                const string variable = "FASTEXPLORER_FOURTH_RECENT"; var previous = Environment.GetEnvironmentVariable(variable);
-                try {
-                    Environment.SetEnvironmentVariable(variable, Root); var target = Path.Combine(Root, "recent-target.txt"); File.WriteAllText(target, "data");
-                    var recent = Path.Combine(Root, "recent"); Directory.CreateDirectory(recent); File.WriteAllText(Path.Combine(recent, "entry.lnk"), "mock shortcut");
-                    var method = typeof(ExplorerViewModel).GetMethod("ReadRecentFiles", BindingFlags.NonPublic | BindingFlags.Static)!;
-                    Func<string, string?> resolver = _ => "%" + variable + "%\\recent-target.txt";
-                    var result = (List<FileSystemItem>)method.Invoke(null, [Array.Empty<FileSystemItem>(), recent, resolver, CancellationToken.None])!;
-                    Assert(result.Count == 1 && result[0].FullPath == target, "Raw Shell-link environment targets must appear in Recent files.");
-                } finally { Environment.SetEnvironmentVariable(variable, previous); }
+            ("10 Windows クイックアクセスで解決したパスを最近使ったファイルに反映する", () => {
+                var target = Path.Combine(Root, "recent-target.txt"); File.WriteAllText(target, "data");
+                // Shell が解決済みの絶対パスに未解決の名前や重複を混ぜる。
+                var method = typeof(ExplorerViewModel).GetMethod("ReadRecentFiles", BindingFlags.NonPublic | BindingFlags.Static)!;
+                Func<CancellationToken, IEnumerable<string>> paths = _ => [@"%MISSING%\recent-target.txt", target, target];
+                var result = (List<FileSystemItem>)method.Invoke(null, [Array.Empty<FileSystemItem>(), paths, CancellationToken.None])!;
+                Assert(result.Count == 1 && result[0].FullPath == target, "Recent files must list the resolved target once.");
             })
         };
         int failures = 0;

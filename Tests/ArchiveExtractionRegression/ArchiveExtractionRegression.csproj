@@ -9,7 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="../../FastExplorer/FastExplorer.csproj" />
     <Reference Include="Wpf.Ui">
-      <HintPath>../../../wpfui/src/Wpf.Ui/bin/Debug/net10.0-windows/Wpf.Ui.dll</HintPath>
+      <HintPath>../../../wpfui/src/Wpf.Ui/bin/Release/net10.0-windows/Wpf.Ui.dll</HintPath>
     </Reference>
   </ItemGroup>
 </Project>

@@ -80,6 +80,8 @@ internal static partial class Program
         owner.Tabs.Add(lazyTab); owner.SelectedTab = lazyTab; owner.SelectedTab = tabs[0]; Run(Task.Delay(150));
         Assert(lazy.Reads == 0 && !Visible(lazy) && CanRefresh(lazy), "Background policy accidentally enabled an unselected initial load.");
         owner.SelectedTab = lazyTab; Until(() => lazyTab.IsItemsLoaded);
+        // Reads は一覧公開より後のタグ読み込みを数える。公開直後にはまだ 0 の場合がある。
+        Run((Task)typeof(ExplorerViewModel).GetProperty("PendingInitialTags", Private)!.GetValue(lazy)!);
         Assert(lazy.Reads == 1, "The deferred initial load did not run after selection.");
     }
 

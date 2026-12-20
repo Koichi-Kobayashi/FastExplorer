@@ -22,7 +22,8 @@ internal static class Program
         var clock = Stopwatch.StartNew();
         while (!task.IsCompleted) {
             if (clock.Elapsed > TimeSpan.FromSeconds(60)) throw new TimeoutException("UI work timed out.");
-            var frame = new DispatcherFrame(); Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => frame.Continue = false));
+            // Allow the edit completion probe at ContextIdle to run before ending this frame.
+            var frame = new DispatcherFrame(); Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.SystemIdle, new Action(() => frame.Continue = false));
             Dispatcher.PushFrame(frame); Thread.Sleep(1);
         }
         task.GetAwaiter().GetResult();
@@ -54,11 +55,34 @@ internal static class Program
         void Audit(string name, Action action) { audits++; try { action(); Console.WriteLine("PASS " + name); } catch (Exception ex) { failures++; Console.WriteLine("FAIL " + name + ": " + (ex.InnerException ?? ex).Message); } }
         try {
             Audit("unchanged and cancelled grid edits release page input state", () => {
+                // Commit is dispatched after CellEditEnding. A constructor-less page has no Dispatcher,
+                // and a detached DataGridRow cannot resolve the editing grid or tab.
+                foreach (var name in new[] { "ThemesDictionary", "ControlsDictionary" })
+                    app.Resources.MergedDictionaries.Add((ResourceDictionary)System.Windows.Markup.XamlReader.Parse(
+                        $"<ui:{name} xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
+                foreach (var file in new[] { "Resources/DialogStyles", "Resources/ControlAnimationStyles", "Controls/FileDataGridTemplate" })
+                    app.Resources.MergedDictionaries.Add(new ResourceDictionary {
+                        Source = new Uri($"pack://application:,,,/FastExplorer;component/{file}.xaml")
+                    });
+                var xaml = System.Xml.Linq.XDocument.Load(Path.Combine(AppContext.BaseDirectory, "../../../../../FastExplorer/App.xaml"));
+                foreach (var element in xaml.Descendants().Where(e => e.Name.NamespaceName == "clr-namespace:FastExplorer.Helpers.Converter"))
+                    app.Resources[(string)element.Attribute("{http://schemas.microsoft.com/winfx/2006/xaml}Key")!] =
+                        Activator.CreateInstance(typeof(ExplorerTab).Assembly.GetType("FastExplorer.Helpers.Converter." + element.Name.LocalName)!)!;
                 var pageType = typeof(FastExplorer.Views.Pages.ExplorerPage);
+                var settings = (WindowSettingsService)Activator.CreateInstance(typeof(WindowSettingsService), Private, null,
+                    [Path.Combine(Root, "edit.json"), null], null)!;
+                var owner = new ExplorerPageViewModel(new FileSystemService(), windowSettingsService: settings);
+                var tab = new ExplorerTab { ViewModel = Model(), IsItemsLoaded = true };
+                owner.Tabs.Add(tab); owner.SelectedTab = tab;
+                var page = new FastExplorer.Views.Pages.ExplorerPage(owner);
                 foreach (var action in new[] { DataGridEditAction.Commit, DataGridEditAction.Cancel })
                 {
-                    var page = System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(pageType);
                     var item = Row(1);
+                    tab.ViewModel.Items.Clear();
+                    tab.ViewModel.Items.Add(item);
+                    var grid = new DataGrid { DataContext = tab, ItemsSource = tab.ViewModel.Items, CanUserAddRows = false };
+                    grid.Measure(new Size(640, 320)); grid.Arrange(new Rect(0, 0, 640, 320)); grid.UpdateLayout();
+                    var row = (DataGridRow)grid.ItemContainerGenerator.ContainerFromIndex(0);
                     var editor = new TextBox { Text = item.Name };
                     void Set(string name, object value) => pageType.GetField(name, Private)!.SetValue(page, value);
                     Set("_isRenaming", true);
@@ -66,9 +90,11 @@ internal static class Program
                     Set("_originalItemName", item.Name);
                     Set("_originalFullPath", item.FullPath);
                     Set("_renameTextBox", editor);
-                    Set("_renamingDataGridRow", new DataGridRow());
-                    var args = new DataGridCellEditEndingEventArgs(new DataGridTextColumn(), new DataGridRow(), editor, action);
-                    pageType.GetMethod("DataGrid_CellEditEnding", Private)!.Invoke(page, new object[] { new DataGrid(), args });
+                    Set("_renamingTab", tab);
+                    Set("_renamingDataGridRow", row);
+                    var args = new DataGridCellEditEndingEventArgs(new DataGridTextColumn(), row, editor, action);
+                    pageType.GetMethod("DataGrid_CellEditEnding", Private)!.Invoke(page, new object[] { grid, args });
+                    Run(app.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle).Task);
                     Assert(!(bool)pageType.GetField("_isRenaming", Private)!.GetValue(page)!, "Finished edit must stop suppressing clicks.");
                     Assert(pageType.GetField("_renameTextBox", Private)!.GetValue(page) == null, "Editor must be released.");
                     Assert(pageType.GetField("_renamingItem", Private)!.GetValue(page) == null, "Rename target must be released.");
@@ -100,7 +126,8 @@ internal static class Program
                 Console.WriteLine($"4,000-row descending sort: {timer.ElapsedMilliseconds} ms, one reset after input.");
             });
             Audit("latest sort request wins", () => {
-                var model = Models[0]; model.SortByColumn("Descending"); model.SortByColumn("Ascending"); Run(Pending(model, "PendingSort"));
+                var model = Model(); foreach (var row in Enumerable.Range(0, 4000).Select(Row)) model.Items.Add(row);
+                model.SortByColumn("Descending"); model.SortByColumn("Ascending"); Run(Pending(model, "PendingSort"));
                 Assert(model.Items[0].Name == "item-00000.txt" && model.Items[^1].Name == "item-03999.txt", "An old worker must not overwrite the latest direction.");
             });
             Audit("uncached size sorting resolves actual file sizes", () => {
@@ -110,7 +137,8 @@ internal static class Program
                 Assert(model.Items.Select(i => new FileInfo(i.FullPath).Length).SequenceEqual(Enumerable.Range(1, 24).Select(i => (long)i)), "Size sort must use file metadata and not default zero values.");
             });
             Audit("large replacement yields and preserves identities", () => {
-                var model = Models[0]; var original = model.Items.ToArray(); bool input = false, movedAfterInput = false;
+                var model = Model(); foreach (var row in Enumerable.Range(0, 4000).Select(Row)) model.Items.Add(row);
+                var original = model.Items.ToArray(); bool input = false, movedAfterInput = false;
                 model.Items.CollectionChanged += (_, _) => movedAfterInput |= input;
                 app.Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => input = true));
                 var task = (Task)typeof(ExplorerViewModel).GetMethod("ReplaceItemsInPlaceAsync", Private)!.Invoke(model, [original.Reverse().ToArray(), CancellationToken.None])!;

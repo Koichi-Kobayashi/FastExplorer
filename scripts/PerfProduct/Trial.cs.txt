@@ -1,0 +1,35 @@
+if(suite=="Trial"){
+            await Nav(1000);
+            var initial=page.SelectedTab!;
+            string[] modes=["base","noHome","light"];
+            for(round=0;round<=loops;round++){
+                for(int k=0;k<modes.Length;k++){
+                    var mode=modes[(k+round)%modes.Length];
+                    await Measure("new",100,mode,async()=>{
+                        page.OpenFolderInNewTab(Dir(100),initial);
+                        var target=page.SelectedTab!;
+                        Mark("requested");await Frame();Mark("header");
+                        await Ready(100);Mark("list");
+                        if(target==initial || target.ViewModel.CurrentPath!=Dir(100))throw new Exception("wrong tab");
+                    });
+                    var added=page.SelectedTab!;
+                    await Task.Delay(200);
+                    page.SelectedTab=initial;
+                    await Ready(1000);
+                    page.CloseTabCommand.Execute(added);
+                    await Task.Delay(250);
+                }
+            }
+            for(round=0;round<=5;round++){
+                foreach(int n in new[]{1000,100,10000,100000}){
+                    foreach(var mode in round%2==0?new[]{"base","64k"}:new[]{"64k","base"}){
+                        await Nav(n==100?1000:100);
+                        await vm.PendingInitialTags;
+                        await Measure("buffer",n,mode,()=>Nav(n));
+                        await vm.PendingInitialTags;
+                    }
+                }
+            }
+            File.AppendAllText(file,"OK\n");
+            Environment.Exit(0);return;
+        }

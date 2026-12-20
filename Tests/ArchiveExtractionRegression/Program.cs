@@ -447,8 +447,13 @@ internal static class Program
         Check(!Directory.Exists(Path.Combine(root, "Shortcut")), "Ctrl+E opens destination dialog; cancel does not extract");
         Check(Invoke(System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift), "Ctrl+Shift+E handled");
         Until(() => File.Exists(Path.Combine(root, "Shortcut", "one.txt")));
+        // The file is visible before the asynchronous extraction closes its progress window
+        // and restores focus. Opening the next context menu during that handoff closes it.
+        Until(() => (list.SelectedItem as FileSystemItem)?.FullPath == Path.Combine(root, "Shortcut")
+            && list.IsKeyboardFocusWithin);
         Check(notifications() == before + 1, "Smart keyboard extraction completes silently");
         owner.Content = list;
+        Pump();
     }
     private static void Until(Func<bool> ready)
     {

@@ -117,6 +117,16 @@ internal static partial class Program
                 Assert(ReferenceEquals(selected, grid.SelectedItem), "Tag refresh must preserve the selected row.");
                 Assert(model.Items[0].TagsText == "Home" && model.Items.Skip(1).All(item => item.TagsText == string.Empty), "Tag refresh must apply actual SQLite metadata for the whole folder.");
             });
+            // The probe assigns Home to the first row on each load. Test cancellation before
+            // the following watcher scenarios create folders and change which row is first.
+            Audit("cancelled refresh discards late worker results", () => {
+                using var cancellation = new CancellationTokenSource();
+                model.IgnoreCancellation = true; model.OnInput = cancellation.Cancel;
+                try { Run(model.RefreshTagsAsync(cancellation.Token)); }
+                finally { model.IgnoreCancellation = false; model.OnInput = null; }
+                Assert(cancellation.IsCancellationRequested, "The probe must actually cancel the refresh.");
+                Assert(model.Items[0].TagsText == "Home" && model.Items.Skip(1).All(item => item.TagsText == string.Empty), "An uninterruptible worker must not change displayed tags after cancellation.");
+            });
             Audit("explicit refresh coalesces requests and updates size and date bindings", () => {
                 var retained = model.Items[5];
                 var second = model.Items[8];
@@ -173,6 +183,33 @@ internal static partial class Program
                 Run(model.Refresh());
                 Assert(!grid.Items.Cast<FileSystemItem>().Any(item => item.FullPath == path), "F5 must remove externally deleted entries.");
             });
+            Audit("watcher reconciles a second burst during metadata loading", () => {
+                var path = Directory.CreateDirectory(Path.Combine(Root, "overlap")).FullName;
+                var probe = new ProbeModel(settings, Dispatcher.CurrentDispatcher);
+                void Write(int start, int end) {
+                    for (int i = start; i < end; i++) File.WriteAllText(Path.Combine(path, $"資料{i}.txt"), "x");
+                }
+                try {
+                    Write(0, 100);
+                    Run(probe.NavigateToDirectoryAsync(path));
+                    Run(InitialTags(probe));
+                    var retained = probe.Items[0];
+                    probe.MetadataDelay = 650; // the second timer tick overlaps the first snapshot
+                    bool second = false;
+                    probe.OnInput = () => {
+                        probe.OnInput = null;
+                        Write(171, 200);
+                        second = true;
+                    };
+                    Write(100, 171);
+                    WaitForFolderChange(() => second && probe.Items.Count == 200 &&
+                        probe.FilteredItemsView!.Cast<FileSystemItem>().SequenceEqual(probe.Items));
+                    Assert(ReferenceEquals(probe.Items[0], retained), "A watcher refresh must reuse unchanged rows.");
+                    Assert(probe.Items.Select(x => x.FullPath).SequenceEqual(new FileSystemService().GetItems(path).Select(x => x.FullPath)),
+                        "Rows must converge to the complete disk snapshot.");
+                }
+                finally { typeof(ExplorerViewModel).GetMethod("CleanupTabResources", Private)!.Invoke(probe, null); }
+            });
             Audit("watcher reconciles external folder create, rename and delete", () => {
                 var path = Path.Combine(folder, "外部 作成");
                 var renamed = Path.Combine(folder, "外部 名前変更");
@@ -210,13 +247,6 @@ internal static partial class Program
                     "Both numbered additions must follow descending name order.");
                 model.SortByColumn("Ascending");
                 Run((Task)typeof(ExplorerViewModel).GetProperty("PendingSort", Private)!.GetValue(model)!);
-            });
-            Audit("cancelled refresh discards late worker results", () => {
-                using var cancellation = new CancellationTokenSource();
-                model.IgnoreCancellation = true; model.OnInput = cancellation.Cancel;
-                try { Run(model.RefreshTagsAsync(cancellation.Token)); }
-                finally { model.IgnoreCancellation = false; model.OnInput = null; }
-                Assert(model.Items[0].TagsText == "Home" && model.Items.Skip(1).All(item => item.TagsText == string.Empty), "An uninterruptible worker must not change displayed tags after cancellation.");
             });
             Audit("cancelled metadata cannot append old folder rows", () => {
                 string other = Path.Combine(Root, "other"); Directory.CreateDirectory(other); File.WriteAllText(Path.Combine(other, "new.txt"), "new");
