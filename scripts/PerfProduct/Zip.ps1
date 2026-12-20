@@ -1,4 +1,5 @@
 $zip='ShellContextMenu/FilesContextMenuWrapper.cs'
+$parallel=[IO.File]::ReadAllText("$f/$zip").Contains('CheckDestinations(i => versions[i].EnsureUnchanged());')
 PatchCopy 'ShellContextMenu/FilesContextMenuWrapper.Extraction.cs' 'using var input = File.OpenRead(path);' 'Audit.Mark("openArchive"); using var input = File.OpenRead(path);'
 foreach($pair in @(
     @('var extractionRoot = Path.TrimEndingDirectorySeparator','normalize'),
@@ -15,7 +16,13 @@ foreach($pair in @(
     @('publications[destination].Publish(staging);','commit'),
     @('FileTransfer.DeleteTemporaryDirectory(stagingRoot);','cleanup')
 )){
+    if($parallel){
+        if($pair[1] -eq 'conflicts'){$pair[0]='var overwrites = publications.Where'}
+        if($pair[1] -eq 'verify'){$pair[0]='CheckDestinations(i => versions[i].EnsureUnchanged());'}
+        if($pair[1] -eq 'commit'){$pair[0]='byPath[destination].Publish(staging);'}
+    }
     PatchCopy $zip $pair[0] ('Audit.Mark("'+$pair[1]+'"); '+$pair[0])
 }
-PatchCopy $zip 'publication.EnsureUnchanged();' 'publication.EnsureUnchanged(); Audit.Mark("validated");'
+$verify=if($parallel){'CheckDestinations(i => versions[i].EnsureUnchanged());'}else{'publication.EnsureUnchanged();'}
+PatchCopy $zip $verify ($verify+' Audit.Mark("validated");')
 PatchCopy $zip 'FileTransfer.EnsureNoReparseAncestors(destination);' 'Audit.Mark("checkPath"); FileTransfer.EnsureNoReparseAncestors(destination);'

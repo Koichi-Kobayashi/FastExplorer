@@ -2296,10 +2296,15 @@ namespace FastExplorer.ShellContextMenu
                     }
                 }
                 FileTransfer.EnsureNoReparseAncestors(extractionRoot);
-                var publications = entries.Where(e => !e.Entry.IsDirectory).ToDictionary(
-                    e => e.Destination, e => new FilePublication(e.Destination, overwrite: true), StringComparer.OrdinalIgnoreCase);
+                var publications = entries.Where(e => !e.Entry.IsDirectory).Select(e => e.Destination).ToArray();
+                var versions = new FilePublication[publications.Length];
+                bool parallel = publications.Length >= 64 && Path.GetPathRoot(extractionRoot) is { Length: 3 } root &&
+                    new DriveInfo(root).DriveType == DriveType.Fixed;
+                CheckDestinations(i => versions[i] = new FilePublication(publications[i], overwrite: true));
+                var byPath = Enumerable.Range(0, publications.Length)
+                    .ToDictionary(i => publications[i], i => versions[i], StringComparer.OrdinalIgnoreCase);
                 // 確認前に版を記録し、ダイアログ中の保存も後段の検証で保護する。
-                var overwrites = publications.Keys.Where(File.Exists).ToArray();
+                var overwrites = publications.Where(File.Exists).ToArray();
                 if (overwrites.Length > 0 && confirm != null && !confirm(overwrites)) return false;
                 cancellationToken.ThrowIfCancellationRequested();
                 Directory.CreateDirectory(extractionRoot);
@@ -2321,7 +2326,7 @@ namespace FastExplorer.ShellContextMenu
                     // Honor cancellation before publication. Finish publication without interruption.
                     cancellationToken.ThrowIfCancellationRequested();
                     // 後続の保存先が変更されていた場合も、先頭からの部分上書きを始めない。
-                    foreach (var publication in publications.Values) publication.EnsureUnchanged();
+                    CheckDestinations(i => versions[i].EnsureUnchanged());
                     foreach (var (entry, destination) in entries)
                     {
                         FileTransfer.EnsureNoReparseAncestors(destination);
@@ -2330,7 +2335,7 @@ namespace FastExplorer.ShellContextMenu
                     foreach (var (staging, destination) in prepared)
                     {
                         FileTransfer.EnsureNoReparseAncestors(destination);
-                        publications[destination].Publish(staging);
+                        byPath[destination].Publish(staging);
                     }
                 }
                 finally
@@ -2338,6 +2343,26 @@ namespace FastExplorer.ShellContextMenu
                     FileTransfer.DeleteTemporaryDirectory(stagingRoot);
                 }
                 return true;
+
+                // 読み取りだけを並行化する。全件の検証が完了した後、公開直前の再検証と
+                // 置換は元の順番で一件ずつ行う。ダイアログと 7-Zip は呼び出し元で扱う。
+                void CheckDestinations(Action<int> check)
+                {
+                    if (!parallel)
+                    {
+                        for (int i = 0; i < publications.Length; i++) check(i);
+                        return;
+                    }
+                    try
+                    {
+                        Parallel.For(0, publications.Length,
+                            new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = cancellationToken }, check);
+                    }
+                    catch (AggregateException error)
+                    {
+                        System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error.InnerExceptions[0]).Throw();
+                    }
+                }
             }
         }
 
