@@ -1,11 +1,12 @@
 param([Parameter(Mandatory)][ValidatePattern('^\w+$')][string]$Name,
       [Parameter(Mandatory)][ValidatePattern('^\w+Regression$')][string[]]$Tests,
-      [ValidatePattern('^\w+$')][string]$Area='tests',[switch]$ReuseBuild)
+      [ValidatePattern('^\w+$')][string]$Area='tests',[switch]$ReuseBuild,[switch]$Next)
 $ErrorActionPreference='Stop'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT=1
 $env:DOTNET_CLI_USE_MSBUILD_SERVER=0
 Set-Location "$PSScriptRoot/../.."
 $dest="$pwd\logs\perf20\$Area"
+if($Next){$dest="$pwd\logs\perfNext\$Area"}
 $out=(New-Item -ItemType Directory "$dest\$Name").FullName
 $env:TEMP=$env:TMP=(New-Item -ItemType Directory "$out\tmp").FullName
 New-Item -ItemType Directory -Force "$dest\profile" | Out-Null
@@ -20,7 +21,7 @@ foreach($test in $Tests){
     $file="$dest\Tests\$test\$test.csproj"
     $content=[IO.File]::ReadAllText($file)
     if($content.Contains('../../../wpfui/')){
-        [IO.File]::WriteAllText($file,$content.Replace('../../../wpfui/',"$pwd/../wpfui/"))
+        [IO.File]::WriteAllText($file,$content.Replace('../../../wpfui/',"$pwd/../wpfui/").Replace('Wpf.Ui/bin/Debug/','Wpf.Ui/bin/Release/'))
     }
 }
 if(!$ReuseBuild){
@@ -45,6 +46,7 @@ foreach($test in $Tests){
     }
     $exe=(Get-ChildItem "Tests/$test/bin/Release/*/$test.exe").FullName
     $extra=@{}
+    if($test -eq 'CutClipboardRegression'){$extra.ArgumentList='--no-clipboard'}
     if($test -eq 'ArchiveCompressionRegression'){$extra.ArgumentList="""$out\archives"""}
     $proc=Start-Process -FilePath $exe -WindowStyle Hidden -PassThru -RedirectStandardOutput "$out/$test.txt" -RedirectStandardError "$out/$test-err.txt" @extra
     if(!$proc.WaitForExit(900000)){throw "$test Timeout $($proc.Id)"}

@@ -1,8 +1,10 @@
+param([switch]$Next)
 $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot/../.."
 $env:DOTNET_CLI_TELEMETRY_OPTOUT=1
 $env:DOTNET_CLI_USE_MSBUILD_SERVER=0
 $d="$pwd\logs\perf20"
+if($Next){$d="$pwd\logs\perfNext"}
 $dest=(New-Item -ItemType Directory "$d\package").FullName
 $msbuild=(Get-ChildItem 'C:\Program Files\Microsoft Visual Studio\*\*\MSBuild\Current\Bin\MSBuild.exe' | Sort-Object FullName -Descending | Select-Object -First 1).FullName
 foreach($s in 'FastExplorer','FastExplorer.Msix','ContextMenuLibrary'){
@@ -20,4 +22,4 @@ foreach($flags in @('-p:RuntimeIdentifier=win-x64','-p:RuntimeIdentifier=win-x64
 $code=$LASTEXITCODE
 Get-Content "$dest/msix.txt" -Tail 10
 if($code){exit $code}
-& "$PSScriptRoot/Inspect.ps1"
+& "$PSScriptRoot/Inspect.ps1" -Next:$Next

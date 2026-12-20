@@ -1,0 +1,126 @@
+var vm=page.SelectedTab!.ViewModel;
+        void VerifyFolder(string path){
+            var disk=new FileSystemService().GetItems(path,true).Select(x=>(x.Name,x.FullPath,x.Size,x.Attributes,x.LastModified)).ToArray();
+            if(!vm.Items.Select(x=>(x.Name,x.FullPath,x.Size,x.Attributes,x.LastModified)).SequenceEqual(disk))
+                throw new IOException("Disk vs snapshot "+path);
+            if(!vm.FilteredItemsView!.Cast<FileSystemItem>().SequenceEqual(vm.Items)||Grid()?.RowCount!=disk.Length)
+                throw new IOException("View vs grid "+path);
+        }
+        if(Environment.GetEnvironmentVariable("SUITE")=="Mix"){
+            var initial=page.SelectedTab!;
+            var source=Directory.CreateDirectory(Path.Combine(root,"payload")).FullName;
+            var zip=await Task.Run(()=>{
+                for(int i=0;i<100;i++)File.WriteAllText(Path.Combine(source,$"項目{i}.txt"),i.ToString());
+                return ArchiveCreation.Create([source],new("mixed",ArchiveCreation.Format.Zip)).Single();
+            });
+            for(round=0;round<int.Parse(Environment.GetEnvironmentVariable("LOOPS")!);round++){
+                var folder=Directory.CreateDirectory(Path.Combine(root,"work"+round)).FullName;
+                string At(int i)=>Path.Combine(folder,$"変更{i}.txt");
+                if(!await vm.TryNavigateToPathAsync(folder))throw new IOException(folder);
+                await Ready(0);
+                page.ToggleSplitPaneCommand.Execute(null);
+                var right=page.SelectedRightPaneTab!.ViewModel;
+                if(!await right.TryNavigateToPathAsync(folder))throw new IOException(folder);
+                var writes=Task.Run(()=>{
+                    for(int i=0;i<300;i++)File.Copy(Path.Combine(source,$"項目{i%100}.txt"),At(i));
+                    for(int i=0;i<100;i++){
+                        File.Move(At(i),At(i+300));
+                        File.Delete(At(i+100));
+                        File.AppendAllText(At(i+200),"追記");
+                    }
+                    File.SetAttributes(At(300),FileAttributes.Hidden);
+                    var result=ShellContextMenu.FilesContextMenuWrapper.ExtractArchiveForMode(zip,ShellContextMenu.FilesContextMenuWrapper.ExtractionMode.Here,folder,true,null,_=>false,default,null);
+                    if(!result.Success)throw new IOException("mixed zip");
+                    File.Move(Path.Combine(folder,"payload","項目0.txt"),At(500));
+                });
+                page.ToggleSplitPaneCommand.Execute(null);
+                page.OpenFolderInNewTab(Dir(100),initial);
+                var extra=page.SelectedTab!;
+                await Ready(100);
+                page.SelectedTab=initial;
+                page.CloseTabCommand.Execute(extra);
+                await writes;
+                page.ToggleSplitPaneCommand.Execute(null);
+                var diskItems=new FileSystemService().GetItems(folder,true).ToArray();
+                if(diskItems.Length!=202)throw new IOException("mixed fixture");
+                static bool Matches(ExplorerViewModel m,FileSystemItem[] rows)=>
+                    m.Items.Count==rows.Length&&m.Items.Zip(rows).All(pair=>
+                        (pair.First.FullPath,pair.First.Attributes,pair.First.Size,pair.First.LastModified)==
+                        (pair.Second.FullPath,pair.Second.Attributes,pair.Second.Size,pair.Second.LastModified))
+                    &&m.FilteredItemsView!.Cast<FileSystemItem>().SequenceEqual(m.Items);
+                var started=Now;
+                while(true){
+                    // Directory LastWriteTime may settle after the move returns. Check both
+                    // panes against the current disk and confirm again across a watcher tick.
+                    if(vm.Items.Count==202 && right.Items.Count==202 && !vm.IsNavigationPending && !right.IsNavigationPending){
+                        diskItems=new FileSystemService().GetItems(folder,true).ToArray();
+                        if(diskItems.Length==202 && Matches(vm,diskItems) && Matches(right,diskItems)
+                            && Walk(w).OfType<FastDataGrid.FastDataGrid>().Count(x=>x.IsVisible&&x.RowCount==202)==2){
+                            await Task.Delay(550);
+                            var confirm=new FileSystemService().GetItems(folder,true).ToArray();
+                            if(confirm.Length==202 && Matches(vm,confirm) && Matches(right,confirm)
+                                && Walk(w).OfType<FastDataGrid.FastDataGrid>().Count(x=>x.IsVisible&&x.RowCount==202)==2)break;
+                        }
+                    }
+                    if(Now-started>15000){
+                        var latest=new FileSystemService().GetItems(folder,true).ToArray();
+                        foreach(var (key,items) in new (string,IEnumerable<FileSystemItem>)[]{
+                            ("disk",diskItems),("again",latest),("left",vm.Items),("right",right.Items),
+                            ("leftview",vm.FilteredItemsView!.Cast<FileSystemItem>()),("rightview",right.FilteredItemsView!.Cast<FileSystemItem>())})
+                            File.WriteAllLines(file+"."+key,items.Select(x=>$"{x.Name}\t{x.Attributes}\t{x.Size}\t{x.LastModified.Ticks}"));
+                        throw new IOException($"mix {round} left={vm.Items.Count} right={right.Items.Count} diskItems={diskItems.Length} matches={Matches(vm,diskItems)}/{Matches(right,diskItems)}");
+                    }
+                    await Task.Delay(30);
+                }
+                page.ToggleSplitPaneCommand.Execute(null);
+                await Ready(diskItems.Length);
+                VerifyFolder(folder);
+                File.AppendAllText(file+".mix",$"{round} {diskItems.Length} {Now-started:F2}\n");
+                await Nav(100);
+            }
+            File.AppendAllText(file,"OK\n");Environment.Exit(0);return;
+        }
+        if(Environment.GetEnvironmentVariable("SUITE")=="Zip"){
+            foreach(var spec in Environment.GetEnvironmentVariable("ZIP_CASES")!.Split(',')){
+                var entry=spec.Split(':');
+                int n=int.Parse(entry[0]); string mode=entry[1];
+                var area=Directory.CreateDirectory(Path.Combine(root,spec.Replace(':','_'))).FullName;
+                var src=Directory.CreateDirectory(Path.Combine(area,"src")).FullName;
+                var folder=mode=="deep"?Directory.CreateDirectory(Path.Combine(src,"一/二/三/四/五/六/七/八")).FullName:src;
+                byte[] contents=new byte[mode=="large"?16777216:4096];
+                new Random(2026).NextBytes(contents);
+                string? password=mode=="encrypted"?"Zip-test-secret":null;
+                string zip=await Task.Run(()=>{
+                    for(int i=0;i<n;i++)File.WriteAllBytes(Path.Combine(folder,"日本語"+i+".bin"),contents);
+                    return ArchiveCreation.Create([src],new("case",ArchiveCreation.Format.Zip,Password:password)).Single();
+                });
+                for(round=0;round<=int.Parse(entry[2]);round++){
+                    string dest=Directory.CreateDirectory(Path.Combine(area,round.ToString())).FullName;
+                    if(mode=="overwrite"){
+                        Directory.CreateDirectory(Path.Combine(dest,"src"));
+                        for(int i=0;i<n;i++)File.WriteAllText(Path.Combine(dest,"src","日本語"+i+".bin"),"old");
+                    }
+                    await Measure("extract",n,mode,async()=>{
+                        var result=await Task.Run(()=>ShellContextMenu.FilesContextMenuWrapper.ExtractArchiveForMode(zip,ShellContextMenu.FilesContextMenuWrapper.ExtractionMode.Here,dest,true,password,_=>mode=="overwrite",default,null));
+                        if(!result.Success)throw new IOException(mode);
+                    },false);
+                    await Task.Run(()=>{
+                        var files=Directory.GetFiles(dest,"*",SearchOption.AllDirectories);
+                        if(files.Length!=n||files.Any(f=>!File.ReadAllBytes(f).AsSpan().SequenceEqual(contents)))throw new IOException("round trip");
+                    });
+                }
+            }
+            File.AppendAllText(file,"OK\n");Environment.Exit(0);return;
+        }
+        if(Environment.GetEnvironmentVariable("SUITE")=="Keys"){
+            await Nav(1000);
+            for(round=0;round<=int.Parse(Environment.GetEnvironmentVariable("LOOPS")!);round++){
+                var left=w.Left;
+                var width=w.Width;
+                await Measure("moveWindow",1000,"base",()=>{w.Left=left+4;return Task.CompletedTask;});
+                await Measure("resize",1000,"base",()=>{w.Width=width+8;return Task.CompletedTask;});
+                w.Left=left;w.Width=width;
+                await Measure("select",1000,"base",()=>{vm.SelectedItem=vm.Items[round+1];Grid()!.ScrollIntoView(round+1,0);return Task.CompletedTask;});
+            }
+            File.AppendAllText(file,"OK\n");Environment.Exit(0);return;
+        }

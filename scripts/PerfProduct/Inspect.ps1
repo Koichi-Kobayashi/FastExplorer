@@ -1,6 +1,8 @@
+param([switch]$Next)
 $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot/../.."
 $d="$pwd\logs\perf20"
+if($Next){$d="$pwd\logs\perfNext"}
 function Read-Image([IO.Stream]$stream,$label){
     try{
         $pe=[System.Reflection.PortableExecutable.PEReader]::new($stream)
@@ -33,7 +35,11 @@ function Read-Package($path){
     }finally{$zip.Dispose()}
 }
 & {
-    Get-ChildItem "$d/start/*/FastExplorer*.dll" | ForEach-Object {Read-Image $_.OpenRead() ($_.Directory.Name+'/'+$_.Name)}
+    if($Next){
+        Get-ChildItem "$d/*/default/FastExplorer*.dll" | ForEach-Object {Read-Image $_.OpenRead() ($_.Directory.Parent.Name+'/'+$_.Name)}
+    }else{
+        Get-ChildItem "$d/start/*/FastExplorer*.dll" | ForEach-Object {Read-Image $_.OpenRead() ($_.Directory.Name+'/'+$_.Name)}
+    }
     if(Test-Path "$d/integrated/default"){
         Get-ChildItem "$d/integrated/default/FastExplorer*.dll" | ForEach-Object {Read-Image $_.OpenRead() ('integrated/'+$_.Name)}
     }

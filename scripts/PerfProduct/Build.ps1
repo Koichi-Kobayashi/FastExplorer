@@ -1,22 +1,37 @@
-param([Parameter(Mandatory)][ValidatePattern('^\w+$')]$Name,[switch]$Baseline,[switch]$Publish,[switch]$Plain)
+param([Parameter(Mandatory)][ValidatePattern('^\w+$')]$Name,[switch]$Baseline,[switch]$Publish,[switch]$Plain,
+    [ValidateSet('app','jit','r2r','composite','default')][string]$Next)
 $ErrorActionPreference='Stop'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT=1
 $env:DOTNET_CLI_USE_MSBUILD_SERVER=0
 Set-Location "$PSScriptRoot/../.."
 $d="$pwd\logs\perf20\$Name"
+$revision='6bf9060'
+if($Next){
+    $revision='42e5e38'
+    $d="$pwd\logs\perfNext\$Name"
+    $Publish=$Next -ne 'app'
+}
 New-Item -ItemType Directory "$d\src","$d\profile" | Out-Null
-git archive --format=tar -o "$d\source.tar" 6bf9060 FastExplorer ContextMenuLibrary Directory.Build.props ':(exclude)FastExplorer/Doc'
+git archive --format=tar -o "$d\source.tar" $revision FastExplorer ContextMenuLibrary Directory.Build.props ':(exclude)FastExplorer/Doc'
 if($LASTEXITCODE){throw 'archive'}
 tar -xf "$d\source.tar" -C "$d\src"
 if($LASTEXITCODE){throw 'extract'}
 $f="$d\src\FastExplorer"
-if(!$Baseline){
+if($Next -and !$Baseline){
+    robocopy FastExplorer $f /E /XD bin obj Doc .vs /XF *.user *.sqlite3 *.pfx /NP /NJH /NJS /NFL /NDL | Out-Null
+    if($LASTEXITCODE -ge 8){throw 'copy'}
+}elseif(!$Baseline){
     # Keep each measured change independently reproducible after committing.
     $model='ViewModels/Pages/ExplorerViewModel.cs'
     $original=[IO.File]::ReadAllText("$f/$model")
     $files=@('FastExplorer.csproj','Services/FileSystemService.cs','ViewModels/Pages/ExplorerViewModel.cs','ViewModels/Pages/ExplorerViewModel.Responsiveness.cs')
     if($Name -notin 'direct','ordered','search'){$files+='Controls/OverflowBreadcrumbBar.cs'}
-    foreach($file in $files){Copy-Item "FastExplorer/$file" "$f/$file"}
+    # The previous benchmark depends on the exact six-commit implementation.
+    $sources=$files | ForEach-Object {"FastExplorer/$_"}
+    git archive --format=tar -o "$d/previous.tar" 42e5e38 -- @sources
+    if($LASTEXITCODE){throw 'archive previous'}
+    tar -xf "$d/previous.tar" -C "$d/src"
+    if($LASTEXITCODE){throw 'extract previous'}
     if($Name -in 'direct','ordered','lab','crumb','search'){
         $src=[IO.File]::ReadAllText("$f/$model")
         $from='private void AddToRecentFolders('
@@ -58,7 +73,8 @@ if(!$Plain){
     Get-ChildItem $f -Recurse -Filter *.cs |ForEach-Object {
         $v='Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)'
         if([IO.File]::ReadAllText($_.FullName).Contains($v)){
-            PatchCopy $_.FullName.Substring($f.Length+1) $v ('@"'+$d+'\profile"')
+            $profile=if($Next){'(Environment.GetEnvironmentVariable("PERF_PROFILE") ?? throw new InvalidOperationException())'}else{'@"'+$d+'\profile"'}
+            PatchCopy $_.FullName.Substring($f.Length+1) $v $profile
         }
     }
     PatchCopy Program.cs '// Before resident' 'Audit.Mark("Main"); // Before resident'
@@ -83,6 +99,7 @@ if(!$Plain){
         }
         if(Environment.GetEnvironmentVariable("PASSIVE")=="1"){'
     if(!$Publish){. "$PSScriptRoot/Instrument.ps1"}
+    if($Next){. "$PSScriptRoot/../PerfNext/Probe.ps1"}
 }
 $opts=@("$f/FastExplorer.csproj",'-c','Release','-p:NuGetAudit=false','-p:UseSharedCompilation=false',"-p:RestoreSources=$env:USERPROFILE\.nuget\packages")
 if(!$Publish){
@@ -90,8 +107,11 @@ if(!$Publish){
     Get-Content "$d\build.txt" -Tail 9
     exit $LASTEXITCODE
 }
-foreach($kind in $(if($Plain -or $Name -eq 'integrated'){'default'}else{'normal','composite','single'})){
+foreach($kind in $(if($Next -or $Plain -or $Name -eq 'integrated'){'default'}else{'normal','composite','single'})){
     $flags=@()
+    if($Next -in 'jit','r2r'){$flags+='-p:PublishReadyToRunComposite=false'}
+    if($Next -eq 'jit'){$flags+='-p:PublishReadyToRun=false'}
+    if($Next -eq 'composite'){$flags+='-p:PublishReadyToRunComposite=true'}
     if($kind -ne 'default'){$flags+="-p:PublishReadyToRunComposite=$($kind -ne 'normal')"}
     if($kind -eq 'single'){
         $path=(Resolve-Path 'logs/startup-mibc-study/profiles/net10/single.mibc').Path
