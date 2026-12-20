@@ -61,9 +61,11 @@ namespace FastExplorer.ViewModels.Pages
         private const string TagPrefix = "tag:";
         
         // FileSystemWatcher関連
-        private FileSystemWatcher? _fileSystemWatcher;
+        private volatile FileSystemWatcher? _fileSystemWatcher;
         private System.Windows.Threading.DispatcherTimer? _refreshTimer;
-        private bool _refreshPending = false;
+        // _refreshPending とタイマーは UI スレッド専用。監視スレッドは世代ごとに一件だけ投稿する。
+        private bool _refreshPending;
+        private long _postedRefreshRevision = -1;
         private bool _isRenaming = false; // リネーム処理中フラグ（FileSystemWatcherの更新を一時的に無効化するため）
         private bool _isBulkUpdatingItems = false; // Items一括更新中フラグ（ApplyFilter連打を抑止してちらつきを減らす）
         
@@ -1035,6 +1037,9 @@ namespace FastExplorer.ViewModels.Pages
             // 非同期でファイル一覧を読み込み（UIスレッドをブロックしない）
             IEnumerable<FileSystemItem> fileItems;
             bool nameOrdered = false;
+            using var pendingWatch = !isRemoteDirectory && !isNetworkContainer && !isShellPath && !isTagPath &&
+                !isRecycleBinPath && CurrentPath != path && !_watcherSuspendedForPathChange
+                ? new PendingDirectoryWatch(this) : null;
             try
             {
                 if (isNetworkContainer)
@@ -1060,7 +1065,7 @@ namespace FastExplorer.ViewModels.Pages
                     {
                         bool orderByName = isRemoteDirectory || (_sortColumn == nameof(FileSystemItem.Name) &&
                             _sortAscending && (!isDownloadsPath || refreshingDownloadsView));
-                        var load = LoadDirectoryItemsAsync(path, cancellationToken, forceRefresh, orderByName);
+                        var load = LoadDirectoryItemsAsync(path, cancellationToken, forceRefresh, orderByName, pendingWatch);
                         (fileItems, nameOrdered) = isRemoteDirectory
                             ? await load.WaitAsync(NetworkBrowserService.EnumerationTimeout, cancellationToken)
                             : await load;
@@ -1160,7 +1165,10 @@ namespace FastExplorer.ViewModels.Pages
             }
             if (CurrentPath != path)
             {
+                if (cancellationToken.IsCancellationRequested || _isClosed) return false;
+                bool reconcile = pendingWatch?.Adopt(path) == true;
                 CurrentPath = path;
+                if (reconcile) ScheduleRefresh();
             }
             if (IsHomePage)
             {
@@ -3115,7 +3123,7 @@ namespace FastExplorer.ViewModels.Pages
             finally { watcher?.Dispose(); }
         }
 
-        private FileSystemWatcher? OpenFileSystemWatcher(string path)
+        private FileSystemWatcher? OpenFileSystemWatcher(string path, PendingDirectoryWatch? pending = null)
         {
             FileSystemWatcher? watcher = null;
             try
@@ -3135,6 +3143,7 @@ namespace FastExplorer.ViewModels.Pages
                 watcher.Renamed += OnFileSystemRenamed;
                 watcher.Changed += OnFileSystemChanged;
                 watcher.Error += OnFileSystemWatcherError;
+                pending?.Observe(watcher);
                 watcher.EnableRaisingEvents = true;
                 return watcher;
             }
@@ -3152,16 +3161,8 @@ namespace FastExplorer.ViewModels.Pages
         {
             if (!ReferenceEquals(sender, _fileSystemWatcher)) return;
             CloudStatusCache.Shared.Invalidate(e.FullPath);
-            // FileSystemWatcherは既にCurrentPathを監視しているので、
-            // イベントが発生したということは、そのディレクトリ内で何かが変更されたということ
-            // パスの比較は不要（FileSystemWatcherが監視しているディレクトリ内の変更のみが通知される）
-            if (!string.IsNullOrEmpty(CurrentPath))
-            {
-                // Deleted は別フォルダーへの移動でも発生する。タグは移動処理で更新し、
-                // 存在しないパスはタグ一覧の読み込み時に除外する。
-                // スロットリング：一定時間内の複数のイベントを1つにまとめる
-                ScheduleRefresh();
-            }
+            // 初回移動の引き継ぎ中は CurrentPath がまだ空の場合もある。
+            ScheduleRefresh();
         }
 
         /// <summary>
@@ -3173,10 +3174,7 @@ namespace FastExplorer.ViewModels.Pages
             CloudStatusCache.Shared.Invalidate(e.OldFullPath);
             CloudStatusCache.Shared.Invalidate(e.FullPath);
             // リネーム編集中もDB更新は必要。一覧の更新だけを末尾で抑制する。
-            // FileSystemWatcherは既にCurrentPathを監視しているので、
-            // イベントが発生したということは、そのディレクトリ内で何かが変更されたということ
-            // パスの比較は不要（FileSystemWatcherが監視しているディレクトリ内の変更のみが通知される）
-            if (!string.IsNullOrEmpty(CurrentPath))
+            if (!string.IsNullOrEmpty(_watcherPath ?? CurrentPath))
             {
                 // パス変更（リネーム/移動）をDBに反映（タグ割当が切れないようにする）
                 _ = Task.Run(async () =>
@@ -3215,7 +3213,7 @@ namespace FastExplorer.ViewModels.Pages
             if (_isClosed || !ReferenceEquals(sender, _fileSystemWatcher)) return;
             // エラーが発生した場合、FileSystemWatcherを再初期化する
             // ネットワークドライブなどで接続が切れた場合などに発生する可能性がある
-            var currentPath = CurrentPath;
+            var currentPath = _watcherPath ?? CurrentPath;
             if (!string.IsNullOrEmpty(currentPath))
             {
                 // 少し待ってから再初期化（エラーが一時的な場合がある）
@@ -3254,30 +3252,22 @@ namespace FastExplorer.ViewModels.Pages
         private void ScheduleRefresh()
         {
             if (_isClosed) return;
-            // 既にリフレッシュが保留中の場合は何もしない
-            if (_refreshPending)
-                return;
-
-            _refreshPending = true;
-
-            // UIスレッドでタイマーを作成・操作する必要がある
             var dispatcher = _cachedDispatcher ?? System.Windows.Application.Current?.Dispatcher;
-            if (dispatcher == null)
-            {
-                _refreshPending = false;
-                return;
-            }
+            if (dispatcher == null || dispatcher.HasShutdownStarted) return;
+            int revision = Volatile.Read(ref _watcherRevision);
+            if (Interlocked.Exchange(ref _postedRefreshRevision, revision) == revision) return;
 
             // UIスレッドで実行
             dispatcher.BeginInvoke(new System.Action(() =>
             {
-                if (_isClosed) return;
+                Interlocked.CompareExchange(ref _postedRefreshRevision, -1, revision);
+                if (_isClosed || revision != _watcherRevision || _refreshPending) return;
                 if (!IsAutomaticRefreshEnabled)
                 {
                     _deferredFolderRefresh = true;
-                    _refreshPending = false;
                     return;
                 }
+                _refreshPending = true;
                 // タイマーが存在しない場合は作成
                 if (_refreshTimer == null)
                 {
@@ -3287,9 +3277,9 @@ namespace FastExplorer.ViewModels.Pages
                     };
                     _refreshTimer.Tick += async (s, e) =>
                     {
-                        if (_isClosed)
+                        if (_isClosed || !ReferenceEquals(s, _refreshTimer))
                         {
-                            _refreshTimer?.Stop();
+                            (s as System.Windows.Threading.DispatcherTimer)?.Stop();
                             return;
                         }
                         if (!IsAutomaticRefreshEnabled)
@@ -3300,8 +3290,12 @@ namespace FastExplorer.ViewModels.Pages
                             return;
                         }
                         // 編集中はタイマーと保留状態を維持し、終了後にまとめて反映する。
+                        // Refresh は同じパスの進行中の Task を返す。列挙が済んだ直後も
+                        // 外側の Task が完了するまでは要求を消費せず、次の tick で再取得する。
                         if (FileOperationChanges.IsBatchActive || _atomicOperationChanges || IsItemsViewEditing ||
-                            IsNavigationPending || IsFileListArrowInputRecent) return;
+                            IsNavigationPending || IsFileListArrowInputRecent ||
+                            (_pendingExplicitRefresh is { IsCompleted: false } &&
+                             NavigationPathIdentity.Equals(_pendingExplicitRefreshPath, CurrentPath))) return;
                         _refreshTimer.Stop();
                         _refreshPending = false;
                         
@@ -3366,7 +3360,7 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         internal void CleanupFileSystemWatcher()
         {
-            ++_watcherRevision;
+            Interlocked.Increment(ref _watcherRevision);
             _watcherPath = null;
             if (_fileSystemWatcher != null)
             {
