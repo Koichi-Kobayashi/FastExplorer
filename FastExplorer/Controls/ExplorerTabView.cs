@@ -22,6 +22,11 @@ public sealed class ExplorerTabView : TabView
     {
         base.OnApplyTemplate();
 
+        // ペイン間の移動で一時的に選択が null になっても、共通の表示テンプレートは残す。
+        // Content は TabControl が更新するので、閉じたタブをここで保持しない。
+        if (ContentTemplate != null && GetTemplateChild("PART_SelectedContentHost") is System.Windows.Controls.ContentPresenter host)
+            host.ContentTemplate = ContentTemplate;
+
         // サイドタブ起動時は、タブの内容を計測する前に上部タブの行を折りたたむ。
         // 選択内容の ContentPresenter は維持し、表示モードの変更でも作り直さない。
         ApplyHeaderVisibility();
