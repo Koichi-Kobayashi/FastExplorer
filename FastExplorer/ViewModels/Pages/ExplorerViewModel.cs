@@ -458,12 +458,16 @@ namespace FastExplorer.ViewModels.Pages
         /// </summary>
         [ObservableProperty]
         private string _searchText = string.Empty;
+        private string _searchPattern = string.Empty;
+        private bool _hasSearchWildcard;
 
         /// <summary>
         /// SearchTextが変更されたときに呼び出されます
         /// </summary>
         partial void OnSearchTextChanged(string value)
         {
+            _searchPattern = value?.Trim() ?? string.Empty;
+            _hasSearchWildcard = _searchPattern.AsSpan().IndexOfAny('*', '?') >= 0;
             InvalidateItemsFilter();
         }
 
@@ -4346,12 +4350,11 @@ namespace FastExplorer.ViewModels.Pages
                 return false;
 
             // 検索テキストフィルター
-            if (string.IsNullOrWhiteSpace(SearchText))
+            var searchText = _searchPattern;
+            if (searchText.Length == 0)
                 return true;
 
-            var searchText = SearchText.Trim();
-
-            if (searchText.IndexOf('*') >= 0 || searchText.IndexOf('?') >= 0)
+            if (_hasSearchWildcard)
                 return System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(searchText, fileItem.Name, ignoreCase: true);
             
             // 名前で検索（大文字小文字を区別しない）
@@ -4359,14 +4362,7 @@ namespace FastExplorer.ViewModels.Pages
                 return true;
 
             // 拡張子で検索（ドットなしで検索可能）
-            if (!string.IsNullOrEmpty(fileItem.Extension))
-            {
-                var extension = fileItem.Extension.TrimStart('.');
-                if (extension.Contains(searchText, StringComparison.OrdinalIgnoreCase))
-                    return true;
-            }
-
-            return false;
+            return fileItem.Extension.AsSpan().TrimStart('.').Contains(searchText.AsSpan(), StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
