@@ -111,6 +111,36 @@ namespace FastExplorer.Services
 
         internal IEnumerable<FileSystemItem> GetItems(string path, bool throwOnError, CancellationToken cancellationToken)
         {
+            var items = EnumerateDirectory(path, throwOnError, cancellationToken);
+            SortDirectoryByName(items, cancellationToken);
+            return items;
+        }
+
+        internal static void SortDirectoryByName(List<FileSystemItem> items, CancellationToken cancellationToken)
+        {
+            static int Compare(FileSystemItem x, FileSystemItem y)
+            {
+                int grouping = DisplayItemGrouping.Compare(x.IsDirectory, y.IsDirectory, true, FolderSortMode.AlwaysFoldersFirst);
+                return grouping != 0 ? grouping : DisplayFileNameComparer.Compare(x.Name, y.Name);
+            }
+
+            // 列挙順は保証されない。大規模一覧だけ、同じ比較器で全隣接対を確認する。
+            if (items.Count >= 10_000)
+            {
+                int i = 1;
+                for (; i < items.Count; i++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (Compare(items[i - 1], items[i]) > 0) break;
+                }
+                if (i == items.Count) return;
+            }
+            items.Sort(Compare);
+        }
+
+        // 表示順は保証しない。呼び出し側が最終ソートする場合のみ直接使用する。
+        internal List<FileSystemItem> EnumerateDirectory(string path, bool throwOnError, CancellationToken cancellationToken)
+        {
             cancellationToken.ThrowIfCancellationRequested();
             var items = new List<FileSystemItem>(512);
 
@@ -149,19 +179,10 @@ namespace FastExplorer.Services
             }
             catch (Exception ex) when (!throwOnError && ex is not OperationCanceledException)
             {
-                return Enumerable.Empty<FileSystemItem>();
+                return [];
             }
 
             cancellationToken.ThrowIfCancellationRequested();
-            if (items.Count == 0) return Enumerable.Empty<FileSystemItem>();
-
-            items.Sort(static (x, y) =>
-            {
-                // 初期列挙はフォルダー優先の名前昇順で、Windows の自然順を使う。
-                int grouping = DisplayItemGrouping.Compare(x.IsDirectory, y.IsDirectory, true, FolderSortMode.AlwaysFoldersFirst);
-                return grouping != 0 ? grouping : DisplayFileNameComparer.Compare(x.Name, y.Name);
-            });
-
             return items;
         }
 

@@ -29,7 +29,8 @@ public partial class ExplorerViewModel
     internal Func<CancellationToken, IEnumerable<string>> WindowsRecentFilePaths { get; set; } = WindowsRecentFiles.EnumeratePaths;
     private bool _initialAppendFilterDirty;
 
-    private async Task<IEnumerable<FileSystemItem>> LoadDirectoryItemsAsync(string path, CancellationToken ct, bool forceRefresh)
+    private async Task<(IEnumerable<FileSystemItem> Items, bool NameOrdered)> LoadDirectoryItemsAsync(
+        string path, CancellationToken ct, bool forceRefresh, bool orderByName)
     {
         if (!forceRefresh && StartupDirectoryPrefetch.Shared.TryTake(path, out var prefetch))
         {
@@ -41,9 +42,12 @@ public partial class ExplorerViewModel
                 throw;
             }
             var items = snapshot?.TakeItemsIfUnchanged();
-            if (items != null) return items;
+            if (items != null) return (items, true);
         }
-        return await Task.Run(() => _fileSystemService.GetItems(path, throwOnError: true, ct), ct);
+        var rows = await Task.Run(() => orderByName
+            ? _fileSystemService.GetItems(path, throwOnError: true, ct)
+            : _fileSystemService.EnumerateDirectory(path, throwOnError: true, ct), ct);
+        return (rows, orderByName);
     }
 
     private async Task RefreshInitialTagsAsync(CancellationToken ct)
