@@ -1868,14 +1868,9 @@ namespace FastExplorer.ViewModels.Pages
 
                 RegisterQuickAccessFolderAccess(folderPath);
 
-                // 終了時の保存に加えて、更新時点でも保存しておく（クラッシュ等でも失われにくくする）
+                // 移動先の列挙成功後、ホームを離れる直前に呼ばれる。履歴だけ保存し、
+                // ピン留めや最近使ったファイルは次にホームを表示するときに取得する。
                 SaveQuickAccessRecentFoldersToSettings();
-
-                // ホームページ表示中の場合は更新
-                if (IsHomePage)
-                {
-                    RequestHomeWidgetsRefresh();
-                }
             }
             catch
             {
