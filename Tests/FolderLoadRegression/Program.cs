@@ -183,6 +183,57 @@ internal static partial class Program
                 Run(model.Refresh());
                 Assert(!grid.Items.Cast<FileSystemItem>().Any(item => item.FullPath == path), "F5 must remove externally deleted entries.");
             });
+            Audit("changes after enumeration but before CurrentPath are reconciled", () => {
+                var dir = Directory.CreateDirectory(Path.Combine(Root, "before-adopt")).FullName;
+                var probe = new ProbeModel(settings, Dispatcher.CurrentDispatcher);
+                void Add(int from, int to) {
+                    for (int i = from; i < to; i++) File.WriteAllText(Path.Combine(dir,$"file{i}.txt"), "abc");
+                }
+                try {
+                    Add(0, 171);
+                    int checkpoints = 0;
+                    Func<string, bool, Task<ExplorerViewModel>?> hook = (_, _) => {
+                        // NavigateToDirectoryAsync checks redirection at entry, after validation and after the snapshot.
+                        if (++checkpoints == 3) Add(171, 200);
+                        return null;
+                    };
+                    typeof(ExplorerViewModel).GetProperty("NavigationRedirect", Private)!.SetValue(probe, hook);
+                    Run(probe.NavigateToDirectoryAsync(dir));
+                    Assert(checkpoints >= 3 && Directory.GetFiles(dir).Length == 200, "Missing post-enumeration checkpoint.");
+                    WaitForFolderChange(() => probe.Items.Count == 200);
+                    Assert(probe.Items.Select(x => x.FullPath).SequenceEqual(new FileSystemService().GetItems(dir).Select(x => x.FullPath)),
+                        "The displayed paths must include all writes before watcher adoption.");
+                } finally { typeof(ExplorerViewModel).GetMethod("CleanupTabResources", Private)!.Invoke(probe, null); }
+            });
+            Audit("a change between navigation completion and refresh completion still starts another scan", () => {
+                var dir = Directory.CreateDirectory(Path.Combine(Root, "finishing")).FullName;
+                var probe = new ProbeModel(settings, Dispatcher.CurrentDispatcher);
+                var vm = typeof(ExplorerViewModel);
+                var finishing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                try {
+                    Run(probe.NavigateToDirectoryAsync(dir));
+                    Run(InitialTags(probe));
+                    // Widen the interval between the inner navigation and RefreshCoreAsync returning.
+                    vm.GetField("_pendingExplicitRefreshPath", Private)!.SetValue(probe, dir);
+                    vm.GetField("_pendingExplicitRefresh", Private)!.SetValue(probe, finishing.Task);
+                    string file = Path.Combine(dir, "after-snapshot.txt");
+                    File.WriteAllText(file, "first");
+                    var request = vm.GetMethod("ScheduleRefresh", Private)!;
+                    Run(Task.Run(() => Parallel.For(0, 100, _ => request.Invoke(probe, null))));
+                    Run(Task.Delay(850));
+                    finishing.SetResult();
+                    WaitForFolderChange(() => probe.Items.Count == 1);
+                    var row = probe.Items.Single();
+                    Assert(row.FullPath == file && row.Name == Path.GetFileName(file) && row.Size == 5, "The last request was lost.");
+                    File.WriteAllText(file, "second-content");
+                    File.SetAttributes(file, FileAttributes.Hidden);
+                    WaitForFolderChange(() => probe.Items.Single().Size == 14 && probe.Items.Single().Attributes.HasFlag(FileAttributes.Hidden));
+                    Assert(probe.FilteredItemsView!.Cast<FileSystemItem>().SequenceEqual(probe.Items), "View must match the snapshot.");
+                } finally {
+                    finishing.TrySetResult();
+                    vm.GetMethod("CleanupTabResources", Private)!.Invoke(probe, null);
+                }
+            });
             Audit("watcher reconciles a second burst during metadata loading", () => {
                 var path = Directory.CreateDirectory(Path.Combine(Root, "overlap")).FullName;
                 var probe = new ProbeModel(settings, Dispatcher.CurrentDispatcher);
