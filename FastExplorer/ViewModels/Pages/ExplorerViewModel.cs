@@ -1030,6 +1030,7 @@ namespace FastExplorer.ViewModels.Pages
 
             // 非同期でファイル一覧を読み込み（UIスレッドをブロックしない）
             IEnumerable<FileSystemItem> fileItems;
+            bool nameOrdered = false;
             try
             {
                 if (isNetworkContainer)
@@ -1053,9 +1054,10 @@ namespace FastExplorer.ViewModels.Pages
                     }
                     else
                     {
-                        // GetItemsは同期的なメソッドなので、Task.Runでラップして非同期化
-                        var load = LoadDirectoryItemsAsync(path, cancellationToken, forceRefresh);
-                        fileItems = isRemoteDirectory
+                        bool orderByName = isRemoteDirectory || (_sortColumn == nameof(FileSystemItem.Name) &&
+                            _sortAscending && (!isDownloadsPath || refreshingDownloadsView));
+                        var load = LoadDirectoryItemsAsync(path, cancellationToken, forceRefresh, orderByName);
+                        (fileItems, nameOrdered) = isRemoteDirectory
                             ? await load.WaitAsync(NetworkBrowserService.EnumerationTimeout, cancellationToken)
                             : await load;
                     }
@@ -1219,9 +1221,8 @@ namespace FastExplorer.ViewModels.Pages
                 if (cancellationToken.IsCancellationRequested) return false;
             }
 
-            // 通常のフォルダー列挙と先読みは、フォルダーを先にした名前昇順で返す。
-            // ネットワークの部分結果や、表示の並べ替え条件が異なる場合は再ソートする。
-            bool alreadySorted = !isNetworkContainer && !isRemoteDirectory && !isShellPath && !isTagPath &&
+            // 列挙中に列・方向が変更されても、実際の取得順と表示条件の両方が一致した場合だけ省略する。
+            bool alreadySorted = nameOrdered && !isRemoteDirectory &&
                 _sortColumn == nameof(FileSystemItem.Name) && _sortAscending;
             if (!alreadySorted && itemList.Count > 1000)
             {

@@ -33,6 +33,7 @@ internal static partial class Program
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
         string root = Path.GetFullPath(Path.Combine("logs", "natural-sort-" + Guid.NewGuid().ToString("N")));
         Directory.CreateDirectory(root);
+        CheckDirectoryOrder(root);
         CheckFolderSortModes(root);
         CheckRenameSort(root);
         var settings = new WindowSettingsService(Path.Combine(root, "settings.json"), new WindowSettings { IsNetworkPlacesWidgetEnabled = false, IsQuickAccessWidgetEnabled = false, IsRecentFilesWidgetEnabled = false });
