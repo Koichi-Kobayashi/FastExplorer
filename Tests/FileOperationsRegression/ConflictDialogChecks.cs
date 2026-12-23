@@ -209,6 +209,7 @@ internal static partial class Program
             large.DiscoverConflicts();
             Assert(large.Conflicts is { Complete: false }, "Bounded discovery claimed an exact conflict count.");
             CheckConflictList(root);
+            CheckConflictLoading(root);
         }
         finally { SynchronizationContext.SetSynchronizationContext(previous); }
     }

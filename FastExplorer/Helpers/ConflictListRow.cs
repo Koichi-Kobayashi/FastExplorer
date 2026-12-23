@@ -9,12 +9,14 @@ internal enum ConflictAction { Unselected, Replace, Skip, KeepBoth }
 internal sealed record ConflictActionOption(ConflictAction Value, string Label);
 
 // UI state only. A row never executes or registers a transfer when its selection changes.
-internal sealed class ConflictListRow(ConflictPath path, string sourceBase, string destinationBase) : INotifyPropertyChanged
+internal sealed class ConflictListRow(ConflictPath path, string sourceBase, string destinationBase,
+    IReadOnlyList<ConflictActionOption>? actions = null) : INotifyPropertyChanged
 {
     internal ConflictPath Path { get; } = path;
     internal ConflictDetails? Details { get; private set; }
-    public FastExplorer.Models.FileSystemItem IconItem { get; } = new()
-    { FullPath = path.Source, Name = System.IO.Path.GetFileName(path.Source), Extension = System.IO.Path.GetExtension(path.Source) };
+    private FastExplorer.Models.FileSystemItem? _icon;
+    public FastExplorer.Models.FileSystemItem IconItem => _icon ??= new()
+    { FullPath = Path.Source, Name = SourceName, Extension = System.IO.Path.GetExtension(Path.Source) };
     public string SourcePath => Path.Source;
     public string DestinationPath => Path.Destination;
     public string SourceLabel => ConflictResolutionView.Text("ConflictFrom", "コピー元");
@@ -38,7 +40,7 @@ internal sealed class ConflictListRow(ConflictPath path, string sourceBase, stri
     public bool DetailsExpanded { get => _expanded; set { if (_expanded == value) return; _expanded = value; Notify(); } }
     private bool _compact;
     public bool IsCompact { get => _compact; set { if (_compact == value) return; _compact = value; Notify(); } }
-    public IReadOnlyList<ConflictActionOption> Actions { get; } = CreateActions();
+    public IReadOnlyList<ConflictActionOption> Actions { get; } = actions ?? CreateActions();
     public string DetailLabel => ConflictResolutionView.Text("ConflictDetails", "詳細");
     public event PropertyChangedEventHandler? PropertyChanged;
     private void Notify([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new(name));
@@ -46,8 +48,9 @@ internal sealed class ConflictListRow(ConflictPath path, string sourceBase, stri
     internal void SetDetails(ConflictDetails? details, string? error)
     {
         Details = details; Error = error;
-        Notify(nameof(DetailText)); Notify(nameof(Error));
-        Notify(nameof(SourceInformation)); Notify(nameof(DestinationInformation));
+        if (error != null) Notify(nameof(Error));
+        Notify(nameof(SourceInformation));
+        Notify(nameof(DestinationInformation));
     }
 
     internal static IReadOnlyList<ConflictActionOption> CreateActions() => new[]

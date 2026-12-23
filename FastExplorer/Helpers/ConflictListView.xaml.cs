@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using FastExplorer.Services;
 
 namespace FastExplorer.Helpers;
@@ -9,12 +10,13 @@ internal partial class ConflictListView : UserControl, INotifyPropertyChanged
 {
     private readonly ConflictPrompt _prompt;
     private readonly Action<string> _finish;
-    private readonly CancellationTokenSource _loading = new();
+    private CancellationTokenSource? _loading;
     private Task? _loadTask;
+    private bool _stopped;
     private bool _bulkUpdate;
     private ComboBox? _openDropDown;
     internal IReadOnlyList<ConflictListRow> Rows { get; }
-    public bool CanContinue => Rows.Count > 0 && Rows.All(row => row.Action != ConflictAction.Unselected && row.Details != null && row.Error == null);
+    public bool CanContinue { get; private set; }
     public event PropertyChangedEventHandler? PropertyChanged;
 
     internal ConflictListView(ConflictPrompt prompt, Action<string> finish)
@@ -27,10 +29,13 @@ internal partial class ConflictListView : UserControl, INotifyPropertyChanged
             ? planned.Select(item => item.SourcePath) : paths.Select(path => path.Source));
         var destinationBase = ConflictListRow.CommonParent(planned.Count > 0
             ? planned.Select(item => item.RequestedDestinationPath) : paths.Select(path => path.Destination));
-        Rows = paths.Select(path => new ConflictListRow(path, sourceBase, destinationBase)).ToArray();
+        var actions = ConflictListRow.CreateActions();
+        Rows = paths.Where(path => prompt.Operation.Choices.Count == 0 ||
+                !prompt.Operation.Choices.ContainsKey(FileTransferContext.ChoiceKey(path.Source, path.Destination)))
+            .Select(path => new ConflictListRow(path, sourceBase, destinationBase, actions)).ToArray();
         InitializeComponent();
         ConflictRows.ItemsSource = Rows;
-        BulkAction.ItemsSource = ConflictListRow.CreateActions(); BulkAction.SelectedIndex = 0;
+        BulkAction.ItemsSource = actions; BulkAction.SelectedIndex = 0;
         BulkLabel.Text = ConflictResolutionView.Text("ConflictBulkLabel", "表示中のすべての競合する項目に適用");
         Summary.Text = string.Format(ConflictResolutionView.Text(Rows.Count == 1 ? "ConflictListCountOne" : "ConflictListCount", "{0}件の競合が見つかりました。"), Rows.Count);
         if (prompt.Operation.Conflicts?.Complete != true)
@@ -51,21 +56,48 @@ internal partial class ConflictListView : UserControl, INotifyPropertyChanged
         };
     }
 
-    internal Task InitializeAsync() => _loadTask ??= LoadAsync();
+    internal Task InitializeAsync() => _loadTask ??= _stopped ? Task.CompletedTask : LoadAsync();
     private async Task LoadAsync()
     {
-        // Paths are immediately visible. Content snapshots are read off the UI thread before Continue can be enabled.
-        foreach (var row in Rows)
+        using var loading = _loading = new CancellationTokenSource();
+        var token = loading.Token;
+        int next = -1;
+        // Only file I/O runs here. Shell images remain on their existing STA workers.
+        async Task ReadRows()
         {
-            if (_loading.IsCancellationRequested) break;
-            ConflictDetails? details = null; string? error = null;
-            try { details = await Task.Run(() => ConflictDetails.Capture(row.Path), _loading.Token); }
-            catch (OperationCanceledException) { break; }
-            catch (Exception ex) { error = ConflictResolutionView.Text("ConflictReadError", "ファイル情報を取得できません。戻って再確認するか、操作をキャンセルしてください。") + "\n" + ex.Message; }
-            if (_loading.IsCancellationRequested) break;
-            row.SetDetails(details, error);
-            UpdateStatus();
+            var batch = new List<(ConflictListRow Row, ConflictDetails? Details, string? Error)>(8);
+            while (!token.IsCancellationRequested)
+            {
+                long started = Environment.TickCount64;
+                do
+                {
+                    token.ThrowIfCancellationRequested();
+                    int index = Interlocked.Increment(ref next);
+                    if (index >= Rows.Count) break;
+                    var row = Rows[index];
+                    try { batch.Add((row, ConflictDetails.Capture(row.Path, token), null)); }
+                    catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
+                    catch (Exception ex) { batch.Add((row, null, ex.Message)); }
+                } while (batch.Count < 8 && Environment.TickCount64 - started < 16);
+                if (batch.Count == 0) return;
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    foreach (var (row, details, error) in batch)
+                    {
+                        if (_stopped) return;
+                        row.SetDetails(details, error == null ? null :
+                            ConflictResolutionView.Text("ConflictReadError", "ファイル情報を取得できません。戻って再確認するか、操作をキャンセルしてください。") + "\n" + error);
+                    }
+                    UpdateStatus();
+                }, DispatcherPriority.Background, token);
+                batch.Clear();
+            }
         }
+
+        int workers = Math.Min(4, Rows.Count);
+        try { await Task.WhenAll(Enumerable.Range(0, workers).Select(_ => Task.Run(ReadRows, token))); }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        finally { _loading = null; }
     }
 
     private void RowChanged(object? sender, PropertyChangedEventArgs args)
@@ -78,9 +110,16 @@ internal partial class ConflictListView : UserControl, INotifyPropertyChanged
 
     private void UpdateStatus()
     {
-        int pending = Rows.Count(row => row.Action == ConflictAction.Unselected);
-        int loading = Rows.Count(row => row.Details == null && row.Error == null);
-        Status.Text = Rows.Any(row => row.Error != null)
+        int pending = 0, loading = 0;
+        bool failed = false;
+        foreach (var row in Rows)
+        {
+            if (row.Action == ConflictAction.Skip) continue;
+            if (row.Action == ConflictAction.Unselected) pending++;
+            if (row.Error != null) failed = true;
+            else if (row.Details == null) loading++;
+        }
+        Status.Text = failed
             ? ConflictResolutionView.Text("ConflictListError", "情報を確認できない項目があります。詳細を確認し、キャンセルして再試行してください。")
             : pending > 0
                 ? string.Format(ConflictResolutionView.Text("ConflictSelectRemaining", "Choose an action for {0} more items."), pending)
@@ -88,6 +127,9 @@ internal partial class ConflictListView : UserControl, INotifyPropertyChanged
                 : loading > 0
                     ? string.Format(ConflictResolutionView.Text("ConflictCheckingRemaining", "Checking information for {0} items…"), loading)
                     : ConflictResolutionView.Text("ConflictReadyToContinue", "Select Continue to apply your choices.");
+        bool ready = Rows.Count > 0 && pending == 0 && loading == 0 && !failed;
+        if (CanContinue == ready) return;
+        CanContinue = ready;
         PropertyChanged?.Invoke(this, new(nameof(CanContinue)));
     }
 
@@ -105,18 +147,26 @@ internal partial class ConflictListView : UserControl, INotifyPropertyChanged
 
     internal void ApplyChoices()
     {
-        if (!CanContinue) return;
+        if (_stopped || !CanContinue) return;
+        StopLoading();
         string current = "No";
         foreach (var row in Rows)
         {
             string answer = row.Action switch { ConflictAction.Replace => "Yes", ConflictAction.KeepBoth => "KeepBoth", _ => "No" };
             if (row.Path == _prompt.Current) current = answer;
-            else _prompt.Operation.SetChoice(row.Path.Source, row.Path.Destination, row.Details!.Snapshot with { Answer = answer });
+            else _prompt.Operation.SetChoice(row.Path.Source, row.Path.Destination,
+                row.Action == ConflictAction.Skip ? ConflictChoice.Skip : row.Details!.Snapshot with { Answer = answer });
         }
         _finish(current);
     }
 
-    internal void StopLoading() => _loading.Cancel();
+    internal void StopLoading()
+    {
+        if (_stopped) return;
+        _stopped = true;
+        _loading?.Cancel();
+        foreach (var row in Rows) row.PropertyChanged -= RowChanged;
+    }
     internal bool CloseDetails()
     {
         if (_openDropDown is { IsDropDownOpen: true }) { _openDropDown.IsDropDownOpen = false; return true; }

@@ -6,8 +6,19 @@
     xmlns:converters="clr-namespace:FastExplorer.Helpers.Converter"
     MinWidth="240" HorizontalContentAlignment="Stretch">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BooleanVisibility"/>
         <converters:FileIconConverter x:Key="ConflictFileIcon"/>
+        <DataTemplate x:Key="RowDetails">
+            <Grid Margin="0,6,8,2">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <TextBlock Text="{Binding SourceLabel}" FontWeight="SemiBold" Margin="0,0,12,0"/>
+                <TextBlock Grid.Column="1" Text="{Binding SourceDisplayPath}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SourcePath}"/>
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SourceInformation}" TextWrapping="Wrap" FontSize="12" Margin="0,2,0,8"/>
+                <TextBlock Grid.Row="2" Text="{Binding DestinationLabel}" FontWeight="SemiBold" Margin="0,0,12,0"/>
+                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding DestinationDisplayPath}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DestinationPath}"/>
+                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding DestinationInformation}" TextWrapping="Wrap" FontSize="12" Margin="0,2,0,0"/>
+            </Grid>
+        </DataTemplate>
     </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
@@ -75,21 +86,12 @@
                         SelectedValue="{Binding Action, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Top"
                         ToolTip="{Binding SelectedItem.Label, RelativeSource={RelativeSource Self}}"
                         HorizontalAlignment="Stretch" DropDownOpened="ActionDropDownOpened" DropDownClosed="ActionDropDownClosed"/>
-                    <Grid Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
-                        Visibility="{Binding DetailsExpanded, Converter={StaticResource BooleanVisibility}}"
-                        Margin="0,6,8,2">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                        <TextBlock Text="{Binding SourceLabel}" FontWeight="SemiBold" Margin="0,0,12,0"/>
-                        <TextBlock Grid.Column="1" Text="{Binding SourceDisplayPath}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SourcePath}"/>
-                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SourceInformation}" TextWrapping="Wrap" FontSize="12" Margin="0,2,0,8"/>
-                        <TextBlock Grid.Row="2" Text="{Binding DestinationLabel}" FontWeight="SemiBold" Margin="0,0,12,0"/>
-                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding DestinationDisplayPath}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DestinationPath}"/>
-                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding DestinationInformation}" TextWrapping="Wrap" FontSize="12" Margin="0,2,0,0"/>
-                    </Grid>
+                    <ContentPresenter x:Name="DetailsPresenter" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                        Visibility="Collapsed" Content="{Binding}" ContentTemplate="{StaticResource RowDetails}"/>
                 </Grid>
                 <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding DetailsExpanded}" Value="True">
+                    <Setter TargetName="DetailsPresenter" Property="Visibility" Value="Visible"/>
                     <Setter TargetName="DetailChevron" Property="RenderTransform"><Setter.Value><RotateTransform Angle="90"/></Setter.Value></Setter>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsCompact}" Value="True">

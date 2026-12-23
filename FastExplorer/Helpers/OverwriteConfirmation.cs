@@ -33,8 +33,8 @@ internal static class OverwriteConfirmation
         SizeChangedEventHandler resized = (_, _) => { dialog.Resolution.Width = Math.Max(240, Math.Min(720, (Application.Current?.MainWindow?.ActualWidth ?? 900) - 160)); Resize(); };
         if (Application.Current?.MainWindow is { } owner)
         {
-            owner.SizeChanged += resized;
-            dialog.Closed += (_, _) => owner.SizeChanged -= resized;
+            dialog.Resolution.Loaded += (_, _) => { owner.SizeChanged += resized; Resize(); };
+            dialog.Resolution.Unloaded += (_, _) => owner.SizeChanged -= resized;
         }
     }
 

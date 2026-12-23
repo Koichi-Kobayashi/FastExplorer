@@ -4,11 +4,13 @@ using System.IO;
 namespace FastExplorer.Services;
 
 internal sealed record ConflictPath(string Source, string Destination);
-internal sealed record ConflictChoice(string Answer, FileVersion SourceVersion, FileVersion DestinationVersion)
+internal sealed record ConflictChoice(string Answer, FileVersion? SourceVersion, FileVersion? DestinationVersion)
 {
-    internal void Validate(string source, string destination)
+    internal static readonly ConflictChoice Skip = new("No", null, null);
+
+    internal void Validate(string source, string destination, CancellationToken cancellation = default)
     {
-        if (!SourceVersion.Matches(source) || !DestinationVersion.Matches(destination))
+        if (SourceVersion?.Matches(source, cancellation) != true || DestinationVersion?.Matches(destination, cancellation) != true)
             throw new IOException("比較後にファイルが変更されたため、処理を中止しました。");
     }
 }
@@ -20,9 +22,12 @@ internal sealed class TransferConflicts
     internal const int ComparisonLimit = 32;
     internal List<ConflictPath> Paths { get; } = new();
     internal bool Complete { get; private set; } = true;
+    internal bool Contains(ConflictPath path) => Paths.Any(item =>
+        item.Source.Equals(path.Source, StringComparison.OrdinalIgnoreCase) &&
+        item.Destination.Equals(path.Destination, StringComparison.OrdinalIgnoreCase));
     internal void Observe(ConflictPath path)
     {
-        if (Paths.Any(item => item.Source.Equals(path.Source, StringComparison.OrdinalIgnoreCase) && item.Destination.Equals(path.Destination, StringComparison.OrdinalIgnoreCase))) return;
+        if (Contains(path)) return;
         // A newly appearing conflict invalidates the earlier exact count.
         Complete = false;
         Paths.Add(path);
@@ -40,12 +45,13 @@ internal sealed class TransferConflicts
             if (source.Equals(destination, StringComparison.OrdinalIgnoreCase)) return;
             try
             {
-                if ((File.GetAttributes(source) & FileAttributes.ReparsePoint) != 0) { result.Complete = false; return; }
-                if (File.Exists(source))
+                var attributes = File.GetAttributes(source);
+                if ((attributes & FileAttributes.ReparsePoint) != 0) { result.Complete = false; return; }
+                if ((attributes & FileAttributes.Directory) == 0)
                 {
                     if (File.Exists(destination)) result.Paths.Add(new(source, destination));
                 }
-                else if (Directory.Exists(source) && Directory.Exists(destination))
+                else if (Directory.Exists(destination))
                 {
                     FileTransfer.EnsureNoReparseAncestors(destination);
                     foreach (var path in Directory.EnumerateFileSystemEntries(source))
@@ -70,14 +76,15 @@ internal sealed class TransferConflicts
 internal sealed record ConflictDetails(ConflictPath Path, long SourceSize, long DestinationSize,
     DateTime SourceModified, DateTime DestinationModified, ConflictChoice Snapshot)
 {
-    internal static ConflictDetails Capture(ConflictPath path)
+    internal static ConflictDetails Capture(ConflictPath path) => Capture(path, default);
+
+    internal static ConflictDetails Capture(ConflictPath path, CancellationToken cancellation)
     {
-        var source = FileVersion.Capture(path.Source);
-        var destination = FileVersion.Capture(path.Destination);
-        var from = new FileInfo(path.Source); var to = new FileInfo(path.Destination);
-        var details = new ConflictDetails(path, from.Length, to.Length, from.LastWriteTime, to.LastWriteTime,
+        var source = FileVersion.Capture(path.Source, out var from, cancellation);
+        var destination = FileVersion.Capture(path.Destination, out var to, cancellation);
+        var details = new ConflictDetails(path, from, to, source.Modified.ToLocalTime(), destination.Modified.ToLocalTime(),
             new("No", source, destination));
-        details.Snapshot.Validate(path.Source, path.Destination);
+        details.Snapshot.Validate(path.Source, path.Destination, cancellation);
         return details;
     }
 }

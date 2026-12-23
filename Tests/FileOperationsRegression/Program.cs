@@ -30,6 +30,11 @@ internal static partial class Program
         typeof(WindowSettingsService).GetField("_preserveUnreadSettings", fields)!.SetValue(sharedSettings, false);
         try
         {
+            if (args.Contains("--conflict-performance"))
+            {
+                ConflictBenchmark.Run(root, args);
+                return;
+            }
             if (args.Contains("--delete-performance"))
             {
                 CheckDeletePerformance(root, args.Contains("--expect-background"));

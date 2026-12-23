@@ -309,7 +309,17 @@ namespace FastExplorer.Services
                 source = Path.TrimEndingDirectorySeparator(Path.GetFullPath(source));
                 destination = Path.TrimEndingDirectorySeparator(Path.GetFullPath(destination));
                 // A queued comparison answer must not silently become a new-file copy when its target disappears.
-                if (operation.Choices.TryGetValue(FileTransferContext.ChoiceKey(source, destination), out var pendingChoice)) pendingChoice.Validate(source, destination);
+                var choiceKey = FileTransferContext.ChoiceKey(source, destination);
+                if (operation.Choices.TryGetValue(choiceKey, out var pendingChoice))
+                {
+                    // A skip authorizes no I/O, even if the target has since disappeared.
+                    if (pendingChoice.Answer == "No")
+                    {
+                        operation.Choices.Remove(choiceKey);
+                        throw new TransferSkippedException();
+                    }
+                    pendingChoice.Validate(source, destination);
+                }
                 if (string.IsNullOrEmpty(Path.GetFileName(source))) throw new IOException("操作元を指定してください。");
                 if (source.Equals(destination, StringComparison.OrdinalIgnoreCase)) throw new TransferSkippedException();
                 bool directory = Directory.Exists(source);
@@ -332,6 +342,8 @@ namespace FastExplorer.Services
                 {
                     var sourceIdentity = move ? FileIdentity.Capture(source) ?? throw new IOException("移動元を識別できません。") : default;
                     FilePublication? publication = File.Exists(destination) ? new FilePublication(destination, overwrite: true) : null;
+                    if (pendingChoice != null && publication?.ReplacesExisting != true)
+                        throw new IOException("比較後に保存先が変更されたため、処理を中止しました。");
                     var answer = publication == null ? "Yes" : await ConfirmTransferOverwriteAsync(source, destination, operation);
                     if (answer == "No") throw new TransferSkippedException();
                     operation.ThrowIfCancellationRequested();
@@ -403,7 +415,6 @@ namespace FastExplorer.Services
         private async Task<string> ConfirmTransferOverwriteAsync(string source, string destination, FileTransferContext operation)
         {
             operation.ThrowIfCancellationRequested();
-            operation.Conflicts?.Observe(new(source, destination));
             if (operation.Choices.Remove(FileTransferContext.ChoiceKey(source, destination), out var choice))
             {
                 choice.Validate(source, destination);
@@ -411,6 +422,7 @@ namespace FastExplorer.Services
             }
             if (operation.SkipAll) return "No";
             if (operation.OverwriteAll) return "Yes"; // Publication still checks the captured destination version and identity.
+            operation.ObserveConflict(new(source, destination));
             var previous = _conflictPrompt.Value;
             string answer;
             try
@@ -774,10 +786,9 @@ namespace FastExplorer.Services
         /// </summary>
         protected virtual async Task<string> ConfirmOverwriteAsync(string sourcePath, string destinationPath)
         {
-            await Task.Delay(500);
             var dispatcher = Application.Current?.Dispatcher ?? throw new InvalidOperationException("確認画面を表示できません。");
-            if (dispatcher.CheckAccess()) return await ShowOverwriteConfirmDialogAsync(sourcePath, destinationPath);
-            return await await dispatcher.InvokeAsync(() => ShowOverwriteConfirmDialogAsync(sourcePath, destinationPath), DispatcherPriority.SystemIdle);
+            // Yield to pending edit, data binding and input work even for a caller already on the UI thread.
+            return await await dispatcher.InvokeAsync(() => ShowOverwriteConfirmDialogAsync(sourcePath, destinationPath), DispatcherPriority.Background);
         }
 
         /// <summary>
@@ -795,7 +806,8 @@ namespace FastExplorer.Services
                 {
                     var dialog = new OverwriteContentDialog(host);
                     OverwriteConfirmation.Configure(dialog, _conflictPrompt.Value ?? new ConflictPrompt(new FileTransferContext(), sourcePath, destinationPath));
-                    await dialog.ShowThemedAsync();
+                    try { await dialog.ShowThemedAsync(); }
+                    finally { dialog.Resolution?.StopLoading(); }
                     return dialog.Decision;
                 }
                 catch (Exception error) { System.Diagnostics.Trace.TraceWarning("確認画面をMessageBoxで表示します: " + error.Message); }
@@ -814,7 +826,8 @@ namespace FastExplorer.Services
 
             var messageBox = new OverwriteMessageBox { Owner = mainWindow };
             OverwriteConfirmation.Configure(messageBox, _conflictPrompt.Value ?? new ConflictPrompt(new FileTransferContext(), sourcePath, destinationPath));
-            await messageBox.ShowCenteredAsync();
+            try { await messageBox.ShowCenteredAsync(); }
+            finally { messageBox.Resolution?.StopLoading(); }
             return messageBox.Decision;
         }
 

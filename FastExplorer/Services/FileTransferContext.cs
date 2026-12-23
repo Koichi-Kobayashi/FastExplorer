@@ -34,6 +34,21 @@ internal sealed class FileTransferContext
     internal static string ChoiceKey(string source, string destination) => Path.GetFullPath(source) + "\0" + Path.GetFullPath(destination);
     internal void SetChoice(string source, string destination, ConflictChoice choice) => Choices[ChoiceKey(source, destination)] = choice;
     internal void DiscoverConflicts() => Conflicts ??= TransferConflicts.Discover(Items);
+    internal void ObserveConflict(ConflictPath current)
+    {
+        // Only probe another bounded window when execution reaches an undiscovered conflict.
+        // The in-progress parent of a merge is also NotStarted. Start at the actual child.
+        if (Conflicts is { Complete: false } previous && !previous.Contains(current))
+        {
+            string key = ChoiceKey(current.Source, current.Destination);
+            var remaining = Items.SkipWhile(item => !StringComparer.OrdinalIgnoreCase.Equals(key,
+                ChoiceKey(item.SourcePath, item.RequestedDestinationPath)))
+                .Where(item => item.Status == TransferStatus.NotStarted &&
+                    !Choices.ContainsKey(ChoiceKey(item.SourcePath, item.RequestedDestinationPath)));
+            Conflicts = TransferConflicts.Discover(remaining);
+        }
+        Conflicts?.Observe(current);
+    }
     internal bool IsCancellationRequested => Volatile.Read(ref _cancelled) != 0;
     internal IReadOnlyList<TransferItemResult> Items { get { lock (_gate) return _items.ToArray(); } }
     internal void RequestCancellation() => Interlocked.Exchange(ref _cancelled, 1);
