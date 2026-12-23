@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -11,18 +12,41 @@ internal static class FileContentHash
 {
     // 本体だけでなくNTFSの名前付きストリームも確認し、追加したデータをUndoで消さない。
     internal static string Capture(string path, Stream mainStream, FileShare share = FileShare.Read)
+        => Capture(path, mainStream, share, default);
+
+    internal static string Capture(string path, Stream mainStream, FileShare share, CancellationToken cancellation)
     {
+        cancellation.ThrowIfCancellationRequested();
         var names = GetNamedStreams(path);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        hash.AppendData(SHA256.HashData(mainStream));
+        hash.AppendData(Digest(mainStream, cancellation));
         foreach (var name in names.Order(StringComparer.Ordinal))
         {
+            cancellation.ThrowIfCancellationRequested();
             hash.AppendData(Encoding.Unicode.GetBytes(name));
             hash.AppendData(new byte[2]);
             using var stream = new FileStream(path + name, FileMode.Open, FileAccess.Read, share);
-            hash.AppendData(SHA256.HashData(stream));
+            hash.AppendData(Digest(stream, cancellation));
         }
         return Convert.ToHexString(hash.GetHashAndReset());
+    }
+
+    private static byte[] Digest(Stream stream, CancellationToken cancellation)
+    {
+        if (!cancellation.CanBeCanceled) return SHA256.HashData(stream);
+        using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var buffer = ArrayPool<byte>.Shared.Rent(64 * 1024);
+        try
+        {
+            while (true)
+            {
+                cancellation.ThrowIfCancellationRequested();
+                int read = stream.Read(buffer);
+                if (read == 0) return digest.GetHashAndReset();
+                digest.AppendData(buffer, 0, read);
+            }
+        }
+        finally { ArrayPool<byte>.Shared.Return(buffer, clearArray: true); }
     }
 
     internal static IReadOnlyList<string> GetNamedStreams(string path)

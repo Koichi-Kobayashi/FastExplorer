@@ -5,16 +5,24 @@ namespace FastExplorer.Services;
 // 上書き確認中の保存も検出する。識別情報だけでは同じファイルへの編集を判別できない。
 internal sealed record FileVersion(FileIdentity Identity, string Hash, DateTime Modified, FileAttributes Attributes)
 {
-    internal static FileVersion Capture(string path)
+    internal static FileVersion Capture(string path) => Capture(path, out _, default);
+
+    internal static FileVersion Capture(string path, out long length, CancellationToken cancellation)
     {
+        cancellation.ThrowIfCancellationRequested();
         using var stream = File.OpenRead(path);
         var identity = FileIdentity.Capture(path) ?? throw new IOException("ファイルを識別できません。");
-        return new(identity, FileContentHash.Capture(path, stream), File.GetLastWriteTimeUtc(path), File.GetAttributes(path));
+        string hash = FileContentHash.Capture(path, stream, FileShare.Read, cancellation);
+        // A fresh metadata query per capture. Never reuse this FileInfo for revalidation.
+        var info = new FileInfo(path);
+        length = info.Length;
+        return new(identity, hash, info.LastWriteTimeUtc, info.Attributes);
     }
 
-    internal bool Matches(string path)
+    internal bool Matches(string path, CancellationToken cancellation = default)
     {
-        try { return this == Capture(path); }
+        try { return this == Capture(path, out _, cancellation); }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { throw; }
         catch { return false; }
     }
 

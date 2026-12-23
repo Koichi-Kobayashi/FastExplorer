@@ -22,10 +22,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="ThirdParty\7-Zip\$(SevenZipArchitecture)\7z.dll" Link="7-Zip\$(SevenZipArchitecture)\7z.dll"
-             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <Content Include="ThirdParty\7-Zip\License.txt;ThirdParty\7-Zip\COPYING.LIB.txt;ThirdParty\7-Zip\SOURCE.txt;ThirdParty\7-Zip\7z2606-src.tar.xz"
-             Link="7-Zip\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="ThirdParty\7-Zip\$(SevenZipArchitecture)\7z.dll" Link="7-Zip\$(SevenZipArchitecture)\7z.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="ThirdParty\7-Zip\License.txt;ThirdParty\7-Zip\COPYING.LIB.txt;ThirdParty\7-Zip\SOURCE.txt;ThirdParty\7-Zip\7z2606-src.tar.xz" Link="7-Zip\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -57,16 +55,16 @@
     <PackageReference Include="Chappy.Wpf.Controls" Version="1.0.23" />
     <PackageReference Include="FluentIcons.Wpf" Version="2.1.345" />
     <PackageReference Include="Microsoft-WindowsAPICodePack-Shell" Version="1.1.5" />
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
-    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.16" />
     <PackageReference Include="SharpVectors.Wpf" Version="1.8.6" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="ZString" Version="2.6.0" />
     <PackageReference Include="Vanara.Windows.Extensions" Version="5.0.8" />
     <PackageReference Include="Vanara.Windows.Shell" Version="5.0.8" />
-    <PackageReference Include="System.Configuration.ConfigurationManager" Version="10.0.15" />
-    <PackageReference Include="System.Security.Permissions" Version="10.0.15" />
+    <PackageReference Include="System.Configuration.ConfigurationManager" Version="10.0.16" />
+    <PackageReference Include="System.Security.Permissions" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>
@@ -96,8 +94,7 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(EnableFastDataGridTrial)' == 'true'">
     <PackageReference Include="FastDataGrid" Version="[$(FastDataGridPackageVersion)]" />
-    <RuntimeHostConfigurationOption Include="FastExplorer.FastDataGridTrial" Value="true"
-                                    Condition="'$(FastDataGridTrialByDefault)' == 'true'" />
+    <RuntimeHostConfigurationOption Include="FastExplorer.FastDataGridTrial" Value="true" Condition="'$(FastDataGridTrialByDefault)' == 'true'" />
   </ItemGroup>
 
   <ItemGroup>
