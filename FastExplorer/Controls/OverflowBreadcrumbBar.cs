@@ -54,6 +54,7 @@ public sealed class OverflowBreadcrumbBar : Panel
         _overflow.Content = MakeText("…");
         AutomationProperties.SetName(_overflow, "…");
         _overflow.Click += (_, _) => OpenOverflowMenu();
+        Children.Add(_overflow);
         Loaded += (_, _) =>
         {
             // ItemsSource は初回の計測より前にボタンを生成済み。非表示中に変わった場合だけ作り直す。
@@ -109,30 +110,50 @@ public sealed class OverflowBreadcrumbBar : Panel
     private void Rebuild()
     {
         CloseMenus();
-        Children.Clear(); _items.Clear(); _buttons.Clear(); _separators.Clear();
-        if (ItemsSource != null) _items.AddRange(ItemsSource.OfType<BreadcrumbItem>());
-        for (int i = 0; i < _items.Count; i++)
+        var next = ItemsSource?.OfType<BreadcrumbItem>().ToList() ?? [];
+        // 末尾は編集ボタン。両方で移動ボタンのままの共通階層だけを残す。
+        int shared = 0;
+        while (shared < Math.Min(_items.Count, next.Count) - 1 && _items[shared].Path == next[shared].Path)
+        {
+            // パスが同じでも変換元のインスタンスや表示名は変わり得る。
+            if (!ReferenceEquals(_items[shared], next[shared]))
+                BindItem(_buttons[shared], next[shared]);
+            shared++;
+        }
+        int removed = _items.Count - shared;
+        if (removed > 0)
+        {
+            Children.RemoveRange(2 * shared, 2 * removed);
+            _buttons.RemoveRange(shared, removed);
+            _separators.RemoveRange(shared, removed);
+        }
+        _items.Clear();
+        _items.AddRange(next);
+        for (int i = shared; i < _items.Count; i++)
         {
             var item = _items[i];
             bool isCurrent = i == _items.Count - 1;
             var button = MakeButton();
             var text = MakeText(string.Empty);
             if (isCurrent) text.FontWeight = FontWeights.SemiBold;
-            text.SetBinding(TextBlock.TextProperty, new Binding(nameof(BreadcrumbItem.Name)) { Source = item });
             button.Content = text;
             if (isCurrent) button.Click += (_, _) => EditPathRequested?.Invoke(this, new RoutedEventArgs());
             else button.SetBinding(Button.CommandProperty, new Binding(nameof(NavigationCommand)) { Source = this });
-            button.SetBinding(Button.CommandParameterProperty, new Binding(nameof(BreadcrumbItem.Path)) { Source = item });
-            button.SetBinding(ToolTipProperty, new Binding(nameof(BreadcrumbItem.Path)) { Source = item });
-            button.SetBinding(AutomationProperties.NameProperty, new Binding(nameof(BreadcrumbItem.Name)) { Source = item });
-            _buttons.Add(button); Children.Add(button);
+            BindItem(button, item);
+            _buttons.Add(button); Children.Insert(i * 2, button);
             var separator = MakeText(">");
             separator.Margin = new Thickness(4, 0, 4, 0);
             separator.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorSecondaryBrush");
-            _separators.Add(separator); Children.Add(separator);
+            _separators.Add(separator); Children.Insert(i * 2 + 1, separator);
         }
-        Children.Add(_overflow);
         InvalidateMeasure();
+    }
+    private static void BindItem(Button button, BreadcrumbItem item)
+    {
+        ((TextBlock)button.Content).SetBinding(TextBlock.TextProperty, new Binding(nameof(BreadcrumbItem.Name)) { Source = item });
+        button.SetBinding(Button.CommandParameterProperty, new Binding(nameof(BreadcrumbItem.Path)) { Source = item });
+        button.SetBinding(ToolTipProperty, new Binding(nameof(BreadcrumbItem.Path)) { Source = item });
+        button.SetBinding(AutomationProperties.NameProperty, new Binding(nameof(BreadcrumbItem.Name)) { Source = item });
     }
     private Button MakeButton() => new()
     {

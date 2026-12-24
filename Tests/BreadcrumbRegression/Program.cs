@@ -43,6 +43,7 @@ internal static class Program
             CheckCurrentFolderPriority();
             CheckSplitPanes();
             CheckDynamicItems();
+            CheckSharedParents();
             CheckNavigationAndEditing();
         }
         Console.WriteLine($"PASS: {checks} WPF breadcrumb checks (Light/Dark, resize, overflow navigation, independent panes and full-path editing).");
@@ -174,6 +175,29 @@ internal static class Program
         Layout(host, 640); AssertCurrent(left); AssertCurrent(right);
         Assert(Items(left, "OverflowItems").Count > 0, "One-to-two pane contraction did not recompute.");
     }
+    private static void CheckSharedParents()
+    {
+        var old = ConvertPath(@"D:\Test\src").ToList();
+        var bar = Bar(old);
+        var host = Host(bar);
+        bar.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+        Layout(host, 400);
+        var parent = (Button)bar.Children[2];
+        var current = bar.Children[4];
+        var next = ConvertPath(@"D:\Test\docs").ToList();
+        bar.ItemsSource = next;
+        old[1].Name = "obsolete";
+        next[1].Name = "更新";
+        Layout(host, 400);
+        Assert(ReferenceEquals(parent, bar.Children[2]) && !ReferenceEquals(current, bar.Children[4]), "Keep only common parents.");
+        Assert(((TextBlock)parent.Content).Text == "更新" && Equals(parent.CommandParameter, next[1].Path) &&
+            System.Windows.Automation.AutomationProperties.GetName(parent) == "更新", "Rebind to the new source.");
+        bar.ItemsSource = next.Take(2).ToArray();
+        Layout(host, 110);
+        Assert(!ReferenceEquals(parent, bar.Children[2]) && ((Button)bar.Children[2]).Command == null, "Current item must edit.");
+        bar.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent));
+    }
+
     private static void CheckDynamicItems()
     {
         var collection = new ObservableCollection<BreadcrumbItem>(ConvertPath(@"D:\Test\aaabb\Today"));
