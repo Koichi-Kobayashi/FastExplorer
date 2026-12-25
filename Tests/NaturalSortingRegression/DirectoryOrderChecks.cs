@@ -39,6 +39,13 @@ internal static partial class Program
         var ordered = fs.GetItems(folder.FullName, true).ToArray();
         var empty = Directory.CreateDirectory(Path.Combine(root, "empty-order")).FullName;
         try {
+            var widgets = model.PendingHomeWidgets;
+            Wait(model.TryNavigateToPathAsync(folder.FullName));
+            Assert(ReferenceEquals(widgets, model.PendingHomeWidgets), "Opening a folder must not start hidden home work");
+            Assert(settings.GetSettings().QuickAccessFolderUsages.Any(u => u.Path == folder.FullName), "Keep history on navigation");
+            model.NavigateToHome();
+            Wait(model.PendingHomeWidgets);
+            Assert(model.RecentFoldersList.Any(i => i.Path == folder.FullName), "Refresh history on return home");
             foreach (var mode in Enum.GetValues<FolderSortMode>())
             foreach (var col in new[] {"Name","Size","LastModified","DateCreated","Type","TagsText","FullPath","OriginalPath","DeletedDate"})
             foreach (var direction in new[] {"Ascending","Descending"}) {
