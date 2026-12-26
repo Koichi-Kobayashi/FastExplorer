@@ -212,7 +212,18 @@ public partial class MainWindow : INavigationWindow
                 }
             }));
         }
-        Loaded += InitializeHandler;
+        if (Application.Current is App { WaitingForFirstShow: true })
+        {
+            // The tray attaches the visual before Show. Defer Loaded work to the actual first display.
+            void FirstVisible(object sender, DependencyPropertyChangedEventArgs e)
+            {
+                if (!IsVisible) return;
+                IsVisibleChanged -= FirstVisible;
+                InitializeHandler(this, new RoutedEventArgs());
+            }
+            IsVisibleChanged += FirstVisible;
+        }
+        else Loaded += InitializeHandler;
         
         // フッターメニュー項目のClickイベントを設定
         SetupFooterMenuItemHandlers();
@@ -515,6 +526,11 @@ public partial class MainWindow : INavigationWindow
     /// <param name="e">キャンセルイベント引数</param>
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
+        if (Application.Current is App { WaitingForFirstShow: true })
+        {
+            base.OnClosing(e);
+            return;
+        }
         var history = App.Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
         if (history?.IsExecuting == true || BackgroundFileWork.IsRunning)
         {
@@ -1503,7 +1519,7 @@ public partial class MainWindow : INavigationWindow
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        _hwndSource = (HwndSource)PresentationSource.FromVisual(this);
+        _hwndSource = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
         if (_hwndSource != null)
         {
             _wndProcHook = WndProc;

@@ -14,6 +14,12 @@ internal static class Program
         // Before resident forwarding, WPF resources, settings, and DI initialization.
         if (args.Length == 3 && args[0] == "--shell-overlay-worker")
         { IsolatedShellOverlay.RunWorker(args[1], args[2]); return; }
+        if (SignInStartup.IsActivation(args))
+        {
+            StartStartupProfile();
+            RunApplication([], true);
+            return;
+        }
         // 常駐先へ渡せた場合は、WPFのリソースやDIを初期化する前に終了する。
         try { if (ResidentActivation.TryForwardAsync(args).GetAwaiter().GetResult()) return; }
         catch { /* 常駐先の検出に失敗しても通常起動できるようにする。 */ }
@@ -42,9 +48,10 @@ internal static class Program
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void RunApplication(string[] args)
+    private static void RunApplication(string[] args, bool prewarm = false)
     {
         var app = new App();
+        app.WaitingForFirstShow = prewarm;
         app.PrepareLaunch(args);
         app.InitializeComponent();
         app.Run();

@@ -1087,6 +1087,11 @@
   <data name="KeepRunningInBackgroundTitle" xml:space="preserve"><value>快速重新打开</value></data>
   <data name="KeepRunningInBackground" xml:space="preserve"><value>关闭窗口后继续在后台运行</value></data>
   <data name="KeepRunningInBackgroundDescription" xml:space="preserve"><value>保留窗口和标签页，以加快下次启动。等待期间仍会占用内存。可通过通知区域图标完全退出。</value></data>
+  <data name="StartupTitle" xml:space="preserve"><value>Windows 启动时在后台运行</value></data>
+  <data name="StartupDescription" xml:space="preserve"><value>登录时启动 Fast Explorer，加快首次打开窗口的速度。</value></data>
+  <data name="StartupWindows" xml:space="preserve"><value>请在 Windows 设置 → 应用 → 启动中重新启用。</value></data>
+  <data name="StartupPolicy" xml:space="preserve"><value>此设置由组织管理。</value></data>
+  <data name="StartupUnavailable" xml:space="preserve"><value>MSIX 启动设置不可用。</value></data>
   <data name="ResidentShowWindow" xml:space="preserve"><value>打开窗口</value></data>
   <data name="ResidentExit" xml:space="preserve"><value>完全退出</value></data>
   <data name="FileListAndTabs" xml:space="preserve"><value>文件与选项卡</value></data>

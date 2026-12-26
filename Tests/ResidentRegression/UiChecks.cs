@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using StartupState = Windows.ApplicationModel.StartupTaskState;
 using System.IO;
 using System.IO.Pipes;
 using System.Reflection;
@@ -61,6 +62,58 @@ internal static class UiChecks
             Case("settings switches load and reload without animation warnings", () => checks += SettingsAnimationChecks.Run(app));
             Case("settings window placement persists independently and recovers safely", () => checks += SettingsPlacementChecks.Run(Root));
             Case("tray thumbnails and matching borders identify each window independently", () => checks += ResidentTrayIdentityChecks.Run(app, Root));
+            Case("startup follows Windows and never silently enables", () => {
+                var settings = Settings("startup");
+                var vm = new SettingsViewModel(settings);
+                Await(vm.RefreshStartupAsync());
+                Assert(!vm.CanChangeStartup && !vm.StartupEnabled, "unpackaged");
+                var state = StartupState.Disabled;
+                int enabled = 0;
+                vm.StartupAccess = (resident, request) =>
+                {
+                    if (request == true && resident) { enabled++; state = StartupState.Enabled; }
+                    if (!resident || request == false) state = StartupState.Disabled;
+                    return Task.FromResult<StartupState?>(state);
+                };
+                vm.KeepRunningInBackground = true;
+                Assert(vm.CanChangeStartup && !vm.StartupEnabled, "default off");
+                Await(vm.RefreshStartupAsync(true));
+                Assert(vm.StartupEnabled, "explicit enable");
+                Await(vm.RefreshStartupAsync(false));
+                Assert(!vm.StartupEnabled, "explicit disable");
+                foreach (var value in new[] { StartupState.DisabledByUser, StartupState.DisabledByPolicy, StartupState.EnabledByPolicy })
+                {
+                    state = value;
+                    Await(vm.RefreshStartupAsync());
+                    Assert(!vm.CanChangeStartup && vm.StartupEnabled == (value == StartupState.EnabledByPolicy), value.ToString());
+                }
+                state = StartupState.Enabled;
+                vm.KeepRunningInBackground = false;
+                Assert(!vm.StartupEnabled && !vm.CanChangeStartup, "parent off");
+                vm.KeepRunningInBackground = true;
+                Assert(!vm.StartupEnabled && enabled == 1, "no automatic re-enable");
+            });
+            Case("prewarm stays hidden until exactly one request wins", () => {
+                using var lease = ResidentActivation.ReservePrewarm();
+                Assert(lease != null && ResidentActivation.ReservePrewarm() == null, "duplicate prewarm");
+                var settings = Settings("prewarm");
+                settings.SetKeepRunningInBackground(true);
+                var window = Window();
+                // The generic WPF-UI Window style sets AllowsTransparency after EnsureHandle.
+                window.Style = null;
+                int shown = 0;
+                window.IsVisibleChanged += (_, _) => { if (window.IsVisible) shown++; };
+                using var service = new ResidentWindowService(window, settings, _ => {}, _ => {}, (_, _, _) => new FakeTray());
+                Assert(service.TryPrewarm(_ => window.Show()), "prewarm registration");
+                Pump();
+                Assert(service.IsResident && shown == 0, "no flash");
+                var requests = new[] { ResidentActivation.TryForwardAsync([], [Environment.ProcessId]), ResidentActivation.TryForwardAsync([], [Environment.ProcessId]) };
+                Await(Task.WhenAll(requests));
+                Pump();
+                Assert(requests.Count(t => t.Result) == 1 && shown == 1 && !service.IsResident,
+                    $"single claim: {requests[0].Result}/{requests[1].Result}, shown={shown}, resident={service.IsResident}");
+                service.RequestExit();
+            });
             Case("opt-in persists and General toggle updates immediately", () => {
                 var service = Settings("option"); var vm = new SettingsViewModel(service);
                 Assert(!vm.KeepRunningInBackground && !JsonSerializer.Deserialize<WindowSettings>("{}")!.KeepRunningInBackground, "Older settings must keep normal close behavior by default.");
@@ -236,7 +289,9 @@ internal static class UiChecks
                 Assert(service.IsResident, "The real WPF-UI tray must register and keep the window alive.");
                 var tray = typeof(ResidentWindowService).GetField("_tray", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(service)!;
                 var icon = tray.GetType().GetField("_icon", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(tray)!;
-                Assert(icon.GetType().Assembly.GetName().Name == "Wpf.Ui.Tray", "Tray rendering must use WPF-UI.");
+                var focus = icon.GetType().GetProperty("FocusOnLeftClick")!;
+                Assert(focus.DeclaringType!.Assembly.GetName().Name == "Wpf.Ui.Tray" && focus.GetValue(icon) is false,
+                    "WPF-UI must let the resident callback control first display.");
                 var menu = (ContextMenu)icon.GetType().GetProperty("Menu")!.GetValue(icon)!;
                 ((MenuItem)tray.GetType().GetField("_open", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(tray)!).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 Assert(host.Window.IsVisible && !service.IsResident, "The tray Open command must restore the existing window.");

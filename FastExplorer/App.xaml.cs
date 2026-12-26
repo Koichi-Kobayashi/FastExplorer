@@ -135,6 +135,7 @@ namespace FastExplorer
         // ウィンドウの位置（ドロップ位置）
         private static System.Windows.Point? _windowPosition = null;
         private bool _launchPrepared;
+        private bool _residentDisabledAtSignIn;
         private Task<FavoriteService.StartupFile>? _favoritesRead;
         private FavoriteService.StartupFile? _startupFavorites;
 
@@ -156,6 +157,16 @@ namespace FastExplorer
             {
                 _restartActivationRejected = true;
                 return;
+            }
+            if (WaitingForFirstShow)
+            {
+                _residentDisabledAtSignIn = startupSettings?.KeepRunningInBackground == false;
+                if (startupSettings?.KeepRunningInBackground != true ||
+                    (_prewarmLease = ResidentActivation.ReservePrewarm()) == null)
+                {
+                    _restartActivationRejected = true;
+                    return;
+                }
             }
             _favoritesRead = FavoriteService.ReadForStartupAsync();
             _launchSettings = startupSettings;
@@ -214,7 +225,7 @@ namespace FastExplorer
             }
 
             // アプリのリソース・ウィンドウ・ページの生成と同時に一覧を列挙する。
-            StartupDirectoryPrefetch.Shared.Prepare(startupSettings, _startupPath, _isSingleTabMode);
+            if (!WaitingForFirstShow) StartupDirectoryPrefetch.Shared.Prepare(startupSettings, _startupPath, _isSingleTabMode);
         }
 
         private async void OnStartup(object sender, StartupEventArgs e)
@@ -223,6 +234,8 @@ namespace FastExplorer
             PrepareLaunch(e.Args);
             if (_restartActivationRejected)
             {
+                if (WaitingForFirstShow && _residentDisabledAtSignIn)
+                    await SignInStartup.SyncAsync(false);
                 Shutdown();
                 return;
             }
@@ -250,9 +263,26 @@ namespace FastExplorer
             }
             await _host.StartAsync();
             InitializeResident();
+            if (WaitingForFirstShow)
+            {
+                if (MainWindow is not MainWindow window ||
+                    Resident?.TryPrewarm(path => ShowPrewarmed(window,
+                        (WindowSettingsService)Services.GetService(typeof(WindowSettingsService))!, path)) != true)
+                {
+                    Shutdown();
+                    return;
+                }
+                AttachStoreRestart();
+                return;
+            }
             if (_storeRestart != null)
                 await Dispatcher.InvokeAsync(AttachStoreRestart, DispatcherPriority.ContextIdle);
 
+            StartVisibleWork(storeRestartActivation);
+        }
+
+        private void StartVisibleWork(bool storeRestartActivation)
+        {
             // 言語リソース（.resw）をバックグラウンドで読み込み（起動直後のブロックを避ける）
             _ = Dispatcher.InvokeAsync(() => LocalizationHelper.EnsureLanguageLoaded(), DispatcherPriority.Background);
 
@@ -1197,6 +1227,7 @@ namespace FastExplorer
             if (automationResult < 0)
                 (Services.GetService(typeof(ILogger<App>)) as ILogger<App>)?.LogError(
                     "UI Automation provider cleanup failed (HRESULT 0x{HResult:X8})", automationResult);
+            _prewarmLease?.Dispose();
             StopStoreRestart();
             if (_restartActivationRejected) { _host.Dispose(); return; }
             // Exit handlers cannot rely on an async continuation after WPF shuts down.
@@ -1206,7 +1237,7 @@ namespace FastExplorer
             IsolatedShellOverlay.Shutdown();
             StartupDirectoryPrefetch.Shared.Clear();
             // 終了時に現在のテーマを保存
-            SaveCurrentTheme();
+            if (!WaitingForFirstShow) SaveCurrentTheme();
 
             await _host.StopAsync();
 

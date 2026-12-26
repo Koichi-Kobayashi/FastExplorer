@@ -15,7 +15,7 @@ internal sealed class StoreRestartSession : IDisposable
     private Snapshot? _lastSaved;
     internal string Token { get; }
     internal string CommandLine => $"{Argument} {Token}";
-    internal sealed record Snapshot(string SettingsJson, bool WasResident, int ActivePane = 0);
+    internal sealed record Snapshot(string SettingsJson, bool WasResident, int ActivePane = 0, bool Prewarmed = false);
 
     internal StoreRestartSession(string directory, string? token = null)
     {

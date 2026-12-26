@@ -36,6 +36,11 @@ internal static class Program
             Assert(StoreRestartSession.Unregister() == 0, "Registration can be removed without starting a process.");
             Console.WriteLine("PASS: native restart registration/readback, flags 0x0B, unregister (no MSIX identity).");
 
+            using (var pending = new StoreRestartSession(root))
+            {
+                pending.Save(new("{}", true, Prewarmed: true));
+                Assert(pending.Read().Prewarmed, "Restart preserves the never-shown state.");
+            }
             var jsonOptions = new JsonSerializerOptions(WindowSettingsService.ReadOptions);
             foreach (var mode in new[] { TabDisplayMode.Top, TabDisplayMode.Side })
             foreach (bool split in new[] { false, true })

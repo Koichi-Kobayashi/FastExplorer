@@ -295,6 +295,7 @@ namespace FastExplorer.Services
         /// </summary>
         private void SaveSettings()
         {
+            if (System.Windows.Application.Current is App { WaitingForFirstShow: true }) return;
             if (_preserveUnreadSettings)
                 throw new IOException("Unread window settings could not be backed up; refusing to overwrite the original.");
             var identity = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
@@ -323,6 +324,14 @@ namespace FastExplorer.Services
                 catch (UnauthorizedAccessException) { }
                 gate.ReleaseMutex();
             }
+        }
+
+        internal void ReloadBeforeFirstShow()
+        {
+            LoadSettings();
+            ValidateAndRepairSettings();
+            _settings.ContextMenuType = ContextMenuType.Custom;
+            _settings.ContextMenuFavorites ??= new();
         }
 
         /// <summary>

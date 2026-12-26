@@ -139,6 +139,23 @@ internal sealed class ResidentActivation : IDisposable
         string key = identity.User?.Value + "|" + process.SessionId + "|" + Environment.ProcessPath?.ToUpperInvariant();
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..24];
     }
+    internal static IDisposable? ReservePrewarm()
+    {
+        var marker = new Mutex(false, $"Local\\FastExplorer.Prewarm.{Scope}", out bool created);
+        if (created)
+        {
+            foreach (int pid in CandidateProcesses())
+            {
+                if (!EventWaitHandle.TryOpenExisting(EventName(pid), out var available)) continue;
+                using (available)
+                    if (available.WaitOne(0)) { marker.Dispose(); return null; }
+            }
+            return marker;
+        }
+        marker.Dispose();
+        return null;
+    }
+
     private static string PipeName(int pid) => $"FastExplorer.Resident.{Scope}.{pid}";
     private static string EventName(int pid) => $"Local\\FastExplorer.Resident.{Scope}.{pid}";
     [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(uint processId);

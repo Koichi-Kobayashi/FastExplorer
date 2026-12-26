@@ -1087,6 +1087,11 @@ Would you like to open Microsoft Store?</value>
   <data name="KeepRunningInBackgroundTitle" xml:space="preserve"><value>Fast reopening</value></data>
   <data name="KeepRunningInBackground" xml:space="preserve"><value>Keep running in the background after closing</value></data>
   <data name="KeepRunningInBackgroundDescription" xml:space="preserve"><value>Keep the window and tabs ready for a faster next launch. Memory remains in use while waiting. Use the notification area icon to exit completely.</value></data>
+  <data name="StartupTitle" xml:space="preserve"><value>Start in the background when Windows starts</value></data>
+  <data name="StartupDescription" xml:space="preserve"><value>Start Fast Explorer at sign-in to open the first window faster.</value></data>
+  <data name="StartupWindows" xml:space="preserve"><value>To enable it again, go to Windows Settings → Apps → Startup.</value></data>
+  <data name="StartupPolicy" xml:space="preserve"><value>Your organization manages this setting.</value></data>
+  <data name="StartupUnavailable" xml:space="preserve"><value>MSIX startup settings are unavailable.</value></data>
   <data name="ResidentShowWindow" xml:space="preserve"><value>Open window</value></data>
   <data name="ResidentExit" xml:space="preserve"><value>Exit completely</value></data>
   <data name="FileListAndTabs" xml:space="preserve"><value>Files and tabs</value></data>

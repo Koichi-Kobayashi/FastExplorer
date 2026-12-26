@@ -122,7 +122,11 @@ namespace FastExplorer.ViewModels.Pages
                 OnPropertyChanged(nameof(ShowVerticalGridLines));
             };
             windowSettingsService.DisplayDensityChanged += (_, _) => OnPropertyChanged(nameof(DisplayDensity));
-            windowSettingsService.KeepRunningInBackgroundChanged += (_, _) => OnPropertyChanged(nameof(KeepRunningInBackground));
+            windowSettingsService.KeepRunningInBackgroundChanged += async (_, _) =>
+            {
+                OnPropertyChanged(nameof(KeepRunningInBackground));
+                await RefreshStartupAsync();
+            };
             windowSettingsService.TouchpadHistorySwipeChanged += (_, _) => OnPropertyChanged(nameof(IsTouchpadHistorySwipeEnabled));
             windowSettingsService.PaneToggleOnEmptySpaceChanged += (_, _) => OnPropertyChanged(nameof(IsPaneToggleOnEmptySpaceEnabled));
             windowSettingsService.TabDisplayModeChanged += (_, _) => OnPropertyChanged(nameof(TabDisplayMode));

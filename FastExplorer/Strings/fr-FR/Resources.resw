@@ -1087,6 +1087,11 @@ Voulez-vous ouvrir le Microsoft Store ?</value>
   <data name="KeepRunningInBackgroundTitle" xml:space="preserve"><value>Réouverture rapide</value></data>
   <data name="KeepRunningInBackground" xml:space="preserve"><value>Rester en arrière-plan après la fermeture</value></data>
   <data name="KeepRunningInBackgroundDescription" xml:space="preserve"><value>Conserve la fenêtre et les onglets pour accélérer la prochaine ouverture. La mémoire reste utilisée. Quittez complètement depuis l’icône de la zone de notification.</value></data>
+  <data name="StartupTitle" xml:space="preserve"><value>Démarrer en arrière-plan au démarrage de Windows</value></data>
+  <data name="StartupDescription" xml:space="preserve"><value>Lancer Fast Explorer à la connexion pour ouvrir la première fenêtre plus vite.</value></data>
+  <data name="StartupWindows" xml:space="preserve"><value>Réactivez cette option dans Paramètres Windows → Applications → Démarrage.</value></data>
+  <data name="StartupPolicy" xml:space="preserve"><value>Votre organisation gère ce paramètre.</value></data>
+  <data name="StartupUnavailable" xml:space="preserve"><value>Démarrage MSIX indisponible.</value></data>
   <data name="ResidentShowWindow" xml:space="preserve"><value>Ouvrir la fenêtre</value></data>
   <data name="ResidentExit" xml:space="preserve"><value>Quitter complètement</value></data>
   <data name="FileListAndTabs" xml:space="preserve"><value>Fichiers et onglets</value></data>

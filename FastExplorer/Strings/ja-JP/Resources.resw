@@ -1087,6 +1087,11 @@ Microsoft Storeを開きますか？</value>
   <data name="KeepRunningInBackgroundTitle" xml:space="preserve"><value>高速な再起動</value></data>
   <data name="KeepRunningInBackground" xml:space="preserve"><value>閉じた後もバックグラウンドで待機する</value></data>
   <data name="KeepRunningInBackgroundDescription" xml:space="preserve"><value>ウィンドウとタブを保持して、次回の起動を速くします。待機中もメモリを使用します。通知領域のアイコンから完全に終了できます。</value></data>
+  <data name="StartupTitle" xml:space="preserve"><value>Windows起動時にバックグラウンドで起動する</value></data>
+  <data name="StartupDescription" xml:space="preserve"><value>Windowsへのサインイン時にFast Explorerをバックグラウンドで起動し、初回のウィンドウ表示を高速化します。</value></data>
+  <data name="StartupWindows" xml:space="preserve"><value>再度有効にするには、Windows の「設定」→「アプリ」→「スタートアップ」で Fast Explorer をオンにしてください。</value></data>
+  <data name="StartupPolicy" xml:space="preserve"><value>この設定は組織のポリシーで管理されています。</value></data>
+  <data name="StartupUnavailable" xml:space="preserve"><value>MSIX 版のスタートアップ設定を取得できません。</value></data>
   <data name="ResidentShowWindow" xml:space="preserve"><value>ウィンドウを開く</value></data>
   <data name="ResidentExit" xml:space="preserve"><value>完全に終了</value></data>
   <data name="FileListAndTabs" xml:space="preserve"><value>一覧とタブ</value></data>

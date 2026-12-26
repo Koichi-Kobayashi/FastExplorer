@@ -1,4 +1,4 @@
-﻿using FastExplorer.Views.Pages;
+using FastExplorer.Views.Pages;
 using FastExplorer.Views.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -72,6 +72,7 @@ namespace FastExplorer.Services
                     _serviceProvider.GetService(typeof(INavigationWindow)) as INavigationWindow
                 )!;
                 
+                if (Application.Current is App { WaitingForFirstShow: true }) return;
                 if (_navigationWindow is MainWindow mainWindow)
                     await mainWindow.ShowInitialPageAsync(ExplorerPageType);
                 else

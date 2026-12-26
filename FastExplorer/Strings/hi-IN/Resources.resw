@@ -1087,6 +1087,11 @@
   <data name="KeepRunningInBackgroundTitle" xml:space="preserve"><value>तेज़ी से दोबारा खोलें</value></data>
   <data name="KeepRunningInBackground" xml:space="preserve"><value>बंद करने के बाद भी पृष्ठभूमि में चलते रहें</value></data>
   <data name="KeepRunningInBackgroundDescription" xml:space="preserve"><value>अगली बार तेज़ी से खोलने के लिए विंडो और टैब बनाए रखें। प्रतीक्षा के दौरान मेमोरी का उपयोग जारी रहता है। सूचना क्षेत्र के आइकन से पूरी तरह बंद कर सकते हैं।</value></data>
+  <data name="StartupTitle" xml:space="preserve"><value>Windows शुरू होने पर बैकग्राउंड में चलाएँ</value></data>
+  <data name="StartupDescription" xml:space="preserve"><value>पहली विंडो जल्दी खोलने के लिए साइन इन करते समय Fast Explorer चलाएँ।</value></data>
+  <data name="StartupWindows" xml:space="preserve"><value>Windows सेटिंग्स → ऐप्स → स्टार्टअप में फिर से चालू करें।</value></data>
+  <data name="StartupPolicy" xml:space="preserve"><value>यह सेटिंग आपका संगठन नियंत्रित करता है।</value></data>
+  <data name="StartupUnavailable" xml:space="preserve"><value>MSIX स्टार्टअप उपलब्ध नहीं है।</value></data>
   <data name="ResidentShowWindow" xml:space="preserve"><value>विंडो खोलें</value></data>
   <data name="ResidentExit" xml:space="preserve"><value>पूरी तरह बंद करें</value></data>
   <data name="FileListAndTabs" xml:space="preserve"><value>फ़ाइलें और टैब</value></data>

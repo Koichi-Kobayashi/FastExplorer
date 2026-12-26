@@ -39,7 +39,9 @@ public partial class App
                 var snapshot = _resumeTicket.Read();
                 settings = JsonSerializer.Deserialize<WindowSettings>(snapshot.SettingsJson, RestartJsonOptions)
                     ?? throw new InvalidDataException("Restart settings are empty.");
-                _restartWasResident = snapshot.WasResident;
+                WaitingForFirstShow = snapshot.Prewarmed;
+                if (WaitingForFirstShow) settings = LoadStartupSettings();
+                _restartWasResident = snapshot.WasResident && !WaitingForFirstShow;
                 _restartActivePane = snapshot.ActivePane;
             }
             // Rotate the token on every launch. Replaying a consumed activation cannot
@@ -78,6 +80,11 @@ public partial class App
         {
             if (MainWindow is not MainWindow window) throw new InvalidOperationException("Explorer window is unavailable.");
             var service = (WindowSettingsService)Services.GetService(typeof(WindowSettingsService))!;
+            if (WaitingForFirstShow)
+            {
+                _storeRestart.Save(new("{}", true, Prewarmed: true));
+                return true;
+            }
             // Clone: checkpointing must not mutate shared preferences or write another window's session.
             var settings = JsonSerializer.Deserialize<WindowSettings>(
                 JsonSerializer.Serialize(service.GetSettings(), RestartJsonOptions), RestartJsonOptions)!;
@@ -95,7 +102,7 @@ public partial class App
     {
         var history = Services.GetService(typeof(UndoRedoService)) as UndoRedoService;
         if (history?.IsExecuting == true || BackgroundFileWork.IsRunning) return false;
-        if (Services.GetService(typeof(ExplorerPageViewModel)) is ExplorerPageViewModel page &&
+        if (!WaitingForFirstShow && Services.GetService(typeof(ExplorerPageViewModel)) is ExplorerPageViewModel page &&
             page.Tabs.Concat(page.LeftPaneTabs).Concat(page.RightPaneTabs).Any(t => t.ViewModel.HasPendingSessionEdits))
             return false;
         // The settings window can own an update explicitly requested by its user.
@@ -115,6 +122,7 @@ public partial class App
         _restartSource?.AddHook(StoreRestartMessage);
         _restartCheckpoint = new DispatcherTimer(TimeSpan.FromSeconds(15), DispatcherPriority.ApplicationIdle,
             (_, _) => { if (!_systemEndConfirmed) SaveStoreRestartSession(); }, Dispatcher);
+        if (WaitingForFirstShow) _restartCheckpoint.Stop();
         if (_restartActivePane == 2 && Services.GetService(typeof(ExplorerPageViewModel)) is ExplorerPageViewModel page)
             page.ActivePane = 2;
         if (_restartWasResident && Resident?.TryHide() != true)

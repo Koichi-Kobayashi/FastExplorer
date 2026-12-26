@@ -19,6 +19,7 @@ internal sealed class ResidentWindowService : IDisposable
     private readonly Action<bool> _suspend;
     private readonly Action<string> _navigate;
     private readonly Func<Window, Action, Action, IResidentTray> _createTray;
+    private Action<string?>? _firstShow;
     private ResidentActivation? _activation;
     private IResidentTray? _tray;
     private HwndSource? _source;
@@ -33,6 +34,24 @@ internal sealed class ResidentWindowService : IDisposable
         _createTray = createTray ?? ((parent, restore, exit) => new WpfUiResidentTray(parent, restore, exit, describeWindow));
         settings.KeepRunningInBackgroundChanged += SettingChanged;
         window.Closed += WindowClosed;
+    }
+
+    internal bool TryPrewarm(Action<string?> firstShow)
+    {
+        _firstShow = firstShow;
+        // WPF-UI resolves its tray owner via PresentationSource.FromVisual.
+        // EnsureHandle alone creates an HWND without attaching the visual.
+        try
+        {
+            var source = HwndSource.FromHwnd(new WindowInteropHelper(_window).EnsureHandle());
+            source.RootVisual ??= _window;
+            return TryHide();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.WriteLine(ex);
+            return false;
+        }
     }
 
     internal bool TryHide()
@@ -50,8 +69,11 @@ internal sealed class ResidentWindowService : IDisposable
                 _source = source;
                 source.AddHook(WindowMessage);
             }
-            _suspend(true);
-            _window.Hide();
+            if (_firstShow == null)
+            {
+                _suspend(true);
+                _window.Hide();
+            }
             IsResident = true;
             _activation.SetAvailable(true);
             return true;
@@ -60,7 +82,7 @@ internal sealed class ResidentWindowService : IDisposable
         {
             IsResident = false;
             ReleaseResources();
-            _suspend(false);
+            if (_firstShow == null) _suspend(false);
             return false; // 再表示手段を用意できないときは、通常どおり閉じる。
         }
     }
@@ -75,9 +97,15 @@ internal sealed class ResidentWindowService : IDisposable
 
     internal void Restore(string? path = null)
     {
-        if (_disposed || _updating) return;
+        if (_disposed || _updating || _exitRequested || !IsResident) return;
         _activation?.SetAvailable(false);
         IsResident = false;
+        if (_firstShow is { } show)
+        {
+            _firstShow = null;
+            show(path);
+            return;
+        }
         _window.Show();
         if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
         _suspend(false);
@@ -134,11 +162,17 @@ internal sealed class ResidentWindowService : IDisposable
                 try
                 {
                     _tray.Dispose(); _tray = _createTray(_window, () => Restore(), RequestExit);
-                    if (!_tray.IsRegistered && IsResident) Restore();
+                    if (!_tray.IsRegistered && IsResident) TrayLost();
                 }
-                catch { _tray = null; if (IsResident) Restore(); }
+                catch { _tray = null; if (IsResident) TrayLost(); }
             });
         return IntPtr.Zero;
+    }
+
+    private void TrayLost()
+    {
+        if (_firstShow != null) RequestExit();
+        else Restore();
     }
 
     private void WindowClosed(object? sender, EventArgs e) => Dispose();

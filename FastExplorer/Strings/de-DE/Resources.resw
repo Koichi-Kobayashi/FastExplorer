@@ -1087,6 +1087,11 @@ Möchten Sie den Microsoft Store öffnen?</value>
   <data name="KeepRunningInBackgroundTitle" xml:space="preserve"><value>Schnelles Wiederöffnen</value></data>
   <data name="KeepRunningInBackground" xml:space="preserve"><value>Nach dem Schließen im Hintergrund weiterlaufen</value></data>
   <data name="KeepRunningInBackgroundDescription" xml:space="preserve"><value>Fenster und Tabs bleiben für den nächsten Start bereit und belegen weiterhin Arbeitsspeicher. Über das Symbol im Infobereich können Sie die Anwendung vollständig beenden.</value></data>
+  <data name="StartupTitle" xml:space="preserve"><value>Beim Windows-Start im Hintergrund starten</value></data>
+  <data name="StartupDescription" xml:space="preserve"><value>Fast Explorer bei der Anmeldung starten, um das erste Fenster schneller zu öffnen.</value></data>
+  <data name="StartupWindows" xml:space="preserve"><value>Unter Windows-Einstellungen → Apps → Autostart wieder aktivieren.</value></data>
+  <data name="StartupPolicy" xml:space="preserve"><value>Ihre Organisation verwaltet diese Einstellung.</value></data>
+  <data name="StartupUnavailable" xml:space="preserve"><value>MSIX-Autostart ist nicht verfügbar.</value></data>
   <data name="ResidentShowWindow" xml:space="preserve"><value>Fenster öffnen</value></data>
   <data name="ResidentExit" xml:space="preserve"><value>Vollständig beenden</value></data>
   <data name="FileListAndTabs" xml:space="preserve"><value>Dateien und Tabs</value></data>

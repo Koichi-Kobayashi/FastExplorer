@@ -1087,6 +1087,11 @@
   <data name="KeepRunningInBackgroundTitle" xml:space="preserve"><value>Reapertura rápida</value></data>
   <data name="KeepRunningInBackground" xml:space="preserve"><value>Seguir en segundo plano después de cerrar</value></data>
   <data name="KeepRunningInBackgroundDescription" xml:space="preserve"><value>Conserva la ventana y las pestañas para abrir más rápido la próxima vez. Sigue usando memoria mientras espera. Puedes salir por completo desde el icono del área de notificación.</value></data>
+  <data name="StartupTitle" xml:space="preserve"><value>Iniciar en segundo plano al iniciar Windows</value></data>
+  <data name="StartupDescription" xml:space="preserve"><value>Inicia Fast Explorer al iniciar sesión para abrir la primera ventana más rápido.</value></data>
+  <data name="StartupWindows" xml:space="preserve"><value>Reactívalo en Configuración de Windows → Aplicaciones → Inicio.</value></data>
+  <data name="StartupPolicy" xml:space="preserve"><value>Tu organización controla esta opción.</value></data>
+  <data name="StartupUnavailable" xml:space="preserve"><value>Inicio de MSIX no disponible.</value></data>
   <data name="ResidentShowWindow" xml:space="preserve"><value>Abrir ventana</value></data>
   <data name="ResidentExit" xml:space="preserve"><value>Salir por completo</value></data>
   <data name="FileListAndTabs" xml:space="preserve"><value>Archivos y pestañas</value></data>

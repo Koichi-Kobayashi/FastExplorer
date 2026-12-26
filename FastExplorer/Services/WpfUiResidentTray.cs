@@ -9,7 +9,18 @@ namespace FastExplorer.Services;
 
 internal sealed class WpfUiResidentTray : IResidentTray
 {
-    private readonly NotifyIcon _icon;
+    // WPF-UI copies FocusOnLeftClick to its manager only on first render.
+    // Register through that path even though the icon isn't in the visual tree.
+    private sealed class ResidentIcon : NotifyIcon
+    {
+        internal void RegisterWithoutFocus()
+        {
+            using var context = new DrawingVisual().RenderOpen();
+            base.OnRender(context);
+        }
+    }
+
+    private readonly ResidentIcon _icon;
     private readonly MenuItem _open = new(), _exit = new();
     private readonly ContextMenu _menu;
     private readonly Image _previewImage = new() { Stretch = Stretch.Uniform, MaxHeight = 200 };
@@ -45,11 +56,11 @@ internal sealed class WpfUiResidentTray : IResidentTray
         _menu.Items.Add(preview); _menu.Items.Add(new Separator());
         _menu.Items.Add(_open); _menu.Items.Add(_exit);
         // メニュー表示時は用意済みの画像と説明を使う。撮影やShellへの更新は行わない。
-        _icon = new NotifyIcon { Icon = CreateBadgedIcon(), TooltipText = "FastExplorer", Menu = _menu };
+        _icon = new ResidentIcon { FocusOnLeftClick = false, Icon = CreateBadgedIcon(), TooltipText = "FastExplorer", Menu = _menu };
         _icon.LeftClick += LeftClick;
         _icon.LeftDoubleClick += LeftClick;
         UpdateLabels();
-        try { _icon.Register(); }
+        try { _icon.RegisterWithoutFocus(); }
         catch { _icon.Dispose(); throw; }
         LocalizationHelper.LanguageChanged += LanguageChanged;
     }
