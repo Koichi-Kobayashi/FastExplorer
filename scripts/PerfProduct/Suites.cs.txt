@@ -1,0 +1,95 @@
+var suite=Environment.GetEnvironmentVariable("SUITE");
+        int loops=int.Parse(Environment.GetEnvironmentVariable("LOOPS")??"5");
+        if(suite=="Watch"){
+            var fs=new FileSystemService();
+            for(round=0;round<=loops;round++){
+                var folder=Directory.CreateDirectory(Path.Combine(root,"watch"+round)).FullName;
+                string PathAt(int i)=>Path.Combine(folder,$"日本語{i}.txt");
+                await Task.Run(()=>{for(int i=0;i<100;i++)File.WriteAllBytes(PathAt(i),new byte[4096]);});
+                if(!await vm.TryNavigateToPathAsync(folder))throw new IOException();
+                await Ready(100);
+                var keep=vm.Items[0];
+                changes=0;
+                await Measure("add",100,"base",async()=>{
+                    await Task.Run(()=>{
+                        for(int i=100;i<200;i++){
+                            if(i==171 && round%2==1)Thread.Sleep(525);
+                            File.Copy(PathAt(0),PathAt(i));
+                        }
+                    });
+                    Mark("written");await Ready(200);await WaitIdle();
+                });
+                await Measure("remove",100,"base",async()=>{
+                    await Task.Run(()=>{
+                        File.Move(PathAt(99),PathAt(201));
+                        for(int i=100;i<200;i++)File.Delete(PathAt(i));
+                    });
+                    await Ready(100);await WaitIdle();
+                });
+                await vm.PendingInitialTags;
+                if(!vm.Items.Contains(keep))throw new Exception("identity");
+                if(!vm.Items.Select(x=>x.FullPath).SequenceEqual(fs.GetItems(folder).Select(x=>x.FullPath)))throw new Exception("VM order");
+                if(!vm.FilteredItemsView!.Cast<FileSystemItem>().SequenceEqual(vm.Items))throw new Exception("view order");
+                await Nav(100);
+            }
+            async Task WaitIdle(){
+                double limit=Now+10000;
+                while(vm.IsNavigationPending){
+                    if(Now>limit)throw new TimeoutException("watch");
+                    await Task.Delay(10);
+                }
+            }
+        }
+        if(suite=="Search"){
+            await Nav(100000);
+            await vm.PendingInitialTags;
+            for(round=0;round<=loops;round++){
+                foreach(var (mode,q) in new[]{("plain","099999.csv"),("trim"," 099999.csv "),("wild","*099999.c?v")}){
+                    await Measure("find",100000,mode,async()=>{vm.SearchText=q;await Ready(1);});
+                    await Measure("clear",100000,mode,async()=>{vm.SearchText="";await Ready(100000);});
+                }
+            }
+        }
+        if(suite=="Nav" || suite=="Buffer"){
+            foreach(string col in suite=="Nav"?new[]{"Name","Size"}:new[]{"Name"}){
+                if(col=="Size"){vm.SortByColumn(col);await vm.PendingSort;}
+                for(round=0;round<=loops;round++)
+                foreach(int n in new[]{1000,100,-10000,10000,100000}){
+                    await Nav(n==100?1000:100);
+                    await vm.PendingInitialTags;
+                    await Measure(col,n,"base",()=>Nav(n));
+                    await vm.PendingInitialTags;
+                    var hash=System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join("\0",vm.Items.Select(x=>x.FullPath))));
+                    File.AppendAllText(file+".order",$"{col} {n} {round} {Convert.ToHexString(hash)}\n");
+                }
+            }
+        }
+        if(suite=="Daily" || suite=="Stress"){
+            var refs=new List<WeakReference>();
+            for(round=0;round<=loops;round++){
+                if(suite=="Stress" && round==6){
+                    for(int i=0;i<5;i++){await Nav(100000);await vm.PendingInitialTags;await Nav(100);}
+                }
+                await Measure("nav",1000,"base",()=>Nav(1000));
+                await Measure("scroll",1000,"base",()=>{Grid()!.ScrollIntoView(999,0);return Task.CompletedTask;});
+                await Measure("sort",1000,"base",async()=>{vm.SortByColumn("Name");await vm.PendingSort;});
+                var tab=page.SelectedTab!;
+                await Measure("new",100,"base",async()=>{
+                    page.OpenFolderInNewTab(Dir(100),tab);
+                    Mark("requested");await Frame();Mark("header");
+                    await Ready(100);Mark("list");
+                });
+                var added=page.SelectedTab!;
+                refs.Add(new(added.ViewModel)); refs.Add(new(added.ViewModel.FilteredItemsView));refs.Add(new(Grid()));
+                await Measure("switch",1000,"base",async()=>{page.SelectedTab=tab;await Ready(1000);});
+                await Measure("close",100,"base",()=>{page.CloseTabCommand.Execute(added);return Task.CompletedTask;});
+                for(int i=0;i<2;i++)await Measure(i==0?"split":"join",1000,"base",()=>{page.ToggleSplitPaneCommand.Execute(null);return Task.CompletedTask;});
+                if(page.SelectedTab?.ViewModel!=vm)throw new Exception("selected tab");
+                await Nav(100);
+                File.AppendAllText(file+".weak",$"{round} {refs.Count(x=>x.IsAlive)} {refs.Count} {page.Tabs.Count}\n");
+            }
+        }
+        if(suite is "Watch" or "Nav" or "Daily" or "Stress" or "Search" or "Buffer"){
+            File.AppendAllText(file,"OK\n");
+            Environment.Exit(0);return;
+        }
