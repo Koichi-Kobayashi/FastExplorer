@@ -48,7 +48,12 @@
   <!-- MSIXのRelease|x64等にも適用する。事前コンパイルはRIDを指定したpublish時に実行される。 -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <PublishReadyToRun>true</PublishReadyToRun>
-    <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
+    <!-- 検証した自己完結型 win-x64 のみ。Desktop Bridge は RID を後続の targets で設定する。 -->
+    <PublishReadyToRunComposite Condition="'$(PublishReadyToRunComposite)' == '' And
+        (('$(RuntimeIdentifier)' == 'win-x64' And ('$(SelfContained)' == 'true' Or '$(PublishSelfContained)' == 'true')) Or
+         ('$(DesktopBridgeSelfContained)' == 'true' And '$(Platform)' == 'x64' And
+          ('$(DesktopBridgeIdentifier)' == '' Or '$(DesktopBridgeIdentifier)' == 'win-x64')))">true</PublishReadyToRunComposite>
+    <PublishReadyToRunComposite Condition="'$(PublishReadyToRunComposite)' == ''">false</PublishReadyToRunComposite>
   </PropertyGroup>
 
   <ItemGroup>
